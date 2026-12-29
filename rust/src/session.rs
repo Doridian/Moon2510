@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 68;
+pub const RULES: u32 = 69;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -692,10 +692,11 @@ impl Session {
         kit: crate::world::ConquestKit,
         profiles: [crate::world::Combat; 7],
         points: [Pos; 20],
+        launcher: crate::world::Weapon,
     ) -> io::Result<Self> {
         let mut game = Self::new(world, 3)?;
         game.world
-            .set_ucs8(kit, profiles, points)
+            .set_ucs8(kit, profiles, points, launcher)
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Ucs8(crate::objective::Ucs8::new(&game.world)?);
         Ok(game)

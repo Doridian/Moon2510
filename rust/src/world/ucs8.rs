@@ -9,6 +9,7 @@ const OPENING: [(u64, u8); 4] = [(56, 8), (309, 5), (624, 9), (1695, 5)];
 #[derive(Clone, Debug)]
 pub(super) struct Vanguard {
     profiles: [Combat; 7],
+    pub(super) launcher: Weapon,
     points: [Pos; 20],
     // Each batch is contiguous; normal production can run between batches.
     batches: Vec<(u32, u8)>,
@@ -86,10 +87,12 @@ impl World {
         kit: ConquestKit,
         profiles: [Combat; 7],
         points: [Pos; 20],
+        launcher: Weapon,
     ) -> Result<(), Error> {
         let kit = self.prepare_alliance(kit)?;
         self.vanguard = Some(Vanguard {
             profiles,
+            launcher,
             points,
             batches: Vec::new(),
             transferred: false,
@@ -97,6 +100,7 @@ impl World {
         for slot in 0..3 {
             self.credits[slot] = self.starting_credits(slot);
         }
+        self.register_air_roster()?;
         self.start_exploration(false)?;
         self.validate_conquest(kit)
     }
@@ -147,6 +151,7 @@ impl World {
         let k = v.batches.len();
         let points = v.points;
         let profiles = v.profiles;
+        let launcher = v.launcher;
         let mut target = None;
         let count = if let Some(&(time, count)) = OPENING.get(k) {
             if time != u64::from(t) {
@@ -156,7 +161,18 @@ impl World {
         } else {
             let choice = usize::from(self.draw_random() % 2);
             target = Some(points[1 + choice]);
-            ((self.armed_count(HUMAN) - self.armed_count(REBEL)).clamp(8, 40) / 4 * 4) as u8
+            // Native #541, mask 0x200f, counts weapons on any mount,
+            // including the UCSCAA2 vehicles with no ground gun.
+            let armed = |p| {
+                self.units()
+                    .filter(|u| {
+                        u.player == p
+                            && u.building().is_none()
+                            && (u.weapon_damage().is_some() || u.anti_air_damage().is_some())
+                    })
+                    .count() as i32
+            };
+            ((armed(HUMAN) - armed(REBEL)).clamp(8, 40) / 4 * 4) as u8
         };
         let player = if k == 0 { GUARD } else { REBEL };
         // The two gate objects describe one entrance. Stage the five tunnel
@@ -187,8 +203,13 @@ impl World {
                 .expect("reserved UCS8 arrival");
             let v = self.vanguard.as_ref().expect("UCS8");
             let to = target.unwrap_or_else(|| v.to(k, n));
-            let combat = profiles[v.slot(id).expect("UCS8 wave")];
-            self.apply_profile(id, combat);
+            let slot = v.slot(id).expect("UCS8 wave");
+            self.apply_profile(id, profiles[slot]);
+            if slot >= 5 {
+                let air = &mut self.units.get_mut(&id).expect("UCS8 arrival").air;
+                air.weapon = AirWeapon::Separate(launcher);
+                air.rounds = launcher.magazine.map_or(0, |m| m.capacity);
+            }
             if let Role::Vehicle { order, .. } =
                 &mut self.units.get_mut(&id).expect("UCS8 arrival").role
             {
@@ -205,6 +226,7 @@ impl World {
         for c in v.profiles {
             snapshot::write_combat(bytes, c);
         }
+        snapshot::write_mount(bytes, v.launcher);
         for p in v.points {
             bytes.extend(p.x.to_le_bytes());
             bytes.extend(p.y.to_le_bytes());
@@ -221,6 +243,7 @@ impl World {
         for c in &mut profiles {
             *c = input.combat()?;
         }
+        let launcher = input.mount()?;
         let mut points = [Pos { x: 0, y: 0 }; 20];
         for p in &mut points {
             *p = input.pos()?
@@ -234,6 +257,7 @@ impl World {
         }
         self.vanguard = Some(Vanguard {
             profiles,
+            launcher,
             points,
             batches,
             transferred,
@@ -244,7 +268,13 @@ impl World {
         let bad = Error::InvalidSnapshot;
         let v = self.vanguard.as_ref().ok_or(bad)?;
         let builder = self.constructor_id.ok_or(bad)?;
+        self.validate_air_roster(builder.get() - 1)?;
         if builder.get() < 3
+            || !(Combat {
+                weapon: Some(v.launcher),
+                ..Combat::STOCK
+            })
+            .valid(false)
             || self.participants != if v.batches.is_empty() { 7 } else { 15 }
             || self.credits[2] != self.starting_credits(2)
             || self.credits[3] != 0
@@ -286,7 +316,11 @@ impl World {
             return Err(bad);
         }
         for u in self.units() {
-            if u.is_dormant() || u.arena_gun() {
+            if u.is_dormant()
+                || u.arena_gun()
+                || u.id >= builder && u.is_aircraft()
+                || u.building().is_some() && u.air.weapon != AirWeapon::None
+            {
                 return Err(bad);
             }
             if let Some(slot) = v.slot(u.id) {
@@ -300,10 +334,23 @@ impl World {
                 if u.player != owner
                     || !matches!(u.role, Role::Vehicle { .. })
                     || u.combat != v.profiles[slot]
+                    || u.air.weapon
+                        != if slot >= 5 {
+                            AirWeapon::Separate(v.launcher)
+                        } else {
+                            AirWeapon::None
+                        }
                 {
                     return Err(bad);
                 }
-            } else if u.player == GUARD
+            } else if u.id >= builder
+                && u.air.weapon
+                    != if u.combat.weapon.is_some() && u.building().is_none() {
+                        self.factory_gun(AirWeapon::None)
+                    } else {
+                        AirWeapon::None
+                    }
+                || u.player == GUARD
                 || u.player != HUMAN && u.id > builder
                 || u.id.get() == builder.get() - 1
                     && (u.player != HUMAN || u.weapon_damage().is_none())
@@ -350,9 +397,14 @@ mod tests {
         world
             .spawn_profile(HUMAN, Pos { x: 3, y: 2 }, kit.builder, 100)
             .unwrap();
-        let game =
-            crate::session::Session::start_ucs8(world, kit, [armed; 7], [Pos { x: 20, y: 18 }; 20])
-                .unwrap();
+        let game = crate::session::Session::start_ucs8(
+            world,
+            kit,
+            [armed; 7],
+            [Pos { x: 20, y: 18 }; 20],
+            Weapon::test_gun(),
+        )
+        .unwrap();
         let end = crate::interchange::mission(game, "vanguard", 2095);
         let [_, Some(fang)] = end.world().ucs8_heroes() else {
             panic!()

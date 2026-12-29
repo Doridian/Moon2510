@@ -3,6 +3,7 @@ use super::{
     Appearance, Land, Layer, Mission, Parameters, PlacementKind, Player, Pos, Roster, Session,
     World, invalid,
 };
+use crate::world::AirWeapon;
 use crate::{archive::Archive, eco::ucs8, parameters::UCS_BUILDER};
 use std::io;
 
@@ -73,12 +74,15 @@ impl Session {
             Alliance::Lc(points[9]),
         )?;
         let [a, b, c, d] = raiders(params)?;
+        let launcher = launcher(params)?;
         let make = |hull: &str, parts: &[&str], level| {
-            params.combat_with_shield(
-                hull,
-                &parts.iter().map(|p| p.to_string()).collect::<Vec<_>>(),
-                level,
-            )
+            let parts = parts.iter().map(|p| p.to_string()).collect::<Vec<_>>();
+            if params.aircraft_rotor(hull).is_some()
+                || params.air_weapon(&parts)? != AirWeapon::None
+            {
+                return Err(invalid("unexpected UCS8 opening armament"));
+            }
+            params.combat_with_shield(hull, &parts, level)
         };
         let profiles = [
             make("LCUHERO", &["LCWHC1"], 3)?,
@@ -91,7 +95,7 @@ impl Session {
         ];
         let mut kit = params.conquest_kit()?;
         kit.vehicle = params.ucs5_guard()?;
-        let game = Self::start_ucs8(world, kit, profiles, points)?;
+        let game = Self::start_ucs8(world, kit, profiles, points, launcher)?;
         Ok((game, roster))
     }
 }
@@ -184,6 +188,15 @@ pub(super) fn alliance(
         }
         .map_err(setup)?;
         world.set_initial_profile(id, combat, u.hp).map_err(setup)?;
+        if entrance.is_some() && kind == PlacementKind::Vehicle {
+            world
+                .configure_aviation(
+                    id,
+                    params.aircraft_rotor(&u.entry),
+                    params.air_weapon(&u.parts)?,
+                )
+                .map_err(setup)?;
+        }
         roster.push((id, owner, design));
     }
 
@@ -221,6 +234,22 @@ pub(super) fn alliance(
 
     Ok((world, roster))
 }
+pub(super) fn launcher(params: &Parameters) -> io::Result<crate::world::Weapon> {
+    let AirWeapon::Separate(launcher) =
+        params.air_weapon(&["UCSWBHC2".into(), "UCSWSSR3".into(), "UCSBANNER".into()])?
+    else {
+        return Err(invalid("missing Golan rebel launcher"));
+    };
+    if params.air_weapon(&["UCSWBHG2".into(), "UCSWSSR3".into(), "UCSWSH3".into()])?
+        != AirWeapon::Separate(launcher)
+        || params.air_weapon(&["UCSWBHP3".into(), "UCSBANNER".into(), "UCSWSH3".into()])?
+            != AirWeapon::None
+    {
+        return Err(invalid("unexpected Golan rebel launcher"));
+    }
+    Ok(launcher)
+}
+
 pub(super) fn raiders(params: &Parameters) -> io::Result<[crate::world::Combat; 4]> {
     let make = |hull: &str, parts: &[&str], level| {
         params.combat_with_shield(

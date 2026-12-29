@@ -36,11 +36,13 @@ fn observe(w: &World) -> Inputs {
             (LC, true) => i.lc_buildings += 1,
             (UCS, false) => {
                 i.human_units += 1;
-                i.human_armed += u32::from(u.weapon_damage().is_some());
+                i.human_armed +=
+                    u32::from(u.weapon_damage().is_some() || u.anti_air_damage().is_some());
             }
             (GOLAN, false) => {
                 i.golan_units += 1;
-                i.golan_armed += u32::from(u.weapon_damage().is_some());
+                i.golan_armed +=
+                    u32::from(u.weapon_damage().is_some() || u.anti_air_damage().is_some());
             }
             _ => {}
         }
@@ -92,6 +94,7 @@ fn arrivals(w: &World, before: &World, e: &Effects) -> Result<()> {
         };
         if u.player() != if key <= 1 { Player(3) } else { GOLAN }
             || w.ucs8_arrival(u) != Some(key)
+            || u.anti_air_damage().is_some() != (key >= 5)
             || u.pos() != tile
             || u.command() != Some(Command::Move { unit: u.id(), to })
                 && !(u.command().is_none() && tile.x.abs_diff(to.x).max(tile.y.abs_diff(to.y)) <= 3)

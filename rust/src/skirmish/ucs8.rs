@@ -40,7 +40,7 @@ pub fn ucs8_orders(w: &World, player: Player, mission: Ucs8) -> Vec<Command> {
             orders.push(Command::Produce { unit });
             continue;
         }
-        if u.weapon_damage().is_none() {
+        if u.weapon_damage().is_none() && u.anti_air_damage().is_none() {
             continue;
         }
         let guard = heroes.contains(&Some(unit));

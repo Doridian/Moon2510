@@ -4,6 +4,7 @@ use super::{
     Appearance, Land, Layer, Mission, Parameters, PlacementKind, Player, Pos, Roster, Session,
     World, invalid,
 };
+use crate::world::AirWeapon;
 use crate::{archive::Archive, eco::ucs7, parameters::UCS_BUILDER, world::Building};
 use std::io;
 
@@ -124,6 +125,14 @@ impl Session {
                 return Err(invalid("expected one intact UCS7 landing zone"));
             }
             world.set_initial_profile(id, combat, u.hp).map_err(setup)?;
+            if kind == PlacementKind::Vehicle {
+                if params.air_weapon(&u.parts)? != AirWeapon::None {
+                    return Err(invalid("unexpected UCS7 placed weapon"));
+                }
+                world
+                    .configure_aviation(id, params.aircraft_rotor(&u.entry), AirWeapon::None)
+                    .map_err(setup)?;
+            }
             roster.push((id, owner, design));
         }
 
@@ -135,19 +144,35 @@ impl Session {
         let id = world.spawn(HUMAN, at).map_err(setup)?;
         world.set_initial_profile(id, combat, hp).map_err(setup)?;
         roster.push((id, HUMAN, design));
-        let make = |hull: &str, parts: &[&str]| {
+        let make = |hull: &str, parts: &[&str], air: AirWeapon| {
             let parts = parts.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+            if params.aircraft_rotor(hull).is_some() || params.air_weapon(&parts)? != air {
+                return Err(invalid("unexpected UCS7 reinforcement armament"));
+            }
             params.combat_with_shield(hull, &parts, 2)
         };
         let profiles = [
-            make("LCUCU3", &["LCWHL2", "LCWHL2", "LCWSL2", "LCWSL2"])?,
-            make("LCUCR3", &["LCWHL2", "LCWSL2"])?,
-            make("LCUCR3", &["LCWMR3"])?,
-            make("EDUBT2", &["EDWHC2", "EDWHC2", "EDWCA2", "EDWCA2"])?,
-            make("EDUHT3", &["EDWHC2", "EDWCA2"])?,
-            make("EDUHT3", &["EDWMR3"])?,
-            make("EDUSS3", &["EDWSR3"])?,
+            make(
+                "LCUCU3",
+                &["LCWHL2", "LCWHL2", "LCWSL2", "LCWSL2"],
+                AirWeapon::None,
+            )?,
+            make("LCUCR3", &["LCWHL2", "LCWSL2"], AirWeapon::None)?,
+            make("LCUCR3", &["LCWMR3"], AirWeapon::Shared)?,
+            make(
+                "EDUBT2",
+                &["EDWHC2", "EDWHC2", "EDWCA2", "EDWCA2"],
+                AirWeapon::None,
+            )?,
+            make("EDUHT3", &["EDWHC2", "EDWCA2"], AirWeapon::None)?,
+            make("EDUHT3", &["EDWMR3"], AirWeapon::Shared)?,
+            make("EDUSS3", &["EDWSR3"], AirWeapon::Shared)?,
         ];
+        if params.air_weapon(&[crate::parameters::UCS7_BOMB.into()])? != AirWeapon::None
+            || params.aircraft_rotor(crate::parameters::UCS7_BOMBER) != Some(false)
+        {
+            return Err(invalid("unexpected UCS7 bomber"));
+        }
         let mut kit = params.conquest_kit()?;
         kit.vehicle = params.ucs5_guard()?;
         let game = Self::start_ucs7(world, kit, params.ucs7_bomber()?, profiles, points, starts)?;

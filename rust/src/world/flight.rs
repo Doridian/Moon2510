@@ -129,6 +129,8 @@ impl World {
             || self.ed10() && matches!((u.id.get(), f.rotor), (52..=59, true) | (550..=565, false))
             || self.ed7() && (u.player == Player(1) || f.rotor && self.ed7_arrival(u) == Some(2))
             || self.ed8() && f.rotor && self.ed8_arrival(u) == Some(1)
+            || self.ucs8() && !f.rotor && matches!(u.player, Player(0) | Player(2))
+            || self.ucs7() && u.player == Player(0) && f.rotor
             || self.lc10()
             || self.lc1() && f.rotor
             || (self.lc2() || self.lc3()) && f.rotor == (u.player == Player(0))

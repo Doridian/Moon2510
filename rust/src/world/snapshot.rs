@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x44";
+const VERSION: &[u8; 4] = b"M25\x45";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -665,6 +665,8 @@ impl World {
             if !world.valid_fire_check(unit)
                 || !world.valid_flight(unit)
                 || unit.air.weapon != AirWeapon::None
+                    && !world.ucs7()
+                    && !world.ucs8()
                     && !world.ucs3()
                     && !world.siege()
                     && !world.generic_skirmish()
@@ -944,8 +946,10 @@ impl World {
                     self.read_ucs9(input, tag == 33)?;
                 } else if tag == 27 {
                     self.read_ucs8(input)?;
+                    self.wing = Some(super::air_roster::Wing::read(input)?);
                 } else if matches!(tag, 24 | 41) {
                     self.read_ucs7(input, tag == 41)?;
+                    self.wing = Some(super::air_roster::Wing::read(input)?);
                 } else if matches!(tag, 19 | 44) {
                     let profiles = [
                         input.combat()?,

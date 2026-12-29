@@ -159,6 +159,7 @@ impl World {
         for slot in 0..3 {
             self.credits[slot] = self.starting_credits(slot);
         }
+        self.register_air_roster()?;
         self.start_exploration(false)?;
         self.validate_conquest(kit)
     }
@@ -287,16 +288,21 @@ impl World {
                     continue;
                 }
                 let origin = points[if reinforce { 6 } else { marker }];
-                for (at, combat) in self
+                for (n, (at, combat)) in self
                     .shore_tiles(origin, 3)
                     .into_iter()
                     .zip(&profiles[offset..offset + 3])
+                    .enumerate()
                 {
                     if self.require_spare_id().is_err() {
                         return;
                     }
                     if let Ok(id) = self.place_vehicle(player, at, false) {
                         self.apply_profile(id, *combat);
+                        if n == 2 {
+                            self.units.get_mut(&id).expect("arrival").air.weapon =
+                                AirWeapon::Shared;
+                        }
                         if reinforce
                             && let Role::Vehicle { order, .. } =
                                 &mut self.units.get_mut(&id).expect("arrival").role
@@ -342,6 +348,11 @@ impl World {
                 .place_with_travel(ED, at, role, Layer::Surface, combat.travel)
                 .expect("reserved UCS7 ship");
             self.apply_profile(id, combat);
+            self.units
+                .get_mut(&id)
+                .expect("reserved UCS7 ship")
+                .air
+                .weapon = AirWeapon::Shared;
         }
         self.show_ed_area(origin, 20);
         self.refresh_vision();
@@ -471,6 +482,8 @@ impl World {
             || f.profiles[..6]
                 .iter()
                 .any(|p| !p.valid(false) || p.weapon.is_none())
+            || f.profiles[..2].contains(&f.profiles[2])
+            || f.profiles[3..5].contains(&f.profiles[5])
             || !f.bomber.combat.valid(false)
             || f.bomber.combat.weapon.is_none()
             || !matches!(f.bomber.combat.travel, Travel::Vehicle { .. })
@@ -521,12 +534,13 @@ impl World {
             }
         }
 
+        self.validate_air_roster(builder.get() - 1)?;
         let mut bombers = 0;
         let mut waves = 0;
         for u in self.units() {
             if u.id < builder {
                 if u.weapon_damage().is_some()
-                    || u.is_aircraft()
+                    || u.building().is_some() && u.air.weapon != AirWeapon::None
                     || u.is_ship()
                     || u.player == UCS
                         && !u.is_outpost()
@@ -536,21 +550,38 @@ impl World {
                     return Err(bad);
                 }
             } else if f.ship(u.id) {
-                if u.player != ED || !u.is_ship() || u.combat != ship {
+                if u.player != ED
+                    || !u.is_ship()
+                    || u.combat != ship
+                    || u.air.weapon != AirWeapon::Shared
+                {
                     return Err(bad);
                 }
             } else if u.player != UCS {
-                if self.ucs7_arrival(u).is_none() || u.is_aircraft() || u.building().is_some() {
+                let slot = self.ucs7_arrival(u).ok_or(bad)?;
+                let air = if matches!(slot, 2 | 5) {
+                    AirWeapon::Shared
+                } else {
+                    AirWeapon::None
+                };
+                if u.air.weapon != air || u.is_aircraft() || u.building().is_some() {
                     return Err(bad);
                 }
                 waves += 1;
             } else if u.is_aircraft() {
-                if u.combat != f.bomber.combat {
+                if u.combat != f.bomber.combat || u.air.weapon != AirWeapon::None {
                     return Err(bad);
                 }
                 bombers += 1;
-            } else if u.is_outpost() {
-                return Err(bad);
+            } else {
+                let air = if u.combat.weapon.is_some() && u.building().is_none() {
+                    self.factory_gun(AirWeapon::None)
+                } else {
+                    AirWeapon::None
+                };
+                if u.is_outpost() || u.air.weapon != air {
+                    return Err(bad);
+                }
             }
         }
         // An airframe has one source. A missing paid order can be explained
@@ -646,6 +677,9 @@ mod tests {
         bomber.combat.weapon.as_mut().unwrap().delay = 2;
         bomber.combat.sight = 12;
         let mut profiles = [r.vehicle.combat; 7];
+        for i in [2, 5] {
+            profiles[i].max_hp += 1;
+        }
         profiles[6].travel = Travel::Ship {
             shallow: 2,
             deep: 3,

@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 68, world snapshot 68, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 67 are incompatible.
+Rules 69, world snapshot 69, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 68 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,24 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### UCS7 and UCS8 aircraft at rules 69
+
+- The fog demos on seed 12 matched the installed scripts. UCS7 won
+  at 41,835 with 111 arrivals and both strikes. UCS8 won at 16,036
+  with 43 arrivals and Fang's transfer. Three TCP recovery cases passed
+  at the fleet, shipment and reinforcement boundaries. The full UCS
+  campaign also passed.
+- The [manual firing tests](src/world/air_roster.rs) reject targets
+  hidden by fog, then place the airborne target over each gun to check
+  damage, reload and restoration. See the [UCS7 demo limitation](DRIFT.md#ucs7-and-ucs8-flight-at-rules-69).
+  Strict Clippy, 22 focused library tests and 131 client tests passed.
+- Apple silicon and Linux x86-64 matched all 246 synthetic files. Local
+  interchange passed 50 tests and both recovery checks. A live synthetic
+  flight moved from Mac to Linux at tick 30 and back at 50. The full
+  200 ticks, recordings, recovery files and saves matched.
+  At [rules 67](https://github.com/Doridian/Moon2510/actions/runs/52454743063)
+  all 246 files also matched native Windows MSVC.
 
 ### UCS3 and UCS4 aircraft at rules 68
 

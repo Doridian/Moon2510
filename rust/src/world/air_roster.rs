@@ -152,6 +152,8 @@ impl World {
             Scenario::Lc6 => [0, 1, 9, 3, 17, 12, 0, 0, 0, 0],
             Scenario::Lc3 => [6, 5, 2, 5, 0, 0, 0, 0, 0, 0],
             _ if self.lc2() => [2u8, 3, 7, 4, 6, 0, 0, 0, 0, 0],
+            Scenario::UcsConquest if self.ucs7() => [9, 4, 0, 0, 0, 0, 0, 0, 0, 0],
+            Scenario::UcsConquest if self.ucs8() => [0, 0, 0, 0, 15, 18, 7, 0, 0, 0],
             Scenario::UcsConquest if self.siege() => [4, 0, 2, 0, 8, 0, 0, 0, 0, 4],
             Scenario::UcsConquest if self.ucs3() => [0, 0, 0, 0, 2, 6, 0, 0, 0, 0],
             _ => return Err(Error::InvalidSnapshot),
@@ -182,6 +184,125 @@ impl World {
             if !self.valid_flight(u) || wing.role(u)? != wing.units.get(&u.id).copied() {
                 return Err(Error::InvalidSnapshot);
             }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{archive::Archive, session::Session};
+    use std::{io, path::Path};
+
+    fn exercise(w: &World, gun: UnitId, plane: UnitId) {
+        let mut w = w.clone();
+        let owner = w.units[&gun].player;
+        let ally = w.units[&plane].player;
+        let at = w.units[&gun].pos;
+        let attack = Command::Attack {
+            unit: gun,
+            target: plane,
+        };
+        assert_eq!(w.issue(owner, attack), Err(Error::UnknownUnit));
+        w.issue(
+            ally,
+            Command::Move {
+                unit: plane,
+                to: at,
+            },
+        )
+        .unwrap();
+        for _ in 0..9 {
+            w.step().unwrap();
+        }
+        assert!(w.units[&plane].in_flight());
+        assert_eq!(w.issue(owner, attack), Err(Error::UnknownUnit));
+        // Isolate the engagement from long-distance routing. Keep the
+        // flight phase and command but place the flyer over the gun.
+        w.units.get_mut(&plane).unwrap().pos = at;
+        w.refresh_vision();
+        let before = w.units[&plane].hp();
+        w.issue(owner, attack).unwrap();
+        w.step().unwrap();
+        assert!(w.units[&plane].hp() < before);
+        assert!(w.units[&gun].anti_air_reload().unwrap() > 0);
+        let snapshot = w.snapshot();
+        assert_eq!(
+            World::restore(w.land().clone(), &snapshot)
+                .unwrap()
+                .snapshot(),
+            snapshot
+        );
+        w.units.get_mut(&gun).unwrap().air = Default::default();
+        assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ucs7_manual_ground_and_ship_aa() -> io::Result<()> {
+        let data = Archive::open(Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
+        let (m, l) = data.mission("!ds_ucsmission7")?;
+        let game = Session::ucs7(l, &m, &data.parameters()?, &data, 12)?.with_fog()?;
+        let mut w = game.world().clone();
+        let plane = w
+            .units()
+            .find(|u| u.player == Player(1) && u.is_aircraft())
+            .unwrap()
+            .id;
+        while w.tick() < 453 {
+            w.advance_clock().unwrap();
+        }
+        w.ucs7_wave([true, true], false);
+        w.send_ucs7_fleet();
+        for slot in [2, 5, 6] {
+            let gun = w
+                .units()
+                .find(|u| w.ucs7_arrival(u) == Some(slot))
+                .unwrap()
+                .id;
+            assert_eq!(w.units[&gun].air.weapon, AirWeapon::Shared);
+            exercise(&w, gun, plane);
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ucs8_rebel_flak_and_secondary_launchers() -> io::Result<()> {
+        let data = Archive::open(Path::new(&std::env::var_os("MOON_WD").unwrap()))?;
+        let (m, l) = data.mission("!ds_ucsmission8")?;
+        let game = Session::ucs8(l, &m, &data.parameters()?, &data, 12)?.with_fog()?;
+        let mut w = game.world().clone();
+        let plane = w
+            .units()
+            .find(|u| u.player == Player(2) && u.is_aircraft() && !w.visible_unit(Player(0), u))
+            .unwrap()
+            .id;
+        let flak = w
+            .units()
+            .find(|u| u.anti_air_damage().is_some())
+            .unwrap()
+            .id;
+        assert_eq!(w.units[&flak].weapon_damage(), None);
+        exercise(&w, flak, plane);
+        for t in 1..=8000 {
+            w.advance_clock().unwrap();
+            if t == 2096 {
+                w.ucs8_transfer();
+            }
+            if matches!(t, 56 | 309 | 624 | 1695 | 8000) {
+                w.ucs8_wave(t);
+            }
+        }
+        for slot in [5, 6] {
+            let gun = w
+                .units()
+                .find(|u| w.ucs8_arrival(u) == Some(slot))
+                .unwrap()
+                .id;
+            assert!(w.units[&gun].air.separate().is_some());
+            exercise(&w, gun, plane);
         }
         Ok(())
     }

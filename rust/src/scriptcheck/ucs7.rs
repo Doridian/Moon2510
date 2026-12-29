@@ -117,6 +117,7 @@ fn arrivals(w: &World, before: &World, e: &Effects) -> Result<()> {
         if u.player() != player
             || w.ucs7_arrival(u) != Some(key)
             || u.is_ship() != (key == 6)
+            || u.anti_air_damage().is_some() != matches!(key, 2 | 5 | 6)
             || u.pos() != tile
             || u.command() != order
         {

@@ -49,6 +49,8 @@ impl World {
             || self.ed10()
             || self.ucs3()
             || self.siege()
+            || self.ucs7()
+            || self.ucs8()
             || self.defense_air.is_some()
             || self.lc1()
             || self.lc2()
@@ -129,6 +131,12 @@ impl World {
             }
             if let Some(fleet) = &self.fleet
                 && fleet.bomber != params.ucs7_bomber()?
+            {
+                return Ok(false);
+            }
+            if let Some(v) = &self.vanguard
+                && params.air_weapon(&["UCSWBHC2".into(), "UCSWSSR3".into()])?
+                    != AirWeapon::Separate(v.launcher)
             {
                 return Ok(false);
             }

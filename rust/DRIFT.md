@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 68. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 69. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,23 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## UCS7 and UCS8 flight at rules 69
+
+UCS7 includes nine ED helicopters, four UCS support planes, shared guns
+on two wave types and all 30 ED ships. Manual targeting works in local
+and peer play. The ED and LC [demo bots](src/skirmish/ucs7.rs) keep
+their previous surface-only targeting. The fixed UCSUA32 bomber has
+range one and costs 4,100 credits. The fleet lies beyond ground range.
+When the ships concentrated their range-eight fire in testing, the
+bombers could not clear the fleet. The longer-range missile requires
+research unavailable here. Balancing this fight for human opponents
+is still open.
+
+UCS8 models 18 rebel and seven allied aircraft, 15 dedicated flak
+vehicles and secondary launchers in two wave designs. Unarmed support
+planes can fly. They do not deliver ammunition. The installed army
+check includes flak units even when they cannot engage a ground target.
 
 ## UCS3 and UCS4 flight at rules 68
 

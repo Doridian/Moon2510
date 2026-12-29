@@ -409,7 +409,8 @@ the names work on the command line.
 
 Look for **Dual-purpose** to engage aircraft and ground targets with the
 same gun. The two share ammunition and reload time. The primary can aim
-up on ED2, ED4–8, ED10, UCS2–4, LC1, LC2 and LC7–10. Elsewhere the
+up on ED2, ED4–8, ED10, UCS2–4, UCS7, UCS8, LC1, LC2 and LC7–10.
+Elsewhere the
 preview marks the weapon as ground only for that mission. Use
 `research --vehicles` with `--select SLOT` to see the same restrictions.
 A dedicated anti-air gun alone cannot satisfy a ground factory order.
@@ -1248,7 +1249,11 @@ same starting journal and no additional shipment.
 ```
 
 For TCP play use three peers with `--ucs7 "$WD" --seed 12 --fog`.
-Slot 1 commands UCS, slot 0 ED and slot 2 LC.
+Slot 1 commands UCS, slot 0 ED and slot 2 LC. The ED ships and some
+reinforcements can shoot at aircraft. Select a visible plane to order
+the attack. In the demo the ED and LC bots only choose surface targets.
+A fleet concentrating fire on the short-range bombers can stop them
+before they reach the ships.
 
 ## UCS mission 8
 
@@ -1262,6 +1267,8 @@ Press 5 to find the commander and 6 for Fang. Keep the commander alive
 and protect Fang while the LC base stands. The vanguard joins your
 army at tick 2,096. Press 2 for your army and 4 to cycle visible targets.
 Leave Golan with fewer than ten buildings and vehicles combined.
+The 15 flak vehicles can fire only at aircraft. They still count as armed
+units. Some reinforcements carry a second launcher for air targets.
 TCP uses three peers. Slot 1 leads UCS, slot 2 is the LC ally, and
 slot 0 controls Golan. The campaign starts mission 9 automatically.
 

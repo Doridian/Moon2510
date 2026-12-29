@@ -40,7 +40,11 @@ pub fn ucs7_orders(w: &World, player: Player, mission: Ucs7) -> Vec<Command> {
                 if player == UCS {
                     e.building().is_some() || e.is_ship()
                 } else {
-                    u.firing_gap(e) <= 2
+                    // Preserve the demo garrisons' surface-only targeting.
+                    // With only short-range bombers at the airfield, UCS
+                    // cannot clear 30 anti-air ships 48 tiles offshore.
+                    // Player orders still have the full installed target mask.
+                    !e.airborne() && u.firing_gap(e) <= 2
                 }
             })
             .min_by_key(|e| (u.firing_gap(e), e.hp(), e.id()));
@@ -235,7 +239,7 @@ mod tests {
             assert!(game.world().ucs7_fleet_sent());
             assert_eq!(m.goals(), [1, 1, 1]);
             assert_eq!(m.outcome(), Some(true));
-            assert_eq!(m.result_tick(), Some(if fog { 41_709 } else { 40_722 }));
+            assert_eq!(m.result_tick(), Some(if fog { 41_835 } else { 40_827 }));
             assert_eq!(game.world().conquest_counts(UCS).1, 1);
         }
         Ok(())

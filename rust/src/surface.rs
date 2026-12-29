@@ -150,6 +150,8 @@ impl Surface {
                 | Ucs2
                 | Ucs3
                 | Ucs4
+                | Ucs7
+                | Ucs8
                 | Lc
                 | Lc2
                 | Lc7
