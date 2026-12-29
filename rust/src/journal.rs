@@ -233,11 +233,12 @@ impl Journal {
             .and_then(|l| run.campaign().mission(l.slot))
             .ok_or("no matching active mission for campaign result")?;
         let surface = Surface::lookup(data, entry)?;
-        let (_, land) = data.mission(surface.name())?;
+        let (mission, land) = data.mission(surface.name())?;
         let previous = Session::restore(land, save)?;
         if !surface.accepts(&previous) {
             return Err("result does not match the installed mission".into());
         }
+        surface.check_deployment(data, &mission, &previous)?;
         // Match the paid design against research available when the
         // mission opened. Later orders and grants cannot change that.
         let world = previous.world();

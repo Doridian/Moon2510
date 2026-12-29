@@ -1308,3 +1308,76 @@ fn consecutive_home_shipments_charge_once_across_replays_and_payouts()
     fs::remove_dir_all(dir)?;
     Ok(())
 }
+
+#[test]
+#[ignore = "set MOON_WD to the installed WDFiles directory"]
+fn installed_route_rejects_an_empty_air_roster() -> Result<(), Box<dyn std::error::Error>> {
+    use moon2510::{
+        archive::Archive,
+        session::Session,
+        world::{Player, Pos, World},
+    };
+    let wd = std::env::var("MOON_WD")?;
+    let data = Archive::open(std::path::Path::new(&wd))?;
+    let (mission, land) = data.mission("!ds_ucsmission1")?;
+    let original = Session::ucs_with_tunnels(land.clone(), &mission, &data.parameters()?, 12)?;
+    let moon2510::objective::Objective::Ucs(goal) = original.objective() else {
+        unreachable!()
+    };
+    let mut w = World::new(land.clone(), 12);
+    let standable: Vec<_> = (0..land.height())
+        .flat_map(|y| (0..land.width()).map(move |x| Pos { x, y }))
+        .filter(|&at| w.standable(at))
+        .take(2)
+        .collect();
+    w.spawn(Player(0), standable[0])?;
+    let unit = w.spawn(Player(1), standable[1])?;
+    let demo = Session::new(w, 2)?.with_ucs(unit, goal.first(), goal.exit())?;
+    let bytes = demo.save();
+    // This is a valid synthetic route for engine tests.
+    assert_eq!(Session::restore(land, &bytes)?.save(), bytes);
+    let dir = std::env::temp_dir().join(format!("moon-roster-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    fs::write(dir.join("test.save"), bytes)?;
+    let recording = moon2510::replay::Recorder::start(Vec::new(), &demo)?.finish()?;
+    fs::write(dir.join("test.rec"), recording)?;
+    fs::write(
+        dir.join("test.resume"),
+        moon2510::peer::Recovery::new(&demo).encode()?,
+    )?;
+    for args in [
+        &["demo", "--ucs", &wd, "--load", "test.save", "--turns", "1"][..],
+        &["replay", "test.rec", "--ucs", &wd],
+        &[
+            "join",
+            "127.0.0.1:0",
+            "--slot",
+            "1",
+            "--ucs",
+            &wd,
+            "--recover",
+            "test.resume",
+        ],
+        &[
+            "demo",
+            "--campaign",
+            &wd,
+            "campaignUCS_LS",
+            "--after",
+            "test.save",
+        ],
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+            .current_dir(&dir)
+            .args(args)
+            .output()?;
+        assert!(
+            !result.status.success(),
+            "synthetic route loaded as installed UCS1: {args:?}"
+        );
+        let message = String::from_utf8_lossy(&result.stderr);
+        assert!(message.contains("air roster"), "{args:?} {message}");
+    }
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}

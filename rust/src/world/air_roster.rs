@@ -38,7 +38,7 @@ const ROLES: [Mount; 13] = [
 ];
 const MAX_UNITS: usize = 56;
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(super) struct Wing {
     units: BTreeMap<UnitId, Mount>,
     flak: Option<Weapon>,
@@ -141,6 +141,30 @@ impl Wing {
 }
 
 impl World {
+    /// Some campaign maps preserve the original aircraft and gun assignments
+    /// even after losses. Synthetic maps may have smaller deployments.
+    pub fn tracks_air_roster(&self) -> bool {
+        self.wing.is_some()
+    }
+
+    /// Compare immutable air assignments against a fresh deployment, including
+    /// the original weapon of a surviving dual-purpose vehicle. Production and
+    /// later arrivals are validated independently.
+    pub fn matches_air_roster(&self, opening: &World) -> bool {
+        self.scenario == opening.scenario
+            && self.wing == opening.wing
+            && self.wing.as_ref().is_none_or(|wing| {
+                wing.units.keys().all(|&id| {
+                    self.unit(id).is_none_or(|u| {
+                        opening.unit(id).is_some_and(|placed| {
+                            placed.combat.weapon == u.combat.weapon
+                                && placed.air.weapon == u.air.weapon
+                        })
+                    })
+                })
+            })
+    }
+
     pub(super) fn register_air_roster(&mut self) -> Result<(), Error> {
         let mut wing = Wing::default();
         for u in self.units().filter(|u| u.building().is_none()) {
@@ -376,6 +400,10 @@ mod tests {
             (65, 82)
         );
         assert_eq!(w.units().filter(|u| u.layer() == Layer::Tunnel).count(), 17);
+        assert!(w.matches_air_roster(surface.world()));
+        let mut altered = w.clone();
+        altered.wing.as_mut().unwrap().units.pop_first();
+        assert!(!altered.matches_air_roster(surface.world()));
         let roster = &w.wing.as_ref().unwrap().units;
         for (kind, n) in [
             (EnemyPlane, 3),

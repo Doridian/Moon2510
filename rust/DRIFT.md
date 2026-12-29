@@ -105,6 +105,16 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## Restoring air assignments at rules 72
+
+The engine permits synthetic scenarios for tests. The installed client
+checks the opening air roster on ED3, ED6, LC2–6, UCS1, UCS3–4, UCS7–10
+and the UCS tutorial. The fixed reference seed only rebuilds the starting
+assignments. It never replaces the match RNG. UCS1 also checks the
+command vehicle, both surface waypoints and the optional tunnel point.
+The checks can reject inconsistent starting data. They cannot establish
+that every casualty, position or credit in a save came from legal play.
+
 ## Opening missions and air controls at rules 72
 
 The first UCS mission includes seven support aircraft and 18 UCS air

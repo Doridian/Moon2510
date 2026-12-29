@@ -287,6 +287,35 @@ impl Surface {
         Ok(game)
     }
 
+    // Restoring a self-consistent snapshot cannot establish that it came
+    // from the selected map. Air assignments precede the first random draw
+    // that can affect gameplay. Keep the saved seed and all casualties.
+    pub(super) fn check_deployment(
+        self,
+        data: &Archive,
+        m: &Mission,
+        game: &Session,
+    ) -> Result<()> {
+        let w = game.world();
+        if !w.tracks_air_roster() {
+            return Ok(());
+        }
+        let opening = self.start(data, w.land().clone(), m, 2510)?;
+        if !w.matches_air_roster(opening.world()) {
+            return Err("air roster differs from the installed mission".into());
+        }
+        if let (Objective::Ucs(saved), Objective::Ucs(expected)) =
+            (game.objective(), opening.objective())
+            && (saved.tracked() != expected.tracked()
+                || saved.first() != expected.first()
+                || saved.exit() != expected.exit()
+                || saved.tunnel().is_some() && saved.tunnel() != expected.tunnel())
+        {
+            return Err("UCS route differs from the installed mission".into());
+        }
+        Ok(())
+    }
+
     pub(super) fn accepts(self, game: &Session) -> bool {
         // A synthetic defense can share the objective and terrain while
         // omitting the UCS2 shaft, escorts and paid factory. Such a save
@@ -458,4 +487,24 @@ impl Surface {
         run.advance_to_choice(200)?;
         Ok(())
     }
+}
+
+#[test]
+#[ignore = "set MOON_WD to installed WDFiles"]
+fn installed_air_rosters_match_across_seeds_and_resume() -> Result<()> {
+    let wd = std::env::var_os("MOON_WD").unwrap();
+    let data = Archive::open(std::path::Path::new(&wd))?;
+    let mut checked = Vec::new();
+    for surface in Surface::ALL {
+        let (m, land) = data.mission(surface.name())?;
+        let fresh = surface.start(&data, land.clone(), &m, 12)?;
+        if fresh.world().tracks_air_roster() {
+            let game = Session::restore(land, &fresh.save())?;
+            surface.check_deployment(&data, &m, &game)?;
+            checked.push(surface);
+        }
+    }
+    assert!(checked.contains(&Surface::Ucs1));
+    assert!(checked.contains(&Surface::Ucs10));
+    Ok(())
 }

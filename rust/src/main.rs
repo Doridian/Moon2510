@@ -766,6 +766,8 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
         }
         other => terrain(other)?,
     };
+    let restoring =
+        opts.recover.is_some() || opts.load.is_some() || matches!(opts.mode, Mode::Replay(_));
     let (start, playback) = if let Some(path) = opts.recover {
         let bytes = read_file(path, MAX_RECOVERY)?;
         (
@@ -861,6 +863,9 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
         && !kind.accepts(game)
     {
         return Err(format!("expected a {} recording or checkpoint", kind.name()).into());
+    }
+    if restoring && let (Some(kind), Some(data), Some(m)) = (surface, &library, &mission) {
+        kind.check_deployment(data, m, game)?;
     }
     if opts.detour && !matches!(game.objective(),Objective::Ucs(m) if m.tunnel().is_some()) {
         return Err("--detour requires a UCS mission 1 game with tunnel entrances".into());

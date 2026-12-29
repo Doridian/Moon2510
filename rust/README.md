@@ -1323,6 +1323,11 @@ Some enemy reinforcements can shoot down your planes.
 
 Use fresh output names. Saves and recordings are local files. Keep them out of git.
 
+For missions with a saved air roster, use the same installed mission
+and parameters on every peer. The client checks the opening aircraft
+and gun assignments even if some units have since been destroyed.
+A mismatched roster stops loading before the network connection.
+
 ```sh
 mkdir -p ../scratch
 cargo build --locked --release

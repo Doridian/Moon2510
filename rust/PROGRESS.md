@@ -9,7 +9,7 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 28 December 2026
 
-About **65%** of the full port is playable and tested, with a rough range
+About **66%** of the full port is playable and tested, with a rough range
 of **55–70%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52454743063) passed at rules 67. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52455484403) passed at rules 68. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -63,6 +63,30 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### Installed air roster checks after 19b8562f
+
+- A two-unit test route on the real UCS1 terrain passed the old CLI
+  check with no air roster. [The regression](tests/campaign_cli.rs)
+  now checks saves, replays, recovery bundles and campaign imports.
+  Synthetic engine tests can still use their own deployments.
+- [Deployment validation](src/surface.rs) compares original air
+  assignments after casualties and checks the UCS1 commander and
+  objectives. The seed comparison visits all 36 registered surfaces.
+  Twelve client and journal tests, six roster tests and five host
+  changes passed. All six campaign CLI tests passed, including full
+  ED, UCS and LC runs. A separate Linux worker passed strict Clippy
+  and the source-only tests. Rules, snapshot and TCP versions are unchanged.
+
+Parallel work on this machine lives in ignored scratch directories.
+The UCS7 simulation is in `scratch/naval-balance`, its client patch in
+`scratch/harbor-ui` and the wire integration in `scratch/harbor/merged`.
+Use the final bot patch before checking the installed campaign. ED7
+supply data and courier orders are in `scratch/ed-supply`. The pilot
+still needs actual payload, consumption, delivery and checkpoint logic.
+Keep the parallel model changes in the live tree separate.
+- [Rules 70](https://github.com/Doridian/Moon2510/actions/runs/52456660774)
+  matched all 246 synthetic files on native Windows, Mac and Linux.
 
 ### UCS1, the UCS tutorial and aircraft controls at rules 72
 
