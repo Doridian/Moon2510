@@ -390,7 +390,7 @@ for that mission. Returning to the chooser leaves your journal unchanged.
 
 ## Choose a factory vehicle
 
-Ground factories support vehicle selection on ED1, ED2, ED4–6, UCS2–10,
+Ground factories support vehicle selection on ED1, ED2, ED4–10, UCS2–10,
 LC1, LC2 and LC7–10. Press **F** in the local campaign chooser.
 For missions that open automatically, pass
 `--factory-design HULL WEAPON` on the command line. Click a vehicle or use the arrows. **Enter** confirms,
@@ -426,6 +426,10 @@ LC1 offers a choice right away. To try a 700-credit vehicle, run
 ```sh
 "$moon" play --campaign "$WD" campaignlc_ds --select 0 --factory-design LCUMO2 LCWSR2 --fog --window
 ```
+
+In ED7–10 the default tank has shields and a second mount. Custom
+vehicles give up both. In ED7 and ED8 that costs you the factory
+tank's anti-air rockets. Keep the default if you need new air defenses.
 
 The choice applies to ground factories. The UCS7 airfield still produces
 bombers, and scripted reinforcements keep their original equipment.
@@ -628,11 +632,13 @@ to the previous results and use `--select 5` to begin the next mission.
 
 ### Send credits and carriers from home
 
-When ED4 is offered, use **+** and **−** in the mission chooser to
+When ED4 or UCS7 is offered, use **+** and **−** in the mission chooser to
 adjust the shipment by 500 credits. **End** selects the maximum and
 **Home** clears the credit amount. You can also click the amount controls.
 The limit is 5,000 or the balance after the mission selection tick,
-whichever is smaller. Click **0**, **1** or **2** or press **C**
+whichever is smaller. UCS7 ships [credits only](#ucs-mission-7).
+
+In ED4 click **0**, **1** or **2** or press **C**
 to cycle the number of carriers. Both amounts default to zero.
 The carriers come from the starting home inventory. They cost no
 production credits and can travel without a cash shipment.
@@ -1129,6 +1135,18 @@ bomber and 6 to cycle bombers. Eliminate the ED and LC buildings. When
 the fleet arrives in the southeast, send the bombers over the water and
 right-click the ships. Survive both strikes to open slot 8. This mission
 pays no credits to the campaign.
+
+In the campaign you can send up to 5,000 credits from home once.
+Use the [shipment controls](#send-credits-and-carriers-from-home) or
+add `--ucs7-cargo` on launch. Keep an exit free at the pad at (32, 125).
+Delivery starts at tick 60. Only undelivered credits return home on
+victory. This example saves at tick 55, then resumes with the
+same starting journal and no additional shipment.
+
+```sh
+"$moon" demo --campaign "$WD" campaignUCS_LS --journal six.journal --select 7 --ucs7-cargo 5000 --seed 12 --fog --turns 11 --save inbound.save
+"$moon" demo --campaign "$WD" campaignUCS_LS --journal six.journal --select 7 --load inbound.save --save-journal seven.journal
+```
 
 For TCP play use three peers with `--ucs7 "$WD" --seed 12 --fog`.
 Slot 1 commands UCS, slot 0 ED and slot 2 LC.

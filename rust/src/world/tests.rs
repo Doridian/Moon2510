@@ -1764,3 +1764,54 @@ fn carriers_use_the_ordered_mine_and_reroute_when_refinery_loses_power() {
     lost.tick_harvest();
     assert_eq!(lost.unit(truck).unwrap().command(), None);
 }
+
+// ED7 and ED8 give the default production tank a separate anti-air mount.
+// A custom single-gun product must not inherit it, even after restoring.
+pub(super) fn check_ed_factory_mounts(game: crate::session::Session) {
+    let mut w = game.world().clone();
+    let mut goal = game.objective();
+    let mut selected = w.recipe.unwrap().vehicle;
+    selected.combat.travel = Travel::Vehicle { straight: 5 };
+    selected.price = 781;
+    selected.ticks = 4;
+    w.select_factory_design([11 << 16, 19 << 16], selected)
+        .unwrap();
+    while w.tick() < 880 {
+        let before = goal.before_battle(&mut w);
+        w.advance_clock().unwrap();
+        goal.after_battle(&w, before);
+    }
+    let factory = w
+        .units()
+        .find(|u| u.is_factory() && w.powered(u.id()))
+        .unwrap()
+        .id();
+    let before = w.credits(BLUE);
+    w.issue(BLUE, Command::Produce { unit: factory }).unwrap();
+    w.step().unwrap();
+    let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+    let mut w = restore(&w).unwrap();
+    assert_eq!(w.unit(factory).unwrap().production(), Some((1, 3)));
+    advance(&mut w, 3);
+    let mut w = restore(&w).unwrap();
+    assert_eq!(w.credits(BLUE), before - selected.price);
+    let tank = w.units().last().unwrap();
+    assert_eq!(tank.player, BLUE);
+    assert_eq!(tank.combat, selected.combat);
+    assert_eq!(tank.air.weapon, AirWeapon::None);
+    let id = tank.id();
+    if w.ed7() {
+        for (player, expected) in [(BLUE, 45), (RED, 20)] {
+            let mut bad = w.clone();
+            let equipped = |u: &Unit| u.player == player && u.air.separate().is_some();
+            assert_eq!(w.units().filter(|u| equipped(u)).count(), expected);
+            let original = w.units().find(|u| equipped(u)).unwrap().id();
+            bad.units.get_mut(&original).unwrap().air = AirDefense::default();
+            assert!(restore(&bad).is_err());
+        }
+        w.ed7_equip(id);
+    } else {
+        w.ed8_equip(id);
+    }
+    assert!(restore(&w).is_err());
+}

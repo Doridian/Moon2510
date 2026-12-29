@@ -10,6 +10,16 @@ use moon2510::{archive::Labels, parameters::GroundDesign};
 
 pub(super) const OPEN: [f32; 4] = [698., 26., 198., 54.];
 
+// The ED9 and ED10 tanks still mount rockets, but those missions do
+// not grant factory products the anti-air attack used in ED7 and ED8.
+pub(super) fn warning(surface: Option<Surface>) -> Option<&'static str> {
+    match surface? {
+        Surface::Ed7 | Surface::Ed8 => Some("Custom vehicles lose shields and anti-air rockets."),
+        Surface::Ed9 | Surface::Ed10 => Some("Custom vehicles lose shields and the rocket mount."),
+        _ => None,
+    }
+}
+
 impl Menu {
     pub(super) fn can_design(&self) -> bool {
         self.can_research() && self.options.recover.is_none() && self.factory_race().is_some()
@@ -19,7 +29,7 @@ impl Menu {
         use Surface::*;
         match self.rows[self.selected].surface? {
             Ucs2 | Ucs3 | Ucs4 | Ucs5 | Ucs6 | Ucs7 | Ucs8 | Ucs9 | Ucs10 => Some(1),
-            Ed1 | Ed2 | Ed4 | Ed5 | Ed6 => Some(2),
+            Ed1 | Ed2 | Ed4 | Ed5 | Ed6 | Ed7 | Ed8 | Ed9 | Ed10 => Some(2),
             Lc | Lc2 | Lc7 | Lc8 | Lc9 | Lc10 => Some(3),
             _ => None,
         }
@@ -79,6 +89,7 @@ impl Design {
 
 pub(super) struct Panel {
     title: &'static str,
+    warning: Option<&'static str>,
     // A mission default remains distinct from an equivalent custom pair.
     choices: Vec<Option<Design>>,
     selected: usize,
@@ -125,6 +136,7 @@ impl Panel {
             })
             .unwrap_or(0);
         Ok(Self {
+            warning: warning(menu.rows[menu.selected].surface),
             title: match race {
                 1 => "UCS FACTORY",
                 2 => "ED FACTORY",
@@ -264,6 +276,9 @@ impl Panel {
             );
             c.text(x + 516., y + 291., "for this mission.", 1.65, MUTED);
         }
+        if let Some(warning) = self.warning {
+            fitted(c, x + 516., y + 565., warning, 616., 1.55, 0xff9281);
+        }
         if self.first() > 0 {
             button(c, x, y, PREV, "PGUP  PREV");
         }
@@ -291,9 +306,24 @@ mod tests {
     };
 
     #[test]
+    fn late_ed_equipment_warnings_match_combat_roles() {
+        for map in [Surface::Ed7, Surface::Ed8] {
+            let text = warning(Some(map)).unwrap();
+            assert!(text.contains("shields") && text.contains("anti-air"));
+        }
+        for map in [Surface::Ed9, Surface::Ed10] {
+            let text = warning(Some(map)).unwrap();
+            assert!(text.contains("shields") && !text.contains("anti-air"));
+        }
+        assert!(warning(Some(Surface::Ed6)).is_none());
+        assert!(warning(Some(Surface::Ucs7)).is_none());
+    }
+
+    #[test]
     fn paging_preserves_explicit_confirmation() {
         let mut panel = Panel {
             title: "UCS FACTORY",
+            warning: None,
             choices: (0..11).map(|_| None).collect(),
             selected: 0,
             current: 0,

@@ -27,7 +27,7 @@ impl Wave {
 pub(super) struct CommandCenters {
     points: [Pos; 19],
     profiles: [Combat; 2],
-    aa: Weapon,
+    pub(super) aa: Weapon,
     carriers: [UnitId; 4],
     sites: BTreeMap<UnitId, (Building, Footprint)>,
     targets: [UnitId; 4],
@@ -373,7 +373,7 @@ impl World {
                 }
             } else if u.player != HUMAN || u.is_aircraft() {
                 return Err(bad);
-            } else if u.combat.weapon.is_some() {
+            } else if u.combat.weapon.is_some() && self.factory_design.is_none() {
                 air = AirWeapon::Separate(d.aa);
             }
             if u.air.weapon != air {
@@ -500,6 +500,11 @@ mod tests {
         *w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
         *g = Objective::decode(&g.encode(), w).unwrap();
     }
+    #[test]
+    fn custom_ground_tank_preserves_scripted_mounts() {
+        crate::world::tests::check_ed_factory_mounts(start());
+    }
+
     #[test]
     fn parked_carriers_capture_after_the_camera_and_save() {
         let (mut w, mut g) = opening();

@@ -7,7 +7,7 @@ use std::io;
 
 impl World {
     /// Campaign side with a single configurable ground production slot.
-    /// UCS2 uses its original factories. Later ED missions have special loadouts.
+    /// UCS2 uses its original factories. ED3 has no vehicle production.
     pub fn factory_race(&self) -> Option<u8> {
         match self.scenario {
             Scenario::UcsConquest => Some(1),
@@ -15,9 +15,15 @@ impl World {
             // LC3–6 use static outposts. The tutorial shares LC7's orbital
             // grid but teaches a fixed product.
             Scenario::Lc if !self.tutorial_lc() => Some(3),
-            Scenario::Ed1 | Scenario::Ed2 | Scenario::Ed4 | Scenario::Ed5 | Scenario::Ed6 => {
-                Some(2)
-            }
+            Scenario::Ed1
+            | Scenario::Ed2
+            | Scenario::Ed4
+            | Scenario::Ed5
+            | Scenario::Ed6
+            | Scenario::Ed7
+            | Scenario::Ed8
+            | Scenario::Ed9
+            | Scenario::Ed10 => Some(2),
             _ => None,
         }
     }
@@ -95,7 +101,17 @@ impl World {
         let Some(recipe) = self.recipe.filter(|_| self.factory_race() == Some(2)) else {
             return Ok(false);
         };
-        let mut expected = params.ed_recipe()?;
+        let mut expected = if self.ed7() || self.ed8() || self.ed9() || self.ed10() {
+            let (default, aa) = params.ed7_loadout()?;
+            if self.dam.as_ref().is_some_and(|d| d.aa != aa)
+                || self.rcc.as_ref().is_some_and(|d| d.aa != aa)
+            {
+                return Ok(false);
+            }
+            default
+        } else {
+            params.ed_recipe()?
+        };
         if self.factory_design.is_some() {
             expected.vehicle = recipe.vehicle;
         }
@@ -353,6 +369,9 @@ mod tests {
             Session::ed5_with_roster,
             Session::ed6_with_roster,
             Session::ed7_with_roster,
+            Session::ed8_with_roster,
+            Session::ed9_with_roster,
+            Session::ed10_with_roster,
         ];
         let ucs = Queue::new(1, Mode::Campaign).unwrap();
         let foreign = params.ground_designs(&ucs)?.next().unwrap();
@@ -361,7 +380,7 @@ mod tests {
             let (mission, land) = data.mission(&format!("!ds_edmission{n}"))?;
             let (game, _) = open(land.clone(), &mission, &params, &data, 12)?;
             assert_eq!(game.world().factory_design(), None);
-            if matches!(n, 3 | 7) {
+            if n == 3 {
                 assert!(game.world().factory_race().is_none());
                 assert!(game.with_factory_design(&params, &queue, ids).is_err());
                 continue;
@@ -403,6 +422,21 @@ mod tests {
             let w = restored.world();
             assert!(w.matches_factory_design(&custom));
             assert!(w.matches_factory_economy(&params)?);
+            if matches!(n, 7 | 8) {
+                let count = w
+                    .units()
+                    .filter(|u| u.player() == HUMAN && u.is_factory())
+                    .count();
+                assert_eq!(count, if n == 7 { 25 } else { 9 });
+                let mut bad = w.clone();
+                if let Some(d) = &mut bad.dam {
+                    d.aa.damage += 1;
+                }
+                if let Some(d) = &mut bad.rcc {
+                    d.aa.damage += 1;
+                }
+                assert!(!bad.matches_factory_economy(&params)?);
+            }
             if n == 2 {
                 let mut forged = w.clone();
                 let recipe = forged.recipe.as_mut().unwrap();
@@ -431,7 +465,11 @@ mod tests {
             let mut reverted = w.clone();
             reverted.factory_design = None;
             assert!(!reverted.matches_default_factory_design(&params)?);
-            reverted.recipe.as_mut().unwrap().vehicle = default.vehicle;
+            reverted.recipe.as_mut().unwrap().vehicle = if n >= 7 {
+                params.ed7_recipe()?.vehicle
+            } else {
+                default.vehicle
+            };
             assert_eq!(reverted.snapshot(), game.world().snapshot());
             if n == 6 {
                 let factory = w

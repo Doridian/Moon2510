@@ -449,29 +449,11 @@ impl Models {
                     products.push((Product::Structure(b), design(hull, None)));
                 }
             }
-            for carrier in [false, true] {
-                if (game.world().ed7()
-                    || game.world().ed8()
-                    || game.world().ed9()
-                    || game.world().ed10())
-                    && !carrier
-                {
-                    let mut heavy = design(ED7_TANK, Some(ED7_GUN));
-                    heavy.parts[2] = Some(ED7_ROCKET.into());
-                    products.push((Product::Vehicle, heavy));
-                } else if !carrier && let Some(ids) = game.world().factory_design() {
-                    let (hull, gun) = params.ground_names(ids)?;
-                    products.push((Product::Vehicle, design(hull, Some(gun))));
-                } else if let Ok((hull, part)) = params.ed_vehicle_design(carrier) {
-                    products.push((
-                        if carrier {
-                            Product::Carrier
-                        } else {
-                            Product::Vehicle
-                        },
-                        design(hull, Some(part)),
-                    ));
-                }
+            if let Ok(vehicle) = ed_product(&params, game.world()) {
+                products.push((Product::Vehicle, vehicle));
+            }
+            if let Ok((hull, part)) = params.ed_vehicle_design(true) {
+                products.push((Product::Carrier, design(hull, Some(part))));
             }
         } else if matches!(objective, Objective::Ucs(g) if g.tunnel().is_some()) {
             let raider = params.ucs1_raider()?;
@@ -790,6 +772,25 @@ impl Models {
             .find(|(kind, _)| *kind == product)
             .map(|p| p.1)
     }
+}
+
+// Both the factory HUD and model catalog resolve the saved design.
+// Only the mission default retains the second weapon mount.
+pub(super) fn ed_product(
+    params: &Parameters,
+    w: &moon2510::world::World,
+) -> std::io::Result<Appearance> {
+    if let Some(ids) = w.factory_design() {
+        let (hull, gun) = params.ground_names(ids)?;
+        return Ok(design(hull, Some(gun)));
+    }
+    if w.ed7() || w.ed8() || w.ed9() || w.ed10() {
+        let mut heavy = design(ED7_TANK, Some(ED7_GUN));
+        heavy.parts[2] = Some(ED7_ROCKET.into());
+        return Ok(heavy);
+    }
+    let (hull, gun) = params.ed_vehicle_design(false)?;
+    Ok(design(hull, Some(gun)))
 }
 
 pub(super) fn lc_product<'a>(
@@ -1234,6 +1235,31 @@ mod tests {
             .queue;
         let game = Session::lc10(land, &mission, &data.parameters()?, &data, 12)?;
         check_product(data, mission, game, queue, (LC8_DEFENDER, LC8_GUN))
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_late_ed_custom_product_preserves_roster_and_waves() -> Result<()> {
+        use moon2510::research::{Mode, Queue};
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        for (n, start) in (7..=10).zip([Session::ed7, Session::ed8, Session::ed9, Session::ed10]) {
+            let data = Archive::open(&wd)?;
+            let (mission, land) = data.mission(&format!("!ds_edmission{n}"))?;
+            let params = data.parameters()?;
+            let game = start(land, &mission, &params, &data, 12)?;
+            let default = ed_product(&params, game.world())?;
+            assert_eq!(default.hull, ED7_TANK);
+            assert_eq!(default.parts[0].as_deref(), Some(ED7_GUN));
+            assert_eq!(default.parts[2].as_deref(), Some(ED7_ROCKET));
+            check_product(
+                data,
+                mission,
+                game,
+                Queue::new(2, Mode::Campaign)?,
+                (ED7_TANK, ED7_GUN),
+            )?;
+        }
+        Ok(())
     }
 
     fn check_product(

@@ -1,4 +1,4 @@
-//! Opening pads and home carrier placements for ED4.
+//! Inter-level routes for ED4 and UCS7, plus the original ED4 carrier inventory.
 use super::{Archive, CampaignRuntime, Layer, invalid, io};
 use crate::{
     mission::{Mission, Placement},
@@ -7,7 +7,7 @@ use crate::{
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Ed4Transport {
+pub struct TransportRoute {
     /// Credits per flight (src/transport.cpp).
     pub cap: u32,
     /// Inter-level leg only. The world omits vertical flight and pad animations.
@@ -15,6 +15,29 @@ pub struct Ed4Transport {
     pub home_pad: Pos,
     pub surface_pad: Pos,
 }
+
+pub type Ed4Transport = TransportRoute;
+
+struct Registration {
+    side: u8,
+    slot: u32,
+    mission: &'static str,
+    script: &'static str,
+}
+
+const ED4: Registration = Registration {
+    side: 2,
+    slot: 4,
+    mission: "!ds_edmission4",
+    script: r"ED\Missions\LS_ED_M04",
+};
+
+const UCS7: Registration = Registration {
+    side: 1,
+    slot: 7,
+    mission: "!ds_ucsmission7",
+    script: r"UCS\Missions\LS_UCS_M07",
+};
 
 /// A carrier's permanent home identity is its zero-based index among all
 /// mission placements, not its index among carriers or its surface unit ID.
@@ -48,50 +71,69 @@ impl CampaignRuntime<'_> {
     /// Resolve the active registration and original opening placements.
     /// Availability of the live surface pad is checked during play.
     pub fn ed4_transport(&self, data: &Archive) -> io::Result<Ed4Transport> {
-        self.ed4_route(data).map(|(route, _, _)| route)
+        self.route(data, ED4).map(|(route, _, _)| route)
+    }
+
+    /// Resolve the active UCS home-to-surface credit route.
+    pub fn ucs7_transport(&self, data: &Archive) -> io::Result<TransportRoute> {
+        self.route(data, UCS7).map(|(route, _, _)| route)
     }
 
     /// Original inventory only. A shipment ledger must account for transfers
     /// already made, including any losses, to prevent issuing a carrier twice.
     pub fn ed4_home_carriers(&self, data: &Archive) -> io::Result<[HomeCarrier; 2]> {
-        let (_, params, home) = self.ed4_route(data)?;
+        let (_, params, home) = self.route(data, ED4)?;
         if home.skipped_objects() != 0 {
             return Err(invalid("incomplete ED home placements"));
         }
         carriers(&params, home.placements())
     }
 
-    fn ed4_route(&self, data: &Archive) -> io::Result<(Ed4Transport, Parameters, Mission)> {
+    fn route(
+        &self,
+        data: &Archive,
+        registration: Registration,
+    ) -> io::Result<(TransportRoute, Parameters, Mission)> {
+        let Registration {
+            side,
+            slot,
+            mission,
+            script,
+        } = registration;
         let campaign = self.campaign();
+        // base_home verifies the original owner, level, mission and script
+        // names of all three bases. Also require this home to be active now.
         let home = self
             .levels()
             .iter()
-            .find(|l| l.level == 2 && l.active && l.player == Some(2) && l.slot == 31)
-            .filter(|_| self.base_home() == Some(2))
-            .and_then(|l| campaign.mission(l.slot))
-            .ok_or_else(|| invalid("ED home base is not active"))?;
-        let surface = campaign
-            .mission(4)
-            .filter(|m| {
-                m.mission_name.eq_ignore_ascii_case("!ds_edmission4")
-                    && m.script_name.eq_ignore_ascii_case(r"ED\Missions\LS_ED_M04")
+            .find(|l| {
+                l.level == side
+                    && l.active
+                    && l.player == Some(side)
+                    && l.slot == 29 + u32::from(side)
             })
-            .ok_or_else(|| invalid("expected ED4 mission registration"))?;
+            .filter(|_| self.base_home() == Some(side))
+            .and_then(|l| campaign.mission(l.slot))
+            .ok_or_else(|| invalid("expected an active campaign home base"))?;
+        let surface = campaign
+            .mission(slot)
+            .filter(|m| {
+                m.mission_name.eq_ignore_ascii_case(mission)
+                    && m.script_name.eq_ignore_ascii_case(script)
+            })
+            .ok_or_else(|| invalid("unexpected transport mission registration"))?;
         let travel_ticks = self
-            .surface_travel_ticks(surface.slot, 2)
-            .filter(|&ticks| ticks == 60)
-            .ok_or_else(|| invalid("missing or unsupported active ED4 route"))?;
+            .surface_travel_ticks(surface.slot, side)
+            .filter(|&ticks| ticks == i32::from(crate::world::CARGO_TRAVEL_TICKS))
+            .ok_or_else(|| invalid("missing or unsupported active transport route"))?;
         let params = data.parameters()?;
-        if !params.has_ed_transport() {
-            return Err(invalid("expected ED landing zone linked to EDUTA1"));
-        }
         let (home, _) = data.mission(&home.mission_name)?;
         let (surface, _) = data.mission(&surface.mission_name)?;
-        let route = Ed4Transport {
-            cap: 5000,
+        let route = TransportRoute {
+            cap: crate::world::CARGO_CAPACITY_CREDITS,
             travel_ticks: travel_ticks as u16,
-            home_pad: landing(&params, home.placements())?,
-            surface_pad: landing(&params, surface.placements())?,
+            home_pad: landing(&params, side, home.placements())?,
+            surface_pad: landing(&params, side, surface.placements())?,
         };
         Ok((route, params, home))
     }
@@ -139,16 +181,17 @@ fn carriers(params: &Parameters, placements: &[Placement]) -> io::Result<[HomeCa
     Ok(pair)
 }
 
-fn landing(params: &Parameters, placements: &[Placement]) -> io::Result<Pos> {
+fn landing(params: &Parameters, side: u8, placements: &[Placement]) -> io::Result<Pos> {
+    let name = params.transport_pad(side)?;
     let mut pads = placements.iter().filter(|p| {
-        p.player == 2 && p.at.layer == Layer::Surface && p.entry.eq_ignore_ascii_case("EDBLZ")
+        p.player == side && p.at.layer == Layer::Surface && p.entry.eq_ignore_ascii_case(name)
     });
     let p = pads
         .next()
-        .ok_or_else(|| invalid("missing ED landing zone"))?;
+        .ok_or_else(|| invalid("missing transport landing zone"))?;
     if pads.next().is_some() || p.hp != 100 || params.disabled_excess(&p.entry, p.electronics)? != 0
     {
-        return Err(invalid("expected one intact ED landing zone"));
+        return Err(invalid("expected one intact transport landing zone"));
     }
     Ok(Pos {
         x: p.at.x,
@@ -202,6 +245,64 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ucs7_transport() -> io::Result<()> {
+        let root = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&root))?;
+        let campaign = data.script("campaignUCS_LS")?;
+        let mut run = CampaignRuntime::start(&campaign)?;
+        for slot in 1..=6 {
+            run.advance_to_choice(500)?;
+            if run.can_choose() {
+                run.select(slot)?;
+            }
+            assert!(run.ucs7_transport(&data).is_err());
+            run.tell_campaign(slot as i32, 1)?;
+            match slot {
+                3 => run.finish_ucs3(1000)?,
+                4 => run.finish_ucs4(1000)?,
+                6 => run.finish_ucs6(1000)?,
+                _ => run.finish_surface(true)?,
+            }
+        }
+        run.advance_to_choice(500)?;
+        assert!(run.ucs7_transport(&data).is_err());
+        run.select(7)?;
+        assert!(run.ed4_transport(&data).is_err());
+        let route = run.ucs7_transport(&data)?;
+        assert_eq!(
+            route,
+            TransportRoute {
+                cap: 5000,
+                travel_ticks: 60,
+                home_pad: Pos { x: 22, y: 33 },
+                surface_pad: Pos { x: 32, y: 125 },
+            }
+        );
+        let mut restored = CampaignRuntime::restore(&campaign, &run.save())?;
+        assert_eq!(restored.ucs7_transport(&data)?, route);
+        restored.tell_campaign(7, 1)?;
+        assert!(restored.ucs7_transport(&data).is_err());
+        run.tell_campaign(7, 2)?;
+        assert!(run.ucs7_transport(&data).is_err());
+        let params = data.parameters()?;
+        let (surface, _) = data.mission(UCS7.mission)?;
+        let pad = surface
+            .placements()
+            .iter()
+            .find(|p| p.entry == "UCSBLZ")
+            .unwrap();
+        assert!(landing(&params, 1, &[pad.clone(), pad.clone()]).is_err());
+        let mut bad = pad.clone();
+        bad.player = 2;
+        assert!(landing(&params, 1, &[bad]).is_err());
+        let mut bad = pad.clone();
+        bad.hp = 99;
+        assert!(landing(&params, 1, &[bad]).is_err());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_ed4_transport() -> io::Result<()> {
         let root = std::env::var_os("MOON_WD").unwrap();
         let data = Archive::open(std::path::Path::new(&root))?;
@@ -249,10 +350,10 @@ mod tests {
             .iter()
             .find(|p| p.entry == "EDBLZ")
             .unwrap();
-        assert!(landing(&params, &[pad.clone(), pad.clone()]).is_err());
+        assert!(landing(&params, 2, &[pad.clone(), pad.clone()]).is_err());
         let mut bad = pad.clone();
         bad.electronics = 100;
-        assert!(landing(&params, &[bad]).is_err());
+        assert!(landing(&params, 2, &[bad]).is_err());
         Ok(())
     }
 }

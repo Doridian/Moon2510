@@ -85,6 +85,11 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 
 pub const CARGO_CAPACITY: u8 = 100;
+/// Transport::own_give_command limits cash independently of vehicle space.
+pub const CARGO_CAPACITY_CREDITS: u32 = 5000;
+/// Inter-level leg shared by ED4 and UCS7, excluding vertical animations.
+pub const CARGO_TRAVEL_TICKS: u16 = 60;
+const TRAVEL: u64 = CARGO_TRAVEL_TICKS as u64;
 pub const VEHICLE_COST: u32 = production::PRICE;
 pub const BUILD_TICKS: u16 = production::BUILD_TICKS;
 pub const QUEUE_LIMIT: u8 = production::QUEUE_LIMIT;
@@ -747,7 +752,9 @@ impl World {
             (Scenario::UcsConquest, 0) if self.ucs6() => 50_000,
             (Scenario::UcsConquest, 1) if self.ucs6() => 20_000,
             (Scenario::UcsConquest, 3) if self.ucs6() => 0,
-            (Scenario::UcsConquest, 1) if self.ucs7() => 5000,
+            (Scenario::UcsConquest, 1) if self.ucs7() => {
+                5000 + self.ucs7_cargo() - self.ucs7_in_transit()
+            }
             (Scenario::UcsConquest, 2) if self.ucs5() || self.ucs6() || self.ucs7() => 100_000,
             (Scenario::UcsConquest, 0) => 100_000,
             (Scenario::UcsConquest | Scenario::Ed1, 1) => 15_000,
@@ -1499,9 +1506,26 @@ impl World {
         }
         if self.ed4() {
             self.tick_ed4_cargo();
+        } else if self.ucs7() {
+            self.tick_ucs7_cargo();
         }
         self.refresh_vision();
         Ok(())
+    }
+
+    // Use the production exit convention in place of a mesh landing socket.
+    // Check after movement, casualties, construction and vehicle launches.
+    fn unloading_tile(&self, pad: UnitId, reserve_sites: bool) -> Option<Pos> {
+        let unit = self.unit(pad)?;
+        production::exits(unit.footprint(), unit.pos).find(|&at| {
+            self.standable(at)
+                && !self.units().any(|u| {
+                    !u.airborne()
+                        && u.layer == Layer::Surface
+                        && (u.occupies(at)
+                            || reserve_sites && u.construction_tiles().any(|p| p == at))
+                })
+        })
     }
 
     fn fire(&mut self) {

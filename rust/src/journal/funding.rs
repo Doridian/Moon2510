@@ -77,9 +77,9 @@ impl Order {
     }
 }
 
-/// One ED4 flight, reconstructed exclusively from the validated mission
-/// result. The scripted victory payout already includes delivered funds
-/// still in the tactical wallet.
+/// Each campaign has one eligible flight, ED4 or UCS7. The validated
+/// result determines the refund. ED4 pays out its tactical wallet on
+/// victory. UCS7 keeps delivered credits on the surface.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Flight {
     pub launch: u32,
@@ -93,12 +93,12 @@ impl Flight {
         if tick == self.launch {
             *cash = cash
                 .checked_sub(self.amount)
-                .ok_or("insufficient ED home credits for shipment")?;
+                .ok_or("insufficient home credits for shipment")?;
         }
         if tick == self.end {
             *cash = cash
                 .checked_add(self.pending)
-                .ok_or("ED shipment refund overflow")?;
+                .ok_or("shipment refund overflow")?;
         }
         Ok(())
     }

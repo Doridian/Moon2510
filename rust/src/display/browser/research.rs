@@ -91,10 +91,11 @@ impl Menu {
                     let mut cargo_changed = false;
                     if self.launch_balance.is_some() {
                         self.launch_balance = launch.as_ref().ok().map(Funding::cash);
-                        let amount =
-                            super::cargo::clamp(self.options.ed4_cargo, self.launch_balance);
-                        cargo_changed = amount != self.options.ed4_cargo;
-                        self.options.ed4_cargo = amount;
+                        cargo_changed = super::cargo::limit(
+                            &mut self.options,
+                            self.rows[self.selected].surface,
+                            self.launch_balance,
+                        );
                     }
                     let reset = self
                         .options

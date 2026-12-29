@@ -62,9 +62,10 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --browse WDFILES              Choose a standalone mission in play/demo --window
   --campaign WDFILES SCRIPT     Start the active mission or choose in a local window
   --select SLOT                 Choose an offered campaign mission directly
+  --ucs7-cargo N    Send 1-5000 credits to UCS7 from the home base
   --ed4-carriers N  Bring one or two starting home carriers to ED4
   --ed4-cargo N     Ship 1 to 5000 home credits on entry to ED4
-  --factory-design HULL WEAPON  Choose a vehicle for ED1-2, ED4-6, UCS2-10, LC1-2 or LC7-10
+  --factory-design HULL WEAPON  Choose a vehicle for ED1-2, ED4-10, UCS2-10, LC1-2 or LC7-10
   --tutorial WDFILES                    ED construction, scouting and combat
   --tutorial-ed1 WDFILES                ED bridge, tunnels and airlift lesson
   --tutorial-ed2 WDFILES                ED recycle and capture lesson
@@ -158,6 +159,7 @@ pub(super) struct Options {
     pub(super) selected: Option<u32>,
     pub(super) ed4_carriers: u8,
     pub(super) ed4_cargo: Option<u32>,
+    pub(super) ucs7_cargo: Option<u32>,
     pub(super) factory_design: Option<[String; 2]>,
     pub(super) builders: bool,
     pub(super) auto: bool,
@@ -209,6 +211,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         selected: None,
         ed4_carriers: 0,
         ed4_cargo: None,
+        ucs7_cargo: None,
         factory_design: None,
         builders: false,
         auto: false,
@@ -359,12 +362,18 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                     return Err("--ed4-carriers must be 1 or 2".into());
                 }
             }
-            "--ed4-cargo" if opts.ed4_cargo.is_none() => {
+            flag @ ("--ed4-cargo" | "--ucs7-cargo")
+                if opts.ed4_cargo.is_none() && opts.ucs7_cargo.is_none() =>
+            {
                 let amount = value()?.parse::<u32>()?;
                 if !(1..=5000).contains(&amount) {
-                    return Err("--ed4-cargo must be between 1 and 5000".into());
+                    return Err(format!("{flag} must be between 1 and 5000").into());
                 }
-                opts.ed4_cargo = Some(amount);
+                if flag == "--ucs7-cargo" {
+                    opts.ucs7_cargo = Some(amount);
+                } else {
+                    opts.ed4_cargo = Some(amount);
+                }
             }
             "--factory-design" if opts.factory_design.is_none() => {
                 opts.factory_design = Some([value()?, value()?]);
@@ -406,17 +415,20 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--recover already specifies the match, players, seed and visibility".into());
     }
-    if (opts.factory_design.is_some() || opts.ed4_cargo.is_some() || opts.ed4_carriers != 0)
+    if opts.ucs7_cargo.is_some() && opts.ed4_carriers != 0 {
+        return Err("UCS7 accepts credits only".into());
+    }
+    if (opts.factory_design.is_some()
+        || opts.ucs7_cargo.is_some()
+        || opts.ed4_cargo.is_some()
+        || opts.ed4_carriers != 0)
         && (!matches!(opts.map, Map::Campaign(..))
             || opts.builders
             || opts.load.is_some()
             || opts.recover.is_some()
             || matches!(opts.mode, Mode::Replay(_)))
     {
-        return Err(
-            "--factory-design, --ed4-carriers and --ed4-cargo require a fresh campaign mission"
-                .into(),
-        );
+        return Err("Factory design and cargo options require a fresh campaign mission".into());
     }
     if (opts.journal.is_some() || opts.save_journal.is_some())
         && !matches!(opts.map, Map::Campaign(..))
@@ -671,6 +683,27 @@ mod tests {
         assert!(check("--ed1 data --factory-design EDUHT1 EDWART").is_err());
         assert!(check("--campaign data campaignED_LS --factory-design EDUHT1").is_err());
     }
+    #[test]
+    fn ucs7_accepts_one_credit_shipment_at_launch() {
+        let check = |args: &str| parse("demo".into(), args.split_whitespace().map(str::to_owned));
+        let prefix = "--campaign data campaignUCS_LS --select 7 --ucs7-cargo";
+        for n in [1, 5000] {
+            assert_eq!(check(&format!("{prefix} {n}")).unwrap().ucs7_cargo, Some(n));
+        }
+        for tail in [
+            "0",
+            "5001",
+            "1 --load file",
+            "1 --builders",
+            "1 --ucs7-cargo 2",
+            "1 --ed4-cargo 2",
+            "1 --ed4-carriers 1",
+        ] {
+            assert!(check(&format!("{prefix} {tail}")).is_err());
+        }
+        assert!(check("--ucs7 data --ucs7-cargo 50").is_err());
+    }
+
     #[test]
     fn ed4_cargo_needs_a_fresh_campaign_mission() {
         let check = |args: &str| parse("demo".into(), args.split_whitespace().map(str::to_owned));

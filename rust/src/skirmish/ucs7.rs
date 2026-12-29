@@ -22,6 +22,12 @@ pub fn ucs7_orders(w: &World, player: Player, mission: Ucs7) -> Vec<Command> {
         .filter(|e| w.hostile(player, e.player()))
         .collect::<Vec<_>>();
     let mut searches = vec![];
+    // Fog can hide surviving buildings again by the time the aircraft
+    // finish their first pass. Revisit the interior without reading any
+    // hidden positions. The incoming fleet still takes priority.
+    let sweep =
+        player == UCS && w.fog_enabled() && !w.ucs7_fleet_sent() && super::patrol::explored(w, UCS);
+    let mut scouts = Vec::new();
     for u in w
         .units()
         .filter(|u| u.player() == player && u.weapon_damage().is_some())
@@ -44,6 +50,10 @@ pub fn ucs7_orders(w: &World, player: Player, mission: Ucs7) -> Vec<Command> {
                 target: target.id(),
             }
         } else if player == UCS && u.is_aircraft() {
+            if sweep {
+                scouts.push(unit);
+                continue;
+            }
             let Some(to) = patrol(w, u, &searches) else {
                 continue;
             };
@@ -56,6 +66,7 @@ pub fn ucs7_orders(w: &World, player: Player, mission: Ucs7) -> Vec<Command> {
             orders.push(cmd);
         }
     }
+    orders.extend(super::patrol::orders(w, player, &scouts));
     orders.truncate(ORDERS_PER_MACHINE as usize);
     orders
 }

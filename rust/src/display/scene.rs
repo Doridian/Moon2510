@@ -1156,16 +1156,7 @@ impl super::App {
         c.light_icon(world, title);
         let resources = super::light::resources(world, state.player);
         let scale = 500. / (9. * resources.len() as f32);
-        if world.ed4()
-            && let Some(cargo) = ed4::shipment(
-                player,
-                world.ed4_cargo(),
-                world.ed4_in_transit(),
-                world.ed4_carriers(),
-                world.ed4_carriers_in_transit(),
-                done,
-            )
-        {
+        if let Some(cargo) = shipment(world, player, done) {
             c.text(275., title - 6., &resources, scale.min(1.38), team);
             c.text(
                 275.,
@@ -1640,10 +1631,15 @@ pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option
     let params = data.parameters().ok()?;
     let (hull, gun) = match race {
         1 => super::models::ucs_product(&params, world),
-        2 => match world.factory_design() {
-            Some(ids) => params.ground_names(ids),
-            None => params.ed_vehicle_design(false),
-        },
+        2 => {
+            let design = super::models::ed_product(&params, world).ok()?;
+            let mut key = design.hull;
+            for part in design.parts.into_iter().flatten() {
+                key.push_str(" + ");
+                key.push_str(&part);
+            }
+            return Some(key);
+        }
         3 => super::models::lc_product(&params, world),
         _ => return None,
     }
@@ -1673,6 +1669,33 @@ fn factory_line(world: &World, viewer: Player, id: UnitId, key: &str) -> Option<
     })
 }
 
+fn shipment(world: &World, player: Player, done: bool) -> Option<String> {
+    if world.ed4() {
+        return ed4::shipment(
+            player,
+            world.ed4_cargo(),
+            world.ed4_in_transit(),
+            world.ed4_carriers(),
+            world.ed4_carriers_in_transit(),
+            done,
+        );
+    }
+    if !world.ucs7() {
+        return None;
+    }
+    let pending = world.ucs7_in_transit();
+    let mut status = ed4::shipment(player, world.ucs7_cargo(), pending, 0, 0, done)?;
+    if pending != 0 && !done {
+        if let Some(pad) = world.ucs7_pad().and_then(|id| world.unit(id)) {
+            let at = pad.pos();
+            status.push_str(&format!("   PAD {},{}", at.x, at.y));
+        } else {
+            status.push_str("   PAD LOST");
+        }
+    }
+    Some(status)
+}
+
 fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) -> String {
     let Some(u) = selected.and_then(|id| w.unit(id)) else {
         return "NO SELECTION".into();
@@ -1687,7 +1710,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             Some(left) => format!("LANDING ZONE   HACKER IN {left} TICKS"),
             None => "LANDING ZONE".into(),
         }
-    } else if w.landing_zone() == Some(u.id()) {
+    } else if w.landing_zone() == Some(u.id()) || w.ucs7_pad() == Some(u.id()) {
         "LANDING ZONE".into()
     } else if let Some((_, _, left)) = u.construction()
         && w.tutorial_ed3()

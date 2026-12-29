@@ -784,6 +784,9 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
         let session = if let (Some(data), Some(m)) = (&library, &mission) {
             if let Some(kind) = surface {
                 let mut s = kind.start(data, land, m, seed)?;
+                if let Some(amount) = opts.ucs7_cargo {
+                    s = s.with_ucs7_cargo(amount)?;
+                }
                 if opts.ed4_cargo.is_some() || opts.ed4_carriers != 0 {
                     s = s.with_ed4_manifest(opts.ed4_cargo.unwrap_or(0), opts.ed4_carriers)?;
                 }
@@ -861,22 +864,35 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
     {
         return Err("transport requires campaign ED4".into());
     }
-    if (world.ed4_cargo() != 0 || world.ed4_carriers() != 0)
+    if opts
+        .ucs7_cargo
+        .is_some_and(|amount| world.ucs7_cargo() != amount)
+    {
+        return Err("transport requires campaign UCS7".into());
+    }
+    if (world.ed4_cargo() != 0 || world.ed4_carriers() != 0 || world.ucs7_cargo() != 0)
         && let Some(name) = campaign.as_deref()
     {
-        let data = library
-            .as_ref()
-            .ok_or("ED4 shipment requires installed data")?;
+        let data = library.as_ref().ok_or("shipment requires installed data")?;
         opts.history
-            .check_ed4_manifest(data, name, opts.selected, world)?;
-        let _ = writeln!(
-            io::stderr(),
-            "ED4 shipment   {} credits   {} in transit   {} carriers   {} aboard",
-            world.ed4_cargo(),
-            world.ed4_in_transit(),
-            world.ed4_carriers(),
-            world.ed4_carriers_in_transit()
-        );
+            .check_manifest(data, name, opts.selected, world)?;
+        if world.ucs7_cargo() != 0 {
+            let _ = writeln!(
+                io::stderr(),
+                "UCS7 shipment   {} credits   {} in transit",
+                world.ucs7_cargo(),
+                world.ucs7_in_transit()
+            );
+        } else {
+            let _ = writeln!(
+                io::stderr(),
+                "ED4 shipment   {} credits   {} in transit   {} carriers   {} aboard",
+                world.ed4_cargo(),
+                world.ed4_in_transit(),
+                world.ed4_carriers(),
+                world.ed4_carriers_in_transit()
+            );
+        }
     }
     if let Some(race) = world.factory_race()
         && opts.factory_design.is_none()

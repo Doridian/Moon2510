@@ -245,11 +245,11 @@ impl Journal {
                 return Err("mission factory design differs from installed data".into());
             }
         }
-        let amount = world.ed4_cargo();
+        let amount = world.ed4_cargo().max(world.ucs7_cargo());
         let launch = run.ticks();
         if amount != 0 || world.ed4_carriers() != 0 {
             if flight.is_some() {
-                return Err("duplicate ED4 reservation".into());
+                return Err("duplicate campaign shipment".into());
             }
             Self::check_route(data, run, world)?;
         }
@@ -259,7 +259,7 @@ impl Journal {
                 launch,
                 amount,
                 end: run.ticks(),
-                pending: world.ed4_in_transit(),
+                pending: world.ed4_in_transit().max(world.ucs7_in_transit()),
             });
         }
         Ok(())
@@ -324,6 +324,15 @@ impl Journal {
     // placements. Debits, deployment and deaths must not be inferred
     // from the number of live factory carriers on the tactical map.
     fn check_route(data: &Archive, run: &CampaignRuntime<'_>, world: &World) -> Result<()> {
+        if world.ucs7_cargo() != 0 {
+            if world.ed4_cargo() != 0
+                || world.ed4_carriers() != 0
+                || world.ucs7_cargo() > run.ucs7_transport(data)?.cap
+            {
+                return Err("invalid UCS7 shipment".into());
+            }
+            return Ok(());
+        }
         let count = usize::from(world.ed4_carriers());
         if count != 0 {
             let home = run.ed4_home_carriers(data)?;
@@ -345,7 +354,7 @@ impl Journal {
         Ok(())
     }
 
-    pub(super) fn check_ed4_manifest(
+    pub(super) fn check_manifest(
         &self,
         data: &Archive,
         name: &str,
@@ -355,7 +364,7 @@ impl Journal {
         let script = data.script(name)?;
         let (run, funding) = self.selected(data, &script, slot)?;
         Self::check_route(data, &run, world)?;
-        let amount = world.ed4_cargo();
+        let amount = world.ed4_cargo().max(world.ucs7_cargo());
         if amount == 0 {
             return Ok(());
         }
@@ -364,7 +373,7 @@ impl Journal {
             None => Funding::preview(data, &run)?.cash(),
         };
         if amount > cash {
-            return Err("insufficient ED home credits for shipment".into());
+            return Err("insufficient home credits for shipment".into());
         }
         Ok(())
     }

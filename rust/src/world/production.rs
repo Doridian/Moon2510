@@ -172,11 +172,13 @@ impl World {
                     if let Some(product) = self.production_plan(id) {
                         self.apply_profile(vehicle, product.combat);
                     }
-                    if self.ed7() && !carrier {
-                        self.ed7_equip(vehicle);
-                    }
-                    if self.ed8() && !carrier {
-                        self.ed8_equip(vehicle);
+                    // Only the default ED heavy tank paid for a second mount.
+                    if !carrier && self.factory_design.is_none() {
+                        if self.ed7() {
+                            self.ed7_equip(vehicle);
+                        } else if self.ed8() {
+                            self.ed8_equip(vehicle);
+                        }
                     }
                     if self.has_account(player) {
                         self.accounts[usize::from(player.0)].production[usize::from(carrier)]

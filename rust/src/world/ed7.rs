@@ -34,7 +34,7 @@ impl Wave {
 pub(super) struct Dam {
     points: [Pos; 22],
     profiles: [Combat; 5],
-    aa: Weapon,
+    pub(super) aa: Weapon,
     carriers: [UnitId; 6],
     sites: BTreeMap<UnitId, (Building, Footprint)>,
     targets: [UnitId; 5],
@@ -472,7 +472,10 @@ impl World {
                 {
                     return Err(bad);
                 }
-                air = AirWeapon::Separate(d.aa);
+                // The 45 scripted defenders always retain their launchers.
+                if id <= INITIAL || self.factory_design.is_none() {
+                    air = AirWeapon::Separate(d.aa);
+                }
             }
             if u.air.weapon != air {
                 return Err(bad);
@@ -614,6 +617,11 @@ mod tests {
         let restored = Session::restore(g.world().land().clone(), &bytes).unwrap();
         assert!(bytes == restored.save());
         restored
+    }
+
+    #[test]
+    fn custom_ground_tank_preserves_scripted_mounts() {
+        crate::world::tests::check_ed_factory_mounts(start());
     }
 
     #[test]

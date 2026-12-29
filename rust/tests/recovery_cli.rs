@@ -590,6 +590,12 @@ fn installed_lc_factory_selection_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
+fn installed_ucs7_shipment_recovery() {
+    recover_from_map::<3>("--ucs7", 55, Opening::Shipment);
+}
+
+#[test]
+#[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
 fn installed_ed4_shipment_recovery() {
     // One peer receives payment, then must undo it before retrying
     // the tick with the replacement host.
@@ -604,7 +610,10 @@ enum Opening {
 
 fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
-    let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!(
+        "moon{flag}-{frontier}-reconnect-{}",
+        std::process::id()
+    ));
     fs::create_dir(&dir).unwrap();
     let run = |args: &[&str]| {
         let mut cmd = client(&dir);
@@ -637,16 +646,24 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
     if matches!(opening, Opening::Shipment) {
         use moon2510::{archive::Archive, session::Session};
         let data = Archive::open(&wd).unwrap();
-        let (mission, land) = data.mission("!ds_edmission4").unwrap();
-        let game = Session::ed4(
-            land.clone(),
-            &mission,
-            &data.parameters().unwrap(),
-            &data,
-            12,
-        )
-        .unwrap()
-        .with_ed4_manifest(5000, 2)
+        let ed = flag == "--ed4";
+        let (mission, land) = data
+            .mission(if ed {
+                "!ds_edmission4"
+            } else {
+                "!ds_ucsmission7"
+            })
+            .unwrap();
+        let params = data.parameters().unwrap();
+        let game = if ed {
+            Session::ed4(land.clone(), &mission, &params, &data, 12)
+                .unwrap()
+                .with_ed4_manifest(5000, 2)
+        } else {
+            Session::ucs7(land.clone(), &mission, &params, &data, 12)
+                .unwrap()
+                .with_ucs7_cargo(5000)
+        }
         .unwrap()
         .with_fog()
         .unwrap();
@@ -663,7 +680,12 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         let at = |path: &str| {
             Session::restore(land.clone(), &fs::read(dir.join(path)).unwrap()).unwrap()
         };
-        assert_eq!(at("start.save").world().ed4_in_transit(), 5000);
+        let initial = at("start.save");
+        if ed {
+            assert_eq!(initial.world().ed4_in_transit(), 5000);
+        } else {
+            assert_eq!(initial.world().ucs7_in_transit(), 5000);
+        }
         run(&[
             "demo",
             "--load",
@@ -674,9 +696,14 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
             "receipt.save",
         ]);
         let receipt = at("receipt.save");
-        assert_eq!(receipt.world().ed4_in_transit(), 0);
-        assert_eq!(receipt.world().ed4_carriers_in_transit(), 1);
-        assert!(receipt.world().ed4_carrier_id(1).is_some());
+        if ed {
+            assert_eq!(receipt.world().ed4_in_transit(), 0);
+            assert_eq!(receipt.world().ed4_carriers_in_transit(), 1);
+            assert!(receipt.world().ed4_carrier_id(1).is_some());
+        } else {
+            assert_eq!(receipt.world().ucs7_cargo(), 5000);
+            assert_eq!(receipt.world().ucs7_in_transit(), 0);
+        }
     } else {
         run(&[
             "demo",

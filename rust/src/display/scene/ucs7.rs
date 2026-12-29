@@ -90,6 +90,42 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ucs7_shipment_is_private_and_follows_delivery() -> Result<()> {
+        use super::super::{selected_text, shipment};
+        let root = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let data = Archive::open(&root)?;
+        let (mission, land) = data.mission("!ds_ucsmission7")?;
+        let mut game = Session::ucs7(land, &mission, &data.parameters()?, &data, 12)?
+            .with_ucs7_cargo(1250)?
+            .with_fog()?;
+        let w = game.world();
+        let pad = w.ucs7_pad().unwrap();
+        assert!(selected_text(w, Some(pad), None).contains("LANDING ZONE"));
+        assert!(
+            shipment(w, HUMAN, false)
+                .unwrap()
+                .starts_with("1250 CR IN TRANSIT   PAD ")
+        );
+        assert_eq!(
+            shipment(w, HUMAN, true).as_deref(),
+            Some("1250 CR RETURNING")
+        );
+        for side in [ED, LC] {
+            assert_eq!(shipment(w, side, false), None);
+        }
+        let mut host = Host::new(3)?;
+        while game.world().tick() < 60 {
+            game.advance(host.seal()?)?;
+        }
+        assert_eq!(
+            shipment(game.world(), HUMAN, false).as_deref(),
+            Some("1250 CR DELIVERED")
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_ucs7_orders_follow_airfield_briefing() -> Result<()> {
         let root = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
         let data = Archive::open(&root)?;

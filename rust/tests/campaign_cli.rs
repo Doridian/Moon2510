@@ -951,6 +951,52 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
     if faction == "UCS" {
         assert!(end.world().ucs6());
         cash += end.world().credits(Player(1));
+        // Continue the default campaign separately. The shipment branch
+        // must debit once on victory, even if we resume just before unloading.
+        run(&[
+            "--journal",
+            "six.journal",
+            "--select",
+            "7",
+            "--ucs7-cargo",
+            "5000",
+            "--turns",
+            "11",
+            "--save",
+            "in-flight.save",
+        ])?;
+        let (_, land) = archive.mission("!ds_ucsmission7")?;
+        let before = Session::restore(land.clone(), &fs::read(dir.join("in-flight.save"))?)?;
+        assert_eq!(before.world().tick(), 55);
+        assert_eq!(before.world().ucs7_in_transit(), 5000);
+        run(&[
+            "--journal",
+            "six.journal",
+            "--select",
+            "7",
+            "--load",
+            "in-flight.save",
+            "--save",
+            "delivered.save",
+            "--save-journal",
+            "delivered.journal",
+        ])?;
+        let landed = Session::restore(land, &fs::read(dir.join("delivered.save"))?)?;
+        assert!(landed.objective().complete());
+        assert_eq!(landed.world().ucs7_cargo(), 5000);
+        assert_eq!(landed.world().ucs7_in_transit(), 0);
+        let next = run(&[
+            "--journal",
+            "delivered.journal",
+            "--select",
+            "8",
+            "--turns",
+            "1",
+        ])?;
+        assert!(
+            next.contains(&format!("Home base   {} credits", cash - 5000)),
+            "{next}"
+        );
         seventh.extend(["--select", "7"]);
     } else {
         // ED6 makes no transfer. The campaign loads ED7 automatically.

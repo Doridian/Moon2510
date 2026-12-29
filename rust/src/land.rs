@@ -246,6 +246,14 @@ impl Land {
         land
     }
 
+    /// Extend the blockade test terrain south to the UCS7 landing pad.
+    #[cfg(test)]
+    pub(crate) fn airlift() -> Self {
+        let mut land = Self::flat(64, 128).unwrap();
+        land.points[..64 * 64].copy_from_slice(&Self::basin().points);
+        land
+    }
+
     /// Four mirrored starts around a crossing. Keep the middle lanes dry
     /// and distribute exactly the same ore around each starting builder.
     pub fn basin() -> Self {

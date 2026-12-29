@@ -149,6 +149,7 @@ fn interchange_native_recordings() {
             (Land::arena(), "shore"),
             (Land::arena(), "fleet"),
             (Land::basin(), "blockade"),
+            (Land::airlift(), "airlift"),
             (Land::flat(32, 32).unwrap(), "orbital"),
             (Land::flat(32, 32).unwrap(), "fortification"),
             (Land::flat(32, 32).unwrap(), "centers"),

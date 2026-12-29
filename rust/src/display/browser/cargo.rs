@@ -1,7 +1,8 @@
-//! ED4 ships credits and carriers from home. Previewing a shipment
+//! ED4 and UCS7 ship credits from home. Only ED4 accepts carriers. Previewing cargo
 //! never changes the journal or the balance available for research.
 use super::{
-    ACTIVE, Action, CYAN, Canvas, GOLD, KeyCode, MUTED, Map, Menu, PAPER, Surface, research::fitted,
+    ACTIVE, Action, CYAN, Canvas, GOLD, KeyCode, MUTED, Map, Menu, Options, PAPER, Surface,
+    research::fitted,
 };
 
 const MAX: u32 = 5000;
@@ -17,16 +18,42 @@ const BUTTONS: [([f32; 4], KeyCode, &str); 3] = [
     ([1026., 299., 108., 41.], KeyCode::End, "MAX"),
 ];
 
-pub(super) fn clamp(amount: Option<u32>, balance: Option<u32>) -> Option<u32> {
+fn clamp(amount: Option<u32>, balance: Option<u32>) -> Option<u32> {
     let value = amount?.min(balance?).min(MAX);
     (value > 0).then_some(value)
+}
+
+// Revalidate against the selected mission after research and at handoff.
+// Home carriers are still available when the cash balance is zero.
+pub(super) fn limit(options: &mut Options, surface: Option<Surface>, balance: Option<u32>) -> bool {
+    let ed = balance.filter(|_| surface == Some(Surface::Ed4));
+    let ucs = balance.filter(|_| surface == Some(Surface::Ucs7));
+    let cargo = (
+        clamp(options.ed4_cargo, ed),
+        if ed.is_some() {
+            options.ed4_carriers.min(CARRIERS)
+        } else {
+            0
+        },
+        clamp(options.ucs7_cargo, ucs),
+    );
+    let changed = cargo != (options.ed4_cargo, options.ed4_carriers, options.ucs7_cargo);
+    (options.ed4_cargo, options.ed4_carriers, options.ucs7_cargo) = cargo;
+    changed
 }
 
 impl Menu {
     fn offers_cargo(&self) -> bool {
         self.can_research()
             && self.options.recover.is_none()
-            && self.rows[self.selected].surface == Some(Surface::Ed4)
+            && matches!(
+                self.rows[self.selected].surface,
+                Some(Surface::Ed4 | Surface::Ucs7)
+            )
+    }
+
+    fn offers_carriers(&self) -> bool {
+        self.rows[self.selected].surface == Some(Surface::Ed4)
     }
 
     pub(super) fn refresh_cargo(&mut self) {
@@ -49,33 +76,49 @@ impl Menu {
                 Err(error) => self.error = Some(format!("Cannot load cargo: {error}")),
             }
         }
-        (self.options.ed4_cargo, self.options.ed4_carriers) = self.cargo_for_launch(false);
+        limit(
+            &mut self.options,
+            self.rows[self.selected].surface,
+            self.launch_balance,
+        );
     }
 
-    pub(super) fn cargo_for_launch(&self, skirmish: bool) -> (Option<u32>, u8) {
-        if skirmish || !self.offers_cargo() || self.launch_balance.is_none() {
-            return (None, 0);
-        }
-        // Carriers come from the home roster even when no cash is left.
-        (
-            clamp(self.options.ed4_cargo, self.launch_balance),
-            self.options.ed4_carriers.min(CARRIERS),
-        )
+    pub(super) fn launch_options(&self, skirmish: bool) -> Options {
+        let mut options = self.options.clone();
+        let balance = self
+            .launch_balance
+            .filter(|_| !skirmish && self.offers_cargo());
+        limit(&mut options, self.rows[self.selected].surface, balance);
+        options
     }
 
     pub(super) fn set_cargo(&mut self, amount: u32) {
-        self.options.ed4_cargo = clamp(Some(amount), self.launch_balance);
+        let cargo = clamp(Some(amount), self.launch_balance);
+        match self.rows[self.selected].surface {
+            Some(Surface::Ed4) => self.options.ed4_cargo = cargo,
+            Some(Surface::Ucs7) => self.options.ucs7_cargo = cargo,
+            _ => (),
+        }
+    }
+
+    fn cargo_amount(&self) -> u32 {
+        match self.rows[self.selected].surface {
+            Some(Surface::Ed4) => self.options.ed4_cargo,
+            Some(Surface::Ucs7) => self.options.ucs7_cargo,
+            _ => None,
+        }
+        .unwrap_or(0)
     }
 
     pub(super) fn cargo_key(&self, key: KeyCode) -> Option<Action> {
         let limit = self.launch_balance?.min(MAX);
-        let current = self.options.ed4_cargo.unwrap_or(0);
+        let current = self.cargo_amount();
         let next = match key {
             KeyCode::Minus | KeyCode::NumpadSubtract => current.saturating_sub(STEP),
             KeyCode::Equal | KeyCode::NumpadAdd => current.saturating_add(STEP).min(limit),
             KeyCode::End => limit,
             KeyCode::Home => 0,
-            KeyCode::KeyC => {
+            KeyCode::KeyC if self.offers_carriers() => {
                 return Some(Action::Carriers(
                     (self.options.ed4_carriers + 1) % (CARRIERS + 1),
                 ));
@@ -87,7 +130,9 @@ impl Menu {
 
     pub(super) fn cargo_click(&self, hit: impl Fn([f32; 4]) -> bool) -> Option<Action> {
         self.launch_balance?;
-        if let Some(count) = (0..=CARRIERS).find(|&i| hit(carrier_button(i))) {
+        if self.offers_carriers()
+            && let Some(count) = (0..=CARRIERS).find(|&i| hit(carrier_button(i)))
+        {
             return Some(Action::Carriers(count));
         }
         BUTTONS
@@ -127,7 +172,7 @@ impl Menu {
             MUTED,
         );
         c.rect(left, y + 194., 346., 1., ACTIVE);
-        let amount = self.options.ed4_cargo.unwrap_or(0);
+        let amount = self.cargo_amount();
         c.text(left, y + 207., "SHIP FROM HOME BASE", 1.64, CYAN);
         c.text(
             left,
@@ -156,6 +201,18 @@ impl Menu {
             1.46,
             MUTED,
         );
+        if !self.offers_carriers() {
+            fitted(
+                c,
+                left,
+                y + 365.,
+                "Credits only   Keep pad clear",
+                346.,
+                1.46,
+                CYAN,
+            );
+            return;
+        }
         c.text(left, y + 365., "C  CARRIERS", 1.56, CYAN);
         for count in 0..=CARRIERS {
             let [u, v, w, h] = carrier_button(count);

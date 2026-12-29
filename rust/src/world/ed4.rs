@@ -3,11 +3,6 @@
 //! was free, but every queued vehicle must still have been paid for.
 use super::*;
 
-// ED campaign AddMission travel time and Transport::own_give_command.
-// Model the flight in ticks without the visual ascent and descent.
-const TRAVEL: u64 = 60;
-const CAPACITY: u16 = 5_000;
-
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Opening {
     pub(super) profiles: [Combat; 2],
@@ -64,7 +59,7 @@ impl World {
     pub(crate) fn load_ed4_manifest(&mut self, credits: u32, carriers: u8) -> bool {
         if self.tick != 0
             || credits == 0 && carriers == 0
-            || credits > u32::from(CAPACITY)
+            || credits > CARGO_CAPACITY_CREDITS
             || carriers > 2
             || self.spare_ids().is_none_or(|n| n < u32::from(carriers))
         {
@@ -80,21 +75,6 @@ impl World {
         s.cargo = credits as u16;
         s.carriers = carriers;
         true
-    }
-
-    // Use the production exit convention in place of a mesh landing socket.
-    // Check after movement, casualties, construction and vehicle launches.
-    fn unloading_tile(&self, pad: UnitId, reserve_sites: bool) -> Option<Pos> {
-        let unit = self.unit(pad)?;
-        production::exits(unit.footprint(), unit.pos).find(|&at| {
-            self.standable(at)
-                && !self.units().any(|u| {
-                    !u.airborne()
-                        && u.layer == Layer::Surface
-                        && (u.occupies(at)
-                            || reserve_sites && u.construction_tiles().any(|p| p == at))
-                })
-        })
     }
 
     pub(super) fn tick_ed4_cargo(&mut self) {
@@ -179,7 +159,7 @@ impl World {
         let pad = s.sites[0].0;
         let landed = self.ed4_unloaded();
         let pending = self.ed4_carriers_in_transit();
-        if s.cargo > CAPACITY
+        if u32::from(s.cargo) > CARGO_CAPACITY_CREDITS
             || s.carriers > 2
             || landed > s.carriers
             || s.receipt > self.tick

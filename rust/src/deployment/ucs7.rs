@@ -61,6 +61,7 @@ impl Session {
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let mut builder = None;
+        let mut pad = None;
         let mut facilities = [0usize; 3];
         let setup = |e: crate::world::Error| invalid(e.to_string());
         for (kind, u) in mission.units_by_kind(|key| params.kind(key)) {
@@ -114,6 +115,14 @@ impl Session {
                 _ => return Err(invalid(format!("unexpected UCS7 object {}", u.entry))),
             }
             .map_err(setup)?;
+            if owner == HUMAN
+                && u.entry.eq_ignore_ascii_case("UCSBLZ")
+                && (pad.replace(id).is_some()
+                    || u.hp != 100
+                    || params.disabled_excess(&u.entry, u.electronics)? != 0)
+            {
+                return Err(invalid("expected one intact UCS7 landing zone"));
+            }
             world.set_initial_profile(id, combat, u.hp).map_err(setup)?;
             roster.push((id, owner, design));
         }
@@ -142,6 +151,9 @@ impl Session {
         let mut kit = params.conquest_kit()?;
         kit.vehicle = params.ucs5_guard()?;
         let game = Self::start_ucs7(world, kit, params.ucs7_bomber()?, profiles, points, starts)?;
+        if pad.is_none() || game.world().ucs7_pad() != pad {
+            return Err(invalid("missing or displaced UCS7 landing zone"));
+        }
         Ok((game, roster))
     }
 }

@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 57. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 58. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -90,11 +90,11 @@ mount compatibility, local permissions and available factories.
 
 [Factory choices](README.md#choose-a-factory-vehicle) add mount,
 faction and ammo checks in [production.rs](src/parameters/production.rs).
-ED1, ED2 and ED4–6 allow one unshielded ground or amphibious hull with
+ED1, ED2 and ED4–10 allow one unshielded ground or amphibious hull with
 one primary weapon. The choice is fixed for the mission. Vehicles use
 Rust's direct combat model, including artillery. Splash, trajectories,
 air targeting, rank, resupply, shields, a second mount and refits remain
-open. Later ED missions use special loadouts. UCS2–10 accept a ground
+open. Later ED missions default to special loadouts. UCS2–10 accept a ground
 walker. The UCS7 airfield keeps its bomber. LC1, LC2 and LC7–10 allow
 ground vehicle selection. The design list omits some per-level build
 restrictions. Standalone recordings can validate an installed ammo
@@ -104,6 +104,27 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Late ED factories and UCS7 transport at rules 58
+
+ED7–10 default to shielded heavy tanks. [Production](src/world/production.rs)
+attaches the anti-air rockets to default ED7 and ED8 tanks only.
+Custom vehicles use one primary weapon. Starting units and scripted
+arrivals retain their equipment. ED9 and ED10 display the default rocket
+mount but lack the ED7 and ED8 anti-air behavior.
+
+[UCS7 shipments](README.md#ucs-mission-7) share ED4's flight time,
+credit limit and clear exit check. The client checks both pads and
+the UCSUTA1 link. A destroyed pad cannot receive the shipment.
+The journal refunds undelivered money on victory. The mission pays
+no remaining surface credits back to home. Carrier transfers, vertical
+flight and return trips remain open.
+
+Extra aircraft can finish exploration while enemy buildings remain
+hidden. In one fog run, three bombers idled at tick 50,055 with seven
+buildings left. The [UCS7 demo](src/skirmish/ucs7.rs) now uses the
+shared patrol after exploration. It won from that save at tick 54,250
+without reading hidden enemy positions.
 
 ## LC and UCS2 production at rules 57
 

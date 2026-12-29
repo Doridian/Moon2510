@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x39";
+const VERSION: &[u8; 4] = b"M25\x3a";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -240,6 +240,7 @@ impl World {
             Scenario::UcsConquest if self.ucs10() => 33,
             Scenario::UcsConquest if self.ucs9() => 30,
             Scenario::UcsConquest if self.ucs8() => 27,
+            Scenario::UcsConquest if self.ucs7_cargo() != 0 => 41,
             Scenario::UcsConquest if self.ucs7() => 24,
             Scenario::UcsConquest if self.ucs6() => 19,
             Scenario::UcsConquest if self.ucs5() => 17,
@@ -853,18 +854,18 @@ impl World {
                     Scenario::Ed2
                 }
             }
-            [tag @ (6 | 15 | 17 | 19 | 24 | 27 | 30 | 33)]
+            [tag @ (6 | 15 | 17 | 19 | 24 | 27 | 30 | 33 | 41)]
                 if matches!(
                     (tag, self.participants),
-                    (6 | 15, 3) | (17 | 24 | 30, 7) | (33, 15) | (19 | 27, 7 | 15)
+                    (6 | 15, 3) | (17 | 24 | 30 | 41, 7) | (33, 15) | (19 | 27, 7 | 15)
                 ) && self.recipe.is_none() =>
             {
                 if matches!(tag, 30 | 33) {
                     self.read_ucs9(input, tag == 33)?;
                 } else if tag == 27 {
                     self.read_ucs8(input)?;
-                } else if tag == 24 {
-                    self.read_ucs7(input)?;
+                } else if matches!(tag, 24 | 41) {
+                    self.read_ucs7(input, tag == 41)?;
                 } else if tag == 19 {
                     let profiles = [
                         input.combat()?,

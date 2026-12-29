@@ -455,6 +455,7 @@ impl Menu {
         self.preview = load_preview(data, row).map_err(|e| e.to_string());
         if changed {
             self.options.ed4_cargo = None;
+            self.options.ucs7_cargo = None;
             self.options.ed4_carriers = 0;
         }
         self.refresh_cargo();
@@ -472,8 +473,7 @@ impl Menu {
     }
 
     fn prepare(&self, skirmish: bool) -> Result<crate::Prepared> {
-        let mut options = self.options.clone();
-        (options.ed4_cargo, options.ed4_carriers) = self.cargo_for_launch(skirmish);
+        let mut options = self.launch_options(skirmish);
         if skirmish || !self.can_design() {
             options.factory_design = None;
         }
@@ -643,15 +643,11 @@ impl Menu {
         if self.can_design()
             && let Some([hull, gun]) = &self.options.factory_design
         {
-            research::fitted(
-                c,
-                x + 498.,
-                y + 89.,
-                &format!("Factory   {hull} + {gun}"),
-                656.,
-                1.55,
-                CYAN,
-            );
+            let mut summary = format!("Factory   {hull} + {gun}");
+            if factory::warning(row_info.surface).is_some() {
+                summary.push_str("   NO SHIELD OR SECOND MOUNT");
+            }
+            research::fitted(c, x + 498., y + 89., &summary, 656., 1.55, CYAN);
         } else {
             c.text(
                 x + 498.,
@@ -1089,6 +1085,10 @@ mod tests {
                         | Surface::Ed4
                         | Surface::Ed5
                         | Surface::Ed6
+                        | Surface::Ed7
+                        | Surface::Ed8
+                        | Surface::Ed9
+                        | Surface::Ed10
                         | Surface::Ucs2
                         | Surface::Ucs3
                         | Surface::Ucs4
@@ -1127,6 +1127,41 @@ mod tests {
     }
 
     #[test]
+    fn ucs7_ships_only_cash_within_the_launch_balance() {
+        let mut menu = menu();
+        menu.options = campaign("missing", "script");
+        menu.home = Some(9500);
+        menu.rows = vec![Row::direct(Surface::Ucs7)];
+        menu.launch_balance = Some(6400);
+        let mut c = Canvas::new(1200, 740);
+        menu.draw(&mut c);
+        assert_eq!(menu.key(KeyCode::KeyC), None);
+        assert_eq!(menu.click(&c, [990., 370.]), None);
+        assert_eq!(menu.click(&c, [955., 320.]), Some(Action::Cargo(500)));
+        assert_eq!(menu.key(KeyCode::End), Some(Action::Cargo(5000)));
+        menu.set_cargo(5000);
+        assert_eq!(menu.key(KeyCode::Minus), Some(Action::Cargo(4500)));
+        menu.options.ed4_cargo = Some(250);
+        menu.options.ed4_carriers = 1;
+        menu.launch_balance = Some(1642);
+        assert!(cargo::limit(
+            &mut menu.options,
+            menu.rows[0].surface,
+            menu.launch_balance
+        ));
+        let options = menu.launch_options(false);
+        assert_eq!(options.ucs7_cargo, Some(1642));
+        assert_eq!((options.ed4_cargo, options.ed4_carriers), (None, 0));
+        assert_eq!(menu.launch_options(true).ucs7_cargo, None);
+        menu.options.recover = Some("resume".into());
+        assert_eq!(menu.launch_options(false).ucs7_cargo, None);
+        menu.options.recover = None;
+        menu.rows[0].surface = Some(Surface::Ed4);
+        menu.refresh_cargo();
+        assert_eq!(menu.options.ucs7_cargo, None);
+    }
+
+    #[test]
     fn cargo_uses_launch_funds_and_stays_with_fresh_ed4() {
         let mut menu = menu();
         menu.options = campaign("missing", "script");
@@ -1139,8 +1174,13 @@ mod tests {
             }),
             surface: Some(Surface::Ed4),
         }];
+        let cargo = |menu: &Menu, skirmish| {
+            let options = menu.launch_options(skirmish);
+            assert_eq!(options.ucs7_cargo, None);
+            (options.ed4_cargo, options.ed4_carriers)
+        };
         menu.launch_balance = Some(1249);
-        assert_eq!(menu.cargo_for_launch(false), (None, 0));
+        assert_eq!(cargo(&menu, false), (None, 0));
         let mut c = Canvas::new(800, 500);
         menu.draw(&mut c);
         let at = |x: f32, y: f32| {
@@ -1168,16 +1208,16 @@ mod tests {
         assert_eq!(menu.key(KeyCode::Home), Some(Action::Cargo(0)));
         menu.set_cargo(1249);
         assert_eq!(menu.key(KeyCode::Equal), None);
-        assert_eq!(menu.cargo_for_launch(true), (None, 0));
-        assert_eq!(menu.cargo_for_launch(false), (Some(1249), 2));
+        assert_eq!(cargo(&menu, true), (None, 0));
+        assert_eq!(cargo(&menu, false), (Some(1249), 2));
         menu.launch_balance = Some(180);
-        assert_eq!(menu.cargo_for_launch(false), (Some(180), 2));
+        assert_eq!(cargo(&menu, false), (Some(180), 2));
         menu.launch_balance = Some(0);
-        assert_eq!(menu.cargo_for_launch(false), (None, 2));
+        assert_eq!(cargo(&menu, false), (None, 2));
         menu.launch_balance = menu.home;
         assert_eq!(menu.click(&c, at(1070., 320.)), Some(Action::Cargo(5000)));
         menu.options.recover = Some("resume".into());
-        assert_eq!(menu.cargo_for_launch(false), (None, 0));
+        assert_eq!(cargo(&menu, false), (None, 0));
         menu.options.recover = None;
         menu.rows[0].surface = Some(Surface::Ed3);
         menu.refresh_cargo();

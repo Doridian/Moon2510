@@ -5,6 +5,14 @@ const ED: Player = Player(0);
 const UCS: Player = Player(1);
 const LC: Player = Player(2);
 const SHIPS: u32 = 30;
+const PAD: Pos = Pos { x: 32, y: 125 };
+
+#[derive(Clone, Copy, Debug)]
+struct Cargo {
+    pad: UnitId,
+    credits: u16,
+    receipt: u64,
+}
 
 // The script's radius is inclusive and rounds the shorter axis down.
 fn in_blast(home: Pos, at: Pos) -> bool {
@@ -20,6 +28,7 @@ pub(super) struct Fleet {
     points: [Pos; 8],
     starts: [Pos; 3],
     first: Option<UnitId>,
+    cargo: Option<Cargo>,
     pub(super) losses: (bool, bool),
 }
 
@@ -144,6 +153,7 @@ impl World {
             points,
             starts,
             first: None,
+            cargo: None,
             losses: (false, false),
         });
         for slot in 0..3 {
@@ -167,6 +177,61 @@ impl World {
             self.units()
                 .any(|u| u.player == UCS && u.building().is_some() && !in_blast(home, u.pos))
         })
+    }
+
+    /// The installed UCSBLZ is a static outpost. Deployment verifies its
+    /// identity at this anchor before any shipment can be requested.
+    pub fn ucs7_pad(&self) -> Option<UnitId> {
+        self.fleet.as_ref()?;
+        self.unit_at(PAD)
+            .filter(|u| u.pos == PAD && u.player == UCS && u.is_outpost())
+            .map(Unit::id)
+    }
+
+    pub fn ucs7_cargo(&self) -> u32 {
+        self.fleet
+            .as_ref()
+            .and_then(|f| f.cargo)
+            .map_or(0, |c| u32::from(c.credits))
+    }
+
+    pub fn ucs7_in_transit(&self) -> u32 {
+        self.fleet
+            .as_ref()
+            .and_then(|f| f.cargo)
+            .filter(|c| c.receipt == 0)
+            .map_or(0, |c| u32::from(c.credits))
+    }
+
+    pub(crate) fn load_ucs7_cargo(&mut self, credits: u32) -> bool {
+        if self.tick != 0
+            || !(1..=CARGO_CAPACITY_CREDITS).contains(&credits)
+            || self.ucs7_cargo() != 0
+        {
+            return false;
+        }
+        let Some(pad) = self.ucs7_pad() else {
+            return false;
+        };
+        self.fleet.as_mut().expect("UCS7 landing zone").cargo = Some(Cargo {
+            pad,
+            credits: credits as u16,
+            receipt: 0,
+        });
+        true
+    }
+
+    pub(super) fn tick_ucs7_cargo(&mut self) {
+        let Some(c) = self.fleet.as_ref().and_then(|f| f.cargo) else {
+            return;
+        };
+        if c.receipt == 0 && self.tick >= TRAVEL && self.unloading_tile(c.pad, true).is_some() {
+            self.credits[1] += u32::from(c.credits);
+            self.fleet.as_mut().expect("UCS7 shipment").cargo = Some(Cargo {
+                receipt: self.tick,
+                ..c
+            });
+        }
     }
 
     pub fn ucs7_airfield(&self) -> Option<UnitId> {
@@ -316,8 +381,17 @@ impl World {
             bytes.extend(p.y.to_le_bytes());
         }
         bytes.extend(f.first.map_or(0, UnitId::get).to_le_bytes());
+        if let Some(c) = f.cargo {
+            bytes.extend(c.pad.get().to_le_bytes());
+            bytes.extend(c.credits.to_le_bytes());
+            bytes.extend(c.receipt.to_le_bytes());
+        }
     }
-    pub(super) fn read_ucs7(&mut self, input: &mut snapshot::Reader<'_>) -> Result<(), Error> {
+    pub(super) fn read_ucs7(
+        &mut self,
+        input: &mut snapshot::Reader<'_>,
+        cargo: bool,
+    ) -> Result<(), Error> {
         let mut site = || -> Result<_, Error> {
             Ok((
                 input.id()?,
@@ -347,6 +421,15 @@ impl World {
             points,
             starts,
             first,
+            cargo: if cargo {
+                Some(Cargo {
+                    pad: input.id()?,
+                    credits: u16::from_le_bytes(input.take()?),
+                    receipt: u64::from_le_bytes(input.take()?),
+                })
+            } else {
+                None
+            },
             losses: (false, false),
         });
         Ok(())
@@ -356,6 +439,22 @@ impl World {
         let bad = Error::InvalidSnapshot;
         let f = self.fleet.as_ref().ok_or(bad)?;
         let builder = self.constructor_id.ok_or(bad)?;
+        if let Some(c) = f.cargo
+            && (!(1..=CARGO_CAPACITY_CREDITS).contains(&u32::from(c.credits))
+                || c.pad >= builder
+                || f.shape(c.pad).is_some()
+                || (self.tick == 0 || self.unit(c.pad).is_some() || self.ucs7_pad().is_some())
+                    && self.ucs7_pad() != Some(c.pad)
+                || c.receipt != 0 && !(TRAVEL..=self.tick).contains(&c.receipt)
+                || c.receipt == 0
+                    && self.tick >= TRAVEL
+                    && self.unloading_tile(c.pad, true).is_some()
+                || c.receipt == self.tick
+                    && self.tick != 0
+                    && self.unloading_tile(c.pad, false).is_none())
+        {
+            return Err(bad);
+        }
         let ship = f.profiles[6];
         if self.participants != 7
             || self.credits[2] != self.starting_credits(2)
@@ -526,7 +625,11 @@ mod tests {
     }
 
     fn opening() -> Session {
-        let mut w = World::new(Land::basin(), 12);
+        opening_on(Land::basin(), false)
+    }
+
+    fn opening_on(land: Land, pad: bool) -> Session {
+        let mut w = World::new(land, 12);
         let r = crate::world::tests::builder_recipe();
         let kit = ConquestKit {
             plant: r.plan(Building::PowerPlant),
@@ -561,6 +664,10 @@ mod tests {
             w.ucs7_facility(at(x, 8), kind, kit.plant.combat, Footprint::SINGLE)
                 .unwrap();
         }
+        if pad {
+            let id = w.ucs7_outpost(UCS, PAD, Footprint::SINGLE).unwrap();
+            w.set_initial_profile(id, kit.plant.combat, 100).unwrap();
+        }
         let b = w.spawn(UCS, at(32, 32)).unwrap();
         w.set_initial_profile(b, kit.builder, 100).unwrap();
         let mut points = [at(32, 44); 8];
@@ -589,6 +696,90 @@ mod tests {
         assert!(r.save() == save);
         r
     }
+    #[test]
+    fn shipment_needs_the_original_pad() {
+        assert!(opening().with_ucs7_cargo(1).is_err());
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ucs7_cargo() -> std::io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let data = crate::archive::Archive::open(std::path::Path::new(&dir))?;
+        let (mission, land) = data.mission("!ds_ucsmission7")?;
+        let original = Session::ucs7(land, &mission, &data.parameters()?, &data, 12)?;
+        let pad = original.world().ucs7_pad().unwrap();
+        assert_eq!(pad.get(), 200);
+        assert_eq!(original.world().unit(pad).unwrap().pos(), at(32, 125));
+        for n in [0, 5001, u32::MAX] {
+            assert!(original.fork().with_ucs7_cargo(n).is_err());
+        }
+        assert!(original.fork().with_ed4_cargo(1).is_err());
+        let mut g = original.with_ucs7_cargo(5000)?.with_fog()?;
+        assert!(checkpoint(&g).with_ucs7_cargo(1).is_err());
+        while g.world().tick() < 75 {
+            g.advance(Turn {
+                number: g.next_turn(),
+                orders: Vec::new(),
+            })?;
+            let w = g.world();
+            let pending = if w.tick() < 60 { 5000 } else { 0 };
+            assert_eq!((w.ucs7_cargo(), w.ucs7_in_transit()), (5000, pending));
+            assert_eq!(w.credits(UCS), 10_000 - pending);
+            if w.tick() == 55 {
+                check_blocked_delivery(w, pad);
+            }
+            if matches!(w.tick(), 55 | 60) {
+                g = checkpoint(&g);
+            }
+        }
+        assert!(g.with_ucs7_cargo(1).is_err());
+        Ok(())
+    }
+
+    fn check_blocked_delivery(w: &World, pad: UnitId) {
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        let mut blocked = w.clone();
+        let vehicles: Vec<_> = w
+            .units()
+            .filter(|u| u.player == UCS && u.building().is_none() && !u.is_builder())
+            .map(Unit::id)
+            .collect();
+        let exits = production::exits(w.unit(pad).unwrap().footprint(), PAD);
+        for (at, &id) in exits.zip(&vehicles) {
+            blocked.units.get_mut(&id).unwrap().pos = at;
+        }
+        blocked.refresh_vision();
+        for _ in 0..5 {
+            blocked.step().unwrap();
+        }
+        assert_eq!(blocked.ucs7_in_transit(), 5000);
+        let mut lost = restore(&blocked).unwrap();
+        lost.units.remove(&pad);
+        let mut forged = blocked.clone();
+        forged.credits[1] += 5000;
+        assert!(restore(&forged).is_err());
+        forged
+            .fleet
+            .as_mut()
+            .unwrap()
+            .cargo
+            .as_mut()
+            .unwrap()
+            .receipt = 60;
+        assert!(restore(&forged).is_err());
+        for world in [&mut blocked, &mut lost] {
+            world.units.remove(&vehicles[0]);
+            world.step().unwrap();
+            *world = restore(world).unwrap();
+        }
+        assert_eq!(blocked.credits(UCS), 10_000);
+        assert_eq!(blocked.ucs7_in_transit(), 0);
+        assert!(lost.ucs7_pad().is_none());
+        assert_eq!(lost.credits(UCS), 5000);
+        assert_eq!(lost.ucs7_in_transit(), 5000);
+    }
+
     #[test]
     fn simultaneous_clear_keeps_the_second_notification() {
         let game = opening();
@@ -704,6 +895,17 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn airlift_interchange() {
+        let game = opening_on(Land::airlift(), true)
+            .with_ucs7_cargo(4317)
+            .unwrap();
+        let before = game.world().credits(UCS);
+        let end = crate::interchange::mission(game, "airlift", 55);
+        assert_eq!(end.world().credits(UCS), before + 4317);
+        assert_eq!(end.world().ucs7_in_transit(), 0);
+    }
+
     #[test]
     fn blockade_interchange() {
         battle(true)

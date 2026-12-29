@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 57;
+pub const RULES: u32 = 58;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -147,6 +147,15 @@ impl Session {
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::ed_scout(slots, &game.world, enemy_start)?;
         Ok(game)
+    }
+
+    /// Reserve cash for the preplaced UCS7 landing zone. The campaign
+    /// journal validates the route and debits the home balance.
+    pub fn with_ucs7_cargo(mut self, credits: u32) -> io::Result<Self> {
+        if !matches!(self.objective, Objective::Ucs7(_)) || !self.world.load_ucs7_cargo(credits) {
+            return Err(invalid("load 1..=5000 credits once at UCS7 launch"));
+        }
+        Ok(self)
     }
 
     /// Reserve one home shipment at launch. The campaign journal owns the

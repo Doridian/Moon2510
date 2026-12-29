@@ -123,8 +123,16 @@ pub(crate) struct BasePower {
 // create the inter-level craft. This metadata is independent of combat.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum TransportPart {
-    EdPad,
-    EdShuttle,
+    Pad,
+    Shuttle,
+}
+
+fn transport_names(side: u32) -> Option<(&'static str, &'static str)> {
+    match side {
+        1 => Some(("UCSBLZ", "UCSUTA1")),
+        2 => Some(("EDBLZ", "EDUTA1")),
+        _ => None,
+    }
 }
 
 struct Object {
@@ -218,13 +226,14 @@ impl<'a> Reader<'a> {
         let mut mesh = None;
         let mut reference = None;
         let mut integral = [None; 4];
-        let mut ed_transport_link = false;
+        let mut transport_link = false;
         for (index, &tag) in kinds.iter().enumerate() {
             if tag != 0 {
                 let name = self.string()?;
                 if index == 67 {
                     // src/schema.cpp resolves 0x10c into 0x110.
-                    ed_transport_link = name.eq_ignore_ascii_case(b"EDUTA1");
+                    transport_link = transport_names(side)
+                        .is_some_and(|(_, craft)| name.eq_ignore_ascii_case(craft.as_bytes()));
                 } else if index == 1 {
                     mesh = Some(name);
                 } else if index == 24 {
@@ -444,17 +453,17 @@ impl<'a> Reader<'a> {
             })
         };
         let transport = match (side, group, kind) {
-            (2, 4, BUILDING)
-                if purpose == Some(29) && ed_transport_link && values[53] == Some(0) =>
+            (1 | 2, 4, BUILDING)
+                if purpose == Some(29) && transport_link && values[53] == Some(0) =>
             {
-                Some(TransportPart::EdPad)
+                Some(TransportPart::Pad)
             }
             // OBJECT_TRANSPORT. Field 31 is flight speed. Field 33 counts
             // vehicle slots, independently of the 5000 credit hold.
-            (2, 5, 0x0404_0101)
+            (1 | 2, 5, 0x0404_0101)
                 if kinds.len() >= 43 && values[31] == Some(10) && values[33] == Some(15) =>
             {
-                Some(TransportPart::EdShuttle)
+                Some(TransportPart::Shuttle)
             }
             _ => None,
         };
@@ -765,9 +774,19 @@ impl Parameters {
         Ok(r)
     }
 
-    pub(crate) fn has_ed_transport(&self) -> bool {
-        self.object("EDBLZ").and_then(|o| o.transport) == Some(TransportPart::EdPad)
-            && self.object("EDUTA1").and_then(|o| o.transport) == Some(TransportPart::EdShuttle)
+    pub(crate) fn transport_pad(&self, owner: u8) -> io::Result<&'static str> {
+        let side = u32::from(owner);
+        let (pad, craft) =
+            transport_names(side).ok_or_else(|| invalid("unsupported cargo route"))?;
+        for (name, expected) in [(pad, TransportPart::Pad), (craft, TransportPart::Shuttle)] {
+            if !self
+                .object(name)
+                .is_some_and(|o| o.side == side && o.transport == Some(expected))
+            {
+                return Err(invalid(format!("invalid transport component {name}")));
+            }
+        }
+        Ok(pad)
     }
 
     pub(crate) fn tutorial_landing(&self) -> io::Result<Plan> {
@@ -1067,6 +1086,12 @@ impl Parameters {
     /// Reproduce the equipped ED7 tanks. PlayerResearch::add_up_costs
     /// adds every fitted component's time and price, then the shield price.
     pub(crate) fn ed7_recipe(&self) -> io::Result<Recipe> {
+        Ok(self.ed7_loadout()?.0)
+    }
+
+    // The secondary launcher is stored outside the ground combat profile
+    // in ED7 and ED8. Restore must verify it independently of the product.
+    pub(crate) fn ed7_loadout(&self) -> io::Result<(Recipe, Weapon)> {
         let mut recipe = self.ed_recipe()?;
         let mut price = 0u32;
         let mut ticks = 0u16;
@@ -1105,10 +1130,10 @@ impl Parameters {
         .ok_or_else(|| invalid("invalid ED7 shield cost"))?;
         let parts = [ED7_GUN.to_owned(), ED7_ROCKET.to_owned()];
         let combat = self.combat_with_shield(ED7_TANK, &parts, 3)?;
-        if !self.drives_on_land(ED7_TANK)
-            || combat.shield.is_none()
-            || !matches!(self.air_weapon(&parts)?, AirWeapon::Separate(_))
-        {
+        let AirWeapon::Separate(aa) = self.air_weapon(&parts)? else {
+            return Err(invalid("invalid ED7 anti-air mount"));
+        };
+        if !self.drives_on_land(ED7_TANK) || combat.shield.is_none() {
             return Err(invalid("invalid ED7 tank design"));
         }
         recipe.vehicle = Product {
@@ -1121,7 +1146,7 @@ impl Parameters {
         if !recipe.valid() {
             return Err(invalid("invalid ED7 construction recipe"));
         }
-        Ok(recipe)
+        Ok((recipe, aa))
     }
 
     pub(crate) fn ed_recipe(&self) -> io::Result<Recipe> {
@@ -1654,6 +1679,57 @@ pub(crate) mod tests {
             params.entries.insert(to.into(), entry);
         }
         params
+    }
+
+    #[test]
+    fn shuttle_link_requires_correct_owner_and_profile() {
+        let parse = |link: &[u8], side: u32, speed: u32, slots: u32, demand: u32| {
+            let mut bytes = b"PAR\0".to_vec();
+            for n in [0u32, 2, 0, 1, 4, 1] {
+                bytes.extend(n.to_le_bytes());
+            }
+            let mut pad = [0; 82];
+            pad[0] = BUILDING;
+            pad[14] = 100;
+            pad[31] = 29;
+            pad[53] = demand;
+            let name = b"UCSBLZ";
+            let tags = bytes.len() + name.len() + 12;
+            entry(&mut bytes, name, &pad, None);
+            // Field 67 is a string, followed by a numeric reference slot.
+            bytes[tags + 67] = 1;
+            let field = tags + pad.len() + 67 * 4;
+            bytes.splice(
+                field..field + 4,
+                (link.len() as u32)
+                    .to_le_bytes()
+                    .into_iter()
+                    .chain(link.iter().copied()),
+            );
+            for n in [side, 5, 1] {
+                bytes.extend(n.to_le_bytes());
+            }
+            let mut shuttle = [0; 43];
+            shuttle[0] = 0x0404_0101;
+            shuttle[14] = 100;
+            shuttle[31] = speed;
+            shuttle[33] = slots;
+            entry(&mut bytes, b"UCSUTA1", &shuttle, None);
+            research::test_table(&mut bytes);
+            Parameters::parse(&bytes).unwrap()
+        };
+        let p = parse(b"ucsuta1", 1, 10, 15, 0);
+        assert_eq!(p.transport_pad(1).unwrap(), "UCSBLZ");
+        assert!(p.transport_pad(2).is_err());
+        for p in [
+            parse(b"EDUTA1", 1, 10, 15, 0),
+            parse(b"UCSUTA1", 2, 10, 15, 0),
+            parse(b"UCSUTA1", 1, 9, 15, 0),
+            parse(b"UCSUTA1", 1, 10, 14, 0),
+            parse(b"UCSUTA1", 1, 10, 15, 1),
+        ] {
+            assert!(p.transport_pad(1).is_err());
+        }
     }
 
     #[test]
