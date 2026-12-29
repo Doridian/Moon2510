@@ -304,6 +304,12 @@ impl Surface {
         if !w.matches_air_roster(opening.world()) {
             return Err("air roster or deployment differs from the installed mission".into());
         }
+        if let (Objective::Ed3(saved), Objective::Ed3(expected)) =
+            (game.objective(), opening.objective())
+            && !saved.matches_route(&expected)
+        {
+            return Err("ED3 route differs from the installed mission".into());
+        }
         if let (Objective::Ucs(saved), Objective::Ucs(expected)) =
             (game.objective(), opening.objective())
             && (saved.tracked() != expected.tracked()
@@ -504,10 +510,52 @@ fn installed_air_rosters_match_across_seeds_and_resume() -> Result<()> {
             checked.push(surface);
         }
     }
+    for surface in [
+        Surface::Ed3,
+        Surface::Ed6,
+        Surface::Lc4,
+        Surface::Lc5,
+        Surface::Lc6,
+        Surface::Ucs8,
+        Surface::Ucs9,
+    ] {
+        assert!(checked.contains(&surface), "{surface:?}");
+    }
     assert!(checked.contains(&Surface::Ed7));
     assert!(checked.contains(&Surface::Ed10));
     assert!(checked.contains(&Surface::Ucs7));
     assert!(checked.contains(&Surface::Ucs1));
     assert!(checked.contains(&Surface::Ucs10));
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to installed WDFiles"]
+fn installed_ed3_rejects_swapped_reinforcement_entries() -> Result<()> {
+    let wd = std::env::var_os("MOON_WD").unwrap();
+    let data = Archive::open(std::path::Path::new(&wd))?;
+    let surface = Surface::Ed3;
+    let (mission, land) = data.mission(surface.name())?;
+    let mut save = surface.start(&data, land.clone(), &mission, 12)?.save();
+    // Both locations are legal tiles. Swap the future raid and repair
+    // crew entries in the objective, leaving the world intact.
+    let mut entries = Vec::new();
+    for n in [7, 9] {
+        let at = mission.point(n).unwrap();
+        entries.extend(at.x.to_le_bytes());
+        entries.extend(at.y.to_le_bytes());
+    }
+    let at = save
+        .windows(entries.len())
+        .position(|v| v == entries)
+        .unwrap();
+    save[at..at + entries.len()].rotate_left(entries.len() / 2);
+    let (payload, sum) = save.split_last_chunk_mut::<8>().unwrap();
+    sum.copy_from_slice(&moon2510::session::checksum(payload).to_le_bytes());
+    let game = Session::restore(land, &save)?;
+    let error = surface
+        .check_deployment(&data, &mission, &game)
+        .unwrap_err();
+    assert!(error.to_string().contains("ED3 route"), "{error}");
     Ok(())
 }

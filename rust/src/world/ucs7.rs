@@ -502,28 +502,15 @@ impl World {
     // reinforcements or blast coordinates. Only the installed deployment
     // establishes those values and the identity of surviving placements.
     pub(super) fn matches_ucs7_deployment(&self, opening: &World) -> bool {
-        let (Some(f), Some(initial), Some(builder)) =
-            (&self.fleet, &opening.fleet, self.constructor_id)
-        else {
+        let (Some(f), Some(initial)) = (&self.fleet, &opening.fleet) else {
             return false;
         };
-        opening.constructor_id == Some(builder)
-            && self.kit.map(|k| k.builder) == opening.kit.map(|k| k.builder)
+        self.matches_alliance_opening(opening)
             && f.sites == initial.sites
             && f.points == initial.points
             && f.starts == initial.starts
             && f.profiles == initial.profiles
             && f.cargo.is_none_or(|c| opening.ucs7_pad() == Some(c.pad))
-            && self.units.range(..=builder).all(|(&id, u)| {
-                opening.unit(id).is_some_and(|placed| {
-                    u.player == placed.player
-                        && u.combat == placed.combat
-                        && u.building() == placed.building()
-                        && u.is_outpost() == placed.is_outpost()
-                        && (u.building().is_none()
-                            || (u.pos == placed.pos && u.footprint() == placed.footprint()))
-                })
-            })
     }
 
     pub(super) fn validate_ucs7(&self, kit: ConquestKit) -> Result<(), Error> {

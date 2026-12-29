@@ -141,6 +141,25 @@ impl World {
         )
     }
 
+    // Crew and convoy IDs depend on mission progress, and repairs reduce
+    // the disabled set. The profiles that produce those arrivals and the
+    // identity of each original structure come from the installed mission.
+    pub(super) fn matches_ed3_deployment(&self, opening: &World) -> bool {
+        let (Some(saved), Some(initial)) = (&self.escort, &opening.escort) else {
+            return false;
+        };
+        let (kit, expected) = (&saved.kit, &initial.kit);
+        saved.initial == initial.initial
+            && kit.allies == expected.allies
+            && kit.repair_hp == expected.repair_hp
+            && kit.repair_electronics == expected.repair_electronics
+            && kit.repairer == expected.repairer
+            && kit.builder == expected.builder
+            && kit.truck == expected.truck
+            && kit.wave == expected.wave
+            && self.matches_placements(opening, None)
+    }
+
     pub(super) fn validate_ed3(&self) -> Result<(), Error> {
         let s = self.escort.as_ref().ok_or(Error::InvalidSnapshot)?;
         let k = &s.kit;
@@ -348,6 +367,54 @@ impl World {
             }
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_ed3_binds_relief_and_raiders_before_arrival() -> std::io::Result<()> {
+    use crate::{archive::Archive, session::Session};
+    let wd = std::env::var_os("MOON_WD").unwrap();
+    let data = Archive::open(std::path::Path::new(&wd))?;
+    let (m, land) = data.mission("!ds_edmission3")?;
+    let params = data.parameters()?;
+    let (opening, _) = Session::ed3_with_roster(land.clone(), &m, &params, &data, 2510)?;
+    let (game, _) = Session::ed3_with_roster(land.clone(), &m, &params, &data, 12)?;
+    let initial = opening.world();
+    let mut w = game.with_fog()?.world().clone();
+    let restore = |world: &World| World::restore(land.clone(), &world.snapshot()).unwrap();
+    assert!(restore(&w).matches_air_roster(initial));
+
+    // These edits pass internal validation before the first relief group.
+    let reject = |change: fn(&mut Ed3Kit)| {
+        let mut altered = w.clone();
+        change(&mut altered.escort.as_mut().unwrap().kit);
+        assert!(!restore(&altered).matches_air_roster(initial));
+    };
+    reject(|k| k.allies.swap(0, 1));
+    reject(|k| k.repair_hp += 1);
+    reject(|k| k.repair_electronics += 1);
+    reject(|k| k.truck.max_hp += 1);
+    reject(|k| {
+        let gun = k.wave[1].weapon.as_mut().unwrap();
+        gun.damage += gun.rounds;
+    });
+
+    // Arrivals and restored electronics do not change the original roster.
+    w.advance_clock().unwrap();
+    let entry = m.point(9).unwrap();
+    let crew = w.ed3_group(
+        Pos {
+            x: entry.x,
+            y: entry.y,
+        },
+        false,
+    );
+    assert!(crew.iter().all(Option::is_some));
+    let kit = &mut w.escort.as_mut().unwrap().kit;
+    assert!(kit.disabled.remove(&kit.allies[2]).is_some());
+    assert!(restore(&w).matches_air_roster(initial));
+    Ok(())
 }
 
 #[cfg(test)]

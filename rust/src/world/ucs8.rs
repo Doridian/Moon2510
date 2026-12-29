@@ -264,6 +264,17 @@ impl World {
         });
         Ok(())
     }
+    // Fang's transfer changes ownership only for arrivals after the builder.
+    // Their issued ranges depend on factory orders during the mission.
+    pub(super) fn matches_ucs8_deployment(&self, opening: &World) -> bool {
+        let (Some(v), Some(initial)) = (&self.vanguard, &opening.vanguard) else {
+            return false;
+        };
+        self.matches_alliance_opening(opening)
+            && v.points == initial.points
+            && v.profiles == initial.profiles
+            && v.launcher == initial.launcher
+    }
     pub(super) fn validate_ucs8(&self) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let v = self.vanguard.as_ref().ok_or(bad)?;
@@ -365,6 +376,50 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ucs8_binds_future_waves_after_transfer() -> std::io::Result<()> {
+        use crate::{archive::Archive, session::Session, turns::Turn};
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&wd))?;
+        let (m, land) = data.mission("!ds_ucsmission8")?;
+        let params = data.parameters()?;
+        let opening = Session::ucs8(land.clone(), &m, &params, &data, 2510)?;
+        let initial = opening.world();
+        let mut game = Session::ucs8(land.clone(), &m, &params, &data, 12)?.with_fog()?;
+        while game.world().tick() < 2100 {
+            game.advance(Turn {
+                number: game.next_turn(),
+                orders: Vec::new(),
+            })?;
+        }
+        let w = game.world();
+        assert!(w.ucs8_transferred() && w.matches_air_roster(initial));
+        let check = |changed: &World| {
+            let restored = World::restore(land.clone(), &changed.snapshot()).unwrap();
+            assert!(!restored.matches_air_roster(initial));
+        };
+
+        // The recurring raiders first arrive at 8,000. Changing their
+        // route or firepower now leaves every deployed unit untouched.
+        let mut shifted = w.clone();
+        let p = &mut shifted.vanguard.as_mut().unwrap().points[18];
+        p.x = (p.x + 1) % land.width();
+        check(&shifted);
+        let mut armed = w.clone();
+        let gun = armed.vanguard.as_mut().unwrap().profiles[5]
+            .weapon
+            .as_mut()
+            .unwrap();
+        gun.damage += gun.rounds;
+        check(&armed);
+        let mut flak = w.clone();
+        let gun = &mut flak.vanguard.as_mut().unwrap().launcher;
+        gun.damage += gun.rounds;
+        check(&flak);
+        Ok(())
+    }
+
     #[test]
     #[ignore = "release cross-platform campaign replay"]
     fn vanguard_interchange() {

@@ -252,6 +252,17 @@ impl World {
         Ok(())
     }
 
+    pub(super) fn matches_lc6_deployment(&self, opening: &World) -> bool {
+        let (Some(saved), Some(source)) = (&self.extract, &opening.extract) else {
+            return false;
+        };
+        saved.target == source.target
+            && saved.hq == source.hq
+            && saved.points == source.points
+            && saved.profiles == source.profiles
+            && self.matches_placements(opening, Some(saved.target))
+    }
+
     pub(super) fn validate_lc6(&self) -> Result<(), Error> {
         let r = self.extract.as_ref().ok_or(Error::InvalidSnapshot)?;
         let issued = self
@@ -457,6 +468,36 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc6_binds_headquarters_and_future_waves() -> std::io::Result<()> {
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = crate::archive::Archive::open(std::path::Path::new(&wd))?;
+        let (mission, land) = data.mission("!ds_lcmission6")?;
+        let game = Session::lc6(land.clone(), &mission, &data.parameters()?, &data, 12)?;
+        let initial = game.world();
+        let restore = |w: &World| World::restore(land.clone(), &w.snapshot()).unwrap();
+        assert!(restore(initial).matches_air_roster(initial));
+        // Another LC building and its own tile form a consistent but incorrect HQ.
+        let mut changed = initial.clone();
+        let r = changed.extract.as_mut().unwrap();
+        let other = initial
+            .units()
+            .find(|u| u.player == LC && u.is_outpost() && u.id != r.hq && initial.standable(u.pos))
+            .unwrap();
+        r.hq = other.id;
+        r.points[7] = other.pos;
+        assert!(!restore(&changed).matches_air_roster(initial));
+        let mut changed = initial.clone();
+        let gun = changed.extract.as_mut().unwrap().profiles[6]
+            .weapon
+            .as_mut()
+            .unwrap();
+        gun.damage += gun.rounds;
+        assert!(!restore(&changed).matches_air_roster(initial));
+        Ok(())
+    }
+
+    #[test]
     fn guard_can_destroy_the_radar_only_after_handover() {
         let mut game = start();
         let target = game.world().lc6_target().unwrap();
@@ -490,6 +531,7 @@ mod tests {
     #[test]
     fn radar_interchange() {
         let mut game = start();
+        let opening = game.world().clone();
         let land = game.world().land().clone();
         let mut tape = Recorder::start(Vec::new(), &game).unwrap();
         let mut trace = Vec::new();
@@ -571,6 +613,7 @@ mod tests {
         }
         assert_eq!(objective(&game).goals(), [1, 1, 1]);
         assert_eq!(objective(&game).result_tick(), Some(12349));
+        assert!(game.world().matches_air_roster(&opening));
         let mut invalid = game.world().clone();
         invalid.units.get_mut(&target).unwrap().pos = Pos { x: 22, y: 25 };
         assert!(Objective::decode(&game.objective().encode(), &invalid).is_err());

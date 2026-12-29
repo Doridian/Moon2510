@@ -107,6 +107,13 @@ and pass that same journal on resume. See the [ED example](README.md#research-be
 
 ## Installed raid checks at rules 75
 
+ED3, ED6, LC4–6 and UCS8–10 also compare saved mission profiles with
+the installed map. A different seed, movement, losses, production and
+scripted changes of control remain valid. For ED3 the [route check](src/surface.rs)
+also rejects swapped raid and repair crew entries. This protects future
+script behavior without changing combat or requiring identical C++ saves.
+
+
 [ED7](src/world/ed7.rs) and [ED10](src/world/ed10.rs) now compare
 saved reinforcement markers and weapons with the installed mission
 before resuming a save, replay, host recovery or campaign import.

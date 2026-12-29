@@ -90,6 +90,19 @@ impl World {
         self.validate_lc4()
     }
 
+    // Future waves depend on the saved templates even before they spawn.
+    // Among the original placements only the HQ can change hands.
+    pub(super) fn matches_lc4_deployment(&self, opening: &World) -> bool {
+        let (Some(saved), Some(initial)) = (&self.raid, &opening.raid) else {
+            return false;
+        };
+        saved.points == initial.points
+            && saved.profiles == initial.profiles
+            && saved.hq == initial.hq
+            && saved.initial == initial.initial
+            && self.matches_placements(opening, Some(saved.hq))
+    }
+
     pub fn lc4(&self) -> bool {
         self.raid.is_some()
     }
@@ -751,6 +764,45 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc4_binds_hq_and_future_raids() -> std::io::Result<()> {
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = crate::archive::Archive::open(std::path::Path::new(&wd))?;
+        let (m, land) = data.mission("!ds_lcmission4")?;
+        let mut game = Session::lc4(land, &m, &data.parameters()?, &data, 12)?.with_fog()?;
+        let initial = game.world().clone();
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        while game.world().tick() < 205 {
+            game.advance(host.seal().unwrap()).unwrap();
+        }
+        let w = game.world();
+        assert!(w.last_id > initial.last_id);
+        assert!(restore(w).matches_air_roster(&initial));
+
+        // The opening strike uses slot zero. Changing a later bomber or
+        // its entry marker does not invalidate any living arrival.
+        let mut changed = w.clone();
+        let raid = changed.raid.as_mut().unwrap();
+        assert_ne!(raid.points[11], raid.points[8]);
+        raid.points[11] = raid.points[8];
+        assert!(!restore(&changed).matches_air_roster(&initial));
+        let mut changed = w.clone();
+        let gun = changed.raid.as_mut().unwrap().profiles[1]
+            .weapon
+            .as_mut()
+            .unwrap();
+        gun.damage += gun.rounds;
+        assert!(!restore(&changed).matches_air_roster(&initial));
+
+        let mut changed = w.clone();
+        let hq = w.lc4_hq().unwrap();
+        let armor = &mut changed.units.get_mut(&hq).unwrap().combat.armor;
+        *armor = (*armor + 1) % 101;
+        assert!(!restore(&changed).matches_air_roster(&initial));
+        Ok(())
+    }
+
+    #[test]
     fn capture_interchange() {
         let mut game = opening(false);
         let land = game.world().land().clone();
@@ -990,6 +1042,7 @@ mod tests {
         w.lc4_alliance();
         let w = restore(&w);
         assert_eq!(w.lc4_hacker(), Some(replacement));
+        assert!(w.matches_air_roster(opening(false).world()));
         let arrivals: Vec<_> = w
             .units()
             .filter(|u| u.id > original)

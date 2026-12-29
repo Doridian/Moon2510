@@ -271,6 +271,22 @@ impl World {
         Ok(())
     }
 
+    // The last demolition truck ends the original roster. Later IDs are
+    // production, transfers or raids and can differ between playthroughs.
+    pub(super) fn matches_ed6_deployment(&self, opening: &World) -> bool {
+        let (Some(saved), Some(initial)) = (&self.demolition, &opening.demolition) else {
+            return false;
+        };
+        saved.points == initial.points
+            && saved.profiles == initial.profiles
+            && saved.launcher == initial.launcher
+            && saved.carriers == initial.carriers
+            && saved.sites == initial.sites
+            && saved.trucks == initial.trucks
+            && self.constructor_id == opening.constructor_id
+            && self.matches_placements(opening, None)
+    }
+
     pub(super) fn validate_ed6(&self) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let d = self.demolition.as_ref().ok_or(bad)?;
@@ -624,6 +640,49 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed6_opening_binds_trucks_and_future_raids() -> std::io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let data = crate::archive::Archive::open(std::path::Path::new(&dir))?;
+        let (mission, land) = data.mission("!ds_edmission6")?;
+        let game = Session::ed6(land, &mission, &data.parameters()?, &data, 12)?;
+        let initial = game.world();
+        #[track_caller]
+        fn restored(world: &World) -> World {
+            World::restore(world.land().clone(), &world.snapshot()).unwrap()
+        }
+
+        // A surviving truck can move and take damage after a casualty.
+        let mut w = initial.clone();
+        let [lost, moved, _] = w.demolition.as_ref().unwrap().trucks;
+        let at = w.units[&lost].pos;
+        w.units.get_mut(&lost).unwrap().hp = 0;
+        w.step().unwrap();
+        let truck = w.units.get_mut(&moved).unwrap();
+        truck.pos = at;
+        truck.hp = 1;
+        w.refresh_vision();
+        assert!(restored(&w).matches_air_roster(initial));
+
+        let mut altered = w.clone();
+        let armor = &mut altered.units.get_mut(&moved).unwrap().combat.armor;
+        *armor = (*armor + 1) % 101;
+        assert!(!restored(&altered).matches_air_roster(initial));
+        let mut shifted = w.clone();
+        let points = &mut shifted.demolition.as_mut().unwrap().points;
+        points[10] = if points[10] == points[7] {
+            points[8]
+        } else {
+            points[7]
+        };
+        assert!(!restored(&shifted).matches_air_roster(initial));
+        // No helicopter from the first raid exists to check yet.
+        w.demolition.as_mut().unwrap().profiles[2].sight ^= 1;
+        assert!(!restored(&w).matches_air_roster(initial));
+        Ok(())
+    }
+
+    #[test]
     fn truck_loss_resumes_at_next_state_wake() {
         let game = start();
         let mut obj = game.objective();
@@ -640,6 +699,7 @@ mod tests {
             obj.after_battle(&w, before);
             if t == 70 {
                 w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+                assert!(w.matches_air_roster(game.world()));
                 obj = Objective::decode(&obj.encode(), &w).unwrap();
             }
             if let Objective::Ed6(e) = obj {

@@ -251,6 +251,19 @@ impl World {
         self.wing = Some(super::air_roster::Wing::read(input)?);
         Ok(())
     }
+    // Both missions place the commander and then the builder last. Later
+    // IDs belong to production and raids, which depend on the battle.
+    pub(super) fn matches_coalition_deployment(&self, opening: &World) -> bool {
+        let (Some(saved), Some(initial)) = (&self.coalition, &opening.coalition) else {
+            return false;
+        };
+        self.matches_alliance_opening(opening)
+            && saved.sites == initial.sites
+            && saved.points == initial.points
+            && saved.profiles == initial.profiles
+            && saved.launcher == initial.launcher
+    }
+
     pub(super) fn validate_ucs9(&self) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let c = self.coalition.as_ref().ok_or(bad)?;
@@ -356,6 +369,83 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_coalition_binds_future_raids_and_commander() -> std::io::Result<()> {
+        use crate::{archive::Archive, session::Session};
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&wd))?;
+        let params = data.parameters()?;
+        for slot in [9, 10] {
+            let (mission, land) = data.mission(&format!("!ds_ucsmission{slot}"))?;
+            let start = |seed| {
+                if slot == 9 {
+                    Session::ucs9(land.clone(), &mission, &params, &data, seed)
+                } else {
+                    Session::ucs10(land.clone(), &mission, &params, &data, seed)
+                }
+            };
+            let opening = start(2510)?;
+            let initial = opening.world();
+            let game = start(12)?.with_fog()?;
+            let mut w = game.world().clone();
+            let restore = |world: &World| World::restore(land.clone(), &world.snapshot()).unwrap();
+            assert!(restore(&w).matches_air_roster(initial));
+            // Before a raid, neither its entry point nor its weapons can
+            // be checked by inspecting survivors.
+            for i in [0, 2] {
+                let mut edited = w.clone();
+                let at = &mut edited.coalition.as_mut().unwrap().points[i];
+                at.x = (at.x + 1) % land.width();
+                assert!(!restore(&edited).matches_air_roster(initial));
+            }
+            let mut edited = w.clone();
+            let gun = edited.coalition.as_mut().unwrap().profiles[3]
+                .weapon
+                .as_mut()
+                .unwrap();
+            gun.damage += gun.rounds;
+            assert!(!restore(&edited).matches_air_roster(initial));
+            let mut edited = w.clone();
+            let commander = w.ucs9_commander().unwrap();
+            let gun = edited
+                .units
+                .get_mut(&commander)
+                .unwrap()
+                .combat
+                .weapon
+                .as_mut()
+                .unwrap();
+            gun.damage += gun.rounds;
+            assert!(!restore(&edited).matches_air_roster(initial));
+
+            let mut goal = game.objective();
+            let first = if slot == 9 { 12_000 } else { 6_000 };
+            while w.tick() < first {
+                let before = goal.before_battle(&mut w);
+                w.advance_clock().unwrap();
+                goal.after_battle(&w, before);
+            }
+            assert!(w.units().any(|u| w.ucs9_arrival(u).is_some()));
+            assert!(restore(&w).matches_air_roster(initial));
+            if let Some(sites) = w.coalition.as_ref().unwrap().sites {
+                // A destroyed facility still has its original entry in
+                // the site list. Its absence is valid, a changed mask isn't.
+                let i = sites
+                    .iter()
+                    .position(|&(_, shape)| shape != Footprint::SINGLE)
+                    .unwrap();
+                w.units.remove(&sites[i].0);
+                w.refresh_vision();
+                assert!(restore(&w).matches_air_roster(initial));
+                w.coalition.as_mut().unwrap().sites.as_mut().unwrap()[i].1 = Footprint::SINGLE;
+                assert!(!restore(&w).matches_air_roster(initial));
+            }
+        }
+        Ok(())
+    }
+
     #[test]
     #[ignore = "release cross-platform campaign replay"]
     fn coalition_interchange() {

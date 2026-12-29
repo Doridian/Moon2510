@@ -65,6 +65,24 @@ Both runs passed the local recovery exercise using the three platforms' files.
 Rules 75, world snapshot 75, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Saves from rules 74 are incompatible.
 
+### Restore checks after d85b9c63
+
+- Added installed deployment checks for ED3, ED6, LC4–6 and UCS8–10.
+  [Shared validation](src/world/air_roster.rs) checks surviving placements
+  against the starting mission. The objective still permits LC4 capture
+  and LC6 radar handover. ED3 checks the future convoy, relief crew and
+  raid entries separately because its objective owns the route.
+- All 13 targeted library checks and both installed route checks passed
+  on the Mac. Linux generated 246 comparison files. The ED6 test changes
+  armor so the synthetic snapshot still passes internal validation.
+  No changes to rules, network or save format.
+- Next, run the full installed campaign CLI suite and check the current
+  native CI matrix. For ED logistics, investigate powered base production
+  of EDUAS1 (800 credits, 300 ticks, 500 payload). ED7 starts with four
+  powered EDBBA bases and ED10 with one. The EDBAB depot refills them.
+  Check the shared hauler queue, power, costs, flight and recovery before
+  adding orders. ED1 has no early supply route for its opening tanks.
+
 ### ED7 and ED10 restore checks after c984bd7c
 
 - The full ED and UCS campaigns passed with finite ED10 ammunition.

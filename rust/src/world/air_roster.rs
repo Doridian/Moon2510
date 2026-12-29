@@ -147,16 +147,62 @@ impl World {
         self.wing.is_some() || self.supply.is_some()
     }
 
-    /// Compare the opening roster and immutable mission profiles. The same
-    /// check covers guns and depots, scripted markers and future raids on
-    /// ED7, ED10 and UCS7. Casualties and factory orders may differ.
+    // Only compare survivors of the opening deployment. Later arrivals and
+    // paid units have their own validation. LC4 and LC6 check the new owner
+    // of the captured HQ or radar vehicle against the mission timeline.
+    pub(super) fn matches_placements(&self, opening: &World, transferable: Option<UnitId>) -> bool {
+        self.units()
+            .take_while(|u| u.id.get() <= opening.last_id)
+            .all(|u| {
+                opening.unit(u.id).is_some_and(|placed| {
+                    (Some(u.id) == transferable || u.player == placed.player)
+                        && u.combat == placed.combat
+                        && u.air.weapon == placed.air.weapon
+                        && u.flight.map(|f| f.rotor) == placed.flight.map(|f| f.rotor)
+                        && u.is_outpost() == placed.is_outpost()
+                        && u.building() == placed.building()
+                        && (u.building().is_none()
+                            || (u.pos == placed.pos && u.footprint() == placed.footprint()))
+                })
+            })
+    }
+
+    pub(super) fn matches_alliance_opening(&self, opening: &World) -> bool {
+        self.constructor_id.is_some()
+            && self.constructor_id == opening.constructor_id
+            && self.kit.map(|k| k.builder) == opening.kit.map(|k| k.builder)
+            && self.matches_placements(opening, None)
+    }
+
+    fn matches_mission(&self, opening: &World) -> bool {
+        match self.scenario {
+            Scenario::Ed3 => self.matches_ed3_deployment(opening),
+            Scenario::Ed6 => self.matches_ed6_deployment(opening),
+            Scenario::Ed7 => self.matches_ed7_deployment(opening),
+            Scenario::Ed10 => self.matches_ed10_deployment(opening),
+            Scenario::Lc4 => self.matches_lc4_deployment(opening),
+            Scenario::Lc5 => self.matches_lc5_deployment(opening),
+            Scenario::Lc6 => self.matches_lc6_deployment(opening),
+            Scenario::UcsConquest if self.ucs7() || opening.ucs7() => {
+                self.matches_ucs7_deployment(opening)
+            }
+            Scenario::UcsConquest if self.ucs8() || opening.ucs8() => {
+                self.matches_ucs8_deployment(opening)
+            }
+            Scenario::UcsConquest if self.coalition.is_some() || opening.coalition.is_some() => {
+                self.matches_coalition_deployment(opening)
+            }
+            _ => true,
+        }
+    }
+
+    /// Compare the opening roster and immutable mission profiles, including
+    /// scripted markers and future raids. Casualties and factory orders may differ.
     pub fn matches_air_roster(&self, opening: &World) -> bool {
         self.scenario == opening.scenario
             && self.wing == opening.wing
             && (self.supply.is_none() || self.matches_supply(opening))
-            && (!self.ed7() || self.matches_ed7_deployment(opening))
-            && (!self.ed10() || self.matches_ed10_deployment(opening))
-            && (!self.ucs7() || self.matches_ucs7_deployment(opening))
+            && self.matches_mission(opening)
             && self.wing.as_ref().is_none_or(|wing| {
                 wing.units.keys().all(|&id| {
                     self.unit(id).is_none_or(|u| {

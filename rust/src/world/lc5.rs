@@ -215,6 +215,16 @@ impl World {
         n >= 9 && (n - 9).is_multiple_of(11) && u64::from((n - 9) / 11) <= allowed
     }
 
+    pub(super) fn matches_lc5_deployment(&self, opening: &World) -> bool {
+        let (Some(saved), Some(source)) = (&self.pact, &opening.pact) else {
+            return false;
+        };
+        saved.initial == source.initial
+            && saved.points == source.points
+            && saved.profiles == source.profiles
+            && self.matches_placements(opening, None)
+    }
+
     pub(super) fn validate_lc5(&self) -> Result<(), Error> {
         let r = self.pact.as_ref().ok_or(Error::InvalidSnapshot)?;
         self.validate_air_roster(r.initial)?;
@@ -377,6 +387,35 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_lc5_binds_wave_markers_and_bombers_before_contact() -> std::io::Result<()> {
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = crate::archive::Archive::open(std::path::Path::new(&wd))?;
+        let (mission, land) = data.mission("!ds_lcmission5")?;
+        let mut game = Session::lc5(land.clone(), &mission, &data.parameters()?, &data, 12)?;
+        let initial = game.world().clone();
+        game.advance(turn(&game, false))?;
+        let w = game.world();
+        assert!(w.last_id > initial.last_id && w.matches_air_roster(&initial));
+        let check = |changed: &World| {
+            let restored = World::restore(land.clone(), &changed.snapshot()).unwrap();
+            assert!(!restored.matches_air_roster(&initial));
+        };
+        let mut shifted = w.clone();
+        let points = &mut shifted.pact.as_mut().unwrap().points;
+        points[10] = *points[..=7].iter().find(|&&p| p != points[10]).unwrap();
+        check(&shifted);
+        let mut changed = w.clone();
+        let gun = changed.pact.as_mut().unwrap().profiles[5]
+            .weapon
+            .as_mut()
+            .unwrap();
+        gun.damage += gun.rounds;
+        check(&changed);
+        Ok(())
+    }
+
+    #[test]
     fn observer_flight_and_allied_guns_are_bound_to_the_opening() {
         let mut game = start(10);
         while game.world().tick() < 95 {
@@ -461,6 +500,7 @@ mod tests {
     #[test]
     fn pact_interchange() {
         let mut game = start(10);
+        let opening = game.world().clone();
         let land = game.world().land().clone();
         let mut tape = Recorder::start(Vec::new(), &game).unwrap();
         let mut trace = Vec::new();
@@ -499,6 +539,7 @@ mod tests {
         }
         assert_eq!(objective(&game).goals(), [1, 1, 1]);
         assert_eq!(objective(&game).result_tick(), Some(11361));
+        assert!(game.world().matches_air_roster(&opening));
         let saved = checkpoint(&game).save();
         let recording = tape.finish().unwrap();
         let mut replayed = Vec::new();

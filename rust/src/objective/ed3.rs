@@ -66,6 +66,10 @@ impl Ed3 {
         }
         .validated(w)
     }
+    /// Include future relief, convoy and raid entries even before their timers start.
+    pub fn matches_route(&self, opening: &Self) -> bool {
+        self.points == opening.points
+    }
     pub fn exit(self) -> Pos {
         self.points[2]
     }
