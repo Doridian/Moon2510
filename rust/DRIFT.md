@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 53. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 54. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -103,6 +103,30 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## ED4 transport at rules 54
+
+The [credit shipment](README.md#send-credits-from-home) checks both
+installed landing pads, the transport type and the 60-tick inter-level
+leg from the campaign registration. C++ also includes takeoff, descent,
+loading commands and pad animations. See [transport.cpp](../src/transport.cpp#L1430)
+and [player.cpp](../src/player.cpp#L1124). Rust models one optional
+outbound shipment at launch, uses a free ground exit in place of a
+landing socket and automatically unloads the money. There is no targetable
+transport or manual return trip. Destruction of the receiving pad leaves
+the shipment pending until teardown.
+
+The [home account](src/journal/funding.rs) reserves the amount after
+the selection tick, before further research payments. ED4's scripted
+payout includes unspent delivered credits. The reservation returns
+separately only when the load never arrived. A victory checkpoint is
+the journal's source of both amounts, including when using `--after`.
+A failed or abandoned mission leaves the input journal unchanged.
+
+The [ED4 demo](src/skirmish/ed4.rs) scouts terrain and revisits
+the four briefing sites if no new scouting target remains. The bot
+uses the script markers and its current vision. This avoids a stall
+with long-range artillery after the defenders disappear back into fog.
 
 ## Reviewing the next C++ changes
 

@@ -586,8 +586,10 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
             "--factory-design",
             "EDUHT3",
             "EDWART",
+            "--ed4-cargo",
+            "5000",
             "--turns",
-            "100",
+            "10",
             "--save",
             "artillery",
         ])?;
@@ -595,6 +597,11 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
             selected.contains("EDUHT3 + EDWART   2000 credits   2400 ticks"),
             "{selected}"
         );
+        let (_, land) = archive.mission("!ds_edmission4")?;
+        let read = |file: &str| Session::restore(land.clone(), &fs::read(dir.join(file))?);
+        let before = read("artillery")?;
+        assert_eq!(before.world().tick(), 50);
+        assert_eq!(before.world().ed4_in_transit(), 5000);
         run(&[
             "--journal",
             "hulls",
@@ -603,8 +610,48 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
             "--load",
             "artillery",
             "--turns",
-            "1",
+            "4",
+            "--save",
+            "landed",
         ])?;
+        let landed = read("landed")?;
+        assert_eq!(landed.world().tick(), 70);
+        assert_eq!(landed.world().ed4_cargo(), 5000);
+        assert_eq!(landed.world().ed4_in_transit(), 0);
+        run(&[
+            "--journal",
+            "hulls",
+            "--select",
+            "4",
+            "--factory-design",
+            "EDUHT3",
+            "EDWART",
+            "--ed4-cargo",
+            "5000",
+            "--turns",
+            "14",
+            "--save",
+            "continuous",
+        ])?;
+        assert!(fs::read(dir.join("continuous"))? == fs::read(dir.join("landed"))?);
+        run(&[
+            "--journal",
+            "hulls",
+            "--select",
+            "4",
+            "--factory-design",
+            "EDUHT3",
+            "EDWART",
+            "--turns",
+            "14",
+            "--save",
+            "no-shipment",
+        ])?;
+        let baseline = read("no-shipment")?;
+        assert_eq!(
+            landed.world().credits(Player(1)),
+            baseline.world().credits(Player(1)) + 5000
+        );
         let rejected = Command::new(env!("CARGO_BIN_EXE_moon2510"))
             .current_dir(&dir)
             .args(["demo", "--campaign"])
@@ -625,6 +672,78 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         assert!(
             String::from_utf8(rejected.stderr)?
                 .contains("unavailable or incompatible ground design")
+        );
+        // Branch the default assault with a shipment. Use the same win
+        // in both histories so the only account difference is MOBART.
+        run(&[
+            "--journal",
+            "hulls",
+            "--select",
+            "4",
+            "--ed4-cargo",
+            "5000",
+            "--save",
+            "airlift",
+            "--save-journal",
+            "supplied",
+        ])?;
+        let delivered = read("airlift")?;
+        assert!(delivered.objective().complete());
+        assert_eq!(delivered.world().ed4_in_transit(), 0);
+        let payout = delivered.world().credits(Player(1));
+        let old_payout = read("four")?.world().credits(Player(1));
+        let after = cash - old_payout - 5000 + payout;
+        let funded = research(&[
+            "--journal",
+            "supplied",
+            "--select",
+            "5",
+            "--design",
+            "EDWART",
+        ])?;
+        assert!(
+            funded.contains(&format!("Home base   {} credits", after - 22000)),
+            "{funded}"
+        );
+        run(&[
+            "--journal",
+            "three.journal",
+            "--select",
+            "4",
+            "--load",
+            "airlift",
+            "--save-journal",
+            "airlift-only",
+        ])?;
+        let shipped = research(&[
+            "--journal",
+            "airlift-only",
+            "--select",
+            "5",
+            "--design",
+            "EDWART",
+        ])?;
+        assert!(
+            shipped.contains(&format!("Home base   {after} credits")),
+            "{shipped}"
+        );
+        let queued = research(&[
+            "--journal",
+            "airlift-only",
+            "--queue",
+            "RES_ED_MOBART",
+            "--save-journal",
+            "new-order",
+        ])?;
+        assert!(
+            queued.contains(&format!("Home base   {after} credits")),
+            "{queued}"
+        );
+        assert_eq!(
+            research(&["--journal", "new-order", "--design", "EDWART"])?
+                .lines()
+                .next(),
+            queued.lines().next()
         );
     }
     let skirmish = |mut args: Vec<&str>| {

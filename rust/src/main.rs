@@ -775,6 +775,9 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
         let session = if let (Some(data), Some(m)) = (&library, &mission) {
             if let Some(kind) = surface {
                 let mut s = kind.start(data, land, m, seed)?;
+                if let Some(amount) = opts.ed4_cargo {
+                    s = s.with_ed4_cargo(amount)?;
+                }
                 if let Some([hull, weapon]) = &opts.factory_design {
                     let name = campaign
                         .as_deref()
@@ -842,6 +845,27 @@ fn prepare(mut opts: options::Options) -> Result<Prepared> {
     // Standalone recordings can use any supported ammunition level.
     // Campaign loads must match the equipment earned at mission start.
     let world = game.world();
+    if opts
+        .ed4_cargo
+        .is_some_and(|amount| world.ed4_cargo() != amount)
+    {
+        return Err("--ed4-cargo requires campaign ED4".into());
+    }
+    if world.ed4_cargo() != 0
+        && let Some(name) = campaign.as_deref()
+    {
+        let data = library
+            .as_ref()
+            .ok_or("ED4 shipment requires installed data")?;
+        opts.history
+            .check_ed4_cargo(data, name, opts.selected, world.ed4_cargo())?;
+        let _ = writeln!(
+            io::stderr(),
+            "ED4 shipment   {} credits   {} in transit",
+            world.ed4_cargo(),
+            world.ed4_in_transit()
+        );
+    }
     if world.supports_ed_design() && opts.factory_design.is_none() {
         let data = library
             .as_ref()

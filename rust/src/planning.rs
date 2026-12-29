@@ -77,11 +77,15 @@ pub(super) fn run(mut args: impl Iterator<Item = String>, mut out: impl Write) -
         .base_home()
         .ok_or("campaign has no supported home base")?;
     let items = params.research_items();
-    let (mut queue, cash) = if let Some(funding) = funding {
-        if matches!(report, Some(Report::Plan(_))) {
+    let (mut queue, cash) = if let Some(mut funding) = funding {
+        let planning = matches!(report, Some(Report::Plan(_)));
+        if planning && history.has_orders() {
             return Err("--plan requires a journal without research orders".into());
         }
         funding.describe(&params, &mut out)?;
+        if planning {
+            funding.queue.set_labs([0; 4]);
+        }
         let cash = funding.cash();
         (funding.queue, cash)
     } else {

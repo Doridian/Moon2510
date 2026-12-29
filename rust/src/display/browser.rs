@@ -1,4 +1,5 @@
 //! Local, direct launches only. No match exists until a mission is confirmed.
+mod cargo;
 mod factory;
 mod research;
 use super::scene::{GOLD, INK, MUTED, PAPER, minimap};
@@ -324,6 +325,7 @@ fn row(index: usize) -> [f32; 4] {
 
 #[derive(Debug, PartialEq)]
 enum Action {
+    Cargo(u32),
     Factory,
     Vehicle(usize),
     UseDesign,
@@ -384,6 +386,7 @@ fn load_preview(data: &Archive, row: &Row) -> Result<Land> {
 }
 
 struct Menu {
+    launch_balance: Option<u32>,
     factory: Option<factory::Panel>,
     research: Option<research::Panel>,
     options: Options,
@@ -420,6 +423,7 @@ impl Menu {
                 .collect()
         };
         let mut menu = Self {
+            launch_balance: None,
             factory: None,
             research: None,
             library: Some(data),
@@ -448,6 +452,10 @@ impl Menu {
             .as_ref()
             .expect("menu owns archive until handoff");
         self.preview = load_preview(data, row).map_err(|e| e.to_string());
+        if changed {
+            self.options.ed4_cargo = None;
+        }
+        self.refresh_cargo();
     }
 
     fn alternative(&self) -> bool {
@@ -463,6 +471,7 @@ impl Menu {
 
     fn prepare(&self, skirmish: bool) -> Result<crate::Prepared> {
         let mut options = self.options.clone();
+        options.ed4_cargo = self.cargo_for_launch(skirmish);
         if skirmish || !self.can_design() {
             options.factory_design = None;
         }
@@ -504,6 +513,9 @@ impl Menu {
         if let Some(panel) = &self.research {
             return panel.key(key);
         }
+        if let Some(action) = self.cargo_key(key) {
+            return Some(action);
+        }
         Some(match key {
             KeyF if self.can_design() => Action::Factory,
             KeyR if self.can_research() => Action::Research,
@@ -531,6 +543,9 @@ impl Menu {
         }
         if let Some(panel) = &self.research {
             return panel.click(hit);
+        }
+        if let Some(action) = self.cargo_click(hit) {
+            return Some(action);
         }
         if self.can_design() && hit(factory::OPEN) {
             return Some(Action::Factory);
@@ -721,31 +736,35 @@ impl Menu {
             }
             Err(_) => "Map unavailable".into(),
         };
-        c.text(x + 788., y + 165., "BATTLEFIELD", 1.65, CYAN);
-        c.text(x + 788., y + 202., &dimensions, 2., PAPER);
         let turns = self
             .options
             .turns
             .unwrap_or_else(|| scripted.map_or(4000, Surface::turns));
-        c.text(x + 788., y + 253., &format!("{turns} turns"), 1.7, MUTED);
-        c.text(
-            x + 788.,
-            y + 289.,
-            &format!("Seed {}", self.options.seed.unwrap_or(2510)),
-            1.46,
-            MUTED,
-        );
-        c.text(
-            x + 788.,
-            y + 345.,
-            if self.options.fog {
-                "Fog enabled"
-            } else {
-                "Open visibility"
-            },
-            1.65,
-            PAPER,
-        );
+        if let Some(balance) = self.launch_balance {
+            self.draw_cargo(c, x, y, balance, &dimensions, turns);
+        } else {
+            c.text(x + 788., y + 165., "BATTLEFIELD", 1.65, CYAN);
+            c.text(x + 788., y + 202., &dimensions, 2., PAPER);
+            c.text(x + 788., y + 253., &format!("{turns} turns"), 1.7, MUTED);
+            c.text(
+                x + 788.,
+                y + 289.,
+                &format!("Seed {}", self.options.seed.unwrap_or(2510)),
+                1.46,
+                MUTED,
+            );
+            c.text(
+                x + 788.,
+                y + 345.,
+                if self.options.fog {
+                    "Fog enabled"
+                } else {
+                    "Open visibility"
+                },
+                1.65,
+                PAPER,
+            );
+        }
         c.text(
             x + 520.,
             y + 415.,
@@ -924,6 +943,7 @@ impl Browser {
                 }
             }
             Some(Action::Order(order)) => self.menu.order(order),
+            Some(Action::Cargo(amount)) => self.menu.set_cargo(amount),
             Some(Action::Select(i)) => self.menu.select(i),
             Some(action @ (Action::Launch | Action::Skirmish)) => {
                 match self.menu.prepare(action == Action::Skirmish) {
@@ -1023,6 +1043,7 @@ mod tests {
     fn menu() -> Menu {
         Menu {
             options: options("missing"),
+            launch_balance: None,
             factory: None,
             research: None,
             library: None,
@@ -1074,6 +1095,54 @@ mod tests {
         menu.options.builders = false;
         menu.options.mode = Mode::Join("server".into());
         assert_eq!(menu.key(KeyCode::KeyF), None);
+    }
+
+    #[test]
+    fn cargo_uses_launch_funds_and_stays_with_fresh_ed4() {
+        let mut menu = menu();
+        menu.options = campaign("missing", "script");
+        menu.home = Some(9000);
+        menu.rows = vec![Row {
+            entry: Some(Entry {
+                slot: 4,
+                mission_name: "Map".into(),
+                script_name: "script".into(),
+            }),
+            surface: Some(Surface::Ed4),
+        }];
+        menu.launch_balance = Some(1249);
+        assert_eq!(menu.cargo_for_launch(false), None);
+        let mut c = Canvas::new(800, 500);
+        menu.draw(&mut c);
+        let at = |x: f32| {
+            [
+                (x + (c.w - 1200.) / 2.) * c.scale,
+                (320. + (c.h - 740.) / 2.) * c.scale,
+            ]
+        };
+        assert_eq!(menu.click(&c, at(956.)), Some(Action::Cargo(500)));
+        assert_eq!(menu.key(KeyCode::End), Some(Action::Cargo(1249)));
+        menu.set_cargo(1000);
+        assert_eq!(menu.click(&c, at(845.)), Some(Action::Cargo(500)));
+        assert_eq!(menu.key(KeyCode::Equal), Some(Action::Cargo(1249)));
+        assert_eq!(menu.key(KeyCode::Home), Some(Action::Cargo(0)));
+        menu.set_cargo(1249);
+        assert_eq!(menu.key(KeyCode::Equal), None);
+        assert_eq!(menu.cargo_for_launch(true), None);
+        assert_eq!(menu.cargo_for_launch(false), Some(1249));
+        menu.launch_balance = Some(180);
+        assert_eq!(menu.cargo_for_launch(false), Some(180));
+        menu.launch_balance = Some(0);
+        assert_eq!(menu.cargo_for_launch(false), None);
+        menu.launch_balance = menu.home;
+        assert_eq!(menu.click(&c, at(1070.)), Some(Action::Cargo(5000)));
+        menu.options.recover = Some("resume".into());
+        assert_eq!(menu.cargo_for_launch(false), None);
+        menu.options.recover = None;
+        menu.rows[0].surface = Some(Surface::Ed3);
+        menu.refresh_cargo();
+        assert_eq!(menu.options.ed4_cargo, None);
+        assert_eq!(menu.key(KeyCode::Equal), None);
     }
 
     #[test]

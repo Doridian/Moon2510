@@ -77,6 +77,33 @@ impl Order {
     }
 }
 
+/// One ED4 flight, reconstructed exclusively from the validated mission
+/// result. The scripted victory payout already includes delivered funds
+/// still in the tactical wallet.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Flight {
+    pub launch: u32,
+    pub amount: u32,
+    pub end: u32,
+    pub pending: u32,
+}
+
+impl Flight {
+    fn settle(self, tick: u32, cash: &mut u32) -> Result<()> {
+        if tick == self.launch {
+            *cash = cash
+                .checked_sub(self.amount)
+                .ok_or("insufficient ED home credits for shipment")?;
+        }
+        if tick == self.end {
+            *cash = cash
+                .checked_add(self.pending)
+                .ok_or("ED shipment refund overflow")?;
+        }
+        Ok(())
+    }
+}
+
 pub(crate) struct Funding {
     pub queue: Queue,
     credits: [u32; 4],
@@ -141,6 +168,16 @@ impl Funding {
         run: &CampaignRuntime<'_>,
         boundaries: &[u32],
         orders: &[Order],
+    ) -> Result<Self> {
+        Self::settled(data, run, boundaries, orders, None)
+    }
+
+    pub(super) fn settled(
+        data: &Archive,
+        run: &CampaignRuntime<'_>,
+        boundaries: &[u32],
+        orders: &[Order],
+        flight: Option<Flight>,
     ) -> Result<Self> {
         if run.ended()
             && orders
@@ -214,6 +251,11 @@ impl Funding {
                         }
                     }
                 }
+                // A launch spends the balance left after the selection
+                // tick. Only undelivered cargo returns at teardown.
+                if let Some(flight) = flight {
+                    flight.settle(tick, &mut state.credits[level])?;
+                }
                 tick += 1;
             }
             while orders.peek().is_some_and(|o| usize::from(o.after) == n) {
@@ -228,5 +270,40 @@ impl Funding {
             return Err("research event outside campaign".into());
         }
         Ok(state)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reserve_only_available_funds_and_return_only_pending_cargo() {
+        for pending in [0, 5000] {
+            let trip = Flight {
+                launch: 12,
+                amount: 5000,
+                end: 200,
+                pending,
+            };
+            let mut short = 4999;
+            assert!(trip.settle(12, &mut short).is_err());
+            assert_eq!(short, 4999);
+            let mut wallet = 5250;
+            for tick in 0..=210 {
+                if tick == 200 {
+                    // The script pays the unspent tactical balance before
+                    // teardown. Delivered money is already in this sum.
+                    wallet += 850;
+                }
+                trip.settle(tick, &mut wallet).unwrap();
+                let expected = match tick {
+                    0..12 => 5250,
+                    12..200 => 250,
+                    _ => 1100 + pending,
+                };
+                assert_eq!(wallet, expected);
+            }
+        }
     }
 }

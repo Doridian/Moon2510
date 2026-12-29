@@ -603,6 +603,31 @@ and protect the rear of your base. Destroy all UCS structures. Surviving
 enemy vehicles do not prevent victory. Append `--after expansion.save`
 to the previous results and use `--select 5` to begin the next mission.
 
+### Send credits from home
+
+When ED4 is offered, use **+** and **−** in the mission chooser to
+adjust the shipment by 500 credits. **End** selects the maximum and
+**Home** clears the order. You can also click the amount controls.
+The limit is 5,000 or the balance after the mission selection tick,
+whichever is smaller. The default is zero.
+
+Continue from `third.journal` in the [factory example](#choose-a-factory-vehicle).
+The following run uses the default vehicle and saves in flight.
+
+```sh
+"$moon" demo --campaign "$WD" campaignED_LS --journal third.journal --select 4 --ed4-cargo 5000 --seed 12 --fog --turns 10 --save flying.save
+"$moon" demo --campaign "$WD" campaignED_LS --journal third.journal --select 4 --load flying.save --save-journal fourth.journal
+"$moon" journal "$WD" campaignED_LS fourth.journal
+```
+
+Select the shipment only on a fresh launch. The game reserves it
+from the home account and attempts delivery from tick 60 onward.
+Keep the original landing zone alive with a clear exit. The ED
+player sees the shipment status on the map. A blocked shipment
+waits. Any undelivered amount returns on victory. The mission script
+already sends leftover surface credits home. A journal records
+the settlement once even if you resume from an earlier checkpoint.
+
 ## ED mission 5
 
 ```sh

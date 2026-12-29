@@ -5,6 +5,20 @@ use moon2510::{objective::Ed4, world::Unit};
 
 const HUMAN: Player = Player(1);
 
+pub(super) fn shipment(viewer: Player, amount: u32, pending: u32, done: bool) -> Option<String> {
+    if viewer != HUMAN || amount == 0 {
+        return None;
+    }
+    let status = if pending == 0 {
+        "DELIVERED"
+    } else if done {
+        "RETURNING HOME"
+    } else {
+        "IN TRANSIT"
+    };
+    Some(format!("CARGO   {amount} CR   {status}"))
+}
+
 impl Guide {
     pub(super) fn ed4(world: &World, goal: Ed4) -> Self {
         if goal.goals()[0] == 0 {
@@ -64,6 +78,55 @@ mod tests {
     };
     use moon2510::world::Building;
     use moon2510::world::Command;
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_cargo_changes_only_human_rendering() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_edmission4")?;
+        let params = data.parameters()?;
+        let draw = |p: Player, shipping: bool| -> Result<_> {
+            let mut state = client().state.unwrap();
+            let game = crate::Session::ed4(land.clone(), &mission, &params, &data, 12)?;
+            state.game = if shipping {
+                game.with_ed4_cargo(430)?
+            } else {
+                game
+            }
+            .with_fog()?;
+            state.player = p;
+            state.remaining = 500;
+            let app = App::new(state);
+            let mut canvas = Canvas::new(800, 500);
+            app.frame(&mut canvas, app.state.as_ref().unwrap());
+            Ok(canvas
+                .vertices
+                .into_iter()
+                .map(|v| (v.pos, v.color, v.uv))
+                .collect::<Vec<_>>())
+        };
+        assert!(draw(HUMAN, false)? != draw(HUMAN, true)?);
+        assert!(draw(Player(0), false)? == draw(Player(0), true)?);
+        Ok(())
+    }
+
+    #[test]
+    fn shipment_status_is_private_and_distinguishes_return_from_receipt() {
+        assert_eq!(shipment(Player(0), 500, 500, false), None);
+        assert_eq!(shipment(HUMAN, 0, 0, true), None);
+        for (pending, done, label) in [
+            (500, false, "IN TRANSIT"),
+            (500, true, "RETURNING HOME"),
+            (0, false, "DELIVERED"),
+            (0, true, "DELIVERED"),
+        ] {
+            assert_eq!(
+                shipment(HUMAN, 500, pending, done),
+                Some(format!("CARGO   500 CR   {label}"))
+            );
+        }
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]

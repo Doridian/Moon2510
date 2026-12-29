@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x35";
+const VERSION: &[u8; 4] = b"M25\x36";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -426,6 +426,8 @@ impl World {
             bytes.push(u8::from(d.switched));
         }
         if let Some(start) = self.opening {
+            bytes.extend(start.cargo.to_le_bytes());
+            bytes.push(u8::from(start.delivered));
             for p in start.profiles {
                 write_combat(&mut bytes, p);
             }
@@ -804,6 +806,8 @@ impl World {
                 Scenario::Ed5
             }
             [16] if self.participants == 3 && self.recipe.is_some() => {
+                let cargo = u16::from_le_bytes(input.take()?);
+                let delivered = input.flag()?;
                 let profiles = [input.combat()?, input.combat()?];
                 let mut site = || -> Result<_, Error> {
                     Ok((
@@ -813,6 +817,8 @@ impl World {
                     ))
                 };
                 self.opening = Some(super::ed4::Opening {
+                    cargo,
+                    delivered,
                     profiles,
                     sites: [site()?, site()?, site()?, site()?],
                 });

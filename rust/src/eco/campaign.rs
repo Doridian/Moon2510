@@ -185,7 +185,8 @@ impl Natives for Setup<'_> {
                 if self.campaign.entries.insert(slot, entry).is_some() {
                     return Err(invalid("unsupported campaign slot reassignment"));
                 }
-                self.menu.register(slot, *groups, &args[10..]);
+                self.menu
+                    .register(slot, *groups, [args[7], args[8], args[9]], &args[10..]);
             }
             (435 | 436, [level @ 0..=3, slot, rest @ ..]) => {
                 let level = *level as u8;
@@ -691,6 +692,7 @@ mod tests {
         let mut next = [0; 14];
         next[..10].copy_from_slice(&ADD);
         next[0] = 2;
+        next[7..10].copy_from_slice(&[17, 39, 60]);
         let script = setup(&[
             (451, &ADD),
             (455, &next),
@@ -699,7 +701,10 @@ mod tests {
             (436, &[0, 2]),
             (408, &[1]),
         ]);
-        let campaign = Campaign::discover(&script).unwrap();
+        let run = CampaignRuntime::start(&script).unwrap();
+        assert_eq!(run.surface_travel_ticks(2, 2), Some(60));
+        assert_eq!(run.surface_travel_ticks(17, 2), None);
+        let campaign = run.campaign();
         assert_eq!(
             campaign.missions().map(|e| e.slot).collect::<Vec<_>>(),
             [2, 17]

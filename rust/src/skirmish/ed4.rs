@@ -21,7 +21,7 @@ pub fn ed4_orders(w: &World, player: Player, mission: Ed4) -> Vec<Command> {
     if player == ED {
         economy(w, mission, &mut commands);
     }
-    for u in own().filter(|u| u.weapon_damage().is_some()) {
+    for (rank, u) in own().filter(|u| u.weapon_damage().is_some()).enumerate() {
         let unit = u.id();
         let target = enemies
             .iter()
@@ -41,16 +41,23 @@ pub fn ed4_orders(w: &World, player: Player, mission: Ed4) -> Vec<Command> {
                 target: e.id(),
             }
         } else if player == ED {
-            if matches!(u.command(), Some(Command::Move { to, .. }) if !w.explored(ED, to)) {
+            // The briefing marks four UCS sites as explored. When scouting
+            // runs out of new tiles, revisit them to find buildings back in fog.
+            let patrol = mission.point(rank % 4).filter(|_| w.fog_enabled());
+            if matches!(u.command(), Some(Command::Move { to, .. }) if !w.explored(ED, to) || Some(to) == patrol)
+            {
                 continue;
             }
             let marker = [3, 2, 1, 0, 5, 4]
                 .into_iter()
                 .filter_map(|i| mission.point(i))
                 .find(|&p| !w.explored(ED, p));
-            let Some(to) = w.scout(u, marker, &searches) else {
+            let Some(to) = w.scout(u, marker, &searches).or(patrol) else {
                 continue;
             };
+            if to == u.pos() {
+                continue;
+            }
             searches.push(to);
             Command::Move { unit, to }
         } else {

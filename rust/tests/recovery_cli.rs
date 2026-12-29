@@ -571,7 +571,7 @@ fn installed_tutorial_ed3_recovery() {
 }
 
 fn recover_mission<const N: usize>(flag: &str, frontier: u32) {
-    recover_from_map::<N>(flag, frontier, None);
+    recover_from_map::<N>(flag, frontier, Opening::Default);
 }
 
 #[test]
@@ -579,17 +579,31 @@ fn recover_mission<const N: usize>(flag: &str, frontier: u32) {
 fn installed_factory_selection_recovery() {
     // The host starts through the campaign, then the new host and
     // both replays must recover the chosen product from the save alone.
-    recover_from_map::<2>("--ed1", 500, Some(["EDUMT3", "EDWCH2"]));
+    recover_from_map::<2>("--ed1", 500, Opening::Factory(["EDUMT3", "EDWCH2"]));
 }
 
-fn recover_from_map<const N: usize>(flag: &str, frontier: u32, design: Option<[&str; 2]>) {
+#[test]
+#[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
+fn installed_ed4_shipment_recovery() {
+    // One peer receives payment, then must undo it before retrying
+    // the tick with the replacement host.
+    recover_from_map::<2>("--ed4", 55, Opening::Shipment);
+}
+
+enum Opening {
+    Default,
+    Factory([&'static str; 2]),
+    Shipment,
+}
+
+fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("moon{flag}-reconnect-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
     let run = |args: &[&str]| {
         let mut cmd = client(&dir);
         cmd.args(args);
-        if let Some([hull, weapon]) = design
+        if let Opening::Factory([hull, weapon]) = opening
             && args.contains(&"--seed")
         {
             cmd.arg("--campaign").arg(&wd).args([
@@ -608,16 +622,59 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, design: Option<[&
         result.stdout
     };
     // Give the first host three turns before the event.
-    run(&[
-        "demo",
-        "--seed",
-        "12",
-        "--fog",
-        "--turns",
-        &(frontier / 5 - 3).to_string(),
-        "--save",
-        "start.save",
-    ]);
+    let turns = (frontier / 5 - 3).to_string();
+    if matches!(opening, Opening::Shipment) {
+        use moon2510::{archive::Archive, session::Session};
+        let data = Archive::open(&wd).unwrap();
+        let (mission, land) = data.mission("!ds_edmission4").unwrap();
+        let game = Session::ed4(
+            land.clone(),
+            &mission,
+            &data.parameters().unwrap(),
+            &data,
+            12,
+        )
+        .unwrap()
+        .with_ed4_cargo(5000)
+        .unwrap()
+        .with_fog()
+        .unwrap();
+        fs::write(dir.join("flight.save"), game.save()).unwrap();
+        run(&[
+            "demo",
+            "--load",
+            "flight.save",
+            "--turns",
+            &turns,
+            "--save",
+            "start.save",
+        ]);
+        let at = |path: &str| {
+            Session::restore(land.clone(), &fs::read(dir.join(path)).unwrap()).unwrap()
+        };
+        assert_eq!(at("start.save").world().ed4_in_transit(), 5000);
+        run(&[
+            "demo",
+            "--load",
+            "start.save",
+            "--turns",
+            "4",
+            "--save",
+            "receipt.save",
+        ]);
+        assert_eq!(at("receipt.save").world().ed4_in_transit(), 0);
+    } else {
+        run(&[
+            "demo",
+            "--seed",
+            "12",
+            "--fog",
+            "--turns",
+            &turns,
+            "--save",
+            "start.save",
+        ]);
+    }
     let full = run(&[
         "demo",
         "--load",

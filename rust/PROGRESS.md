@@ -17,8 +17,8 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52415638355) passed at rules 52. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | All 30 numbered missions, all six tutorials, home research and selectable ED factory designs on five maps. | Other factories, base logistics and general transfers. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52419981319) passed at rules 53. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Campaign | All 30 numbered missions, all six tutorials, home research, selectable ED factory designs on five maps and ED4 cash transport. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 53, world snapshot 53, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 52 are incompatible.
+Rules 54, world snapshot 54, save format 3 and TCP protocol 7 are in use.
+Use a matching build on every peer. Saves from rules 53 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -64,7 +64,36 @@ all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Mo
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
 
-### ED production at rules 53
+### ED4 home transport at rules 54
+
+[Run a shipment](README.md#send-credits-from-home) and check
+[transport limits](DRIFT.md#ed4-transport-at-rules-54). The installed
+route is [resolved from both maps](src/eco/base/transport.rs). ED4
+[checks the receiving pad](src/world/ed4.rs) and stores the original
+reservation and delivery flag. The home debit is reconstructed from
+the ED4 victory at its original launch time.
+
+- The installed ED campaign completed all ten missions. In the alternate
+  ED4 branch with seed 12, fog, default vehicle and a 5,000 shipment,
+  save at tick 50 and resume at tick 70 matched uninterrupted play.
+  Victory at tick 61,130 returned 9,650. The balance moved from 100,500
+  to 105,150 with the mobile artillery project. Reusing the victory
+  without the order left 127,150.
+- `installed_ed4_shipment_recovery` rolled back a peer across receipt
+  at tick 60. Both host change and replay matched the uninterrupted
+  recording. All 206 synthetic files matched between Apple silicon
+  and Foxcompute Linux. All 41 interchange and both recovery checks
+  passed with these two builds. The `cargo` fixture checkpoints in transit,
+  then buys a carrier after delivery.
+- The artillery bot revisits the four briefing sites after exhausting
+  unexplored terrain. Previously four UCS buildings remained in fog at
+  tick 400,500. With the fix, the seed 12 goal fired at tick 88,804 and
+  the recorded turn ended at 88,805. The CLI replay matched byte for byte
+  and opened ED5. Both default ED4 results kept their previous timings.
+- Next, qualify the two carriers at the home base and keep imported
+  units separate from vehicles bought by the mission's factories.
+
+### ED production at 4c4b5a1a
 
 [Try the ED4 example](README.md#choose-a-factory-vehicle). See
 [research and production drift](DRIFT.md#campaign-research).
@@ -88,12 +117,12 @@ enter simulation state.
   Foxcompute Linux. The Apple reader passed 40 interchange tests and
   both host change exercises with those two builds. The Linux recovery
   tests passed with a 1 MiB stack. Strict Clippy passed on both platforms.
-  Native Windows is pending for rules 53. The [preceding workflow](https://github.com/Doridian/Moon2510/actions/runs/52417372169)
+  The [three native platforms](https://github.com/Doridian/Moon2510/actions/runs/52419981319)
+  passed the comparison. The full installed suite included 118 client
+  tests, 152 library tests, four campaigns and 24 recovery tests. The [preceding workflow](https://github.com/Doridian/Moon2510/actions/runs/52417372169)
   passed Linux and Windows, but its Mac job was cancelled.
 - The ED4 artillery recording matched the tick 500 checkpoint through
   both direct and funded replay. A full artillery win is unconfirmed.
-- Follow up with the ED4 landing zone and campaign wallet. Keep
-  transport debits separate from mission-end scripted payouts.
 
 ### Research between missions at c80c5e5d
 

@@ -80,22 +80,44 @@ impl Menu {
                 panel.refresh(selected);
                 // Selection advances the campaign clock. Check the launch
                 // queue after an order, including any upgrades it changes.
-                if let Some([hull, gun]) = &self.options.factory_design
+                if (self.options.factory_design.is_some() || self.launch_balance.is_some())
                     && let Map::Campaign(_, name) = &self.options.map
                     && let Some(entry) = &self.rows[self.selected].entry
-                    && self
-                        .options
-                        .history
-                        .factory_research(data, name, Some(entry.slot))
-                        .and_then(|state| {
-                            Ok(panel.params.ground_design(&state.queue, hull, gun)?.ids)
-                        })
-                        .is_err()
                 {
-                    self.options.factory_design = None;
-                    panel.feedback =
-                        Some(("Order applied. Factory reset to default.".into(), GOLD));
-                    return;
+                    let launch =
+                        self.options
+                            .history
+                            .factory_research(data, name, Some(entry.slot));
+                    let mut cargo_changed = false;
+                    if self.launch_balance.is_some() {
+                        self.launch_balance = launch.as_ref().ok().map(Funding::cash);
+                        let amount =
+                            super::cargo::clamp(self.options.ed4_cargo, self.launch_balance);
+                        cargo_changed = amount != self.options.ed4_cargo;
+                        self.options.ed4_cargo = amount;
+                    }
+                    let reset = self
+                        .options
+                        .factory_design
+                        .as_ref()
+                        .is_some_and(|[hull, gun]| {
+                            !launch.is_ok_and(|f| {
+                                panel.params.ground_design(&f.queue, hull, gun).is_ok()
+                            })
+                        });
+                    if reset {
+                        self.options.factory_design = None;
+                    }
+                    let msg = match (reset, cargo_changed) {
+                        (true, true) => Some("Order applied. Cargo cut and factory reset."),
+                        (true, false) => Some("Order applied. Factory reset to default."),
+                        (false, true) => Some("Order applied. Shipment reduced to fit funds."),
+                        (false, false) => None,
+                    };
+                    if let Some(msg) = msg {
+                        panel.feedback = Some((msg.into(), GOLD));
+                        return;
+                    }
                 }
                 panel.feedback = Some((
                     match order {

@@ -761,7 +761,8 @@ impl World {
             (Scenario::Ed8 | Scenario::Ed9, 2) => 0,
             (Scenario::Ed5 | Scenario::Ed8, 1) => 10_000,
             (Scenario::Ed5 | Scenario::Ed6, 2) => 200_000,
-            (Scenario::Ed4 | Scenario::Ed6, 1) => 15_000,
+            (Scenario::Ed4, 1) => 15_000 + self.ed4_cargo() - self.ed4_in_transit(),
+            (Scenario::Ed6, 1) => 15_000,
             (Scenario::Ed3, 0) => 100_000,
             (Scenario::Ed3, 1) => 5000,
             (Scenario::Ed7, 1) => 10000,
@@ -1493,6 +1494,9 @@ impl World {
                     }
                 }
             }
+        }
+        if self.ed4() {
+            self.tick_ed4_cargo();
         }
         self.refresh_vision();
         Ok(())

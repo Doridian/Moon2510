@@ -119,7 +119,16 @@ pub(crate) struct BasePower {
     pub source_reach: u16,
 }
 
+// PlayerPart::make_transport uses a schema-resolved building link to
+// create the inter-level craft. This metadata is independent of combat.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TransportPart {
+    EdPad,
+    EdShuttle,
+}
+
 struct Object {
+    transport: Option<TransportPart>,
     power: Option<BasePower>,
     // Cost and duration for reproducing an installed loadout independent
     // of the unlocked first-level designs in a new skirmish.
@@ -209,10 +218,14 @@ impl<'a> Reader<'a> {
         let mut mesh = None;
         let mut reference = None;
         let mut integral = [None; 4];
+        let mut ed_transport_link = false;
         for (index, &tag) in kinds.iter().enumerate() {
             if tag != 0 {
                 let name = self.string()?;
-                if index == 1 {
+                if index == 67 {
+                    // src/schema.cpp resolves 0x10c into 0x110.
+                    ed_transport_link = name.eq_ignore_ascii_case(b"EDUTA1");
+                } else if index == 1 {
                     mesh = Some(name);
                 } else if index == 24 {
                     reference = Some(name);
@@ -430,7 +443,23 @@ impl<'a> Reader<'a> {
                 source_reach: values[59]?.try_into().ok()?,
             })
         };
+        let transport = match (side, group, kind) {
+            (2, 4, BUILDING)
+                if purpose == Some(29) && ed_transport_link && values[53] == Some(0) =>
+            {
+                Some(TransportPart::EdPad)
+            }
+            // OBJECT_TRANSPORT. Field 31 is flight speed. Field 33 counts
+            // vehicle slots, independently of the 5000 credit hold.
+            (2, 5, 0x0404_0101)
+                if kinds.len() >= 43 && values[31] == Some(10) && values[33] == Some(15) =>
+            {
+                Some(TransportPart::EdShuttle)
+            }
+            _ => None,
+        };
         Ok(Some(Object {
+            transport,
             side,
             power: power(),
             fit_mask: values[if group == 2 { 15 } else { 27 }].unwrap_or_default(),
@@ -734,6 +763,11 @@ impl Parameters {
             return Err(invalid("invalid UCS tutorial recipe"));
         }
         Ok(r)
+    }
+
+    pub(crate) fn has_ed_transport(&self) -> bool {
+        self.object("EDBLZ").and_then(|o| o.transport) == Some(TransportPart::EdPad)
+            && self.object("EDUTA1").and_then(|o| o.transport) == Some(TransportPart::EdShuttle)
     }
 
     pub(crate) fn tutorial_landing(&self) -> io::Result<Plan> {

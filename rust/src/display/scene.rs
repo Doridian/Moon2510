@@ -1155,13 +1155,16 @@ impl super::App {
         c.text(45., title - 3., "MOON2510", 2.8, PAPER);
         c.light_icon(world, title);
         let resources = super::light::resources(world, state.player);
-        c.text(
-            275.,
-            title,
-            &resources,
-            (500. / (9. * resources.len() as f32)).min(2.),
-            team,
-        );
+        let scale = 500. / (9. * resources.len() as f32);
+        if world.ed4()
+            && let Some(cargo) =
+                ed4::shipment(player, world.ed4_cargo(), world.ed4_in_transit(), done)
+        {
+            c.text(275., title - 6., &resources, scale.min(1.38), team);
+            c.text(275., title + 9., &cargo, 1.25, GOLD);
+        } else {
+            c.text(275., title, &resources, scale.min(2.), team);
+        }
         let tick = format!("TICK {:05}", world.tick());
         c.text(
             793.,

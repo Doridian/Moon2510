@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod funding;
-use funding::Order;
 pub(super) use funding::{Action, Funding};
+use funding::{Flight, Order};
 const FUNDED: &[u8; 6] = b"M25J\x02\0";
 const FORMAT: &[u8; 6] = b"M25J\x01\0";
 const LIMIT: usize = 16;
@@ -29,6 +29,7 @@ pub(super) struct Journal {
 struct History<'a> {
     run: CampaignRuntime<'a>,
     boundaries: Vec<u32>,
+    flight: Option<Flight>,
     funding: Option<Funding>,
 }
 
@@ -207,6 +208,7 @@ impl Journal {
         save: &[u8],
         boundaries: &[u32],
         orders: &[Order],
+        flight: &mut Option<Flight>,
     ) -> Result<()> {
         if run.ended() {
             return Err("unexpected victory after campaign completion".into());
@@ -232,7 +234,7 @@ impl Journal {
                 let mut times = boundaries.to_vec();
                 let count = orders.partition_point(|order| usize::from(order.after) < times.len());
                 times.push(run.ticks());
-                let state = Funding::rebuild(data, run, &times, &orders[..count])?;
+                let state = Funding::settled(data, run, &times, &orders[..count], *flight)?;
                 let design = params.ground_design_by_id(&state.queue, ids)?;
                 if !world.matches_ed_economy(&params)? || !world.matches_ed_design(&design) {
                     return Err("campaign factory design differs from research".into());
@@ -241,7 +243,21 @@ impl Journal {
                 return Err("mission factory design differs from installed data".into());
             }
         }
-        surface.report(run, slot, &previous)
+        let amount = world.ed4_cargo();
+        let launch = run.ticks();
+        if amount != 0 && (flight.is_some() || amount > run.ed4_transport(data)?.cap) {
+            return Err("invalid ED4 cargo reservation".into());
+        }
+        surface.report(run, slot, &previous)?;
+        if amount != 0 {
+            *flight = Some(Flight {
+                launch,
+                amount,
+                end: run.ticks(),
+                pending: world.ed4_in_transit(),
+            });
+        }
+        Ok(())
     }
 
     #[cfg(test)]
@@ -270,6 +286,7 @@ impl Journal {
             mut run,
             mut boundaries,
             mut funding,
+            flight,
         } = self.clone().replay(data, script)?;
         if let Some(slot) = slot {
             if run.ended() {
@@ -283,11 +300,44 @@ impl Journal {
             // to the original victory times.
             if funding.is_some() {
                 boundaries.push(run.ticks());
-                funding = Some(Funding::rebuild(data, &run, &boundaries, &self.orders)?);
+                funding = Some(Funding::settled(
+                    data,
+                    &run,
+                    &boundaries,
+                    &self.orders,
+                    flight,
+                )?);
             }
         }
         Ok((run, funding))
     }
+    pub(super) fn has_orders(&self) -> bool {
+        !self.orders.is_empty()
+    }
+
+    pub(super) fn check_ed4_cargo(
+        &self,
+        data: &Archive,
+        name: &str,
+        slot: Option<u32>,
+        amount: u32,
+    ) -> Result<()> {
+        let script = data.script(name)?;
+        let (run, funding) = self.selected(data, &script, slot)?;
+        let spec = run.ed4_transport(data)?;
+        if amount == 0 || amount > spec.cap {
+            return Err("invalid ED4 shipment amount".into());
+        }
+        let cash = match funding {
+            Some(funds) => funds.cash(),
+            None => Funding::preview(data, &run)?.cash(),
+        };
+        if amount > cash {
+            return Err("insufficient ED home credits for shipment".into());
+        }
+        Ok(())
+    }
+
     pub(super) fn factory_research(
         &self,
         data: &Archive,
@@ -311,6 +361,7 @@ impl Journal {
             run,
             boundaries,
             funding,
+            ..
         } = self.clone().replay(data, script)?;
         if run.ended() {
             return Err("campaign complete".into());
@@ -345,6 +396,7 @@ impl Journal {
             run,
             boundaries,
             funding,
+            ..
         } = next.replay(data, script)?;
         if run.ended() || next.orders.len() >= funding::LIMIT {
             return Err("cannot add more research orders".into());
@@ -377,16 +429,25 @@ impl Journal {
                 .mission(0)
                 .is_some_and(|entry| entry.mission_name.eq_ignore_ascii_case("!ds_lcmission1")),
         );
+        let mut flight = None;
         for (i, win) in self.wins.iter_mut().enumerate() {
             let slot = *win.slot.get_or_insert(first + i as u32);
-            Self::report(data, &mut run, slot, &win.save, &boundaries, &self.orders)?;
+            Self::report(
+                data,
+                &mut run,
+                slot,
+                &win.save,
+                &boundaries,
+                &self.orders,
+                &mut flight,
+            )?;
             boundaries.push(run.ticks());
         }
-        let funding = if self.orders.is_empty() {
+        let funding = if self.orders.is_empty() && flight.is_none() {
             None
         } else {
-            let state = Funding::rebuild(data, &run, &boundaries, &self.orders)?;
-            if state.digest() != self.expected {
+            let state = Funding::settled(data, &run, &boundaries, &self.orders, flight)?;
+            if !self.orders.is_empty() && state.digest() != self.expected {
                 return Err("research state differs from journal".into());
             }
             Some(state)
@@ -395,6 +456,7 @@ impl Journal {
             run,
             boundaries,
             funding,
+            flight,
         })
     }
 
@@ -419,6 +481,7 @@ impl Journal {
         let History {
             mut run,
             mut boundaries,
+            mut flight,
             ..
         } = next.replay(&data, &script)?;
         let slot = if run.can_choose() {
@@ -442,11 +505,22 @@ impl Journal {
                 .slot
         };
         let save = game.save();
-        Self::report(&data, &mut run, slot, &save, &boundaries, &next.orders)?;
+        Self::report(
+            &data,
+            &mut run,
+            slot,
+            &save,
+            &boundaries,
+            &next.orders,
+            &mut flight,
+        )?;
         let complete = run.ended();
-        if !next.orders.is_empty() {
+        if !next.orders.is_empty() || flight.is_some() {
             boundaries.push(run.ticks());
-            next.expected = Funding::rebuild(&data, &run, &boundaries, &next.orders)?.digest();
+            let state = Funding::settled(&data, &run, &boundaries, &next.orders, flight)?;
+            if !next.orders.is_empty() {
+                next.expected = state.digest();
+            }
         }
         next.wins.push(Win {
             slot: Some(slot),

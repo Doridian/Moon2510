@@ -13,8 +13,10 @@ use std::{io, rc::Rc};
 
 mod labs;
 mod research;
+mod transport;
 pub use labs::BaseLab;
 pub use research::{BaseResearch, ResearchEffect, ResearchEvent};
+pub use transport::Ed4Transport;
 
 const OWNER: i32 = 17;
 const PLAYER: i32 = 256;
