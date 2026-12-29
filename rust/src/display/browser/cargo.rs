@@ -1,4 +1,4 @@
-//! ED4 and UCS7 ship credits from home. Only ED4 accepts carriers. Previewing cargo
+//! ED4 accepts carriers. Buildable landing pads accept deferred credits. Previewing cargo
 //! never changes the journal or the balance available for research.
 use super::{
     ACTIVE, Action, CYAN, Canvas, GOLD, KeyCode, MUTED, Map, Menu, Options, PAPER, Surface,
@@ -28,6 +28,7 @@ fn clamp(amount: Option<u32>, balance: Option<u32>) -> Option<u32> {
 pub(super) fn limit(options: &mut Options, surface: Option<Surface>, balance: Option<u32>) -> bool {
     let ed = balance.filter(|_| surface == Some(Surface::Ed4));
     let ucs = balance.filter(|_| surface == Some(Surface::Ucs7));
+    let pad = balance.filter(|_| surface.is_some_and(Surface::supports_pad));
     let cargo = (
         clamp(options.ed4_cargo, ed),
         if ed.is_some() {
@@ -36,20 +37,31 @@ pub(super) fn limit(options: &mut Options, surface: Option<Surface>, balance: Op
             0
         },
         clamp(options.ucs7_cargo, ucs),
+        clamp(options.pad_cargo, pad),
     );
-    let changed = cargo != (options.ed4_cargo, options.ed4_carriers, options.ucs7_cargo);
-    (options.ed4_cargo, options.ed4_carriers, options.ucs7_cargo) = cargo;
+    let changed = cargo
+        != (
+            options.ed4_cargo,
+            options.ed4_carriers,
+            options.ucs7_cargo,
+            options.pad_cargo,
+        );
+    (
+        options.ed4_cargo,
+        options.ed4_carriers,
+        options.ucs7_cargo,
+        options.pad_cargo,
+    ) = cargo;
     changed
 }
 
 impl Menu {
     fn offers_cargo(&self) -> bool {
+        let surface = self.rows[self.selected].surface;
         self.can_research()
             && self.options.recover.is_none()
-            && matches!(
-                self.rows[self.selected].surface,
-                Some(Surface::Ed4 | Surface::Ucs7)
-            )
+            && (matches!(surface, Some(Surface::Ed4 | Surface::Ucs7))
+                || surface.is_some_and(Surface::supports_pad))
     }
 
     fn offers_carriers(&self) -> bool {
@@ -97,6 +109,7 @@ impl Menu {
         match self.rows[self.selected].surface {
             Some(Surface::Ed4) => self.options.ed4_cargo = cargo,
             Some(Surface::Ucs7) => self.options.ucs7_cargo = cargo,
+            Some(map) if map.supports_pad() => self.options.pad_cargo = cargo,
             _ => (),
         }
     }
@@ -105,6 +118,7 @@ impl Menu {
         match self.rows[self.selected].surface {
             Some(Surface::Ed4) => self.options.ed4_cargo,
             Some(Surface::Ucs7) => self.options.ucs7_cargo,
+            Some(map) if map.supports_pad() => self.options.pad_cargo,
             _ => None,
         }
         .unwrap_or(0)
@@ -201,6 +215,30 @@ impl Menu {
             1.46,
             MUTED,
         );
+        if self.rows[self.selected]
+            .surface
+            .is_some_and(Surface::supports_pad)
+        {
+            fitted(
+                c,
+                left,
+                y + 352.,
+                "Z   Build a pad for delivery",
+                346.,
+                1.46,
+                CYAN,
+            );
+            fitted(
+                c,
+                left,
+                y + 375.,
+                "Undelivered funds return home",
+                346.,
+                1.38,
+                MUTED,
+            );
+            return;
+        }
         if !self.offers_carriers() {
             fitted(
                 c,

@@ -1147,3 +1147,102 @@ fn check_ending(
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "release only, set MOON_WD to the installed WDFiles directory"]
+fn consecutive_home_shipments_charge_once_across_replays_and_payouts()
+-> Result<(), Box<dyn std::error::Error>> {
+    use moon2510::{archive::Archive, session::Session, world::Player};
+    let data = fs::canonicalize(std::env::var("MOON_WD")?)?;
+    let archive = Archive::open(&data)?;
+    let dir = std::env::temp_dir().join(format!("moon-reservations-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    let run = |slot: &str, args: &[&str]| -> Result<String, Box<dyn std::error::Error>> {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_moon2510"));
+        cmd.current_dir(&dir)
+            .args(["demo", "--campaign"])
+            .arg(&data)
+            .args(["campaignED_LS", "--select", slot]);
+        if !args.contains(&"--load") {
+            cmd.args(["--seed", "12", "--fog"]);
+        }
+        let result = cmd.args(args).output()?;
+        let messages = String::from_utf8(result.stderr)?;
+        assert!(result.status.success(), "{slot} {args:?} {messages}");
+        Ok(messages)
+    };
+    let restore = |slot: &str, file: &str| -> Result<Session, Box<dyn std::error::Error>> {
+        let (_, land) = archive.mission(&format!("!ds_edmission{slot}"))?;
+        Ok(Session::restore(land, &fs::read(dir.join(file))?)?)
+    };
+    run("1", &["--save-journal", "one"])?;
+    run(
+        "2",
+        &[
+            "--journal",
+            "one",
+            "--pad-cargo",
+            "3000",
+            "--turns",
+            "111",
+            "--save",
+            "flying",
+        ],
+    )?;
+    let flying = restore("2", "flying")?;
+    assert_eq!(flying.world().pad_eta(), Some(5));
+    assert_eq!(flying.world().pad_in_transit(), 3000);
+    let mut cash = 40_000;
+    for (slot, input, output, amount, extra) in [
+        ("2", "one", "two", 3000, ["--load", "flying"].as_slice()),
+        ("3", "two", "three", 0, &[]),
+        ("4", "three", "four", 1500, &["--ed4-cargo", "1500"]),
+        ("5", "four", "five", 2500, &["--pad-cargo", "2500"]),
+    ] {
+        let file = format!("{slot}.save");
+        let mut args = vec![
+            "--journal",
+            input,
+            "--save-journal",
+            output,
+            "--save",
+            &file,
+        ];
+        args.extend(extra);
+        if slot == "2" {
+            args.extend(["--record", "flight.rec"]);
+        }
+        let log = run(slot, &args)?;
+        if slot != "2" {
+            assert!(
+                log.contains(&format!("Home base   {cash} credits")),
+                "{log}"
+            );
+        }
+        let end = restore(slot, &file)?;
+        assert!(end.objective().complete());
+        let w = end.world();
+        assert_eq!(w.pad_cargo() + w.ed4_cargo(), amount);
+        assert_eq!(w.pad_in_transit() + w.ed4_in_transit(), 0);
+        cash = cash - amount + w.credits(Player(1));
+    }
+    let log = run("6", &["--journal", "five", "--turns", "1"])?;
+    assert!(
+        log.contains(&format!("Home base   {cash} credits")),
+        "{log}"
+    );
+    let result = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+        .current_dir(&dir)
+        .args(["replay", "flight.rec", "--ed2"])
+        .arg(&data)
+        .args(["--save", "played"])
+        .output()?;
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(fs::read(dir.join("2.save"))? == fs::read(dir.join("played"))?);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}

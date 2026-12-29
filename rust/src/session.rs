@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 60;
+pub const RULES: u32 = 61;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -147,6 +147,17 @@ impl Session {
             .map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::ed_scout(slots, &game.world, enemy_start)?;
         Ok(game)
+    }
+
+    /// Reserve one shipment for a player-built landing zone. The
+    /// campaign journal validates the route and debits the home account.
+    pub fn with_pad_cargo(mut self, credits: u32) -> io::Result<Self> {
+        if self.objective == Objective::None || !self.world.load_pad_cargo(credits) {
+            return Err(invalid(
+                "reserve 1..=5000 credits once at launch for an enabled landing zone",
+            ));
+        }
+        Ok(self)
     }
 
     /// Reserve cash for the preplaced UCS7 landing zone. The campaign

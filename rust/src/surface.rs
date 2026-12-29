@@ -125,6 +125,22 @@ impl Surface {
         }
     }
 
+    /// Supports reserving home credits for delivery after pad construction.
+    pub(super) fn supports_pad(self) -> bool {
+        matches!(
+            self,
+            Self::Ed2
+                | Self::Ed5
+                | Self::Ed6
+                | Self::Ed8
+                | Self::Ed9
+                | Self::Ed10
+                | Self::Ucs3
+                | Self::Ucs4
+                | Self::Ucs6
+        )
+    }
+
     pub(super) fn name(self) -> &'static str {
         self.registration().0
     }

@@ -207,7 +207,7 @@ fn installed_paid_landing_zones() -> std::io::Result<()> {
             4 => Session::ucs_siege,
             _ => Session::ucs6,
         };
-        let game = launch(land, &mission, &params, &data, 12)?;
+        let game = launch(land, &mission, &params, &data, 12)?.with_pad_cargo(1001)?;
         let mut w = game.world().clone();
         // UCS3 grants its constructor only once the player reaches the base.
         if n == 3 {
@@ -242,6 +242,13 @@ fn installed_paid_landing_zones() -> std::io::Result<()> {
         let w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
         assert_eq!(w.ucs_pad(), Some(pad));
         assert_eq!(w.credits(Player(1)), balance - 500);
+        let mut w = w;
+        for _ in 0..60 {
+            w.step().unwrap();
+        }
+        let w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert_eq!(w.credits(Player(1)), balance + 501);
+        assert_eq!(w.pad_in_transit(), 0);
     }
     Ok(())
 }
@@ -504,27 +511,55 @@ fn custom_ucs_queue_survives_resume_and_does_not_change_the_starting_force() {
     assert!(World::restore(land, &w.snapshot()).is_err());
 }
 
+fn pad_turn(g: &Session) -> crate::turns::Turn<Command> {
+    let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
+    let w = g.world();
+    if w.tick() == 70 {
+        let unit = w.units().find(|u| u.is_builder()).unwrap().id();
+        let mut src = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
+        host.submit(
+            src.issue(Command::Construct {
+                unit,
+                building: Building::LandingZone,
+                at: Pos { x: 7, y: 7 },
+            })
+            .unwrap(),
+        )
+        .unwrap();
+    }
+    host.seal().unwrap()
+}
+
+#[test]
+fn relay_interchange() {
+    assert!(start(false).with_pad_cargo(1).is_err());
+    for amount in [0, 5001, u32::MAX] {
+        assert!(start(true).with_pad_cargo(amount).is_err());
+    }
+    let game = start(true).with_pad_cargo(5000).unwrap();
+    assert!(game.fork().with_pad_cargo(1).is_err());
+    assert_eq!(game.world().pad_eta(), None);
+    assert_eq!(game.world().pad_in_transit(), 5000);
+    let end = crate::interchange::mission_with_orders(game, "relay", 615, |g| {
+        let w = g.world();
+        match w.tick() {
+            570 => assert_eq!(w.pad_eta(), Some(60)),
+            615 => assert_eq!(w.pad_eta(), Some(15)),
+            625 => assert_eq!(w.pad_in_transit(), 5000),
+            630 => assert_eq!(w.pad_in_transit(), 0),
+            _ => (),
+        }
+        pad_turn(g)
+    });
+    assert_eq!(end.world().credits(Player(1)), 19500);
+    assert_eq!(end.world().pad_cargo(), 5000);
+    assert!(end.with_pad_cargo(1).is_err());
+}
+
 #[test]
 fn pad_interchange() {
     let game = start(true);
-    let end = crate::interchange::mission_with_orders(game, "pad", 555, |g| {
-        let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
-        let w = g.world();
-        if w.tick() == 70 {
-            let unit = w.units().find(|u| u.is_builder()).unwrap().id();
-            let mut src = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
-            host.submit(
-                src.issue(Command::Construct {
-                    unit,
-                    building: Building::LandingZone,
-                    at: Pos { x: 7, y: 7 },
-                })
-                .unwrap(),
-            )
-            .unwrap();
-        }
-        host.seal().unwrap()
-    });
+    let end = crate::interchange::mission_with_orders(game, "pad", 555, pad_turn);
     let w = end.world();
     let pad = w.ucs_pad().unwrap();
     assert_eq!(w.unit(pad).unwrap().pos(), Pos { x: 7, y: 7 });

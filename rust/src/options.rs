@@ -62,6 +62,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --browse WDFILES              Choose a standalone mission in play/demo --window
   --campaign WDFILES SCRIPT     Start the active mission or choose in a local window
   --select SLOT                 Choose an offered campaign mission directly
+  --pad-cargo N     Reserve 1-5000 credits for delivery to a constructed pad
   --ucs7-cargo N    Send 1-5000 credits to UCS7 from the home base
   --ed4-carriers N  Bring one or two starting home carriers to ED4
   --ed4-cargo N     Ship 1 to 5000 home credits on entry to ED4
@@ -160,6 +161,7 @@ pub(super) struct Options {
     pub(super) ed4_carriers: u8,
     pub(super) ed4_cargo: Option<u32>,
     pub(super) ucs7_cargo: Option<u32>,
+    pub(super) pad_cargo: Option<u32>,
     pub(super) factory_design: Option<[String; 2]>,
     pub(super) builders: bool,
     pub(super) auto: bool,
@@ -212,6 +214,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         ed4_carriers: 0,
         ed4_cargo: None,
         ucs7_cargo: None,
+        pad_cargo: None,
         factory_design: None,
         builders: false,
         auto: false,
@@ -362,14 +365,18 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                     return Err("--ed4-carriers must be 1 or 2".into());
                 }
             }
-            flag @ ("--ed4-cargo" | "--ucs7-cargo")
-                if opts.ed4_cargo.is_none() && opts.ucs7_cargo.is_none() =>
+            flag @ ("--ed4-cargo" | "--ucs7-cargo" | "--pad-cargo")
+                if opts.ed4_cargo.is_none()
+                    && opts.ucs7_cargo.is_none()
+                    && opts.pad_cargo.is_none() =>
             {
                 let amount = value()?.parse::<u32>()?;
-                if !(1..=5000).contains(&amount) {
+                if !(1..=moon2510::world::CARGO_CAPACITY_CREDITS).contains(&amount) {
                     return Err(format!("{flag} must be between 1 and 5000").into());
                 }
-                if flag == "--ucs7-cargo" {
+                if flag == "--pad-cargo" {
+                    opts.pad_cargo = Some(amount);
+                } else if flag == "--ucs7-cargo" {
                     opts.ucs7_cargo = Some(amount);
                 } else {
                     opts.ed4_cargo = Some(amount);
@@ -415,10 +422,11 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--recover already specifies the match, players, seed and visibility".into());
     }
-    if opts.ucs7_cargo.is_some() && opts.ed4_carriers != 0 {
-        return Err("UCS7 accepts credits only".into());
+    if (opts.ucs7_cargo.is_some() || opts.pad_cargo.is_some()) && opts.ed4_carriers != 0 {
+        return Err("Only ED4 can ship carriers".into());
     }
     if (opts.factory_design.is_some()
+        || opts.pad_cargo.is_some()
         || opts.ucs7_cargo.is_some()
         || opts.ed4_cargo.is_some()
         || opts.ed4_carriers != 0)
@@ -683,6 +691,29 @@ mod tests {
         assert!(check("--ed1 data --factory-design EDUHT1 EDWART").is_err());
         assert!(check("--campaign data campaignED_LS --factory-design EDUHT1").is_err());
     }
+    #[test]
+    fn constructed_pad_reservation_is_exclusive() {
+        let check = |args: &str| parse("demo".into(), args.split_whitespace().map(str::to_owned));
+        let prefix = "--campaign data campaignED_LS --select 2 --pad-cargo";
+        assert_eq!(
+            check(&format!("{prefix} 5000")).unwrap().pad_cargo,
+            Some(5000)
+        );
+        for tail in [
+            "0",
+            "5001",
+            "1 --load f",
+            "1 --builders",
+            "1 --pad-cargo 1",
+            "1 --ucs7-cargo 999",
+            "1 --ed4-cargo 10",
+            "1 --ed4-carriers 1",
+        ] {
+            assert!(check(&format!("{prefix} {tail}")).is_err());
+        }
+        assert!(check("--ed2 data --pad-cargo 1000").is_err());
+    }
+
     #[test]
     fn ucs7_accepts_one_credit_shipment_at_launch() {
         let check = |args: &str| parse("demo".into(), args.split_whitespace().map(str::to_owned));

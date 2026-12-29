@@ -230,6 +230,11 @@ fn scout_orders(
 }
 
 fn automatic_orders(game: &Session, player: Player) -> Vec<Command> {
+    // Defer other spending for one turn. The builder must not receive
+    // a second order from the normal build sequence on this turn.
+    if let Some(order) = skirmish::delivery_order(game, player) {
+        return vec![order];
+    }
     if let Objective::Lc(l) = game.objective() {
         return skirmish::lc_orders(game.world(), player, l);
     }
@@ -784,6 +789,12 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
         let session = if let (Some(data), Some(m)) = (&library, &mission) {
             if let Some(kind) = surface {
                 let mut s = kind.start(data, land, m, seed)?;
+                if let Some(amount) = opts.pad_cargo {
+                    if !kind.supports_pad() {
+                        return Err("this mission has no buildable transport pad".into());
+                    }
+                    s = s.with_pad_cargo(amount)?;
+                }
                 if let Some(amount) = opts.ucs7_cargo {
                     s = s.with_ucs7_cargo(amount)?;
                 }
@@ -870,20 +881,42 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
     {
         return Err("transport requires campaign UCS7".into());
     }
-    if (world.ed4_cargo() != 0 || world.ed4_carriers() != 0 || world.ucs7_cargo() != 0)
+    let default_slot = u8::from(game.objective() != Objective::None);
+    let host = MachineId(opts.host_slot.unwrap_or(default_slot));
+    let player = Player(if matches!(opts.mode, Mode::Join(_)) {
+        opts.slot.unwrap_or(u8::from(host.0 == 0))
+    } else {
+        host.0
+    });
+    if opts.pad_cargo.is_some_and(|n| world.pad_cargo() != n) {
+        return Err("a constructed pad requires a supported campaign mission".into());
+    }
+    if (world.ed4_cargo() != 0
+        || world.ed4_carriers() != 0
+        || world.ucs7_cargo() != 0
+        || world.pad_cargo() != 0)
         && let Some(name) = campaign.as_deref()
     {
         let data = library.as_ref().ok_or("shipment requires installed data")?;
         opts.history
             .check_manifest(data, name, opts.selected, world)?;
-        if world.ucs7_cargo() != 0 {
+    }
+    if player == Player(1) && campaign.is_some() {
+        if world.pad_cargo() != 0 {
+            let _ = writeln!(
+                io::stderr(),
+                "Pad shipment   {} credits   {} undelivered",
+                world.pad_cargo(),
+                world.pad_in_transit()
+            );
+        } else if world.ucs7_cargo() != 0 {
             let _ = writeln!(
                 io::stderr(),
                 "UCS7 shipment   {} credits   {} in transit",
                 world.ucs7_cargo(),
                 world.ucs7_in_transit()
             );
-        } else {
+        } else if world.ed4_cargo() != 0 || world.ed4_carriers() != 0 {
             let _ = writeln!(
                 io::stderr(),
                 "ED4 shipment   {} credits   {} in transit   {} carriers   {} aboard",
@@ -920,13 +953,6 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
         }
     }
     drop(library);
-    let default_slot = u8::from(game.objective() != Objective::None);
-    let host = MachineId(opts.host_slot.unwrap_or(default_slot));
-    let player = Player(if matches!(opts.mode, Mode::Join(_)) {
-        opts.slot.unwrap_or(u8::from(host.0 == 0))
-    } else {
-        host.0
-    });
     let (game, peer) = connect(&opts.mode, player, host, start)?;
     let recovery = if let Some(path) = opts.autosave {
         Some(RecoveryFile::create(

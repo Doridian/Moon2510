@@ -9,7 +9,7 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 28 December 2026
 
-About **60%** of the full port is playable and tested, with a rough range
+About **62%** of the full port is playable and tested, with a rough range
 of **50–65%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
@@ -18,7 +18,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 | Area | Working | Open |
 | --- | --- | --- |
 | Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52442792948) passed at rules 57. | Live native Windows play. Recheck the native matrix after every rules change. |
-| Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, ED4 credits and carriers, and UCS7 credit shipments. | Other factories, base logistics and general transfers. |
+| Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and ED4 carrier transfers. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
 
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 60, world snapshot 60, save format 3 and TCP protocol 8 are in use.
-Use a matching build on every peer. Saves from rules 59 are incompatible.
+Rules 61, world snapshot 61, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 60 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,20 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### Deliveries to new landing pads at rules 61
+
+- [Nine new routes](README.md#deliver-to-a-new-pad) passed the installed
+  construction and delivery tests. ED5 and ED9 used direct builder grants
+  in those checks. The ED5 campaign below waited for the script.
+- The seed 12 fog campaign reserved 3,000 credits in ED2. The save at
+  tick 555 resumed to victory at 79,170 and replayed byte for byte.
+  ED4 and ED5 received another 1,500 and 2,500. ED6 opened with 126,950
+  home credits. The regression checks each payout against the surface
+  wallet. The ED2 TCP test changes hosts five ticks before delivery.
+- Strict Clippy and 88 client tests passed. All 230 files matched on Mac
+  and Linux. The Mac read the two builds' files in 47 interchange tests
+  and both recovery tests. Check Actions separately for native Windows.
 
 ### ED pad construction and campaign accounting at rules 60
 

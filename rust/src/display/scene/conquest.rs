@@ -478,7 +478,7 @@ mod tests {
         let world = state.game.world();
         let pad = world.unit_at(at).unwrap();
         assert_eq!(pad.building(), Some(kind));
-        assert!(super::super::selected_text(world, Some(pad.id()), None).contains("NO CARGO"));
+        assert!(super::super::selected_text(world, Some(pad.id()), None).contains("LANDING PAD"));
         let models = crate::display::models::Models::load(&data, &state.game, &mission)?;
         assert!(models.resolve(pad, world).is_some());
         assert!(app.key(KeyCode::KeyZ).is_err());

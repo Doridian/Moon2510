@@ -655,6 +655,30 @@ pub(crate) fn lc_site_name(kind: i32) -> &'static str {
     }
 }
 
+/// Both interfaces report the local shipment from the presented world only.
+/// Other players may see a landing pad, but cannot inspect its manifest.
+pub(crate) fn pad_status(world: &World, viewer: Player, done: bool) -> Option<String> {
+    if viewer != Player(1) {
+        return None;
+    }
+    let cargo = world.pad_cargo();
+    if cargo == 0 {
+        return None;
+    }
+    let status = if world.pad_in_transit() == 0 {
+        "DELIVERED"
+    } else if done {
+        "RETURNING HOME"
+    } else {
+        match world.pad_eta() {
+            None => "WAITING FOR PAD",
+            Some(0) => "CLEAR PAD EXIT",
+            Some(ticks) => return Some(format!("{cargo} CR   FLIGHT   {ticks} TICKS LEFT")),
+        }
+    };
+    Some(format!("{cargo} CR   {status}"))
+}
+
 fn read_turn(
     world: &World,
     player: Player,
@@ -674,6 +698,9 @@ fn read_at(
     let command = tracked.and_then(|id| world.unit(id));
     let mut layer = command.map_or(Layer::Surface, |u| u.layer());
     draw_on(world, player, layer, command.map(|u| u.pos()), &mut out)?;
+    if let Some(status) = pad_status(world, player, false) {
+        writeln!(out, "Home shipment   {status}")?;
+    }
     if world.lc() && !world.lc_outposts() && player == Player(1) {
         if world.has_orbit() {
             if let Some(at) = world.lc7_point(11) {
@@ -766,7 +793,7 @@ fn read_at(
         if let Some(ticks) = world.construction_ticks(Building::LandingZone) {
             writeln!(
                 out,
-                "pad BUILDER_ID X Y builds a landing pad in {ticks} ticks. Cargo unavailable."
+                "pad BUILDER_ID X Y builds a landing pad in {ticks} ticks. Keep an exit clear."
             )?;
         }
         if world.tutorial_ucs() {
@@ -892,6 +919,9 @@ fn read_at(
                 Layer::Tunnel
             };
             draw_on(world, player, layer, command.map(|u| u.pos()), &mut out)?;
+            if let Some(status) = pad_status(world, player, false) {
+                writeln!(out, "Home shipment   {status}")?;
+            }
             continue;
         }
         match commands_on(world, player, layer, line.trim()) {
@@ -1294,9 +1324,7 @@ fn draw_on(
             None if world.truck(u) => writeln!(out, "Convoy truck")?,
             None if world.ed3_arrival(u) == Some(1) => writeln!(out, "Builder, move only")?,
             None if u.is_dormant() => writeln!(out, "Dormant outpost")?,
-            None if u.building() == Some(Building::LandingZone) => {
-                writeln!(out, "Landing pad, cargo unavailable")?
-            }
+            None if u.building() == Some(Building::LandingZone) => writeln!(out, "Landing pad")?,
             None if u.is_outpost() => writeln!(out, "Outpost")?,
             None if u.is_power_plant() => writeln!(out, "Power plant")?,
             None if u.is_carrier() && world.tutorial_ucs() => {
@@ -1676,13 +1704,20 @@ mod tests {
         for map in [crate::Surface::Ed2, crate::Surface::Ed4] {
             let (mission, land) = data.mission(map.name())?;
             let game = map.start(&data, land, &mission, 12)?;
+            let game = if map.supports_pad() {
+                game.with_pad_cargo(1364)?
+            } else {
+                game
+            };
             for side in [Player(0), Player(1)] {
                 let mut out = Vec::new();
                 read_turn(game.world(), side, &b"\n"[..], &mut out)?;
                 let text = String::from_utf8(out)?;
+                let eligible = map == crate::Surface::Ed2 && side == Player(1);
+                assert_eq!(text.contains("pad BUILDER_ID X Y"), eligible);
                 assert_eq!(
-                    text.contains("pad BUILDER_ID X Y"),
-                    map == crate::Surface::Ed2 && side == Player(1)
+                    text.contains("Home shipment   1364 CR   WAITING FOR PAD"),
+                    eligible
                 );
             }
         }
@@ -1720,7 +1755,8 @@ mod tests {
         );
         let view = String::from_utf8(out)?;
         assert!(view.contains("pad BUILDER_ID X Y"));
-        assert!(view.contains("Cargo unavailable"));
+        assert!(view.contains("Keep an exit clear"));
+        assert!(!view.contains("Home shipment"));
         Ok(())
     }
 

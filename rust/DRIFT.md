@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 60. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 61. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,6 +105,17 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## Deliveries to constructed pads at rules 61
+
+A [single reservation](README.md#deliver-to-a-new-pad) at launch replaces
+manual inter-level loading on six ED and three UCS maps. The campaign
+checks the registered home, transport, route and budget. The surface
+uses the same exit test as a preplaced pad. A replacement restarts
+the 60-tick trip with the original reservation. No second debit occurs.
+There is no visible flight, return trip or carrier transfer to a built
+pad. A demo with a pending shipment spends a turn issuing a normal
+construction order when possible. The bot receives no free building.
+
 ## ED landing pads at rules 60
 
 ED2, ED5, ED6, ED8, ED9 and ED10 now use the same permission checks as
@@ -112,7 +123,6 @@ UCS. Only the constructor can build the pad. The scripted reinforcement
 counts exclude completed paid orders even after those buildings are lost.
 The installed ED5 and ED9 construction checks trigger their builder
 grants directly. Full campaign runs use the normal mission scripts.
-The built pad has no delivery route yet.
 
 ## UCS landing pads at rules 59
 
@@ -121,8 +131,7 @@ UCS3, UCS4 and UCS6 check the opening script's last matching
 against installed parameters. The [construction order](README.md#build-a-ucs-landing-pad)
 reserves the site and charges the full price immediately. A completed
 pad has 300 HP, occupies one tile and draws no power. UCS7 still
-uses its existing outpost. Home shipments to constructed pads and
-automatic pad construction by the demo remain open.
+uses its existing outpost.
 
 ## Late ED factories and UCS7 transport at rules 58
 

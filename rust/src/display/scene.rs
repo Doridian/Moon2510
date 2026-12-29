@@ -800,7 +800,7 @@ impl super::App {
             c.text(x + 36., y + 25., &cost, 1.16, color);
         }
         if world.conquest() && world.construction_cost(Building::LandingZone).is_some() {
-            c.text(538., c.h - 42., "LANDING PAD   NO CARGO YET", 1.27, PAPER);
+            c.text(538., c.h - 42., "PAD   KEEP EXIT CLEAR", 1.27, PAPER);
             c.text(538., c.h - 24., "KEEP FACTORY EXITS OPEN", 1.21, MUTED);
         } else if world.conquest() {
             c.text(
@@ -821,7 +821,7 @@ impl super::App {
         let primary = if self.placing == Some(Building::Mine) {
             "GREEN WITHIN 4 OF ORE"
         } else if self.placing == Some(Building::LandingZone) && world.ed_campaign() {
-            "LANDING PAD   NO CARGO YET"
+            "PAD   KEEP EXIT CLEAR"
         } else if self.placing.is_some() {
             "HOVER GOLD ANCHORS"
         } else if current.is_some() {
@@ -1702,7 +1702,7 @@ fn shipment(world: &World, player: Player, done: bool) -> Option<String> {
         );
     }
     if !world.ucs7() {
-        return None;
+        return crate::terminal::pad_status(world, player, done);
     }
     let pending = world.ucs7_in_transit();
     let mut status = ed4::shipment(player, world.ucs7_cargo(), pending, 0, 0, done)?;
@@ -1732,7 +1732,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             None => "LANDING ZONE".into(),
         }
     } else if u.building() == Some(Building::LandingZone) {
-        "LANDING PAD   NO CARGO YET".into()
+        "LANDING PAD".into()
     } else if w.landing_zone() == Some(u.id()) || w.ucs7_pad() == Some(u.id()) {
         "LANDING ZONE".into()
     } else if let Some((_, _, left)) = u.construction()

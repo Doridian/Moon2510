@@ -456,6 +456,7 @@ impl Menu {
         if changed {
             self.options.ed4_cargo = None;
             self.options.ucs7_cargo = None;
+            self.options.pad_cargo = None;
             self.options.ed4_carriers = 0;
         }
         self.refresh_cargo();
@@ -1124,6 +1125,52 @@ mod tests {
         menu.options.builders = false;
         menu.options.mode = Mode::Join("server".into());
         assert_eq!(menu.key(KeyCode::KeyF), None);
+    }
+
+    #[test]
+    fn deferred_shipments_are_only_for_fresh_buildable_campaign_maps() {
+        use Surface::*;
+        let mut m = menu();
+        m.options = campaign("missing", "script");
+        m.home = Some(8300);
+        m.launch_balance = m.home;
+        for map in Surface::ALL {
+            m.rows[0].surface = Some(map);
+            m.set_cargo(5000);
+            let opts = m.launch_options(false);
+            let offered = matches!(map, Ed2 | Ed5 | Ed6 | Ed8 | Ed9 | Ed10 | Ucs3 | Ucs4 | Ucs6);
+            assert_eq!(opts.pad_cargo, offered.then_some(5000), "{map:?}");
+            if !offered {
+                continue;
+            }
+            assert_eq!(
+                (opts.ucs7_cargo, opts.ed4_cargo, opts.ed4_carriers),
+                (None, None, 0)
+            );
+            assert_eq!(m.launch_options(true).pad_cargo, None);
+        }
+        m.rows[0].surface = Some(Ed2);
+        m.set_cargo(0);
+        let mut canvas = Canvas::new(1200, 740);
+        m.draw(&mut canvas);
+        assert_eq!(m.click(&canvas, [955., 320.]), Some(Action::Cargo(500)));
+        assert_eq!(m.key(KeyCode::KeyC), None);
+        assert_eq!(m.click(&canvas, [990., 370.]), None);
+        m.set_cargo(2000);
+        m.launch_balance = Some(678);
+        assert!(cargo::limit(&mut m.options, Some(Ed2), m.launch_balance));
+        assert_eq!(m.options.pad_cargo, Some(678));
+        assert_eq!(m.key(KeyCode::Equal), None);
+        m.options.recover = Some("resume".into());
+        assert_eq!(m.launch_options(false).pad_cargo, None);
+        m.options.recover = None;
+        m.options.load = Some("save".into());
+        assert_eq!(m.launch_options(false).pad_cargo, None);
+        m.options.load = None;
+        m.options.map = Map::Browse("maps".into());
+        assert_eq!(m.launch_options(false).pad_cargo, None);
+        m.refresh_cargo();
+        assert_eq!(m.options.pad_cargo, None);
     }
 
     #[test]

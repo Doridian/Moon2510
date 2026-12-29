@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x3c";
+const VERSION: &[u8; 4] = b"M25\x3d";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -199,20 +199,19 @@ impl World {
         }
         // Optional pad plans extend an ED recipe with one more plan and order
         // counter. Keep UCS pad plans under their existing conquest tags.
-        bytes.push(
-            match (
-                self.recipe.is_some(),
-                self.factory_design.is_some(),
-                self.landing.is_some(),
-            ) {
-                (false, false, _) => 0,
-                (true, false, false) => 1,
-                (true, true, false) => 2,
-                (false, true, _) => 3,
-                (true, false, true) => 4,
-                (true, true, true) => 5,
-            },
-        );
+        let recipe_tag = match (
+            self.recipe.is_some(),
+            self.factory_design.is_some(),
+            self.landing.is_some(),
+        ) {
+            (false, false, _) => 0,
+            (true, false, false) => 1,
+            (true, true, false) => 2,
+            (false, true, _) => 3,
+            (true, false, true) => 4,
+            (true, true, true) => 5,
+        };
+        bytes.push(recipe_tag | (u8::from(self.shipment.is_some()) << 7));
         if let Some(ids) = self.factory_design {
             for id in ids {
                 bytes.extend(id.to_le_bytes());
@@ -489,6 +488,9 @@ impl World {
         if self.conquest() || self.ed1() || self.ed2() || self.ed4() || self.ed5() {
             bytes.extend(self.constructor_id.map_or(0, UnitId::get).to_le_bytes());
         }
+        if let Some(load) = self.shipment {
+            load.write(&mut bytes);
+        }
         // One shared recipe. Even eliminated players retain individual
         // histories so a destroyed unit cannot be spent a second time.
         for player in self.players().filter(|&p| self.has_account(p)) {
@@ -679,7 +681,8 @@ impl World {
         for value in self.credits.iter_mut().chain(&mut self.income) {
             *value = u32::from_le_bytes(input.take()?);
         }
-        let [tag] = input.take()?;
+        let [flags] = input.take()?;
+        let tag = flags & 0x7f;
         if matches!(tag, 2 | 3 | 5) {
             self.factory_design = Some([
                 u32::from_le_bytes(input.take()?),
@@ -1005,6 +1008,9 @@ impl World {
         }) {
             return Err(Error::InvalidSnapshot);
         }
+        if flags & 0x80 != 0 {
+            self.shipment = Some(super::relay::Shipment::read(input)?);
+        }
         self.validate_factory_design()?;
         for slot in 0..self.accounts.len() {
             if !self.has_account(Player(slot as u8)) {
@@ -1032,6 +1038,7 @@ impl World {
         }
         self.restore_sites()?;
         self.validate_construction(deaths)?;
+        self.validate_shipment()?;
         let count = u32::from_le_bytes(input.take()?) as usize;
         if self.tutorial_ed3() || self.lc_outposts() || self.ed3() {
             return if count == 0 {

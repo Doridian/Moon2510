@@ -632,7 +632,7 @@ to the previous results and use `--select 5` to begin the next mission.
 
 ### Send credits and carriers from home
 
-When ED4 or UCS7 is offered, use **+** and **−** in the mission chooser to
+On any eligible mission use **+** and **−** in the mission chooser to
 adjust the shipment by 500 credits. **End** selects the maximum and
 **Home** clears the credit amount. You can also click the amount controls.
 The limit is 5,000 or the balance after the mission selection tick,
@@ -661,6 +661,35 @@ The ED player sees the shipment status on the map. A blocked shipment
 waits. Any undelivered amount returns on victory. The mission script
 already sends leftover surface credits home. A journal records
 the settlement once even if you resume from an earlier checkpoint.
+
+## ED landing pads
+
+In ED2, ED5, ED6, ED8, ED9 and ED10, select an available constructor
+and press **Z** or use `pad ID X Y` in the terminal. As in UCS, the pad
+costs 500 credits and takes 500 ticks. The constructor arrives later
+in ED5 and ED9.
+
+### Deliver to a new pad
+
+On the six ED missions above and [UCS3, UCS4 and UCS6](#build-a-ucs-landing-pad)
+reserve up to 5,000 home credits with the [chooser](#send-credits-and-carriers-from-home)
+or add `--pad-cargo N` to a fresh campaign launch. You need enough
+home funds for the shipment and 500 surface credits for the pad.
+ED4 and UCS7 use their own flags for their existing pads. Only ED4
+can receive carriers.
+
+```sh
+"$moon" demo --campaign "$WD" campaignED_LS --select 1 --seed 12 --fog --save-journal one
+"$moon" demo --campaign "$WD" campaignED_LS --journal one --select 2 --pad-cargo 3000 --seed 12 --fog --turns 111 --save flying
+"$moon" demo --campaign "$WD" campaignED_LS --journal one --select 2 --load flying --save-journal two
+```
+
+The demo orders construction when a shipment needs a pad. In manual
+play, build it yourself. The 60-tick trip starts on completion. Leave
+a clear exit or the shipment waits. If the pad is destroyed before
+delivery, build a replacement to restart the trip. Only one delivery
+is possible. On victory, undelivered funds return home. The save above
+resumes five ticks before the first delivery attempt.
 
 ## ED mission 5
 
@@ -1068,16 +1097,8 @@ destroyed pad costs another 500 credits.
 
 On UCS3 the completed pad counts toward the five-building goal. It can
 replace one of the four factories in the example above. These three
-missions support construction only. [UCS7](#ucs-mission-7) uses an
-existing pad for campaign deliveries.
-
-## ED landing pads
-
-In ED2, ED5, ED6, ED8, ED9 and ED10, select an available constructor
-and press **Z** or use `pad ID X Y` in the terminal. As in UCS, the pad
-costs 500 credits and takes 500 ticks. The constructor arrives later
-in ED5 and ED9. Only [ED4](#send-credits-and-carriers-from-home) can
-receive an ED shipment at this checkpoint.
+missions accept [a shipment from home](#deliver-to-a-new-pad).
+[UCS7](#ucs-mission-7) uses an existing pad for campaign deliveries.
 
 ## UCS mission 4
 

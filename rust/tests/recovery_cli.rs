@@ -610,6 +610,12 @@ fn installed_ed2_pad_recovery() {
     recover_from_map::<2>("--ed2", 495, Opening::Pad);
 }
 
+#[test]
+#[ignore = "set MOON_WD to the installed directory and allow loopback sockets"]
+fn installed_ed2_delivery_recovery() {
+    recover_from_map::<2>("--ed2", 555, Opening::Pad);
+}
+
 enum Opening {
     Pad,
     Default,
@@ -665,6 +671,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
             .unwrap()
             .with_fog()
             .unwrap();
+        game = game.with_pad_cargo(3100).unwrap();
         let w = game.world();
         let owner = Player(1);
         let before = w.credits(owner);
@@ -685,9 +692,14 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
                 .issue(Order::Construct { unit, building, at })
                 .unwrap(),
         ];
-        while game.world().tick() < 500 {
-            if game.world().tick() == 480 {
+        while game.world().tick() < 560 {
+            if game.world().tick() == u64::from(frontier) - 15 {
                 fs::write(dir.join("start.save"), game.save()).unwrap();
+            }
+            if game.world().tick() == 555 {
+                assert_eq!(game.world().pad_eta(), Some(5));
+                assert_eq!(game.world().pad_in_transit(), 3100);
+                assert_eq!(game.world().credits(owner), before - 500);
             }
             if game.world().tick() == 495 {
                 assert!(game.world().ed_pad().is_none());
@@ -700,7 +712,8 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
             .unwrap();
         }
         assert!(game.world().ed_pad().is_some());
-        assert_eq!(game.world().credits(owner), before - 500);
+        assert_eq!(game.world().pad_in_transit(), 0);
+        assert_eq!(game.world().credits(owner), before - 500 + 3100);
     } else if matches!(opening, Opening::Shipment) {
         use moon2510::{archive::Archive, session::Session};
         let data = Archive::open(&wd).unwrap();

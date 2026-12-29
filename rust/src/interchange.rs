@@ -118,6 +118,7 @@ fn interchange_native_recordings() {
             (Land::flat(32, 32).unwrap(), "conquest"),
             (Land::flat(32, 32).unwrap(), "walker"),
             (Land::flat(32, 32).unwrap(), "pad"),
+            (Land::flat(32, 32).unwrap(), "relay"),
             (Land::flat(32, 32).unwrap(), "landing"),
             (Land::flat(32, 32).unwrap().with_deposit(8, 8, 17), "hover"),
             (

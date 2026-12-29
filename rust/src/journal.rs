@@ -39,6 +39,16 @@ struct Win {
     save: Arc<[u8]>,
 }
 
+fn shipment(world: &World) -> (u32, u32) {
+    if world.ucs7() {
+        (world.ucs7_cargo(), world.ucs7_in_transit())
+    } else if world.ed4() {
+        (world.ed4_cargo(), world.ed4_in_transit())
+    } else {
+        (world.pad_cargo(), world.pad_in_transit())
+    }
+}
+
 impl Journal {
     pub(super) fn open(after: &[PathBuf], journal: Option<&Path>) -> Result<Self> {
         if let Some(path) = journal {
@@ -245,7 +255,7 @@ impl Journal {
                 return Err("mission factory design differs from installed data".into());
             }
         }
-        let amount = world.ed4_cargo().max(world.ucs7_cargo());
+        let amount = shipment(world).0;
         let launch = run.ticks();
         if amount != 0 || world.ed4_carriers() != 0 {
             Self::check_route(data, run, world)?;
@@ -257,7 +267,7 @@ impl Journal {
                 launch,
                 amount,
                 end: run.ticks(),
-                pending: world.ed4_in_transit().max(world.ucs7_in_transit()),
+                pending: shipment(world).1,
             })?;
         }
         Ok(())
@@ -322,6 +332,22 @@ impl Journal {
     // placements. Debits, deployment and deaths must not be inferred
     // from the number of live factory carriers on the tactical map.
     fn check_route(data: &Archive, run: &CampaignRuntime<'_>, world: &World) -> Result<()> {
+        if world.pad_cargo() != 0 {
+            let slot = run
+                .levels()
+                .iter()
+                .find(|l| l.active && l.level == 0)
+                .ok_or("missing surface for pad shipment")?
+                .slot;
+            if world.ed4_cargo() != 0
+                || world.ed4_carriers() != 0
+                || world.ucs7_cargo() != 0
+                || world.pad_cargo() > run.constructed_transport(data, slot)?.cap
+            {
+                return Err("invalid pad shipment".into());
+            }
+            return Ok(());
+        }
         if world.ucs7_cargo() != 0 {
             if world.ed4_cargo() != 0
                 || world.ed4_carriers() != 0
@@ -362,7 +388,7 @@ impl Journal {
         let script = data.script(name)?;
         let (run, funding) = self.selected(data, &script, slot)?;
         Self::check_route(data, &run, world)?;
-        let amount = world.ed4_cargo().max(world.ucs7_cargo());
+        let amount = shipment(world).0;
         if amount == 0 {
             return Ok(());
         }

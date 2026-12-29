@@ -16,7 +16,7 @@ mod research;
 mod transport;
 pub use labs::BaseLab;
 pub use research::{BaseResearch, ResearchEffect, ResearchEvent};
-pub use transport::{Ed4Transport, HomeCarrier, TransportRoute};
+pub use transport::{ConstructedTransport, Ed4Transport, HomeCarrier, TransportRoute};
 
 const OWNER: i32 = 17;
 const PLAYER: i32 = 256;

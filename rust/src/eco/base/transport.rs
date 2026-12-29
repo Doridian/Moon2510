@@ -1,4 +1,4 @@
-//! Inter-level routes for ED4 and UCS7, plus the original ED4 carrier inventory.
+//! Inter-level routes for installed and player-built landing zones, plus the original ED4 carrier inventory.
 use super::{Archive, CampaignRuntime, Layer, invalid, io};
 use crate::{
     mission::{Mission, Placement},
@@ -18,21 +18,30 @@ pub struct TransportRoute {
 
 pub type Ed4Transport = TransportRoute;
 
-struct Registration {
-    side: u8,
-    slot: u32,
-    mission: &'static str,
-    script: &'static str,
+/// Archive-side eligibility for a credit flight. The destination is a live
+/// building in the match, so the caller must also check the surface pad.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ConstructedTransport {
+    pub cap: u32,
+    pub travel_ticks: u16,
+    pub home_pad: Pos,
 }
 
-const ED4: Registration = Registration {
+struct Registration<'a> {
+    side: u8,
+    slot: u32,
+    mission: &'a str,
+    script: &'a str,
+}
+
+const ED4: Registration<'static> = Registration {
     side: 2,
     slot: 4,
     mission: "!ds_edmission4",
     script: r"ED\Missions\LS_ED_M04",
 };
 
-const UCS7: Registration = Registration {
+const UCS7: Registration<'static> = Registration {
     side: 1,
     slot: 7,
     mission: "!ds_ucsmission7",
@@ -79,6 +88,46 @@ impl CampaignRuntime<'_> {
         self.route(data, UCS7).map(|(route, _, _)| route)
     }
 
+    /// Check a route to a player-built pad on the current campaign surface.
+    /// A level's building permission cannot be inherited from its home base.
+    pub fn constructed_transport(
+        &self,
+        data: &Archive,
+        slot: u32,
+    ) -> io::Result<ConstructedTransport> {
+        let (side, faction) = match (self.base_home(), slot) {
+            (Some(1), 3 | 4 | 6) => (1, "UCS"),
+            (Some(2), 2 | 5 | 6 | 8..=10) => (2, "ED"),
+            _ => return Err(invalid("no constructed transport route for this surface")),
+        };
+        let script_name = format!(r"{faction}\Missions\LS_{faction}_M{slot:02}");
+        let registration = Registration {
+            side,
+            slot,
+            mission: &format!("!ds_{faction}mission{slot}"),
+            script: &script_name,
+        };
+        let (route, params, _, surface) = self.endpoints(data, registration)?;
+        let pad = params.transport_pad(side)?;
+        if surface.placements().iter().any(|p| {
+            p.player == side && p.at.layer == Layer::Surface && p.entry.eq_ignore_ascii_case(pad)
+        }) {
+            return Err(invalid("unexpected preplaced landing zone"));
+        }
+        let script = data.script(&format!("Scripts/Campaigns/{script_name}"))?;
+        let opening = super::startup::audit_with_assets(&script, &surface, &params, data)?;
+        if opening.building_enabled(&script, side, pad)? != Some(true) {
+            return Err(invalid("surface does not allow a landing zone"));
+        }
+        // The mission flag cannot substitute for a supported PAR plan.
+        if side == 1 {
+            params.ucs_landing()?;
+        } else {
+            params.ed_landing()?;
+        }
+        Ok(route)
+    }
+
     /// Original inventory only. A shipment ledger must account for transfers
     /// already made, including any losses, to prevent issuing a carrier twice.
     pub fn ed4_home_carriers(&self, data: &Archive) -> io::Result<[HomeCarrier; 2]> {
@@ -92,8 +141,24 @@ impl CampaignRuntime<'_> {
     fn route(
         &self,
         data: &Archive,
-        registration: Registration,
+        registration: Registration<'_>,
     ) -> io::Result<(TransportRoute, Parameters, Mission)> {
+        let side = registration.side;
+        let (source, params, home, surface) = self.endpoints(data, registration)?;
+        let route = TransportRoute {
+            cap: source.cap,
+            travel_ticks: source.travel_ticks,
+            home_pad: source.home_pad,
+            surface_pad: landing(&params, side, surface.placements())?,
+        };
+        Ok((route, params, home))
+    }
+
+    fn endpoints(
+        &self,
+        data: &Archive,
+        registration: Registration<'_>,
+    ) -> io::Result<(ConstructedTransport, Parameters, Mission, Mission)> {
         let Registration {
             side,
             slot,
@@ -129,13 +194,12 @@ impl CampaignRuntime<'_> {
         let params = data.parameters()?;
         let (home, _) = data.mission(&home.mission_name)?;
         let (surface, _) = data.mission(&surface.mission_name)?;
-        let route = TransportRoute {
+        let route = ConstructedTransport {
             cap: crate::world::CARGO_CAPACITY_CREDITS,
             travel_ticks: travel_ticks as u16,
             home_pad: landing(&params, side, home.placements())?,
-            surface_pad: landing(&params, side, surface.placements())?,
         };
-        Ok((route, params, home))
+        Ok((route, params, home, surface))
     }
 }
 
@@ -240,6 +304,67 @@ mod tests {
                 .count(),
             8
         );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_constructed_transport() -> io::Result<()> {
+        let root = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&root))?;
+        for (name, slots, home_pad) in [
+            (
+                "campaignED_LS",
+                &[2, 5, 6, 8, 9, 10][..],
+                Pos { x: 32, y: 30 },
+            ),
+            ("campaignUCS_LS", &[3, 4, 6][..], Pos { x: 22, y: 33 }),
+        ] {
+            let script = data.script(name)?;
+            let mut run = CampaignRuntime::start(&script)?;
+            let side = run.base_home().unwrap();
+            for slot in 1..=10 {
+                run.advance_to_choice(500)?;
+                if run.can_choose() {
+                    assert!(run.constructed_transport(&data, slot).is_err());
+                    run.select(slot)?;
+                }
+                for other in (1..=10).filter(|&n| n != slot) {
+                    assert!(run.constructed_transport(&data, other).is_err());
+                }
+                if slots.contains(&slot) {
+                    let expected = ConstructedTransport {
+                        cap: 5000,
+                        travel_ticks: 60,
+                        home_pad,
+                    };
+                    assert_eq!(run.constructed_transport(&data, slot)?, expected);
+                    let mut restored = CampaignRuntime::restore(&script, &run.save())?;
+                    assert_eq!(restored.constructed_transport(&data, slot)?, expected);
+                    restored.tell_campaign(slot as i32, 2)?;
+                    assert!(restored.constructed_transport(&data, slot).is_err());
+                } else {
+                    assert!(run.constructed_transport(&data, slot).is_err());
+                }
+                run.tell_campaign(slot as i32, if slot == 10 { 4 } else { 1 })?;
+                assert!(run.constructed_transport(&data, slot).is_err());
+                match (side, slot) {
+                    (_, 10) => break,
+                    (1, 3) => run.finish_ucs3(1000)?,
+                    (1, 4) => run.finish_ucs4(1000)?,
+                    (1, 6) => run.finish_ucs6(1000)?,
+                    (2, 1) => run.finish_ed1()?,
+                    (2, 2) => run.finish_ed2(1000)?,
+                    (2, 3) => run.finish_ed3(1000)?,
+                    (2, 4) => run.finish_ed4(1000)?,
+                    (2, 5) => run.finish_ed5(1000)?,
+                    (2, 7) => run.finish_ed7(1000)?,
+                    (2, 8) => run.finish_ed8(1000)?,
+                    (2, 9) => run.finish_ed9(1000)?,
+                    _ => run.finish_surface(true)?,
+                }
+            }
+        }
         Ok(())
     }
 

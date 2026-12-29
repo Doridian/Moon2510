@@ -53,6 +53,7 @@ mod range;
 pub(crate) use range::WeaponRange;
 mod production;
 mod quake;
+mod relay;
 mod scout;
 mod shaft;
 mod shield;
@@ -87,7 +88,7 @@ use std::sync::Arc;
 pub const CARGO_CAPACITY: u8 = 100;
 /// Transport::own_give_command limits cash independently of vehicle space.
 pub const CARGO_CAPACITY_CREDITS: u32 = 5000;
-/// Inter-level leg shared by ED4 and UCS7, excluding vertical animations.
+/// Inter-level travel time, excluding vertical animations.
 pub const CARGO_TRAVEL_TICKS: u16 = 60;
 const TRAVEL: u64 = CARGO_TRAVEL_TICKS as u64;
 pub const VEHICLE_COST: u32 = production::PRICE;
@@ -578,6 +579,7 @@ pub struct World {
     rebellion: Option<ucs5::Rebellion>,
     kit: Option<ConquestKit>,
     landing: Option<Plan>,
+    shipment: Option<relay::Shipment>,
     constructor_id: Option<UnitId>,
     recipe: Option<Recipe>,
     factory_design: Option<[u32; 2]>,
@@ -634,6 +636,7 @@ impl World {
             extract: None,
             kit: None,
             landing: None,
+            shipment: None,
             constructor_id: None,
             recipe: None,
             factory_design: None,
@@ -729,7 +732,7 @@ impl World {
     }
 
     pub(crate) fn starting_credits(&self, slot: usize) -> u32 {
-        match (self.scenario, slot) {
+        let base = match (self.scenario, slot) {
             (Scenario::Builders, _) => 1_500,
             (Scenario::InstalledBuilders, _) => 20_000,
             (Scenario::UcsDefense, 0) => {
@@ -836,6 +839,11 @@ impl World {
             (Scenario::TutorialEd, 0) => 0,
             (Scenario::TutorialEd | Scenario::Passage, 1) => 20_000,
             _ => STARTING_CREDITS,
+        };
+        if slot == 1 {
+            base + (self.pad_cargo() - self.pad_in_transit())
+        } else {
+            base
         }
     }
 
@@ -1510,6 +1518,8 @@ impl World {
             self.tick_ed4_cargo();
         } else if self.ucs7() {
             self.tick_ucs7_cargo();
+        } else if self.shipment.is_some() {
+            self.tick_pad_cargo()?;
         }
         self.refresh_vision();
         Ok(())

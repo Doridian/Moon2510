@@ -77,6 +77,44 @@ use crate::world::{Building, Command, Player, Pos, Unit, World};
 use std::cmp::Reverse;
 use std::io;
 
+/// Give a requested delivery a site. Spend from the surface balance
+/// before the rest of the economy queues vehicles. A replacement must
+/// be paid for in full if the original pad is destroyed.
+pub fn delivery_order(game: &Session, player: Player) -> Option<Command> {
+    let w = game.world();
+    let building = Building::LandingZone;
+    if player != Player(1)
+        || w.pad_in_transit() == 0
+        || w.pad_eta().is_some()
+        || w.credits(player) < w.construction_cost(building)?
+    {
+        return None;
+    }
+    let active = match game.objective() {
+        Objective::Ed5(m) => m.may_order(player),
+        Objective::Ed6(m) => m.may_order(player),
+        Objective::Ed8(m) => m.may_order(player),
+        Objective::Ed9(m) => m.may_order(player),
+        Objective::Ed10(m) => m.may_order(player),
+        Objective::Ucs6(m) => m.may_order(player),
+        Objective::Siege(m) => m.goals()[1] == 0,
+        Objective::Conquest(m) => m.goals()[0] != 0,
+        _ => w.ed2(),
+    };
+    if !active {
+        return None;
+    }
+    let builder = w
+        .units()
+        .find(|u| u.player() == player && u.is_builder() && u.construction().is_none())?;
+    let at = layout::placement(w, builder, building)?;
+    Some(Command::Construct {
+        unit: builder.id(),
+        building,
+        at,
+    })
+}
+
 /// The longest continuous dry row. Prefer the centre of the map, then the
 /// uppermost and leftmost run. Both vehicles start facing into that lane.
 fn lane(world: &World) -> io::Result<[Pos; 2]> {

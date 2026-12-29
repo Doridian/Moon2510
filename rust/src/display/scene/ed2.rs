@@ -138,8 +138,9 @@ mod tests {
         let data = crate::Archive::open(&wd)?;
         let (mission, land) = data.mission("!ds_edmission2")?;
         let mut state = client().state.unwrap();
-        state.game =
-            crate::Session::ed2(land, &mission, &data.parameters()?, &data, 12)?.with_fog()?;
+        state.game = crate::Session::ed2(land, &mission, &data.parameters()?, &data, 12)?
+            .with_pad_cargo(1250)?
+            .with_fog()?;
         state.player = HUMAN;
         state.remaining = 500;
         let mut app = App::new(state);
@@ -155,6 +156,16 @@ mod tests {
         let state = app.state.as_ref().unwrap();
         let at = app.sites(state)[0];
         let w = state.game.world();
+        use super::super::shipment;
+        assert_eq!(
+            shipment(w, HUMAN, false).as_deref(),
+            Some("1250 CR   WAITING FOR PAD")
+        );
+        assert_eq!(
+            shipment(w, HUMAN, true).as_deref(),
+            Some("1250 CR   RETURNING HOME")
+        );
+        assert_eq!(shipment(w, Player(0), false), None);
         let ticks = w.construction_ticks(building).unwrap();
         let after = w.credits(HUMAN) - w.construction_cost(building).unwrap();
         let mut c = Canvas::new(800, 500);
@@ -172,10 +183,25 @@ mod tests {
         let pad = world.unit(id).unwrap();
         assert_eq!(pad.pos(), at);
         assert_eq!(world.credits(HUMAN), after);
-        assert!(super::super::selected_text(world, Some(id), None).contains("NO CARGO"));
+        assert!(super::super::selected_text(world, Some(id), None).contains("LANDING PAD"));
         let models = crate::display::models::Models::load(&data, game, &mission)?;
         assert!(models.resolve(pad, world).is_some());
+        assert_eq!(
+            shipment(world, HUMAN, false).as_deref(),
+            Some("1250 CR   FLIGHT   60 TICKS LEFT")
+        );
         assert!(app.key(KeyCode::KeyZ).is_err());
+        for _ in (0..60).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        app.show_frame(TICKS_PER_TURN);
+        let world = app.visible_world(app.state.as_ref().unwrap());
+        assert_eq!(world.credits(HUMAN), after + 1250);
+        assert_eq!(
+            shipment(world, HUMAN, false).as_deref(),
+            Some("1250 CR   DELIVERED")
+        );
+        assert_eq!(shipment(world, Player(0), false), None);
         Ok(())
     }
 
