@@ -9,8 +9,8 @@ use moon2510::mission::Mission;
 use moon2510::objective::Objective;
 use moon2510::parameters::{
     ED_BUILDER, ED7_GUN, ED7_ROCKET, ED7_TANK, LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN,
-    LC8_DEFENDER, LC8_GUN, Parameters, Raider, UCS_BUILDER, UCS_FACTORY, UCS_PLANT, UCS5_GUARD,
-    UCS5_GUN, UCS7_BOMB, UCS7_BOMBER,
+    LC8_DEFENDER, LC8_GUN, Parameters, Raider, UCS_BUILDER, UCS_FACTORY, UCS_LANDING, UCS_PLANT,
+    UCS5_GUARD, UCS5_GUN, UCS7_BOMB, UCS7_BOMBER,
 };
 use moon2510::session::Session;
 use moon2510::world::{Building, Orbital, Player, Unit, UnitId};
@@ -566,6 +566,16 @@ impl Models {
                     };
                     products.push((Product::Ucs5(i), vehicle));
                 }
+            }
+            if game
+                .world()
+                .construction_cost(Building::LandingZone)
+                .is_some()
+            {
+                products.push((
+                    Product::Structure(Building::LandingZone),
+                    design(UCS_LANDING, None),
+                ));
             }
             if game.world().conquest() {
                 products.push((
@@ -1438,7 +1448,17 @@ mod tests {
             if game.objective().is_conquest() {
                 assert!(models.meshes.len() < count / 2);
                 assert_eq!(game.world().units().filter(|u| u.is_dormant()).count(), 3);
-                assert_eq!(models.products.len(), 4);
+                assert_eq!(models.products.len(), 5);
+            }
+            if game.world().conquest() {
+                let pads = models
+                    .products
+                    .iter()
+                    .filter(|(kind, _)| *kind == Product::Structure(Building::LandingZone))
+                    .count();
+                let allowed =
+                    game.objective().is_conquest() || game.world().siege() || game.world().ucs6();
+                assert_eq!(pads, usize::from(allowed), "{name}");
             }
             if game.world().ucs5() {
                 assert_eq!(models.products.len(), 8);
@@ -1447,7 +1467,7 @@ mod tests {
                 assert_eq!(models.products.len(), 11);
             }
             if game.world().ucs6() {
-                assert_eq!(models.products.len(), 8);
+                assert_eq!(models.products.len(), 9);
                 let trucks: Vec<_> = models
                     .products
                     .iter()

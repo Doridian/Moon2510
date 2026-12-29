@@ -101,7 +101,7 @@ impl World {
                     Building::Base => 2,
                     Building::Refinery => 3,
                     Building::Factory => 6,
-                    Building::Mine => u8::MAX,
+                    Building::Mine | Building::LandingZone => u8::MAX,
                 }
         })
     }

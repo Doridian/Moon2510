@@ -770,6 +770,12 @@ fn read_at(
             )?;
             writeln!(out, "build FACTORY_ID for an armed walker")?;
         } else if world.conquest() {
+            if let Some(ticks) = world.construction_ticks(Building::LandingZone) {
+                writeln!(
+                    out,
+                    "pad BUILDER_ID X Y builds a landing pad in {ticks} ticks. Cargo unavailable."
+                )?;
+            }
             writeln!(
                 out,
                 "build FACTORY_ID for a vehicle, then harvest VEHICLE_ID ORE_X ORE_Y"
@@ -895,7 +901,8 @@ fn read_at(
     }
 }
 
-const SITES: [(&str, Building); 5] = [
+const SITES: [(&str, Building); 6] = [
+    ("pad", Building::LandingZone),
     ("plant", Building::PowerPlant),
     ("base", Building::Base),
     ("mine", Building::Mine),
@@ -1287,6 +1294,9 @@ fn draw_on(
             None if world.truck(u) => writeln!(out, "Convoy truck")?,
             None if world.ed3_arrival(u) == Some(1) => writeln!(out, "Builder, move only")?,
             None if u.is_dormant() => writeln!(out, "Dormant outpost")?,
+            None if u.building() == Some(Building::LandingZone) => {
+                writeln!(out, "Landing pad, cargo unavailable")?
+            }
             None if u.is_outpost() => writeln!(out, "Outpost")?,
             None if u.is_power_plant() => writeln!(out, "Power plant")?,
             None if u.is_carrier() && world.tutorial_ucs() => {
@@ -1660,6 +1670,41 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_pad_help_and_order() -> crate::Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_ucsmission4")?;
+        let game = crate::Session::ucs_siege(land, &mission, &data.parameters()?, &data, 12)?;
+        let w = game.world();
+        let builder = w
+            .units()
+            .find(|u| u.is_builder() && u.player() == Player(1))
+            .unwrap();
+        let pos = builder.pos();
+        let building = Building::LandingZone;
+        let at = (pos.y - 1..=pos.y + 1)
+            .flat_map(|y| (pos.x - 1..=pos.x + 1).map(move |x| Pos { x, y }))
+            .find(|&p| w.can_place(builder.id(), building, p))
+            .unwrap();
+        let command = format!("pad {} {} {}\n", builder.id().get(), at.x, at.y);
+        let mut out = Vec::new();
+        let turn = read_turn(w, Player(1), command.as_bytes(), &mut out)?;
+        assert_eq!(
+            turn.unwrap(),
+            [Command::Construct {
+                unit: builder.id(),
+                building,
+                at
+            }]
+        );
+        let view = String::from_utf8(out)?;
+        assert!(view.contains("pad BUILDER_ID X Y"));
+        assert!(view.contains("Cargo unavailable"));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_ammo_and_outpost_labels() -> crate::Result<()> {
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = crate::Archive::open(&wd)?;
@@ -1733,6 +1778,7 @@ mod tests {
     fn reject_invalid_batches() {
         let w = game();
         for bad in [
+            "pad 1 2 3",
             "stop 0",
             "build 1",
             "attack 1 2",

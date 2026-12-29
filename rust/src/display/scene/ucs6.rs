@@ -109,6 +109,9 @@ mod tests {
         app.show_frame(2);
         assert!(app.queue(&[Command::Stop { unit }]).is_err());
         app.show_frame(3);
+        app.key(KeyCode::KeyZ)?;
+        assert_eq!(app.placing, Some(Building::LandingZone));
+        app.key(KeyCode::Backspace)?;
         app.queue(&[Command::Stop { unit }])?;
         assert_eq!(app.inputs, [Command::Stop { unit }]);
         let state = app.state.as_ref().unwrap();

@@ -225,7 +225,11 @@ impl World {
         let entry = r.points[6];
         let mut expected =
             u64::from(r.initial) + u64::from(self.accounts[1].production[0].launched);
-        for kind in [Building::PowerPlant, Building::Factory] {
+        for kind in [
+            Building::PowerPlant,
+            Building::Factory,
+            Building::LandingZone,
+        ] {
             expected += u64::from(self.completed_buildings(UCS, kind).ok_or(bad)?);
         }
         if r.initial < 3

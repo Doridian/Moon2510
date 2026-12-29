@@ -9,10 +9,20 @@ pub enum Building {
     Base = 2,
     Mine = 3,
     Refinery = 4,
+    LandingZone = 5,
 }
 
 impl Building {
-    // Recipe and order slots, also used by the world snapshot.
+    // Standard recipe slots. UCS landing zones are mission-specific and
+    // add a sixth order counter only on maps which enable their plan.
+    pub(super) const WITH_PAD: [Self; 6] = [
+        Self::PowerPlant,
+        Self::Factory,
+        Self::Base,
+        Self::Mine,
+        Self::Refinery,
+        Self::LandingZone,
+    ];
     pub(crate) const ALL: [Self; 5] = [
         Self::PowerPlant,
         Self::Factory,
@@ -29,6 +39,7 @@ impl Building {
             Self::Factory => 6,
             Self::Mine => 9,
             Self::Refinery => 10,
+            Self::LandingZone => 29,
         }
     }
 }
@@ -89,7 +100,7 @@ impl Recipe {
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Account {
-    pub(super) building_orders: [u32; Building::ALL.len()],
+    pub(super) building_orders: [u32; Building::WITH_PAD.len()],
     pub(super) production: [production::Ledger; 2],
     // A player starts with one builder and can lose at most one site.
     pub(super) cancelled: Option<Building>,
@@ -209,6 +220,9 @@ impl World {
     }
 
     pub(super) fn plan(&self, kind: Building) -> Option<Plan> {
+        if kind == Building::LandingZone {
+            return self.ucs_landing.filter(|_| self.conquest());
+        }
         if let Some(t) = self.freight {
             return (kind == Building::Base).then_some(t.plan);
         }
@@ -244,7 +258,11 @@ impl World {
         });
         account.building_orders[kind as usize]
             .checked_sub(u32::from(pending) + u32::from(account.cancelled == Some(kind)))?
-            .checked_sub(self.training.map_or(0, |s| s.abandoned[kind as usize]))
+            .checked_sub(
+                self.training
+                    .and_then(|s| s.abandoned.get(kind as usize).copied())
+                    .unwrap_or(0),
+            )
     }
 
     pub(crate) fn recipe_for(&self, player: Player) -> Option<&Recipe> {
@@ -305,7 +323,8 @@ impl World {
         if self.lc() {
             return self.lc_power().0.contains(&id);
         }
-        self.tutorial_ed3()
+        unit.building() == Some(Building::LandingZone)
+            || self.tutorial_ed3()
             || !self.has_account(unit.player)
             || self.power_grid(unit.player, Some(id)).0
     }
@@ -612,7 +631,7 @@ impl World {
                 return Err(Error::InvalidSnapshot);
             }
             if self.constructor_id.is_none()
-                && (self.accounts[1].building_orders != [0; 5]
+                && (self.accounts[1].building_orders != [0; Building::WITH_PAD.len()]
                     || self.accounts[1].cancelled.is_some())
             {
                 return Err(Error::InvalidSnapshot);

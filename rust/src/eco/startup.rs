@@ -146,6 +146,30 @@ impl CampaignRuntime<'_> {
 }
 
 impl Report {
+    /// Last explicit EnableBuilding call for a map owner, in VM order.
+    /// No call leaves the level's existing restriction unchanged. Unlike
+    /// EnableResearch, this applies only to the mission's current level.
+    pub fn building_enabled(
+        &self,
+        script: &Script,
+        player: u8,
+        building: &str,
+    ) -> io::Result<Option<bool>> {
+        if player >= 16 || self.unsupported.is_some() || self.wait.is_none() {
+            return Err(invalid("invalid player or incomplete startup permissions"));
+        }
+        let mut enabled = None;
+        for call in self.calls.iter().filter(|c| c.native == 506) {
+            let [owner, name, on @ 0..=1] = call.args.as_slice() else {
+                return Err(invalid("invalid EnableBuilding arguments"));
+            };
+            if slot(*owner)? == player && text(script, *name)?.eq_ignore_ascii_case(building) {
+                enabled = Some(*on == 1);
+            }
+        }
+        Ok(enabled)
+    }
+
     /// AddResearch and EnableResearch address the shared player, unlike
     /// per-level building permissions (src/natives_player.cpp). Preserve
     /// unknown keys for the consumer to resolve against its PAR revision.
@@ -385,6 +409,48 @@ mod tests {
         }
         s.code.extend([0xb8, 7, 0, 0, 0, 0xc3]);
         s
+    }
+
+    #[test]
+    fn building_permission_is_per_player_and_requires_a_complete_opening() {
+        let s = state(&[
+            (506, &[PLAYER + 1, TEXTS_AT, 1]),
+            (506, &[PLAYER + 1, TEXTS_AT, 0]),
+            (506, &[PLAYER + 1, TEXTS_AT + 2, 1]),
+            (506, &[PLAYER + 5, TEXTS_AT, 1]),
+        ]);
+        let mut report = audit(&s, &map()).unwrap();
+        assert_eq!(report.building_enabled(&s, 1, "a").unwrap(), Some(false));
+        assert_eq!(report.building_enabled(&s, 1, "Hull").unwrap(), Some(true));
+        assert_eq!(report.building_enabled(&s, 5, "A").unwrap(), Some(true));
+        assert_eq!(report.building_enabled(&s, 2, "A").unwrap(), None);
+        report.unsupported = Some(42);
+        assert!(report.building_enabled(&s, 1, "A").is_err());
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_landing_permissions() -> io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let data = Archive::open(std::path::Path::new(&dir))?;
+        let params = data.parameters()?;
+        for (side, faction, enabled) in [
+            (1, "ucs", &[3, 4, 6, 7][..]),
+            (2, "ed", &[2, 3, 4, 5, 6, 8, 9, 10][..]),
+        ] {
+            let key = params.transport_pad(side)?;
+            for slot in 1..=10 {
+                let (map, _) = data.mission(&format!("!ds_{faction}mission{slot}"))?;
+                let script = data.script(&format!("ls_{faction}_m{slot:02}"))?;
+                let opening = audit_with_assets(&script, &map, &params, &data)?;
+                assert_eq!(
+                    opening.building_enabled(&script, side, key)?,
+                    Some(enabled.contains(&slot)),
+                    "{faction}{slot}"
+                );
+            }
+        }
+        Ok(())
     }
 
     #[test]

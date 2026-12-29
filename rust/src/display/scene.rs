@@ -44,14 +44,29 @@ const TOP: f32 = 64.;
 const BOTTOM: f32 = 90.;
 const UNSEEN: u32 = 0x0f1b27;
 
-// The same five slots drive keyboard input, pointer hit tests and drawing.
-const BUILD_MENU: [(KeyCode, &str, Building); 5] = [
+// Keyboard input, pointer hit tests and drawing share the same slots.
+type BuildButton = (KeyCode, &'static str, Building);
+const BUILD_MENU: [BuildButton; 5] = [
     (KeyCode::KeyP, "P", Building::PowerPlant),
     (KeyCode::KeyF, "F", Building::Factory),
     (KeyCode::KeyH, "H", Building::Base),
     (KeyCode::KeyM, "M", Building::Mine),
     (KeyCode::KeyR, "R", Building::Refinery),
 ];
+
+const PAD_MENU: [BuildButton; 3] = [
+    BUILD_MENU[0],
+    BUILD_MENU[1],
+    (KeyCode::KeyZ, "Z", Building::LandingZone),
+];
+
+fn build_menu(w: &World) -> &'static [BuildButton] {
+    if w.construction_cost(Building::LandingZone).is_some() {
+        &PAD_MENU
+    } else {
+        &BUILD_MENU
+    }
+}
 
 pub(super) fn already_built(world: &World, player: Player, building: Building) -> bool {
     !world.can_repeat(building)
@@ -88,8 +103,8 @@ fn button_origin(c: &Canvas, index: usize) -> [f32; 2] {
     [24. + index as f32 * (BUTTON_WIDTH + 6.), c.h - 50.]
 }
 
-pub(super) fn build_button(c: &Canvas, [x, y]: [f32; 2]) -> Option<Building> {
-    BUILD_MENU
+pub(super) fn build_button(world: &World, c: &Canvas, [x, y]: [f32; 2]) -> Option<Building> {
+    build_menu(world)
         .iter()
         .enumerate()
         .find_map(|(i, &(_, _, building))| {
@@ -99,8 +114,8 @@ pub(super) fn build_button(c: &Canvas, [x, y]: [f32; 2]) -> Option<Building> {
         })
 }
 
-pub(super) fn build_key(key: KeyCode) -> Option<Building> {
-    BUILD_MENU
+pub(super) fn build_key(world: &World, key: KeyCode) -> Option<Building> {
+    build_menu(world)
         .iter()
         .find_map(|&(k, _, building)| (key == k).then_some(building))
 }
@@ -744,7 +759,7 @@ impl super::App {
             Some(Command::Construct { building, .. }) => Some(building),
             _ => None,
         };
-        for (i, &(_, shortcut, building)) in BUILD_MENU.iter().enumerate() {
+        for (i, &(_, shortcut, building)) in build_menu(world).iter().enumerate() {
             let [x, y] = button_origin(c, i);
             let selected = self.placing == Some(building);
             let owned = already_built(world, player, building);
@@ -784,7 +799,10 @@ impl super::App {
             );
             c.text(x + 36., y + 25., &cost, 1.16, color);
         }
-        if world.conquest() {
+        if world.construction_cost(Building::LandingZone).is_some() {
+            c.text(538., c.h - 42., "LANDING PAD   NO CARGO YET", 1.27, PAPER);
+            c.text(538., c.h - 24., "KEEP FACTORY EXITS OPEN", 1.21, MUTED);
+        } else if world.conquest() {
             c.text(
                 370.,
                 c.h - 42.,
@@ -1614,6 +1632,7 @@ fn building_name(building: Building) -> &'static str {
     match building {
         Building::PowerPlant => "POWER PLANT",
         Building::Factory => "FACTORY",
+        Building::LandingZone => "LANDING PAD",
         Building::Base => "BASE",
         Building::Mine => "MINE",
         Building::Refinery => "REFINERY",
@@ -1710,6 +1729,8 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             Some(left) => format!("LANDING ZONE   HACKER IN {left} TICKS"),
             None => "LANDING ZONE".into(),
         }
+    } else if u.building() == Some(Building::LandingZone) {
+        "LANDING PAD   NO CARGO YET".into()
     } else if w.landing_zone() == Some(u.id()) || w.ucs7_pad() == Some(u.id()) {
         "LANDING ZONE".into()
     } else if let Some((_, _, left)) = u.construction()
@@ -1916,17 +1937,19 @@ mod tests {
 
     #[test]
     fn build_buttons_share_shortcuts_and_exclude_gaps_at_all_scales() {
+        let w = World::new(Land::arena(), 12);
+        assert_eq!(build_key(&w, KeyCode::KeyZ), None);
         for (width, height) in [(800, 500), (2400, 1480), (1800, 740)] {
             let c = Canvas::new(width, height);
             for (i, &(key, _, building)) in BUILD_MENU.iter().enumerate() {
                 let [x, y] = button_origin(&c, i);
-                assert_eq!(build_key(key), Some(building));
-                assert_eq!(build_button(&c, [x + 1., y + 1.]), Some(building));
-                assert_eq!(build_button(&c, [x - 1., y + 1.]), None);
-                assert_eq!(build_button(&c, [x, y + BUTTON_HEIGHT]), None);
+                assert_eq!(build_key(&w, key), Some(building));
+                assert_eq!(build_button(&w, &c, [x + 1., y + 1.]), Some(building));
+                assert_eq!(build_button(&w, &c, [x - 1., y + 1.]), None);
+                assert_eq!(build_button(&w, &c, [x, y + BUTTON_HEIGHT]), None);
             }
         }
-        assert_eq!(build_key(KeyCode::KeyB), None);
+        assert_eq!(build_key(&w, KeyCode::KeyB), None);
     }
 
     #[test]

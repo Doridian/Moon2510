@@ -103,7 +103,7 @@ impl World {
     // before iterating any signed offsets or validating dependent orders.
     pub(super) fn restore_sites(&mut self) -> Result<(), Error> {
         let shapes =
-            Building::ALL.map(|k| self.construction_footprint(k).unwrap_or(Footprint::SINGLE));
+            Building::WITH_PAD.map(|k| self.construction_footprint(k).unwrap_or(Footprint::SINGLE));
         // One side can build from plans while the other has ordinary
         // single-tile factories. Only reconstruct masks for plan owners.
         let owners: [bool; 16] = std::array::from_fn(|i| self.has_account(Player(i as u8)));

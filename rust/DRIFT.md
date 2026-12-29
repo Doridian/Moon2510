@@ -2,7 +2,7 @@
 
 Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 58. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 59. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,16 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## UCS landing pads at rules 59
+
+UCS3, UCS4 and UCS6 check the opening script's last matching
+`EnableBuilding` call for the UCS player and verify the UCSBLZ plan
+against installed parameters. The [construction order](README.md#build-a-ucs-landing-pad)
+reserves the site and charges the full price immediately. A completed
+pad has 300 HP, occupies one tile and draws no power. UCS7 still
+uses its existing outpost. Home shipments to constructed pads and
+automatic pad construction by the demo remain open.
 
 ## Late ED factories and UCS7 transport at rules 58
 

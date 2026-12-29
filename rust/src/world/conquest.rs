@@ -41,6 +41,29 @@ impl ConquestKit {
 }
 
 impl World {
+    pub(crate) fn allow_ucs_pad(&mut self, plan: Plan) -> std::io::Result<()> {
+        if self.tick != 0
+            || self.scenario != Scenario::Skirmish
+            || self.ucs_landing.is_some()
+            || !valid_pad(plan)
+        {
+            return Err(crate::session::invalid("invalid UCS landing zone setup"));
+        }
+        self.ucs_landing = Some(plan);
+        Ok(())
+    }
+
+    /// A live UCS landing zone, whether mission-supplied or constructed.
+    pub fn ucs_pad(&self) -> Option<UnitId> {
+        if self.ucs7() {
+            return self.ucs7_pad();
+        }
+        self.ucs_landing?;
+        self.units()
+            .find(|u| u.player == Player(1) && u.building() == Some(Building::LandingZone))
+            .map(Unit::id)
+    }
+
     pub(crate) fn has_constructor(&self) -> bool {
         self.constructor_id.is_some()
     }
@@ -162,7 +185,7 @@ impl World {
         }
         let account = &self.accounts[1];
         let vehicle = account.production[0];
-        let mut facilities = [0u32; 2];
+        let mut facilities = [0u32; Building::WITH_PAD.len()];
         let mut queued = 0;
         let mut built_units = 0;
         let mut elapsed = 0u64;
@@ -195,12 +218,20 @@ impl World {
             || self.units().filter(|u| u.is_dormant()).count() > if self.siege() { 42 } else { 3 }
             || !self.ucs7() && account.production[1].paid != 0
             || !self.ucs7() && account.production[1].launched != 0
-            || account.building_orders[2..] != [0; 3]
+            || account.building_orders[2..5] != [0; 3]
+            || match self.ucs_landing {
+                Some(plan) => {
+                    !valid_pad(plan)
+                        || !(self.siege() || self.ucs6() || self.reinforcements.is_some())
+                }
+                None => account.building_orders[Building::LandingZone as usize] != 0,
+            }
             || self.constructor_id.is_none()
-                && (account.building_orders != [0; 5] || account.cancelled.is_some())
+                && (account.building_orders != [0; Building::WITH_PAD.len()]
+                    || account.cancelled.is_some())
             || account
                 .cancelled
-                .is_some_and(|kind| kit.plan(kind).is_none())
+                .is_some_and(|kind| self.plan(kind).is_none())
         {
             return Err(bad);
         }
@@ -253,7 +284,7 @@ impl World {
                     if let Some((kind, at, left, _)) = *site {
                         self.check_site(u, kind, at)
                             .map_err(|_| Error::InvalidSnapshot)?;
-                        let ticks = kit.plan(kind).ok_or(Error::InvalidSnapshot)?.ticks;
+                        let ticks = self.plan(kind).ok_or(Error::InvalidSnapshot)?.ticks;
                         if u.order() != Order::Idle || !(1..=ticks).contains(&left) {
                             return Err(bad);
                         }
@@ -262,10 +293,11 @@ impl World {
                 }
                 (
                     1,
-                    Role::Building(Building::PowerPlant, _) | Role::Producer(Building::Factory, ..),
+                    Role::Building(Building::PowerPlant | Building::LandingZone, _)
+                    | Role::Producer(Building::Factory, ..),
                 ) => {
                     let kind = u.building().ok_or(Error::InvalidSnapshot)?;
-                    let plan = kit.plan(kind).ok_or(Error::InvalidSnapshot)?;
+                    let plan = self.plan(kind).ok_or(Error::InvalidSnapshot)?;
                     if self.fleet.as_ref().is_none_or(|f| f.shape(u.id).is_none())
                         && self.ucs10_shape(u.id).is_none()
                         && (u.combat != plan.combat
@@ -291,14 +323,15 @@ impl World {
             spent += u128::from(account.production[1].paid) * u128::from(f.bomber.price);
         }
         let mut destroyed = u64::from(self.constructor_id.is_some() && !builder);
-        let mut completed = [0u32; 2];
-        for (i, (kind, plan)) in [
+        let mut completed = [0u32; Building::WITH_PAD.len()];
+        for (kind, plan) in [
             (Building::PowerPlant, kit.plant),
             (Building::Factory, kit.factory),
         ]
         .into_iter()
-        .enumerate()
+        .chain(self.ucs_landing.map(|plan| (Building::LandingZone, plan)))
         {
+            let i = kind as usize;
             let total = self
                 .completed_buildings(Player(1), kind)
                 .ok_or(Error::InvalidSnapshot)?;
@@ -310,7 +343,7 @@ impl World {
                 0
             };
             let available = total.checked_add(supplied).ok_or(bad)?;
-            if available < facilities[i] || i == 0 && supplied == 0 && facilities[i] > 1 {
+            if available < facilities[i] || !self.can_repeat(kind) && facilities[i] > 1 {
                 return Err(bad);
             }
             completed[i] = available;
@@ -326,7 +359,7 @@ impl World {
         if spent + u128::from(self.credits[1])
             != u128::from(self.starting_credits(1)) + u128::from(self.income[1])
             || elapsed > self.tick
-            || vehicle.paid > 0 && completed.contains(&0)
+            || vehicle.paid > 0 && completed[..2].contains(&0)
             || vehicle.launched < built_units
             || destroyed + u64::from(vehicle.launched - built_units) > u64::from(self.lost_units())
             || cancelled
@@ -338,6 +371,23 @@ impl World {
         }
         Ok(())
     }
+}
+
+// Only the surface UCSBLZ profile has been implemented for these missions.
+fn valid_pad(p: Plan) -> bool {
+    p.price == 500
+        && p.ticks == 500
+        && p.demand == 0
+        && p.footprint == Footprint::SINGLE
+        && p.combat
+            == Combat {
+                max_hp: 300,
+                armor: 0,
+                sight: 2,
+                shield: None,
+                weapon: None,
+                travel: Travel::Instant,
+            }
 }
 
 #[cfg(test)]

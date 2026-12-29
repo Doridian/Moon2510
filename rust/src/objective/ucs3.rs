@@ -319,7 +319,8 @@ fn completed_base(w: &World) -> bool {
     let factory = w.completed_buildings(HUMAN, Building::Factory);
     plant
         .zip(factory)
-        .is_some_and(|(a, b)| u64::from(a) + u64::from(b) >= 5)
+        .zip(w.completed_buildings(HUMAN, Building::LandingZone))
+        .is_some_and(|((a, b), c)| u64::from(a) + u64::from(b) + u64::from(c) >= 5)
 }
 
 #[cfg(test)]

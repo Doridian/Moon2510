@@ -41,6 +41,7 @@ pub const UCS_BASE: &str = "UCSBBA";
 pub const UCS_REFINERY: &str = "UCSBRF";
 pub const UCS_HARVESTER: &str = "UCSUOH1";
 pub const UCS_FACTORY: &str = "UCSBFA";
+pub const UCS_LANDING: &str = "UCSBLZ";
 
 /// Construction vehicle awarded by the first ED Lost Souls mission.
 pub const ED_BUILDER: &str = "EDUBU1";
@@ -129,7 +130,7 @@ enum TransportPart {
 
 fn transport_names(side: u32) -> Option<(&'static str, &'static str)> {
     match side {
-        1 => Some(("UCSBLZ", "UCSUTA1")),
+        1 => Some((UCS_LANDING, "UCSUTA1")),
         2 => Some(("EDBLZ", "EDUTA1")),
         _ => None,
     }
@@ -583,7 +584,14 @@ impl Parameters {
         let ed = Building::ALL
             .into_iter()
             .filter_map(|kind| self.ed_building_design(kind).ok());
-        for name in ed.chain([UCS_FACTORY, UCS_PLANT, UCS_BASE, UCS_REFINERY, "EDBLZ"]) {
+        for name in ed.chain([
+            UCS_FACTORY,
+            UCS_PLANT,
+            UCS_BASE,
+            UCS_REFINERY,
+            UCS_LANDING,
+            "EDBLZ",
+        ]) {
             if self.object(name).is_none() {
                 continue;
             }
@@ -716,6 +724,25 @@ impl Parameters {
             ticks: narrow(d.ticks)?,
             demand: narrow(d.demand)?,
         })
+    }
+
+    // EnableBuilding only releases a per-level restriction. It cannot
+    // grant missing research or supply power to a facility.
+    pub(crate) fn ucs_landing(&self) -> io::Result<Plan> {
+        let name = self.transport_pad(1)?;
+        let d = self
+            .ucs
+            .iter()
+            .find(|d| d.group == 4 && d.name.eq_ignore_ascii_case(name))
+            .ok_or_else(|| invalid("missing UCS landing zone"))?;
+        if self.prerequisites(name) != Some(&[])
+            || d.demand != 0
+            || !(1..=i32::MAX as u32).contains(&d.price)
+            || d.ticks == 0
+        {
+            return Err(invalid("unsupported UCS landing zone requirements"));
+        }
+        self.ucs_plan(d)
     }
 
     pub(crate) fn conquest_kit(&self) -> io::Result<crate::world::ConquestKit> {
@@ -1679,6 +1706,24 @@ pub(crate) mod tests {
             params.entries.insert(to.into(), entry);
         }
         params
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ucs_landing_plan() -> io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let data = crate::archive::Archive::open(std::path::Path::new(&dir))?;
+        let p = data.parameters()?;
+        let plan = p.ucs_landing()?;
+        assert_eq!((plan.price, plan.ticks, plan.demand), (500, 500, 0));
+        assert_eq!(plan.combat.max_hp, 300);
+        assert!(plan.combat.weapon.is_none() && plan.combat.shield.is_none());
+        assert_eq!(
+            plan.footprint,
+            data.mesh(p.mesh_name(UCS_LANDING).unwrap())?.footprint(0)?
+        );
+        assert_eq!(plan.footprint, Footprint::SINGLE);
+        Ok(())
     }
 
     #[test]

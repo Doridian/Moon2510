@@ -4,12 +4,29 @@ use super::{
     Appearance, Land, Layer, Mission, Parameters, PlacementKind, Player, Pos, Roster, Session,
     World, invalid,
 };
-use crate::archive::Archive;
 use crate::world::Error;
+use crate::{archive::Archive, eco::startup, parameters::UCS_LANDING};
 use std::io;
 
 fn placement(e: Error) -> io::Error {
     invalid(e.to_string())
+}
+
+// A landing zone is available only on the surface whose own opening
+// explicitly enabled it for UCS. Foreign bases have separate permissions.
+pub(super) fn ucs_opening(
+    world: &mut World,
+    mission: &Mission,
+    params: &Parameters,
+    data: &Archive,
+    name: &str,
+) -> io::Result<startup::Report> {
+    let script = data.script(name)?;
+    let report = startup::audit_with_assets(&script, mission, params, data)?;
+    if report.building_enabled(&script, 1, UCS_LANDING)? == Some(true) {
+        world.allow_ucs_pad(params.ucs_landing()?)?;
+    }
+    Ok(report)
 }
 
 impl Session {
@@ -58,6 +75,7 @@ impl Session {
         let outposts = [position(10)?, position(11)?, position(12)?];
         let mut ids = [None; 3];
         let mut world = World::new(land, seed);
+        ucs_opening(&mut world, mission, params, data, "ls_ucs_m03")?;
         let mut shape = super::structure_shapes(data, params);
         for (kind, unit) in mission.units_by_kind(|key| params.kind(key)) {
             if unit.hp == 0 || unit.at.layer != Layer::Surface || !matches!(unit.player, 1 | 5 | 6)
@@ -132,6 +150,10 @@ mod tests {
         let (mission, land) = data.mission("!ds_ucsmission3")?;
         let game = Session::ucs_conquest(land, &mission, &data.parameters()?, &data, 12)?;
         let w = game.world();
+        assert_eq!(
+            w.construction_cost(crate::world::Building::LandingZone),
+            Some(500)
+        );
         eprintln!(
             "Initial UCS3 {:?} {:?} {:?}",
             w.conquest_counts(Player(0)),

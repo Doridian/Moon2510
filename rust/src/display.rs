@@ -321,7 +321,7 @@ impl App {
                 .single()
                 .and_then(|id| world.unit(id))
                 .is_some_and(|u| u.is_builder())
-            && let Some(building) = scene::build_button(&c, cursor)
+            && let Some(building) = scene::build_button(world, &c, cursor)
             && world.construction_cost(building).is_some()
         {
             return self.choose_building(building);
@@ -534,7 +534,9 @@ impl App {
         if self.focus_builder_unit(key)? {
             return Ok(());
         }
-        if let Some(building) = scene::build_key(key) {
+        if let Some(state) = &self.state
+            && let Some(building) = scene::build_key(self.visible_world(state), key)
+        {
             return self.choose_building(building);
         }
         if matches!(

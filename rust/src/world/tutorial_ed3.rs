@@ -184,7 +184,7 @@ impl World {
         }
         let paid = built || pending.is_some();
         let ledger = &self.accounts[1];
-        let mut orders = [0; 5];
+        let mut orders = [0; Building::WITH_PAD.len()];
         orders[Building::Base as usize] = u32::from(paid);
         let mut balance = [0; 16];
         balance[1] = START - s.plan.price * u32::from(paid) - PAYLOAD * u32::from(departed);

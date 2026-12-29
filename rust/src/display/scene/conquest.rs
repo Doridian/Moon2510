@@ -38,14 +38,13 @@ impl Guide {
         } else if goals[2] == 0 {
             let own = || w.units().filter(|u| u.player() == HUMAN);
             let builder = own().find(|u| u.is_builder()).map(Unit::pos);
-            let plants = own().filter(|u| u.is_power_plant()).count();
-            let factories = own().filter(|u| u.is_factory()).count();
-            let line = if plants + factories >= 5 {
+            let buildings = own().filter(|u| u.building().is_some()).count();
+            let line = if buildings >= 5 {
                 "5 STRUCTURES   AWAITING CONFIRMATION".into()
             } else if builder.is_none() {
                 "BUILDER LOST   CONSTRUCTION BLOCKED".into()
             } else {
-                format!("BUILD   POWER {plants}/1   FACTORIES {factories}/4")
+                format!("BUILD FIVE STRUCTURES   {buildings}/5   POWER FACTORIES WITH A PLANT")
             };
             (builder, line)
         } else if !goal.enemy_ai() {
@@ -440,6 +439,54 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_siege_pad_uses_builder_controls_and_resolves_its_model() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_ucsmission4")?;
+        let mut state = client().state.unwrap();
+        state.game = crate::Session::ucs_siege(land, &mission, &data.parameters()?, &data, 12)?
+            .with_fog()?;
+        state.player = HUMAN;
+        let mut app = App::new(state);
+        app.key(KeyCode::Digit1)?;
+        let builder = app.single().unwrap();
+        app.key(KeyCode::KeyZ)?;
+        let kind = Building::LandingZone;
+        assert_eq!(app.placing, Some(kind));
+        app.key(KeyCode::Backspace)?;
+        assert!(app.placing.is_none());
+        app.cursor = [441., 710.];
+        app.click(PhysicalSize::new(1200, 740), MouseButton::Left)?;
+        assert_eq!(app.placing, Some(kind));
+        let state = app.state.as_ref().unwrap();
+        let at = *app.sites(state).first().ok_or("no pad site")?;
+        let ticks = state.game.world().construction_ticks(kind).unwrap();
+        app.frame(&mut Canvas::new(1200, 740), state);
+        click_tile(&mut app, at)?;
+        assert_eq!(
+            app.inputs,
+            [Command::Construct {
+                unit: builder,
+                building: kind,
+                at
+            }]
+        );
+        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+            turn(&mut app)?;
+        }
+        let state = app.state.as_ref().unwrap();
+        let world = state.game.world();
+        let pad = world.unit_at(at).unwrap();
+        assert_eq!(pad.building(), Some(kind));
+        assert!(super::super::selected_text(world, Some(pad.id()), None).contains("NO CARGO"));
+        let models = crate::display::models::Models::load(&data, &state.game, &mission)?;
+        assert!(models.resolve(pad, world).is_some());
+        assert!(app.key(KeyCode::KeyZ).is_err());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_siege_builder_and_ore_controls() -> Result<()> {
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = crate::Archive::open(&wd)?;
@@ -536,6 +583,8 @@ mod tests {
             Some(state.game.world().unit(builder).unwrap().pos())
         );
         assert!(app.choose_building(Building::Mine).is_err());
+        app.key(KeyCode::KeyZ)?;
+        assert_eq!(app.placing, Some(Building::LandingZone));
         for kind in [
             Building::PowerPlant,
             Building::Factory,

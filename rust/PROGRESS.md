@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52441351639) passed at rules 56. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52442792948) passed at rules 57. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, ED4 credits and carriers, and UCS7 credit shipments. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and scripted airstrikes in LC4. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -54,8 +54,8 @@ both tick 40 battle saves. The final saves matched byte for byte.
 
 ## Current work
 
-Rules 58, world snapshot 58, save format 3 and TCP protocol 7 are in use.
-Use a matching build on every peer. Saves from rules 57 are incompatible.
+Rules 59, world snapshot 59, save format 3 and TCP protocol 8 are in use.
+Use a matching build on every peer. Saves from rules 58 are incompatible.
 The [native matrix at 37a8f96e](https://github.com/Doridian/Moon2510/actions/runs/52299023430)
 passed on all three platforms.
 
@@ -63,6 +63,22 @@ With the GitHub Mac runner queued, the local Apple silicon build matched
 all 52 Windows MSVC and Linux files at [c5df650f](https://github.com/Doridian/Moon2510/actions/runs/52300442577)
 and all 56 at [a4b5f31a](https://github.com/Doridian/Moon2510/actions/runs/52302093996).
 Both runs passed the local recovery exercise using the three platforms' files.
+
+### UCS landing pad construction at rules 59
+
+- The [builder controls](README.md#build-a-ucs-landing-pad) work in
+  UCS3, UCS4 and UCS6. The landing zone uses construction command tag
+  14. The original five recipe slots are unchanged. Only authorized
+  maps serialize the extra plan and order count.
+- The installed tests cover script permissions, paid construction,
+  restore and a replacement after destruction. The synthetic
+  `pad_interchange` checkpoint at tick 555 has 15 construction ticks
+  left. It checks the new pad and final balance.
+- All 222 files matched on Mac and Linux. The Mac passed 45 interchange
+  tests and both mixed-file host changes. Strict Clippy, 63 client and
+  graphics tests, 19 library checks and two installed host changes passed.
+- Keep UCS7's deployed pad separate. [The drift log](DRIFT.md#ucs-landing-pads-at-rules-59)
+  lists remaining transport work.
 
 ### Late ED factories and UCS7 shipments at rules 58
 

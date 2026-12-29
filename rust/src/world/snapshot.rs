@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x3a";
+const VERSION: &[u8; 4] = b"M25\x3b";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -242,9 +242,12 @@ impl World {
             Scenario::UcsConquest if self.ucs8() => 27,
             Scenario::UcsConquest if self.ucs7_cargo() != 0 => 41,
             Scenario::UcsConquest if self.ucs7() => 24,
+            Scenario::UcsConquest if self.ucs6() && self.ucs_landing.is_some() => 44,
             Scenario::UcsConquest if self.ucs6() => 19,
             Scenario::UcsConquest if self.ucs5() => 17,
+            Scenario::UcsConquest if self.siege() && self.ucs_landing.is_some() => 43,
             Scenario::UcsConquest if self.siege() => 15,
+            Scenario::UcsConquest if self.ucs_landing.is_some() => 42,
             Scenario::UcsConquest => 6,
             Scenario::Ed1 => 7,
             Scenario::Ed2 => 8,
@@ -458,7 +461,7 @@ impl World {
             bytes.extend(product.ticks.to_le_bytes());
         }
         if let Some(k) = self.kit {
-            for p in [k.plant, k.factory] {
+            for p in [k.plant, k.factory].into_iter().chain(self.ucs_landing) {
                 write_combat(&mut bytes, p.combat);
                 bytes.extend(p.price.to_le_bytes());
                 bytes.extend(p.ticks.to_le_bytes());
@@ -479,7 +482,11 @@ impl World {
         // histories so a destroyed unit cannot be spent a second time.
         for player in self.players().filter(|&p| self.has_account(p)) {
             let account = &self.accounts[usize::from(player.0)];
-            for count in account.building_orders {
+            for count in account
+                .building_orders
+                .into_iter()
+                .take(Building::ALL.len() + usize::from(self.ucs_landing.is_some()))
+            {
                 bytes.extend(count.to_le_bytes());
             }
             bytes.push(account.cancelled.map_or(0, |kind| kind as u8 + 1));
@@ -854,10 +861,13 @@ impl World {
                     Scenario::Ed2
                 }
             }
-            [tag @ (6 | 15 | 17 | 19 | 24 | 27 | 30 | 33 | 41)]
+            [tag @ (6 | 15 | 17 | 19 | 24 | 27 | 30 | 33 | 41..=44)]
                 if matches!(
                     (tag, self.participants),
-                    (6 | 15, 3) | (17 | 24 | 30 | 41, 7) | (33, 15) | (19 | 27, 7 | 15)
+                    (6 | 15 | 42 | 43, 3)
+                        | (17 | 24 | 30 | 41, 7)
+                        | (33, 15)
+                        | (19 | 27 | 44, 7 | 15)
                 ) && self.recipe.is_none() =>
             {
                 if matches!(tag, 30 | 33) {
@@ -866,7 +876,7 @@ impl World {
                     self.read_ucs8(input)?;
                 } else if matches!(tag, 24 | 41) {
                     self.read_ucs7(input, tag == 41)?;
-                } else if tag == 19 {
+                } else if matches!(tag, 19 | 44) {
                     let profiles = [
                         input.combat()?,
                         input.combat()?,
@@ -902,7 +912,7 @@ impl World {
                         via: input.pos()?,
                         to: input.pos()?,
                     });
-                } else if tag == 15 {
+                } else if matches!(tag, 15 | 43) {
                     self.convoy = Some(super::siege::Convoy {
                         profiles: [input.combat()?, input.combat()?],
                         first: UnitId::new(u32::from_le_bytes(input.take()?)),
@@ -914,9 +924,14 @@ impl World {
                     }
                     self.reinforcements = Some(profiles);
                 }
+                let plant = input.plan()?;
+                let factory = input.plan()?;
+                if matches!(tag, 42..=44) {
+                    self.ucs_landing = Some(input.plan()?);
+                }
                 let kit = super::ConquestKit {
-                    plant: input.plan()?,
-                    factory: input.plan()?,
+                    plant,
+                    factory,
                     capacity: u16::from_le_bytes(input.take()?),
                     reach: u16::from_le_bytes(input.take()?),
                     builder: input.combat()?,
@@ -962,18 +977,30 @@ impl World {
             }
             _ => return Err(Error::InvalidSnapshot),
         };
+        // The standard recipe has five slots. Reject a forged sixth before
+        // restoring footprints or consulting any mission-specific ledger.
+        if self.units().any(|u| {
+            (u.building() == Some(Building::LandingZone)
+                || u.construction()
+                    .is_some_and(|(k, _, _)| k == Building::LandingZone))
+                && (self.ucs_landing.is_none() || u.player != Player(1))
+        }) {
+            return Err(Error::InvalidSnapshot);
+        }
         self.validate_factory_design()?;
         for slot in 0..self.accounts.len() {
             if !self.has_account(Player(slot as u8)) {
                 continue;
             }
             let account = &mut self.accounts[slot];
-            for orders in &mut account.building_orders {
+            let len = Building::ALL.len() + usize::from(self.ucs_landing.is_some());
+            for orders in &mut account.building_orders[..len] {
                 *orders = u32::from_le_bytes(input.take()?);
             }
             account.cancelled = match input.take()? {
                 [0] => None,
-                [tag] => Some(Reader::building(tag - 1)?),
+                [tag] if usize::from(tag) <= len => Some(Reader::building(tag - 1)?),
+                _ => return Err(Error::InvalidSnapshot),
             };
             for ledger in &mut account.production {
                 ledger.paid = u32::from_le_bytes(input.take()?);
@@ -1339,7 +1366,7 @@ impl Reader<'_> {
     }
 
     fn building(tag: u8) -> Result<Building, Error> {
-        Building::ALL
+        Building::WITH_PAD
             .get(usize::from(tag))
             .copied()
             .ok_or(Error::InvalidSnapshot)

@@ -63,6 +63,7 @@ impl Session {
         let mut kit = params.conquest_kit()?;
         let mut roster = Roster::new();
         let mut world = World::new(land, seed);
+        super::conquest::ucs_opening(&mut world, mission, params, data, "ls_ucs_m04")?;
         let setup = |e: crate::world::Error| invalid(e.to_string());
         world.setup_tunnels(&[gate]).map_err(setup)?;
         let mut shape = super::structure_shapes(data, params);
@@ -137,6 +138,10 @@ mod tests {
         let (game, roster) =
             Session::ucs_siege_with_roster(land, &mission, &data.parameters()?, &data, 12)?;
         let w = game.world();
+        assert_eq!(
+            w.construction_cost(crate::world::Building::LandingZone),
+            Some(500)
+        );
         assert_eq!(w.conquest_counts(Player(0)), (29, 125));
         assert_eq!(w.conquest_counts(Player(1)), (1, 0));
         assert_eq!(w.units().filter(|u| u.is_dormant()).count(), 42);

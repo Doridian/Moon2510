@@ -5,6 +5,10 @@ use crate::turns::{Host, MachineId, OrderSource};
 use std::io::Write;
 
 fn opening() -> Session {
+    start(false)
+}
+
+fn start(pad: bool) -> Session {
     let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
     let building = Combat {
         max_hp: 100,
@@ -45,6 +49,18 @@ fn opening() -> Session {
             ticks: 20,
         },
     };
+    if pad {
+        w.allow_ucs_pad(Plan {
+            ticks: 500,
+            combat: Combat {
+                max_hp: 300,
+                sight: 2,
+                ..building
+            },
+            ..plan(0)
+        })
+        .unwrap();
+    }
     let human = w.spawn(Player(1), Pos { x: 6, y: 8 }).unwrap();
     w.set_initial_profile(human, soldier, 100).unwrap();
     w.outpost(
@@ -105,6 +121,132 @@ fn factory_turn(game: &Session) -> crate::turns::Turn<Command> {
 }
 
 #[test]
+fn landing_zone_charges_once_and_releases_the_site_on_loss() {
+    const OWNER: Player = Player(1);
+    const PAD: Building = Building::LandingZone;
+    let mut w = opening().world().clone();
+    let land = w.land().clone();
+    w.deploy_constructor(Pos { x: 8, y: 8 });
+    let unit = w.constructor_id.unwrap();
+    let construct = |x| Command::Construct {
+        unit,
+        building: PAD,
+        at: Pos { x, y: 7 },
+    };
+    let initial = w.credits(OWNER);
+    assert_eq!(w.issue(OWNER, construct(7)), Err(Error::WrongUnitType));
+    w.ucs_landing = Some(Plan {
+        ticks: 500,
+        combat: Combat {
+            max_hp: 300,
+            sight: 2,
+            ..w.kit.unwrap().plant.combat
+        },
+        ..w.kit.unwrap().plant
+    });
+    w.issue(OWNER, construct(7)).unwrap();
+    assert_eq!(w.issue(OWNER, construct(8)), Err(Error::Busy));
+    assert_eq!(w.credits(OWNER), initial - 500);
+    let check_plan_required = |w: &World| {
+        let mut bad = w.clone();
+        bad.ucs_landing = None;
+        assert!(World::restore(land.clone(), &bad.snapshot()).is_err());
+    };
+    for _ in 0..499 {
+        w.step().unwrap();
+    }
+    assert_eq!(w.ucs_pad(), None);
+    assert_eq!(w.unit(unit).unwrap().construction().unwrap().2, 1);
+    check_plan_required(&w);
+    let mut cancelled = w.clone();
+    cancelled.units.get_mut(&unit).unwrap().hp = 0;
+    cancelled.step().unwrap();
+    let cancelled = World::restore(land.clone(), &cancelled.snapshot()).unwrap();
+    assert_eq!(cancelled.credits(OWNER), initial - 500);
+    assert_eq!(cancelled.completed_buildings(OWNER, PAD), Some(0));
+    assert_eq!(cancelled.ucs_pad(), None);
+    check_plan_required(&cancelled);
+
+    let mut resumed = World::restore(land.clone(), &w.snapshot()).unwrap();
+    w.step().unwrap();
+    resumed.step().unwrap();
+    assert_eq!(w.snapshot(), resumed.snapshot());
+    let pad = w.ucs_pad().unwrap();
+    assert_eq!(w.unit(pad).unwrap().hp(), 300);
+    assert!(w.powered(pad));
+    assert_eq!(w.unit(pad).unwrap().production(), None);
+    assert_eq!(w.issue(OWNER, construct(8)), Err(Error::Busy));
+    assert_eq!(w.credits(OWNER), initial - 500);
+    check_plan_required(&w);
+    let mut bad = w.clone();
+    bad.accounts[1].building_orders[PAD as usize] = 0;
+    assert!(World::restore(land.clone(), &bad.snapshot()).is_err());
+    let mut w = World::restore(land.clone(), &w.snapshot()).unwrap();
+    w.units.get_mut(&pad).unwrap().hp = 0;
+    w.step().unwrap();
+    assert_eq!(w.ucs_pad(), None);
+    w.issue(OWNER, construct(7)).unwrap();
+    for _ in 0..500 {
+        w.step().unwrap();
+    }
+    let w = World::restore(land, &w.snapshot()).unwrap();
+    assert!(w.ucs_pad().unwrap() > pad);
+    assert_eq!(w.credits(OWNER), initial - 1000);
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_paid_ucs_landing_zones() -> std::io::Result<()> {
+    let dir = std::env::var_os("MOON_WD").unwrap();
+    let data = crate::archive::Archive::open(std::path::Path::new(&dir))?;
+    let params = data.parameters()?;
+    for n in [3, 4, 6] {
+        let (mission, land) = data.mission(&format!("!ds_ucsmission{n}"))?;
+        let launch = match n {
+            3 => Session::ucs_conquest,
+            4 => Session::ucs_siege,
+            _ => Session::ucs6,
+        };
+        let game = launch(land, &mission, &params, &data, 12)?;
+        let mut w = game.world().clone();
+        // UCS3 grants its constructor only once the player reaches the base.
+        if n == 3 {
+            let start = mission.starts().iter().find(|s| s.slot == 1).unwrap();
+            w.deploy_constructor(Pos {
+                x: start.x,
+                y: start.y,
+            });
+        }
+        let builder = w.constructor_id.unwrap();
+        assert_eq!(w.ucs_pad(), None);
+        let zone = Building::LandingZone;
+        let p = w.unit(builder).unwrap().pos();
+        let at = (p.y - 1..=p.y + 1)
+            .flat_map(|y| (p.x - 1..=p.x + 1).map(move |x| Pos { x, y }))
+            .find(|at| w.can_place(builder, zone, *at))
+            .unwrap();
+        let balance = w.credits(Player(1));
+        w.issue(
+            Player(1),
+            Command::Construct {
+                unit: builder,
+                building: zone,
+                at,
+            },
+        )
+        .unwrap();
+        for _ in 0..500 {
+            w.step().unwrap();
+        }
+        let pad = w.ucs_pad().unwrap();
+        let w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert_eq!(w.ucs_pad(), Some(pad));
+        assert_eq!(w.credits(Player(1)), balance - 500);
+    }
+    Ok(())
+}
+
+#[test]
 fn replay_concurrent_ucs_factories_and_reinforcements() {
     let mut game = opening();
     let land = game.world().land().clone();
@@ -136,7 +278,7 @@ fn replay_concurrent_ucs_factories_and_reinforcements() {
                     1 => forged.credits[1] += 1,
                     2 => forged.constructor_id = None,
                     _ => {
-                        forged.accounts[1].building_orders = [u32::MAX; 5];
+                        forged.accounts[1].building_orders = [u32::MAX; Building::WITH_PAD.len()];
                         forged.kit.as_mut().unwrap().factory.price = u32::MAX;
                     }
                 }
@@ -360,6 +502,34 @@ fn custom_ucs_queue_survives_resume_and_does_not_change_the_starting_force() {
     assert!(World::restore(land.clone(), &restored.snapshot()).is_err());
     w.kit.as_mut().unwrap().vehicle.combat.travel = Travel::Vehicle { straight: 8 };
     assert!(World::restore(land, &w.snapshot()).is_err());
+}
+
+#[test]
+fn pad_interchange() {
+    let game = start(true);
+    let end = crate::interchange::mission_with_orders(game, "pad", 555, |g| {
+        let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
+        let w = g.world();
+        if w.tick() == 70 {
+            let unit = w.units().find(|u| u.is_builder()).unwrap().id();
+            let mut src = OrderSource::new(MachineId(1), g.next_sequences()[1]).unwrap();
+            host.submit(
+                src.issue(Command::Construct {
+                    unit,
+                    building: Building::LandingZone,
+                    at: Pos { x: 7, y: 7 },
+                })
+                .unwrap(),
+            )
+            .unwrap();
+        }
+        host.seal().unwrap()
+    });
+    let w = end.world();
+    let pad = w.ucs_pad().unwrap();
+    assert_eq!(w.unit(pad).unwrap().pos(), Pos { x: 7, y: 7 });
+    assert!(w.powered(pad));
+    assert_eq!(w.credits(Player(1)), 15_000 - 500);
 }
 
 #[test]

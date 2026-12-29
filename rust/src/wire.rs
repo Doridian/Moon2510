@@ -54,6 +54,7 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                         Building::Base => 7,
                         Building::Mine => 8,
                         Building::Refinery => 9,
+                        Building::LandingZone => 14,
                     },
                     _ => unreachable!(),
                 });
@@ -107,7 +108,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
             match kind {
                 0 => Command::Stop { unit },
                 13 => Command::Dispatch { unit },
-                1 | 4..=11 => {
+                1 | 4..=11 | 14 => {
                     let at = Pos {
                         x: u16::from_le_bytes(take(&mut data)?),
                         y: u16::from_le_bytes(take(&mut data)?),
@@ -126,6 +127,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                                 7 => Building::Base,
                                 8 => Building::Mine,
                                 9 => Building::Refinery,
+                                14 => Building::LandingZone,
                                 _ => unreachable!(),
                             },
                         },
@@ -281,6 +283,7 @@ mod tests {
             Building::Base,
             Building::Mine,
             Building::Refinery,
+            Building::LandingZone,
         ] {
             turn.orders.push(
                 source
@@ -293,13 +296,13 @@ mod tests {
             );
         }
         let mut bytes = encode(&turn).unwrap();
-        for (index, site) in bytes[bytes.len() - 5 * 14..]
+        for (index, site) in bytes[bytes.len() - 6 * 14..]
             .as_chunks::<14>()
             .0
             .iter()
             .enumerate()
         {
-            assert_eq!(site[5], 5 + index as u8);
+            assert_eq!(site[5], [5, 6, 7, 8, 9, 14][index]);
         }
         assert_eq!(decode(&bytes).unwrap(), turn);
         for n in 0..bytes.len() {

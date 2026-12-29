@@ -1,6 +1,6 @@
 //! LS_UCS_M06. Issue the builder last so new production follows its ID.
 use super::*;
-use crate::{archive::Archive, eco::startup};
+use crate::archive::Archive;
 impl Session {
     pub fn ucs6(
         land: Land,
@@ -27,8 +27,8 @@ impl Session {
                 .ok_or_else(|| invalid(format!("missing UCS6 point {i}")))?;
             *at = Pos { x: p.x, y: p.y };
         }
-        let report =
-            startup::audit_with_assets(&data.script("ls_ucs_m06")?, mission, params, data)?;
+        let mut world = World::new(land, seed);
+        let report = super::conquest::ucs_opening(&mut world, mission, params, data, "ls_ucs_m06")?;
         if report.unsupported.is_some()
             || report.wait.is_none()
             || report.funding != [(1, 20_000), (2, 50_000), (3, 100_000)].into()
@@ -38,7 +38,6 @@ impl Session {
         }
         let mut kit = params.conquest_kit()?;
         kit.vehicle = params.ucs5_guard()?;
-        let mut world = World::new(land, seed);
         let mut roster = Roster::new();
         let mut shape = super::structure_shapes(data, params);
         let mut builder = None;
@@ -111,6 +110,10 @@ mod tests {
         let (m, l) = data.mission("!ds_ucsmission6")?;
         let (game, roster) = Session::ucs6_with_roster(l, &m, &data.parameters()?, &data, 12)?;
         let w = game.world();
+        assert_eq!(
+            w.construction_cost(crate::world::Building::LandingZone),
+            Some(500)
+        );
         assert_eq!(w.conquest_counts(Player(0)), (42, 207));
         assert_eq!(w.conquest_counts(Player(1)), (13, 22));
         assert_eq!(w.conquest_counts(Player(2)), (0, 168));

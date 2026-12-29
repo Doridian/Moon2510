@@ -1028,8 +1028,8 @@ recover a point per recharge period. Select a unit to inspect its charge.
 Self-replenishing weapons consume ammunition in addition to reload time.
 The selection panel shows rounds and time to replenishment. External
 resupply is still open.
-The defense uses one fixed factory design, with research and campaign
-resource transfers still open. The demo can lose before the deadline.
+For a custom defender, [select a researched design](#choose-a-factory-vehicle)
+when launching UCS2 through the campaign. This defense has no home shipments. The demo can lose before the deadline.
 Use `--save second.save` on a successful defense to continue the campaign.
 Fog changes what the scouts can see and can alter the outcome.
 
@@ -1057,6 +1057,19 @@ Only the two opposing armies fight. The neutral ED army and base levels are
 omitted. The air wave moves on land.
 The script checks the loss of all human units and buildings. Scouting,
 construction, reinforcements and transfers survive a checkpoint.
+
+### Build a UCS landing pad
+
+On UCS3, UCS4 or UCS6, select the builder, press **Z** and click a
+free adjacent tile. In the terminal use `pad ID X Y` with the builder's
+unit ID and the tile coordinates. The pad costs 500 credits, takes 500
+ticks and needs no power. Only one pad can stand at a time. Replacing a
+destroyed pad costs another 500 credits.
+
+On UCS3 the completed pad counts toward the five-building goal. It can
+replace one of the four factories in the example above. These three
+missions support construction only. [UCS7](#ucs-mission-7) uses an
+existing pad for campaign deliveries.
 
 ## UCS mission 4
 

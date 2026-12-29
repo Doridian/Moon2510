@@ -369,7 +369,7 @@ impl World {
             || d.combat.weapon.is_none()
             || profiles.is_some_and(|ps| ps.iter().any(|p| !p.valid(false) || p.weapon.is_none()))
             || a.cancelled.is_some()
-            || a.building_orders != [0; 5]
+            || a.building_orders != [0; Building::WITH_PAD.len()]
             || a.production[1].paid != 0
             || a.production[1].launched != 0
             || !orbit

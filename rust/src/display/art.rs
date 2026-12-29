@@ -168,6 +168,17 @@ impl Sprite<'_> {
         } else if let Some(building) = unit.building() {
             match building {
                 Building::PowerPlant => self.power_plant(color),
+                Building::LandingZone => {
+                    self.box_at(2, 3, 28, 27, INK);
+                    self.box_at(4, 5, 24, 22, 0x394f61);
+                    for x in [4, 22] {
+                        for y in [5, 24] {
+                            self.box_at(x, y, 6, 3, color);
+                            self.box_at(x + 2, y, 2, 2, 0xffd551);
+                        }
+                    }
+                    self.symbol(building);
+                }
                 Building::Factory => self.factory(color),
                 Building::Base => self.base(color),
                 Building::Mine => self.mine(color),
@@ -357,6 +368,13 @@ impl Sprite<'_> {
         let blue = 0x8edaff;
         match building {
             Building::PowerPlant => self.bolt(),
+            Building::LandingZone => {
+                self.box_at(10, 9, 12, 3, blue);
+                self.box_at(10, 20, 12, 3, blue);
+                for i in 0..9 {
+                    self.box_at(18 - i, 12 + i, 4, 1, blue);
+                }
+            }
             Building::Factory => {
                 for y in [12, 16, 20] {
                     self.box_at(10, y, 12, 2, blue);
