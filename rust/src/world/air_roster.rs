@@ -154,6 +154,7 @@ impl World {
         self.scenario == opening.scenario
             && self.wing == opening.wing
             && (!self.ed7() || self.matches_ed7_supply(opening))
+            && (!self.ucs7() || self.matches_ucs7_deployment(opening))
             && self.wing.as_ref().is_none_or(|wing| {
                 wing.units.keys().all(|&id| {
                     self.unit(id).is_none_or(|u| {

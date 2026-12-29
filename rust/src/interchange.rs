@@ -29,16 +29,20 @@ pub(crate) fn convoy_land() -> Land {
     Land::flat(32, 32).unwrap().with_tunnel(5, 18)
 }
 
-pub(crate) fn native_outputs() -> Option<[PathBuf; 3]> {
-    let root = PathBuf::from(std::env::var_os("MOON_INTERCHANGE")?);
-    Some(
-        [
-            "rust-x86_64-unknown-linux-gnu",
-            "rust-x86_64-pc-windows-msvc",
-            "rust-aarch64-apple-darwin",
-        ]
-        .map(|host| root.join(host)),
-    )
+#[path = "../tests/support/native.rs"]
+mod native;
+pub(crate) use native::native_outputs;
+
+#[test]
+fn interchange_roles() {
+    use std::path::Path;
+    let [linux, windows, mac] = ["linux", "windows", "mac"].map(Path::new);
+    let mut pair = [linux, mac].map(PathBuf::from);
+    assert_eq!(native::roles(&pair), [linux, mac, mac]);
+    pair.rotate_left(1);
+    assert_eq!(native::roles(&pair), [mac, linux, linux]);
+    let all = [linux, windows, mac].map(PathBuf::from);
+    assert_eq!(native::roles(&all), [linux, windows, mac]);
 }
 
 #[test]
@@ -47,7 +51,7 @@ fn interchange_native_recordings() {
         return;
     };
     for _ in 0..builds.len() {
-        let [tapes, checkpoints, results] = &builds;
+        let [tapes, checkpoints, results] = native::roles(&builds);
         let check = |land: Land, name: &str, mid: Option<&str>, end: &str, trace: Option<&str>| {
             let file = fs::File::open(tapes.join(format!("{name}.rec"))).unwrap();
             let (mut game, mut replay) = Replay::open(land.clone(), file).unwrap();

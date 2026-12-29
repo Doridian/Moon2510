@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52457812101) passed at rules 72. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52461742564) passed at rules 74. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -64,6 +64,28 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 Rules 74, world snapshot 74, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Saves from rules 73 are incompatible.
+
+### Native replays and UCS7 restore checks
+
+- [ED7 supply](https://github.com/Doridian/Moon2510/actions/runs/52461742564)
+  and [UCS7 harbor](https://github.com/Doridian/Moon2510/actions/runs/52460808119)
+  passed the complete native Windows MSVC, Linux and Mac comparison.
+- The [blockade replay](src/world/ucs7.rs) hands off a paid ship with two
+  production ticks left and keeps it alive through the strikes. Restore
+  checks the earliest takeoff against airfield production time. Installed
+  sessions also check the fleet profiles, blast points and surviving
+  opening placements. Neither change alters valid commands or file formats.
+- To compare Mac and Linux locally, place `rust-aarch64-apple-darwin`
+  and `rust-x86_64-unknown-linux-gnu` under the same directory.
+  From `rust/` run the following with `MOON_INTERCHANGE` unset.
+
+  ```sh
+  MOON_INTERCHANGE_MAC_LINUX=/path/to/artifacts cargo test --locked --release --lib --test recovery_cli interchange -- --include-ignored
+  ```
+
+  The TCP tests run on one machine using files produced by both targets.
+  CI uses `MOON_INTERCHANGE` and requires three distinct directories.
+  Missing Windows files still fail that run.
 
 ### ED7 supply at rules 74
 

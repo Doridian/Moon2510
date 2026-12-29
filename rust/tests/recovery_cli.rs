@@ -5,6 +5,9 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
+#[path = "support/native.rs"]
+mod native;
+
 fn client(dir: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_moon2510"));
     command
@@ -314,12 +317,13 @@ fn reconnect_after_disconnect_with_a_different_host() {
 }
 
 #[test]
-#[ignore = "set MOON_INTERCHANGE to the directory containing all three native CI artifacts"]
+#[ignore = "set MOON_INTERCHANGE or MOON_INTERCHANGE_MAC_LINUX and allow loopback sockets"]
 fn interchange_flight_handoff() {
-    let [linux, windows, mac] = native_fixtures();
+    let builds = native::native_outputs().expect("missing native artifact root");
+    let [first, second, reference] = native::roles(&builds);
     let dir = std::env::temp_dir().join(format!("moon-flight-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
-    for (target, platform) in [("0", linux), ("1", windows), ("offline", mac)] {
+    for (target, platform) in [("0", first), ("1", second), ("offline", reference)] {
         fs::copy(platform.join("flight-mid.save"), dir.join(target)).unwrap();
     }
     let run = |args: &[&str]| {
@@ -382,33 +386,24 @@ fn interchange_flight_handoff() {
     fs::remove_dir_all(dir).unwrap();
 }
 
-fn native_fixtures() -> [std::path::PathBuf; 3] {
-    let root = std::path::PathBuf::from(std::env::var_os("MOON_INTERCHANGE").unwrap());
-    [
-        "rust-x86_64-unknown-linux-gnu",
-        "rust-x86_64-pc-windows-msvc",
-        "rust-aarch64-apple-darwin",
-    ]
-    .map(|host| root.join(host))
-}
-
 #[test]
-#[ignore = "set MOON_INTERCHANGE to the directory containing all three native CI artifacts"]
+#[ignore = "set MOON_INTERCHANGE or MOON_INTERCHANGE_MAC_LINUX and allow loopback sockets"]
 fn interchange_recovery() {
-    let [linux, windows, mac] = native_fixtures();
+    let builds = native::native_outputs().expect("missing native artifact root");
+    let [first, second, reference] = native::roles(&builds);
     let dir = std::env::temp_dir().join(format!("moon-interchange-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
     for (slot, path) in [
-        windows.join("plus-0.resume"),
-        mac.join("break-1.resume"),
-        linux.join("plus-0.resume"),
+        second.join("plus-0.resume"),
+        reference.join("break-1.resume"),
+        first.join("plus-0.resume"),
     ]
     .iter()
     .enumerate()
     {
         fs::copy(path, dir.join(slot.to_string())).unwrap();
     }
-    let expected = fs::read(mac.join("end-2.resume")).unwrap();
+    let expected = fs::read(reference.join("end-2.resume")).unwrap();
     let peers = connect(&dir, "mixed", 2, Some(["0", "1", "2"]), [200; 3]);
     for (slot, peer) in peers.iter().enumerate() {
         check(peer);

@@ -498,6 +498,34 @@ impl World {
         Ok(())
     }
 
+    // A snapshot can describe a consistent battle with different scripted
+    // reinforcements or blast coordinates. Only the installed deployment
+    // establishes those values and the identity of surviving placements.
+    pub(super) fn matches_ucs7_deployment(&self, opening: &World) -> bool {
+        let (Some(f), Some(initial), Some(builder)) =
+            (&self.fleet, &opening.fleet, self.constructor_id)
+        else {
+            return false;
+        };
+        opening.constructor_id == Some(builder)
+            && self.kit.map(|k| k.builder) == opening.kit.map(|k| k.builder)
+            && f.sites == initial.sites
+            && f.points == initial.points
+            && f.starts == initial.starts
+            && f.profiles == initial.profiles
+            && f.cargo.is_none_or(|c| opening.ucs7_pad() == Some(c.pad))
+            && self.units.range(..=builder).all(|(&id, u)| {
+                opening.unit(id).is_some_and(|placed| {
+                    u.player == placed.player
+                        && u.combat == placed.combat
+                        && u.building() == placed.building()
+                        && u.is_outpost() == placed.is_outpost()
+                        && (u.building().is_none()
+                            || (u.pos == placed.pos && u.footprint() == placed.footprint()))
+                })
+            })
+    }
+
     pub(super) fn validate_ucs7(&self, kit: ConquestKit) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let f = self.fleet.as_ref().ok_or(bad)?;
@@ -645,10 +673,16 @@ impl World {
                 }
                 boats += 1;
             } else if u.is_aircraft() {
-                if u.combat != f.bomber.combat || u.air.weapon != AirWeapon::None {
+                // The single airfield launches in ID order after movement.
+                // Lost aircraft and blocked exits can only delay this launch.
+                bombers += 1;
+                let earliest = u64::from(bombers) * u64::from(f.bomber.ticks);
+                if u.combat != f.bomber.combat
+                    || u.air.weapon != AirWeapon::None
+                    || earliest + u.minimum_flight_ticks() > self.tick
+                {
                     return Err(bad);
                 }
-                bombers += 1;
             } else {
                 let air = if u.combat.weapon.is_some() && u.building().is_none() {
                     self.factory_gun(AirWeapon::None)
@@ -809,7 +843,9 @@ mod tests {
             let id = w.ucs7_outpost(UCS, PAD, Footprint::SINGLE).unwrap();
             w.set_initial_profile(id, kit.plant.combat, 100).unwrap();
         }
-        let b = w.spawn(UCS, at(32, 32)).unwrap();
+        // The eastern shore mirrors the single water exit at (12, 21)
+        // and stays outside both the blast radius and the hostile fleet.
+        let b = w.spawn(UCS, at(52, 20)).unwrap();
         w.set_initial_profile(b, kit.builder, 100).unwrap();
         let mut points = [at(32, 44); 8];
         points[1] = at(51, 52);
@@ -823,6 +859,7 @@ mod tests {
                 kit.factory,
                 Product {
                     combat: profiles[6],
+                    ticks: 7, // Cross a five-tick turn boundary before launch.
                     ..kit.vehicle
                 },
             ),
@@ -844,6 +881,75 @@ mod tests {
         assert!(r.save() == save);
         r
     }
+
+    #[test]
+    fn paid_bomber_cannot_take_off_before_its_launch() {
+        let mut w = opening().world().clone();
+        let field = w.ucs7_airfield().unwrap();
+        for _ in 0..2 {
+            w.issue(UCS, Command::Produce { unit: field }).unwrap();
+        }
+        for _ in 0..2 * w.vehicle_ticks(field) {
+            w.step().unwrap();
+        }
+        let planes: Vec<_> = w
+            .units()
+            .filter(|u| u.is_aircraft())
+            .map(Unit::id)
+            .collect();
+        assert_eq!(planes.len(), 2);
+        let unit = planes[1];
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        let mut launched = restore(&w).unwrap();
+        w.issue(
+            UCS,
+            Command::Move {
+                unit,
+                to: at(15, 24),
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        assert!(w.unit(unit).unwrap().airborne());
+        let rising = restore(&w).unwrap();
+        // Copy the next tick's legal takeoff into the launch tick.
+        launched.units.get_mut(&unit).unwrap().flight = rising.units[&unit].flight;
+        launched.refresh_vision();
+        assert!(launched.valid_flight(&launched.units[&unit]));
+        assert!(restore(&launched).is_err());
+    }
+
+    #[test]
+    fn deployment_binds_fleet_profile_and_blast_origin() {
+        let game = opening();
+        let initial = game.world();
+        let check = |w: &World| {
+            let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+            assert!(!restored.matches_air_roster(initial));
+        };
+        let mut w = initial.clone();
+        w.fleet.as_mut().unwrap().profiles[6]
+            .weapon
+            .as_mut()
+            .unwrap()
+            .damage += 1;
+        check(&w);
+        let mut w = initial.clone();
+        w.fleet.as_mut().unwrap().starts[0] = at(32, 32);
+        check(&w);
+        let mut w = initial.clone();
+        let field = w.ucs7_airfield().unwrap();
+        w.units.get_mut(&field).unwrap().pos = at(9, 8);
+        w.refresh_vision();
+        check(&w);
+        let mut w = initial.clone();
+        w.step().unwrap();
+        w.units.remove(&field);
+        w.refresh_vision();
+        let after_loss = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert!(after_loss.matches_air_roster(initial));
+    }
+
     #[test]
     fn harbor_requires_power_and_an_open_water_exit() {
         let mut w = opening().world().clone();
@@ -1086,15 +1192,34 @@ mod tests {
                             .issue(Command::Construct {
                                 unit: w.constructor_id.unwrap(),
                                 building: Building::PowerPlant,
-                                at: at(33, 32),
+                                at: at(53, 20),
                             })
                             .unwrap(),
                     );
                 }
+            } else if backup && t == 335 {
+                orders.push(
+                    source
+                        .issue(Command::Construct {
+                            unit: w.constructor_id.unwrap(),
+                            building: Building::Harbor,
+                            at: at(51, 20),
+                        })
+                        .unwrap(),
+                );
+            }
+            let first_fleet_turn = w.ucs7_fleet_sent() && mid.is_empty();
+            if backup && first_fleet_turn {
+                let unit = w.ucs7_harbor().unwrap();
+                assert!(w.powered(unit));
+                assert_eq!(w.credits(UCS), 5000 - 250 - 2 * 100);
+                orders.push(source.issue(Command::Produce { unit }).unwrap());
             }
             if let Some(plane) = w.units().find(|u| u.is_aircraft())
                 && plane.command().is_none()
-                && let Some(target) = w.units().find(|u| u.is_ship() || u.is_outpost())
+                && let Some(target) = w
+                    .units()
+                    .find(|u| u.player != UCS && (u.is_ship() || u.is_outpost()))
             {
                 orders.push(
                     source
@@ -1112,9 +1237,24 @@ mod tests {
             let ticks = game.advance(turn.clone()).unwrap();
             tape.record(&turn, &ticks).unwrap();
             trace.extend(ticks);
-            if game.world().ucs7_fleet_sent() && mid.is_empty() {
+            if first_fleet_turn {
                 mid = game.save();
                 game = checkpoint(&game);
+            }
+            if backup && !mid.is_empty() {
+                let w = game.world();
+                let yard = w.unit(w.ucs7_harbor().unwrap()).unwrap();
+                assert_eq!(w.credits(UCS), 3500);
+                if first_fleet_turn {
+                    assert_eq!(yard.production(), Some((1, 2)));
+                    assert!(w.unit_at(at(50, 21)).is_none());
+                } else {
+                    assert_eq!(yard.production(), Some((0, 0)));
+                    let boat = w.unit_at(at(50, 21)).unwrap();
+                    assert_eq!(boat.player, UCS);
+                    assert!(boat.is_ship() && boat.shared_anti_air());
+                    assert_eq!(w.ucs7_arrival(boat), None);
+                }
             }
             if game.world().ucs7_airfield().is_none() && blast.is_none() {
                 blast = Some(game.world().tick());
