@@ -7,6 +7,8 @@ use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 
+mod dam;
+
 pub(crate) fn dam_land() -> Land {
     Land::flat(32, 32)
         .unwrap()

@@ -14,7 +14,7 @@ pub(super) struct Dock {
 }
 
 impl Dock {
-    fn new(u: &Unit) -> Self {
+    pub(super) fn new(u: &Unit) -> Self {
         Self {
             id: u.id,
             at: u.pos,
@@ -185,6 +185,7 @@ impl World {
         if timed {
             self.tick_ed_ore();
         }
+        let busy = self.advance_transfers();
         if !self.units().any(|u| matches!(u.order(), Order::Harvest(_))) {
             return;
         }
@@ -215,23 +216,31 @@ impl World {
             .collect();
         for &(id, player, pos, carrier, load, at) in &routes {
             let slot = usize::from(player.0);
-            let mut site = None;
+            if busy.contains(&id) {
+                continue;
+            }
             let (deliver, collect) = if carrier {
                 let Some(d) = docks[slot].iter().find(|d| d.mine.at == at) else {
                     continue;
                 };
-                site = Some(if load != 0 { d.refinery.id } else { d.mine.id });
+                let deliver = load != 0 && d.unloading && d.refinery.adjacent(pos);
+                let collect = load == 0 && d.loading && d.mine.adjacent(pos);
+                if timed {
+                    if deliver
+                        || collect && self.ed_mines.get(&d.mine.id).is_some_and(|m| m.ready())
+                    {
+                        self.units
+                            .get_mut(&id)
+                            .expect("live carrier")
+                            .travel_progress = 0;
+                        self.reserve_transfer(id, if deliver { d.refinery.id } else { d.mine.id });
+                    }
+                    continue;
+                }
                 (
-                    load != 0 && d.unloading && d.refinery.adjacent(pos),
-                    if load == 0 && d.loading && d.mine.adjacent(pos) {
-                        if timed {
-                            self.ed_mines
-                                .get(&d.mine.id)
-                                .is_some_and(|m| m.ready())
-                                .then_some(d.mine.at)
-                        } else {
-                            self.mine_deposit(d.mine.at)
-                        }
+                    deliver,
+                    if collect {
+                        self.mine_deposit(d.mine.at)
                     } else {
                         None
                     },
@@ -251,19 +260,6 @@ impl World {
             };
             if deliver {
                 unit.travel_progress = 0;
-                if timed {
-                    // A later carrier must keep its cargo if the dock
-                    // was taken earlier in this same tick.
-                    if self
-                        .ed_sales
-                        .entry(site.expect("ED refinery"))
-                        .or_default()
-                        .unload()
-                    {
-                        *cargo = 0;
-                    }
-                    continue;
-                }
                 let load = std::mem::take(cargo);
                 let delivered = if per_load {
                     super::economy::SALE
@@ -274,14 +270,6 @@ impl World {
                 self.credits[slot] += delivered;
             } else if let Some(source) = collect {
                 unit.travel_progress = 0;
-                if timed {
-                    *cargo = self
-                        .ed_mines
-                        .remove(&site.expect("ED mine"))
-                        .expect("ready load")
-                        .ore;
-                    continue;
-                }
                 let left = self.remaining.entry(source).or_insert_with(|| {
                     self.land
                         .point(source.x, source.y)
@@ -306,6 +294,7 @@ impl World {
             if stop && let Role::Vehicle { order, .. } = &mut unit.role {
                 *order = Order::Idle;
                 unit.travel_progress = 0;
+                self.redirect_transfer(id);
             }
         }
     }

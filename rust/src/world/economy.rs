@@ -1,6 +1,10 @@
 //! Per-building mining and sales in the ED campaign.
 use super::*;
+mod transfer;
+pub(super) use transfer::Transfer;
 mod mine;
+#[cfg(test)]
+mod transfer_test;
 pub(super) use mine::Mine;
 #[cfg(test)]
 mod mine_test;
@@ -112,6 +116,7 @@ impl World {
                     .write(bytes);
             }
         }
+        self.write_transfers(bytes);
     }
 
     pub(super) fn read_ed_ore(&mut self, input: &mut snapshot::Reader<'_>) -> Result<(), Error> {
@@ -133,6 +138,6 @@ impl World {
                 }
             }
         }
-        Ok(())
+        self.read_transfers(input)
     }
 }

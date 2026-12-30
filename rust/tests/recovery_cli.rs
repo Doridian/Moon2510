@@ -481,13 +481,16 @@ fn installed_ucs4_escort_recovery() {
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed1_refinery_recovery() {
-    recover_ed_ore(1, &[EdEvent::Sale]);
+    recover_ed_ore(1, &[EdEvent::Delivery, EdEvent::Sale]);
 }
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed1_mine_recovery() {
-    recover_ed_ore(1, &[EdEvent::Extraction, EdEvent::Pickup]);
+    recover_ed_ore(
+        1,
+        &[EdEvent::Extraction, EdEvent::Reservation, EdEvent::Pickup],
+    );
 }
 
 #[test]
@@ -495,7 +498,15 @@ fn installed_ed1_mine_recovery() {
 fn installed_ed2_home_ore_recovery() {
     // Deliver both home carriers before building the mine. Roll back
     // extraction, a contested pickup, then the close of a sale.
-    recover_ed_ore(2, &[EdEvent::Extraction, EdEvent::Pickup, EdEvent::Sale]);
+    recover_ed_ore(
+        2,
+        &[
+            EdEvent::Extraction,
+            EdEvent::Reservation,
+            EdEvent::Pickup,
+            EdEvent::Sale,
+        ],
+    );
 }
 
 #[test]
@@ -507,7 +518,9 @@ fn installed_ed10_parallel_sales_recovery() {
 #[derive(Clone, Copy, Debug)]
 enum EdEvent {
     Extraction,
+    Reservation,
     Pickup,
+    Delivery,
     Sale,
     Unloading,
     ParallelSales,
@@ -526,7 +539,20 @@ impl EdEvent {
             Self::Extraction => due(World::ED_EXTRACTION_TICKS),
             // The first load waits for the refinery to be built. On the
             // second cycle the carrier returns before the mine is ready.
-            Self::Pickup => w.income(Player(1)) > 0 && due(World::ED_MINE_TICKS),
+            Self::Reservation => w.income(Player(1)) > 0 && due(World::ED_MINE_TICKS),
+            Self::Pickup | Self::Delivery => {
+                let (kind, tick) = if matches!(self, Self::Pickup) {
+                    (Building::Mine, World::ED_PICKUP_TICK)
+                } else {
+                    (Building::Refinery, World::ED_DELIVERY_TICK)
+                };
+                w.units().any(|u| {
+                    w.ed_transfer_at(u.id()).is_some_and(|(id, elapsed)| {
+                        (elapsed + 16..=elapsed + 20).contains(&tick)
+                            && w.unit(id).unwrap().building() == Some(kind)
+                    })
+                })
+            }
             Self::Sale => matches!(w.ed_refining(), Some((_, 31..=34))),
             // Resume at elapsed 28–31 with no earlier load in the queue.
             // The rollback includes both staging and the first payment.
@@ -633,7 +659,10 @@ fn check_ed_ore(
         .unwrap();
     let before = fs::read(dir.join("before-0.save")).unwrap();
     let after = fs::read(dir.join("after-0.save")).unwrap();
-    for path in ["after-0.rec".to_owned(), format!("finish-{last_peer}.rec")] {
+    for (path, continuing) in [
+        ("after-0.rec".to_owned(), false),
+        (format!("finish-{last_peer}.rec"), true),
+    ] {
         let (mut game, mut replay) =
             Replay::open(land.clone(), fs::File::open(dir.join(path)).unwrap()).unwrap();
         assert!(game.save() == before);
@@ -643,6 +672,7 @@ fn check_ed_ore(
         assert_eq!(w.tick(), u64::from(frontier));
         game.capture_frames();
         assert!(replay.advance(&mut game).unwrap().is_some());
+        assert!(game.save() == after);
         if number == 2 {
             // No base-produced carrier can stand in for a missing shipment.
             let home = |world: &World| [1, 0].map(|i| world.pad_carrier_id(i).unwrap());
@@ -660,9 +690,104 @@ fn check_ed_ore(
         match event {
             EdEvent::Sale => check_refinery(&w, &game),
             EdEvent::Unloading | EdEvent::ParallelSales => check_ed10_refineries(&w, &game, event),
-            EdEvent::Extraction | EdEvent::Pickup => check_mine(&w, &game, event),
+            EdEvent::Extraction | EdEvent::Reservation => check_mine(&w, &game, event),
+            EdEvent::Pickup | EdEvent::Delivery => {
+                check_transfer(&w, &mut game, &mut replay, event, continuing);
+            }
         }
-        assert!(game.save() == after);
+    }
+}
+
+fn check_transfer(
+    before: &moon2510::world::World,
+    game: &mut moon2510::session::Session,
+    replay: &mut moon2510::replay::Replay<fs::File>,
+    event: EdEvent,
+    continuing: bool,
+) {
+    use moon2510::world::{Building, Player, World};
+    let pickup = matches!(event, EdEvent::Pickup);
+    let (kind, transfer) = if pickup {
+        (Building::Mine, World::ED_PICKUP_TICK)
+    } else {
+        (Building::Refinery, World::ED_DELIVERY_TICK)
+    };
+    let (carrier, site, elapsed) = before
+        .units()
+        .find_map(|u| {
+            let (site, elapsed) = before.ed_transfer_at(u.id())?;
+            (before.unit(site)?.building() == Some(kind)).then_some((u, site, elapsed))
+        })
+        .unwrap();
+    assert!((elapsed + 1..=elapsed + 5).contains(&transfer));
+    let load = if pickup {
+        assert_eq!(carrier.cargo(), 0);
+        let (progress, ore) = before.ed_mining_at(site).unwrap();
+        assert_eq!(progress, World::ED_MINE_TICKS);
+        ore
+    } else {
+        assert_eq!(before.ed_unloading_at(site), None);
+        carrier.cargo()
+    };
+    assert!(load > 0);
+    // Both recordings cover the handoff. The longer replay also covers
+    // retraction and, at the refinery, the first paid installment.
+    let staged = World::ED_DELIVERY_TICK + World::ED_UNLOAD_TICKS;
+    let end = if !continuing {
+        elapsed + 5
+    } else if pickup {
+        World::ED_TRANSFER_TICKS
+    } else {
+        staged + 1
+    };
+    for tick in elapsed + 1..=end {
+        let frame = usize::from(tick - elapsed - 1) % 5;
+        if frame == 0 && tick > elapsed + 1 {
+            assert!(replay.advance(game).unwrap().is_some());
+        }
+        let w = game.frame(frame);
+        let unit = w.unit(carrier.id()).unwrap();
+        if tick <= World::ED_TRANSFER_TICKS {
+            assert_eq!(unit.pos(), carrier.pos());
+            assert_eq!(
+                w.ed_transfer_at(unit.id()),
+                (tick < World::ED_TRANSFER_TICKS).then_some((site, tick))
+            );
+            assert!(!w.units().any(|other| {
+                other.id() != carrier.id()
+                    && w.ed_transfer_at(other.id())
+                        .is_some_and(|(id, _)| id == site)
+            }));
+        }
+        let cargo = if tick < transfer {
+            carrier.cargo()
+        } else if pickup {
+            load
+        } else {
+            0
+        };
+        assert_eq!(unit.cargo(), cargo);
+        if pickup {
+            let expected = if tick < transfer {
+                (World::ED_MINE_TICKS, load)
+            } else {
+                (u16::from(tick - transfer), 0)
+            };
+            assert_eq!(w.ed_mining_at(site), Some(expected));
+        } else {
+            assert_eq!(
+                w.ed_unloading_at(site),
+                tick.checked_sub(transfer).filter(|_| tick < staged)
+            );
+            assert_eq!(
+                w.ed_refining_at(site),
+                tick.checked_sub(staged).map(|n| (1, n))
+            );
+            assert_eq!(
+                w.income(Player(1)),
+                before.income(Player(1)) + 5 * u32::from(tick > staged)
+            );
+        }
     }
 }
 
@@ -704,7 +829,7 @@ fn check_ed10_refineries(
             if !previous.powered(site) {
                 assert_eq!(current.ed_unloading_at(site), elapsed);
             } else {
-                // Sell first. A load staged on D+32 starts paying on D+33.
+                // Staging takes 32 powered ticks after the carrier transfers ore.
                 if paid == 50 {
                     queued -= 1;
                     paid = 0;
@@ -716,7 +841,7 @@ fn check_ed10_refineries(
                     Some(n @ 0..=30) => assert_eq!(current.ed_unloading_at(site), Some(n + 1)),
                     _ => {
                         queued += u32::from(elapsed == Some(31));
-                        // A waiting carrier may claim the vacated dock immediately.
+                        // A transfer starts the unloading timer at zero.
                         assert!(matches!(current.ed_unloading_at(site), None | Some(0)));
                     }
                 }
@@ -736,7 +861,7 @@ fn check_ed10_refineries(
 }
 
 fn check_mine(before: &moon2510::world::World, game: &moon2510::session::Session, event: EdEvent) {
-    use moon2510::world::{Building, Player, World};
+    use moon2510::world::{Building, Command as Order, Player, World};
     let ed = Player(1);
     let mine = before
         .units()
@@ -746,13 +871,6 @@ fn check_mine(before: &moon2510::world::World, game: &moon2510::session::Session
     let vein = before.mine_deposit(mine.pos()).unwrap();
     let resources = before.resources(vein);
     let (progress, stored) = before.ed_mining().unwrap();
-    let cargo = |w: &World| {
-        w.units()
-            .filter(|u| u.player() == ed && u.is_carrier() && u.cargo() > 0)
-            .map(|u| u.cargo())
-            .collect::<Vec<_>>()
-    };
-    assert!(cargo(before).is_empty());
     if matches!(event, EdEvent::Extraction) {
         if before.ed1() {
             assert!(!before.units().any(|u| u.player() == ed && u.is_carrier()));
@@ -763,29 +881,48 @@ fn check_mine(before: &moon2510::world::World, game: &moon2510::session::Session
         assert!(stored > 0);
         assert!((1..=5).contains(&(World::ED_MINE_TICKS - progress)));
     }
+    let mut reserved = None;
     for step in 1u16..=5 {
         let w = game.frame(usize::from(step - 1));
         assert!(w.powered(mine.id()));
         let tick = progress + step;
-        if matches!(event, EdEvent::Pickup) {
-            // Pickup must not debit the deposit a second time.
+        assert!(
+            !w.units()
+                .any(|u| u.player() == ed && u.is_carrier() && u.cargo() > 0)
+        );
+        if matches!(event, EdEvent::Reservation) {
+            // The first eligible carrier holds the dock. Ore stays at
+            // the mine until its arm reaches the pickup frame.
             assert_eq!(w.resources(vein), resources);
-            if tick < World::ED_MINE_TICKS {
-                assert_eq!(w.ed_mining(), Some((tick, stored)));
-                assert!(cargo(w).is_empty());
-            } else {
-                assert_eq!(w.ed_mining(), Some((tick - World::ED_MINE_TICKS, 0)));
-                if tick == World::ED_MINE_TICKS {
-                    assert_eq!(cargo(w), [stored]);
-                }
+            assert_eq!(
+                w.ed_mining(),
+                Some((tick.min(World::ED_MINE_TICKS), stored))
+            );
+            if tick == World::ED_MINE_TICKS {
+                let first = w.units().find(|u| {
+                    let pos = u.pos();
+                    u.is_carrier()
+                        && u.player() == ed
+                        && matches!(u.command(), Some(Order::Harvest { at, .. }) if at == mine.pos())
+                        && mine.tiles().any(|p| p.x.abs_diff(pos.x) <= 1 && p.y.abs_diff(pos.y) <= 1)
+                });
+                reserved = Some(first.unwrap().id());
             }
+            let mut actions = w.units().filter_map(|u| {
+                let (site, age) = w.ed_transfer_at(u.id())?;
+                (site == mine.id()).then_some((u.id(), u16::from(age)))
+            });
+            assert_eq!(
+                actions.next(),
+                reserved.map(|id| (id, tick - World::ED_MINE_TICKS))
+            );
+            assert_eq!(actions.next(), None);
         } else {
             let extracted = if tick >= World::ED_EXTRACTION_TICKS {
                 resources.min(8)
             } else {
                 0
             };
-            assert!(cargo(w).is_empty());
             assert_eq!(w.resources(vein), resources - extracted);
             assert_eq!(w.ed_mining(), Some((tick, extracted)));
         }
@@ -1021,7 +1158,7 @@ fn check_delivery(wd: &Path, dir: &Path, mission: u8, frontier: u32, last_peer: 
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed8_capture_recovery() {
     // Restore just before the first command center changes hands.
-    recover_mission::<3>("--ed8", 32_065);
+    recover_mission::<3>("--ed8", 35_095);
 }
 
 #[test]

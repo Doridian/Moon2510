@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 83. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 84. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,25 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## ED carrier reservations at rules 84
+
+[The carrier clock](src/world/economy/transfer.rs) follows the installed
+EDSCA1 mount and [C++ transfer states](../src/carrier.cpp#L293-L433).
+The selected mount must have frame limits 0, 24, 25 and 48. A waiting
+carrier reserves a ready mine on tick 192 at the earliest. The handoff
+takes 26 more ticks. Delivery takes 25 ticks from reservation. Both
+actions end after 50 ticks. A carrier can move or reserve again on
+the following tick. A refinery first pays 58 powered ticks after a
+reservation when its queue was empty and power stays on.
+
+Carrier motion needs no grid power. A second carrier keeps its cargo
+until the previous load clears the incoming slot. Rust accepts any
+adjacent tile and omits the turn toward [the loading points](../src/carrier.cpp#L510-L558).
+Redirecting before transfer releases the reservation immediately and
+skips the C++ cancellation animation. Redirecting after transfer lets
+the arm finish retracting. Destruction of the site frees the carrier.
+Power changes do not redirect a reservation in progress.
 
 ## ED refinery unloading at rules 83
 

@@ -25,6 +25,8 @@ const WEAPON: u32 = 0x102;
 const REPAIR_PART: u32 = 0x202;
 const WORKING_MOUNT: u32 = 0x402;
 const AMMUNITION: u32 = 0x10401;
+// WorkingMount uses the first pair when empty and the second when loaded.
+const ED_ARM_FRAMES: [u32; 4] = [0, 24, 25, 48];
 // WeaponValues::target_kinds (src/weapon.cpp), distinct from search categories.
 const GROUND: u8 = 1;
 const AIR: u8 = 2;
@@ -184,6 +186,7 @@ enum Stats {
         hp: u32,
         electronics: u32,
     },
+    WorkingMount([Option<u32>; 4]),
     Mount {
         ammo: String,
         kind: u32,
@@ -387,6 +390,9 @@ impl<'a> Reader<'a> {
                 hp: word(20)?,
                 electronics: word(21)?,
             }
+        } else if kind == WORKING_MOUNT {
+            // Defer validation until a mission selects this carrier.
+            Stats::WorkingMount([values[19], values[20], values[21], values[22]])
         } else if kind == WEAPON {
             if kinds.len() < 37 {
                 return Err(invalid("short weapon"));
@@ -1227,6 +1233,15 @@ impl Parameters {
     }
 
     pub(crate) fn timed_ed_recipe(&self) -> io::Result<Recipe> {
+        // Resolve the actual factory carrier. It must use the same arm
+        // as the carriers already placed in ED campaign missions.
+        let (_, arm) = self.ed_vehicle_design(true)?;
+        let Some(Stats::WorkingMount(frames)) = self.object(arm).map(|o| &o.stats) else {
+            return Err(invalid("missing ED carrier arm"));
+        };
+        if !arm.eq_ignore_ascii_case("EDSCA1") || *frames != ED_ARM_FRAMES.map(Some) {
+            return Err(invalid("unsupported ED carrier arm timing"));
+        }
         // CarrierVehicle checks VALUE_DOCKS on both ends of the route.
         // Building::tick_mine and receive_loads use the same bits.
         let mine = self.ed_building(Building::Mine)?;
@@ -2037,7 +2052,8 @@ pub(crate) mod tests {
         arm[15] = 513;
         add(2, 6, b"air_arm", &arm, None, false);
         arm[15] = 512;
-        add(2, 6, b"arm", &arm, None, false);
+        arm[19..=22].copy_from_slice(&[0, 24, 25, 48]);
+        add(2, 6, b"EDSCA1", &arm, None, false);
         let mut gun = [0; 37];
         gun[0] = WEAPON;
         gun[14] = 3;
@@ -2088,6 +2104,47 @@ pub(crate) mod tests {
             ),
             (3, 2, 2)
         );
+    }
+
+    #[test]
+    fn timed_ed_recipe_checks_the_selected_carrier_arm() -> io::Result<()> {
+        use crate::world::World;
+
+        let bytes = ed_fixture();
+        let mut p = Parameters::parse(&bytes)?;
+        assert_eq!(p.ed_vehicle_design(true)?, ("truck", "edsca1"));
+        p.timed_ed_recipe()?;
+        // objects.cpp plays one tick per frame transition, then signals
+        // completion. carrier.cpp transfers on the following tick.
+        let [first, extended, loaded, last] = ED_ARM_FRAMES;
+        let empty = extended - first;
+        let full = last - loaded;
+        assert_eq!(u32::from(World::ED_PICKUP_TICK), empty + 2);
+        assert_eq!(u32::from(World::ED_DELIVERY_TICK), full + 2);
+        assert_eq!(u32::from(World::ED_TRANSFER_TICKS), empty + full + 3);
+        // Two count words and 23 numeric field tags follow the name.
+        let fields = bytes.windows(6).position(|s| s == b"EDSCA1").unwrap() + 6 + 8 + 23;
+        for (index, frame) in ED_ARM_FRAMES.into_iter().enumerate() {
+            let mut changed = bytes.clone();
+            let at = fields + (19 + index) * 4;
+            changed[at..at + 4].copy_from_slice(&(frame + 256).to_le_bytes());
+            let p = Parameters::parse(&changed)?;
+            assert!(p.timed_ed_recipe().is_err());
+            p.ed_recipe()?;
+        }
+
+        // Another compatible mount can precede EDSCA1 in file order.
+        p.ed.iter_mut().find(|d| d.name == "air_arm").unwrap().mask = 512;
+        p.entries
+            .get_mut("air_arm")
+            .unwrap()
+            .as_mut()
+            .unwrap()
+            .stats = Stats::WorkingMount(ED_ARM_FRAMES.map(Some));
+        assert_eq!(p.ed_vehicle_design(true)?, ("truck", "air_arm"));
+        assert!(p.timed_ed_recipe().is_err());
+        p.ed_recipe()?;
+        Ok(())
     }
 
     #[test]
@@ -2147,7 +2204,7 @@ pub(crate) mod tests {
             assert!(p.ed_recipe().is_err());
         }
         for name in [
-            "gun", "factory", "plant", "base", "mine", "refinery", "truck", "arm",
+            "gun", "factory", "plant", "base", "mine", "refinery", "truck", "edsca1",
         ] {
             let mut p = load();
             let design = p.ed.iter_mut().find(|d| d.name == name).unwrap();

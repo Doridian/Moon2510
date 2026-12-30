@@ -598,6 +598,7 @@ pub struct World {
     factory_aa: bool,
     accounts: [construction::Account; 4],
     ed_sales: BTreeMap<UnitId, economy::Refinery>,
+    ed_transfers: BTreeMap<UnitId, economy::Transfer>,
     ed_mines: BTreeMap<UnitId, economy::Mine>,
     ed_losses: economy::Losses,
     income: [u32; 16],
@@ -663,6 +664,7 @@ impl World {
             factory_aa: false,
             accounts: [construction::Account::default(); 4],
             ed_sales: BTreeMap::new(),
+            ed_transfers: BTreeMap::new(),
             ed_mines: BTreeMap::new(),
             ed_losses: economy::Losses::default(),
             income: [0; 16],
@@ -1384,6 +1386,9 @@ impl World {
             return Err(Error::WrongUnitType);
         }
         self.validate_order(unit, order)?;
+        if unit.order() != order {
+            self.redirect_transfer(id);
+        }
         self.lc4_redirect(id, order);
         if self.tutorial_ed2() {
             self.salvage_redirect(id, order);
@@ -1752,6 +1757,8 @@ impl World {
     }
 
     fn clear_dead_targets(&mut self, dead: &BTreeSet<UnitId>) {
+        self.ed_transfers
+            .retain(|id, t| !dead.contains(id) && !dead.contains(&t.site));
         // Clear every reference to a destroyed target before the tick is visible.
         for unit in self.units.values_mut() {
             if unit.check.is_some_and(|c| dead.contains(&c.target)) {

@@ -157,6 +157,7 @@ mod tests {
         let data = Archive::open(std::path::Path::new(&dir))?;
         let (mission, land) = data.mission("!ds_edmission8")?;
         let params = data.parameters()?;
+        let mut results = Vec::new();
         for fog in [true, false] {
             let mut game = Session::ed8(land.clone(), &mission, &params, &data, 12)?;
             if fog {
@@ -208,8 +209,9 @@ mod tests {
             };
             eprintln!("ED8 fog={fog} result at {:?}", m.result_tick());
             assert_eq!(m.outcome(), Some(true));
-            assert_eq!(m.result_tick(), Some(if fog { 32_370 } else { 21_361 }));
+            results.push(m.result_tick());
         }
+        assert_eq!(results, [Some(35_400), Some(21_866)]);
         Ok(())
     }
 }

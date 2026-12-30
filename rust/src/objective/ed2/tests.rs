@@ -144,6 +144,7 @@ fn siege_replays_wave_and_base_defeat() {
     let mut tape = Recorder::start(Vec::new(), &game).unwrap();
     let mut ticks = Vec::new();
     let mut checkpoint = None;
+    let mut delivery = None;
     while !game.finished() && game.world().tick() < 7000 {
         let w = game.world();
         let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
@@ -176,8 +177,8 @@ fn siege_replays_wave_and_base_defeat() {
                     .unwrap()
                     .id(),
             }),
-            // Start unloading just before the wave and the native checkpoint.
-            6665 => {
+            // Reserve the mine just before the wave and the native checkpoint.
+            6660 => {
                 assert_eq!(w.ed_mining(), Some((World::ED_MINE_TICKS, 8)));
                 assert_eq!(w.resources(vein), 3);
                 Some(Command::Harvest {
@@ -207,16 +208,14 @@ fn siege_replays_wave_and_base_defeat() {
             }
             6685 => {
                 assert_eq!(w.random_state(), 12);
-                let refinery = w
-                    .units()
-                    .find(|u| u.building() == Some(Building::Refinery))
-                    .unwrap()
-                    .id();
-                let elapsed = w.ed_unloading_at(refinery).unwrap();
-                assert!((1..20).contains(&elapsed));
+                let carrier = w.units().find(|u| u.is_carrier()).unwrap();
+                let (site, elapsed) = w.ed_transfer_at(carrier.id()).unwrap();
+                assert_eq!(w.unit(site).unwrap().pos(), mine);
+                assert!(elapsed < World::ED_PICKUP_TICK);
+                assert_eq!(carrier.cargo(), 0);
                 assert_eq!(w.ed_refining(), None);
                 assert_eq!(w.income(HUMAN), 0);
-                assert!(matches!(w.ed_mining(), Some((1..=19, 0))));
+                assert_eq!(w.ed_mining(), Some((World::ED_MINE_TICKS, 8)));
                 let bytes = game.save();
                 game = Session::restore(land.clone(), &bytes).unwrap();
                 assert_eq!(game.save(), bytes);
@@ -245,16 +244,49 @@ fn siege_replays_wave_and_base_defeat() {
                 game = Session::restore(land.clone(), &bytes).unwrap();
                 assert_eq!(game.save(), bytes);
             }
-            6720 => {
-                // The wave and both restores preserve the remaining unload time.
+            6700 => {
+                // The wave and both restores preserve the pickup clock.
                 let elapsed = checkpoint.as_ref().unwrap().1;
-                let paid = elapsed + 35 - World::ED_UNLOAD_TICKS;
-                assert_eq!(w.ed_refining(), Some((1, paid)));
-                assert_eq!(w.income(HUMAN), u32::from(paid) * 5);
+                let carrier = w.units().find(|u| u.is_carrier()).unwrap();
+                let (site, progress) = w.ed_transfer_at(carrier.id()).unwrap();
+                assert_eq!(w.unit(site).unwrap().pos(), mine);
+                assert_eq!(progress, elapsed + 15);
+                assert_eq!(carrier.cargo(), 8);
+                assert_eq!(
+                    w.ed_mining(),
+                    Some((u16::from(progress - World::ED_PICKUP_TICK), 0))
+                );
+            }
+            6725 => {
+                let carrier = w.units().find(|u| u.is_carrier()).unwrap();
+                let (site, elapsed) = w.ed_transfer_at(carrier.id()).unwrap();
+                assert_eq!(w.unit(site).unwrap().building(), Some(Building::Refinery));
+                assert!(elapsed < World::ED_DELIVERY_TICK);
+                assert_eq!(carrier.cargo(), 8);
+                assert_eq!(w.ed_unloading_at(site), None);
+                delivery = Some((site, elapsed));
             }
             6750 => {
                 assert_eq!(e.wave_period(), 0);
                 assert_eq!(e.goals(), [0]);
+                let (site, elapsed) = delivery.unwrap();
+                let carrier = w.units().find(|u| u.is_carrier()).unwrap();
+                assert_eq!(carrier.cargo(), 0);
+                assert_eq!(w.ed_transfer_at(carrier.id()), Some((site, elapsed + 25)));
+                assert_eq!(
+                    w.ed_unloading_at(site),
+                    Some(elapsed + 25 - World::ED_DELIVERY_TICK)
+                );
+                assert_eq!(w.income(HUMAN), 0);
+            }
+            6785 => {
+                let (site, elapsed) = delivery.unwrap();
+                let paid = elapsed + 60 - World::ED_DELIVERY_TICK - World::ED_UNLOAD_TICKS;
+                let carrier = w.units().find(|u| u.is_carrier()).unwrap();
+                assert_eq!(w.ed_transfer_at(carrier.id()), None);
+                assert_eq!(w.ed_unloading_at(site), None);
+                assert_eq!(w.ed_refining_at(site), Some((1, paid)));
+                assert_eq!(w.income(HUMAN), u32::from(paid) * 5);
             }
             _ => (),
         }

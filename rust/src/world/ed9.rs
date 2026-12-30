@@ -449,12 +449,33 @@ mod tests {
             .find(|u| u.building() == Some(Building::Refinery))
             .unwrap()
             .id();
-        for _ in 0..60 {
+        let mine_id = w.unit_at(mine).unwrap().id();
+        for _ in World::ED_EXTRACTION_TICKS..World::ED_MINE_TICKS {
             step(&mut w, &mut g);
-            if w.ed_unloading_at(refinery).is_some() {
+        }
+        assert_eq!(w.ed_transfer_at(unit), Some((mine_id, 0)));
+        resume(&mut w, &mut g);
+        for _ in 0..World::ED_PICKUP_TICK {
+            step(&mut w, &mut g);
+        }
+        assert_eq!(w.unit(unit).unwrap().cargo(), 8);
+        resume(&mut w, &mut g);
+        for _ in World::ED_PICKUP_TICK..World::ED_TRANSFER_TICKS {
+            step(&mut w, &mut g);
+        }
+        assert_eq!(w.ed_transfer_at(unit), None);
+        for _ in 0..10 {
+            step(&mut w, &mut g);
+            if w.ed_transfer_at(unit).is_some() {
                 break;
             }
         }
+        assert_eq!(w.ed_transfer_at(unit), Some((refinery, 0)));
+        resume(&mut w, &mut g);
+        for _ in 0..World::ED_DELIVERY_TICK {
+            step(&mut w, &mut g);
+        }
+        assert_eq!(w.unit(unit).unwrap().cargo(), 0);
         assert_eq!(w.ed_unloading_at(refinery), Some(0));
         assert_eq!(w.ed_refining(), None);
         resume(&mut w, &mut g);

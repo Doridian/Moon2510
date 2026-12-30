@@ -152,7 +152,8 @@ impl World {
             .filter(|u| u.player == HUMAN && u.cargo() != 0)
             .count() as u64;
         let parallel = if supplied != 0 { built } else { 1 };
-        let handling = elapsed.saturating_sub(2);
+        let first_delivery = self.validate_transfers(elapsed)?;
+        let handling = elapsed.saturating_sub(first_delivery);
         let unload = u64::from(Self::ED_UNLOAD_TICKS);
         let selling = handling.saturating_sub(unload);
         // Work in different queues cannot be combined to finish one
@@ -187,8 +188,10 @@ impl World {
             || !(required..=closures).contains(&u64::from(closed))
             || u64::from(r.retained / STEP) > interrupted.saturating_mul(selling.saturating_sub(1))
             || work > selling.saturating_mul(u64::from(parallel))
-            || delivered > 0 && elapsed < 2
-            || 2 * u64::from(delivered) + cargo > elapsed.saturating_mul(carriers)
+            || delivered > 0 && elapsed < first_delivery
+            || cargo > 0 && elapsed <= u64::from(Self::ED_PICKUP_TICK)
+            || first_delivery * u64::from(delivered) + (u64::from(Self::ED_PICKUP_TICK) + 1) * cargo
+                > elapsed.saturating_mul(carriers)
         {
             return Err(bad);
         }

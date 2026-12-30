@@ -110,6 +110,40 @@ pub(crate) fn mine_status(world: &World, mine: &Unit, viewer: Player) -> Option<
     Some(mine_line(ticks, stored, world.powered(mine.id())))
 }
 
+fn transfer_line(kind: Building, id: u32, elapsed: u8) -> Option<String> {
+    let (site, action, handoff) = match kind {
+        Building::Mine => ("MINE", "PICKUP", World::ED_PICKUP_TICK),
+        Building::Refinery => ("REFINERY", "DELIVERY", World::ED_DELIVERY_TICK),
+        _ => return None,
+    };
+    let duration = World::ED_TRANSFER_TICKS;
+    if elapsed >= duration {
+        return None;
+    }
+    let phase = if elapsed < handoff {
+        let left = handoff - elapsed;
+        format!("{action} IN {left}T  ARM {elapsed}/{duration}  REDIRECT CANCELS")
+    } else {
+        // The dock releases after movement, so the carrier acts one tick later.
+        let next = duration - elapsed + 1;
+        format!("RETRACT {elapsed}/{duration}  NEXT ACTION IN {next}T")
+    };
+    Some(format!("{site} #{id}  {phase}"))
+}
+
+pub(crate) fn transfer_status(world: &World, carrier: &Unit, viewer: Player) -> Option<String> {
+    if !carrier.is_carrier()
+        || viewer != Player(1)
+        || carrier.player() != viewer
+        || !world.timed_ed_economy()
+    {
+        return None;
+    }
+    let (dock, elapsed) = world.ed_transfer_at(carrier.id())?;
+    let site = world.unit(dock).filter(|u| u.player() == viewer)?;
+    transfer_line(site.building()?, dock.get(), elapsed)
+}
+
 fn refinery_line(unloading: Option<u8>, sale: Option<(u32, u8)>, powered: bool) -> String {
     let mut line = "REFINERY".to_owned();
     if let Some(elapsed) = unloading {
@@ -1120,7 +1154,18 @@ fn read_at(
                 )?;
                 writeln!(
                     out,
-                    "A refinery unloads one carrier at a time over {} powered ticks. It can sell earlier loads while unloading.",
+                    "One carrier per dock. Lowest ID goes first. Each reservation starts at tick 0. Pickup at tick {}, delivery at tick {}, release at tick {}. Transfers work without power.",
+                    World::ED_PICKUP_TICK,
+                    World::ED_DELIVERY_TICK,
+                    World::ED_TRANSFER_TICKS
+                )?;
+                writeln!(
+                    out,
+                    "Redirect before handoff to cancel. After handoff, the carrier must finish retracting before it can move."
+                )?;
+                writeln!(
+                    out,
+                    "After delivery the refinery takes {} powered ticks to queue the load. It can sell earlier loads while unloading.",
                     World::ED_UNLOAD_TICKS
                 )?;
                 writeln!(
@@ -1608,6 +1653,9 @@ fn draw_on(
         if let Some(supply) = supply_status(world, u, player) {
             write!(out, "{supply}  ")?;
         }
+        if let Some(transfer) = transfer_status(world, u, player) {
+            write!(out, "{transfer}  ")?;
+        }
         if u.player() == player && u.building().is_none() && world.step_ticks(u) > 1 {
             write!(
                 out,
@@ -1885,6 +1933,35 @@ mod tests {
         assert_eq!(mine_line(191, 3, false), "LIFT 31/32  NO POWER");
         assert_eq!(mine_line(192, 3, false), "3 ORE READY");
         assert_eq!(mine_line(192, 8, true), "8 ORE READY");
+    }
+
+    #[test]
+    fn carrier_transfers_switch_from_cancellable_to_retracting_at_the_handoff() {
+        for (kind, name, action, handoff) in [
+            (Building::Mine, "MINE", "PICKUP", 26),
+            (Building::Refinery, "REFINERY", "DELIVERY", 25),
+        ] {
+            for elapsed in [0, handoff - 1] {
+                let left = handoff - elapsed;
+                assert_eq!(
+                    transfer_line(kind, 72, elapsed),
+                    Some(format!(
+                        "{name} #72  {action} IN {left}T  ARM {elapsed}/50  REDIRECT CANCELS"
+                    ))
+                );
+            }
+            for elapsed in [handoff, 49] {
+                let next = 51 - elapsed;
+                assert_eq!(
+                    transfer_line(kind, 72, elapsed),
+                    Some(format!(
+                        "{name} #72  RETRACT {elapsed}/50  NEXT ACTION IN {next}T"
+                    ))
+                );
+            }
+            assert_eq!(transfer_line(kind, 72, 50), None);
+        }
+        assert_eq!(transfer_line(Building::Factory, 72, 0), None);
     }
 
     #[test]
@@ -2290,7 +2367,11 @@ mod tests {
                 assert_eq!(text.contains("within 3 tiles of ore"), side == Player(1));
                 assert_eq!(text.contains("160 powered ticks"), side == Player(1));
                 assert_eq!(
-                    text.contains("one carrier at a time over 32 powered ticks"),
+                    text.contains("Pickup at tick 26, delivery at tick 25, release at tick 50"),
+                    side == Player(1)
+                );
+                assert_eq!(
+                    text.contains("32 powered ticks to queue the load"),
                     side == Player(1)
                 );
                 assert_eq!(

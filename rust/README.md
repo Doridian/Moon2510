@@ -599,6 +599,13 @@ one load until pickup. During a blackout you can collect a ready load,
 but both digging and lifting pause. The guide shows progress and the
 current balance toward the goal.
 
+A carrier beside a ready load reserves the dock. Pickup takes 26 ticks,
+delivery takes 25. The carrier can move again after tick 50 of each
+action. Select it to see the timer. Redirecting it before the handoff
+cancels the reservation. After the handoff it finishes pulling its arm
+back before following a new order. When several carriers arrive on the
+same tick, the lowest ID goes first.
+
 Reach 50,000 credits to evacuate. Each trip delivers up to eight ore
 for 250 credits, including the final partial load. A refinery takes
 one load at a time at its dock. **UNLOAD** takes 32 powered ticks
@@ -1515,6 +1522,18 @@ Three peers reconnect over loopback with recovery files from all three
 builds, testing a host swap with a one-turn discrepancy. Two peers also
 load a save made during takeoff and switch hosts twice while comparing
 their traces with uninterrupted play.
+
+[Three ED6 peers](src/interchange/dam.rs) switch hosts during pickup,
+delivery and the first payment. The next host has missed one turn.
+Each peer checks every tick against an uninterrupted recording.
+To run on three machines, generate each native set as in CI. Forward
+three consecutive loopback TCP ports so each peer listens on its
+own port and connects to the two others through the forwarded ports.
+Set `MOON_DAM_PORT` to the first port, `MOON_TEST_OUTPUT` to the
+local artifact directory and `MOON_DAM_SLOT` to 0, 1 or 2. Leave
+the two interchange root variables unset. Start the slots in order
+with `cargo test --locked --lib interchange_dam_handoff -- --ignored --nocapture`.
+
 Columns are tick, dynamic world checksum and committed order checksum.
 The latter includes terrain identity, rules, sequence counters and the exact
 turn bytes. Checksums use FNV-1a over explicit little-endian encodings.

@@ -501,18 +501,40 @@ fn imported_carrier_can_sell_ore_without_a_paid_vehicle() {
         .find(|u| u.building() == Some(Building::Refinery))
         .unwrap()
         .id();
-    let mut loaded = false;
-    for _ in 0..25 {
-        w.step().unwrap();
-        w = restore(&w);
-        loaded |= w.unit(id).unwrap().cargo() != 0;
-        if w.ed_unloading_at(refinery).is_some() {
-            break;
+    let mine_id = w.unit_at(mine).unwrap().id();
+    // The imported carrier reserves each dock for the full arm cycle,
+    // including the retraction after the load changes hands.
+    for (site, handoff, before, after) in [
+        (mine_id, World::ED_PICKUP_TICK, 0, 8),
+        (refinery, World::ED_DELIVERY_TICK, 8, 0),
+    ] {
+        for _ in 0..25 {
+            w.step().unwrap();
+            w = restore(&w);
+            if w.ed_transfer_at(id).is_some() {
+                break;
+            }
         }
+        let parked = w.unit(id).unwrap().pos();
+        for elapsed in 0..World::ED_TRANSFER_TICKS {
+            assert_eq!(w.ed_transfer_at(id), Some((site, elapsed)));
+            assert_eq!(w.unit(id).unwrap().pos(), parked);
+            assert_eq!(
+                w.unit(id).unwrap().cargo(),
+                if elapsed < handoff { before } else { after }
+            );
+            if site == refinery {
+                assert_eq!(w.ed_unloading_at(refinery), elapsed.checked_sub(handoff));
+            }
+            assert_eq!(w.income(ED), 0);
+            w.step().unwrap();
+            w = restore(&w);
+        }
+        assert_eq!(w.ed_transfer_at(id), None);
+        assert_eq!(w.unit(id).unwrap().pos(), parked);
     }
-    assert!(loaded);
     assert_eq!(w.unit(id).unwrap().cargo(), 0);
-    for elapsed in 0..World::ED_UNLOAD_TICKS {
+    for elapsed in World::ED_TRANSFER_TICKS - World::ED_DELIVERY_TICK..World::ED_UNLOAD_TICKS {
         assert_eq!(w.ed_unloading_at(refinery), Some(elapsed));
         assert_eq!(w.ed_refining(), None);
         assert_eq!(w.income(ED), 0);

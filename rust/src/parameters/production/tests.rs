@@ -25,7 +25,7 @@ fn primary_mount_and_no_fallback() -> io::Result<()> {
         ("hull", "wrong_mask"),
         ("truck", "gun"),
         ("hull", "round"),
-        ("hull", "arm"),
+        ("hull", "EDSCA1"),
         ("gun", "hull"),
     ] {
         assert!(p.ground_design(&q, hull, gun).is_err());

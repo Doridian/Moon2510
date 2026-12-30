@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52654730152) passed at rules 81. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52657075502) passed at rules 82. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -62,8 +62,29 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 83, world snapshot 83, save format 3 and TCP protocol 9 are in use.
+Rules 84, world snapshot 84, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Carrier reservations at rules 84
+
+- [ED carrier handoffs](DRIFT.md#ed-carrier-reservations-at-rules-84)
+  now have a cancellable reach and stationary retraction. Tests cover
+  carrier and site death, competing orders, blackouts and malformed
+  saves. The client shows the owner each phase.
+- The full ED campaign, twelve script comparisons, 45 installed
+  library checks, seven client checks and 21 recovery cases passed.
+  ED7 won with fog at tick 75,721 and without fog at 75,014. ED8
+  finished at 35,400 and 21,866. Recovery at 35,095 precedes the
+  first capture by two ticks.
+- [Three ED6 peers](src/interchange/dam.rs) took turns hosting on
+  Mac, Linux, a second Mac process and the original Mac process.
+  Each recovery rolled back one turn to tick 215, 265 or 300. All
+  ticks through 355 matched the recording, including pickup at 218,
+  delivery at 268 and the first installments at 301.
+- Strict Clippy and 556 library tests passed on Mac and Linux.
+  The Mac passed 102 graphics tests. All 246 files, 52 mixed replay
+  checks and two recovery checks matched. The separate live flight
+  session reproduced 200 ticks through both host changes.
 
 ### ED refinery unloading at rules 83
 

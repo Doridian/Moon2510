@@ -109,6 +109,14 @@ pub(super) fn site_panel(
     if viewer != HUMAN || !world.timed_ed_economy() {
         return None;
     }
+    // The left line is available in every ED mission, including ED1 where
+    // the mine already appears in the objective bar.
+    if kind == Building::Refinery
+        && let Some(status) =
+            selected.and_then(|u| crate::terminal::transfer_status(world, u, viewer))
+    {
+        return Some(status);
+    }
     let owns = |u: &Unit| u.player() == viewer && u.building() == Some(kind);
     let site = if let Some(site) = selected.filter(|u| owns(u)) {
         site
@@ -172,7 +180,7 @@ pub(super) fn economy_help(selected: Option<&Unit>) -> Option<&'static str> {
             Some("DIG 160 + LIFT 32 POWERED TICKS   READY LOADS CAN BE COLLECTED WITHOUT POWER")
         }
         Building::Refinery => Some(
-            "UNLOAD 1 AT A TIME IN 32 POWERED TICKS   SELL 5 CR PER POWERED TICK X 50 + 1T CLOSE",
+            "QUEUE IN 32 POWERED TICKS AFTER DELIVERY   SELL 5 CR PER POWERED TICK X 50 + 1T CLOSE",
         ),
         _ => None,
     }
@@ -350,6 +358,7 @@ mod tests {
             .find(|u| u.building() == Some(Building::Mine))
             .unwrap();
         let mine = site.pos();
+        let mine_id = site.id();
         let refinery = w
             .units()
             .find(|u| u.building() == Some(Building::Refinery))
@@ -383,18 +392,43 @@ mod tests {
                 at: mine
             })
         );
-        // One mine cycle, twenty timed steps, the unload, and a sale tick.
+        // Include both reservations, pickup and retraction, then delivery,
+        // unloading and a sale tick. The second retraction overlaps unloading.
         let limit = usize::from(World::ED_MINE_TICKS)
             + 20 * step_ticks
+            + 2
+            + usize::from(World::ED_TRANSFER_TICKS)
+            + usize::from(World::ED_DELIVERY_TICK)
             + usize::from(World::ED_UNLOAD_TICKS)
             + 1;
         let mut saw_unload = false;
+        let mut stages = [[false; 2]; 2];
+        let mut delivery_start = None;
         for _ in (0..limit).step_by(crate::display::TICKS_PER_TURN) {
             app.submit()?;
             app.show_frame(crate::display::TICKS_PER_TURN);
             let state = app.state.as_ref().unwrap();
             let world = state.game.world();
             let earned = world.income(HUMAN);
+            if let Some((dock, elapsed)) = world.ed_transfer_at(carrier) {
+                let selected = world.unit(carrier).ok_or("missing carrier")?;
+                let (delivery, action, handoff) = if dock == mine_id {
+                    (false, "PICKUP", World::ED_PICKUP_TICK)
+                } else {
+                    assert_eq!(dock, refinery_id);
+                    delivery_start = Some(world.tick() - u64::from(elapsed));
+                    (true, "DELIVERY", World::ED_DELIVERY_TICK)
+                };
+                let retracting = elapsed >= handoff;
+                stages[usize::from(delivery)][usize::from(retracting)] = true;
+                assert_eq!(selected.cargo() != 0, delivery != retracting);
+                let panel = site_panel(world, HUMAN, Some(selected), Building::Refinery)
+                    .ok_or("missing transfer progress")?;
+                assert!(panel.contains(&format!("#{}  ", dock.get())));
+                assert!(panel.contains(if retracting { "RETRACT" } else { action }));
+                assert_eq!(panel.contains("REDIRECT CANCELS"), !retracting);
+                assert!(site_panel(world, Player(0), Some(selected), Building::Refinery).is_none());
+            }
             if let Some(elapsed) = world.ed_unloading_at(refinery_id) {
                 let panel = site_panel(world, HUMAN, None, Building::Refinery)
                     .ok_or("missing unload progress")?;
@@ -406,9 +440,14 @@ mod tests {
             }
             if earned > before {
                 assert!(saw_unload);
+                assert_eq!(stages, [[true; 2]; 2]);
                 let (loads, paid) = world
                     .ed_refining_at(refinery_id)
                     .ok_or("missing active sale")?;
+                assert_eq!(
+                    world.tick() - delivery_start.ok_or("missing delivery")?,
+                    57 + u64::from(paid)
+                );
                 // Even adjacent docks must wait a full cycle for the next load.
                 assert_eq!(loads, 1);
                 assert_eq!(earned - before, u32::from(paid) * 5);

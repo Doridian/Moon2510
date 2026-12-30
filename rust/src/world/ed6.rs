@@ -597,6 +597,60 @@ mod tests {
     }
 
     #[test]
+    fn competing_carriers_reserve_by_id_and_cancel_only_before_pickup() {
+        let mut w = setup(crate::interchange::dam_land(), false).world().clone();
+        let [a, b, ..] = w.demolition.as_ref().unwrap().carriers;
+        let at = Pos { x: 1, y: 4 };
+        let mine = w.unit_at(at).unwrap().id();
+        // The approach along column zero is only one tile wide.
+        for (unit, y) in [(a, 4), (b, 5)] {
+            let to = Pos { x: 0, y };
+            w.issue(HUMAN, Command::Move { unit, to }).unwrap();
+            for _ in 0..40 {
+                w.step().unwrap();
+            }
+            assert_eq!(w.unit(unit).unwrap().pos(), to);
+        }
+        // Issue in reverse order. Both will be waiting for the same load.
+        for unit in [b, a] {
+            w.issue(HUMAN, Command::Harvest { unit, at }).unwrap();
+        }
+        while w.tick() < u64::from(World::ED_MINE_TICKS) {
+            w.step().unwrap();
+        }
+        for elapsed in 0..World::ED_PICKUP_TICK {
+            assert_eq!(w.ed_transfer_at(a), Some((mine, elapsed)));
+            assert_eq!(w.ed_transfer_at(b), None);
+            assert_eq!(w.unit(a).unwrap().cargo(), 0);
+            if elapsed + 1 == World::ED_PICKUP_TICK {
+                let mut stopped = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+                stopped.issue(HUMAN, Command::Stop { unit: a }).unwrap();
+                assert_eq!(stopped.ed_transfer_at(a), None);
+                stopped.step().unwrap();
+                assert_eq!(stopped.ed_transfer_at(b), Some((mine, 0)));
+                assert_eq!(stopped.ed_mining_at(mine), Some((192, 8)));
+            }
+            w.step().unwrap();
+        }
+        assert_eq!(w.unit(a).unwrap().cargo(), 8);
+        assert_eq!(w.unit(b).unwrap().cargo(), 0);
+        let from = w.unit(a).unwrap().pos();
+        let to = Pos { x: 0, y: 3 };
+        w.issue(HUMAN, Command::Move { unit: a, to }).unwrap();
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        for elapsed in World::ED_PICKUP_TICK..World::ED_TRANSFER_TICKS {
+            assert_eq!(w.ed_transfer_at(a), Some((mine, elapsed)));
+            assert_eq!(w.ed_transfer_at(b), None);
+            w.step().unwrap();
+        }
+        assert_eq!(w.ed_transfer_at(a), None);
+        assert_eq!(w.unit(a).unwrap().pos(), from);
+        w.step().unwrap();
+        assert_eq!(w.unit(a).unwrap().pos(), to);
+        assert_eq!(w.unit(a).unwrap().cargo(), 8);
+    }
+
+    #[test]
     fn parallel_refineries_keep_separate_sale_clocks_after_loss_and_restore() {
         let mut w = setup(crate::interchange::dam_land(), false).world().clone();
         let p = |x, y| Pos { x, y };
@@ -639,13 +693,10 @@ mod tests {
             },
         )
         .unwrap();
-        advance(&mut w, 33);
-        assert_eq!(w.ed_unloading_at(first), Some(0));
-        assert_eq!(w.ed_unloading_at(last), None);
-        assert_eq!(w.ed_refining_at(first), None);
-        assert_eq!(w.ed_refining_at(last), None);
+        advance(&mut w, 32);
+        assert_eq!(w.ed_transfer_at(a), Some((west, 0)));
         assert_eq!(w.ed_mining_at(east), Some((192, 3)));
-        advance(&mut w, 6);
+        advance(&mut w, 7);
         w.issue(
             HUMAN,
             Command::Harvest {
@@ -655,7 +706,31 @@ mod tests {
         )
         .unwrap();
         w.step().unwrap();
+        assert_eq!(w.ed_transfer_at(a), Some((west, 8)));
+        assert_eq!(w.ed_transfer_at(b), Some((east, 0)));
+        w = restore(&w);
+        advance(&mut w, 18);
+        assert_eq!(w.unit(a).unwrap().cargo(), 8);
+        assert_eq!(w.unit(b).unwrap().cargo(), 0);
+        advance(&mut w, 24);
+        assert_eq!(w.ed_transfer_at(a), None);
+        assert_eq!(w.ed_transfer_at(b), Some((east, 42)));
+        w.step().unwrap();
+        assert_eq!(w.ed_transfer_at(a), Some((first, 0)));
+        advance(&mut w, 8);
+        assert_eq!(w.ed_transfer_at(b), Some((last, 0)));
+        advance(&mut w, u16::from(World::ED_DELIVERY_TICK) - 1);
+        assert_eq!(w.unit(a).unwrap().cargo(), 0);
+        assert_eq!(w.ed_unloading_at(first), Some(7));
+        assert_eq!(w.ed_unloading_at(last), None);
         assert_eq!(w.unit(b).unwrap().cargo(), 3);
+        // Destroying the reserved destination before the handoff frees
+        // the carrier without confiscating its cargo.
+        let mut interrupted = restore(&w);
+        interrupted.units.get_mut(&last).unwrap().hp = 0;
+        interrupted.step().unwrap();
+        assert_eq!(interrupted.ed_transfer_at(b), None);
+        assert_eq!(restore(&interrupted).unit(b).unwrap().cargo(), 3);
         // Lose power between the two handoffs. The last dock still
         // accepts the partial load, but neither can move its ore.
         let mut dark = w.clone();
@@ -668,6 +743,8 @@ mod tests {
         advance(&mut dark, u16::from(World::ED_UNLOAD_TICKS) + 1);
         assert_eq!(dark.ed_unloading_at(first), Some(7));
         assert_eq!(dark.ed_unloading_at(last), Some(0));
+        assert_eq!(dark.ed_transfer_at(a), None);
+        assert_eq!(dark.ed_transfer_at(b), None);
         assert_eq!(dark.income(HUMAN), 0);
 
         w.step().unwrap();
@@ -709,7 +786,7 @@ mod tests {
         assert_eq!(w.income(HUMAN), 140);
         // The four refineries have 72 payment ticks between them, but
         // none has had the 51 powered ticks needed to close a load.
-        assert_eq!(w.tick(), 243);
+        assert_eq!(w.tick(), 318);
         let mut early = w.clone();
         early.ed_sales.remove(&first).unwrap();
         early.income[1] += 160;
@@ -970,21 +1047,41 @@ mod tests {
                 200 => {
                     assert_eq!(goal(&game).timers(), [20, 0, 13064, 0]);
                     assert!(!goal(&game).controls());
-                    // Pickup on 192 and dock on 193. The shared save
-                    // resumes both full and partial loads in transit.
-                    for id in refineries {
-                        assert_eq!(game.world().ed_unloading_at(id), Some(7));
-                        assert_eq!(game.world().ed_refining_at(id), None);
+                    // The shared save resumes both carriers reaching
+                    // for their loads. Neither mine has handed off yet.
+                    for (unit, mine) in [(a, west), (b, east)] {
+                        assert_eq!(game.world().ed_transfer_at(unit), Some((mine, 8)));
+                        assert_eq!(game.world().unit(unit).unwrap().cargo(), 0);
                     }
                     assert_eq!(game.world().income(HUMAN), 0);
                     mid = game.save();
                     game = restore(&game);
                 }
-                225 | 230 | 275 => {
+                220 => {
+                    game = restore(&game);
+                    for (unit, mine, ore) in [(a, west, 8), (b, east, 3)] {
+                        assert_eq!(game.world().ed_transfer_at(unit), Some((mine, 28)));
+                        assert_eq!(game.world().unit(unit).unwrap().cargo(), ore);
+                    }
+                }
+                245 | 270 => {
                     game = restore(&game);
                     let w = game.world();
-                    let paid = u8::try_from(w.tick() - 225).unwrap();
-                    for id in refineries {
+                    // Both carriers reserve on tick 243, release the
+                    // cargo on 268 and retract as the dock unloads.
+                    let elapsed = u8::try_from(w.tick() - 243).unwrap();
+                    for (unit, id) in [a, b].into_iter().zip(refineries) {
+                        assert_eq!(w.ed_transfer_at(unit), Some((id, elapsed)));
+                        assert_eq!(w.ed_unloading_at(id), elapsed.checked_sub(25));
+                        assert_eq!(w.ed_refining_at(id), None);
+                    }
+                }
+                300 | 305 | 350 => {
+                    game = restore(&game);
+                    let w = game.world();
+                    let paid = u8::try_from(w.tick() - 300).unwrap();
+                    for (unit, id) in [a, b].into_iter().zip(refineries) {
+                        assert_eq!(w.ed_transfer_at(unit), None);
                         assert_eq!(w.ed_unloading_at(id), None);
                         assert_eq!(w.ed_refining_at(id), Some((1, paid)));
                     }

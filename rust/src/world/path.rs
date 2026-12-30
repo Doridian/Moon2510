@@ -298,7 +298,10 @@ impl World {
         let mut steps = Vec::new();
         for unit in self.units().filter(|u| u.layer() == layer) {
             let order = unit.order();
-            if order == Order::Idle || unit.is_aircraft() && !unit.in_flight() {
+            if order == Order::Idle
+                || unit.is_aircraft() && !unit.in_flight()
+                || self.ed_transfers.contains_key(&unit.id)
+            {
                 continue;
             }
             if matches!(order, Order::Enter(to) if unit.pos == to)

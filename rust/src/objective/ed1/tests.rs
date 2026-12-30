@@ -170,18 +170,18 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
         (Building::Mine, mine),
         (Building::Refinery, Pos { x: 13, y: 12 }),
     ];
-    while !game.finished() && game.world().tick() < 46_000 {
+    while !game.finished() && game.world().tick() < 54_000 {
         let w = game.world();
         let cmd = match w.tick() {
             // Delay the last hit to give the waves the spacing of an
-            // installed run. The builder grant lands on poll 17,943.
-            17_930 => Some(attack),
-            t @ 17_945..=17_960 => {
-                let (building, at) = builds[((t - 17_945) / 5) as usize];
+            // installed run. The builder grant lands on poll 21,680.
+            21_665 => Some(attack),
+            t @ 21_685..=21_700 => {
+                let (building, at) = builds[((t - 21_685) / 5) as usize];
                 let unit = w.units().find(|u| u.is_builder()).unwrap().id();
                 Some(Command::Construct { unit, building, at })
             }
-            18_450 => {
+            22_190 => {
                 // A powered mine holds one load until a carrier collects it.
                 assert_eq!(w.ed_mining(), Some((192, 8)));
                 assert_eq!(w.ed_refining(), None);
@@ -194,7 +194,7 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
                 Some(Command::Produce { unit })
             }
             // Time the harvest so the second wave arrives during evacuation.
-            18_460 => {
+            22_200 => {
                 let unit = w.units().find(|u| u.is_carrier()).unwrap().id();
                 Some(Command::Harvest { unit, at: mine })
             }
@@ -205,26 +205,28 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
         tape.record(&orders, &report).unwrap();
         ticks.extend(report);
         let w = game.world();
-        if w.tick() == 18_480 {
-            // The carrier has left the first load at the refinery, but
-            // none of it can be sold until unloading finishes.
-            let refinery = w
-                .units()
-                .find(|u| u.building() == Some(Building::Refinery))
-                .unwrap()
-                .id();
-            assert!(matches!(w.ed_unloading_at(refinery), Some(1..=19)));
-            assert_eq!(w.ed_refining(), None);
+        let carrier = w.units().find(|u| u.is_carrier());
+        if w.tick() == 22_220 {
+            let carrier = carrier.unwrap();
+            let (site, elapsed) = w.ed_transfer_at(carrier.id()).unwrap();
+            assert_eq!(w.unit(site).unwrap().pos(), mine);
+            assert!(elapsed < World::ED_PICKUP_TICK);
+            assert_eq!(carrier.cargo(), 0);
+            assert_eq!(w.ed_mining(), Some((World::ED_MINE_TICKS, 8)));
             assert_eq!(w.income(HUMAN), 0);
             game = resume(&game);
         } else if checkpoint.is_none()
             && w.income(HUMAN) >= 64 * 250
-            && let Some((loads, paid @ 20..=24)) = w.ed_refining()
+            && let Some(carrier) = carrier
+            && let Some((site, elapsed @ 30..=34)) = w.ed_transfer_at(carrier.id())
+            && let Some(unloading) = w.ed_unloading_at(site)
         {
             // Two veins yielded 31 full loads and a partial one apiece.
-            // Resume while selling load 65 and mining the next load.
-            assert_eq!(loads, 1);
-            assert_eq!(w.income(HUMAN), 64 * 250 + 5 * u32::from(paid));
+            // The refinery has load 65 while the empty carrier retracts.
+            assert_eq!(carrier.cargo(), 0);
+            assert_eq!(unloading, elapsed - World::ED_DELIVERY_TICK);
+            assert_eq!(w.income(HUMAN), 64 * 250);
+            assert_eq!(w.ed_refining(), None);
             assert!(matches!(w.ed_mining(), Some((1..=159, _))));
             assert_eq!(w.cargo_capacity(), 8);
             assert_eq!(w.conquest_counts(ENEMY), (10, 0));
@@ -235,9 +237,9 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
             assert!(Objective::decode(&forged.encode(), w).is_err());
             checkpoint = Some(game.save());
             game = resume(&game);
-        } else if w.tick() == 45_415 {
+        } else if w.tick() == 52_890 {
             let mut d = mission(&game);
-            assert_eq!(d.decision, 45_415);
+            assert_eq!(d.decision, 52_889);
             assert_eq!(w.conquest_counts(ENEMY), (10, 0));
             assert_eq!(
                 Objective::decode(&d.encode(), w).unwrap(),
@@ -252,7 +254,8 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
     let d = mission(&game);
     assert_eq!(d.goals(), [1, 1]);
     assert_eq!(d.outcome(), Some(true));
-    assert_eq!(d.decision, 45_415);
+    assert_eq!(d.grant, 21_680);
+    assert_eq!(d.decision, 52_889);
     assert_eq!(d.result_tick(), Some(d.decision + 272));
     assert!(game.world().credits(HUMAN) >= GOAL);
     assert_eq!(game.world().conquest_counts(HUMAN), (0, 0));

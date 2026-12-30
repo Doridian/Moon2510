@@ -97,13 +97,12 @@ fn mine_works_without_refinery_or_carrier_and_holds_one_load() {
     assert_eq!(resume(&w).ed_mining(), Some((192, 8)));
 }
 
-#[test]
-fn only_one_waiting_carrier_picks_up_on_the_ready_tick() {
+fn competing_pickups() -> (World, UnitId, UnitId) {
     let mut w = completed_mine();
     build(&mut w, Building::Refinery, REFINERY);
     let first = launch(&mut w);
     let second = launch(&mut w);
-    for unit in [first, second] {
+    for unit in [second, first] {
         w.issue(HUMAN, Command::Harvest { unit, at: MINE }).unwrap();
     }
     advance(&mut w, 191 - 6);
@@ -114,11 +113,58 @@ fn only_one_waiting_carrier_picks_up_on_the_ready_tick() {
     }
     let mut w = resume(&w);
     w.step().unwrap();
-    assert_eq!(w.unit(first).unwrap().cargo(), 8);
-    assert_eq!(w.unit(second).unwrap().cargo(), 0);
+    let mine = site(&w, Building::Mine);
+    assert_eq!(w.ed_transfer_at(first), Some((mine, 0)));
+    assert_eq!(w.ed_transfer_at(second), None);
+    (w, first, second)
+}
+
+fn pickup(w: &mut World, unit: UnitId, load: u8) {
+    let mine = site(w, Building::Mine);
+    assert_eq!(w.ed_transfer_at(unit), Some((mine, 0)));
+    advance(w, u32::from(World::ED_PICKUP_TICK - 1));
+    assert_eq!(w.ed_transfer_at(unit), Some((mine, 25)));
+    assert_eq!(w.unit(unit).unwrap().cargo(), 0);
+    assert_eq!(w.ed_mining(), Some((192, load)));
+    *w = resume(w);
+    w.step().unwrap();
+    assert_eq!(w.ed_transfer_at(unit), Some((mine, 26)));
+    assert_eq!(w.unit(unit).unwrap().cargo(), load);
     assert_eq!(w.ed_mining(), Some((0, 0)));
+}
+
+#[test]
+fn only_first_waiting_carrier_reserves_the_ready_load() {
+    let (mut w, first, second) = competing_pickups();
+    pickup(&mut w, first, 8);
+    assert_eq!(w.ed_transfer_at(second), None);
+    assert_eq!(w.unit(second).unwrap().cargo(), 0);
     w.step().unwrap();
     assert_eq!(w.ed_mining(), Some((1, 0)));
+}
+
+#[test]
+fn stop_before_pickup_releases_the_ore_to_another_carrier() {
+    let (mut w, first, second) = competing_pickups();
+    advance(&mut w, 25);
+    w.issue(HUMAN, Command::Stop { unit: first }).unwrap();
+    assert_eq!(w.ed_transfer_at(first), None);
+    let mut w = resume(&w);
+    w.step().unwrap();
+    pickup(&mut w, second, 8);
+    assert_eq!(w.unit(first).unwrap().cargo(), 0);
+}
+
+#[test]
+fn carrier_death_before_pickup_preserves_the_mine_load() {
+    let (mut w, first, second) = competing_pickups();
+    advance(&mut w, 25);
+    w.units.get_mut(&first).unwrap().hp = 0;
+    w.step().unwrap();
+    assert!(w.unit(first).is_none());
+    assert_eq!(w.ed_transfer_at(first), None);
+    let mut w = resume(&w);
+    pickup(&mut w, second, 8);
 }
 
 #[test]
@@ -136,22 +182,37 @@ fn destroyed_mine_loses_stored_ore_and_replacement_extracts_only_the_remainder()
     assert_eq!(resume(&w).ed_mining(), Some((192, 3)));
 }
 
-// Stop on unload. Moving between the docks takes at least one tick.
+// Start on pickup and stop at the refinery handoff.
 fn unload(w: &mut World, unit: UnitId, load: u8) {
-    assert_eq!(w.unit(unit).unwrap().cargo(), load);
     let credits = w.credits(HUMAN);
     let income = w.income(HUMAN);
+    let id = site(w, Building::Refinery);
+    let pos = w.unit(unit).unwrap().pos();
+    advance(
+        w,
+        u32::from(World::ED_TRANSFER_TICKS - World::ED_PICKUP_TICK),
+    );
+    assert_eq!(w.ed_transfer_at(unit), None);
+    assert_eq!(w.unit(unit).unwrap().pos(), pos);
     for _ in 0..20 {
         w.step().unwrap();
-        if w.unit(unit).unwrap().cargo() == 0 {
-            assert_eq!(w.ed_unloading_at(site(w, Building::Refinery)), Some(0));
-            assert_eq!(w.ed_refining(), None);
-            assert_eq!(w.income(HUMAN), income);
-            assert_eq!(w.credits(HUMAN), credits);
-            return;
+        if w.ed_transfer_at(unit).is_some() {
+            break;
         }
     }
-    panic!("carrier did not unload");
+    assert_eq!(w.ed_transfer_at(unit), Some((id, 0)));
+    advance(w, u32::from(World::ED_DELIVERY_TICK - 1));
+    assert_eq!(w.ed_transfer_at(unit), Some((id, 24)));
+    assert_eq!(w.unit(unit).unwrap().cargo(), load);
+    assert_eq!(w.ed_unloading_at(id), None);
+    *w = resume(w);
+    w.step().unwrap();
+    assert_eq!(w.ed_transfer_at(unit), Some((id, 25)));
+    assert_eq!(w.unit(unit).unwrap().cargo(), 0);
+    assert_eq!(w.ed_unloading_at(id), Some(0));
+    assert_eq!(w.ed_refining(), None);
+    assert_eq!(w.income(HUMAN), income);
+    assert_eq!(w.credits(HUMAN), credits);
 }
 
 fn first_delivery() -> (World, UnitId) {
@@ -161,6 +222,7 @@ fn first_delivery() -> (World, UnitId) {
     w.issue(HUMAN, Command::Harvest { unit, at: MINE }).unwrap();
     advance(&mut w, 192 - 4);
     assert_eq!(w.income(HUMAN), 0);
+    pickup(&mut w, unit, 8);
     unload(&mut w, unit, 8);
     (w, unit)
 }
@@ -226,6 +288,8 @@ fn full_and_partial_loads_each_pay_fifty_installments_then_close() {
     let demand = w.plan(Building::Mine).unwrap().demand;
     let mut w = resume(&w);
     advance(&mut w, 32);
+    assert_eq!(w.spare_power(HUMAN), Some(spare));
+    pickup(&mut w, carrier, 3);
     assert_eq!(w.spare_power(HUMAN), Some(spare + demand));
     assert_eq!(w.ed_mining(), Some((0, 0)));
     let mut w = resume(&w);
@@ -249,7 +313,7 @@ fn unpowered_mine_releases_ready_final_load_even_after_vein_is_empty() {
     assert!(!w.powered(site(&w, Building::Mine)));
     w.issue(HUMAN, harvest).unwrap();
     let mut w = resume(&w);
-    advance(&mut w, 20);
+    advance(&mut w, 120);
     assert_eq!(w.ed_mining(), Some((0, 0)));
     // An idle dock can accept the cargo in a blackout, but no staging
     // time elapses until the replacement power plant starts working.
@@ -376,7 +440,7 @@ fn blackout_on_last_staging_tick_preserves_unpaid_cargo() {
 
 // Hold both carriers between the mine and refinery until both have cargo.
 // Issue their orders in reverse ID order so dock priority is observable.
-fn competing_carriers() -> (World, UnitId) {
+fn competing_carriers() -> (World, UnitId, UnitId) {
     let mut w = completed_mine();
     build(&mut w, Building::Refinery, REFINERY);
     let units = [11, 12].map(|y| {
@@ -391,8 +455,11 @@ fn competing_carriers() -> (World, UnitId) {
         let ticks = World::ED_MINE_TICKS - w.ed_mining().unwrap().0;
         w.issue(HUMAN, Command::Harvest { unit, at: MINE }).unwrap();
         advance(&mut w, u32::from(ticks));
-        assert_eq!(w.unit(unit).unwrap().cargo(), cargo);
+        pickup(&mut w, unit, cargo);
         w.issue(HUMAN, Command::Stop { unit }).unwrap();
+        assert_eq!(w.ed_transfer_at(unit), Some((site(&w, Building::Mine), 26)));
+        advance(&mut w, 24);
+        assert_eq!(w.ed_transfer_at(unit), None);
     }
     for unit in units.into_iter().rev() {
         w.issue(HUMAN, Command::Harvest { unit, at: MINE }).unwrap();
@@ -400,52 +467,118 @@ fn competing_carriers() -> (World, UnitId) {
     let mut w = resume(&w);
     w.step().unwrap();
     let [first, second] = units;
-    assert_eq!(w.unit(first).unwrap().cargo(), 0);
+    let id = site(&w, Building::Refinery);
+    assert_eq!(w.ed_transfer_at(first), Some((id, 0)));
+    assert_eq!(w.ed_transfer_at(second), None);
+    assert_eq!(w.unit(first).unwrap().cargo(), 8);
     assert_eq!(w.unit(second).unwrap().cargo(), 3);
-    assert_eq!(w.ed_unloading_at(site(&w, Building::Refinery)), Some(0));
-    (w, second)
+    (w, first, second)
 }
 
 #[test]
-fn waiting_carrier_unloads_on_the_tick_the_slot_reopens() {
-    let (mut w, second) = competing_carriers();
+fn waiting_carrier_starts_after_both_retraction_and_staging() {
+    let (mut w, first, second) = competing_carriers();
     let id = site(&w, Building::Refinery);
-    advance(&mut w, 31);
-    assert_eq!(w.unit(second).unwrap().cargo(), 3);
+    advance(&mut w, 25);
+    assert_eq!(w.unit(first).unwrap().cargo(), 0);
+    assert_eq!(w.ed_unloading_at(id), Some(0));
+    assert_eq!(w.ed_transfer_at(second), None);
+    let mut w = resume(&w);
+    advance(&mut w, 25);
+    assert_eq!(w.ed_transfer_at(first), None);
+    assert_eq!(w.ed_transfer_at(second), None);
+    advance(&mut w, 6);
     assert_eq!(w.ed_unloading_at(id), Some(31));
-    assert_eq!(w.ed_refining_at(id), None);
+    assert_eq!(w.ed_transfer_at(second), None);
     let mut w = resume(&w);
     w.step().unwrap();
-    assert_eq!(w.unit(second).unwrap().cargo(), 0);
-    assert_eq!(w.ed_unloading_at(id), Some(0));
+    assert_eq!(w.ed_transfer_at(second), Some((id, 0)));
+    assert_eq!(w.ed_unloading_at(id), None);
     assert_eq!(w.ed_refining_at(id), Some((1, 0)));
     assert_eq!(w.income(HUMAN), 0);
     let mut w = resume(&w);
-    advance(&mut w, 32);
-    assert_eq!(w.ed_unloading_at(id), None);
-    assert_eq!(w.ed_refining_at(id), Some((2, 32)));
-    assert_eq!(w.income(HUMAN), 160);
-    advance(&mut w, 19);
-    assert_eq!(w.ed_refining_at(id), Some((1, 0)));
+    advance(&mut w, 25);
+    assert_eq!(w.unit(second).unwrap().cargo(), 0);
+    assert_eq!(w.ed_unloading_at(id), Some(0));
+    assert_eq!(w.ed_refining_at(id), Some((1, 25)));
+    assert_eq!(w.income(HUMAN), 125);
+    advance(&mut w, 26);
+    assert_eq!(w.ed_refining_at(id), None);
+    assert_eq!(w.ed_unloading_at(id), Some(26));
     assert_eq!(w.income(HUMAN), 250);
+    let mut w = resume(&w);
+    advance(&mut w, 6);
+    assert_eq!(w.ed_refining_at(id), Some((1, 0)));
     sell(&mut w);
     assert_eq!(w.income(HUMAN), 500);
 }
 
 #[test]
-fn loss_discards_both_the_staged_load_and_the_one_being_sold() {
-    let (mut w, _) = competing_carriers();
+fn redirect_before_delivery_keeps_the_load_and_frees_the_slot() {
+    let (mut w, first, second) = competing_carriers();
+    advance(&mut w, 24);
+    let to = Pos { x: 20, y: 11 };
+    w.issue(HUMAN, Command::Move { unit: first, to }).unwrap();
+    assert_eq!(w.ed_transfer_at(first), None);
+    let mut w = resume(&w);
+    w.step().unwrap();
     let id = site(&w, Building::Refinery);
-    advance(&mut w, 42);
+    assert_eq!(w.unit(first).unwrap().cargo(), 8);
+    assert_eq!(w.ed_unloading_at(id), None);
+    assert_eq!(w.ed_transfer_at(second), Some((id, 0)));
+}
+
+#[test]
+fn redirect_after_delivery_waits_for_retraction_without_repeating_the_handoff() {
+    let (mut w, unit) = first_delivery();
+    let pos = w.unit(unit).unwrap().pos();
+    let to = Pos { x: 20, y: 11 };
+    w.issue(HUMAN, Command::Move { unit, to }).unwrap();
+    let mut w = resume(&w);
+    advance(&mut w, 24);
+    let id = site(&w, Building::Refinery);
+    assert_eq!(w.ed_transfer_at(unit), Some((id, 49)));
+    assert_eq!(w.ed_unloading_at(id), Some(24));
+    let mut w = resume(&w);
+    w.step().unwrap();
+    assert_eq!(w.ed_transfer_at(unit), None);
+    assert_eq!(w.unit(unit).unwrap().pos(), pos);
+    w.step().unwrap();
+    assert_ne!(w.unit(unit).unwrap().pos(), pos);
+    advance(&mut w, 6);
+    assert_eq!(w.ed_refining(), Some((1, 0)));
+    sell(&mut w);
+    assert_eq!(w.income(HUMAN), 250);
+}
+
+#[test]
+fn site_loss_before_delivery_cancels_transfer_without_removing_cargo() {
+    let (mut w, first, second) = competing_carriers();
+    advance(&mut w, 24);
+    destroy(&mut w, Building::Refinery);
+    let w = resume(&w);
+    assert_eq!(w.ed_transfer_at(first), None);
+    assert_eq!(w.ed_transfer_at(second), None);
+    assert_eq!(w.unit(first).unwrap().cargo(), 8);
+    assert_eq!(w.unit(second).unwrap().cargo(), 3);
+}
+
+#[test]
+fn loss_discards_both_the_staged_load_and_the_one_being_sold() {
+    let (mut w, _, second) = competing_carriers();
+    let id = site(&w, Building::Refinery);
+    advance(&mut w, 92);
+    assert_eq!(w.ed_transfer_at(second), Some((id, 35)));
     assert_eq!(w.ed_unloading_at(id), Some(10));
-    assert_eq!(w.ed_refining_at(id), Some((1, 10)));
+    assert_eq!(w.ed_refining_at(id), Some((1, 35)));
     let mut w = resume(&w);
     destroy(&mut w, Building::Refinery);
+    assert_eq!(w.ed_transfer_at(second), None);
     assert_eq!(w.ed_unloading_at(id), None);
     assert_eq!(w.ed_refining_at(id), None);
-    assert_eq!(w.income(HUMAN), 50);
+    assert_eq!(w.income(HUMAN), 175);
     let mut w = resume(&w);
     build(&mut w, Building::Refinery, REFINERY);
     advance(&mut w, 150);
-    assert_eq!(resume(&w).income(HUMAN), 50);
+    assert_eq!(resume(&w).income(HUMAN), 175);
 }
