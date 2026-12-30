@@ -194,7 +194,9 @@ jobs:
       - name: Restore timed movement during a diagonal step
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib timed_movement_interchange
       - name: Recover a held shot behind a teammate and an enemy
-        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib traced_fire_interchange
+        run: |
+          MOON_TEST_OUTPUT=verified cargo test --locked --lib traced_fire_interchange
+          MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 friendly_cover -- --ignored
       - name: Restore the LC assault after an ED counterattack
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib lc_assault_interchange
       - name: Resume the ED convoy after losing a truck

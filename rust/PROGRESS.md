@@ -75,6 +75,29 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Friendly cover warnings
+
+- The [combat trace](src/world/screen.rs) also drives the owner-only
+  gold X and terminal warning. Tests use two identical views with and
+  without a hidden enemy, an explored gap, partial building contact and
+  a teammate moving out of the way. No additional state is exchanged.
+- The [native job](../.github/workflows/rust.yml) uses the same
+  `screen-mid.save` to test the terminal and the window. To repeat
+  locally, generate the firing fixture below, then run
+  `cargo test --locked --features graphics --bin moon2510 friendly_cover -- --ignored`
+  with the same `MOON_TEST_OUTPUT`.
+- Local tests passed strict Clippy, 1,086 headless tests, 536 client
+  tests, 19 Metal readbacks and nine exports. All 16 files from the
+  firing, rough ground, cliff and travel fixtures matched `4b9a0778`.
+
+### Construction openings after blocking cliffs
+
+The release check in [builder_saves.rs](tests/builder_saves.rs) ran
+76 two-player, 73 three-player and 71 four-player openings to tick
+2,500. All 655 players had income and five powered buildings. All
+220 saves reloaded. Compared with `702fc419`, four configurations lost
+their required space. See [the affected maps](DRIFT.md#construction-openings-on-cliff-maps).
+
 ### Ground fire through occupied cells at rules 120
 
 - The installed catalog has 41 ordinary kind 4 mounts including EDWCA1

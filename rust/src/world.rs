@@ -2065,18 +2065,8 @@ impl World {
                 };
             // Keep the ordered target for aim and retry timing. Only a
             // successful launch can spend ammunition or restart reload.
-            let (target, impact) = if weapon.is_some_and(|w| w.effect == Effect::Traced)
-                && (self.generic_skirmish() || self.builder_skirmish())
-                && unit.layer == Layer::Surface
-                && !unit.airborne()
-                && !enemy.airborne()
-            {
-                let contact = screen::cells(from, impact).find_map(|at| {
-                    self.unit_at_on(unit.layer, at)
-                        .filter(|hit| hit.id != id)
-                        .map(|hit| (hit, at))
-                });
-                match contact {
+            let (target, impact) = if self.traces_surface(unit, enemy) {
+                match self.first_contact(unit, from, impact) {
                     Some((hit, at)) if self.hostile(unit.player, hit.player) => (hit.id, at),
                     Some(_) => continue,
                     None => (target, impact),

@@ -1,4 +1,4 @@
-use super::Pos;
+use super::{Effect, Layer, Player, Pos, Unit, UnitId, World};
 
 /// Cells crossed between two centres, excluding the source and target.
 /// A line through a corner enters the diagonal cell directly.
@@ -26,6 +26,56 @@ pub(super) fn cells(from: Pos, to: Pos) -> impl Iterator<Item = Pos> {
         }
         (at != to).then_some(at)
     })
+}
+
+impl World {
+    /// Whether a friendly currently blocks an explicit attack from this
+    /// position. Require sight of every intervening cell before checking
+    /// occupants, so the hint cannot disclose a hidden intercept.
+    pub fn friendly_cover(&self, viewer: Player, shooter: UnitId, target: UnitId) -> Option<Pos> {
+        let unit = self.unit(shooter)?;
+        let enemy = self.unit(target)?;
+        if unit.player != viewer
+            || !self.hostile(viewer, enemy.player)
+            || !self.traces_surface(unit, enemy)
+            || !unit.can_attack(enemy)
+            || !unit.reaches_target_from(unit.pos, enemy)
+            || !enemy.tiles().all(|at| self.visible(viewer, at))
+        {
+            return None;
+        }
+        let end = enemy.closest_tile(unit.pos);
+        if !cells(unit.pos, end).all(|at| self.visible(viewer, at)) {
+            return None;
+        }
+        let (hit, at) = self.first_contact(unit, unit.pos, end)?;
+        (!self.hostile(viewer, hit.player)).then_some(at)
+    }
+
+    pub(super) fn traces_surface(&self, shooter: &Unit, target: &Unit) -> bool {
+        (self.generic_skirmish() || self.builder_skirmish())
+            && shooter.layer == Layer::Surface
+            && target.layer == Layer::Surface
+            && !shooter.airborne()
+            && !target.airborne()
+            && shooter
+                .combat
+                .weapon
+                .is_some_and(|w| w.effect == Effect::Traced)
+    }
+
+    pub(super) fn first_contact(
+        &self,
+        shooter: &Unit,
+        from: Pos,
+        end: Pos,
+    ) -> Option<(&Unit, Pos)> {
+        cells(from, end).find_map(|at| {
+            self.unit_at_on(shooter.layer, at)
+                .filter(|hit| hit.id != shooter.id)
+                .map(|hit| (hit, at))
+        })
+    }
 }
 
 #[cfg(test)]

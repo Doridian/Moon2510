@@ -2109,6 +2109,11 @@ fn draw_on(
         }
         if u.player() == player {
             match u.command() {
+                Some(Command::Attack { target, .. })
+                    if let Some(at) = world.friendly_cover(player, u.id(), target) =>
+                {
+                    write!(out, "Friendly blocking fire at {},{}  ", at.x, at.y)?;
+                }
                 Some(Command::Move { to, .. }) if world.can_waypoint(u.id()) => {
                     if let Some((first, rest)) = u.waypoints().split_first() {
                         write!(out, "Route {},{}", first.x, first.y)?;
@@ -3880,6 +3885,28 @@ mod tests {
         let mut solo = Vec::new();
         read_turn(w, Player(2), &b"\n"[..], &mut solo)?;
         assert!(!String::from_utf8(solo)?.contains("give SLOT AMOUNT"));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires the traced_fire_interchange files"]
+    fn friendly_cover_hint_is_local_to_the_gunner() -> crate::Result<()> {
+        let dir = std::path::PathBuf::from(
+            std::env::var_os("MOON_TEST_OUTPUT").ok_or("missing interchange directory")?,
+        );
+        for name in ["screen-mid.save", "screen.save"] {
+            let game =
+                crate::Session::restore(Land::flat(16, 16)?, &std::fs::read(dir.join(name))?)?;
+            for viewer in 0..3 {
+                let mut output = Vec::new();
+                draw(game.world(), Player(viewer), &mut output)?;
+                let text = String::from_utf8(output)?;
+                assert_eq!(
+                    text.contains("Friendly blocking fire at 5,6"),
+                    viewer == 0 && name == "screen-mid.save"
+                );
+            }
+        }
         Ok(())
     }
 

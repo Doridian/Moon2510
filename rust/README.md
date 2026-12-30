@@ -256,8 +256,11 @@ Both starting factory guns check the line of fire in installed
 skirmishes. A friendly unit or building in the way holds the shot
 without spending ammunition. The first enemy in the way takes the hit.
 The gunner keeps the original target and checks again automatically.
-Move a friendly blocker aside to open a firing lane. Air combat and
-scripted missions keep their existing targeting behavior.
+Move a friendly blocker aside to open a firing lane. When the whole
+line and target are visible, a gold X marks the friendly blocker and
+the reticle stays on the intended target. The terminal lists the
+blocker's coordinates. Only the gunner's owner sees the warning.
+Air combat and scripted missions keep their existing targeting behavior.
 
 Ion and plasma shots travel across
 the map. Most other weapons still resolve their first hit when they fire.

@@ -10,6 +10,24 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Friendly obstruction warnings at rules 120
+
+The window marks a friendly in the line of an explicit attack with a
+gold X. The terminal reports the blocked tile on an active order. Both
+require the gunner's owner to see the entire line and target footprint.
+A hidden contact cannot change the warning. The shot still resolves
+against actual obstacles. A visible warning describes the current
+position and can change before a pending order executes.
+
+## Construction openings on cliff maps
+
+The builder setup on `!522` no longer admits two, three or four
+players. On `!ds_edmission1`, it supports two or three players.
+After the cliff check, these maps have 16 and 86 candidate sites
+respectively at the minimum clearance of two rings. An exhaustive
+comparison found at most one and three sites with seven-tile spacing
+and nearby ore. Scripted missions have their own opening logic.
+
 ## Dry cliffs on imported skirmish maps at rules 119
 
 [World::standable](src/world.rs) now rejects dry cells with a rise above

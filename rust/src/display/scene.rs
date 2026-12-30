@@ -1079,7 +1079,8 @@ impl View {
         world: &World,
         orders: &BTreeMap<UnitId, OrderMarker>,
         stacks: &BTreeSet<Pos>,
-    ) {
+    ) -> bool {
+        let mut blocked = BTreeSet::new();
         for (&id, marker) in orders {
             let Some(unit) = world.unit(id) else { continue };
             if unit.layer() != self.layer {
@@ -1124,6 +1125,11 @@ impl View {
                     let Some(t) = world.unit(target) else {
                         continue;
                     };
+                    // visible_orders has already restricted shooters to the
+                    // viewer. Keep the order and its reticle on the enemy.
+                    if let Some(tile) = world.friendly_cover(unit.player(), id, target) {
+                        blocked.insert(tile);
+                    }
                     let contact = partial_contact(world, unit.player(), t);
                     (
                         contact.unwrap_or_else(|| t.closest_tile(unit.pos())),
@@ -1210,6 +1216,18 @@ impl View {
                 }
             }
         }
+        // A group can share a blocker. Draw each warning once, above all
+        // the dashed order lines, at the actual intercepted tile.
+        let radius = (self.size * 0.27).clamp(3.5, 12.);
+        for &tile in &blocked {
+            let [x, y] = self.center(tile);
+            for (width, paint) in [(4., INK), (2., GOLD)] {
+                for dy in [-radius, radius] {
+                    c.line([x - radius, y - dy], [x + radius, y + dy], width, paint);
+                }
+            }
+        }
+        !blocked.is_empty()
     }
 }
 
@@ -1937,6 +1955,7 @@ impl super::App {
         }
         let supply = ed7::marks(world, player, selected);
         let mut site_power = None;
+        let mut friendly_cover = false;
         if !c.no_hud {
             for mark in &supply {
                 let [x, y] = view.center(mark.at);
@@ -1949,7 +1968,7 @@ impl super::App {
                     );
                 }
             }
-            view.orders(c, world, &orders, &stacks);
+            friendly_cover = view.orders(c, world, &orders, &stacks);
             if let Some(mode) = self.advance
                 && let Some(to) = view.pick(c, world, self.cursor.map(|v| v / c.scale))
             {
@@ -2337,7 +2356,7 @@ impl super::App {
             }
         }
         let switch = self.power_switch(state);
-        let details = if group {
+        let mut details = if group {
             let mut group = format!("{} SELECTED    {armed} ARMED", self.selected.len());
             if aa > 0 {
                 group.push_str(&format!("    {aa} CAN TARGET AIR"));
@@ -2357,6 +2376,9 @@ impl super::App {
             }
             details
         };
+        if friendly_cover {
+            details.push_str("  ALLY BLOCKS FIRE");
+        }
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
         if let Some(line) = selected
@@ -3918,6 +3940,65 @@ mod tests {
         app.key(KeyCode::Backspace)?;
         assert!(app.inputs.is_empty());
         assert!(marker(&app, Player(0)));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "generate traced_fire_interchange in MOON_TEST_OUTPUT first"]
+    fn friendly_cover_marks_the_ally_without_redirecting_the_order() -> crate::Result<()> {
+        let dir = std::path::PathBuf::from(
+            std::env::var_os("MOON_TEST_OUTPUT").ok_or("missing interchange directory")?,
+        );
+        let save = std::fs::read(dir.join("screen-mid.save"))?;
+        let game = crate::Session::restore(Land::flat(16, 16)?, &save)?;
+        let mut w = game.world().clone();
+        let owner = Player(0);
+        let unit = w.unit_at(Pos { x: 2, y: 6 }).unwrap().id();
+        let target = w.unit_at(Pos { x: 10, y: 6 }).unwrap().id();
+        let tile = Pos { x: 5, y: 6 };
+        let guard = w.unit_at(tile).unwrap().id();
+        let attack = Command::Attack { unit, target };
+        let view = Camera::new(&w, owner).view(&Canvas::new(1200, 740), &w);
+        let draw = |world: &World, viewer, selected, inputs: &[Command]| {
+            let orders = visible_orders(world, viewer, selected, inputs);
+            let mut c = Canvas::new(1200, 740);
+            let warning = view.orders(&mut c, world, &orders, &BTreeSet::new());
+            (warning, c.vertices)
+        };
+        let (warning, marked) = draw(&w, owner, Some(unit), &[]);
+        assert!(warning);
+        assert!(draw(&w, owner, None, &[attack]).0);
+        assert!(!draw(&w, owner, Some(unit), &[Command::Stop { unit }]).0);
+        for viewer in [Player(1), Player(2)] {
+            let (warning, vertices) = draw(&w, viewer, Some(unit), &[attack]);
+            assert!(!warning && vertices.is_empty());
+        }
+        w.issue(
+            Player(2),
+            Command::Move {
+                unit: guard,
+                to: Pos { x: 5, y: 7 },
+            },
+        )?;
+        w.step()?;
+        assert_eq!(w.unit(unit).unwrap().command(), Some(attack));
+        let (warning, clear) = draw(&w, owner, Some(unit), &[]);
+        assert!(!warning && !clear.is_empty());
+        // The target ticks and dashed line stay put. Only the two outlined
+        // strokes at the intercepted tile disappear when the ally moves.
+        assert_eq!(marked.len(), clear.len() + 24);
+        assert!(
+            marked
+                .iter()
+                .zip(clear)
+                .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+        );
+        let [x, y] = view.center(tile);
+        for vertex in &marked[marked.len() - 12..] {
+            assert_eq!(vertex.color, [1., 204. / 255., 89. / 255., 1.]);
+            assert!(((vertex.pos[0] + 1.) * 600. - x).abs() < 14.);
+            assert!(((1. - vertex.pos[1]) * 370. - y).abs() < 14.);
+        }
         Ok(())
     }
 

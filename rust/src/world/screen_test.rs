@@ -35,9 +35,14 @@ fn friendly_cover_holds_fire_without_spending_ammo_or_starting_reload() {
         let guard = w.spawn(owner, COVER).unwrap();
         if owner != RED {
             w.set_teams(&[0, 1, 0]).unwrap();
+            assert_eq!(w.friendly_cover(owner, unit, target), None);
         }
+        // Pending orders can show the warning before the turn commits.
+        assert_eq!(w.friendly_cover(RED, unit, target), Some(COVER));
+        assert_eq!(w.friendly_cover(BLUE, unit, target), None);
         let order = Command::Attack { unit, target };
         w.issue(RED, order).unwrap();
+        assert_eq!(w.friendly_cover(RED, unit, target), Some(COVER));
         w.step().unwrap();
         assert!(w.shots().is_empty());
         assert_eq!(w.unit(guard).unwrap().hp(), 100);
@@ -62,11 +67,86 @@ fn friendly_cover_holds_fire_without_spending_ammo_or_starting_reload() {
         for _ in 0..10 {
             w.step().unwrap();
             assert!(w.shots().is_empty());
+            assert_eq!(w.friendly_cover(RED, unit, target), None);
         }
         w.step().unwrap();
         assert_eq!(w.shots(), &[(FROM, AIM)]);
         assert_eq!(w.unit(target).unwrap().hp(), 75);
     }
+}
+
+#[test]
+fn cover_warning_never_probes_a_gap_in_live_sight() {
+    let watch = Pos { x: 3, y: 5 };
+    let reveal = Pos { x: 4, y: 5 };
+    let guard = Pos { x: 8, y: 6 };
+    for enemy in [false, true] {
+        let (mut w, unit, target) = duel();
+        // Zero sight reveals just the occupied 4x4 vision cell. Both ends
+        // of the line are visible, with one unknown cell between them.
+        let mut gun = w.unit(unit).unwrap().combat;
+        gun.sight = 0;
+        w.set_initial_profile(unit, gun, 100).unwrap();
+        let short = Combat {
+            sight: 0,
+            ..Combat::STOCK
+        };
+        w.spawn_profile(RED, guard, short, 100).unwrap();
+        let scout = w.spawn_profile(RED, watch, short, 100).unwrap();
+        if enemy {
+            w.spawn(BLUE, COVER).unwrap();
+        }
+        w.enable_fog().unwrap();
+        assert!(w.visible(RED, AIM) && w.visible(RED, guard));
+        assert!(!w.explored(RED, COVER));
+        assert_eq!(w.friendly_cover(RED, unit, target), None);
+
+        // The spotter opens the line from the next row, then leaves it.
+        // A nearer hostile intercepts before the friendly could block.
+        for to in [reveal, watch] {
+            w.issue(RED, Command::Move { unit: scout, to }).unwrap();
+            w.step().unwrap();
+            assert!(w.explored(RED, COVER));
+            assert_eq!(w.visible(RED, COVER), to == reveal);
+            assert_eq!(
+                w.friendly_cover(RED, unit, target),
+                (to == reveal && !enemy).then_some(guard)
+            );
+        }
+    }
+}
+
+#[test]
+fn cover_warning_requires_sight_of_the_whole_target() {
+    let (mut w, unit, _) = duel();
+    let guard = Pos { x: 3, y: 6 };
+    w.spawn(RED, guard).unwrap();
+    let target = w
+        .hostile_outpost(
+            BLUE,
+            Pos { x: 11, y: 7 },
+            false,
+            Footprint::decode(0xc800).unwrap(),
+        )
+        .unwrap();
+    assert_eq!(w.friendly_cover(RED, unit, target), Some(guard));
+    w.enable_fog().unwrap();
+    assert!(w.visible(RED, Pos { x: 11, y: 7 }));
+    assert!(!w.visible(RED, Pos { x: 12, y: 7 }));
+    assert_eq!(w.friendly_cover(RED, unit, target), None);
+}
+
+#[test]
+fn ordinary_direct_fire_has_no_cover_warning() {
+    let (mut w, unit, target) = duel();
+    let mut gun = w.unit(unit).unwrap().combat;
+    gun.weapon.as_mut().unwrap().effect = Effect::Direct;
+    w.set_initial_profile(unit, gun, 100).unwrap();
+    w.spawn(RED, COVER).unwrap();
+    assert_eq!(w.friendly_cover(RED, unit, target), None);
+    w.issue(RED, Command::Attack { unit, target }).unwrap();
+    w.step().unwrap();
+    assert_eq!(w.shots(), &[(FROM, AIM)]);
 }
 
 #[test]
