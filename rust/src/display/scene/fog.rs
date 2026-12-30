@@ -2,6 +2,18 @@
 use super::{Canvas, Layer, Player, Pos, UNSEEN, Visibility, World};
 
 const DARK: f32 = 0.94;
+const MEMORY: f32 = 0.5;
+
+// Continue the same blend that terminates the visible tile's edge.
+// Multiplying the terrain by 0.5 instead leaves a blue line at the
+// boundary and makes the seam depend on the GPU's blending space.
+pub(super) fn remembered(c: &mut Canvas, [x, y]: [f32; 2], size: f32) {
+    let start = c.vertices.len();
+    c.rect(x, y, size, size, UNSEEN);
+    for v in &mut c.vertices[start..] {
+        v.color[3] = MEMORY;
+    }
+}
 
 pub(super) fn edge(
     c: &mut Canvas,
@@ -42,7 +54,7 @@ pub(super) fn edge(
         }
         match Visibility::on(w, player, layer, neighbor) {
             Visibility::Unseen => DARK,
-            Visibility::Explored if here == Visibility::Visible => 0.5,
+            Visibility::Explored if here == Visibility::Visible => MEMORY,
             _ => 0.,
         }
     };
@@ -61,9 +73,22 @@ pub(super) fn edge(
         let inset = |[x, y]: [f32; 2]| [x - f32::from(dx) * width, y - f32::from(dy) * width];
         let a = corners[i];
         let b = corners[(i + 1) % 4];
+        // Equal adjoining strips share a diagonal. Painting both over
+        // the corner would darken a half-opacity edge to three quarters.
+        let join = |p, side: usize| {
+            let [u, v] = inset(p);
+            let (sx, sy) = sides[side];
+            if fade[side] == alpha {
+                [u - f32::from(sx) * width, v - f32::from(sy) * width]
+            } else {
+                [u, v]
+            }
+        };
+        let inner_a = join(a, (i + 3) % 4);
+        let inner_b = join(b, (i + 1) % 4);
         let start = c.vertices.len();
-        c.tri(a, b, inset(b), UNSEEN);
-        c.tri(a, inset(b), inset(a), UNSEEN);
+        c.tri(a, b, inner_b, UNSEEN);
+        c.tri(a, inner_b, inner_a, UNSEEN);
         for (v, opacity) in c.vertices[start..]
             .iter_mut()
             .zip([alpha, alpha, 0., alpha, 0., 0.])
@@ -189,8 +214,30 @@ mod tests {
         assert_eq!(surface(&w, 23)[0].color[3], DARK);
         let explored = surface(&w, 19);
         assert_eq!(explored.len(), 6);
+        let mut veil = Canvas::new(1200, 740);
+        remembered(&mut veil, [140., 100.], 40.);
+        assert_eq!(veil.vertices.len(), 6);
+        assert!(veil.vertices.iter().all(|v| v.color == explored[0].color));
         assert!(0. < explored[0].color[3] && explored[0].color[3] < unseen[0].color[3]);
         assert_eq!(w.snapshot(), before);
+    }
+
+    #[test]
+    fn two_dark_sides_share_a_diagonal_without_blending_twice() {
+        let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+        w.spawn(VIEWER, pos(12, 12)).unwrap();
+        w.enable_fog().unwrap();
+        for at in [pos(4, 12), pos(4, 15), pos(23, 12), pos(23, 15)] {
+            let c = draw(&w, Layer::Surface, at);
+            assert_eq!(c.vertices.len(), 12);
+            let mut area = 0.;
+            for [a, b, d] in c.vertices.as_chunks::<3>().0 {
+                let dx = |p: [f32; 2]| (p[0] - a.pos[0]) * c.w * 0.5;
+                let dy = |p: [f32; 2]| (p[1] - a.pos[1]) * c.h * 0.5;
+                area += (dx(b.pos) * dy(d.pos) - dx(d.pos) * dy(b.pos)).abs() * 0.5;
+            }
+            assert!((area - (40. * 40. - 6. * 6.)).abs() < 0.01);
+        }
     }
 
     #[test]

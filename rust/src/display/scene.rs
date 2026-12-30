@@ -940,19 +940,15 @@ impl View {
                 }
                 let start = c.vertices.len();
                 let fog_edge = |c: &mut Canvas| {
+                    if visibility == Visibility::Explored {
+                        fog::remembered(c, [left, top], s);
+                    }
                     if w.fog_enabled() {
                         fog::edge(c, w, player, self.layer, at, [left, top], s);
                     }
                 };
                 if self.layer == Layer::Tunnel {
                     tunnels::tile(c, w, player, at, [left, top], s);
-                    if visibility == Visibility::Explored {
-                        for vertex in &mut c.vertices[start..] {
-                            for ch in &mut vertex.color[..3] {
-                                *ch *= 0.5;
-                            }
-                        }
-                    }
                     fog_edge(c);
                     continue;
                 }
@@ -990,16 +986,10 @@ impl View {
                     c.rect(left + 0.2 * s, top, 0.6 * s, s, 0x485053);
                     c.rect(left + 0.2 * s, top, 0.6 * s, 1., 0x978957);
                 }
-                // Keep the hidden-cell fill and the tactical overlay independent
-                // of sky color. Dim remembered ground after lighting it.
-                let fog = if visibility == Visibility::Explored {
-                    0.5
-                } else {
-                    1.
-                };
+                // Light the terrain before compositing the fog.
                 for vertex in &mut c.vertices[start..] {
                     for (channel, tint) in vertex.color[..3].iter_mut().zip(light.ground) {
-                        *channel *= tint * fog;
+                        *channel *= tint;
                     }
                 }
                 fog_edge(c);
@@ -3661,9 +3651,18 @@ mod tests {
         assert_eq!(world.unit(unit).unwrap().pos().x, 16);
         assert!(Visibility::at(&world, player, at) == Visibility::Explored);
         assert!(Visibility::at(&world, player, Pos { x: 63, y: 15 }) == Visibility::Unseen);
-        let dim = sample(&mut c, &world);
-        for i in 0..3 {
-            assert_eq!(dim[i], lit[i] * 0.5);
+        // Ground lighting stays unchanged. A translucent layer at the
+        // same corner must halve the contribution of the lit terrain.
+        assert_eq!(sample(&mut c, &world), lit);
+        let veil = c
+            .vertices
+            .iter()
+            .find(|v| v.pos == c.vertices[0].pos && v.uv == [-1.; 2])
+            .expect("remembered ground needs a fog layer");
+        assert_eq!(veil.color[3], 0.5);
+        for (&ground, &tint) in lit[..3].iter().zip(&veil.color[..3]) {
+            let dim = ground * (1. - veil.color[3]) + tint * veil.color[3];
+            assert!(dim < ground && dim >= ground * 0.5);
         }
         assert!(visible_orders(&world, player, Some(unit), &[attack]).is_empty());
         assert_eq!(visible_orders(&world, player, Some(unit), &[]).len(), 1);

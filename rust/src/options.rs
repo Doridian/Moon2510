@@ -160,6 +160,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 turns (graphics feature). Verifies the full recording.
                                 --trace and --save cover the full replay. Incompatible
                                 with --window, --from-tick and --to-tick.
+  --perspective N               View a skirmish replay from player N (0 to 15).
+                                Requires --window or --screenshot.
   --record FILE                 Write a new recording
   --save FILE                   Write a new checkpoint on exit
   --load FILE                   Resume a checkpoint using the same terrain
@@ -288,6 +290,7 @@ pub(super) struct Options {
     pub(super) from_tick: Option<u64>,
     pub(super) to_tick: Option<u64>,
     pub(super) screenshot: Option<(u64, String)>,
+    pub(super) perspective: Option<u8>,
     pub(super) players: Option<u8>,
     pub(super) teams: Option<Vec<u8>>,
     pub(super) bots: Vec<u8>,
@@ -366,6 +369,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         from_tick: None,
         to_tick: None,
         screenshot: None,
+        perspective: None,
         players: None,
         teams: None,
         bots: Vec::new(),
@@ -428,6 +432,21 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--bots" if opts.bots.is_empty() => opts.bots = bot_slots(&value()?)?,
             "--seed" => opts.seed = Some(value()?.parse()?),
             "--turns" => opts.turns = Some(value()?.parse()?),
+            "--perspective" => {
+                if !matches!(opts.mode, Mode::Replay(_)) {
+                    return Err("--perspective only applies to replay".into());
+                }
+                if opts.perspective.is_some() {
+                    return Err("duplicate --perspective".into());
+                }
+                let id = value()?;
+                opts.perspective = Some(
+                    id.parse::<u8>()
+                        .ok()
+                        .filter(|&n| n < 16 && id.bytes().all(|b| b.is_ascii_digit()))
+                        .ok_or("--perspective requires a player ID from 0 to 15")?,
+                );
+            }
             "--from-tick" | "--to-tick" | "--screenshot" => {
                 if !matches!(opts.mode, Mode::Replay(_)) {
                     return Err(format!("{flag} only applies to replay").into());
@@ -626,6 +645,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         && start > end
     {
         return Err("--from-tick must not exceed --to-tick".into());
+    }
+    if opts.perspective.is_some() && !opts.window && opts.screenshot.is_none() {
+        return Err("--perspective requires --window or --screenshot".into());
     }
     if let Some((_, output)) = &opts.screenshot {
         if opts.window || opts.from_tick.is_some() || opts.to_tick.is_some() {
@@ -873,6 +895,70 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replay_perspective_accepts_any_player_id_with_graphical_output() {
+        let replay =
+            |args: &str| parse("replay".into(), args.split_whitespace().map(str::to_owned));
+        assert_eq!(replay("rec").unwrap().perspective, None);
+        for (args, id) in [
+            ("rec --perspective 0 --window --from-tick 10", 0),
+            ("rec --window --perspective 03", 3),
+            ("rec --screenshot 7 view.png --perspective 15 --trace", 15),
+        ] {
+            let result = replay(args);
+            if cfg!(feature = "graphics") {
+                let opts = result.unwrap();
+                assert_eq!(opts.perspective, Some(id));
+                assert_eq!(opts.slot, None);
+            } else {
+                assert!(
+                    result
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("--features graphics")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn perspective_rejects_bad_ids_and_is_separate_from_network_slots() {
+        for id in ["", " ", "-1", "+1", "16", "256", "1.0", "1,2", "２"] {
+            let args = ["rec", "--window", "--perspective", id];
+            let error = parse("replay".into(), args.into_iter().map(str::to_owned))
+                .err()
+                .unwrap()
+                .to_string();
+            assert!(error.contains("--perspective"), "{id:?} {error}");
+        }
+        for args in [
+            "replay rec --perspective 1 --trace",
+            "replay rec --window --perspective",
+            "replay rec --perspective --window",
+            "replay rec --perspective 0 --window --perspective 0",
+            "replay rec --screenshot 2 frame.png --perspective 1 --slot 1",
+            "play --window --perspective 0",
+            "demo --window --perspective 1",
+            "skirmish --perspective 1",
+            "host addr --window --perspective 1",
+            "join addr --window --perspective 1",
+        ] {
+            let mut words = args.split_whitespace().map(str::to_owned);
+            let error = parse(words.next().unwrap(), words)
+                .err()
+                .unwrap()
+                .to_string();
+            assert!(!error.contains("--features graphics"), "{args} {error}");
+        }
+        let join = parse(
+            "join".into(),
+            ["addr", "--slot", "1"].into_iter().map(str::to_owned),
+        )
+        .unwrap();
+        assert_eq!((join.slot, join.perspective), (Some(1), None));
+    }
 
     #[test]
     fn replay_screenshot_accepts_exact_ticks_and_keeps_full_replay_outputs() {

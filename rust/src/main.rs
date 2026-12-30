@@ -1227,7 +1227,15 @@ fn prepare_observed(
     }
     let default_slot = u8::from(game.objective() != Objective::None);
     let host = MachineId(opts.host_slot.unwrap_or(default_slot));
-    let player = Player(if matches!(opts.mode, Mode::Join(_)) {
+    let player = Player(if let Some(slot) = opts.perspective {
+        if game.objective() != Objective::None || playback.is_none() {
+            return Err("--perspective requires a skirmish replay".into());
+        }
+        if !world.players().any(|p| p.0 == slot) {
+            return Err(format!("player {slot} is absent from this recording").into());
+        }
+        slot
+    } else if matches!(opts.mode, Mode::Join(_)) {
         options::join_slot(opts.slot, host.0, game.next_sequences().len())?
     } else {
         host.0

@@ -1691,7 +1691,12 @@ ticks inside a turn. For example, to inspect tick 23, run
 cargo run --locked --features graphics -- replay ../scratch/opening.rec --arena --screenshot 23 ../scratch/t23.png
 ```
 
-The camera starts at the replay player's home. The client presents the
+For a skirmish add `--perspective 1` to start at player 1's home and
+use that player's fog and team vision. This also works with `--window`.
+The ID must be present in the recording. Scripted missions use their
+designated player.
+
+The client presents the
 preceding ticks to recover movement, firing and impact history, then
 verifies the entire recording before creating the file. Use a fresh
 filename. A graphics adapter or software Vulkan is required. Local art

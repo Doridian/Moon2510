@@ -14,7 +14,11 @@ A difference alone does not establish a defect in either client.
 
 The Rust command `replay --screenshot` captures one absolute tick of
 a verified Rust recording. It uses the opening camera and the selected
-player's view. Recording a checkpoint cannot recover pre-checkpoint
+player's view. For skirmishes `--perspective` picks a recorded player
+before building the camera and visual history. Explored tiles now
+blend toward the same fog color as the edge of a visible tile. Sight,
+movement and ore discovery are unchanged. A replay starting from a
+checkpoint cannot recover pre-checkpoint
 effect history. GPU pixels are local presentation data. The cross-play
 comparison still uses tick reports, recordings and synchronized state.
 

@@ -75,6 +75,23 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Replay perspectives and fog at rules 114
+
+- `--perspective N` selects the initial skirmish viewer for replay
+  windows and PNGs. [Screenshot tests](tests/screenshot.rs) compare
+  two players' visible team colors outside the HUD and minimap. Each
+  player must see only their own base on this fogged opening. Check
+  that both traces and final saves are identical.
+- [Fog edges](src/display/scene/fog.rs) and explored cells use the same
+  half-opacity blend on surface and tunnel terrain. Adjoining strips of
+  equal strength share a diagonal. Reproduce with four-player Basin,
+  seed 12, fog on and `--screenshot 151 basin.png`. Across columns 294
+  and 296 on rows 90 through 139 the average blue-channel difference
+  dropped from 19 to zero on Linux. Pixel values can differ by GPU.
+- Linux passed 402 graphics tests, four offscreen checks, both CLI
+  screenshot tests, the two headless perspective cases and strict
+  Clippy. Player 1's tick-151 capture reproduced the full tick-220 save.
+
 ### Replay PNG export at rules 114
 
 - [Screenshot](src/display.rs) uses the normal replay driver and window
@@ -123,8 +140,9 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   checks passed on both hardware Vulkan and Mesa Lavapipe. The earlier native
   comparison at `58815e52` passed, including mixed-platform recovery.
   At [`0d7deee1`](https://github.com/Doridian/Moon2510/actions/runs/52740531578)
-  all 340 files match on Windows and Linux. Recheck Apple silicon when
-  the runner finishes.
+  all 340 files match on Windows and Linux. The hosted Apple silicon
+  job was cancelled for lack of runner capacity. Check the
+  [subsequent run](https://github.com/Doridian/Moon2510/actions/runs/52742955677).
 
 ### Skirmish rendering at rules 114
 
