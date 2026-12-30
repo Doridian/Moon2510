@@ -310,20 +310,17 @@ impl Shot {
         let Some(gun) = self.payload.mount(unit) else {
             return false;
         };
-        let (reload, rounds, timer) = if self.payload.separate() {
-            (unit.air.reload, unit.air.rounds, unit.air.ammo_ticks)
+        let reload = if self.payload.separate() {
+            unit.air.reload
         } else {
-            (unit.reload_ticks(), unit.rounds, unit.ammo_ticks)
+            unit.reload_ticks()
         };
         unit.player == self.owner
             && Payload::of(gun, unit, self.payload.anti_air()) == Some(self.payload)
             && gun.range == self.range
             && gun.damage == self.damage
             && launch >= w.first_vehicle_fire_tick(unit)
-            && u16::from(reload) + self.age >= u16::from(gun.delay)
-            && gun
-                .magazine
-                .is_none_or(|m| m.covers_launch(rounds, timer, self.age))
+            && u32::from(reload) + u32::from(self.age) >= u32::from(gun.delay)
             && (self.age != 0
                 || unit.layer == self.layer
                     && (!unit.is_aircraft() || unit.in_flight())
@@ -485,7 +482,7 @@ impl World {
         struct Launcher {
             owner: Player,
             separate_air: Option<bool>,
-            last_launch: [Option<Shot>; 2],
+            last_launch: [Option<(Shot, u64)>; 2],
         }
         let count = u32::from_le_bytes(r.take()?);
         if count == 0 || self.tutorial_ed2() || self.participants.count_ones() < 2 {
@@ -560,12 +557,14 @@ impl World {
             }
             // One order can launch only one volley a tick. A separate
             // anti-air mount has its own cooldown between those launches.
-            if let Some(older) = launcher.last_launch[usize::from(separate)].replace(shot) {
-                let delay = self
-                    .unit(shot.source)
-                    .and_then(|u| shot.payload.mount(u))
-                    .or_else(|| shot.builder_gun(self))
-                    .map_or(1, |gun| gun.delay);
+            let previous_launch = &mut launcher.last_launch[usize::from(separate)];
+            let source = self.unit(shot.source);
+            let gun = source
+                .and_then(|unit| shot.payload.mount(unit))
+                .or_else(|| shot.builder_gun(self));
+            let mut minimum = 0;
+            if let Some((older, debt)) = *previous_launch {
+                let delay = gun.map_or(1, |gun| gun.delay);
                 if older.age - shot.age < u16::from(delay)
                     || older.payload.effect() != shot.payload.effect()
                     || older.payload.rounds() != shot.payload.rounds()
@@ -574,7 +573,28 @@ impl World {
                 {
                     return Err(Error::InvalidSnapshot);
                 }
+                // Launches are oldest first. Even uninterrupted refill
+                // can retire only one tick of work per simulation step.
+                minimum = debt.saturating_sub(u64::from(older.age - shot.age));
             }
+            if let Some(magazine) = gun.and_then(|weapon| weapon.magazine) {
+                minimum += magazine.launch_refill();
+                // Even a lost launcher can have a known factory profile.
+                if minimum > magazine.maximum_refill() {
+                    return Err(Error::InvalidSnapshot);
+                }
+                if let Some(unit) = source {
+                    let (rounds, timer) = if separate {
+                        (unit.air.rounds, unit.air.ammo_ticks)
+                    } else {
+                        (unit.rounds, unit.ammo_ticks)
+                    };
+                    if !magazine.covers_launches(rounds, timer, shot.age, minimum) {
+                        return Err(Error::InvalidSnapshot);
+                    }
+                }
+            }
+            *previous_launch = Some((shot, minimum));
             previous = Some(key);
             self.projectiles.push(shot);
         }

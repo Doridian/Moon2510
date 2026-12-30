@@ -85,18 +85,24 @@ impl Magazine {
     // Spending adds cost * period ticks to a running refill. Each subsequent
     // tick removes at most one. Offline electronics or later launches can
     // leave more work outstanding while a projectile is in flight.
-    pub(super) fn covers_launch(self, rounds: u16, ticks: u16, age: u16) -> bool {
-        self.pending_refill(rounds, ticks) + u64::from(age)
-            >= u64::from(self.cost) * u64::from(self.period)
+    pub(super) fn launch_refill(self) -> u64 {
+        u64::from(self.cost) * u64::from(self.period)
+    }
+
+    pub(super) fn maximum_refill(self) -> u64 {
+        u64::from(self.capacity) * u64::from(self.period)
+    }
+
+    pub(super) fn covers_launches(self, rounds: u16, ticks: u16, age: u16, minimum: u64) -> bool {
+        self.pending_refill(rounds, ticks) + u64::from(age) >= minimum
     }
 
     // An ongoing burst also rules out another launch or an interruption
     // since it began. Unless full, the refill advanced on every tick.
     pub(super) fn covers_burst(self, rounds: u16, ticks: u16, age: u8) -> bool {
-        self.covers_launch(rounds, ticks, u16::from(age))
+        self.covers_launches(rounds, ticks, u16::from(age), self.launch_refill())
             && (rounds == self.capacity
-                || self.pending_refill(rounds, ticks) + u64::from(age)
-                    <= u64::from(self.capacity) * u64::from(self.period))
+                || self.pending_refill(rounds, ticks) + u64::from(age) <= self.maximum_refill())
     }
 
     pub(super) fn spend(self, rounds: &mut u16, ticks: &mut u16) {

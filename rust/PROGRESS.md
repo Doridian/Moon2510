@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 359 rules 117 files at `3985e3ad` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52761895625). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 359 rules 117 files at `40ff003c` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52792248612). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -74,6 +74,20 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Overlapping projectile launches
+
+- [Snapshot loading](src/world/projectile.rs) tracks the minimum refill
+  time per launcher and mount, oldest shot first. Elapsed time can pay
+  down a previous launch before another adds its own cost. For two
+  plasma pairs aged 12 and 1 ticks at 40 ticks per round, at least 148
+  refill ticks must remain. The old independent check allowed 79.
+  A fast magazine that finished refilling between shots still restores.
+  Linux passed all eight plasma cases, the 1,052-test headless suite
+  and strict Clippy.
+- The [native comparison at 40ff003c](https://github.com/Doridian/Moon2510/actions/runs/52792248612/job/163419075392)
+  passed, including mixed recovery streams. That run predates the four
+  new footprint files and the extra snapshot validation.
 
 ### Building headers and combat snapshot validation
 

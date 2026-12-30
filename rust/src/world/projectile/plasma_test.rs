@@ -241,6 +241,60 @@ fn restore_requires_both_rounds_to_have_been_spent_on_an_in_flight_pair() {
 }
 
 #[test]
+fn restore_accounts_for_all_in_flight_pairs_on_one_mount() {
+    // A ten-tile flight lasts past the next firing check. Launches on
+    // ticks 1 and 12 leave two distinct volleys in flight on tick 13.
+    let overlapping = |period| {
+        let (mut w, unit, _) = duel(Pos { x: 13, y: 3 }, Combat::STOCK, false);
+        let mut profile = plasma();
+        let gun = profile.weapon.as_mut().unwrap();
+        gun.range = 10.into();
+        gun.magazine = Some(Magazine {
+            capacity: 4,
+            cost: 2,
+            period,
+        });
+        w.set_initial_profile(unit, profile, 100).unwrap();
+        for _ in 0..13 {
+            step(&mut w);
+        }
+        assert!(
+            w.projectiles
+                .iter()
+                .map(|s| (s.source, s.age))
+                .eq([(unit, 12), (unit, 1)])
+        );
+        (restore(&w), unit)
+    };
+
+    let (mut forged, unit) = overlapping(40);
+    let gun = forged.units.get_mut(&unit).unwrap();
+    assert_eq!(gun.ammo(), Some((0, 4)));
+    assert_eq!(gun.ammo_timer(), 28);
+    // Leave 79 ticks to full, exactly the debt from the newer pair.
+    // Even the older shot alone passes the lower bound, but both pairs
+    // together require at least 4 * 40 - 12 = 148 ticks of refill.
+    gun.rounds = 2;
+    gun.ammo_ticks = 39;
+    for i in 0..2 {
+        let mut single = forged.clone();
+        single.projectiles.remove(i);
+        restore(&single);
+    }
+    assert!(matches!(
+        World::restore(forged.land().clone(), &forged.snapshot()),
+        Err(Error::InvalidSnapshot)
+    ));
+
+    // At four ticks per round both rounds returned before the second
+    // launch. The older shot is still flying but its cost is fully paid.
+    let (fast, unit) = overlapping(4);
+    let gun = fast.unit(unit).unwrap();
+    assert_eq!(gun.ammo(), Some((2, 4)));
+    assert_eq!(gun.ammo_timer(), 3);
+}
+
+#[test]
 fn a_moving_launcher_can_refill_both_rounds_before_impact() {
     let (mut w, unit, target) = duel(AIM, Combat::STOCK, false);
     let mut fast = plasma();

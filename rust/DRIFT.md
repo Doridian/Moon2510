@@ -26,8 +26,10 @@ Restoring a skirmish now rejects a failed sustained firing check
 before the first possible launch. Stopping a beam cannot erase the
 base reload when its magazine proves a shot was spent. Projectiles
 in flight also require enough missing rounds or elapsed refill time
-to account for their launch. These guards reject impossible states.
-They do not change combat timing or the serialized layout.
+to account for all outstanding launches from the same mount. The
+primary gun and independent air weapon keep separate counts. These
+guards reject impossible states without changing combat timing or
+the serialized layout.
 
 ## Active construction at rules 117
 
