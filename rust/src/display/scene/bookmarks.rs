@@ -151,6 +151,7 @@ impl App {
                 let mut game = Session::restore(state.game.world().land().clone(), &b.bytes)?;
                 game.capture_frames();
                 state.game = game;
+                self.results_hidden = false;
                 state.remaining = b.remaining;
                 self.camera = b.camera;
                 self.headings.clone_from(&b.headings);

@@ -7,6 +7,37 @@ use std::io::{self, BufRead, Write};
 
 pub(crate) const ION_GUN: &str = "ION GUN  ELECTRONICS ONLY";
 
+pub(super) fn results(mut out: impl Write, world: &World) -> io::Result<()> {
+    let Some(rows) = world.skirmish_results() else {
+        return Ok(());
+    };
+    let draw = !rows.iter().any(|row| row.won);
+    writeln!(out, "Skirmish results")?;
+    writeln!(
+        out,
+        "Slot Team Result Vehicles Buildings Queued     Ore  Net gifts Net spent  Credits"
+    )?;
+    for row in rows {
+        let slot = format!("P{}", row.player.0);
+        let team = row
+            .team
+            .map_or_else(|| "-".to_owned(), |id| format!("T{id}"));
+        let result = if draw {
+            "Draw"
+        } else if row.won {
+            "Win"
+        } else {
+            "Loss"
+        };
+        writeln!(
+            out,
+            "{slot:<4} {team:<4} {result:<6} {:>8} {:>9} {:>6} {:>7} {:+10} {:>9} {:>8}",
+            row.vehicles, row.buildings, row.queued, row.income, row.gifts, row.spent, row.credits
+        )?;
+    }
+    Ok(())
+}
+
 pub(crate) fn teammate(world: &World, viewer: Player, other: Player) -> bool {
     viewer != other && world.team(viewer).is_some() && !world.hostile(viewer, other)
 }
@@ -2166,6 +2197,72 @@ pub(crate) fn aircraft_stack(
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    fn duel_results(mut w: World, a: UnitId, b: UnitId) -> crate::Result<Vec<String>> {
+        w.issue(Player(0), Command::Attack { unit: a, target: b })?;
+        w.issue(Player(1), Command::Attack { unit: b, target: a })?;
+        let mut out = Vec::new();
+        w.step()?;
+        results(&mut out, &w)?;
+        assert!(out.is_empty());
+        // Seed 1 gives both vehicles a lethal fourth shot on tick 16.
+        for _ in 1..16 {
+            w.step()?;
+        }
+        results(&mut out, &w)?;
+        let text = String::from_utf8(out)?;
+        let mut lines = text
+            .lines()
+            .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "));
+        assert_eq!(lines.next().as_deref(), Some("Skirmish results"));
+        assert_eq!(
+            lines.next().as_deref(),
+            Some("Slot Team Result Vehicles Buildings Queued Ore Net gifts Net spent Credits")
+        );
+        Ok(lines.collect())
+    }
+
+    #[test]
+    fn results_hide_live_balances_and_include_eliminated_winning_teammates() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(16, 16)?, 1);
+        let a = w.spawn(Player(0), Pos { x: 1, y: 1 })?;
+        let b = w.spawn(Player(1), Pos { x: 2, y: 2 })?;
+        let factory = w.spawn_factory(Player(2), Pos { x: 12, y: 12 })?;
+        w.spawn(Player(2), Pos { x: 12, y: 13 })?;
+        let game = crate::Session::new(w, 3)?
+            .with_teams(&[15, 3, 15])?
+            .with_fog()?;
+        let mut w = game.world().clone();
+        w.issue(
+            Player(0),
+            Command::Give {
+                to: Player(2),
+                amount: 25,
+            },
+        )?;
+        w.issue(Player(2), Command::Produce { unit: factory })?;
+        assert_eq!(
+            duel_results(w, a, b)?,
+            [
+                "P0 T15 Win 0 0 0 0 -25 0 475",
+                "P1 T3 Loss 0 0 0 0 +0 0 500",
+                "P2 T15 Win 1 1 1 0 +25 100 425",
+            ]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn results_show_a_draw_without_teams_after_mutual_destruction() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(16, 16)?, 1);
+        let a = w.spawn(Player(0), Pos { x: 1, y: 1 })?;
+        let b = w.spawn(Player(1), Pos { x: 2, y: 2 })?;
+        assert_eq!(
+            duel_results(w, a, b)?,
+            ["P0 - Draw 0 0 0 0 +0 0 500", "P1 - Draw 0 0 0 0 +0 0 500"]
+        );
+        Ok(())
+    }
 
     #[test]
     fn heat_is_private_and_hidden_until_the_unit_heats_up() {

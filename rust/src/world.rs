@@ -68,6 +68,8 @@ pub(crate) use range::WeaponRange;
 mod production;
 mod quake;
 mod relay;
+mod report;
+pub use report::SkirmishResult;
 mod scout;
 mod shaft;
 mod shield;

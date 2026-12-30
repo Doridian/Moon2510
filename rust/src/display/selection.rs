@@ -128,7 +128,7 @@ impl App {
         size: PhysicalSize<u32>,
         button: ElementState,
     ) -> Result<()> {
-        if self.bookmarks.open {
+        if self.bookmarks.open || self.viewing_results() {
             if button == ElementState::Pressed {
                 self.click(size, MouseButton::Left)?;
             }

@@ -97,6 +97,7 @@ struct App {
     bookmarks: scene::bookmarks::Bookmarks,
     notice: Option<String>,
     save_after_exchange: bool,
+    results_hidden: bool,
     state: Option<Match>,
     exchange: Option<JoinHandle<std::result::Result<Match, String>>>,
     next: Instant,
@@ -153,6 +154,7 @@ impl App {
             bookmarks: Default::default(),
             notice: None,
             save_after_exchange: false,
+            results_hidden: false,
             running: state.auto,
             speed: Speed::Normal,
             state: Some(state),
@@ -165,6 +167,24 @@ impl App {
 
     fn visible_world<'a>(&self, state: &'a Match) -> &'a World {
         state.game.frame(self.frame_index)
+    }
+
+    // The session may already know the outcome while the window is
+    // presenting an earlier fogged frame. Wait for the final boundary.
+    fn results(&self) -> Option<Vec<moon2510::world::SkirmishResult>> {
+        let state = self.state.as_ref()?;
+        if self.frame_index != TICKS_PER_TURN
+            || self.bookmarks.open
+            || state.playback.is_some()
+            || state.game.objective() != crate::Objective::None
+        {
+            return None;
+        }
+        state.game.world().skirmish_results()
+    }
+
+    fn viewing_results(&self) -> bool {
+        !self.results_hidden && self.results().is_some()
     }
 
     fn queue(&mut self, commands: &[Command]) -> Result<()> {
@@ -311,6 +331,13 @@ impl App {
     fn click(&mut self, size: PhysicalSize<u32>, button: MouseButton) -> Result<()> {
         let c = Canvas::new(size.width, size.height);
         let cursor = self.cursor.map(|p| p / c.scale);
+        if self.viewing_results() {
+            self.drag_start = None;
+            if button == MouseButton::Left {
+                self.results_hidden = true;
+            }
+            return Ok(());
+        }
         if self.bookmark_click(&c, cursor, button)? {
             return Ok(());
         }
@@ -582,7 +609,7 @@ impl App {
     }
 
     fn scroll(&mut self, size: PhysicalSize<u32>, dy: f32) {
-        if self.bookmarks.open {
+        if self.bookmarks.open || self.viewing_results() {
             return;
         }
         if let Some(state) = &self.state {
@@ -605,6 +632,16 @@ impl App {
                 return Ok(());
             }
             return self.quicksave();
+        }
+        if key == KeyCode::F4 {
+            if self.results().is_some() {
+                self.results_hidden = !self.results_hidden;
+                self.drag_start = None;
+            }
+            return Ok(());
+        }
+        if self.viewing_results() {
+            return Ok(());
         }
         if self.group_key(key) {
             return Ok(());
@@ -808,6 +845,7 @@ impl App {
     }
 
     fn after_turn(&mut self) {
+        self.results_hidden = false;
         self.show_frame(0);
         self.next = presentation_time() + self.frame_time();
         if let Some(window) = &self.window {
@@ -2058,6 +2096,49 @@ mod tests {
                 "frame {frame}"
             );
         }
+    }
+
+    #[test]
+    fn final_report_waits_for_presentation_and_survives_toggling() -> Result<()> {
+        let mut app = client();
+        app.state.as_mut().unwrap().remaining = 0;
+        app.key(KeyCode::F4)?;
+        assert!(!app.viewing_results() && !app.results_hidden);
+        let state = app.state.as_mut().unwrap();
+        state.remaining = 200;
+        state.game = skirmish::start(Land::arena(), None, 12)?.with_fog()?;
+        state.game.capture_frames();
+        state.auto = true;
+        while !app.state.as_ref().unwrap().finished() {
+            app.submit()?;
+        }
+        let before = app.state.as_ref().unwrap().game.save();
+        for i in 0..TICKS_PER_TURN {
+            app.show_frame(i);
+            app.key(KeyCode::F4)?;
+            assert!(!app.viewing_results() && !app.results_hidden);
+        }
+        app.show_frame(TICKS_PER_TURN);
+        assert!(app.viewing_results());
+        let draw = |app: &App| {
+            let mut canvas = Canvas::new(1200, 740);
+            app.frame(&mut canvas, app.state.as_ref().unwrap());
+            canvas.vertices.len()
+        };
+        let shown = draw(&app);
+        let selected = app.selected.clone();
+        let size = PhysicalSize::new(1200, 740);
+        app.cursor = [600., 370.];
+        app.select_button(size, ElementState::Pressed)?;
+        app.select_button(size, ElementState::Released)?;
+        assert!(!app.viewing_results());
+        assert_eq!(app.selected, selected);
+        assert!(draw(&app) < shown);
+        app.key(KeyCode::F4)?;
+        assert!(app.viewing_results());
+        assert_eq!(draw(&app), shown);
+        assert!(before == app.state.as_ref().unwrap().game.save());
+        Ok(())
     }
 
     #[test]

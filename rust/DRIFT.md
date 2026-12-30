@@ -105,6 +105,15 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## Skirmish results
+
+The [C++ statistics](../src/buildinggone.cpp#L372-L380) include
+destruction counts by attacker. Rust derives final balances and
+surviving forces from the committed [world](src/world/report.rs).
+It does not infer kills from casualties or assign a score. An eliminated
+player on the winning team still wins. Only a completed skirmish reveals
+other players' balances, including in replay output.
+
 ## Installed skirmish factories at rules 104
 
 C++ [filters fitting parts](../src/production.cpp#L653) and

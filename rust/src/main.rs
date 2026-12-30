@@ -899,6 +899,10 @@ fn run() -> Result<()> {
         world.tick(),
         world.units().count()
     );
+    if game.objective() == Objective::None {
+        // Keep stdout reserved for portable per-tick traces.
+        let _ = terminal::results(io::stderr().lock(), world);
+    }
     if let Some((dir, name, path)) = journal {
         state.history.save_victory(&dir, &name, &game, &path)?;
     }

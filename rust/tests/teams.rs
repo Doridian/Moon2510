@@ -216,7 +216,24 @@ fn team_skirmish_interchange_after_a_host_change() {
     assert_eq!(trace, m.read("demo", "trace"));
     let save = m.read("last-3", "save");
     assert_eq!(save, m.read("demo", "save"));
+    // Only the winning turn reveals private economies. The same terminal
+    // rows must appear on both hosts, all guests and the verified replay.
+    let report = |name: &str| {
+        m.log(name)
+            .split_once("Skirmish results\n")
+            .map(|(_, rows)| rows.to_owned())
+    };
+    let summary = report("demo").expect("expected completed team game");
+    assert_eq!(summary.lines().count(), 5);
+    assert_eq!(report("prefix"), None);
+    assert_eq!(report("first-replay"), None);
+    assert_eq!(report("last-replay").as_ref(), Some(&summary));
+    for slot in 0..4 {
+        assert_eq!(report(&format!("first-{slot}")), None);
+        assert_eq!(report(&format!("last-{slot}")).as_ref(), Some(&summary));
+    }
     let outputs = [
+        ("teams.results", summary.into_bytes()),
         ("teams-mid.save", m.read("first-3", "save")),
         ("teams.save", m.read("last-3", "save")),
         ("teams.rec", m.read("last-3", "rec")),

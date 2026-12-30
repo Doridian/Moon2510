@@ -75,6 +75,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Skirmish results
+
+- [F4 and the terminal](README.md#skirmish-results) show the final
+  roster and economy. [Report tests](src/world/report.rs) cover
+  eliminated winners, draws, lost queues, refunds and save restoration.
+  Earlier frames, turn limits and partial recordings hide the report.
+- Mac and Linux passed strict Clippy, 729 library, 68 terminal and
+  221 graphical tests. All 51 comparison files matched, including
+  [team results](tests/teams.rs). The previous 50 files remained
+  unchanged. The four-player live host change matched through tick 225.
+
 ### Installed skirmish factories at rules 104
 
 - [D and the command line](README.md#skirmish-factory-choice) select

@@ -1605,6 +1605,19 @@ keep their orders. Orange chevrons mark your destinations. Press A,
 Escape or Backspace to leave targeting mode. Backspace after a click
 undoes the whole unsent formation order.
 
+## Skirmish results
+
+After a win or draw, the window shows each player's surviving vehicles,
+buildings, queued vehicles and credits. Click to view the battlefield.
+**F4** toggles the report. The window still closes automatically at the
+turn limit or end of a replay. Completed matches also print results to
+standard error so `--trace` stays machine-readable.
+
+Ore is the income you earned. Net gifts are credits received minus
+credits sent. Spending includes paid work lost when a factory was
+destroyed and excludes refunds. Winning teammates share victory even
+if they lost their last unit. An incomplete game keeps balances private.
+
 ## Skirmish patrols
 
 Press **Q** and right click a different tile, or enter `patrol UNIT X Y`

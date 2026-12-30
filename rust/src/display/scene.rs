@@ -17,6 +17,7 @@ pub(super) mod gifts;
 mod lc;
 pub(super) mod minimap;
 pub(super) mod orbit;
+mod results;
 mod sites;
 mod tunnels;
 mod ucs10;
@@ -1025,6 +1026,11 @@ impl super::App {
     pub(super) fn frame(&self, c: &mut Canvas, state: &crate::Match) {
         self.match_frame(c, state);
         self.draw_bookmarks(c, state);
+        if !self.results_hidden
+            && let Some(rows) = self.results()
+        {
+            results::draw(c, state.game.world(), state.player, &rows);
+        }
     }
 
     fn match_frame(&self, c: &mut Canvas, state: &crate::Match) {
