@@ -1,4 +1,5 @@
 //! Local shortcuts and queue controls shared by builder modes.
+mod sale;
 use super::{Canvas, GOLD, INK, KeyCode, MUTED, PAPER, art};
 use crate::{Match, Result, display::App};
 use moon2510::world::{Building, Command, Player, QUEUE_LIMIT, Unit, UnitId, World};
@@ -511,6 +512,9 @@ impl App {
         if state.auto || state.finished() || unit.player() != state.player {
             return None;
         }
+        if contains(sale::button(c), cursor) && self.sale_control(state).is_some() {
+            return Some(KeyCode::KeyY);
+        }
         if state.playback.is_none()
             && world.can_switch_power(id)
             && contains(super::power_box(c), cursor)
@@ -832,7 +836,14 @@ impl App {
         }
     }
 
-    pub(super) fn producer_panel(&self, c: &mut Canvas, world: &World, u: &Unit, local: bool) {
+    pub(super) fn producer_panel(
+        &self,
+        c: &mut Canvas,
+        world: &World,
+        u: &Unit,
+        local: bool,
+        sale: Option<&sale::Sale>,
+    ) {
         let id = u.id();
         let landing = world.lc4_lz() == Some(id);
         let (queued, limit) = if landing {
@@ -875,7 +886,8 @@ impl App {
             world.powered(id) && power != Some(false)
         };
         let credits = self.available(world, u.player());
-        let enabled = !making_courier && total < limit && available && credits >= price;
+        let selling = sale.is_some_and(sale::Sale::running);
+        let enabled = !selling && !making_courier && total < limit && available && credits >= price;
         production_button(
             c,
             0,
@@ -919,15 +931,10 @@ impl App {
         } else {
             format!("{pending} NEW THIS TURN")
         };
-        c.text(
-            x + 12.,
-            y + 24.,
-            &note,
-            1.08,
-            if undo { GOLD } else { MUTED },
-        );
         let hint = if skirmish {
-            if power == Some(false) {
+            if selling {
+                "SALE IN PROGRESS"
+            } else if power == Some(false) {
                 "POWER OFF QUEUED"
             } else if power == Some(true) {
                 "POWER ON QUEUED"
@@ -984,12 +991,32 @@ impl App {
             }
         };
         let text = self.notice.as_deref().unwrap_or(hint);
+        // The sale control uses the fifth slot. Keep producer feedback
+        // under the queue count when that slot is occupied.
+        let note = if sale.is_some() && (self.notice.is_some() || !undo) {
+            text
+        } else {
+            &note
+        };
+        c.text(
+            x + 12.,
+            y + 24.,
+            note,
+            ((w - 24.) / (9. * note.len() as f32)).min(1.08),
+            if undo || self.notice.is_some() {
+                GOLD
+            } else {
+                MUTED
+            },
+        );
         let left = if skirmish {
             // Cancelling the latest paid item needs neither power nor a
             // clear exit. The queue to its left undoes a pending gesture.
             let repeat = plan.unwrap_or_else(|| world.repeat_production(id));
             cancel_button(c, price, total > 0, repeat && total == 1);
-            let note = if !repeat {
+            let note = if selling {
+                "CANCEL SALE FIRST"
+            } else if !repeat {
                 if total > 0 {
                     "PAID JOBS KEPT"
                 } else if paused {
@@ -1013,6 +1040,9 @@ impl App {
                 "TRY NEXT TICK"
             };
             repeat_button(c, repeat, plan.is_some(), note);
+            if sale.is_some() {
+                return;
+            }
             let [x, _, w, _] = producer_box(c, 3);
             x + w + 20.
         } else {
@@ -1060,7 +1090,7 @@ mod tests {
         App::new(state)
     }
 
-    fn click(app: &mut App, [x, y, w, h]: [f32; 4]) {
+    pub(super) fn click(app: &mut App, [x, y, w, h]: [f32; 4]) {
         let canvas = Canvas::new(800, 500);
         app.cursor = [(x + w / 2.) * canvas.scale, (y + h / 2.) * canvas.scale];
         app.click(PhysicalSize::new(800, 500), MouseButton::Left)
@@ -1151,7 +1181,7 @@ mod tests {
         let w = state.game.world();
         assert!(!w.repeat_production(unit));
         assert_eq!(app.available(w, player), credits);
-        app.producer_panel(&mut c, w, w.unit(unit).unwrap(), true);
+        app.producer_panel(&mut c, w, w.unit(unit).unwrap(), true, None);
         assert!(
             c.vertices
                 .iter()
@@ -1393,8 +1423,7 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn local_queue_planning_and_undo_do_not_debit_the_wallet() -> Result<()> {
+    pub(super) fn app_with_base() -> Result<(App, UnitId)> {
         let mut app = game(4, 2);
         let unit = app.single().unwrap();
         for building in [Building::PowerPlant, Building::Base] {
@@ -1410,6 +1439,12 @@ mod tests {
             app.show_frame(TICKS_PER_TURN);
         }
         app.key(KeyCode::Digit2)?;
+        Ok((app, unit))
+    }
+
+    #[test]
+    fn local_queue_planning_and_undo_do_not_debit_the_wallet() -> Result<()> {
+        let (mut app, unit) = app_with_base()?;
         let base = app.single().unwrap();
         let canvas = Canvas::new(800, 500);
         let before = app.state.as_ref().unwrap().game.save();

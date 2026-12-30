@@ -110,6 +110,7 @@ display effects and stay out of saves and tick checksums.
 | Right click with a skirmish factory or base selected | Set a rally point. Right click the building itself to clear it. |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |
 | X | Cancel an unfinished skirmish building or the last paid item at a factory or base for a full refund |
+| Y | Start or cancel the sale of a completed skirmish building |
 | O | Switch power on or off at the selected skirmish building |
 | V | Toggle automatic production at that skirmish site |
 | P, H, M, R or F, then right click | With the ED builder selected, place a power plant, base, mine, refinery or factory on a highlighted tile |
@@ -311,7 +312,7 @@ gates. Mission bridges are walkable. The terminal shows decks as
 the current tile's land, shallow or deep travel time. A zero speed blocks
 that depth. Lava blocks water travel.
 Skirmishes read script points and ignore scripted events. The loader
-rejects terrain deltas. Audio remains open. The first 3D model is the UCS mission command hull.
+rejects terrain deltas. Audio remains open.
 
 ## Installed archives and scripts
 
@@ -366,6 +367,11 @@ grants, unlocks, cutscenes or campaign transitions to the world.
 
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
+Terrain lighting follows the slopes and time of day. Water and lava show
+depth, and ripples stop when a tile leaves sight. Ore clusters shrink as
+deposits run out. Visible 3D models cast shadows within their footprints.
+Concrete pads on textured maps leave walkable corners open.
+
 The ED tutorial and all ten numbered missions of each campaign rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and
@@ -1727,7 +1733,21 @@ a cancellation or placement before submitting the turn.
 In the terminal, use `abort UNIT` with the builder's ID. You can spend
 the refund in the same turn. For example, `abort 1, give 2 37` sends
 37 credits to teammate 2. Completed buildings and sites lost when a
-builder dies give no refund.
+builder dies give no construction refund.
+
+## Sell a skirmish building
+
+In a builder match select a completed building and press **Y** or click
+**Sell**. The button shows the refund. Empty any paid queue with **X**
+and turn off automatic purchases with **V** first. The building stays in
+play for 100 ticks (five seconds at normal speed). Press **Y** again to
+cancel before the timer runs out. In the terminal use `sell 4` and
+`unsell 4` for building 4.
+
+You get half the construction price, rounded down, when the building
+comes down. Losing it to enemy fire first forfeits the refund. You
+can sell without power. Selling a plant can leave your other buildings
+without supply. A bot taking over cancels pending sales on its first turn.
 
 ## Skirmish building power
 

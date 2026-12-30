@@ -816,6 +816,7 @@ impl App {
             KeyCode::KeyQ => self.begin_advance(Advance::Patrol)?,
             KeyCode::KeyI => self.next_idle()?,
             KeyCode::KeyO => self.toggle_power()?,
+            KeyCode::KeyY => self.toggle_sale()?,
             KeyCode::KeyU => {
                 if let Some(state) = &self.state
                     && !state.auto

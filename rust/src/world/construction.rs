@@ -114,6 +114,7 @@ impl Recipe {
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Account {
     pub(super) building_orders: [u32; Building::WITH_PAD.len()],
+    pub(super) sold: [u32; Building::ALL.len()],
     pub(super) production: [production::Ledger; 2],
     // A player starts with one builder and can lose at most one site.
     pub(super) cancelled: Option<Building>,
@@ -154,89 +155,7 @@ impl Unit {
     }
 }
 
-// Builder skirmishes allow one site per kind and owner, including paid
-// construction. Allies can exchange credits, never buildings or carriers.
-#[derive(Default)]
-struct Industry {
-    sites: [Option<Pos>; Building::WITH_PAD.len()],
-    builder: bool,
-    carrier: bool,
-    cargo: u64,
-}
-
-impl Industry {
-    fn at(&self, kind: Building) -> Option<Pos> {
-        self.sites[kind as usize]
-    }
-
-    fn missing(&self, recipe: &Recipe, kind: Building) -> u64 {
-        if self.at(kind).is_none() {
-            u64::from(recipe.plan(kind).price)
-        } else {
-            0
-        }
-    }
-
-    fn reachable(&self, recipe: &Recipe, kind: Building) -> bool {
-        match (self.at(Building::PowerPlant), self.at(kind)) {
-            (Some(source), Some(dest)) => power_distance(source, dest) <= recipe.reach,
-            _ => self.builder,
-        }
-    }
-
-    fn producer(&self, w: &World, r: &Recipe, kind: Building) -> bool {
-        self.reachable(r, kind)
-            && self.at(kind).is_none_or(|pos| {
-                production::exits(r.plan(kind).footprint, pos).any(|exit| {
-                    w.standable(exit)
-                        && !w.units().any(|u| {
-                            // Paid sites can still be withdrawn before completion.
-                            u.occupies(exit) && u.building().is_some()
-                        })
-                })
-            })
-    }
-
-    fn mining(&self, w: &World, r: &Recipe, recipient: bool) -> Option<MiningRoute> {
-        use Building::*;
-        if !self.reachable(r, Refinery)
-            || !self.carrier && !self.producer(w, r, Base)
-            || self.at(Mine).is_none() && !self.builder
-        {
-            return None;
-        }
-        let power = self.missing(r, PowerPlant);
-        let transport = if self.carrier {
-            0
-        } else {
-            self.missing(r, Base) + u64::from(r.carrier.price)
-        };
-        Some(MiningRoute {
-            setup: power + self.missing(r, Mine) + self.missing(r, Refinery) + transport,
-            shared_power: if recipient { power } else { 0 },
-            cargo: self.cargo,
-            mine: self.at(Mine),
-            powered: self.reachable(r, Mine),
-        })
-    }
-}
-
-struct MiningRoute {
-    setup: u64,
-    shared_power: u64,
-    cargo: u64,
-    mine: Option<Pos>,
-    powered: bool,
-}
-
-impl MiningRoute {
-    fn covers(&self, pos: Pos) -> bool {
-        self.powered
-            && self
-                .mine
-                .is_none_or(|mine| mine.distance(pos) <= harvest::MINE_REACH)
-    }
-}
+mod funding;
 
 impl World {
     pub(crate) fn set_installed_builders(&mut self, recipe: Recipe) -> Result<(), Error> {
@@ -490,7 +409,7 @@ impl World {
             .map_or(VEHICLE_COST, |p| p.price)
     }
 
-    fn switchable_building(&self, id: UnitId) -> Option<&Unit> {
+    pub(super) fn switchable_building(&self, id: UnitId) -> Option<&Unit> {
         if !self.builder_skirmish() {
             return None;
         }
@@ -785,84 +704,6 @@ impl World {
         unit.equip(combat, floor);
     }
 
-    fn industry(&self, player: Player) -> Industry {
-        let mut industry = Industry::default();
-        for u in self.units().filter(|u| u.player == player) {
-            industry.builder |= u.is_builder();
-            industry.carrier |= u.is_carrier();
-            industry.cargo += u64::from(u.cargo());
-            // The shared budget includes every site refund. A site that
-            // is needed for production or mining must be paid for again.
-            // Disabled buildings can rejoin the grid at no cost.
-            if let Some(kind) = u.building() {
-                industry.sites[kind as usize] = Some(u.pos);
-            }
-        }
-        industry
-    }
-
-    // Test each recipient's factory separately. The shared budget already
-    // includes refundable queues, so charge every vehicle yet to launch.
-    pub(super) fn can_arm(&self, player: Player) -> bool {
-        use Building::*;
-        let Some(r) = self.recipe_for(player) else {
-            return false;
-        };
-        let own = self.industry(player);
-        if !own.producer(self, r, Factory) {
-            return false;
-        }
-        let needed =
-            own.missing(r, PowerPlant) + own.missing(r, Factory) + u64::from(r.vehicle.price);
-        let funds = self.potential_credits(player);
-        if funds >= needed {
-            return true;
-        }
-        let routes: Vec<_> = own
-            .mining(self, r, true)
-            .into_iter()
-            .chain(
-                self.players()
-                    .filter(|&p| self.can_give(p, player))
-                    .filter_map(|p| self.industry(p).mining(self, r, false)),
-            )
-            .collect();
-        self.can_fund(&routes, 0, funds, needed)
-    }
-
-    // At most three allies in a four-player builder match. Try affordable
-    // routes in either order: one player's delivery may finance another's
-    // carrier. A plant shared with the intended factory is paid for once.
-    fn can_fund(&self, routes: &[MiningRoute], used: u16, funds: u64, needed: u64) -> bool {
-        routes.iter().enumerate().any(|(i, route)| {
-            let bit = 1 << i;
-            if used & bit != 0 || funds < route.setup {
-                return false;
-            }
-            let remaining = needed - route.shared_power;
-            let available = funds - route.setup + route.cargo;
-            if available >= remaining {
-                return true;
-            }
-            let ore = if route.powered {
-                self.ore_tiles(route.mine)
-                    .filter(|&at| {
-                        !routes
-                            .iter()
-                            .enumerate()
-                            .any(|(j, earlier)| used & (1 << j) != 0 && earlier.covers(at))
-                    })
-                    .map(|at| u64::from(self.resources(at)))
-                    .sum()
-            } else {
-                0
-            };
-            let total = available + ore;
-            total >= remaining
-                || total > funds && self.can_fund(routes, used | bit, total, remaining)
-        })
-    }
-
     // Without a fixed mine, overestimate the builder's choices rather than
     // declaring a draw while a movable builder can reach another deposit.
     pub(super) fn possible_ore(&self, mine: Option<Pos>) -> u64 {
@@ -979,6 +820,7 @@ impl World {
         let mut builder = false;
         let mut buildings = [0u32; Building::WITH_PAD.len()];
         let mut construction_ticks = 0u64;
+        let mut site_ticks = [0u64; Building::WITH_PAD.len()];
         let mut preplaced = [0u32; Building::WITH_PAD.len()];
         let mut queues = [(0u32, 0u64); 2];
         let mut live = [0u32; 2];
@@ -1128,10 +970,18 @@ impl World {
                     if unit.order() != Order::Idle || !(1..=total).contains(&remaining) {
                         return Err(Error::InvalidSnapshot);
                     }
-                    construction_ticks += u64::from(total - remaining);
+                    let elapsed = u64::from(total - remaining);
+                    construction_ticks += elapsed;
+                    site_ticks[kind as usize] += elapsed;
                 }
             } else if let Some(kind) = unit.building() {
                 buildings[kind as usize] += 1;
+                if let Some(left) = unit.sale_ticks() {
+                    let elapsed = sell::SALE_TICKS
+                        .checked_sub(left)
+                        .ok_or(Error::InvalidSnapshot)?;
+                    site_ticks[kind as usize] += u64::from(elapsed);
+                }
                 if unit.combat != self.plan(kind).ok_or(Error::InvalidSnapshot)?.combat {
                     return Err(Error::InvalidSnapshot);
                 }
@@ -1183,12 +1033,21 @@ impl World {
                 return Err(Error::InvalidSnapshot);
             }
             buildings[i] += preplaced[i];
-            lost += u64::from(
-                completed[i]
-                    .checked_sub(buildings[i])
-                    .ok_or(Error::InvalidSnapshot)?,
-            );
-            construction_ticks += u64::from(count) * u64::from(plan.ticks);
+            let removed = completed[i]
+                .checked_sub(buildings[i])
+                .ok_or(Error::InvalidSnapshot)?;
+            lost += u64::from(removed);
+            let setup = u64::from(count) * u64::from(plan.ticks);
+            construction_ticks += setup;
+            if self.builder_skirmish() {
+                // Different buildings can sell simultaneously. Replacements of
+                // the same kind must wait for each prior sale to finish.
+                let sold = *account.sold.get(i).ok_or(Error::InvalidSnapshot)?;
+                site_ticks[i] += setup + u64::from(sold) * u64::from(sell::SALE_TICKS);
+                if sold > removed || site_ticks[i] > self.tick {
+                    return Err(Error::InvalidSnapshot);
+                }
+            }
         }
         if construction_ticks > self.tick {
             return Err(Error::InvalidSnapshot);
@@ -1201,7 +1060,10 @@ impl World {
                 .checked_sub(ledger.launched)
                 .and_then(|n| n.checked_sub(queued))
                 .ok_or(Error::InvalidSnapshot)?;
-            let destroyed = completed[kind as usize] - buildings[kind as usize];
+            // Sold producers consumed IDs but always had an empty queue.
+            let destroyed = (completed[kind as usize] - buildings[kind as usize])
+                .checked_sub(account.sold[kind as usize])
+                .ok_or(Error::InvalidSnapshot)?;
             // Imported vehicles count toward surviving units and casualties,
             // but never consume a factory slot or a purchase.
             let supplied = if kind == Building::Base {
@@ -1257,6 +1119,9 @@ impl World {
             }
             let work = u128::from(ledger.launched) * u128::from(ticks) + u128::from(progress);
             let now = u128::from(self.tick);
+            if self.builder_skirmish() && work + u128::from(site_ticks[kind as usize]) > now {
+                return Err(Error::InvalidSnapshot);
+            }
             let capacity = if self.ed6() || self.ed7() || self.ed8() || self.ed10() {
                 let free = u128::from(if self.ed7() {
                     ed7::supplied(kind)
@@ -1285,7 +1150,12 @@ impl World {
                     (count * now - count * (count + 1) * setup / 2).saturating_sub(count * power)
                 }
             } else {
-                now.saturating_sub(setup + u128::from(r.plan(Building::PowerPlant).ticks))
+                // In builder skirmishes a completed producer can have repeat
+                // enabled while waiting for its first plant. Construction
+                // finishes before the automatic purchase and countdown, so
+                // that plant's completion tick can do one tick of work.
+                let setup = setup + u128::from(r.plan(Building::PowerPlant).ticks);
+                (now + u128::from(self.builder_skirmish())).saturating_sub(setup)
             };
             if ledger.paid != 0
                 && (completed[kind as usize] == 0
@@ -1406,6 +1276,37 @@ mod tests {
         build(&mut w, GOLD, Mine, 5, 3);
         build(&mut w, GOLD, Refinery, 5, 5);
         w
+    }
+
+    #[test]
+    fn repeat_can_work_on_the_tick_the_first_plant_completes() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        w.spawn(RED, Pos { x: 4, y: 4 }).unwrap();
+        w.spawn(Player(1), Pos { x: 12, y: 12 }).unwrap();
+        w.set_builders(crate::world::tests::builder_recipe())
+            .unwrap();
+        build(&mut w, RED, Building::Base, 5, 4);
+        let unit = w.unit_at(Pos { x: 5, y: 4 }).unwrap().id();
+        w.issue(
+            RED,
+            Command::RepeatProduction {
+                unit,
+                enabled: true,
+            },
+        )
+        .unwrap();
+        build(&mut w, RED, Building::PowerPlant, 3, 4);
+        assert_eq!(w.unit(unit).unwrap().production(), Some((1, 1)));
+        let mut restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        let mut forged = restored.clone();
+        let base = forged.units.get_mut(&unit).unwrap();
+        let (_, queue) = base.producer_mut().unwrap();
+        queue.remaining = 0;
+        assert!(World::restore(forged.land().clone(), &forged.snapshot()).is_err());
+        w.step().unwrap();
+        restored.step().unwrap();
+        assert_eq!(w.snapshot(), restored.snapshot());
+        assert!(restored.units().any(Unit::is_carrier));
     }
 
     fn power(unit: UnitId, enabled: bool) -> Command {
@@ -1594,11 +1495,38 @@ mod tests {
         assert_eq!(w.snapshot(), before);
     }
 
+    fn sell_spare_sites(w: &mut World) {
+        let sites: Vec<_> = w
+            .units()
+            .filter_map(|u| {
+                let kind = u.building()?;
+                (u.player == GOLD || u.player == RED && kind == Building::Base)
+                    .then_some((u.player, u.id))
+            })
+            .collect();
+        assert_eq!(sites.len(), 5);
+        for (player, unit) in sites {
+            w.issue(
+                player,
+                Command::Sell {
+                    unit,
+                    enabled: true,
+                },
+            )
+            .unwrap();
+        }
+        for _ in 0..sell::SALE_TICKS {
+            assert!(!w.finished());
+            w.step().unwrap();
+        }
+        World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    }
+
     #[test]
     fn pending_construction_can_pay_for_the_last_allied_vehicle() {
         // After the factory, supporting buildings and both bases, these
-        // allies have exactly 2300 credits and no ore to sell.
-        let mut w = allied_miners(Land::flat(16, 16).unwrap(), 2300);
+        // allies have 2300 credits plus 250 from selling five sites.
+        let mut w = allied_miners(Land::flat(16, 16).unwrap(), 2550);
         let unit = w
             .units()
             .find(|u| u.player == GOLD && u.is_builder())
@@ -1626,6 +1554,7 @@ mod tests {
         let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
         assert!(!w.finished());
         w.issue(GOLD, Command::CancelConstruction { unit }).unwrap();
+        sell_spare_sites(&mut w);
         w.issue(
             GOLD,
             Command::Give {
@@ -1648,7 +1577,7 @@ mod tests {
 
     #[test]
     fn ally_without_builder_or_factory_can_still_finance_the_last_vehicle() {
-        let mut w = allied_miners(Land::flat(16, 16).unwrap().with_deposit(6, 3, 100), 2350);
+        let mut w = allied_miners(Land::flat(16, 16).unwrap().with_deposit(6, 3, 100), 2600);
         assert_eq!((w.credits(RED), w.credits(GOLD)), (1200, 1100));
         assert!(w.can_arm(RED));
         assert!(!w.can_arm(GOLD));
@@ -1678,6 +1607,7 @@ mod tests {
         lost.units.remove(&carrier);
         assert!(lost.finished());
         w.step().unwrap();
+        sell_spare_sites(&mut w);
         w.issue(
             GOLD,
             Command::Give {
@@ -1686,7 +1616,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(w.credits(RED), 2350);
+        assert_eq!(w.credits(RED), 2600);
         let factory = w.unit_at(Pos { x: 9, y: 3 }).unwrap().id();
         w.issue(RED, Command::Produce { unit: factory }).unwrap();
         w.step().unwrap();
@@ -1704,10 +1634,10 @@ mod tests {
             .with_deposit(3, 3, 100)
             .with_deposit(6, 3, 100)
             .with_deposit(12, 3, 100);
-        let mut w = allied_miners(land, 2300);
+        let mut w = allied_miners(land, 2650);
         build(&mut w, RED, Building::Mine, 8, 3);
         build(&mut w, RED, Building::Refinery, 8, 5);
-        // Neither route alone can cover 200. Together they can earn
+        // Seven spare sites pay 350. Together both routes can earn
         // 300 from the three deposits after spending 50 per carrier.
         assert_eq!(w.potential_credits(RED), 2100);
         assert!(w.can_arm(RED));

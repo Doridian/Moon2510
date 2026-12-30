@@ -2,7 +2,7 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 110. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 111. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -183,6 +183,35 @@ Movement considers contacts before stepping. Firing checks again after
 movement and sight updates. Losing sight breaks a beam and preserves
 the route. A stopped guard returns to idle. Aircraft still require
 explicit movement and targeting orders.
+
+## Building sales at rules 111
+
+[C++ sale orders](../src/buildingorder.cpp#L309-L325) start or stop a
+five-second timer. The [default recycle rate](../src/part.cpp#L1583)
+is 50 percent. Rust applies that rate to the five completed building types
+in builder skirmishes. The terminal and window issue explicit start and
+cancel orders. A repeated start preserves the countdown. A producer
+requires an empty queue with automatic buying off. If a lethal shot
+lands on the payment tick, the building is destroyed without credit.
+The C++ [dismantling path](../src/buildinglater.cpp#L169-L216) also
+handles connected structures, ruins and faction-specific recovery.
+Those steps and scripted changes to the recycle rate are absent here.
+
+The draw check can fund a vehicle by selling spare buildings, including
+after a final ore delivery. It keeps a donor alive through a gift and
+waits for pending sales that can eliminate a whole side. It estimates
+future construction and mine placement conservatively. Impassable terrain
+or prolonged blockades can leave an unwinnable game open.
+
+## Ground lighting and model shadows
+
+Rust uses the [C++ terrain normal](../src/terrain.cpp#L503-L506) to shade
+flat, textured tiles. It limits contrast and ignores unknown heights at
+fog boundaries. Water, lava, ore clusters and foundations use procedural
+geometry. The shadow pass projects visible meshes onto a local plane and
+fades the silhouette near the tile edge. It does not cast between units
+or deform the terrain. None of these choices feed movement, sight, power
+generation or the multiplayer checksum.
 
 ## Switching building power at rules 110
 

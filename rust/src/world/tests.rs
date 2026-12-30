@@ -1699,7 +1699,9 @@ fn builder_draw_requires_exhausting_the_last_transport_opportunity() {
     let mut w = World::new(land, 7);
     let unit = w.spawn(RED, pos(4, 4)).unwrap();
     w.spawn(BLUE, pos(14, 14)).unwrap();
-    w.set_builders(builder_recipe()).unwrap();
+    let mut recipe = builder_recipe();
+    recipe.vehicle.price = 1200;
+    w.set_builders(recipe).unwrap();
     for (building, at) in [
         (Building::PowerPlant, pos(3, 4)),
         (Building::Base, pos(5, 4)),
@@ -1719,7 +1721,7 @@ fn builder_draw_requires_exhausting_the_last_transport_opportunity() {
     w.issue(RED, Command::Produce { unit: base }).unwrap();
     advance(&mut w, 2);
     let carrier = w.units().find(|u| u.is_carrier()).unwrap().id();
-    // After losing its builder the player needs exactly the final load.
+    // The final load and three half-price sales exactly fund one launch.
     w.units.remove(&unit);
     assert_eq!(w.credits(RED), 950);
     assert!(w.can_arm(RED));
@@ -1735,6 +1737,9 @@ fn builder_draw_requires_exhausting_the_last_transport_opportunity() {
     assert_eq!(w.unit(carrier).unwrap().cargo(), 100);
     let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
     assert!(w.can_arm(RED));
+    let mut short = w.clone();
+    short.recipe.as_mut().unwrap().vehicle.price += 1;
+    assert!(!short.can_arm(RED));
     let mut forged = w.clone();
     let Role::Vehicle { cargo, .. } = &mut forged.units.get_mut(&carrier).unwrap().role else {
         unreachable!()
@@ -1747,6 +1752,19 @@ fn builder_draw_requires_exhausting_the_last_transport_opportunity() {
     assert!(!lost.can_arm(RED)); // the other deposit is outside mine reach
     w.step().unwrap();
     assert_eq!(w.credits(RED), 1050);
+    for at in [pos(5, 4), pos(5, 3), pos(5, 5)] {
+        let unit = w.unit_at(at).unwrap().id();
+        w.issue(
+            RED,
+            Command::Sell {
+                unit,
+                enabled: true,
+            },
+        )
+        .unwrap();
+    }
+    advance(&mut w, 100);
+    assert_eq!(w.credits(RED), 1200);
     let factory = w.units().find(|u| u.is_factory()).unwrap().id();
     w.issue(RED, Command::Produce { unit: factory }).unwrap();
     assert_eq!(w.credits(RED), 0);
@@ -1754,6 +1772,128 @@ fn builder_draw_requires_exhausting_the_last_transport_opportunity() {
     advance(&mut w, 2);
     assert!(w.units().any(|u| u.weapon_damage().is_some()));
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_ok());
+}
+
+#[test]
+fn last_building_sale_cannot_fund_an_allied_factory() {
+    let mut w = world();
+    let ally = Player(2);
+    let red = w.spawn(RED, pos(4, 4)).unwrap();
+    w.spawn(BLUE, pos(13, 13)).unwrap();
+    let donor = w.spawn(ally, pos(9, 4)).unwrap();
+    let mut recipe = builder_recipe();
+    recipe.vehicle.price = 2700;
+    w.set_builders(recipe).unwrap();
+    w.set_teams(&[0, 1, 0]).unwrap();
+    for (owner, unit, building, at) in [
+        (RED, red, Building::PowerPlant, pos(3, 4)),
+        (RED, red, Building::Factory, pos(5, 4)),
+        (ally, donor, Building::Mine, pos(9, 3)),
+    ] {
+        w.issue(owner, Command::Construct { unit, building, at })
+            .unwrap();
+        advance(&mut w, 2);
+    }
+    let mine = w.unit_at(pos(9, 3)).unwrap().id();
+    w.issue(
+        ally,
+        Command::Sell {
+            unit: mine,
+            enabled: true,
+        },
+    )
+    .unwrap();
+    advance(&mut w, 99);
+    assert_eq!((w.credits(RED), w.credits(ally)), (1300, 1400));
+    let mut short = w.clone();
+    short.recipe.as_mut().unwrap().vehicle.price += 1;
+    assert!(short.can_arm(RED)); // The donor's builder would survive the sale.
+    short.units.remove(&donor);
+    assert!(short.finished());
+
+    // At the original price a gift is still possible on the last tick.
+    w.units.remove(&donor);
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert!(w.can_give(ally, RED));
+    assert!(w.can_arm(RED));
+    w.step().unwrap();
+    assert_eq!(w.credits(ally), 1450);
+    assert!(!w.can_give(ally, RED));
+    assert!(!w.can_arm(RED));
+    assert!(w.finished());
+    assert_eq!(w.winner(), None);
+    assert!(
+        World::restore(w.land().clone(), &w.snapshot())
+            .unwrap()
+            .finished()
+    );
+}
+
+#[test]
+fn selling_a_spare_base_opens_the_only_factory_exit_and_pays_the_shortfall() {
+    let mut w = world();
+    let red = w.spawn(RED, pos(1, 1)).unwrap();
+    let blue = w.spawn(BLUE, pos(2, 2)).unwrap();
+    let mut recipe = builder_recipe();
+    recipe.vehicle.price = 1250;
+    w.set_builders(recipe).unwrap();
+    for (building, at) in [
+        (Building::Factory, pos(0, 0)),
+        (Building::PowerPlant, pos(0, 1)),
+        (Building::Base, pos(1, 0)),
+    ] {
+        w.issue(
+            RED,
+            Command::Construct {
+                unit: red,
+                building,
+                at,
+            },
+        )
+        .unwrap();
+        advance(&mut w, 2);
+    }
+    w.units.remove(&red);
+    w.issue(
+        BLUE,
+        Command::Construct {
+            unit: blue,
+            building: Building::PowerPlant,
+            at: pos(1, 1),
+        },
+    )
+    .unwrap();
+    advance(&mut w, 2);
+    w.units.remove(&blue);
+    let factory = w.unit_at(pos(0, 0)).unwrap().id();
+    let base = w.unit_at(pos(1, 0)).unwrap().id();
+    assert!(!w.factory_exit_possible(factory, None));
+    assert!(w.can_arm(RED));
+    let mut short = w.clone();
+    short.recipe.as_mut().unwrap().vehicle.price += 1;
+    assert!(short.finished()); // The plant must stay to power the factory.
+
+    w.issue(
+        RED,
+        Command::Sell {
+            unit: base,
+            enabled: true,
+        },
+    )
+    .unwrap();
+    advance(&mut w, 99);
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert_eq!(w.credits(RED), 1200);
+    assert!(!w.finished());
+    w.step().unwrap();
+    assert_eq!(w.credits(RED), 1250);
+    assert!(w.factory_exit_possible(factory, None));
+    w.issue(RED, Command::Produce { unit: factory }).unwrap();
+    advance(&mut w, 2);
+    let vehicle = w.unit_at(pos(1, 0)).unwrap();
+    assert_eq!(vehicle.player(), RED);
+    assert!(vehicle.weapon_damage().is_some());
+    World::restore(w.land().clone(), &w.snapshot()).unwrap();
 }
 
 #[test]

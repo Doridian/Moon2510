@@ -123,7 +123,9 @@ impl World {
         id: UnitId,
         enabled: bool,
     ) -> Result<(), Error> {
-        self.owned_producer(player, id)?;
+        if self.owned_producer(player, id)?.sell_ticks != 0 && enabled {
+            return Err(Error::Busy);
+        }
         let (_, q) = self
             .units
             .get_mut(&id)
@@ -327,6 +329,9 @@ impl World {
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
         if unit.player != player {
             return Err(Error::WrongOwner);
+        }
+        if unit.sell_ticks != 0 {
+            return Err(Error::Busy);
         }
         let Some((kind, q)) = unit.producer_mut() else {
             return Err(Error::WrongUnitType);

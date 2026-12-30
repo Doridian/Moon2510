@@ -9,15 +9,15 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 30 December 2026
 
-About **73%** of the full port is playable and tested, with a rough range
-of **62–78%**. This estimate weighs shared systems, campaign coverage and
+About **74%** of the full port is playable and tested, with a rough range
+of **63–79%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52709238963) passed at rules 109. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52711761259) passed at rules 109. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 110, world snapshot 110, save format 3 and TCP protocol 9 are in use.
+Rules 111, world snapshot 111, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,32 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Building sales and the tactical renderer at rules 111
+
+- [Building sales](README.md#sell-a-skirmish-building) use wire tags 30
+  and 31. Saves validate active countdowns, completed sales by type,
+  destruction, payments and production time. A bot cancels pending sales.
+  The new draw tests cover blocked exits, replacement sites, a final
+  carrier, competing claims to the same ore and a selling side's last site.
+- Fixed a Rust restore bug when automatic production started on the
+  tick the first power plant finished. A saved queue may have one tick
+  of progress there. The test also rejects a forged second tick.
+- Visible meshes cast directional shadows. Ground lighting follows
+  elevation. Irregular structures use the largest solid area in their
+  footprint. Water, lava, ore and foundations use local geometry.
+  The Mac GPU rendered Every Army at tick 2500 with eight models and
+  verified fog and aircraft stacking. The same Linux offscreen tests
+  for mesh depth and shadows passed on Mesa software Vulkan and a
+  GeForce RTX 5090. Use a GPU-enabled claim for hardware tests.
+- Mac and Linux passed strict Clippy, 812 library, 88 terminal and
+  284 graphics tests. All 90 comparison files matched. Four live host
+  changes agreed with continuous play. Two sales had five ticks left at
+  the tick 205 transfer. The former host cancelled the factory sale,
+  bought a vehicle and rebuilt the sold base. Both peers matched through
+  tick 250. The power, team fog and renamed-map matches also agreed at
+  ticks 140, 225 and 235 respectively. Both installed Every Army starts
+  resumed and replayed to the same tick 100 saves.
 
 ### Skirmish power switches at rules 110
 

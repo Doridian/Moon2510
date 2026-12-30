@@ -1,15 +1,25 @@
-//! One depth-tested pass between the map and the tactical overlay. The
-//! vertex buffer is static; panning and zooming only change the placement.
+//! A depth-tested pass between the map and the tactical overlay. Shadows
+//! and opaque units share a static mesh and the same visible placements.
 use super::{Renderer, Result};
 use crate::display::models::{Model, Placements};
 use std::ops::Range;
 use wgpu::TextureFormat;
 
 const DEPTH: TextureFormat = TextureFormat::Depth24Plus;
+// Twelve transform values, three light vectors, ground height and opacity.
+const INSTANCE_STRIDE: u64 = (12 + 9 + 2) * 4;
+
+struct Batch {
+    ground: f32,
+    vertices: Range<u32>,
+    parts: Vec<(Range<u32>, wgpu::BindGroup)>,
+}
 
 pub(super) struct Pass {
     pipeline: wgpu::RenderPipeline,
-    batches: Vec<Vec<(Range<u32>, wgpu::BindGroup)>>,
+    shadow: wgpu::RenderPipeline,
+    srgb: bool,
+    batches: Vec<Batch>,
     mesh: wgpu::Buffer,
     placement: wgpu::Buffer,
     depth: Option<wgpu::Texture>,
@@ -23,48 +33,69 @@ impl Pass {
         shader: &wgpu::ShaderModule,
         models: &[Model],
     ) -> Result<Self> {
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("unit mesh"),
-            layout: None,
-            vertex: wgpu::VertexState {
-                module: shader,
-                entry_point: Some("model_vertex"),
-                compilation_options: Default::default(),
-                buffers: &[
-                    Some(wgpu::VertexBufferLayout {
-                        array_stride: 44,
-                        step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Float32x3],
-                    }),
-                    Some(wgpu::VertexBufferLayout {
-                        array_stride: 84,
-                        step_mode: wgpu::VertexStepMode::Instance,
-                        attributes: &wgpu::vertex_attr_array![4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x3, 8 => Float32x3, 9 => Float32x3],
-                    }),
+        let buffers = [
+            Some(wgpu::VertexBufferLayout {
+                array_stride: 44,
+                step_mode: wgpu::VertexStepMode::Vertex,
+                attributes: &wgpu::vertex_attr_array![
+                    0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Float32x3
                 ],
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: shader,
-                entry_point: Some(if format.has_srgb_suffix() {"linear_color"} else {"encoded"}),
-                compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format,
-                    blend: None,
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
             }),
-            primitive: Default::default(),
-            depth_stencil: Some(wgpu::DepthStencilState {
-                format: DEPTH,
-                depth_write_enabled: Some(true),
-                depth_compare: Some(wgpu::CompareFunction::Less),
-                stencil: Default::default(),
-                bias: Default::default(),
+            Some(wgpu::VertexBufferLayout {
+                array_stride: INSTANCE_STRIDE,
+                step_mode: wgpu::VertexStepMode::Instance,
+                attributes: &wgpu::vertex_attr_array![
+                    4 => Float32x4, 5 => Float32x4, 6 => Float32x4,
+                    7 => Float32x3, 8 => Float32x3, 9 => Float32x3, 10 => Float32x2
+                ],
             }),
-            multisample: Default::default(),
-            multiview_mask: None,
-            cache: None,
-        });
+        ];
+        let make_pipeline = |label, vertex, fragment, blend| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: None,
+                vertex: wgpu::VertexState {
+                    module: shader,
+                    entry_point: Some(vertex),
+                    compilation_options: Default::default(),
+                    buffers: &buffers,
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: shader,
+                    entry_point: Some(fragment),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format,
+                        blend,
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                primitive: Default::default(),
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: DEPTH,
+                    depth_write_enabled: Some(true),
+                    depth_compare: Some(wgpu::CompareFunction::Less),
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: Default::default(),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        let srgb = format.has_srgb_suffix();
+        let pipeline = make_pipeline(
+            "unit mesh",
+            "model_vertex",
+            if srgb { "linear_color" } else { "encoded" },
+            None,
+        );
+        let shadow = make_pipeline(
+            "unit ground shadow",
+            "shadow_vertex",
+            "shadow_color",
+            Some(wgpu::BlendState::ALPHA_BLENDING),
+        );
         let mut batches = Vec::new();
         let mut bytes = Vec::new();
         let mut offset = 0;
@@ -75,7 +106,18 @@ impl Pass {
                     Renderer::upload(device, queue, &pipeline, picture.size, &picture.pixels);
                 parts.push((offset + range.start..offset + range.end, texture));
             }
-            batches.push(parts);
+            let ground = model
+                .vertices
+                .iter()
+                .map(|v| v[2])
+                .reduce(f32::min)
+                .ok_or("empty unit mesh")?;
+            let end = offset + u32::try_from(model.vertices.len())?;
+            batches.push(Batch {
+                ground,
+                vertices: offset..end,
+                parts,
+            });
             bytes.extend(
                 model
                     .vertices
@@ -83,7 +125,7 @@ impl Pass {
                     .iter()
                     .flat_map(|n| n.to_ne_bytes()),
             );
-            offset += u32::try_from(model.vertices.len())?;
+            offset = end;
         }
         let size = u64::try_from(bytes.len())?;
         if size == 0 || size > device.limits().max_buffer_size {
@@ -93,9 +135,11 @@ impl Pass {
         queue.write_buffer(&mesh, 0, &bytes);
         Ok(Self {
             pipeline,
+            shadow,
+            srgb,
             batches,
             mesh,
-            placement: Renderer::buffer(device, 84),
+            placement: Renderer::buffer(device, INSTANCE_STRIDE),
             depth: None,
         })
     }
@@ -111,13 +155,30 @@ impl Pass {
     ) -> Result<()> {
         let light = placements.light;
         let sky = [light.direction, light.ambient, light.sun];
-        let bytes = placements
-            .instances
-            .values()
-            .flatten()
-            .flat_map(|instance| instance.iter().chain(sky.as_flattened()))
-            .flat_map(|n| n.to_ne_bytes())
-            .collect::<Vec<_>>();
+        // The warm component falls from 0.65 in daylight to 0.25 at night.
+        // Compensate for blending in linear space on sRGB attachments.
+        let mut opacity = light.sun[0] * 0.5;
+        if self.srgb {
+            opacity = 1. - (1. - opacity).powf(2.2);
+        }
+        let mut draws = Vec::with_capacity(placements.instances.len());
+        let mut bytes = Vec::new();
+        let mut first = 0;
+        for (&index, instances) in &placements.instances {
+            let batch = self.batches.get(index).ok_or("missing model batch")?;
+            let end = first + u32::try_from(instances.len())?;
+            draws.push((batch, first..end));
+            first = end;
+            for instance in instances {
+                bytes.extend(
+                    instance
+                        .iter()
+                        .chain(sky.as_flattened())
+                        .chain(&[batch.ground, opacity])
+                        .flat_map(|n| n.to_ne_bytes()),
+                );
+            }
+        }
         let len = u64::try_from(bytes.len())?;
         if len > self.placement.size() {
             if len > device.limits().max_buffer_size {
@@ -161,17 +222,18 @@ impl Pass {
             }),
             ..Default::default()
         });
-        pass.set_pipeline(&self.pipeline);
+        pass.set_pipeline(&self.shadow);
         pass.set_vertex_buffer(0, self.mesh.slice(..));
         pass.set_vertex_buffer(1, self.placement.slice(..));
-        let mut first = 0;
-        for (index, instances) in &placements.instances {
-            let end = first + u32::try_from(instances.len())?;
-            for (range, texture) in self.batches.get(*index).ok_or("missing model batch")? {
+        for (batch, instances) in &draws {
+            pass.draw(batch.vertices.clone(), instances.clone());
+        }
+        pass.set_pipeline(&self.pipeline);
+        for (batch, instances) in draws {
+            for (range, texture) in &batch.parts {
                 pass.set_bind_group(0, texture, &[]);
-                pass.draw(range.clone(), first..end);
+                pass.draw(range.clone(), instances.clone());
             }
-            first = end;
         }
         Ok(())
     }

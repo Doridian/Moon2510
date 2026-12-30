@@ -13,10 +13,13 @@ mod ed4;
 mod ed5;
 mod ed6;
 mod ed7;
+mod foundations;
 pub(super) mod gifts;
 mod lc;
 pub(super) mod minimap;
 pub(super) mod orbit;
+mod ore;
+mod relief;
 mod results;
 mod sites;
 mod tunnels;
@@ -26,6 +29,7 @@ mod ucs6;
 mod ucs7;
 mod ucs8;
 mod ucs9;
+mod water;
 mod waypoint;
 
 use super::{Advance, Canvas, KeyCode, Speed, Vertex, art, terrain};
@@ -270,14 +274,14 @@ impl Canvas {
         }
     }
 
-    fn textured_cell(&mut self, x: f32, y: f32, size: f32, uv: terrain::Corners) {
+    fn textured_cell(&mut self, x: f32, y: f32, size: f32, uv: terrain::Corners, shade: [f32; 4]) {
         let corners = [[x, y], [x + size, y], [x + size, y + size], [x, y + size]];
         for i in [0, 1, 2, 0, 2, 3] {
             let [u, v] = corners[i];
             self.vertices.push(Vertex {
                 pos: [2. * u / self.w - 1., 1. - 2. * v / self.h],
                 // Keep the ground darker than selection, ore and unit colors.
-                color: [0.70, 0.74, 0.78, 1.],
+                color: [0.70 * shade[i], 0.74 * shade[i], 0.78 * shade[i], 1.],
                 uv: uv[i],
             });
         }
@@ -441,42 +445,80 @@ pub(super) struct View {
     minimap: Option<Minimap>,
 }
 
-/// A rectangular foundation can carry a larger model. Keep irregular
-/// silhouettes over a solid tile near the centroid, clear of walkable gaps.
 fn symbol(unit: &Unit) -> ([f32; 2], f32) {
-    let centered = |tile: Pos| ([f32::from(tile.x) + 0.5, f32::from(tile.y) + 0.5], 1.);
-    let p = unit.pos();
-    if unit.footprint() == Footprint::SINGLE {
-        return centered(p);
+    foundation_symbol(unit.pos(), unit.footprint())
+}
+
+/// Center a model on the largest solid part of a building. An irregular
+/// foundation can contain a full 2x2 or 3x3 pad next to a walkable cutout.
+fn foundation_symbol(p: Pos, shape: Footprint) -> ([f32; 2], f32) {
+    if shape == Footprint::SINGLE {
+        return ([f32::from(p.x) + 0.5, f32::from(p.y) + 0.5], 1.);
     }
-    let (mut left, mut right, mut top, mut bottom) = (p.x, p.x, p.y, p.y);
-    let (mut sx, mut sy, mut n) = (0, 0, 0);
-    for tile in unit.tiles() {
-        left = left.min(tile.x);
-        right = right.max(tile.x);
-        top = top.min(tile.y);
-        bottom = bottom.max(tile.y);
-        sx += i32::from(tile.x);
-        sy += i32::from(tile.y);
+    let (mut sx, mut sy, mut n) = (0i32, 0i32, 0i32);
+    for (x, y) in shape.offsets() {
+        sx += 2 * i32::from(x) + 1;
+        sy += 2 * i32::from(y) + 1;
         n += 1;
     }
-    let (w, h) = (right - left + 1, bottom - top + 1);
-    if i32::from(w * h) == n {
-        return (
-            [
-                f32::from(left) + f32::from(w) / 2.,
-                f32::from(top) + f32::from(h) / 2.,
-            ],
-            f32::from(w.min(h)),
+    // Offsets are row-major in a 4x4 mask. Intersect successive rows
+    // from each occupied corner to find all maximal solid rectangles.
+    let mut best = None;
+    let mut result = ([0., 0.], 0.);
+    for (x, y) in shape.offsets() {
+        let mut width = 4i16;
+        for h in 1..=4i16 {
+            let row = (0..width)
+                .take_while(|&dx| {
+                    let (Some(x), Some(y)) = (
+                        p.x.checked_add_signed(x + dx),
+                        p.y.checked_add_signed(y + h - 1),
+                    ) else {
+                        return false;
+                    };
+                    shape.contains(p, Pos { x, y })
+                })
+                .count() as i16;
+            if row == 0 {
+                break;
+            }
+            width = row;
+            let cx = 2 * x + width;
+            let cy = 2 * y + h;
+            let distance = (i32::from(cx) * n - sx).pow(2) + (i32::from(cy) * n - sy).pow(2);
+            let size = width.min(h);
+            let rank = (size, width * h, -distance);
+            if best.is_none_or(|old| rank > old) {
+                best = Some(rank);
+                result = (
+                    [
+                        f32::from(p.x) + f32::from(cx) * 0.5,
+                        f32::from(p.y) + f32::from(cy) * 0.5,
+                    ],
+                    f32::from(size),
+                );
+            }
+        }
+    }
+    result
+}
+
+#[test]
+fn irregular_models_use_the_solid_pad_without_covering_an_exit() {
+    let p = Pos { x: 4, y: 4 };
+    // The top-right cell is a gap. The lower square fits the model.
+    for (mask, center, scale) in [
+        (0x8cc0, [5., 6.], 2.),
+        (0xccc0, [5., 5.5], 2.),
+        (0xc800, [5., 4.5], 1.),
+        (0xeee8, [5.5, 5.5], 3.),
+        (0xf000_0033, [4., 4.], 2.),
+    ] {
+        assert_eq!(
+            foundation_symbol(p, Footprint::decode(mask).unwrap()),
+            (center, scale)
         );
     }
-    let center = unit
-        .tiles()
-        .min_by_key(|tile| {
-            (i32::from(tile.x) * n - sx).pow(2) + (i32::from(tile.y) * n - sy).pow(2)
-        })
-        .unwrap_or(p);
-    centered(center)
 }
 
 // A building can have several aircraft over different cells. Draw its
@@ -716,13 +758,12 @@ impl View {
                     x < b || y < b || x >= w.land().width() - b || y >= w.land().height() - b;
                 if !border && let Some(deck) = w.land().bridge(x, y) {
                     bridge::draw(c, w, player, deck, [left, top], s);
-                } else if !border
-                    && point.height >= point.water
-                    && let Some(uv) = terrain.and_then(|t| t.cell(x, y))
-                {
-                    c.textured_cell(left, top, s, uv);
+                } else if !border && point.water > point.height {
+                    water::draw(c, w, player, at, [left, top], s);
+                } else if !border && let Some(uv) = terrain.and_then(|t| t.cell(x, y)) {
+                    c.textured_cell(left, top, s, uv, relief::corners(w, player, at, light));
                     if point.resources != 0 {
-                        art::ore(c, [left, top], s, point.resources);
+                        ore::draw(c, at, [left, top], s, point.resources);
                     }
                 } else {
                     art::tile(c, point, [left, top], s, border, x, y);
@@ -867,6 +908,7 @@ impl View {
                 | Command::CancelProduction { .. }
                 | Command::PauseProduction { .. }
                 | Command::Power { .. }
+                | Command::Sell { .. }
                 | Command::RepeatProduction { .. }
                 | Command::ProduceCourier { .. }
                 | Command::Orbit { .. }
@@ -1053,6 +1095,7 @@ fn visible_orders(
             | Command::CancelProduction { .. }
             | Command::PauseProduction { .. }
             | Command::Power { .. }
+            | Command::Sell { .. }
             | Command::RepeatProduction { .. }
             | Command::ProduceCourier { .. }
             | Command::Orbit { .. }
@@ -1341,7 +1384,11 @@ impl super::App {
                 }
             }
         }
-        view.foundations(c, world, player);
+        if self.terrain.is_some() && view.layer == Layer::Surface {
+            view.concrete_foundations(c, world, player);
+        } else {
+            view.foundations(c, world, player);
+        }
         let stacks = view.stacks(world, player);
         let visual = |u: &moon2510::world::Unit| {
             if view.size < 16. {
@@ -1358,7 +1405,6 @@ impl super::App {
                     continue;
                 }
                 let Some(index) = visual(unit) else { continue };
-                c.rect(x - size * 0.375, y, size * 0.75, size * 0.375, INK);
                 c.rect(
                     x - size * 0.28,
                     y + size * 0.375,
@@ -1954,6 +2000,10 @@ impl super::App {
             return;
         }
         let selected = selected.and_then(|id| world.unit(id));
+        let sale = self.sale_control(state);
+        if let Some(control) = &sale {
+            control.draw(c);
+        }
         if !state.auto
             && selected.is_some_and(|u| u.is_builder() && world.shaft_builder() != Some(u.id()))
         {
@@ -1970,7 +2020,7 @@ impl super::App {
             && let Some(producer) =
                 selected.filter(|u| u.production().is_some() || world.lc4_lz() == Some(u.id()))
         {
-            self.producer_panel(c, world, producer, state.peer.is_none());
+            self.producer_panel(c, world, producer, state.peer.is_none(), sale.as_ref());
             return;
         }
         if let Some(status) = supply_or_sales(world, player, selected) {
@@ -2274,11 +2324,12 @@ impl super::App {
             }
         }
         let line = self.notice.as_deref().unwrap_or(&help);
+        let help_width = if sale.is_some() { 874. } else { 1150. };
         c.text(
             24.,
             y + 55.,
             line,
-            (1150. / (9. * line.len() as f32)).min(1.32),
+            (help_width / (9. * line.len() as f32)).min(1.32),
             if self.notice.is_some() || self.placing.is_some() || self.advance.is_some() {
                 GOLD
             } else {

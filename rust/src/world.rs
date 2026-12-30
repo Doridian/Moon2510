@@ -74,6 +74,9 @@ pub use report::SkirmishResult;
 pub use route::MAX_WAYPOINTS;
 use route::Route;
 mod scout;
+mod sell;
+#[cfg(test)]
+mod sell_draw_tests;
 mod shaft;
 mod shield;
 pub(crate) use shield::Shield;
@@ -165,6 +168,11 @@ pub enum Command {
     Rally {
         unit: UnitId,
         to: Option<Pos>,
+    },
+    /// Begin or cancel a delayed sale of a completed skirmish building.
+    Sell {
+        unit: UnitId,
+        enabled: bool,
     },
     /// Request power for one completed building, or release its allocation.
     Power {
@@ -484,6 +492,7 @@ impl Weapon {
 #[derive(Clone, Debug)]
 pub struct Unit {
     power_off: bool,
+    sell_ticks: u8,
     layer: Layer,
     id: UnitId,
     player: Player,
@@ -1296,6 +1305,7 @@ impl World {
             id,
             Unit {
                 power_off: false,
+                sell_ticks: 0,
                 layer,
                 id,
                 player,
@@ -1592,6 +1602,7 @@ impl World {
             Command::PauseProduction { paused } => {
                 return self.set_production_paused(player, paused);
             }
+            Command::Sell { unit, enabled } => return self.set_sale(player, unit, enabled),
             Command::Power { unit, enabled } => return self.set_power(player, unit, enabled),
             Command::Give { to, amount } => return self.give(player, to, amount),
             Command::Orbit { building, at } => return self.orbit_order(player, building, at),
@@ -1683,7 +1694,8 @@ impl World {
         if self.builder_skirmish() {
             return !self.units().any(|u| {
                 u.weapon_damage().is_some() && !u.ion_weapon() && !u.electronics_permanent()
-            }) && !self.players().any(|player| self.can_arm(player));
+            }) && !self.sale_can_eliminate_side()
+                && !self.players().any(|player| self.can_arm(player));
         }
         if self.separated_by_water() {
             return true;
@@ -2019,6 +2031,8 @@ impl World {
             }
             target.take_volley(hit.damage, hit.harm, hit.rounds);
         }
+        // Combat on the final countdown tick can still prevent a sale.
+        self.tick_sales();
         let mut dead = BTreeSet::new();
         let timed = self.timed_ed_economy();
         self.units.retain(|id, unit| {

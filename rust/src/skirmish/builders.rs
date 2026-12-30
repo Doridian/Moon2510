@@ -92,6 +92,93 @@ mod tests {
     use crate::world::Command;
 
     #[test]
+    fn takeover_stops_own_sales_before_production_and_power_restoration() {
+        let mut w = builders(2, 12).unwrap().world().clone();
+        let player = Player(0);
+        let unit = w.units().find(|u| u.player() == player).unwrap().id();
+        let [plant, factory] = [
+            (Building::PowerPlant, Pos { x: 9, y: 8 }),
+            (Building::Factory, Pos { x: 10, y: 9 }),
+        ]
+        .map(|(building, at)| {
+            w.issue(player, Command::Construct { unit, at, building })
+                .unwrap();
+            for _ in 0..w.construction_ticks(building).unwrap() {
+                w.step().unwrap();
+            }
+            w.units()
+                .find(|u| u.building() == Some(building))
+                .unwrap()
+                .id()
+        });
+        w.issue(player, Command::PauseProduction { paused: true })
+            .unwrap();
+        for powered in [true, false] {
+            let mut game = w.clone();
+            if !powered {
+                game.issue(
+                    player,
+                    Command::Power {
+                        unit: plant,
+                        enabled: false,
+                    },
+                )
+                .unwrap();
+            }
+            for unit in [factory, plant] {
+                game.issue(
+                    player,
+                    Command::Sell {
+                        unit,
+                        enabled: true,
+                    },
+                )
+                .unwrap();
+            }
+            game.step().unwrap();
+            assert!(
+                !bot(&game, Player(1))
+                    .iter()
+                    .any(|c| matches!(c, Command::Sell { .. }))
+            );
+            let orders = bot(&game, player);
+            assert!(
+                orders.starts_with(&[plant, factory].map(|unit| Command::Sell {
+                    unit,
+                    enabled: false
+                }))
+            );
+            let produce = Command::Produce { unit: factory };
+            assert_eq!(orders.contains(&produce), powered);
+            for order in orders {
+                game.issue(player, order).unwrap();
+            }
+            for site in [plant, factory] {
+                assert_eq!(game.unit(site).unwrap().sale_ticks(), None);
+            }
+            assert!(!game.production_paused(player));
+            assert!(game.powered(factory));
+            for _ in 0..crate::session::TICKS_PER_TURN {
+                game.step().unwrap();
+            }
+            let next = bot(&game, player);
+            assert!(!next.iter().any(|c| matches!(c, Command::Sell { .. })));
+            assert_eq!(next.contains(&produce), !powered);
+            for order in next {
+                game.issue(player, order).unwrap();
+            }
+            for _ in 0..game.vehicle_ticks(factory) {
+                game.step().unwrap();
+            }
+            assert!(
+                game.units().any(|u| u.player() == player
+                    && !u.is_builder()
+                    && u.weapon_damage().is_some())
+            );
+        }
+    }
+
+    #[test]
     fn allied_builders_supply_their_own_bases_and_attack_the_opposing_team() {
         let teams = [0, 1, 0];
         let mut game = builders(3, 12).unwrap().with_teams(&teams).unwrap();

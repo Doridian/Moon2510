@@ -1,0 +1,267 @@
+//! Surface liquid. The surrounding terrain pass applies daylight and fog.
+use super::{Canvas, Player, Pos, Vertex, Visibility, World};
+use std::f32::consts::TAU;
+
+type Color = [f32; 4];
+
+fn depth(w: &World, player: Player, at: Pos, dx: i16, dy: i16) -> Option<u16> {
+    let x = at.x.checked_add_signed(dx)?;
+    let y = at.y.checked_add_signed(dy)?;
+    if Visibility::at(w, player, Pos { x, y }) == Visibility::Unseen {
+        return None;
+    }
+    let p = w.land().point(x, y)?;
+    Some(p.water.saturating_sub(p.height))
+}
+
+// The same four anchors contribute to a corner from every incident tile.
+// Missing observations don't count as dry land, which would invent a bank.
+fn shade(depths: [Option<u16>; 4], x: f32, y: f32, lava: bool) -> Color {
+    let mut sum = 0;
+    let mut count = 0;
+    let mut bank = false;
+    for d in depths.into_iter().flatten() {
+        bank |= d == 0;
+        sum += u32::from(d);
+        count += 1;
+    }
+    // Ground types 9 and 10 start at 256 height units. Ease into the
+    // abyss color so even much deeper channels keep a little variation.
+    let d = sum as f32 / count.max(1) as f32;
+    let t = d / (d + 256.) * if bank { 0.28 } else { 1. };
+    let glint = (x * 0.83 + y * 1.53).sin() * 0.022 + (x * 1.18 - y * 0.51).cos() * 0.016;
+    if lava {
+        [0.43 + 0.55 * t + glint, 0.10 + 0.19 * t + glint, 0.045, 1.]
+    } else {
+        [
+            0.19 - 0.15 * t + glint,
+            0.52 - 0.39 * t + glint,
+            0.53 - 0.20 * t + glint,
+            1.,
+        ]
+    }
+}
+
+fn vertex(c: &mut Canvas, [x, y]: [f32; 2], color: Color) {
+    c.vertices.push(Vertex {
+        pos: [2. * x / c.w - 1., 1. - 2. * y / c.h],
+        color,
+        uv: [-1.; 2],
+    });
+}
+
+// A short broken crest. The ends fade out before reaching the next tile.
+fn crest(c: &mut Canvas, [x, y]: [f32; 2], [dx, dy]: [f32; 2], width: f32, color: Color) {
+    let mut clear = color;
+    clear[3] = 0.;
+    let (u, v) = if dx.abs() > dy.abs() {
+        (0., width)
+    } else {
+        (width, 0.)
+    };
+    for sign in [-1., 1.] {
+        vertex(c, [x + sign * dx, y + sign * dy], clear);
+        vertex(c, [x + u, y + v], color);
+        vertex(c, [x - u, y - v], color);
+    }
+}
+
+pub(super) fn draw(
+    c: &mut Canvas,
+    w: &World,
+    player: Player,
+    at: Pos,
+    [x, y]: [f32; 2],
+    size: f32,
+) {
+    let Some(d) = depth(w, player, at, 0, 0) else {
+        return;
+    };
+    let lava = w.land().is_lava();
+    let [n, e, s, west] =
+        [(0, -1), (1, 0), (0, 1), (-1, 0)].map(|(dx, dy)| depth(w, player, at, dx, dy));
+    let corners = [
+        (-1, -1, west, n),
+        (1, -1, n, e),
+        (1, 1, e, s),
+        (-1, 1, s, west),
+    ]
+    .map(|(dx, dy, a, b)| {
+        let u = if dx < 0 { 0. } else { 1. };
+        let v = if dy < 0 { 0. } else { 1. };
+        let depths = [Some(d), a, b, depth(w, player, at, dx, dy)];
+        let color = shade(depths, f32::from(at.x) + u, f32::from(at.y) + v, lava);
+        ([x + u * size, y + v * size], color)
+    });
+
+    // Match the C++ 4096-tick loop. Only move the interior of a visible
+    // tile so shared edges never change against an explored neighbour.
+    let tick = if w.visible(player, at) {
+        w.tick() & 4095
+    } else {
+        0
+    };
+    let phase = tick as f32 * (TAU / 4096.);
+    let px = f32::from(at.x) + 0.5;
+    let py = f32::from(at.y) + 0.5;
+    let wave = (px * 1.4 + py * 2.2 + phase * if lava { 7. } else { 23. }).sin();
+    if size < 16. {
+        for i in [0, 1, 2, 0, 2, 3] {
+            vertex(c, corners[i].0, corners[i].1);
+        }
+        return;
+    }
+    let mut center = shade([Some(d); 4], px, py, lava);
+    for ch in &mut center[..3] {
+        *ch += wave * 0.017;
+    }
+    for i in 0..4 {
+        vertex(c, corners[i].0, corners[i].1);
+        vertex(c, corners[(i + 1) % 4].0, corners[(i + 1) % 4].1);
+        vertex(c, [x + 0.5 * size, y + 0.5 * size], center);
+    }
+
+    let key = u32::from(at.x) | u32::from(at.y) << 16;
+    let mut bits = (key ^ key.rotate_right(11)).wrapping_mul(0x9e37_79b9);
+    let mut sample = || {
+        bits = bits.wrapping_mul(1664525).wrapping_add(1013904223);
+        (bits >> 16) as f32 / 65536.
+    };
+    let shine = if lava {
+        [1., 0.76, 0.21, 0.85]
+    } else {
+        [0.80, 0.96, 0.89, 0.54]
+    };
+    for (i, side) in [n, e, s, west].into_iter().enumerate() {
+        if side != Some(0) {
+            continue;
+        }
+        let [a, b] = corners[i].0;
+        let [u, v] = corners[(i + 1) % 4].0;
+        let (dx, dy) = (u - a, v - b);
+        let t = 0.42 + 0.16 * sample();
+        let inset = 0.055 + 0.015 * wave;
+        crest(
+            c,
+            [a + dx * t - dy * inset, b + dy * t + dx * inset],
+            [dx * 0.4, dy * 0.4],
+            (size * 0.025).clamp(0.6, 1.8),
+            shine,
+        );
+    }
+    let count = if size >= 46. {
+        3
+    } else {
+        usize::from(sample() > 0.36)
+    };
+    for i in 0..count {
+        let drift = (sample() * TAU + phase * if lava { 11. } else { 35. }).sin();
+        let u = 0.26 + sample() * 0.48 + 0.045 * drift;
+        let v = (i as f32 + 0.3 + sample() * 0.4) / count as f32 + 0.035 * wave;
+        let slope = if lava { 0.13 } else { 0.034 };
+        let mut color = shine;
+        color[3] *= 0.36 + 0.19 * drift;
+        crest(
+            c,
+            [x + u * size, y + v * size],
+            [
+                size * (0.09 + sample() * 0.11),
+                size * slope * (sample() - 0.5),
+            ],
+            (size * 0.012).clamp(0.6, 1.4),
+            color,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use moon2510::{land::Land, world::Command};
+
+    fn lake() -> crate::Result<World> {
+        let mut w = World::new(Land::arena(), 4);
+        w.spawn(Player(0), Pos { x: 4, y: 3 })?;
+        w.spawn(Player(1), Pos { x: 27, y: 7 })?;
+        Ok(w)
+    }
+
+    #[test]
+    fn adjacent_tiles_share_colors_and_low_zoom_uses_just_two_triangles() -> crate::Result<()> {
+        let w = lake()?;
+        for size in [10., 16., 60.] {
+            let mut a = Canvas::new(1200, 740);
+            let mut b = Canvas::new(1200, 740);
+            draw(&mut a, &w, Player(0), Pos { x: 11, y: 3 }, [0., 0.], size);
+            draw(&mut b, &w, Player(0), Pos { x: 12, y: 3 }, [size, 0.], size);
+            if size < 16. {
+                assert_eq!(a.vertices.len(), 6);
+            }
+            let edge = 2. * size / a.w - 1.;
+            let samples = |c: &Canvas| {
+                let mut v: Vec<_> = c
+                    .vertices
+                    .iter()
+                    .filter(|v| v.pos[0] == edge)
+                    .map(|v| (v.pos[1], v.color))
+                    .collect();
+                v.sort_by(|a, b| a.0.total_cmp(&b.0));
+                v.dedup();
+                v
+            };
+            assert_eq!(samples(&a).len(), 2);
+            assert_eq!(samples(&a), samples(&b));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn unseen_depths_are_ignored_and_explored_water_stays_still() -> crate::Result<()> {
+        let mut w = lake()?;
+        let owner = Player(0);
+        let at = Pos { x: 12, y: 3 };
+        let unit = w.unit_at(Pos { x: 4, y: 3 }).unwrap().id();
+        w.enable_fog()?;
+        assert!(w.visible(owner, at));
+        assert_eq!(depth(&w, owner, at, 0, 1), None);
+        let sample = |w: &World| {
+            let mut c = Canvas::new(1200, 740);
+            draw(&mut c, w, owner, at, [100., 200.], 64.);
+            c.vertices
+                .into_iter()
+                .map(|v| (v.pos, v.color))
+                .collect::<Vec<_>>()
+        };
+        let before = sample(&w);
+        assert_eq!(sample(&w), before);
+        w.step()?;
+        assert_ne!(sample(&w), before);
+        w.issue(
+            owner,
+            Command::Move {
+                unit,
+                to: Pos { x: 1, y: 3 },
+            },
+        )?;
+        for _ in 0..4 {
+            w.step()?;
+        }
+        assert!(w.explored(owner, at) && !w.visible(owner, at));
+        let remembered = sample(&w);
+        assert!(!remembered.is_empty());
+        w.step()?;
+        assert_eq!(sample(&w), remembered);
+        Ok(())
+    }
+
+    #[test]
+    fn deeper_water_darkens_while_molten_channels_glow() {
+        let tint = |d, lava| shade([Some(d); 4], 1., 2., lava);
+        assert!(tint(64, false)[1] > tint(512, false)[1]);
+        assert!(tint(64, true)[0] < tint(512, true)[0]);
+        assert_eq!(
+            tint(256, false),
+            shade([Some(256), None, None, None], 1., 2., false)
+        );
+    }
+}

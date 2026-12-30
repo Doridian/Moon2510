@@ -415,8 +415,19 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     if world.finished() {
         return commands;
     }
-    // A bot can take over a paused queue on load or recovery. Reserve
-    // the first order so even a full army cannot crowd out the resume.
+    // Reserve takeover orders before a full army can fill the turn.
+    // Stop sales in unit order so a retained factory can produce immediately.
+    if world.builder_skirmish() {
+        commands.extend(
+            world
+                .units()
+                .filter(|u| u.player() == player && u.sale_ticks().is_some())
+                .map(|u| Command::Sell {
+                    unit: u.id(),
+                    enabled: false,
+                }),
+        );
+    }
     if world.production_paused(player) {
         commands.push(Command::PauseProduction { paused: false });
     }

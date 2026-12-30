@@ -2,6 +2,7 @@
 //! The enclosing session identifies the immutable terrain and rules.
 use super::production::{Production, QUEUE_LIMIT};
 use super::quake::{Gun, Quake};
+use super::sell::SALE_TICKS;
 use super::shaft::{Shaft, ShaftState};
 use super::{
     AirDefense, AirWeapon, Beam, Effect, Flight, IonSpeed, Layer, RocketKind, Travel, VehicleKind,
@@ -13,8 +14,10 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x6e";
+const VERSION: &[u8; 4] = b"M25\x6f";
 const POWER_OFF: u8 = 0x80;
+const SELLING: u8 = 0x80;
+const HAS_SALES: u8 = 0x80;
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
@@ -134,6 +137,10 @@ impl World {
                     }
                     bytes.extend(c.target.get().to_le_bytes());
                 }
+            }
+            // A nonzero sale countdown prefixes the ordinary role tag.
+            if unit.sell_ticks != 0 {
+                bytes.push(SELLING | unit.sell_ticks);
             }
             let order = match &unit.role {
                 Role::Vehicle {
@@ -591,7 +598,15 @@ impl World {
             for count in account.building_orders.into_iter().take(self.order_slots()) {
                 bytes.extend(count.to_le_bytes());
             }
-            bytes.push(account.cancelled.map_or(0, |kind| kind as u8 + 1));
+            let cancelled = account.cancelled.map_or(0, |kind| kind as u8 + 1);
+            if account.sold.iter().any(|&n| n != 0) {
+                bytes.push(cancelled | HAS_SALES);
+                for sold in account.sold {
+                    bytes.extend(sold.to_le_bytes());
+                }
+            } else {
+                bytes.push(cancelled);
+            }
             for ledger in account.production {
                 bytes.extend(ledger.paid.to_le_bytes());
                 bytes.extend(ledger.launched.to_le_bytes());
@@ -751,7 +766,9 @@ impl World {
         }
         for unit in world.units() {
             if matches!(&unit.role, Role::Producer(_, q, _) if (q.repeat && !world.skirmish_producer(unit.id)) || q.rally.is_some_and(|p| !world.valid_rally(unit, p)))
-                || unit.power_off && !world.can_switch_power(unit.id)
+                || (unit.power_off || unit.sell_ticks != 0) && !world.can_switch_power(unit.id)
+                || unit.sell_ticks != 0
+                    && matches!(&unit.role, Role::Producer(_, q, _) if q.queued != 0 || q.repeat)
                 || !unit.valid_electronics(world.tick)
                 || !unit.valid_temperature(&world)
                 || unit.electronic_damage != 0 && world.quake_gun(unit.id)
@@ -1179,6 +1196,7 @@ impl World {
             self.shipment = Some(super::relay::Shipment::read(input)?);
         }
         self.validate_factory_design()?;
+        let allow_sales = self.builder_skirmish();
         for slot in 0..self.accounts.len() {
             if !self.has_account(Player(slot as u8)) {
                 continue;
@@ -1188,11 +1206,23 @@ impl World {
             for orders in &mut account.building_orders[..len] {
                 *orders = u32::from_le_bytes(input.take()?);
             }
-            account.cancelled = match input.take()? {
-                [0] => None,
-                [tag] if usize::from(tag) <= len => Some(Reader::building(tag - 1)?),
+            let [status] = input.take()?;
+            account.cancelled = match status & !HAS_SALES {
+                0 => None,
+                tag if usize::from(tag) <= len => Some(Reader::building(tag - 1)?),
                 _ => return Err(Error::InvalidSnapshot),
             };
+            if status & HAS_SALES != 0 {
+                if !allow_sales {
+                    return Err(Error::InvalidSnapshot);
+                }
+                for sold in &mut account.sold {
+                    *sold = u32::from_le_bytes(input.take()?);
+                }
+                if account.sold.iter().all(|&n| n == 0) {
+                    return Err(Error::InvalidSnapshot);
+                }
+            }
             for ledger in &mut account.production {
                 ledger.paid = u32::from_le_bytes(input.take()?);
                 ledger.launched = u32::from_le_bytes(input.take()?);
@@ -1374,11 +1404,17 @@ impl World {
                     .map(|l| l.paid)
                     .zip([r.vehicle.price, r.carrier.price])
                     .chain([(self.courier_ledger().paid, super::supply::COURIER_PRICE)]);
-                let mut balance = spent;
+                // Orders record the full price. Each sale refunded half of
+                // one building's price, rounded down before multiplication.
+                let mut balance = u64::from(spent);
+                for (sold, plan) in account.sold.into_iter().zip(r.buildings) {
+                    balance = balance
+                        .checked_add(u64::from(sold) * u64::from(plan.price / 2))
+                        .ok_or(Error::InvalidSnapshot)?;
+                }
                 for (count, price) in buildings.chain(products) {
-                    balance = count
-                        .checked_mul(price)
-                        .and_then(|n| balance.checked_sub(n))
+                    balance = balance
+                        .checked_sub(u64::from(count) * u64::from(price))
                         .ok_or(Error::InvalidSnapshot)?;
                 }
                 if balance != 0 {
@@ -1745,6 +1781,21 @@ impl Reader<'_> {
         })
     }
 
+    fn sell_ticks(&mut self) -> Result<u8, Error> {
+        if let Some((&tag, rest)) = self.0.split_first()
+            && tag & SELLING != 0
+        {
+            let ticks = tag & !SELLING;
+            if !(1..=SALE_TICKS).contains(&ticks) {
+                return Err(Error::InvalidSnapshot);
+            }
+            self.0 = rest;
+            Ok(ticks)
+        } else {
+            Ok(0)
+        }
+    }
+
     fn unit(&mut self, layered: bool) -> Result<Unit, Error> {
         let id = self.id()?;
         let [tag] = self.take()?;
@@ -1827,6 +1878,7 @@ impl Reader<'_> {
             } else {
                 None
             },
+            sell_ticks: self.sell_ticks()?,
             role: match self.take()? {
                 [tag @ (0 | 5 | 9)] => {
                     let [reload, cargo] = self.take()?;
@@ -2038,6 +2090,9 @@ mod pause_tests;
 
 #[cfg(test)]
 mod power_tests;
+
+#[cfg(test)]
+mod sell_tests;
 
 #[cfg(test)]
 mod tests {

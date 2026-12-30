@@ -32,16 +32,52 @@ fn rotate(p: vec2f, heading: vec2f) -> vec2f {
     return vec2f(dot(p, heading), dot(p, vec2f(-heading.y, heading.x)));
 }
 
+fn orient(hull: vec3f, gun: vec3f, angles: vec4f) -> vec2f {
+    return rotate(hull.xy, angles.xy) + rotate(gun.xy, angles.zw);
+}
+
+fn project(p: vec2f, z: f32, bounds: vec4f) -> vec3f {
+    let s = 0.70016196;
+    let c = 0.7139841;
+    let projected = vec3f(p.x, s * p.y - c * z, -c * p.y - s * z);
+    return (projected - bounds.xyz) * bounds.w + vec3f(0.0, 0.09, 0.5);
+}
+
+struct Shadow {
+    @builtin(position) position: vec4f,
+    @location(0) local: vec3f,
+}
+
+@vertex fn shadow_vertex(@location(0) hull: vec3f, @location(3) gun: vec3f,
+                         @location(4) rect: vec4f, @location(5) angles: vec4f,
+                         @location(6) bounds: vec4f, @location(7) direction: vec3f,
+                         @location(10) ground: vec2f) -> Shadow {
+    // Cast away from the light onto the mesh's lowest plane. At the
+    // horizon limit travel to twice the vertex's height above that plane.
+    let slope = direction.xy / max(direction.z, 0.5);
+    let xy = orient(hull, gun, angles) - slope * (hull.z - ground.x);
+    let local = project(xy, ground.x, bounds).xy;
+    // Equal depth and a strict Less test blend the entire silhouette once.
+    // Opaque geometry fits in 0.01..0.99 and always wins over the shadow.
+    let point = rect.xy + local * rect.zw;
+    return Shadow(vec4f(point, 0.99999, 1.0), vec3f(local, ground.y));
+}
+
+@fragment fn shadow_color(v: Shadow) -> @location(0) vec4f {
+    // Fade before crossing the unit's tile or a neighbouring fog boundary.
+    let edge = max(abs(v.local.x), abs(v.local.y));
+    if edge >= 0.5 {
+        discard;
+    }
+    return vec4f(0.0, 0.0, 0.0, v.local.z * (1.0 - smoothstep(0.4, 0.5, edge)));
+}
+
 @vertex fn model_vertex(@location(0) hull: vec3f, @location(1) normal: vec3f,
                         @location(2) uv: vec2f, @location(3) gun: vec3f,
                         @location(4) rect: vec4f, @location(5) angles: vec4f,
                         @location(6) bounds: vec4f, @location(7) direction: vec3f,
                         @location(8) ambient: vec3f, @location(9) sunlight: vec3f) -> Varyings {
-    let p = rotate(hull.xy, angles.xy) + rotate(gun.xy, angles.zw);
-    let s = 0.70016196;
-    let c = 0.7139841;
-    let projected = vec3f(p.x, s * p.y - c * hull.z, -c * p.y - s * hull.z);
-    let pos = (projected - bounds.xyz) * bounds.w + vec3f(0.0, 0.09, 0.5);
+    let pos = project(orient(hull, gun, angles), hull.z, bounds);
     let heading = select(angles.xy, angles.zw, gun.z > 0.0);
     let n = vec3f(rotate(normal.xy, heading), normal.z);
     let light = ambient + sunlight * clamp(dot(n, direction), 0.0, 1.0);
@@ -596,6 +632,85 @@ fn offscreen_triangle() -> Result<()> {
         renderer.draw(&target, &vertices, placement)?;
         let frame = read_frame(&renderer, &target)?;
         assert_eq!(&frame[at..at + 4], [0, 0, 255, 255]);
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn offscreen_triangle_projected_shadow() -> Result<()> {
+    use super::facing::{COS, Facing};
+    use super::light::Light;
+    // A tilted fin with its tip at z=0, above a negative ground plane.
+    // Duplicate the face to catch shadows that accumulate across triangles.
+    let face = [[0., -0.35, -0.3], [0., 0.35, -0.3], [0.14, 0., 0.]]
+        .map(|[x, y, z]| [x, y, z, 0., 0., 1., 0., 0., 0., 0., 0.]);
+    let model = models::Model {
+        vertices: face.repeat(2),
+        bounds: [0., 0.3 * COS, 0.21, 1.],
+        muzzles: vec![],
+        batches: vec![(
+            0..6,
+            models::Picture {
+                size: [1, 1],
+                pixels: vec![255, 0, 0, 255],
+            },
+        )],
+    };
+    let placement = model.instance(
+        [0., 0., 1., -1.],
+        Facing {
+            hull: std::f32::consts::FRAC_PI_2,
+            turret: 0.,
+        },
+    );
+    let instance = wgpu::Instance::default();
+    for format in [TextureFormat::Rgba8Unorm, TextureFormat::Rgba8UnormSrgb] {
+        let adapter = block_on(instance.request_adapter(&Default::default()))?;
+        let mut renderer =
+            Renderer::new(&adapter, format, None, Some(std::slice::from_ref(&model)))?;
+        renderer.clear = wgpu::Color::WHITE;
+        let target = renderer.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("offscreen shadows"),
+            size: wgpu::Extent3d {
+                width: 64,
+                height: 64,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            texture_binding_view_dimension: None,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let mut draws = models::Placements {
+            instances: [(0, vec![placement])].into(),
+            ..Default::default()
+        };
+        for (phase, east, shaded, clear) in [(128, 1., 22, 41), (128, -1., 41, 22), (0, 1., 22, 41)]
+        {
+            draws.light = Light::phase(phase);
+            draws.light.direction = [east, 0., 0.];
+            renderer.draw(&target, &[], Some(&draws))?;
+            let frame = read_frame(&renderer, &target)?;
+            let pixel = |x: usize, y: usize| &frame[(y * 64 + x) * 4..][..4];
+            let shade = pixel(shaded, 34);
+            let expected = if phase == 0 { 223 } else { 172 };
+            assert!(
+                shade[0].abs_diff(expected) <= 4,
+                "{format:?} {phase} {shade:?}"
+            );
+            assert_eq!(shade, &[shade[0], shade[0], shade[0], 255]);
+            assert_eq!(pixel(clear, 34), &[255; 4]);
+            assert_eq!(pixel(49, 34), &[255; 4], "shadow crossed tile boundary");
+            // The red fin remains opaque even when the shadow falls under it.
+            assert_eq!(&pixel(33, 32)[1..], &[0, 0, 255]);
+        }
+        draws.instances.clear();
+        renderer.draw(&target, &[], Some(&draws))?;
+        assert!(read_frame(&renderer, &target)?.iter().all(|&b| b == 255));
     }
     Ok(())
 }

@@ -1250,6 +1250,19 @@ fn read_at(
                 "Turning off a plant can leave nearby buildings without power."
             )?;
         }
+        if world
+            .units()
+            .any(|u| u.player() == player && world.sale_price(u.id()).is_some())
+        {
+            writeln!(
+                out,
+                "sell UNIT removes a completed building after 100 ticks (5 seconds) for half its cost."
+            )?;
+            writeln!(
+                out,
+                "Empty its queue and turn repeat off first. Use unsell UNIT to cancel before the sale finishes."
+            )?;
+        }
         if let Some(ticks) = world.construction_ticks(Building::Harbor) {
             writeln!(
                 out,
@@ -1550,6 +1563,11 @@ fn parse_command(
     let coord = |s: &str| s.parse().map_err(|_| "expected a map coordinate");
     Ok(
         match input.split_whitespace().collect::<Vec<_>>().as_slice() {
+            [action @ ("sell" | "unsell"), unit] => Command::Sell {
+                unit: id(unit)?,
+                enabled: *action == "sell",
+            },
+            ["sell" | "unsell", ..] => return Err("expected sell UNIT or unsell UNIT"),
             ["power", unit, setting @ ("on" | "off")] => Command::Power {
                 unit: id(unit)?,
                 enabled: *setting == "on",
@@ -1723,22 +1741,17 @@ fn commands_on(
                 "Each turn allows up to {ORDERS_PER_MACHINE} commands"
             ));
         }
-        let order = if world.tutorial_ed2()
-            && let Some(id) = text.trim().strip_prefix("sell ")
-        {
-            Command::Produce {
-                unit: moon2510::world::UnitId::new(
-                    id.trim().parse().map_err(|_| "Expected sell ID")?,
-                )
-                .ok_or("Invalid ID")?,
-            }
-        } else {
-            let cmd =
-                parse_command(text, owned_position).map_err(|e| format!("Command {n}, {e}"))?;
-            if world.tutorial_ed2() && matches!(cmd, Command::Produce { .. }) {
+        let order = parse_command(text, owned_position).map_err(|e| format!("Command {n}, {e}"))?;
+        // The recycling lesson encodes an immediate scripted sale as Produce.
+        let order = match order {
+            Command::Sell {
+                unit,
+                enabled: true,
+            } if world.tutorial_ed2() => Command::Produce { unit },
+            Command::Produce { .. } if world.tutorial_ed2() => {
                 return Err("Use sell ID after recycling".into());
             }
-            cmd
+            order => order,
         };
         if preview.fog_enabled() || world.tunnels_enabled() {
             // Do not reveal hidden IDs through distinct owner/lookup errors.
@@ -1757,6 +1770,7 @@ fn commands_on(
                 | Command::Produce { unit }
                 | Command::CancelProduction { unit }
                 | Command::CancelConstruction { unit }
+                | Command::Sell { unit, .. }
                 | Command::Power { unit, .. }
                 | Command::RepeatProduction { unit, .. }
                 | Command::ProduceCourier { unit }
@@ -1781,7 +1795,35 @@ fn commands_on(
             }
         }
         if let Err(e) = preview.issue(player, order) {
-            if e == moon2510::world::Error::WrongUnitType && matches!(order, Command::Power { .. })
+            if e == moon2510::world::Error::Busy && preview.builder_skirmish() {
+                match order {
+                    Command::Sell {
+                        unit,
+                        enabled: true,
+                    } => {
+                        return Err(format!(
+                            "Command {n}, empty the queue and turn repeat off before selling building {}",
+                            unit.get()
+                        ));
+                    }
+                    Command::Produce { unit }
+                    | Command::RepeatProduction {
+                        unit,
+                        enabled: true,
+                    } if preview
+                        .unit(unit)
+                        .is_some_and(|u| u.player() == player && u.sale_ticks().is_some()) =>
+                    {
+                        return Err(format!(
+                            "Command {n}, use unsell {} before starting production",
+                            unit.get()
+                        ));
+                    }
+                    _ => {}
+                }
+            }
+            if e == moon2510::world::Error::WrongUnitType
+                && matches!(order, Command::Power { .. } | Command::Sell { .. })
             {
                 return Err(format!(
                     "Command {n}, use the ID of a completed building you own in a builder skirmish"
@@ -2051,6 +2093,16 @@ fn draw_on(
                 }
                 Some(Command::Patrol { to, .. }) => write!(out, "Patrol {},{}  ", to.x, to.y)?,
                 _ => {}
+            }
+        }
+        if u.player() == player
+            && let Some(price) = world.sale_price(u.id())
+        {
+            if let Some(ticks) = u.sale_ticks() {
+                let suffix = if ticks == 1 { "" } else { "s" };
+                write!(out, "Selling for {price} credits in {ticks} tick{suffix}  ")?;
+            } else {
+                write!(out, "Sale value {price} credits  ")?;
             }
         }
         if u.player() == player && world.can_switch_power(u.id()) {
@@ -2826,8 +2878,7 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn power_preview_respects_order_and_only_the_owner_sees_the_switch() -> crate::Result<()> {
+    fn builder_grid() -> crate::Result<World> {
         let game = moon2510::skirmish::builders(3, 12)?
             .with_teams(&[0, 0, 1])?
             .with_fog()?;
@@ -2842,6 +2893,116 @@ mod tests {
                 w.step()?;
             }
         }
+        Ok(w)
+    }
+
+    #[test]
+    fn sell_preview_checks_busy_queues_and_unsell_reopens_production() -> crate::Result<()> {
+        let owner = Player(0);
+        for invalid in ["sell", "unsell", "sell 0", "sell 1 on", "unsell 1 2"] {
+            assert!(command(invalid).is_err(), "{invalid}");
+        }
+        let arena = game();
+        assert!(commands(&arena, owner, "sell 2").is_err());
+        let mut out = Vec::new();
+        read_turn(&arena, owner, &b"\n"[..], &mut out)?;
+        let text = String::from_utf8(out)?;
+        assert!(!text.contains("sell UNIT") && !text.contains("Sale value"));
+
+        let mut w = builder_grid()?;
+        let factory = UnitId::new(5).unwrap();
+        assert!(commands(&w, owner, "sell 1").is_err());
+        let before = w.snapshot();
+        for input in ["build 5, sell 5", "repeat 5 on, sell 5"] {
+            assert!(
+                commands(&w, owner, input)
+                    .unwrap_err()
+                    .contains("empty the queue")
+            );
+        }
+        for input in ["sell 5, build 5", "sell 5, repeat 5 on"] {
+            assert!(commands(&w, owner, input).unwrap_err().contains("unsell 5"));
+        }
+        let orders = commands(&w, owner, "build 5, cancel 5, sell 5").unwrap();
+        assert_eq!(
+            orders[2],
+            Command::Sell {
+                unit: factory,
+                enabled: true
+            }
+        );
+        assert_eq!(w.snapshot(), before);
+        for order in orders {
+            w.issue(owner, order)?;
+        }
+        assert_eq!(w.unit(factory).unwrap().sale_ticks(), Some(100));
+        w.step()?;
+        let orders = commands(&w, owner, "unsell 5, build 5").unwrap();
+        assert_eq!(
+            orders[0],
+            Command::Sell {
+                unit: factory,
+                enabled: false
+            }
+        );
+        for order in orders {
+            w.issue(owner, order)?;
+        }
+        assert_eq!(w.unit(factory).unwrap().sale_ticks(), None);
+        assert_eq!(
+            w.unit(factory).unwrap().production(),
+            Some((1, w.vehicle_ticks(factory)))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn sale_price_and_countdown_are_private_until_payment() -> crate::Result<()> {
+        let mut w = builder_grid()?;
+        let owner = Player(0);
+        let plant = UnitId::new(4).unwrap();
+        let credits = w.credits(owner);
+        let mut out = Vec::new();
+        let orders = read_turn(&w, owner, &b"sell 4\n"[..], &mut out)?.unwrap();
+        let text = String::from_utf8(out)?;
+        assert!(text.contains("sell UNIT removes") && text.contains("unsell UNIT"));
+        assert!(text.contains("Sale value 50 credits"));
+        w.issue(owner, orders[0])?;
+        for _ in 0..99 {
+            w.step()?;
+        }
+        assert_eq!(w.credits(owner), credits);
+        assert_eq!(w.unit(plant).unwrap().sale_ticks(), Some(1));
+        for viewer in [owner, Player(1), Player(2)] {
+            let mut out = Vec::new();
+            read_turn(&w, viewer, &b"\n"[..], &mut out)?;
+            let text = String::from_utf8(out)?;
+            assert_eq!(text.contains("Power plant"), viewer != Player(2));
+            assert_eq!(
+                text.contains("Selling for 50 credits in 1 tick"),
+                viewer == owner
+            );
+            assert_eq!(text.contains("Sale value 100 credits"), viewer == owner);
+            assert_eq!(text.contains("unsell UNIT"), viewer == owner);
+            if viewer != owner {
+                for action in ["sell", "unsell"] {
+                    assert_eq!(
+                        commands(&w, viewer, &format!("{action} 4")).unwrap_err(),
+                        commands(&w, viewer, &format!("{action} 99")).unwrap_err()
+                    );
+                }
+            }
+        }
+        w.step()?;
+        assert!(w.unit(plant).is_none());
+        assert_eq!(w.credits(owner), credits + 50);
+        Ok(())
+    }
+
+    #[test]
+    fn power_preview_respects_order_and_only_the_owner_sees_the_switch() -> crate::Result<()> {
+        let mut w = builder_grid()?;
+        let owner = Player(0);
         let plant = UnitId::new(4).unwrap();
         let factory = UnitId::new(5).unwrap();
         assert!(w.powered(factory));
