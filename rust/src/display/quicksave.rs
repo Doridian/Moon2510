@@ -268,7 +268,8 @@ mod tests {
             let before = app.state.as_ref().unwrap().game.save();
             assert!(app.quicksave_in(dir).is_err());
             assert_eq!(app.inputs, [command]);
-            assert_eq!(app.undo, [0]);
+            assert_eq!(app.undo.len(), 1);
+            assert_eq!(app.undo[0].range, 0..1);
             assert_eq!(app.state.as_ref().unwrap().game.save(), before);
 
             let mut app = client();

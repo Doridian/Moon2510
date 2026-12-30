@@ -1748,9 +1748,12 @@ impl super::App {
         if !self.can_attack_move(world, state.player) {
             return None;
         }
-        // Orders start from the confirmed position. Do not consult future
-        // terrain knowledge or reveal a loss before the animation reaches it.
-        if mode == Advance::Patrol && state.game.world().unit(id).is_some_and(|u| u.pos() == to) {
+        // A patrol starts at the confirmed boundary. Until it comes into
+        // view, neither the old tile nor a future arrival is a safe warning.
+        if mode == Advance::Patrol
+            && world.tick() == state.game.world().tick()
+            && world.unit(id).is_some_and(|u| u.pos() == to)
+        {
             return Some("PATROL NEEDS A DIFFERENT ENDPOINT");
         }
         let info = world.known_travel(state.player, id, to)?;
@@ -1777,7 +1780,12 @@ impl super::App {
         {
             view.weapon_reach(c, world, player, unit);
         }
-        let orders = visible_orders(world, player, self.selected.iter().copied(), &self.inputs);
+        let orders = visible_orders(
+            world,
+            player,
+            self.selected.iter().copied(),
+            &self.displayed_inputs(world),
+        );
         for at in world.gates() {
             let pos = view.center(at);
             if view.intersects(c, pos)

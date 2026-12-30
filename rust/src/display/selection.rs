@@ -355,7 +355,25 @@ impl App {
                 .map(|unit| Command::Stop { unit })
                 .collect(),
         };
-        self.queue(&commands)
+        self.queue_gesture(&commands, matches!(order, GroupOrder::Hold))
+    }
+
+    // Render a pending hold on the displayed vehicle. The destination in
+    // the input buffer remains the confirmed position for the next turn.
+    pub(super) fn displayed_inputs(&self, world: &World) -> std::borrow::Cow<'_, [Command]> {
+        let mut inputs = std::borrow::Cow::Borrowed(self.inputs.as_slice());
+        if self.frame_index < super::TICKS_PER_TURN {
+            for gesture in self.undo.iter().filter(|g| g.hold) {
+                for cmd in &mut inputs.to_mut()[gesture.range.clone()] {
+                    if let Command::AttackMove { unit, to } = cmd
+                        && let Some(u) = world.unit(*unit)
+                    {
+                        *to = u.pos();
+                    }
+                }
+            }
+        }
+        inputs
     }
 }
 
@@ -664,6 +682,29 @@ mod tests {
         app.key(KeyCode::KeyW)?;
         let hold = Command::AttackMove { unit, to };
         assert_eq!(app.inputs, [hold]);
+        let displayed = |app: &App| {
+            let w = app.visible_world(app.state.as_ref().unwrap());
+            (
+                app.displayed_inputs(w).into_owned(),
+                Command::AttackMove {
+                    unit,
+                    to: w.unit(unit).unwrap().pos(),
+                },
+            )
+        };
+        let (orders, marker) = displayed(&app);
+        assert_eq!(orders, [marker]);
+        assert_ne!(marker, hold);
+        // An explicit destination at the very same tile remains visible.
+        app.queue(&[hold])?;
+        assert_eq!(displayed(&app).0, [marker, hold]);
+        app.key(KeyCode::Backspace)?;
+        for index in 1..=crate::display::TICKS_PER_TURN {
+            app.show_frame(index);
+            let (orders, marker) = displayed(&app);
+            assert_eq!(orders, [marker]);
+            assert_eq!(app.inputs, [hold]);
+        }
         app.submit()?;
         let guard = app.state.as_ref().unwrap().game.world().unit(unit).unwrap();
         assert_eq!(guard.pos(), to);

@@ -28,7 +28,7 @@ pub(in crate::display) fn button(c: &Canvas, [x, y]: [f32; 2]) -> Option<KeyCode
 impl App {
     pub(in crate::display) fn orbital_menu(&self, state: &Match) -> bool {
         !state.auto
-            && !state.finished()
+            && !self.displayed_finished(state)
             && state.player == HUMAN
             && self.visible_world(state).has_orbit()
             && (self.orbital.is_some()

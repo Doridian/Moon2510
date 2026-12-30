@@ -155,6 +155,14 @@ enum Advance {
 
 type ExchangeResult = (Match, std::result::Result<(), String>);
 
+// A hold and an explicit attack move can have identical wire commands.
+// Keep the local intent with the undo batch until submission.
+#[derive(Debug, PartialEq, Eq)]
+struct Gesture {
+    range: std::ops::Range<usize>,
+    hold: bool,
+}
+
 struct App {
     window: Option<Arc<Window>>,
     gpu: Option<gpu::Gpu>,
@@ -186,7 +194,7 @@ struct App {
     orbital: Option<Orbital>,
     gift_to: Option<crate::Player>,
     inputs: Vec<Command>,
-    undo: Vec<usize>,
+    undo: Vec<Gesture>,
     bookmarks: scene::bookmarks::Bookmarks,
     notice: Option<String>,
     save_after_exchange: bool,
@@ -289,6 +297,13 @@ impl App {
         self.review_game(state).frame(self.frame_index)
     }
 
+    // Rendering follows the displayed tick. Accepting input still depends
+    // on Match::finished at the confirmed boundary.
+    fn displayed_finished(&self, state: &Match) -> bool {
+        self.review_game(state).frame_finished(self.frame_index)
+            || state.remaining == 0 && self.visible_world(state).tick() == state.game.world().tick()
+    }
+
     // The session may already know the outcome while the window is
     // presenting an earlier fogged frame. Wait for the final boundary.
     fn results(&self) -> Option<Vec<moon2510::world::SkirmishResult>> {
@@ -308,6 +323,10 @@ impl App {
     }
 
     fn queue(&mut self, commands: &[Command]) -> Result<()> {
+        self.queue_gesture(commands, false)
+    }
+
+    fn queue_gesture(&mut self, commands: &[Command], hold: bool) -> Result<()> {
         let Some(state) = &self.state else {
             return Ok(());
         };
@@ -347,7 +366,10 @@ impl App {
         }
         // A single gesture is validated and undone as a whole.
         self.preview(state, commands)?;
-        self.undo.push(self.inputs.len());
+        self.undo.push(Gesture {
+            range: self.inputs.len()..self.inputs.len() + commands.len(),
+            hold,
+        });
         self.inputs.extend_from_slice(commands);
         Ok(())
     }
@@ -544,6 +566,7 @@ impl App {
             return Ok(());
         }
         if button == MouseButton::Left
+            && !state.finished()
             && self.orbital_menu(state)
             && let Some(key) = scene::orbit::button(&c, cursor)
         {
@@ -588,7 +611,8 @@ impl App {
             }
             // The map is a terrain target only. Do not inspect units or
             // resources under a dot, or place a structure through the map.
-            if button != MouseButton::Right || !self.map_order_available(state) {
+            if button != MouseButton::Right || state.finished() || !self.map_order_available(state)
+            {
                 return Ok(());
             }
             moon2510::world::Pos {
@@ -1026,8 +1050,8 @@ impl App {
             KeyCode::Backspace if self.orbital.is_some() => self.orbital = None,
             KeyCode::Backspace if self.placing.is_some() => self.placing = None,
             KeyCode::Backspace => {
-                if let Some(start) = self.undo.pop() {
-                    self.inputs.truncate(start);
+                if let Some(gesture) = self.undo.pop() {
+                    self.inputs.truncate(gesture.range.start);
                 }
             }
             KeyCode::Equal => self.zoom(1.25),
@@ -1185,9 +1209,6 @@ impl App {
     }
 
     fn after_turn(&mut self) {
-        if self.state.as_ref().is_some_and(Match::finished) {
-            self.help_open = false;
-        }
         self.results_hidden = false;
         self.show_frame(0);
         self.next = presentation_time() + self.frame_time();
@@ -1241,23 +1262,25 @@ impl App {
                 self.placing = None;
             }
             if self.advance.is_some()
-                && (state.finished() || !self.can_attack_move(world, state.player))
+                && (self.displayed_finished(state) || !self.can_attack_move(world, state.player))
             {
                 self.advance = None;
             }
             if self.presentation_finished() {
+                self.help_open = false;
                 self.running = false;
             }
         }
         self.finish_bookmark();
     }
 
-    // A bounded replay consumes its final turn before presenting any of
-    // its ticks. Keep Enter and the play/pause label in sync until the
-    // last frame has actually elapsed. Ordinary games still stop on finish.
+    // A bounded replay remains interactive through the last frame.
+    // A live game stops when the outcome or turn limit comes into view.
     fn presentation_finished(&self) -> bool {
         self.review_back == 0
-            && self.state.as_ref().is_some_and(Match::finished)
+            && self.state.as_ref().is_some_and(|state| {
+                state.finished() && (state.playback.is_some() || self.displayed_finished(state))
+            })
             && !self.watching()
     }
 

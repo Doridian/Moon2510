@@ -57,7 +57,7 @@ impl Sale {
 
 impl App {
     pub(in crate::display::scene) fn sale_control(&self, state: &Match) -> Option<Sale> {
-        if state.auto || state.playback.is_some() || state.finished() {
+        if state.auto || state.playback.is_some() || self.displayed_finished(state) {
             return None;
         }
         let world = self.visible_world(state);

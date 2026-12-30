@@ -39,21 +39,16 @@ impl App {
         {
             return Ok(());
         }
-        // Check assignments at the command boundary, but center on the
-        // displayed position and never jump to a vehicle before it appears.
+        // A move can finish later in the captured turn. Read both the
+        // assignment and the camera target from the displayed tick.
         let pending: BTreeSet<_> = self.inputs.iter().filter_map(issuer).collect();
         let world = self.visible_world(state);
-        let idle = state
-            .game
-            .world()
-            .units()
-            .filter(|u| {
-                u.player() == state.player
-                    && u.building().is_none()
-                    && u.command().is_none()
-                    && !pending.contains(&u.id())
-            })
-            .filter_map(|u| world.unit(u.id()));
+        let idle = world.units().filter(|u| {
+            u.player() == state.player
+                && u.building().is_none()
+                && u.command().is_none()
+                && !pending.contains(&u.id())
+        });
         let current = self.single();
         // Prefer IDs strictly in the requested direction, then wrap.
         let next = if self.shift {
@@ -175,6 +170,40 @@ mod tests {
             app.key(KeyCode::KeyI)?;
             assert_eq!(app.single(), Some(idle));
         }
+        Ok(())
+    }
+
+    #[test]
+    fn idle_selection_waits_for_the_displayed_arrival_and_respects_pending_orders() -> Result<()> {
+        let mut state = client().state.unwrap();
+        let mut world = World::new(Land::flat(32, 16)?, 12);
+        let unit = world.spawn(state.player, Pos { x: 3, y: 5 })?;
+        world.spawn(Player(1), Pos { x: 27, y: 5 })?;
+        state.game = crate::Session::new(world, 2)?;
+        let mut app = App::new(state);
+        let to = Pos { x: 7, y: 5 };
+        let order = Command::Move { unit, to };
+        app.queue(&[order])?;
+        app.submit()?;
+        app.selected.clear();
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(state.game.world().unit(unit).unwrap().command(), None);
+        assert_eq!(
+            app.visible_world(state).unit(unit).unwrap().command(),
+            Some(order)
+        );
+        let focus = app.camera.focus;
+        assert!(app.key(KeyCode::KeyI).is_err());
+        assert!(app.selected.is_empty());
+        assert_eq!(app.camera.focus, focus);
+
+        app.show_frame(3);
+        app.queue(&[Command::Stop { unit }])?;
+        assert!(app.key(KeyCode::KeyI).is_err());
+        app.key(KeyCode::Backspace)?;
+        app.key(KeyCode::KeyI)?;
+        assert_eq!(app.single(), Some(unit));
+        assert_eq!(app.camera.focus, [7.5, 5.5]);
         Ok(())
     }
 

@@ -1,5 +1,5 @@
-//! Replay review changes the displayed world while the reader and the
-//! confirmed match stay at the latest verified turn.
+//! The displayed tick can precede the confirmed match in live play and
+//! during review of a verified replay.
 use super::{tests::client, *};
 use KeyCode::{BracketRight, Comma, Enter, PageDown, PageUp, Period};
 use moon2510::{
@@ -13,6 +13,80 @@ use std::{
     fs::{self, File},
     io::BufReader,
 };
+
+fn check_live_hud(app: &App, finished: bool) {
+    let state = app.state.as_ref().unwrap();
+    assert!(state.finished() && !state.auto && state.playback.is_none());
+    assert_eq!(app.displayed_finished(state), finished);
+    assert_eq!(app.running, !finished);
+    assert_eq!(app.map_order_available(state), !finished);
+    let c = Canvas::new(1200, 740);
+    assert!(app.command_bar_hit(&c, state, [44., 699.]).is_none());
+    assert!(app.turn_bar_hit(&c, [1080., 671.]).is_none());
+    let mut frame = Canvas::new(1200, 740);
+    app.frame(&mut frame, state);
+    // Inspect the drawn controls separately from permission to issue orders
+    // against an already finished turn. Check Attack Move and Space Step.
+    for (x, y, width) in [(24., 689., 228.), (1070., 659., 106.)] {
+        let mut button = Canvas::new(1200, 740);
+        button.rect(x, y, width, 28., 0);
+        let drawn = frame.vertices.windows(button.vertices.len()).any(|rect| {
+            rect.iter()
+                .zip(&button.vertices)
+                .all(|(actual, expected)| actual.pos == expected.pos)
+        });
+        assert_eq!(
+            drawn, !finished,
+            "button at {x},{y} on frame {}",
+            app.frame_index
+        );
+    }
+}
+
+#[test]
+fn live_hud_waits_for_the_lethal_tick_of_a_confirmed_turn() -> Result<()> {
+    let mut world = World::new(Land::flat(32, 16)?, 12);
+    let unit = world.spawn(Player(0), Pos { x: 2, y: 8 })?;
+    let target = world.spawn(Player(1), Pos { x: 8, y: 8 })?;
+    // Closing to range three takes three steps. Subsequent shots also
+    // fall on the third tick of a turn because reload takes five ticks.
+    world.issue(Player(0), Command::Attack { unit, target })?;
+    let mut state = client().state.unwrap();
+    state.game = Session::new(world, 2)?.with_fog()?;
+    let mut app = App::new(state);
+    let mut host = Host::new(2)?;
+    // Seal empty turns to leave the target stationary without a local bot.
+    for _ in 0..5 {
+        let game = &mut app.state.as_mut().unwrap().game;
+        game.advance(host.seal()?)?;
+        if game.finished() {
+            break;
+        }
+    }
+    app.running = true;
+    app.after_turn();
+    for index in 0..=TICKS_PER_TURN {
+        app.show_frame(index);
+        let world = app.visible_world(app.state.as_ref().unwrap());
+        assert_eq!(world.unit(target).is_none(), index >= 2);
+        check_live_hud(&app, index >= 2);
+    }
+    Ok(())
+}
+
+#[test]
+fn live_hud_keeps_controls_visible_until_the_last_budgeted_tick() -> Result<()> {
+    let mut app = client();
+    app.running = true;
+    app.state.as_mut().unwrap().remaining = 1;
+    app.submit()?;
+    assert!(!app.state.as_ref().unwrap().game.finished());
+    for index in 0..=TICKS_PER_TURN {
+        app.show_frame(index);
+        check_live_hud(&app, index + 1 >= TICKS_PER_TURN);
+    }
+    Ok(())
+}
 
 fn playback(case: &str, test: impl FnOnce(App, &[Vec<u8>]) -> Result<()>) -> Result<()> {
     let mut world = World::new(Land::flat(128, 16)?, 12);

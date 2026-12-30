@@ -80,7 +80,7 @@ impl App {
     pub(super) fn gift(&self, state: &Match) -> Option<Gift> {
         let w = self.visible_world(state);
         w.team(state.player)?;
-        if state.auto || state.finished() {
+        if state.auto || self.displayed_finished(state) {
             return None;
         }
         let mut eligible = w.players().filter(|&p| w.can_give(state.player, p));
@@ -107,7 +107,12 @@ impl App {
     }
 
     pub(in crate::display) fn gift_key(&mut self, key: KeyCode) -> Result<bool> {
-        let Some(gift) = self.state.as_ref().and_then(|s| self.gift(s)) else {
+        let Some(gift) = self
+            .state
+            .as_ref()
+            .filter(|s| !s.finished())
+            .and_then(|s| self.gift(s))
+        else {
             return Ok(false);
         };
         match key {

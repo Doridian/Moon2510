@@ -11,7 +11,7 @@ impl App {
             || state.auto
             || state.playback.is_some()
             || state.game.objective() != crate::Objective::None
-            || state.finished()
+            || self.displayed_finished(state)
         {
             return false;
         }

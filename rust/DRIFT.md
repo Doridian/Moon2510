@@ -10,6 +10,17 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Live HUD timing at rules 123
+
+Rust confirms a whole turn before presenting its ticks. The HUD used
+to drop commands and show planning mode on tick one if a later tick
+ended the match. The [live HUD tests](src/display/review_tests.rs)
+cover a kill on tick three and a turn limit on tick five. The controls
+remain drawn until the displayed outcome. A finished session still
+rejects further orders. Idle selection and hold markers follow the
+displayed unit. A zero-length patrol warning waits until the confirmed
+position is visible. This changes local feedback only.
+
 ## Script deployment snapshots at rules 123
 
 During setup, the Rust port lets scripted vehicles use their own

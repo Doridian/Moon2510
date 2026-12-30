@@ -75,6 +75,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Live skirmish controls at rules 123
+
+- Confirmed game state gates input. The displayed tick controls the
+  HUD, idle selection and pending Hold marker. The live tests check
+  the actual command and turn buttons throughout a final turn.
+- Strict Clippy, 552 client tests, 19 Metal checks and nine screenshot
+  tests passed. The [selection regression](src/display/selection.rs)
+  checks Hold and an explicit attack-move to the same destination
+  across an undo and the rest of the animation.
+
 ### Script deployment recovery and rules 123 cross-play
 
 - A [raw scripted roster](src/world/tile_travel_test.rs) now retains

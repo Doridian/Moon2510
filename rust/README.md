@@ -1945,13 +1945,14 @@ a tile. It stops to fire at visible enemies in range, resumes the route
 when clear and guards the destination until you give another order.
 Press **W** to have each selected combatant defend its own tile.
 This uses the last confirmed position, which can be a few ticks
-ahead of the animation. Backspace undoes the whole unsent order.
+ahead of the animation. The hold marker stays with the vehicle as
+it moves on screen. Backspace undoes the whole unsent order.
 In the terminal use `advance UNIT X Y`, `hold UNIT` and `stop UNIT`.
 
 For one selected vehicle, **A** and **Q** show a red X on the board
 when explored terrain blocks the destination. Patrol also marks its
-starting tile because the two endpoints must differ. The command bar
-explains the warning. The preview ignores traffic, unseen terrain and
+starting tile once the display reaches the confirmed position, because
+the two endpoints must differ. The command bar explains the warning. The preview ignores traffic, unseen terrain and
 group formations. A normal marker does not guarantee a clear route.
 
 Hold **Alt** or **Option** while aiming **A** or **Q** to preview a
@@ -1983,7 +1984,8 @@ without a turret marks an unarmed hull. Check the selection panel for
 dual-purpose guns and independent anti-air weapons.
 
 Press **I** to find your next idle vehicle or builder. **Shift+I**
-cycles backward. Units with a pending order stay off the list until
+cycles backward. Arrivals become eligible on the tick you see them
+stop. Units with a pending order stay off the list until
 you undo it or the turn is confirmed. Guards and patrols remain on duty.
 
 Groups use formation positions. Aircraft, builders and unarmed units

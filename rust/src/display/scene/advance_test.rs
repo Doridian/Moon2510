@@ -43,7 +43,7 @@ fn advance_warning_is_for_one_armed_vehicle_and_ignores_occupants() -> crate::Re
 }
 
 #[test]
-fn advance_uses_displayed_sight_and_confirmed_patrol_origin() -> crate::Result<()> {
+fn advance_waits_for_displayed_sight_and_patrol_origin() -> crate::Result<()> {
     // A high point in the next vision cell blocks the last visible tile.
     const AREA: usize = 32 * 16;
     const PEAK: usize = 32 + 2 * (4 * 32 + 12);
@@ -77,8 +77,10 @@ fn advance_uses_displayed_sight_and_confirmed_patrol_origin() -> crate::Result<(
     assert_ne!(previous, to);
     assert_eq!(state.game.world().unit(unit).unwrap().pos(), to);
     assert!(app.blocked_advance(state, previous).is_none());
-    assert!(app.blocked_advance(state, to).is_some());
+    assert!(app.blocked_advance(state, to).is_none());
     app.frame_index = TICKS_PER_TURN;
+    assert!(app.blocked_advance(state, to).is_some());
+    assert!(app.blocked_advance(state, previous).is_none());
     assert!(app.blocked_advance(state, edge).is_some());
     assert!(app.blocked_advance(state, peak).is_some());
     Ok(())

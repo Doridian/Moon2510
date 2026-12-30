@@ -77,7 +77,7 @@ impl App {
     fn command_bar_visible(&self, state: &Match) -> bool {
         !state.auto
             && state.playback.is_none()
-            && !state.finished()
+            && !self.displayed_finished(state)
             && state.game.objective() == Objective::None
             && !self.bookmarks.open
             && !self.help_open
@@ -121,7 +121,8 @@ impl App {
         cursor: [f32; 2],
     ) -> Option<KeyCode> {
         let button = Button::at(c, cursor)?;
-        (self.command_bar_visible(state) && self.command_enabled(button.key)).then_some(button.key)
+        (!state.finished() && self.command_bar_visible(state) && self.command_enabled(button.key))
+            .then_some(button.key)
     }
 
     fn command_hint(
