@@ -201,6 +201,8 @@ enum Stats {
     },
     Shot {
         kind: Option<u32>,
+        speed: Option<u32>,
+        harms_area: Option<u32>,
         radius: Option<u32>,
         distance: u32,
         damage: u32,
@@ -438,6 +440,8 @@ impl<'a> Reader<'a> {
             }
             Stats::Shot {
                 kind: values[21],
+                speed: values[27],
+                harms_area: values[30],
                 radius: values[31],
                 distance: word(29)?,
                 damage: word(33)?,
@@ -1459,11 +1463,13 @@ impl Parameters {
         }
         let Some(Stats::Shot {
             kind: shot_kind,
+            speed,
+            harms_area,
+            radius,
             distance: extra,
             damage: hit,
             burst,
             harm,
-            ..
         }) = self.object(selected.unwrap_or(ammo)).map(|o| &o.stats)
         else {
             return Err(invalid("weapon references invalid ammunition"));
@@ -1476,10 +1482,18 @@ impl Parameters {
             (Some(1 | 3), ..) => {
                 return Err(invalid("unsupported beam firing mode, duration or harm"));
             }
-            // Ion cannons fire one ordinary projectile with no beam hold.
-            (Some(12), 12, 0, 5) if *mode == 0 && *count == 1 => Effect::Ion,
-            (Some(12), ..) => {
-                return Err(invalid("unsupported ion firing mode, duration or harm"));
+            // Shot::begin_straight uses 256ths of a tile per tick. Both
+            // installed ion rounds have the same speed and no area effect.
+            (Some(12), 12, 0, 5) if *mode == 0 && *count == 1 => {
+                if (*speed, *harms_area, *radius) != (Some(80), Some(0), Some(1)) {
+                    return Err(invalid("unsupported ion speed or impact area"));
+                }
+                Effect::Ion
+            }
+            (Some(12), ..) | (None, 12, ..) => {
+                return Err(invalid(
+                    "unsupported ion ammunition, firing mode, duration or harm",
+                ));
             }
             _ => Effect::Direct,
         };
@@ -2479,7 +2493,9 @@ pub(crate) mod tests {
 
     #[test]
     fn selected_ion_round_requires_a_single_unheld_shot() -> io::Result<()> {
-        let load = |firing, mode, shots, burst, harm| -> io::Result<Weapon> {
+        let load = |mount, flight, text: Option<usize>| -> io::Result<Weapon> {
+            let (firing, mode, shots, burst, harm) = mount;
+            let [speed, area, radius]: [u32; 3] = flight;
             let mut bytes = group(3);
             let mut gun = [0; 37];
             gun[0] = WEAPON;
@@ -2490,10 +2506,23 @@ pub(crate) mod tests {
                 let mut round = [0; 36];
                 round[0] = AMMUNITION;
                 round[21] = kind;
+                if kind == 12 {
+                    round[27] = speed;
+                    round[30] = area;
+                    round[31] = radius;
+                }
                 round[28] = burst;
                 round[32] = harm;
                 round[33] = 100;
-                entry(&mut bytes, name.as_bytes(), &round, None);
+                if let Some(i) = text.filter(|_| kind == 12) {
+                    // A string tag with zero length takes the place of the word.
+                    round[i] = 0;
+                    let tags = bytes.len() + 12 + name.len();
+                    entry(&mut bytes, name.as_bytes(), &round, None);
+                    bytes[tags + i] = 1;
+                } else {
+                    entry(&mut bytes, name.as_bytes(), &round, None);
+                }
             }
             bytes.extend([0; 8]);
             let p = Parameters::parse(&bytes)?;
@@ -2501,10 +2530,11 @@ pub(crate) mod tests {
             assert_eq!(p.weapon(mount, GROUND)?.unwrap().effect, Effect::Direct);
             Ok(p.weapon_with_ammo(mount, GROUND, Some("ion"))?.unwrap())
         };
-        let gun = load(12, 0, 1, 0, 5)?;
+        let ion = (12, 0, 1, 0, 5);
+        let gun = load(ion, [80, 0, 1], None)?;
         assert_eq!(gun.effect, Effect::Ion);
         assert_eq!((gun.burst_hold, gun.delay, gun.rounds), (Some(0), 20, 1));
-        for (firing, mode, shots, burst, harm) in [
+        for invalid in [
             (13, 0, 1, 0, 5),
             (3, 0, 1, 0, 5),
             (12, 1, 1, 0, 5),
@@ -2514,7 +2544,13 @@ pub(crate) mod tests {
             (12, 0, 1, 0, 4),
             (12, 0, 1, 0, 13),
         ] {
-            assert!(load(firing, mode, shots, burst, harm).is_err());
+            assert!(load(invalid, [80, 0, 1], None).is_err());
+        }
+        for flight in [[0, 0, 1], [81, 0, 1], [80, 1, 1], [80, 0, 0], [80, 0, 2]] {
+            assert!(load(ion, flight, None).is_err());
+        }
+        for field in [21, 27, 30, 31] {
+            assert!(load(ion, [80, 0, 1], Some(field)).is_err());
         }
         Ok(())
     }
@@ -2699,6 +2735,23 @@ pub(crate) mod tests {
         assert_eq!(electric_beams, 11);
         assert_eq!(thermal_beams, 15);
         assert_eq!(ion_guns, 8);
+        for key in ["MIS_SI", "MIS_HI"] {
+            assert!(
+                matches!(
+                    p.object(key).map(|o| &o.stats),
+                    Some(Stats::Shot {
+                        kind: Some(12),
+                        speed: Some(80),
+                        harms_area: Some(0),
+                        radius: Some(1),
+                        burst: 0,
+                        harm: 5,
+                        ..
+                    })
+                ),
+                "{key}"
+            );
+        }
         for (key, damage, capacity, period) in [
             ("EDWSI1", 100, 1, 101),
             ("EDWSI2", 100, 1, 81),

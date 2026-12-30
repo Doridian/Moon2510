@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 89. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 90. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,40 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Ion projectile travel at rules 90
+
+The [flight calculation](src/world/ion.rs) uses 256 position units per
+tile and speed 80 for both installed ion rounds. As in
+[Shot::begin_straight](../src/shot.cpp#L875-L893), divide the distance
+to the original aim point by speed, round down and clamp to one step.
+That gives the divisor for signed fixed-point velocity. The shot can
+continue beyond its aim point until the range allowance expires.
+The launch tick spends ammunition. Each following tick moves the shot
+once, after vehicle movement. Earlier launches resolve first, with
+shooter ID breaking ties. Incoming fire cannot cancel a simultaneous
+launch.
+
+C++ checks the path against 3D geometry, and processing order within
+a map cell can change when a shot first moves. Rust starts at tile
+centers and checks grounded enemies occupying the sampled tile on
+the launch layer. Friendly units, terrain relief and airborne units
+do not intercept it. A moving target may expose another hull. A
+skirmish can still end in a draw with harmless ion shots in flight.
+LC9's three borrowed tanks retain the dedicated Golan strike path.
+Salvage continues to use the training channel.
+
+[Save tests](src/world/ion/tests.rs) reject unpaid launches, bad ages,
+unknown source IDs and noncanonical order. A surviving source must
+match the weapon and reload. A destroyed source leaves its launched
+shot in flight. Fog hides projectile samples and suppresses trail
+segments that would reveal the previous hidden cell.
+
+The delayed-harvest ED1 verifier now issues a formation order back to
+the granted base when it parks the carriers. The raid previously wiped
+out the power grid, leaving the run at 7,750 credits beyond tick 100,000.
+The test must withhold at least one harvest order and still reach combat
+and evacuation. Normal play and the mission script remain unchanged.
 
 ## Ion weapons at rules 89
 

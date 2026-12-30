@@ -234,6 +234,7 @@ fn ion_duel(w: &mut World) -> (UnitId, UnitId) {
         weapon: Some(Weapon {
             damage: 100,
             rounds: 1,
+            range: 4.into(),
             delay: 20,
             harm: 5,
             effect: crate::world::Effect::Ion,
@@ -253,6 +254,7 @@ fn ion_duel(w: &mut World) -> (UnitId, UnitId) {
         }),
         weapon: Some(Weapon {
             damage: 1,
+            range: 4.into(),
             delay: 2,
             ..Weapon::test_gun()
         }),
@@ -260,36 +262,49 @@ fn ion_duel(w: &mut World) -> (UnitId, UnitId) {
     };
     (
         w.spawn_profile(LC, Pos { x: 2, y: 10 }, ion, 100).unwrap(),
-        w.spawn_profile(ED, Pos { x: 3, y: 10 }, defender, 100)
+        w.spawn_profile(ED, Pos { x: 6, y: 10 }, defender, 100)
             .unwrap(),
     )
 }
 
 fn check_ion(game: &Session, unit: UnitId, target: UnitId) {
-    if !matches!(game.world().tick(), 290 | 295 | 310) {
+    if !(290..=320).contains(&game.world().tick()) {
         return;
     }
     for i in 0..5 {
         let w = game.frame(i);
         let shooter = w.unit(unit).unwrap();
         let defender = w.unit(target).unwrap();
+        // Four tiles take twelve steps. The projectile enters the target
+        // tile on step eleven, two ticks after the first shot's checkpoint.
+        let flying = matches!(w.tick(), 286..=296 | 308..=318);
+        assert_eq!(w.ion_trails().count(), usize::from(flying));
+        if matches!(w.tick(), 286 | 308) {
+            assert_eq!(
+                w.ion_trails().next(),
+                Some((Layer::Surface, shooter.pos(), shooter.pos()))
+            );
+        }
         let (damage, charge, hits) = match w.tick() {
-            // Shield soaks 40 before the remaining 60 is multiplied by ten.
-            // The defender returns fire on this tick, then freezes.
-            t @ 286..=295 => (600 - (t - 286) as u16, 0, 1),
-            // At equality the gun resumes reloading and the shield recharges.
-            306 => (580, 0, 1),
-            307 => (579, 1, 2),
-            // The ion gun missed its check at 297 and fires again at 308.
-            308 => (1024, 0, 2),
-            309 => (1023, 0, 2),
-            310 => (1022, 0, 2),
+            t @ 286..=296 => (0, 40, 1 + (t - 286) as u16 / 2),
+            // The shield absorbs 40 before multiplication. The shooter
+            // misses its check at 297, then launches again at 308.
+            t @ 297..=316 => (600 - (t - 297) as u16, 0, 6),
+            // At equality the defender fires again and resumes recharging.
+            317 => (580, 0, 7),
+            318 => (579, 1, 7),
+            // Stopping the shooter at 310 leaves its shot in flight.
+            // The defender fires once more on the impact tick.
+            319 => (1024, 0, 8),
+            320 => (1023, 0, 8),
             _ => unreachable!(),
         };
         if w.tick() == 295 {
+            let at = Pos { x: 5, y: 10 };
+            assert_eq!(w.ion_trails().next(), Some((Layer::Surface, at, at)));
             assert_eq!(shooter.reload_ticks(), 11);
             assert_eq!(shooter.fire_check_ticks(), 1);
-            assert_eq!(defender.shield_timer(), 2);
+            assert_eq!(defender.shield_timer(), 0);
         }
         assert_eq!(defender.hp(), defender.max_hp());
         assert_eq!(defender.electronics(), Some((damage, 580)));

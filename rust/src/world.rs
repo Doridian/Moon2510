@@ -14,6 +14,7 @@ mod defense_air;
 mod design;
 mod economy;
 mod electronics;
+mod ion;
 mod thermal;
 pub(crate) use electronics::Electronics;
 mod ed1;
@@ -637,6 +638,7 @@ pub struct World {
     remaining: BTreeMap<Pos, u8>,
     participants: u16, // includes eliminated players, even after a save
     units: BTreeMap<UnitId, Unit>,
+    ion_shots: Vec<ion::Shot>,
     shots: Vec<(Pos, Pos)>,
     underground_shots: Vec<(Pos, Pos)>,
     shaft: Option<shaft::Shaft>,
@@ -703,6 +705,7 @@ impl World {
             remaining: BTreeMap::new(),
             participants: 0,
             units: BTreeMap::new(),
+            ion_shots: Vec::new(),
             shots: Vec::new(),
             underground_shots: Vec::new(),
             shaft: None,
@@ -1504,6 +1507,7 @@ impl World {
     /// Pad the turn without moving a vehicle away from the mission exit.
     pub(crate) fn advance_clock(&mut self) -> Result<(), Error> {
         self.increment_clock()?;
+        self.ion_shots.clear();
         self.refresh_temperature();
         Ok(())
     }
@@ -1612,6 +1616,9 @@ impl World {
             self.tick_pad_cargo()?;
         }
         self.refresh_temperature();
+        if !self.ion_shots.is_empty() && self.finished() {
+            self.ion_shots.clear();
+        }
         self.refresh_vision();
         Ok(())
     }
@@ -1641,6 +1648,7 @@ impl World {
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
         self.tick_quake(&mut hits, &mut shooters);
+        self.advance_ions(&mut hits);
         if let Some(m) = &mut self.golan {
             m.recover();
         }
@@ -1709,6 +1717,10 @@ impl World {
             for _ in 0..guns {
                 if let Some(m) = self.golan.as_mut().filter(|m| m.hits_hq(id, target)) {
                     m.strike(damage);
+                } else if let Some(gun) = weapon.filter(|w| w.effect == Effect::Ion) {
+                    self.ion_shots
+                        .push(ion::Shot::launch(unit, from, impact, gun));
+                    continue;
                 } else {
                     hits.push(Volley {
                         effect: weapon.map_or(Effect::Direct, |w| w.effect),

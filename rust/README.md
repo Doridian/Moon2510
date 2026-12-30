@@ -64,7 +64,8 @@ of units. Turning, slopes and weather do not affect travel time yet.
 
 After shooting at a target, installed weapons check again every 11 ticks
 while aiming at it. Reloading and magazine replenishment run independently.
-Turret turning and projectile travel are instantaneous.
+Turrets turn instantly. Ion shots travel across the map. Most other
+weapons still resolve their first hit when they fire.
 LC electric beams hit at launch and five ticks later. Any remaining damage
 lands seven ticks after launch. Changing targets or losing sight cuts
 the beam short. Only the first hit spends ammunition.
@@ -77,7 +78,12 @@ Orders stay queued. Some vehicles cannot recover from 1,024 damage.
 **ION GUN** identifies a ground weapon that drains shields and damages
 electronics. One point through the shield adds ten points of electrical
 damage, up to 1,024. The hull keeps its HP. Ion guns alone cannot
-destroy the last enemy vehicle. In LC9 aim the borrowed ion tanks at
+destroy the last enemy vehicle. A violet diamond tracks each visible
+shot. It travels toward the original aim point. A vehicle can dodge,
+but another vehicle behind it can still take the hit. A shot already
+in flight continues if you change orders or the gun is destroyed.
+
+In LC9 aim the borrowed ion tanks at
 Golan to let the technician approach.
 
 ED thermal beams deliver five pulses over 20 ticks. Damage that gets

@@ -180,14 +180,35 @@ fn compare<const N: usize>(
     let mut result = None;
     let mut waves = 0;
     let mut contact = None;
+    let mut harvest_delayed = false;
     let mut evacuated = false;
     game.capture_frames();
     while !game.finished() && game.world().tick() < limit {
         let mut orders = automatic_orders(game, ED);
-        // A fast economy can finish before the first reinforcement timer.
-        // Delay only harvest orders until the first wave reaches combat.
+        // Hold the carriers until combat. When the first one is ready,
+        // recall the assault force from the cleared LC base to defend
+        // the new mining site while the carriers remain parked.
         if wait_for_wave && contact.is_none() {
+            let count = orders.len();
             orders.retain(|c| !matches!(c, Command::Harvest { .. }));
+            if !harvest_delayed && orders.len() != count {
+                let Objective::Ed1(m) = game.objective() else {
+                    return Err("delayed harvest requires ED1".into());
+                };
+                let defenders = game
+                    .world()
+                    .units()
+                    .filter(|u| u.player() == ED && u.weapon_damage().is_some())
+                    .map(|u| u.id())
+                    .collect::<Vec<_>>();
+                orders.extend(moon2510::skirmish::formation(
+                    game.world(),
+                    ED,
+                    &defenders,
+                    m.base(),
+                ));
+                harvest_delayed = true;
+            }
         }
         let turn = local_turn(game, ED, orders)?;
         let mut start = game.world().clone();
@@ -277,9 +298,13 @@ fn compare<const N: usize>(
     }
     let t = result.ok_or_else(|| format!("ED{slot} demonstration did not end by tick {limit}"))?;
     if wait_for_wave
-        && (waves == 0 || contact.is_none() || !evacuated || reference.outcome() != Some(true))
+        && (!harvest_delayed
+            || waves == 0
+            || contact.is_none()
+            || !evacuated
+            || reference.outcome() != Some(true))
     {
-        return Err("ED1 delayed harvest did not cover combat and evacuation".into());
+        return Err("ED1 did not cover delayed harvest, combat and evacuation".into());
     }
     let outcome = if reference.outcome() == Some(true) {
         "victory"

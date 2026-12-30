@@ -535,6 +535,35 @@ impl View {
         x + r >= 0. && x - r < c.w && y + r >= TOP && y - r < c.h - BOTTOM
     }
 
+    fn ion_trail(
+        &self,
+        c: &mut Canvas,
+        world: &World,
+        player: Player,
+        (layer, previous, current): (Layer, Pos, Pos),
+    ) {
+        if self.layer != layer || !world.visible_on(player, layer, current) {
+            return;
+        }
+        let head @ [x, y] = self.center(current);
+        if !self.intersects(c, head) {
+            return;
+        }
+        // At launch and on entry from fog the dot gives no bearing.
+        let r = (self.size * 0.16).clamp(3., 8.);
+        if previous != current && world.visible_on(player, layer, previous) {
+            let tail = self.center(previous);
+            c.line(tail, head, r, 0x6846de);
+            c.line(tail, head, r * 0.45, 0x84f5ff);
+        }
+        for (radius, color) in [(r, 0x8250ff), (r * 0.6, 0xdfffff)] {
+            let left = [x - radius, y];
+            let right = [x + radius, y];
+            c.tri(left, [x, y - radius], right, color);
+            c.tri(left, right, [x, y + radius], color);
+        }
+    }
+
     pub fn pick(&self, c: &Canvas, world: &World, at: [f32; 2]) -> Option<Pos> {
         let [x, y] = at;
         if !self.on_board(c, at) || x < self.x || y < self.y {
@@ -1098,6 +1127,9 @@ impl super::App {
                 }
                 art::shot(c, view.center(from), view.center(to), view.size, muzzle);
             }
+        }
+        for trail in world.ion_trails() {
+            view.ion_trail(c, world, player, trail);
         }
         let done = state.game.frame_finished(self.frame_index);
         // Mission guidance stays visible without disclosing units at the goal.
@@ -2118,6 +2150,29 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    fn ion_trails_only_connect_visible_cells_on_the_current_layer() {
+        let w = crate::terminal::tunnel_fixture();
+        let player = Player(0);
+        let mut camera = Camera::new(&w, player);
+        camera.layer = Layer::Tunnel;
+        let view = camera.view(&Canvas::new(1200, 740), &w);
+        let draw = |layer, from, to| {
+            let mut c = Canvas::new(1200, 740);
+            let at = |x| Pos { x, y: 6 };
+            view.ion_trail(&mut c, &w, player, (layer, at(from), at(to)));
+            c.vertices.into_iter().map(|v| v.pos).collect::<Vec<_>>()
+        };
+        // Both scouts see x=11. Only the surface scout sees x=12.
+        assert!(w.visible(player, Pos { x: 12, y: 6 }));
+        assert!(draw(Layer::Surface, 10, 11).is_empty());
+        assert!(draw(Layer::Tunnel, 11, 12).is_empty());
+        let launch = draw(Layer::Tunnel, 11, 11);
+        assert!(!launch.is_empty());
+        assert_eq!(draw(Layer::Tunnel, 12, 11), launch);
+        assert!(draw(Layer::Tunnel, 10, 11).len() > launch.len());
+    }
 
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]

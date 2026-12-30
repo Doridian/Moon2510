@@ -9,8 +9,8 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 29 December 2026
 
-About **66%** of the full port is playable and tested, with a rough range
-of **55–70%**. This estimate weighs shared systems, campaign coverage and
+About **67%** of the full port is playable and tested, with a rough range
+of **55–72%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
@@ -62,8 +62,40 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 89, world snapshot 89, save format 3 and TCP protocol 9 are in use.
+Rules 90, world snapshot 90, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Ion projectile travel at rules 90
+
+- [Ion shots](DRIFT.md#ion-projectile-travel-at-rules-90) now store
+  launch geometry and age. The tactical display draws a violet diamond
+  and a trail only through visible cells on the selected layer.
+- The LC3 artillery replay saves a live projectile at tick 295. It
+  strikes at 297. The second shot launched at 308 keeps flying after a
+  stop order at 310 and saturates its target at 319. Tests cover a
+  missed aircraft, a second hull in the line of fire, a launcher lost
+  to simultaneous fire and invalid launch records.
+- All 246 generated files matched on Mac and Linux. Both passed strict
+  Clippy and 630 library tests. The Mac passed 107 graphics tests.
+  Mixed playback passed 52 replay cases and both recoveries. The live
+  200-tick flight and three-player ED6 handoff also passed.
+- At rules 88 the Windows and Linux builds produced 246 files identical
+  to the local Mac. Replaying all three sets on Mac passed the 52
+  interchange and two recovery checks.
+
+- All six installed campaign checks passed. The wider run covered 57
+  installed script checks and 52 recovery tests, including the ED1
+  reruns below. All passed after those fixes. An extra save guard rejects ion damage on the launch
+  tick of the very first possible shot. The Linux library rerun with
+  that regression passed 631 tests.
+- Under fog ED1 grants the builder at 21,680. The old ore test stopped
+  at 18,400. Both ED1 tests now require all five economic events before
+  the first raid, with handoffs between 23,335 and 23,965. ED2 and ED10
+  keep their previous deadlines.
+- The delayed-harvest verifier calls defenders back to the base when
+  it withholds the first harvest order. That run reached combat at
+  26,931, evacuated at 61,495 and won at 61,746. Standard ED1 won at
+  61,645. Neither the mission nor its regular pilot gained extra time.
 
 ### Ion guns at rules 89
 

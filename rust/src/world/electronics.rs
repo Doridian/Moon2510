@@ -77,7 +77,8 @@ impl Unit {
     }
 
     pub(super) fn valid_electronics(&self, tick: u64) -> bool {
-        if self.ion_damage > self.electronic_damage {
+        // A shot launched on tick one cannot move before tick two.
+        if self.ion_damage > self.electronic_damage || self.ion_damage > 0 && tick < 2 {
             return false;
         }
         self.electronic_damage == 0

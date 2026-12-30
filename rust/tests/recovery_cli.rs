@@ -601,11 +601,15 @@ fn recover_ed_ore(number: u8, events: &[EdEvent]) {
     .with_fog()
     .unwrap();
     let flag = format!("--ed{number}");
+    // ED1 grants the builder at 21,680 under fog. Require the ore events
+    // before the first raid at 26,480, including the second mine cycle.
+    let deadline = if number == 1 { 26_480 } else { 18_400 };
     for &event in events {
         while !event.checkpoint(game.world()) {
             assert!(
-                !game.finished() && game.world().tick() < 18_400,
-                "missing {event:?}"
+                !game.finished() && game.world().tick() < deadline,
+                "ED{number} missing {event:?} at tick {}",
+                game.world().tick()
             );
             // ED10's preplaced mines work through the opening briefing.
             if number == 10 && game.world().tick() == 195 {

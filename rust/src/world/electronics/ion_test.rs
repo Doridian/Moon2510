@@ -64,20 +64,39 @@ fn step(w: &mut World) {
 }
 
 #[test]
-fn ion_hits_immediately_and_waits_for_a_new_launch() {
+fn a_launch_cannot_already_have_damaged_electronics() {
+    let (mut w, _, target) = duel(100, tank(500, false));
+    step(&mut w);
+    let victim = w.units.get_mut(&target).unwrap();
+    victim.ion_damage = 10;
+    victim.electronic_damage = 10;
+    assert!(matches!(
+        World::restore(w.land().clone(), &w.snapshot()),
+        Err(Error::InvalidSnapshot)
+    ));
+}
+
+#[test]
+fn ion_reloads_on_launch_and_hits_two_ticks_later() {
     let (mut w, gun, target) = duel(100, tank(500, false));
     // Launch on tick one. The check on twelve fails during reload,
-    // so the next shot lands on tick twenty-three.
-    for tick in 1u16..=23 {
+    // so the second launch is on tick 23. Impacts are on 3 and 25.
+    for tick in 1u8..=25 {
         step(&mut w);
         let shooter = w.unit(gun).unwrap();
         let victim = w.unit(target).unwrap();
-        assert_eq!(w.shots().len(), usize::from(matches!(tick, 1 | 23)));
         assert!(shooter.ion_weapon());
         assert!(!shooter.sustaining_beam());
+        let elapsed = (tick - 1) % 22;
+        assert_eq!(shooter.reload_ticks(), 20u8.saturating_sub(elapsed));
+        assert_eq!(shooter.fire_check_ticks(), 10 - elapsed % 11);
         assert_eq!(shooter.ammo(), Some((u16::from(tick < 23), 2)));
-        assert_eq!(shooter.ammo_timer(), 51 - tick);
-        let damage = if tick < 23 { 1001 - tick } else { 1024 };
+        assert_eq!(shooter.ammo_timer(), 51 - u16::from(tick));
+        let damage = match tick {
+            1 | 2 => 0,
+            3..=24 => 1003 - u16::from(tick),
+            _ => 1024,
+        };
         assert_eq!(victim.electronics(), Some((damage, 500)));
         assert_eq!(victim.temperature(), Some((0, 100)));
         assert_eq!(victim.hp(), victim.max_hp());
@@ -98,6 +117,13 @@ fn shield_absorption_precedes_the_tenfold_electronics_damage() {
             ..tank(300, false)
         };
         let (mut w, _, target) = duel(100, victim);
+        for _ in 0..2 {
+            step(&mut w);
+            let u = w.unit(target).unwrap();
+            assert_eq!(u.shield(), Some((capacity, capacity)));
+            assert_eq!(u.shield_timer(), 0);
+            assert_eq!(u.electronics(), Some((0, 300)));
+        }
         step(&mut w);
         let u = w.unit(target).unwrap();
         assert_eq!(u.shield(), Some((charge, capacity)));
@@ -119,6 +145,10 @@ fn shield_absorption_precedes_the_tenfold_electronics_damage() {
 fn saturated_electronics_recover_only_on_capable_hulls() {
     for recovers in [false, true] {
         let (mut w, _, target) = duel(500, tank(1022, recovers));
+        for _ in 0..2 {
+            step(&mut w);
+            assert_eq!(w.unit(target).unwrap().electronics(), Some((0, 1022)));
+        }
         for elapsed in 0..=3 {
             step(&mut w);
             let u = w.unit(target).unwrap();
@@ -161,12 +191,18 @@ fn ion_damage_only_accounts_for_the_remaining_room_after_an_electric_hit() {
         },
     )
     .unwrap();
+    for damage in [71, 70] {
+        step(&mut w);
+        let u = w.unit(target).unwrap();
+        assert_eq!(u.electronics(), Some((damage, 500)));
+        assert_eq!(u.ion_damage, 0);
+    }
     step(&mut w);
-    // The electric hit cost 72 HP. One point recovered before the ion shot.
+    // The electric hit cost 72 HP. Three points recovered before impact.
     let u = w.unit(target).unwrap();
     assert_eq!(u.max_hp() - u.hp(), 72);
     assert_eq!(u.electronics(), Some((1024, 500)));
-    assert_eq!(u.ion_damage, 953);
+    assert_eq!(u.ion_damage, 955);
     for invalid in [951, 1025] {
         let mut bad = w.clone();
         bad.units.get_mut(&target).unwrap().ion_damage = invalid;
@@ -178,7 +214,7 @@ fn ion_damage_only_accounts_for_the_remaining_room_after_an_electric_hit() {
     step(&mut w);
     let u = w.unit(target).unwrap();
     assert_eq!(u.electronics(), Some((1023, 500)));
-    assert_eq!(u.ion_damage, 952);
+    assert_eq!(u.ion_damage, 954);
 }
 
 #[test]
@@ -196,6 +232,16 @@ fn simultaneous_ion_fire_disables_both_guns_after_spending_ammunition() {
         },
     )
     .unwrap();
+    for elapsed in 0u8..2 {
+        step(&mut w);
+        for id in [unit, target] {
+            let u = w.unit(id).unwrap();
+            assert_eq!(u.electronics(), Some((0, 500)));
+            assert_eq!(u.fire_check_ticks(), 10 - elapsed);
+            assert_eq!(u.reload_ticks(), 20 - elapsed);
+            assert_eq!(u.ammo(), Some((1, 2)));
+        }
+    }
     for damage in [1000, 999] {
         step(&mut w);
         for id in [unit, target] {
@@ -205,7 +251,8 @@ fn simultaneous_ion_fire_disables_both_guns_after_spending_ammunition() {
             assert!(w.disabled(u));
             assert_eq!(u.fire_check_ticks(), 0);
             assert_eq!(u.ammo(), Some((1, 2)));
-            assert_eq!((u.ammo_timer(), u.reload_ticks()), (50, 20));
+            // Both clocks advance on the collision tick, then freeze.
+            assert_eq!((u.ammo_timer(), u.reload_ticks()), (48, 18));
         }
     }
 }
@@ -242,6 +289,10 @@ fn unarmed_vehicles_aircraft_and_factories_only_lose_shield_charge() {
             _ => w.spawn_profile(BLUE, TARGET, unarmed, 100).unwrap(),
         };
         w.issue(RED, Command::Attack { unit, target }).unwrap();
+        for _ in 0..2 {
+            step(&mut w);
+            assert_eq!(w.unit(target).unwrap().shield(), Some((40, 40)));
+        }
         step(&mut w);
         let victim = w.unit(target).unwrap();
         // Ground-only ions may hit an aircraft before takeoff.
@@ -269,6 +320,54 @@ fn unarmed_vehicles_aircraft_and_factories_only_lose_shield_charge() {
         step(&mut w);
         assert_eq!(w.unit(target).unwrap().shield(), Some((1, 40)));
     }
+}
+
+#[test]
+fn taking_off_after_launch_exposes_the_ground_vehicle_behind_the_aircraft() {
+    let (mut w, unit) = battery(100);
+    let plane = Combat {
+        shield: Some(Shield {
+            capacity: 40,
+            period: 2,
+        }),
+        travel: Travel::Vehicle { straight: 2 },
+        ..tank(50, false)
+    };
+    let target = w.spawn_profile(BLUE, TARGET, plane, 100).unwrap();
+    w.configure_aviation(target, Some(false), AirWeapon::None)
+        .unwrap();
+    let behind = w
+        .spawn_profile(BLUE, Pos { x: 5, y: 3 }, tank(500, false), 100)
+        .unwrap();
+    w.issue(RED, Command::Attack { unit, target }).unwrap();
+    step(&mut w);
+    assert_eq!(w.unit(unit).unwrap().ammo(), Some((1, 2)));
+    w.issue(
+        BLUE,
+        Command::Move {
+            unit: target,
+            to: Pos { x: 4, y: 5 },
+        },
+    )
+    .unwrap();
+    // The aircraft rises over the original aim tile. The shot crosses
+    // that tile at age two and reaches the next one at age five.
+    for age in 1..=5 {
+        step(&mut w);
+        let plane = w.unit(target).unwrap();
+        assert!(plane.airborne());
+        assert_eq!(plane.pos(), TARGET);
+        assert_eq!(plane.shield(), Some((40, 40)));
+        assert_eq!(w.unit(unit).unwrap().command(), None);
+        let victim = w.unit(behind).unwrap();
+        assert_eq!(victim.hp(), victim.max_hp());
+        assert_eq!(
+            victim.electronics(),
+            Some((if age == 5 { 1000 } else { 0 }, 500))
+        );
+    }
+    step(&mut w);
+    assert_eq!(w.unit(behind).unwrap().electronics(), Some((999, 500)));
 }
 
 #[test]

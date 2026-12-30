@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x59";
+const VERSION: &[u8; 4] = b"M25\x5a";
 // The low three bits of the damage byte are ammunition effects.
 const HARM: u8 = 0b111;
 const ION: u8 = 1 << 5;
@@ -35,9 +35,11 @@ impl World {
         // Counts are at most two 256 by 256 grids. The top bit introduces
         // the shaft table and a layer tag on each subsequent unit. Bit
         // 30 puts mutable passage terrain before the occupancy checks.
+        // Bit 29 introduces a nonempty table of ion projectiles.
         let layered = self.tunnels_enabled();
         bytes.extend(
             (self.units.len() as u32
+                | (u32::from(!self.ion_shots.is_empty()) << 29)
                 | (u32::from(self.tutorial_ed1()) << 30)
                 | (u32::from(layered) << 31))
                 .to_le_bytes(),
@@ -555,6 +557,7 @@ impl World {
             bytes.extend(at.y.to_le_bytes());
             bytes.push(*left);
         }
+        self.write_ions(&mut bytes);
         self.write_vision(&mut bytes);
         bytes
     }
@@ -576,7 +579,7 @@ impl World {
         if tagged & (1 << 30) != 0 {
             world.read_passage(&mut input)?;
         }
-        let count = tagged & 0x3fff_ffff;
+        let count = tagged & 0x1fff_ffff;
         if layered {
             let n = u32::from_le_bytes(input.take()?) as usize;
             if n > world.land.points().len() {
@@ -653,6 +656,9 @@ impl World {
                     || world.recipe.is_some())
         {
             return Err(Error::InvalidSnapshot);
+        }
+        if tagged & (1 << 29) != 0 {
+            world.read_ions(&mut input)?;
         }
         world.read_vision(&mut input.0)?;
         // The neutral convoy, vanguard or radar truck can change hands without a death.
