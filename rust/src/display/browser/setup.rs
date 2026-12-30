@@ -22,7 +22,7 @@ mod saved;
 mod team_tests;
 mod teams;
 use super::{ActiveEventLoop, ControlFlow, Window, waiting::Waiting};
-use crate::{Land, MAX_RECOVERY, Objective, Player, Recovery, read_file};
+use crate::{Land, Objective, Player, Recovery, checkpoint};
 use network::Network;
 use std::sync::Arc;
 
@@ -74,23 +74,23 @@ pub(super) struct Setup {
 
 impl Setup {
     pub(super) fn new(mut opts: Options) -> Result<Self> {
+        let input = checkpoint::Input::for_match(&mut opts, &crate::Progress::default())?;
         let mut catalog = Catalog::open(&mut opts)?;
-        if opts.recover.is_some() || opts.load.is_some() {
+        if let Some(input) = input {
             let land = if opts.builders && matches!(opts.map, Map::Flat) {
                 Land::basin()
             } else {
                 crate::terrain(opts.map.clone())?.0
             };
-            let (game, recovery) = if let Some(path) = &opts.recover {
-                let bytes = read_file(path, MAX_RECOVERY)?;
-                (
+            let (game, recovery) = match input {
+                checkpoint::Input::Recovery(bytes) => (
                     Recovery::decode(land, &bytes)?.into_latest(),
                     Some(bytes.into()),
-                )
-            } else {
-                let path = opts.load.as_deref().expect("save path");
-                let bytes = read_file(path, crate::replay::MAX_SAVE)?;
-                (Session::restore(land, &bytes)?, None)
+                ),
+                checkpoint::Input::Save(bytes) => (Session::restore(land, &bytes)?, None),
+                checkpoint::Input::Recording(_) => {
+                    return Err("A replay cannot enter network setup".into());
+                }
             };
             let count = game.next_sequences().len() as u8;
             if count < 2

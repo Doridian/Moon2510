@@ -1,5 +1,6 @@
 //! Front ends share the same match driver and fixed-tick command path.
 mod campaigns;
+mod checkpoint;
 #[cfg(feature = "graphics")]
 mod display;
 #[cfg(feature = "graphics")]
@@ -16,6 +17,7 @@ mod recovery_file;
 mod scriptcheck;
 mod surface;
 mod terminal;
+use checkpoint::Input;
 use surface::Surface;
 
 use moon2510::archive::Archive;
@@ -23,7 +25,7 @@ use moon2510::deployment::Deployment;
 use moon2510::land::Land;
 use moon2510::mission::Mission;
 use moon2510::objective::Objective;
-use moon2510::peer::{Lobby, MAX_RECOVERY, Peer, Recovery, SkirmishMap};
+use moon2510::peer::{Lobby, Peer, Recovery, SkirmishMap};
 use moon2510::replay::{self, Recorder};
 use moon2510::session::{Session, terrain_id};
 use moon2510::skirmish;
@@ -957,7 +959,9 @@ fn play(opts: options::Options) -> Result<Option<Match>> {
     if opts.window {
         if matches!(opts.mode, Mode::Host(_) | Mode::Join(_))
             || opts.setup
-            || matches!(opts.map, Map::Browse(_))
+            || (matches!(opts.map, Map::Browse(_))
+                && opts.load.is_none()
+                && !matches!(opts.mode, Mode::Replay(_)))
             || opts.campaign_picker()
         {
             return display::browse(opts);
@@ -1003,6 +1007,13 @@ fn prepare_observed(
         } else {
             None
         };
+    let browsing = matches!(opts.map, Map::Browse(_));
+    // A confirmed graphical setup already owns the frozen game.
+    let file = if input.is_none() {
+        Input::for_match(&mut opts, progress)?
+    } else {
+        None
+    };
     let campaign = if let Map::Campaign(dir, name) = opts.map {
         opts.map = match active {
             Some(map) => map,
@@ -1049,23 +1060,18 @@ fn prepare_observed(
             }
             other => terrain(other)?,
         };
-        let (start, playback) = if let Some(path) = opts.recover {
-            let bytes = read_file(path, MAX_RECOVERY)?;
-            (
-                Start::Recover(Box::new(Recovery::decode(land, &bytes)?)),
-                None,
-            )
-        } else if let Mode::Replay(ref path) = opts.mode {
-            let (game, reader) = replay::Replay::open(land, BufReader::new(File::open(path)?))?;
-            (Start::new(game), Some(reader))
-        } else if let Some(path) = opts.load {
-            (
-                Start::new(Session::restore(
-                    land,
-                    &read_file(&path, replay::MAX_SAVE)?,
-                )?),
-                None,
-            )
+        let (start, playback) = if let Some(file) = file {
+            match file {
+                Input::Recovery(bytes) => (
+                    Start::Recover(Box::new(Recovery::decode(land, &bytes)?)),
+                    None,
+                ),
+                Input::Recording(reader) => {
+                    let (game, reader) = replay::Replay::open(land, reader)?;
+                    (Start::new(game), Some(reader))
+                }
+                Input::Save(bytes) => (Start::new(Session::restore(land, &bytes)?), None),
+            }
         } else {
             let seed = opts.seed.unwrap_or(2510);
             let players = opts.players.unwrap_or(2);
@@ -1150,6 +1156,12 @@ fn prepare_observed(
         (start, playback, mission)
     };
     let game = start.game();
+    if browsing
+        && restoring
+        && (game.objective() != Objective::None || builders != game.world().builder_skirmish())
+    {
+        return Err("Expected a skirmish file matching the --builders setting".into());
+    }
     if let Some(settings) = preview {
         host_settings::verify(game, &settings)?;
     }

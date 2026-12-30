@@ -1,54 +1,18 @@
 //! Read-only verification of game files. Only the checked opening header
 //! is used to locate terrain. Print a result after verifying the entire file.
-use crate::{Land, Map, Progress, Result, Session, host_settings, terrain_id};
-use moon2510::peer::{MAX_RECOVERY, Recovery};
-use moon2510::replay::{self, MAX_SAVE};
-use moon2510::session::{RULES, SaveHeader};
-use std::fs::File;
-use std::io::{self, BufReader, Read, Seek, Write};
+use crate::{
+    Land, Map, Progress, Result, Session,
+    checkpoint::{self, Input},
+    terrain_id,
+};
+use moon2510::peer::Recovery;
+use moon2510::replay;
+use moon2510::session::RULES;
+use std::io::{self, Write};
 
 const USAGE: &str = "inspect FILE [--browse WDFILES | --mission WDFILES NAME | --land FILE]";
 
-enum Input {
-    Save(Vec<u8>),
-    Recording(BufReader<File>),
-    Recovery(Vec<u8>),
-}
-
 impl Input {
-    fn open(path: &str) -> Result<Self> {
-        let mut file = File::open(path)?;
-        let mut tag = [0; 4];
-        file.read_exact(&mut tag)?;
-        file.rewind()?;
-        match &tag {
-            b"M25S" => Ok(Self::Save(crate::read_limited(
-                file,
-                path.as_ref(),
-                MAX_SAVE,
-            )?)),
-            b"M25B" => Ok(Self::Recovery(crate::read_limited(
-                file,
-                path.as_ref(),
-                MAX_RECOVERY,
-            )?)),
-            b"M25R" => Ok(Self::Recording(BufReader::new(file))),
-            _ => Err("Expected a Rust save, recording or recovery file".into()),
-        }
-    }
-
-    fn header(&mut self) -> io::Result<SaveHeader> {
-        match self {
-            Self::Save(bytes) => SaveHeader::read(bytes),
-            Self::Recovery(bytes) => Recovery::header(bytes),
-            Self::Recording(reader) => {
-                let header = replay::header(&mut *reader)?;
-                reader.rewind()?;
-                Ok(header)
-            }
-        }
-    }
-
     fn verify(self, land: Land) -> io::Result<(&'static str, Session)> {
         match self {
             Self::Save(bytes) => Ok(("save", Session::restore(land, &bytes)?)),
@@ -62,21 +26,7 @@ impl Input {
 
 fn terrain(id: u64, map: Option<Map>) -> Result<(Map, Land, String)> {
     let map = match map {
-        Some(Map::Browse(dir)) => {
-            // A checkpoint already contains all units and starts. Multiple
-            // missions on the same terrain need no opening reconstruction.
-            let maps = host_settings::catalog(&dir, true, &Progress::default())?;
-            let found = maps
-                .into_iter()
-                .find(|entry| entry.terrain == id)
-                .ok_or_else(|| {
-                    format!("No skirmish map with terrain {id:016x}. Try --mission or --land.")
-                })?;
-            Map::Mission(
-                dir.to_str().ok_or("Invalid archive path")?.to_owned(),
-                found.name,
-            )
-        }
+        Some(Map::Browse(dir)) => checkpoint::locate(&dir, id, &Progress::default())?,
         Some(map) => map,
         None => {
             for (map, land, name) in [
@@ -113,14 +63,7 @@ pub(super) fn run(args: impl Iterator<Item = String>) -> Result<()> {
         _ => return Err(USAGE.into()),
     };
     let mut input = Input::open(path)?;
-    let header = input.header()?;
-    if header.rules != RULES {
-        return Err(format!(
-            "incompatible simulation rules (file {}, client {RULES})",
-            header.rules
-        )
-        .into());
-    }
+    let header = input.checked_header()?;
     let (map, land, label) = terrain(header.terrain, map)?;
     let (kind, game) = input.verify(land)?;
     crate::validate_builder_checkpoint(&map, &game)?;

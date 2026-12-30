@@ -7,7 +7,7 @@ The [client guide](README.md) covers controls and command lines.
 The [behavior drift log](DRIFT.md) tracks C++ changes, intentional
 differences, open gaps and the scenarios that exercise them.
 
-## Completion estimate, 29 December 2026
+## Completion estimate, 30 December 2026
 
 About **73%** of the full port is playable and tested, with a rough range
 of **62–78%**. This estimate weighs shared systems, campaign coverage and
@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52701250664) passed at rules 104. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52704423368) passed at rules 106. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -74,6 +74,23 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Finding saved skirmish terrain
+
+- All three native platforms passed the [rules 106 comparison](https://github.com/Doridian/Moon2510/actions/runs/52704423368).
+  Rules 108 Windows verification remains pending.
+- [File-backed skirmishes](README.md#record-inspect-and-resume) can
+  use `--browse` for loading, recovery and replay. The graphical setup
+  keeps the checked game if the file changes during the preview.
+- At rules 108, Mac and Linux passed strict Clippy, 775 library, 77
+  terminal and 245 graphics tests. All 75 files matched and exchanged
+  replays passed. A live Linux host handed off at tick 35 to a Mac
+  with different map names and starts. All 235 ticks matched straight
+  play. Four peers also repeated the 225-tick fog and recovery test.
+- On the installed Every Army map, four-player standard and builder
+  matches both resumed from tick 45 to tick 100. The recordings, tick
+  traces and final saves agreed with pinned terrain. Omitting
+  `--builders` for the builder save failed before writing output.
 
 ### Original and heavy rockets at rules 108
 

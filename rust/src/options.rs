@@ -8,8 +8,9 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 For --builders use --browse WDFILES or --mission WDFILES NAME.
                                 Use --autosave or --recover to open network setup.
                                 Use --load FILE to resume a checkpoint.
-                                For --load or --recover, specify the original terrain
-                                without --browse. The save supplies players, teams, seed and fog.
+                                For --load or --recover, specify the original terrain or
+                                use --browse WDFILES to find it. The save supplies players,
+                                teams, seed and fog.
   moon2510 demo                 Run bots to victory or the turn limit
   moon2510 play                 Command your side against bots
   moon2510 host IP:PORT         Accept trusted peers
@@ -85,7 +86,9 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --builders                    Start with builders for 2 to 4 players
   --fog                         Limit visibility to friendly sight on a new map
   --browse WDFILES              Choose a map in skirmish or play/demo --window
-                                With join --from-host, find the map even without --window.
+                                With --load, --recover, replay or join --from-host,
+                                find matching installed terrain even without --window.
+                                Add --builders for installed builder skirmishes.
   --campaign WDFILES SCRIPT     Start the active mission or choose in a local window
   --select SLOT                 Choose an offered campaign mission directly
   --pad-cargo N     Reserve 1-5000 credits for delivery to a constructed pad
@@ -336,8 +339,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         window: setup,
     };
     while let Some(flag) = args.next() {
-        let require_value =
-            setup || matches!(opts.mode, Mode::Join(_)) || flag == "--factory-design";
+        let require_value = setup
+            || matches!(opts.mode, Mode::Join(_))
+            || matches!(flag.as_str(), "--factory-design" | "--browse");
         let mut value = || {
             args.next()
                 .filter(|v| !(require_value && (v.is_empty() || v.starts_with("--"))))
@@ -566,19 +570,17 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         if opts.builders && !matches!(opts.map, Map::Flat | Map::Mission(..) | Map::Browse(_)) {
             return Err("use skirmish --builders alone, with --mission or with --browse".into());
         }
-        if (opts.recover.is_some() || opts.load.is_some()) && matches!(opts.map, Map::Browse(_)) {
-            return Err(
-                "--browse conflicts with --load and --recover. Specify the original map with --mission."
-                    .into(),
-            );
-        }
         if !opts.builders && matches!(opts.map, Map::Flat) {
             opts.map = Map::Arena;
         }
     }
-    // The skirmish browser allows the same roster options as a pinned map.
-    let restricted_roster = matches!(opts.map, Map::Campaign(..) | Map::Surface(..))
-        || !opts.setup && matches!(opts.map, Map::Browse(_));
+    let fresh =
+        opts.load.is_none() && opts.recover.is_none() && !matches!(opts.mode, Mode::Replay(_));
+    // Saved matches and host previews use the directory to locate a map.
+    // Only a fresh local match opens an interactive map picker.
+    let picker = fresh && !from_host && matches!(opts.map, Map::Browse(_));
+    let restricted_roster =
+        matches!(opts.map, Map::Campaign(..) | Map::Surface(..)) || !opts.setup && picker;
     if !opts.bots.is_empty()
         && (restricted_roster || !opts.setup && !matches!(opts.mode, Mode::Host(_)))
     {
@@ -624,8 +626,6 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("choose one transport route for this mission".into());
     }
-    let fresh =
-        opts.load.is_none() && opts.recover.is_none() && !matches!(opts.mode, Mode::Replay(_));
     let fresh_campaign = fresh && !opts.builders && matches!(opts.map, Map::Campaign(..));
     let fresh_builders = fresh
         && opts.builders
@@ -667,13 +667,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--placements needs a new match with --mission".into());
     }
-    if let Map::Browse(dir) = &opts.map
-        && (dir.as_os_str().is_empty()
-            || !from_host && (!opts.window || !matches!(opts.mode, Mode::Play | Mode::Demo))
-            || opts.load.is_some())
-    {
+    if picker && (!opts.window || !matches!(opts.mode, Mode::Play | Mode::Demo)) {
         return Err(
-            "--browse WDFILES requires skirmish, join --from-host or a new play/demo game with --window".into(),
+            "for new matches use --browse WDFILES with skirmish, join --from-host or play/demo --window".into(),
         );
     }
     if !opts.builders
@@ -702,7 +698,11 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     if opts.builders
         && !opts.setup
         && !from_host
-        && (!matches!(opts.map, Map::Flat | Map::Mission(..) | Map::Campaign(..))
+        && (picker
+            || !matches!(
+                opts.map,
+                Map::Flat | Map::Mission(..) | Map::Campaign(..) | Map::Browse(_)
+            )
             || opts.placements.is_some())
     {
         return Err("use --builders alone, with --mission or with --campaign".into());
@@ -778,8 +778,8 @@ mod tests {
             "--mission data --arena",
             "--land",
             "--browse",
-            "--browse data --recover old",
-            "--recover old --browse data",
+            "--browse data --recover old --players 2",
+            "--recover old --browse data --fog",
             "--mission data map --placements params",
             "--browse data --teams 0,1 --players 3",
             "--campaign data name",
@@ -833,7 +833,7 @@ mod tests {
             "--land map.lnd --builders",
             "--builders --campaign data name",
             "--builders --mission data map --placements params",
-            "--builders --browse data --recover old",
+            "--builders --browse data --recover old --seed 12",
             "--builders --recover old --mission data map --players 2",
             "--builders --players 5",
             "--builders --browse data --players 1",
@@ -981,10 +981,10 @@ mod tests {
 
     #[cfg(feature = "graphics")]
     #[test]
-    fn checkpoint_setup_rejects_map_browsing_and_match_overrides() {
+    fn checkpoint_setup_rejects_map_conflicts_and_match_overrides() {
         for preset in [
-            "--browse data",
-            "--builders --browse data",
+            "--browse data --arena",
+            "--builders --browse data --mission data map",
             "--recover old",
             "--fog",
             "--teams 0,1",
@@ -1324,7 +1324,85 @@ mod tests {
     }
 
     #[test]
-    fn manual_browser_requires_local_graphics_and_a_new_standalone_mission() {
+    fn stored_matches_find_terrain_with_or_without_builders() {
+        for launch in [
+            "play --load save",
+            "demo --load save --window",
+            "host addr --load save --bots 1",
+            "join addr --load save --slot 1",
+            "host addr --recover state --bots 1",
+            "join addr --recover state --auto",
+            "skirmish --load save --bots 1",
+            "skirmish --recover state --bots 1",
+            "replay rec",
+            "replay rec --window",
+        ] {
+            for builders in ["", "--builders"] {
+                let args = format!("{launch} --browse data {builders}");
+                let mut parts = args.split_whitespace().map(str::to_owned);
+                let result = parse(parts.next().unwrap(), parts);
+                let window = launch.starts_with("skirmish") || launch.contains("--window");
+                if window && !cfg!(feature = "graphics") {
+                    let error = result.err().unwrap().to_string();
+                    assert!(error.contains("--features graphics"), "{args} {error}");
+                    continue;
+                }
+                let opts = result.unwrap();
+                assert_eq!(opts.window, window);
+                assert_eq!(opts.builders, !builders.is_empty());
+                assert_eq!(opts.load.is_some(), launch.contains("--load"));
+                assert_eq!(opts.recover.is_some(), launch.contains("--recover"));
+                assert_eq!(
+                    matches!(opts.mode, Mode::Replay(_)),
+                    launch.starts_with("replay")
+                );
+                assert!(
+                    matches!(opts.map, Map::Browse(dir) if dir == std::path::Path::new("data"))
+                );
+                assert!(opts.players.is_none() && opts.teams.is_none() && opts.seed.is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn terrain_lookup_rejects_conflicts_and_new_match_settings() {
+        for launch in [
+            "play --load save",
+            "host addr --recover state",
+            "replay rec",
+        ] {
+            for conflict in [
+                "--arena",
+                "--mission data name",
+                "--land map.lnd",
+                "--browse other",
+                "--teams 0,1",
+                "--players 2",
+                "--seed 5",
+                "--fog",
+                "--placements par",
+                "--builders --factory-design hull gun",
+            ] {
+                let args = format!("{launch} --browse data {conflict}");
+                let mut parts = args.split_whitespace().map(str::to_owned);
+                assert!(parse(parts.next().unwrap(), parts).is_err(), "{args}");
+            }
+        }
+        for args in [
+            "play --recover old --browse data",
+            "demo --recover old --browse data",
+            "host addr --recover old --browse data --load old",
+            "join addr --browse data --load save --bots 1",
+            "replay rec --browse data --turns 5",
+            "replay rec --browse --builders",
+        ] {
+            let mut parts = args.split_whitespace().map(str::to_owned);
+            assert!(parse(parts.next().unwrap(), parts).is_err(), "{args}");
+        }
+    }
+
+    #[test]
+    fn fresh_manual_browser_requires_local_graphics_and_a_standalone_mission() {
         let check = |args: &str| {
             let mut parts = args.split_whitespace().map(str::to_string);
             parse(parts.next().unwrap(), parts)
@@ -1342,12 +1420,10 @@ mod tests {
         for args in [
             "play --browse data",
             "play --window --browse",
-            "replay file --browse data --window",
             "host addr --window --browse data",
             "join addr --browse data",
             "join addr --builders --browse data",
             "join addr --window --browse data",
-            "demo --browse data --window --load file",
             "play --browse data --window --builders",
             "play --browse data --window --players 3",
             "play --browse data --window --select 1",

@@ -1,6 +1,8 @@
 //! A guest needs the host's starting state even when its local map has a
 //! different name and the first map with matching terrain is a decoy.
+//! On recovery, the checkpoint supplies the units and only terrain matters.
 use moon2510::archive::Archive;
+use moon2510::peer::Recovery;
 use moon2510::replay::Replay;
 use moon2510::session::{Session, TICKS_PER_TURN};
 use moon2510::skirmish;
@@ -44,11 +46,18 @@ impl Match {
         let dir = std::env::temp_dir().join(format!("moon-find-map-{}", std::process::id()));
         fs::create_dir(&dir).unwrap();
         let game = Self { dir, polls: 3000 };
-        for (folder, bytes) in [
+        for (folder, mut bytes) in [
             ("host", maps::archive(true)),
             ("guest", maps::archive(false)),
             ("wrong", maps::decoy_only()),
+            ("flat", maps::archive(true)),
         ] {
+            // Raise the first height after the LND3 header so substituting
+            // built-in flat land would fail verification on both peers.
+            if folder != "flat" {
+                assert_eq!(&bytes[8..12], b"LD\0\x03");
+                bytes[8 + 24] += 1;
+            }
             let path = game.dir.join(folder);
             fs::create_dir(&path).unwrap();
             fs::write(path.join("Maps.wd"), bytes).unwrap();
@@ -65,8 +74,23 @@ impl Match {
             .stderr(output("log"))
             .args(args)
             .args(["--trace", "--save", &format!("{name}.save")]);
+        if matches!(args[0], "host" | "demo") && !args.contains(&"--recover") {
+            cmd.args([
+                "--mission",
+                "host",
+                "HostField",
+                "--fog",
+                "--teams",
+                "5,2",
+                "--seed",
+                "12",
+            ]);
+        }
+        if matches!(args[0], "host" | "join") {
+            cmd.args(["--auto", "--autosave", &format!("{name}.resume")]);
+        }
         if args[0] != "replay" {
-            cmd.args(["--auto", "--record", &format!("{name}.rec")]);
+            cmd.args(["--record", &format!("{name}.rec")]);
         }
         Client {
             name,
@@ -104,29 +128,12 @@ impl Match {
         }
     }
 
-    fn listen(&mut self) -> (Client, String) {
-        let mut host = self.launch(
-            "host",
-            &[
-                "host",
-                "127.0.0.1:0",
-                "--mission",
-                "host",
-                "HostField",
-                "--fog",
-                "--teams",
-                "5,2",
-                "--host-slot",
-                "1",
-                "--seed",
-                "12",
-                "--turns",
-                "7",
-            ],
-        );
+    fn listen(&mut self, name: &'static str, args: &[&str], slot: u8) -> (Client, String) {
+        let mut host = self.launch(name, args);
+        let ready = format!("Host slot {slot}. Open guest slots {}", 1 - slot);
         loop {
-            let log = self.log("host");
-            if log.contains("Host slot 1. Open guest slots 0") {
+            let log = self.log(name);
+            if log.contains(&ready) {
                 let addr: SocketAddr = log
                     .lines()
                     .find_map(|line| line.strip_prefix("Waiting for 1 peer(s) on "))
@@ -137,20 +144,88 @@ impl Match {
                 return (host, addr.to_string());
             }
             assert!(host.child.try_wait().unwrap().is_none(), "{log}");
-            self.pause("host");
+            self.pause(name);
         }
     }
 
-    fn replay(&mut self, name: &'static str, recording: &str) {
+    fn replay(&mut self, name: &'static str, recording: &str, reference: &str) {
         let client = self.launch(name, &["replay", recording, "--mission", "guest", "ZLocal"]);
         self.finish(client, 0);
         for ext in ["trace", "save"] {
             assert_eq!(
                 self.read(name, ext),
-                self.read("guest", ext),
+                self.read(reference, ext),
                 "{name} {ext}"
             );
         }
+    }
+
+    fn recover(&mut self, bundle: &str, local: &Session) {
+        // Slot zero takes over using just ADecoy, which failed as a fresh
+        // opening. Slot one still has HostField under another local name.
+        let (host, addr) = self.listen(
+            "rehost",
+            &[
+                "host",
+                "127.0.0.1:0",
+                "--recover",
+                bundle,
+                "--browse",
+                "wrong",
+                "--turns",
+                "5",
+            ],
+            0,
+        );
+        let join = |folder| {
+            [
+                "join",
+                addr.as_str(),
+                "--slot",
+                "1",
+                "--recover",
+                "host.resume",
+                "--browse",
+                folder,
+                "--turns",
+                "5",
+            ]
+        };
+        // An identical mission name and starts on different terrain must
+        // fail before occupying the sole guest slot or opening outputs.
+        let rejected = self.launch("mismatch", &join("flat"));
+        self.finish(rejected, 1);
+        let log = self.log("mismatch");
+        assert!(log.contains("No skirmish map with terrain"), "{log}");
+        assert!(self.read("mismatch", "trace").is_empty());
+        for ext in ["save", "rec", "resume"] {
+            assert!(!self.dir.join(format!("mismatch.{ext}")).exists());
+        }
+        assert!(!self.log("rehost").contains("Accepted slot"));
+        let guest = self.launch("rejoin", &join("host"));
+        self.finish(guest, 0);
+        self.finish(host, 0);
+        for ext in ["trace", "save", "rec", "resume"] {
+            assert_eq!(self.read("rehost", ext), self.read("rejoin", ext), "{ext}");
+        }
+        let land = local.world().land().clone();
+        let tape = self.read("rehost", "rec");
+        let (initial, _) = Replay::open(land.clone(), tape.as_slice()).unwrap();
+        assert_eq!(initial.save(), self.read("guest", "save"));
+        let end = Recovery::decode(land, &self.read("rehost", "resume")).unwrap();
+        assert_eq!(end.latest().save(), self.read("rehost", "save"));
+        self.replay("resumed", "rehost.rec", "rehost");
+
+        let demo = self.launch("full", &["demo", "--turns", "12"]);
+        self.finish(demo, 0);
+        let mut trace = self.read("host", "trace");
+        trace.extend(self.read("rehost", "trace"));
+        assert_eq!(
+            trace.split_inclusive(|&b| b == b'\n').count(),
+            12 * TICKS_PER_TURN
+        );
+        assert_eq!(trace, self.read("full", "trace"));
+        assert_eq!(self.read("rehost", "save"), self.read("full", "save"));
     }
 }
 
@@ -172,7 +247,11 @@ fn opening(data: &Archive, name: &str) -> Session {
 #[test]
 fn interchange_find_map_skips_a_matching_terrain_with_different_starts() {
     let mut game = Match::new();
-    let (host, addr) = game.listen();
+    let (host, addr) = game.listen(
+        "host",
+        &["host", "127.0.0.1:0", "--host-slot", "1", "--turns", "7"],
+        1,
+    );
     let wrong = game.launch(
         "wrong",
         &["join", &addr, "--from-host", "--browse", "wrong"],
@@ -183,6 +262,7 @@ fn interchange_find_map_skips_a_matching_terrain_with_different_starts() {
     assert!(game.read("wrong", "trace").is_empty());
     assert!(!game.dir.join("wrong.save").exists());
     assert!(!game.dir.join("wrong.rec").exists());
+    assert!(!game.dir.join("wrong.resume").exists());
     assert!(!game.log("host").contains("Accepted slot"));
 
     let guest = game.launch(
@@ -191,7 +271,7 @@ fn interchange_find_map_skips_a_matching_terrain_with_different_starts() {
     );
     game.finish(guest, 0);
     game.finish(host, 0);
-    for ext in ["trace", "save", "rec"] {
+    for ext in ["trace", "save", "rec", "resume"] {
         assert_eq!(game.read("host", ext), game.read("guest", ext), "{ext}");
     }
     // A replay restores its opening from the tape. Independently verify
@@ -210,21 +290,50 @@ fn interchange_find_map_skips_a_matching_terrain_with_different_starts() {
         7 * TICKS_PER_TURN
     );
     let save = game.read("host", "save");
-    game.replay("local", "host.rec");
+    game.replay("local", "host.rec", "guest");
+
+    let builds = native::native_outputs();
+    let resume = game.read("guest", "resume");
+    let bundle = if let Some(paths) = &builds {
+        let [_, checkpoint, _] = native::roles(paths);
+        let foreign = fs::read(checkpoint.join("find-map.resume")).unwrap();
+        assert_eq!(foreign, resume);
+        fs::write(game.dir.join("foreign.resume"), foreign).unwrap();
+        "foreign.resume"
+    } else {
+        "guest.resume"
+    };
+    game.recover(bundle, &local);
 
     if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
         let dir = PathBuf::from(dir);
         fs::write(dir.join("find-map.rec"), &recording).unwrap();
         fs::write(dir.join("find-map.save"), &save).unwrap();
         fs::write(dir.join("find-map.trace"), &trace).unwrap();
+        fs::write(dir.join("find-map.resume"), &resume).unwrap();
+        for ext in ["rec", "save", "trace"] {
+            fs::write(
+                dir.join(format!("find-map-recovered.{ext}")),
+                game.read("rehost", ext),
+            )
+            .unwrap();
+        }
     }
-    if let Some(paths) = native::native_outputs() {
+    if let Some(paths) = builds {
         let [source, checkpoint, reference] = native::roles(&paths);
         let input = fs::read(source.join("find-map.rec")).unwrap();
         assert_eq!(input, recording);
         assert_eq!(fs::read(checkpoint.join("find-map.save")).unwrap(), save);
         assert_eq!(fs::read(reference.join("find-map.trace")).unwrap(), trace);
         fs::write(game.dir.join("foreign.rec"), input).unwrap();
-        game.replay("foreign", "foreign.rec");
+        game.replay("foreign", "foreign.rec", "guest");
+        let recovered = fs::read(source.join("find-map-recovered.rec")).unwrap();
+        assert_eq!(recovered, game.read("rehost", "rec"));
+        for ext in ["save", "trace"] {
+            let expected = fs::read(reference.join(format!("find-map-recovered.{ext}"))).unwrap();
+            assert_eq!(expected, game.read("rehost", ext), "{ext}");
+        }
+        fs::write(game.dir.join("foreign-resumed.rec"), recovered).unwrap();
+        game.replay("foreign-resumed", "foreign-resumed.rec", "rehost");
     }
 }

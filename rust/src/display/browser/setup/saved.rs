@@ -122,8 +122,88 @@ impl Setup {
 }
 
 #[cfg(test)]
+#[path = "../../../../tests/support/skirmish_maps.rs"]
+mod maps;
+
+#[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
+
+    struct Library(std::path::PathBuf);
+
+    impl Drop for Library {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    // Both fixtures begin with the same raw LND3. Raise the first corner
+    // so only the chosen copy matches the saved terrain.
+    fn raised(mut archive: Vec<u8>) -> Vec<u8> {
+        assert_eq!(&archive[8..12], b"LD\0\x03");
+        archive[8 + 24] += 1;
+        archive
+    }
+
+    #[test]
+    fn browse_resumes_the_frozen_checkpoint_on_renamed_terrain() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("moon-resume-map-{}", std::process::id()));
+        fs::create_dir(&root)?;
+        let library = Library(root);
+        let dir = library.0.to_str().unwrap();
+        let file = library.0.join("previewed match");
+        let renamed = library.0.join("renamed.wd");
+        let data = crate::Archive::parse(raised(maps::decoy_only()))?;
+        let (mission, land) = data.mission("ADecoy")?;
+        let starts: Vec<_> = mission
+            .starts()
+            .iter()
+            .map(|p| moon2510::world::Pos { x: p.x, y: p.y })
+            .collect();
+        let mut game = crate::skirmish::start_match(land, 2, Some(&starts), 712)?
+            .with_teams(&[9, 4])?
+            .with_fog()?;
+        let earlier = game.save();
+        let recovery = Recovery::new(&game).encode()?;
+        game.advance(crate::local_turn(&game, Player(0), Vec::new())?)?;
+        let expected = game.save();
+        // The first entry has the original name but the wrong terrain.
+        // HostField matches the land and has completely different starts.
+        fs::write(library.0.join("first.wd"), maps::decoy_only())?;
+        for (flag, bytes, replacement) in [
+            ("--load", expected.clone(), earlier),
+            ("--recover", Recovery::new(&game).encode()?, recovery),
+        ] {
+            fs::write(&renamed, raised(maps::archive(true)))?;
+            fs::write(&file, bytes)?;
+            let opts = crate::options::parse(
+                "skirmish".into(),
+                ["--browse", dir, flag, file.to_str().unwrap()]
+                    .into_iter()
+                    .map(String::from),
+            )?;
+            let mut menu = Setup::new(opts)?;
+            assert_eq!(map_label(&menu.opts), "HostField");
+            assert_eq!(menu.preview_save(), expected);
+            assert_eq!(menu.opts.teams.as_deref(), Some(&[9, 4][..]));
+            assert!(menu.opts.fog);
+            assert_eq!(menu.network.is_some(), flag == "--recover");
+            fs::write(&file, replacement)?;
+            let start = menu.launch_data()?.expect("checkpoint launch");
+            assert_eq!(matches!(&start, Start::Recover(_)), flag == "--recover");
+            assert_eq!(start.game().save(), expected);
+            if flag == "--load" {
+                let played = menu.apply(Action::Start).expect("local resume");
+                assert_eq!(played.state.game.save(), expected);
+            }
+            // The file was frozen, but current local assets still need to match.
+            fs::write(&renamed, maps::archive(true))?;
+            assert!(menu.launch_data().is_err());
+        }
+        Ok(())
+    }
+
     #[test]
     fn loaded_roster_is_locked_and_survives_file_replacement() -> Result<()> {
         let mut game = crate::skirmish::builders(4, 12)?

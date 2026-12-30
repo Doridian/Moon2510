@@ -1,6 +1,6 @@
 # Where Rust and C++ behave differently
 
-Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
+Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
 simulation rules 108. The Rust branch includes this revision via merge `7f6f99e6`.
 
@@ -196,6 +196,17 @@ explicit movement and targeting orders.
   counts shared ore once. A route blocked by terrain or traffic can
   still keep a game alive. See the [refund replay](tests/refund_draw.rs)
   and [builder tests](src/world/construction.rs).
+
+## Skirmish terrain lookup on restore
+
+The [Rust loader](src/checkpoint.rs) can search local WD archives using
+the terrain checksum in a Rust save, recovery file or recording. Fresh
+guests also compare starting states because two missions can share
+terrain while placing units differently. Restored matches instead keep
+the deployment in the file. The displayed name identifies the local
+terrain source. Hidden maps still need an explicit mission name.
+Builder matches also check the factory recipe against local parameters.
+This lookup does not read C++ saves or exchange map files over TCP.
 
 ## Skirmish construction refunds at rules 107
 

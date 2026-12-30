@@ -1595,6 +1595,16 @@ so a different local map name can supply the same terrain. Use
 `--mission` for a map outside the normal browser. A builder game also
 checks the production recipe against local parameters.
 
+To continue a skirmish on an installed map, use the same lookup with
+`--load`, `--recover` or `replay`. The client keeps the saved deployment
+even if the matching local mission has different starts. Add `--builders`
+when resuming or replaying a construction game. For example,
+
+```sh
+target/release/moon2510 play --load match.save --browse "$WD"
+target/release/moon2510 replay match.rec --builders --browse "$WD" --trace
+```
+
 Inspection verifies each recorded turn or the latest recoverable
 checkpoint before printing anything to standard output. To compare
 two players' files, compare **Rules**, **Terrain**, **Tick** and
@@ -1908,11 +1918,10 @@ reach only some players. Use recovery files when a common save is unavailable.
 
 For an Arena recovery, each player can reopen the network form with
 `skirmish --recover p0.resume --autosave p0-next.resume`, substituting
-their own filenames. For Basin add `--builders`. For external maps supply
-the original `--mission "$WD" NAME` or `--land FILE` even if you used
-`--browse` to start the game. Add `--builders` for construction games.
-Select your old slot
-and the agreed new host slot. The form reads the roster and fog setting
+their own filenames. For Basin add `--builders`. For installed maps
+use `--browse "$WD"` or pin a name with `--mission "$WD" NAME`. For a
+loose map use `--land FILE`. Add `--builders` for construction games.
+Select your old slot and the agreed new host slot. The form reads the roster and fog setting
 from the checkpoint. A retry uses the same checkpoint even if the file
 has changed. Exit and reopen to select newer data.
 
