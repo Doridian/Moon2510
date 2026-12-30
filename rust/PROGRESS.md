@@ -75,6 +75,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Custom teams in skirmish setup
+
+- [Team editing](src/display/browser/setup/teams.rs) works before local
+  or network play. The editor holds changes until confirmation. Cancelling
+  or trying to assign everyone to one side leaves the match unchanged.
+  The initial map search now prefers a playable opening.
+- Mac and Linux passed strict Clippy and 183 graphics tests. Coverage
+  includes 16 slots, three window aspect ratios, custom team IDs and
+  save comparisons with direct launches. All three installed skirmish
+  tests passed on Mac. Rules, protocol and snapshots are unchanged.
+
 ### Island draws and shoreline combat at rules 102
 
 - [Island tests](src/world/island_tests.rs) cover the firing distance

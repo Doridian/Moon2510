@@ -9,6 +9,9 @@ use crate::{Progress, Start};
 use catalog::{Catalog, map_label};
 use moon2510::session::terrain_id;
 mod preview;
+#[cfg(test)]
+mod team_tests;
+mod teams;
 use super::{ActiveEventLoop, ControlFlow, Window, waiting::Waiting};
 use crate::{Land, MAX_RECOVERY, Objective, Player, Recovery, read_file};
 use network::Network;
@@ -26,6 +29,7 @@ pub(super) enum Action {
     Change(usize, bool),
     Start,
     Network,
+    Team(teams::Edit),
     Edit(network::Input),
     Cancel,
     Quit,
@@ -49,6 +53,7 @@ pub(super) struct Setup {
     focus: usize,
     error: Option<String>,
     network: Option<Network>,
+    draft: Option<teams::Draft>,
     waiting: Option<Waiting>,
     // A rolling checkpoint may change while editing the address or retrying.
     // Every launch from this screen uses exactly the data we inspected.
@@ -79,6 +84,7 @@ impl Setup {
                 .collect();
             opts.fog = game.world().fog_enabled();
             return Ok(Self {
+                draft: None,
                 network: Some(Network::new(&opts)),
                 catalog,
                 terrain: terrain_id(game.world().land()),
@@ -100,6 +106,7 @@ impl Setup {
             opts,
             focus: 0,
             error: None,
+            draft: None,
             network: None,
             recovery: None,
             waiting: None,
@@ -152,6 +159,43 @@ impl Setup {
         local.record = None;
         local.autosave = None;
         Ok(crate::prepare(local)?.state.game)
+    }
+
+    fn edit_teams(&mut self, action: teams::Edit) -> Result<()> {
+        use teams::Edit;
+        match action {
+            Edit::Cancel => self.draft = None,
+            Edit::Accept => {
+                let Some(draft) = &self.draft else {
+                    return Ok(());
+                };
+                if draft.ids.iter().all(|&id| id == draft.ids[0]) {
+                    return Err("Assign players to at least two teams.".into());
+                }
+                let mut opts = self.opts.clone();
+                opts.teams = Some(draft.ids.clone());
+                let current = Self::preview(&opts)?;
+                if terrain_id(current.world().land()) != self.terrain {
+                    return Err("Terrain changed. Reopen setup.".into());
+                }
+                self.game = current;
+                self.opts = opts;
+                self.draft = None;
+                self.focus = 2;
+            }
+            _ => {
+                let draft = self.draft.get_or_insert_with(|| teams::Draft {
+                    ids: self
+                        .opts
+                        .teams
+                        .clone()
+                        .unwrap_or_else(|| sides(self.opts.players.unwrap_or(2))),
+                    slot: 0,
+                });
+                draft.update(action);
+            }
+        }
+        Ok(())
     }
 
     fn network_action(&self, input: network::Input) -> Action {
@@ -285,7 +329,11 @@ impl Picker for Setup {
         if let Some(network) = &self.network {
             return network.key(key).map(|input| self.network_action(input));
         }
+        if self.draft.is_some() {
+            return teams::key(key).map(Action::Team);
+        }
         Some(match key {
+            KeyCode::KeyT => Action::Team(teams::Edit::Player(0)),
             KeyCode::KeyN => Action::Network,
             KeyCode::Escape => Action::Quit,
             KeyCode::Enter | KeyCode::NumpadEnter => self.start_action(),
@@ -309,6 +357,12 @@ impl Picker for Setup {
         let x = x / c.scale - (c.w - 1200.) * 0.5;
         let y = y / c.scale - (c.h - 740.) * 0.5;
         let hit = |[l, t, w, h]: [f32; 4]| (l..l + w).contains(&x) && (t..t + h).contains(&y);
+        if let Some(slot) = preview::hit(self.game.next_sequences().len(), [x, y]) {
+            return Some(Action::Team(teams::Edit::Player(slot)));
+        }
+        if self.draft.is_some() {
+            return teams::click([x, y]).map(Action::Team);
+        }
         if hit(START) {
             return Some(self.start_action());
         }
@@ -334,6 +388,7 @@ impl Picker for Setup {
                 self.focus = index;
                 self.change(index, next).map(|()| None)
             }
+            Action::Team(edit) => self.edit_teams(edit).map(|()| None),
             Action::Start | Action::Network if self.game.finished() => Err(ISOLATED.into()),
             Action::Network => {
                 self.network = Some(Network::new(&self.opts));
@@ -396,9 +451,13 @@ impl Picker for Setup {
         let x = (c.w - 1200.) * 0.5;
         let y = (c.h - 740.) * 0.5;
         c.rect(0., 0., c.w, c.h, INK);
+        let draft = self.draft.as_ref().map(|d| (d.ids.as_slice(), d.slot));
+        preview::draw(c, &self.game, [x + 730., y + 86.], draft);
+        if let Some(draft) = &self.draft {
+            return draft.draw(c, [x, y], self.error.as_deref());
+        }
         c.text(x + 40., y + 35., "SKIRMISH", 3.4, PAPER);
         c.text(x + 40., y + 78., "UP/DOWN SELECT    < > CHANGE", 1.5, CYAN);
-        preview::draw(c, &self.game, [x + 730., y + 86.]);
         let can_cycle = self.catalog.can_cycle(self.opts.players.unwrap_or(2));
         for (i, label) in LABELS.into_iter().enumerate() {
             let [l, t, w, h] = row(i);

@@ -1,7 +1,7 @@
 //! Pregame terrain and the starts actually chosen by the placement rules.
 use super::super::super::{
     Canvas, art,
-    scene::{INK, MUTED, PAPER, minimap},
+    scene::{GOLD, INK, MUTED, PAPER, minimap},
 };
 use super::super::{ACTIVE, CYAN, PANEL};
 use moon2510::{session::Session, world::Player};
@@ -60,11 +60,44 @@ fn starts(game: &Session, center: [f32; 2], extent: f32) -> Vec<Start> {
     starts
 }
 
-pub(super) fn draw(c: &mut Canvas, game: &Session, [x, y]: [f32; 2]) {
+fn legend_top(count: usize) -> f32 {
+    505. - 25. * count.div_ceil(4) as f32
+}
+
+fn slot_box(count: usize, i: usize) -> [f32; 4] {
+    [
+        13. + (i % 4) as f32 * 102.,
+        legend_top(count) + 21. + (i / 4) as f32 * 25.,
+        98.,
+        21.,
+    ]
+}
+
+// The setup picker has already removed screen scaling and letterboxing.
+pub(super) fn hit(slot_count: usize, [x, y]: [f32; 2]) -> Option<usize> {
+    let (x, y) = (x - 730., y - 86.);
+    if slot_count > 0
+        && (260.0..416.0).contains(&x)
+        && (legend_top(slot_count)..legend_top(slot_count) + 17.).contains(&y)
+    {
+        return Some(0);
+    }
+    (0..slot_count).find(|&i| {
+        let [l, t, w, h] = slot_box(slot_count, i);
+        (l..l + w).contains(&x) && (t..t + h).contains(&y)
+    })
+}
+
+pub(super) fn draw(
+    c: &mut Canvas,
+    game: &Session,
+    [x, y]: [f32; 2],
+    draft: Option<(&[u8], usize)>,
+) {
     let world = game.world();
     let land = world.land();
     let count = world.players().count();
-    let legend = y + 505. - 25. * count.div_ceil(4) as f32;
+    let legend = y + legend_top(count);
     let height = legend - y - 48.;
     let center = [x + 215., y + 38. + height / 2.];
     let extent = (height - 16.).min(394.);
@@ -102,20 +135,41 @@ pub(super) fn draw(c: &mut Canvas, game: &Session, [x, y]: [f32; 2]) {
         c.text(lx - 6.3 * id.len() as f32, ly - 5., &id, 1.4, color);
     }
 
-    let title = if world.team(Player(0)).is_some() {
+    let title = if draft.is_some() {
+        "EDIT TEAMS"
+    } else if world.team(Player(0)).is_some() {
         "PLAYERS AND TEAMS"
     } else {
         "FREE FOR ALL"
     };
     c.text(x + 14., legend, title, 1.5, CYAN);
+    let hint = if draft.is_some() {
+        "CLICK A PLAYER"
+    } else {
+        "T  EDIT TEAMS"
+    };
+    c.text(
+        x + 416. - 11.7 * hint.len() as f32,
+        legend + 1.,
+        hint,
+        1.3,
+        GOLD,
+    );
     for (i, slot) in world.players().enumerate() {
-        let left = x + 13. + (i % 4) as f32 * 102.;
-        let top = legend + 21. + (i / 4) as f32 * 25.;
+        let [l, t, w, h] = slot_box(count, i);
+        let (left, top) = (x + l, y + t);
         let color = art::team(slot);
-        c.rect(left, top, 98., 21., ACTIVE);
-        c.rect(left, top, 4., 21., color);
+        let active = draft.is_some_and(|(_, focus)| i == focus);
+        if active {
+            c.rect(left - 2., top - 2., w + 4., h + 4., GOLD);
+        }
+        c.rect(left, top, w, h, if active { INK } else { ACTIVE });
+        c.rect(left, top, 4., h, color);
         c.text(left + 10., top + 5., &format!("P{}", slot.0), 1.4, color);
-        if let Some(team) = world.team(slot) {
+        if let Some(team) = draft
+            .and_then(|(ids, _)| ids.get(i).copied())
+            .or_else(|| world.team(slot))
+        {
             c.text(left + 55., top + 5., &format!("T{team}"), 1.4, PAPER);
         }
     }
@@ -125,6 +179,57 @@ pub(super) fn draw(c: &mut Canvas, game: &Session, [x, y]: [f32; 2]) {
 mod tests {
     use super::*;
     use moon2510::{land::Land, skirmish, world::Pos};
+
+    #[test]
+    fn legend_hits_only_occupied_slots_and_excludes_gutters() {
+        assert_eq!(hit(0, [743., 587.]), None);
+        for count in 2usize..=16 {
+            let first = 587. - 25. * ((count - 1) / 4) as f32;
+            assert_eq!(hit(count, [750., first - 20.]), None);
+            for i in 0..16 {
+                let x = 743. + 102. * (i % 4) as f32;
+                let y = first + 25. * (i / 4) as f32;
+                let slot = (i < count).then_some(i);
+                assert_eq!(hit(count, [x, y]), slot);
+                assert_eq!(hit(count, [x + 97., y + 20.]), slot);
+                assert_eq!(hit(count, [x + 98., y + 10.]), None);
+                assert_eq!(hit(count, [x + 50., y + 21.]), None);
+            }
+        }
+    }
+
+    #[test]
+    fn draft_substitutes_team_labels_and_marks_the_selected_slot_only() -> crate::Result<()> {
+        let game = skirmish::start_match(Land::flat(64, 64)?, 16, None, 12)?
+            .with_teams(&[0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1])?;
+        let mut plain = Canvas::new(1200, 740);
+        let mut edit = Canvas::new(1200, 740);
+        let ids = [15; 16];
+        draw(&mut plain, &game, [730., 86.], None);
+        draw(&mut edit, &game, [730., 86.], Some((&ids, 15)));
+        assert_eq!(game.world().team(Player(15)), Some(1));
+        let map = |c: &Canvas| {
+            c.vertices
+                .iter()
+                .filter(|v| v.pos[1] > 1. - 2. * 491. / c.h)
+                .map(|v| (v.pos, v.color))
+                .collect::<Vec<_>>()
+        };
+        assert!(map(&plain) == map(&edit));
+        let mut expected = Canvas::new(1200, 740);
+        expected.rect(1047., 585., 102., 25., GOLD);
+        expected.rect(1049., 587., 98., 21., INK);
+        expected.rect(1049., 587., 4., 21., art::team(Player(15)));
+        expected.text(1059., 592., "P15", 1.4, art::team(Player(15)));
+        expected.text(1104., 592., "T15", 1.4, PAPER);
+        let tail = &edit.vertices[edit.vertices.len() - expected.vertices.len()..];
+        assert!(
+            tail.iter()
+                .zip(expected.vertices)
+                .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+        );
+        Ok(())
+    }
 
     #[test]
     fn crowded_factory_starts_follow_relocations_and_keep_labels_clear() -> crate::Result<()> {
@@ -165,7 +270,7 @@ mod tests {
             let world = game.world();
             assert_eq!(starts(&game, [0., 0.], 256.).len(), world.players().count());
             let mut c = Canvas::new(800, 500);
-            draw(&mut c, &game, [700., 115.]);
+            draw(&mut c, &game, [700., 115.], None);
             assert!(c.vertices.iter().all(|v| {
                 let x = (1. + v.pos[0]) * c.w / 2.;
                 let y = (1. - v.pos[1]) * c.h / 2.;

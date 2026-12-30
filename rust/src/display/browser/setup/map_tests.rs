@@ -58,7 +58,17 @@ fn installed_skirmish_maps_cycle_once_and_match_direct_launches() -> Result<()> 
     expected.sort_by_cached_key(|member| stem(member).to_lowercase());
     assert!(expected.len() > 1);
 
+    let mut first = 0;
+    for (index, &member) in expected.iter().enumerate() {
+        let direct = options("play", &["--mission", &dir, member, "--window"])?;
+        if !crate::prepare(direct)?.state.game.finished() {
+            first = index;
+            break;
+        }
+    }
+    expected.rotate_left(first);
     let mut menu = Setup::new(options("skirmish", &["--browse", &dir])?)?;
+    assert!(!menu.game.finished());
     let opening = menu.game.save();
     let mut seen = BTreeSet::new();
     for &member in &expected {

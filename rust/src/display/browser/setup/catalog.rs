@@ -109,14 +109,33 @@ impl Catalog {
     ) -> Result<super::Session> {
         let mut at = self.selected;
         let mut advance = direction.is_some();
+        let mut fallback = None;
         loop {
             if advance {
-                at = self
+                let Some(next) = self
                     .next(opts, direction.unwrap_or(true), at)
                     .filter(|index| *index != self.selected)
-                    .ok_or("No other map supports this roster")?;
+                else {
+                    if let Some((map, game)) = fallback {
+                        opts.map = map;
+                        return Ok(game);
+                    }
+                    return Err("No other map supports this roster".into());
+                };
+                at = next;
             }
             match super::Setup::preview(opts) {
+                // Start on a playable map if possible. Players can still
+                // inspect isolated starts or fix them by changing teams.
+                Ok(game)
+                    if direction.is_none()
+                        && !opts.builders
+                        && !self.maps.is_empty()
+                        && game.finished() =>
+                {
+                    fallback.get_or_insert_with(|| (opts.map.clone(), game));
+                    advance = true;
+                }
                 Ok(game) => {
                     self.selected = at;
                     return Ok(game);

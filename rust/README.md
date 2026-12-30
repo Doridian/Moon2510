@@ -26,15 +26,22 @@ or command player 0. Press Enter for local play, N for a
 [network match](#play-between-machines) or Escape to exit.
 
 The setup preview shows terrain and player starts even with fog enabled.
-Fog takes effect in the match. Pass `skirmish --teams 0,0,1,1 --fog`
-to start with a custom team layout. Changing the player count resets
+Fog takes effect in the match. Press **T** or click a player under the
+map to edit teams. Choose a player with Up or Down and a team with Left
+or Right. You can also click the team number. R resets the draft to two
+alternating sides. Enter applies it and Escape discards it. Keep at least
+two opposing teams. To return to free-for-all, change the Teams row.
+
+Pass `skirmish --teams 0,0,1,1 --fog` to start with a custom team layout.
+Changing the player count resets
 custom teams to alternating sides. Basin caps the count at four. Direct
 `play` and `demo` launches skip this menu.
 
 ### Installed skirmish maps
 
 Set `WD` to your local WDFiles directory. Use the Map arrows to cycle
-through the installed multiplayer maps. The list skips maps with too
+through the installed multiplayer maps. The browser opens on the first
+map that avoids an immediate draw if one exists. The list skips maps with too
 few starts for the chosen roster. Changing the map keeps your teams.
 You can also pin a map by name or load loose terrain with generated starts.
 

@@ -213,8 +213,10 @@ at least two player starts. A short display name can lose accents or be
 truncated. The original name selects the file. Archive order and display
 names are local to each client.
 
-The setup menu uses alternating teams and accepts custom teams from
-the command line. There is no faction selection. By default installed
+The setup menu supports alternating teams and a local editor for 2 to
+16 slots. Every peer still chooses the same teams independently. The
+browser prefers a playable map on first open, then allows manual selection
+of isolated starts so players can change teams. There is no faction selection. By default installed
 skirmishes use standard factories and vehicles without mission scripts.
 The builder option uses the installed ED recipe for all players. Start
 markers guide placement. The browser can skip maps that lack a connected
