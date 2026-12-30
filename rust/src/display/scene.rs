@@ -698,6 +698,8 @@ impl View {
                     continue;
                 }
                 Command::Move { to, .. } => (to, 0x75efff),
+                Command::Rally { to: Some(to), .. } => (to, GOLD),
+                Command::Rally { to: None, .. } => continue,
                 Command::Enter { to, .. } => (to, tunnels::ACCESS),
                 Command::Harvest { .. } if returning && unit.is_carrier() => {
                     let Some(refinery) = world.units().find(|u| {
@@ -755,6 +757,14 @@ impl View {
                 }
             }
             let r = size * 0.43;
+            if matches!(order, Command::Rally { .. }) {
+                let r = r.max(5.);
+                let pole = [x, y - r];
+                c.line(pole, [x, y + r], 4., INK);
+                c.line(pole, [x, y + r], 2., PAPER);
+                c.tri(pole, [x + r, y - r * 0.5], [x, y], color);
+                continue;
+            }
             for (thickness, paint) in [(4., INK), (2., color)] {
                 for [u, v] in [[1., 0.], [0., 1.], [-1., 0.], [0., -1.]] {
                     let edge = [x + u * r, y + v * r];
@@ -791,13 +801,22 @@ fn visible_orders(
 ) -> BTreeMap<UnitId, Command> {
     let mut orders = BTreeMap::new();
     for id in selected {
-        if let Some(order) = world.unit(id).and_then(|u| u.command()) {
+        if let Some(to) = world.rally_point(id) {
+            orders.insert(
+                id,
+                Command::Rally {
+                    unit: id,
+                    to: Some(to),
+                },
+            );
+        } else if let Some(order) = world.unit(id).and_then(|u| u.command()) {
             orders.insert(id, order);
         }
     }
     for &input in inputs {
         match input {
             Command::Attack { unit, .. }
+            | Command::Rally { unit, .. }
             | Command::Shaft { unit, .. }
             | Command::Enter { unit, .. }
             | Command::Move { unit, .. }
@@ -1412,17 +1431,33 @@ impl super::App {
         };
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
-        if let Some(product) = self
+        if let Some(line) = self
             .factory_key
             .as_deref()
             .and_then(|key| factory_line(world, player, selected?, key))
+            .or_else(|| {
+                let site = selected.filter(|&id| world.can_rally(id))?;
+                let point = match action {
+                    Some(Command::Rally { to: Some(p), .. }) => format!("{},{}", p.x, p.y),
+                    Some(Command::Rally { to: None, .. }) => "CLEAR QUEUED".into(),
+                    _ => "NONE".into(),
+                };
+                let name = building_name(world.unit(site)?.building()?);
+                Some(if done || at_limit || state.auto {
+                    format!("RALLY {point}")
+                } else if matches!(self.inputs.last(), Some(Command::Rally { unit, .. }) if *unit == site) {
+                    format!("RALLY {point}   BACKSPACE UNDO   RMB {name} TO CLEAR")
+                } else {
+                    format!("RALLY {point}   RMB SET   RMB ON {name} TO CLEAR")
+                })
+            })
         {
             c.text(24., y + 8., &details, scale, PAPER);
             c.text(
                 24.,
                 y + 25.,
-                &product,
-                (600. / (9. * product.len() as f32)).min(1.37),
+                &line,
+                (600. / (9. * line.len() as f32)).min(1.37),
                 GOLD,
             );
         } else if let Some(unit) = selected.and_then(|id| world.unit(id))
@@ -2406,6 +2441,57 @@ mod tests {
         }
         assert!(visible_orders(&world, player, Some(unit), &[attack]).is_empty());
         assert_eq!(visible_orders(&world, player, Some(unit), &[]).len(), 1);
+    }
+
+    #[test]
+    fn factory_rally_flag_previews_clear_and_undo_for_the_owner_only() -> crate::Result<()> {
+        use crate::display::{App, MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client};
+
+        let mut app = client();
+        let w = app.state.as_ref().unwrap().game.world();
+        let site = w
+            .units()
+            .find(|u| u.player() == Player(0) && u.is_factory())
+            .unwrap();
+        let unit = site.id();
+        let canvas = Canvas::new(1200, 740);
+        let view = app.camera.view(&canvas, w);
+        let size = PhysicalSize::new(1200, 740);
+        let cursor = |p| view.center(p).map(|x| x * canvas.scale);
+        let home = cursor(site.pos());
+        let marker = |app: &App, viewer| {
+            let w = app.state.as_ref().unwrap().game.world();
+            let orders = visible_orders(w, viewer, Some(unit), &app.inputs);
+            let mut c = Canvas::new(1200, 740);
+            view.orders(&mut c, w, &orders, &BTreeSet::new());
+            !c.vertices.is_empty()
+        };
+        app.cursor = home;
+        app.click(size, MouseButton::Left)?;
+        assert_eq!(app.single(), Some(unit));
+        assert!(!marker(&app, Player(0)));
+        let to = Pos { x: 10, y: 7 };
+        app.cursor = cursor(to);
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(app.inputs, [Command::Rally { unit, to: Some(to) }]);
+        assert!(marker(&app, Player(0)));
+        assert!(!marker(&app, Player(1)));
+        assert_eq!(
+            app.state.as_ref().unwrap().game.world().rally_point(unit),
+            None
+        );
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        assert!(marker(&app, Player(0)));
+        assert!(!marker(&app, Player(1)));
+        app.cursor = home;
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(app.inputs, [Command::Rally { unit, to: None }]);
+        assert!(!marker(&app, Player(0)));
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
+        assert!(marker(&app, Player(0)));
+        Ok(())
     }
 
     #[test]

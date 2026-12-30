@@ -46,13 +46,20 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.push(0);
                 data.extend(unit.get().to_le_bytes());
             }
+            // Clearing has its own tag so every coordinate is representable.
+            Command::Rally { unit, to: None } => {
+                data.push(19);
+                data.extend(unit.get().to_le_bytes());
+            }
             Command::Move { unit, to }
+            | Command::Rally { unit, to: Some(to) }
             | Command::Enter { unit, to }
             | Command::Shaft { unit, at: to }
             | Command::Harvest { unit, at: to }
             | Command::Construct { unit, at: to, .. } => {
                 data.push(match order.command {
                     Command::Move { .. } => 1,
+                    Command::Rally { .. } => 18,
                     Command::Enter { .. } => 10,
                     Command::Shaft { .. } => 11,
                     Command::Harvest { .. } => 4,
@@ -124,7 +131,8 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
             match kind {
                 0 => Command::Stop { unit },
                 13 => Command::Dispatch { unit },
-                1 | 4..=11 | 14 | 15 => {
+                19 => Command::Rally { unit, to: None },
+                1 | 4..=11 | 14 | 15 | 18 => {
                     let at = Pos {
                         x: u16::from_le_bytes(take(&mut data)?),
                         y: u16::from_le_bytes(take(&mut data)?),
@@ -134,6 +142,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                         4 => Command::Harvest { unit, at },
                         11 => Command::Shaft { unit, at },
                         10 => Command::Enter { unit, to: at },
+                        18 => Command::Rally { unit, to: Some(at) },
                         _ => Command::Construct {
                             unit,
                             at,
@@ -329,10 +338,51 @@ mod tests {
         }
         let mut unknown = bytes.clone();
         let tag = unknown.len() - 9;
-        unknown[tag] = 18;
+        unknown[tag] = 20;
         assert!(decode(&unknown).is_err());
         bytes.push(0);
         assert!(decode(&bytes).is_err());
+    }
+
+    #[test]
+    fn rally_set_and_clear_have_distinct_canonical_payloads() {
+        let unit = UnitId::new(0x1234_5678).unwrap();
+        let mut source = OrderSource::new(MachineId(0), OrderNo(0)).unwrap();
+        let mut turn = Turn {
+            number: TurnNo(0),
+            orders: Vec::new(),
+        };
+        let cases: [(Option<Pos>, &[u8]); 3] = [
+            (
+                Some(Pos { x: 0, y: 0 }),
+                &[18, 0x78, 0x56, 0x34, 0x12, 0, 0, 0, 0],
+            ),
+            (None, &[19, 0x78, 0x56, 0x34, 0x12]),
+            (
+                Some(Pos {
+                    x: 0xabcd,
+                    y: u16::MAX,
+                }),
+                &[18, 0x78, 0x56, 0x34, 0x12, 0xcd, 0xab, 255, 255],
+            ),
+        ];
+        for (to, payload) in cases {
+            turn.orders
+                .push(source.issue(Command::Rally { unit, to }).unwrap());
+            let mut bytes = encode(&turn).unwrap();
+            assert!(bytes.ends_with(payload));
+            assert_eq!(decode(&bytes).unwrap(), turn);
+            let tag = bytes.len() - payload.len();
+            for end in tag..bytes.len() {
+                assert!(decode(&bytes[..end]).is_err());
+            }
+            // Neither a set missing its coordinates nor a padded clear is valid.
+            bytes[tag] = if to.is_some() { 19 } else { 18 };
+            assert!(decode(&bytes).is_err());
+            bytes[tag] = payload[0];
+            bytes[tag + 1..tag + 5].fill(0);
+            assert!(decode(&bytes).is_err());
+        }
     }
 
     #[test]
@@ -417,14 +467,15 @@ mod tests {
                 let mut pending = Vec::new();
                 if round == 1 {
                     for n in 0..slot {
-                        let cmd = match n % 4 {
+                        let cmd = match n % 5 {
                             0 => Command::Stop { unit },
                             1 => Command::Produce { unit },
                             2 => Command::ProduceCourier { unit },
-                            _ => Command::Give {
+                            3 => Command::Give {
                                 to: Player(u8::MAX),
                                 amount: u32::MAX,
                             },
+                            _ => Command::Rally { unit, to: None },
                         };
                         pending.push(source.issue(cmd).unwrap());
                     }
@@ -447,6 +498,7 @@ mod tests {
                         construct(Building::Refinery),
                         construct(Building::LandingZone),
                         construct(Building::Harbor),
+                        Command::Rally { unit, to: Some(to) },
                         Command::Move { unit, to },
                     ];
                     for cmd in commands

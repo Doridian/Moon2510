@@ -37,6 +37,7 @@ display effects and stay out of saves and tick checksums.
 | Left click on the minimap | Pan to that part of the map without changing selection or issuing an order |
 | Right click | Move a formation, attack an enemy or harvest an orange deposit with one vehicle |
 | Shift and right click | Move over a tile without issuing an attack, even when an enemy is there |
+| Right click with a skirmish factory or base selected | Set a rally point. Right click the building itself to clear it. |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |
 | P, H, M, R or F, then right click | With the ED builder selected, place a power plant, base, mine, refinery or factory on a highlighted tile |
 | 8 | Cycle through your surface anti-air units and towers |
@@ -1475,6 +1476,18 @@ Provide the same terrain
 when loading or replaying. Omit `--placements` because the starting units are
 already in the file. Rules and formats are versioned independently of C++.
 The Rust client cannot join C++ peers or read their saves and recordings.
+
+## Skirmish rally points
+
+In an Arena match, try `rally 1 10 5, build 1`. In builder games use
+the ID of your factory or base. All future launches use the destination
+set when they leave the building. This includes paid vehicles waiting
+for a free exit. Use `rally 1 off` to cancel future moves. Vehicles
+already in transit keep their orders.
+
+In the tactical view, select your producer and right click a land tile
+to place the gold flag. Right click its footprint to clear the point.
+Backspace undoes an unsent change. The flag appears only for the owner.
 
 ## Team skirmishes
 

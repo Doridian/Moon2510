@@ -896,6 +896,24 @@ mod tests {
         app.frame(&mut Canvas::new(800, 500), state);
         assert_eq!(before, state.game.save());
         let ticks = world.vehicle_ticks(base);
+        // Rallying onto an occupied tile must neither order the builder
+        // nor replace the carrier in the production queue.
+        let at = world.unit(unit).unwrap().pos();
+        app.cursor = app
+            .camera
+            .view(&canvas, world)
+            .center(at)
+            .map(|v| v * canvas.scale);
+        app.click(PhysicalSize::new(800, 500), MouseButton::Right)?;
+        assert_eq!(
+            app.inputs.last(),
+            Some(&Command::Rally {
+                unit: base,
+                to: Some(at)
+            })
+        );
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(app.inputs, [Command::Produce { unit: base }]);
         app.key(KeyCode::KeyB)?;
         for _ in (0..ticks * 2).step_by(TICKS_PER_TURN) {
             app.submit()?;

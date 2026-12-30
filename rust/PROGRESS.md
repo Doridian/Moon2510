@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 95, world snapshot 95, save format 3 and TCP protocol 9 are in use.
+Rules 96, world snapshot 96, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,23 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Assembly points and team draws at rules 96
+
+- [Skirmish rally points](README.md#skirmish-rally-points) work at
+  factories and builder bases. The [interchange test](tests/rally.rs)
+  resumes before the first of two paid launches, clears the point and
+  verifies that only the first vehicle moves.
+- Fixed a premature draw introduced with gifts. When only one factory
+  has a free exit, its owner can still receive credits from a living
+  teammate. Count transferable balances in the builder draw test too.
+  A gift must actually execute before the recipient can spend it.
+- Strict Clippy and 666 library tests passed on Mac and Linux. All 267
+  files matched across both builds. The Mac passed 127 graphical client
+  tests. The live Mac to Linux 2v2 handoff matched through tick 225.
+- Windows MSVC, Linux and Mac matched all 262 files from
+  [rules 94](https://github.com/Doridian/Moon2510/commit/0fff8b02),
+  including the four-player team checkpoint. Mixed replay passed on Mac.
 
 ### Team credit transfers at rules 95
 

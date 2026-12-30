@@ -1956,3 +1956,184 @@ pub(super) fn check_ed_factory_mounts(game: crate::session::Session) {
     }
     assert!(restore(&w).is_err());
 }
+
+#[test]
+fn rally_rejects_invalid_sites_and_destinations_without_losing_a_valid_point() {
+    let mut w = world();
+    let site = w.spawn_factory(RED, pos(1, 1)).unwrap();
+    let vehicle = w.spawn(RED, pos(2, 1)).unwrap();
+    let point = pos(12, 13);
+    w.spawn_factory(BLUE, point).unwrap();
+    w.set_teams(&[0, 1]).unwrap();
+    let rally = |unit, to| Command::Rally { unit, to };
+    // Occupants never affect acceptance, including a hidden enemy factory.
+    w.issue(RED, rally(site, Some(point))).unwrap();
+    let good = w.snapshot();
+    assert_eq!(
+        World::restore(w.land().clone(), &good)
+            .unwrap()
+            .rally_point(site),
+        Some(point)
+    );
+    for (player, unit, to, err) in [
+        (BLUE, site, None, Error::WrongOwner),
+        (RED, vehicle, None, Error::WrongUnitType),
+        (
+            RED,
+            UnitId::new(100).unwrap(),
+            Some(point),
+            Error::UnknownUnit,
+        ),
+        (RED, site, Some(pos(1, 1)), Error::Blocked),
+        (RED, site, Some(pos(u16::MAX, 0)), Error::Blocked),
+    ] {
+        assert_eq!(w.issue(player, rally(unit, to)), Err(err));
+        assert_eq!(w.snapshot(), good);
+    }
+    let offset = good.windows(4).position(|b| b == [12, 0, 13, 0]).unwrap();
+    for bytes in [[1, 0, 1, 0], [16, 0, 13, 0], [12, 0, 0xff, 0xff]] {
+        let mut bad = good.clone();
+        bad[offset..offset + 4].copy_from_slice(&bytes);
+        assert!(World::restore(w.land().clone(), &bad).is_err());
+    }
+}
+
+#[test]
+fn rally_retargets_a_blocked_exit_across_restore() {
+    let mut w = world();
+    let factory = w.spawn_factory(RED, pos(0, 0)).unwrap();
+    let guard = w.spawn(RED, pos(1, 0)).unwrap();
+    w.spawn(RED, pos(0, 1)).unwrap();
+    w.spawn(RED, pos(1, 1)).unwrap();
+    let rally = |p| Command::Rally {
+        unit: factory,
+        to: Some(p),
+    };
+    w.issue(RED, rally(pos(1, 10))).unwrap();
+    w.issue(RED, Command::Produce { unit: factory }).unwrap();
+    advance(&mut w, 20);
+    assert_eq!(w.unit(factory).unwrap().production(), Some((1, 0)));
+    let to = pos(10, 4);
+    w.issue(RED, rally(to)).unwrap();
+    let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    resumed
+        .issue(
+            RED,
+            Command::Move {
+                unit: guard,
+                to: pos(2, 0),
+            },
+        )
+        .unwrap();
+    resumed.step().unwrap();
+    let launched = resumed.unit_at(pos(1, 0)).unwrap();
+    assert_eq!(
+        launched.command(),
+        Some(Command::Move {
+            unit: launched.id(),
+            to
+        })
+    );
+    assert_eq!(resumed.credits(RED), 400);
+    assert_eq!(resumed.rally_point(factory), Some(to));
+}
+
+#[test]
+fn rally_launches_a_builder_base_carrier_with_its_normal_move_order() {
+    let mut w = world();
+    let unit = w.spawn(RED, pos(4, 4)).unwrap();
+    w.spawn(BLUE, pos(14, 14)).unwrap();
+    w.set_builders(builder_recipe()).unwrap();
+    for (building, at) in [
+        (Building::PowerPlant, pos(3, 4)),
+        (Building::Base, pos(5, 4)),
+    ] {
+        w.issue(RED, Command::Construct { unit, building, at })
+            .unwrap();
+        advance(&mut w, 2);
+    }
+    let base = w.unit_at(pos(5, 4)).unwrap().id();
+    let to = pos(10, 3);
+    w.issue(
+        RED,
+        Command::Rally {
+            unit: base,
+            to: Some(to),
+        },
+    )
+    .unwrap();
+    w.issue(RED, Command::Produce { unit: base }).unwrap();
+    let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    advance(&mut resumed, 2);
+    let carrier = resumed.units().find(|u| u.is_carrier()).unwrap();
+    assert_eq!(
+        carrier.command(),
+        Some(Command::Move {
+            unit: carrier.id(),
+            to
+        })
+    );
+    assert_eq!(resumed.rally_point(base), Some(to));
+    World::restore(resumed.land().clone(), &resumed.snapshot()).unwrap();
+}
+
+#[test]
+fn team_builders_can_avoid_a_draw_by_funding_one_factory() {
+    let mut w = world();
+    let ally = Player(2);
+    let sites =
+        [(RED, 2), (BLUE, 12), (ally, 7)].map(|(p, x)| (p, w.spawn(p, pos(x, 2)).unwrap(), x));
+    let mut recipe = builder_recipe();
+    recipe.vehicle.price = 1300;
+    w.set_builders(recipe).unwrap();
+    w.set_teams(&[0, 1, 0]).unwrap();
+    for (player, unit, x) in sites {
+        w.issue(
+            player,
+            Command::Construct {
+                unit,
+                at: pos(x, 3),
+                building: Building::Base,
+            },
+        )
+        .unwrap();
+    }
+    assert!(!w.finished());
+    assert!(!w.can_arm(BLUE));
+    assert!(w.can_arm(RED));
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    advance(&mut w, 2);
+    for (building, at) in [
+        (Building::PowerPlant, pos(3, 2)),
+        (Building::Factory, pos(2, 1)),
+    ] {
+        w.issue(
+            RED,
+            Command::Construct {
+                unit: sites[0].1,
+                building,
+                at,
+            },
+        )
+        .unwrap();
+        advance(&mut w, 2);
+    }
+    let unit = w.unit_at(pos(2, 1)).unwrap().id();
+    let buy = Command::Produce { unit };
+    assert_eq!(w.issue(RED, buy), Err(Error::InsufficientCredits));
+    w.issue(
+        ally,
+        Command::Give {
+            to: RED,
+            amount: 100,
+        },
+    )
+    .unwrap();
+    w.issue(RED, buy).unwrap();
+    advance(&mut w, 2);
+    assert!(
+        w.units()
+            .any(|u| u.player == RED && u.weapon_damage().is_some())
+    );
+    World::restore(w.land().clone(), &w.snapshot()).unwrap();
+}

@@ -150,9 +150,14 @@ impl UnitId {
     }
 }
 
-/// Stop, move, attack, produce and set a harvest point (src/commandnumbers.h).
+/// Player orders applied in deterministic slot and sequence order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Command {
+    /// Set the destination for future launches, or clear it with None.
+    Rally {
+        unit: UnitId,
+        to: Option<Pos>,
+    },
     Give {
         to: Player,
         amount: u32,
@@ -1438,6 +1443,7 @@ impl World {
             return Err(Error::Busy);
         }
         let (id, order) = match command {
+            Command::Rally { unit, to } => return self.set_rally(player, unit, to),
             Command::Give { to, amount } => return self.give(player, to, amount),
             Command::Orbit { building, at } => return self.orbit_order(player, building, at),
             Command::Dispatch { unit } => return self.dispatch(player, unit),
@@ -1536,7 +1542,10 @@ impl World {
                 return false;
             };
             if !self.powered(unit.id)
-                || queued == 0 && (!spare || self.credits(unit.player) < self.vehicle_cost(unit.id))
+                || queued == 0
+                    && (!spare
+                        || self.potential_credits(unit.player)
+                            < u64::from(self.vehicle_cost(unit.id)))
             {
                 return false;
             }

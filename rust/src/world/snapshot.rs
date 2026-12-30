@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x5f";
+const VERSION: &[u8; 4] = b"M25\x60";
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
@@ -190,9 +190,13 @@ impl World {
                             Building::Harbor => 10,
                             _ => 1,
                         },
-                        q.queued,
+                        q.queued | (u8::from(q.rally.is_some()) << 7),
                     ]);
                     bytes.extend(q.remaining.to_le_bytes());
+                    if let Some(to) = q.rally {
+                        bytes.extend(to.x.to_le_bytes());
+                        bytes.extend(to.y.to_le_bytes());
+                    }
                     continue;
                 }
             };
@@ -704,7 +708,8 @@ impl World {
             world.validate_air_roster(world.last_id)?;
         }
         for unit in world.units() {
-            if !unit.valid_electronics(world.tick)
+            if matches!(&unit.role, Role::Producer(_, q, _) if q.rally.is_some_and(|p| !world.valid_rally(unit, p)))
+                || !unit.valid_electronics(world.tick)
                 || !unit.valid_temperature(&world)
                 || unit.electronic_damage != 0 && world.quake_gun(unit.id)
                 || !world.valid_fire_check(unit)
@@ -1778,8 +1783,14 @@ impl Reader<'_> {
                     }
                 }
                 [tag @ (1 | 4 | 10)] => {
-                    let [queued] = self.take()?;
+                    let [flags] = self.take()?;
+                    let queued = flags & 0x7f;
                     let remaining = u16::from_le_bytes(self.take()?);
+                    let rally = if flags & 0x80 != 0 {
+                        Some(self.pos()?)
+                    } else {
+                        None
+                    };
                     if queued > QUEUE_LIMIT || (queued == 0 && remaining != 0) {
                         return Err(Error::InvalidSnapshot);
                     }
@@ -1791,7 +1802,11 @@ impl Reader<'_> {
                         } else {
                             Building::Factory
                         },
-                        Production { queued, remaining },
+                        Production {
+                            queued,
+                            remaining,
+                            rally,
+                        },
                         Footprint::SINGLE,
                     )
                 }
@@ -1836,6 +1851,7 @@ impl Reader<'_> {
                         queue: Production {
                             queued,
                             remaining: word()?,
+                            rally: None,
                         },
                     };
                     if kind == 4 {

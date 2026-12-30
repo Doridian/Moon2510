@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 95. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 96. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,22 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Assembly points and team draws at rules 96
+
+C++ [set_assembly_point](../src/buildingorder.cpp#L67-L82) accepts
+three coordinates for several building types. Rust limits this control
+to surface factories and bases in skirmishes. A destination must be
+walkable land outside the producer footprint. Occupancy is deliberately
+ignored during validation so a hidden unit cannot affect the result.
+Like [Building::send_away](../src/building.cpp#L2611-L2630), a successful
+launch takes the current point as a normal move order. No point leaves
+the unit at its exit. Tunnel and teleport destinations remain open.
+
+Rust draw checks now count teammates' transferable credits. They cannot
+spend those credits automatically. Bots still manage their own wallets.
+Draw detection remains conservative around blocked routes and resource
+availability.
 
 ## Voluntary credit transfers at rules 95
 

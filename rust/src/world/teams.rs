@@ -221,6 +221,47 @@ mod tests {
     }
 
     #[test]
+    fn factory_draw_counts_gifts_only_from_surviving_allies() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        let pos = |x, y| Pos { x, y };
+        // Only Red has free exits. Its factories box the other two into
+        // opposite corners, so losing Gold cannot open a door for Blue.
+        let gold = w.spawn_factory(GOLD, pos(0, 0)).unwrap();
+        w.spawn_factory(BLUE, pos(15, 15)).unwrap();
+        let red = w.spawn_factory(RED, pos(1, 1)).unwrap();
+        for at in [pos(0, 1), pos(1, 0), pos(14, 14), pos(14, 15), pos(15, 14)] {
+            w.spawn_factory(RED, at).unwrap();
+        }
+        w.set_teams(&[0, 1, 0]).unwrap();
+        let give = |to, amount| Command::Give { to, amount };
+        w.issue(RED, give(GOLD, u32::MAX)).unwrap();
+        assert_eq!(w.credits(RED), 0);
+        assert!(!w.finished());
+        w.step().unwrap();
+        let mut live = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        let produce = Command::Produce { unit: red };
+        assert_eq!(live.issue(RED, produce), Err(Error::InsufficientCredits));
+        live.issue(GOLD, give(RED, VEHICLE_COST)).unwrap();
+        live.issue(RED, produce).unwrap();
+        for _ in 0..BUILD_TICKS {
+            live.step().unwrap();
+        }
+        assert!(
+            live.units()
+                .any(|u| u.player() == RED && u.building().is_none())
+        );
+
+        // Lose the donor before the return gift. Its balance remains in
+        // the ledger but no surviving player can spend it.
+        w.units.remove(&gold);
+        let lost = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert_eq!(lost.credits(GOLD), 2 * STARTING_CREDITS);
+        assert!(!lost.can_give(GOLD, RED));
+        assert!(lost.finished());
+        assert_eq!(lost.winner(), None);
+    }
+
+    #[test]
     fn elimination_closes_both_ends_of_a_gift_but_keeps_its_history() {
         let (mut w, [ally, _, _]) = group();
         w.set_teams(&[7, 3, 7]).unwrap();

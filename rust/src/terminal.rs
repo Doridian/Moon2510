@@ -1351,6 +1351,15 @@ fn read_at(
             "move ID X Y    attack ID TARGET    harvest ID X Y    stop ID    build ID"
         )?;
     }
+    if world
+        .units()
+        .any(|u| u.player() == player && world.can_rally(u.id()))
+    {
+        writeln!(
+            out,
+            "rally UNIT X Y sends new units from that factory or base to X,Y. Use rally UNIT off to clear."
+        )?;
+    }
     if world.players().any(|to| world.can_give(player, to)) {
         writeln!(
             out,
@@ -1418,6 +1427,18 @@ fn command(input: &str) -> Result<Command, &'static str> {
     let coord = |s: &str| s.parse().map_err(|_| "expected a map coordinate");
     Ok(
         match input.split_whitespace().collect::<Vec<_>>().as_slice() {
+            ["rally", unit, "off"] => Command::Rally {
+                unit: id(unit)?,
+                to: None,
+            },
+            ["rally", unit, x, y] => Command::Rally {
+                unit: id(unit)?,
+                to: Some(Pos {
+                    x: coord(x)?,
+                    y: coord(y)?,
+                }),
+            },
+            ["rally", ..] => return Err("expected rally UNIT X Y or rally UNIT off"),
             ["give", slot, amount] => Command::Give {
                 to: Player(
                     slot.parse::<u8>()
@@ -1549,6 +1570,7 @@ fn commands_on(
                 | Command::Stop { unit }
                 | Command::Attack { unit, .. }
                 | Command::Harvest { unit, .. }
+                | Command::Rally { unit, .. }
                 | Command::Dispatch { unit }
                 | Command::Produce { unit }
                 | Command::ProduceCourier { unit }
@@ -1779,6 +1801,13 @@ fn draw_on(
         }
         if let Some(transfer) = transfer_status(world, u, player) {
             write!(out, "{transfer}  ")?;
+        }
+        if u.player() == player && world.can_rally(u.id()) {
+            if let Some(to) = world.rally_point(u.id()) {
+                write!(out, "Rally {},{}  ", to.x, to.y)?;
+            } else {
+                write!(out, "Rally off  ")?;
+            }
         }
         if u.player() == player && u.building().is_none() && world.step_ticks(u) > 1 {
             write!(
@@ -2410,6 +2439,72 @@ mod tests {
         w.spawn_factory(Player(0), Pos { x: 2, y: 4 }).unwrap();
         w.spawn(Player(1), Pos { x: 8, y: 4 }).unwrap();
         w
+    }
+
+    #[test]
+    fn rally_orders_queue_with_production_and_clear_without_stopping_it() -> crate::Result<()> {
+        let mut w = game();
+        let player = Player(0);
+        let unit = UnitId::new(2).unwrap();
+        let to = Some(Pos { x: 5, y: 7 });
+        let mut out = Vec::new();
+        let input = b"rally 2 5 7, build 2, rally 2 off\n";
+        let orders = read_turn(&w, player, &input[..], &mut out)?.unwrap();
+        let text = String::from_utf8(out)?;
+        assert!(text.contains("rally UNIT X Y") && text.contains("rally UNIT off"));
+        assert!(text.contains("Rally off"));
+        assert_eq!(
+            orders,
+            [
+                Command::Rally { unit, to },
+                Command::Produce { unit },
+                Command::Rally { unit, to: None }
+            ]
+        );
+        assert_eq!(w.rally_point(unit), None);
+        for order in orders {
+            w.issue(player, order)?;
+        }
+        assert_eq!(w.rally_point(unit), None);
+        assert_eq!(w.unit(unit).unwrap().production().unwrap().0, 1);
+        for invalid in [
+            "rally",
+            "rally 0 off",
+            "rally 1 5 7",
+            "rally 2 5",
+            "rally 2 off 1",
+            "rally 2 -1 0",
+            "rally 2 0 16",
+        ] {
+            assert!(commands(&w, player, invalid).is_err(), "{invalid}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn rally_point_is_private_even_with_shared_sight() -> crate::Result<()> {
+        let mut world = game();
+        world.spawn(Player(2), Pos { x: 12, y: 4 })?;
+        let game = crate::Session::new(world, 3)?.with_teams(&[0, 0, 1])?;
+        let mut w = game.world().clone();
+        let owner = Player(0);
+        let ally = Player(1);
+        w.issue(owner, command("rally 2 5 7").unwrap())?;
+        for viewer in [owner, ally, Player(2)] {
+            let mut out = Vec::new();
+            read_turn(&w, viewer, &b"\n"[..], &mut out)?;
+            let text = String::from_utf8(out)?;
+            assert!(text.contains("Factory idle"));
+            assert_eq!(text.contains("Rally 5,7"), viewer == owner);
+            assert_eq!(text.contains("rally UNIT"), viewer == owner);
+        }
+        w.enable_fog()?;
+        assert!(commands(&w, owner, "rally 2 off").is_ok());
+        assert_eq!(
+            commands(&w, ally, "rally 2 off").unwrap_err(),
+            commands(&w, ally, "rally 99 off").unwrap_err()
+        );
+        Ok(())
     }
 
     #[test]

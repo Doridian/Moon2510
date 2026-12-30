@@ -353,6 +353,17 @@ impl App {
             self.orbital = None;
             return Ok(());
         }
+        // A rally point targets terrain, even when a unit stands there.
+        if button == MouseButton::Right
+            && let Some(unit) = self.single()
+            && world.can_rally(unit)
+            && let Some(site) = world.unit(unit)
+            && site.player() == state.player
+            && site.layer() == self.camera.layer
+        {
+            let to = (!site.occupies(pos)).then_some(pos);
+            return self.queue(&[Command::Rally { unit, to }]);
+        }
         // Move over a unit without converting the click to an attack.
         // This also lets an unarmed scout hover over an enemy structure.
         if button == MouseButton::Right && self.shift && self.placing.is_none() {

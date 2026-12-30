@@ -656,7 +656,10 @@ impl World {
             } else {
                 u64::from(r.vehicle.price)
             };
-        let Some(funds) = u64::from(self.credits(player)).checked_sub(missing(PowerPlant)) else {
+        let Some(funds) = self
+            .potential_credits(player)
+            .checked_sub(missing(PowerPlant))
+        else {
             return false;
         };
         if funds >= needed {

@@ -21,6 +21,7 @@ pub(super) struct Ledger {
 pub(super) struct Production {
     pub(super) queued: u8,
     pub(super) remaining: u16,
+    pub(super) rally: Option<Pos>,
 }
 
 // Use the same perimeter for launch and both checks for a stalemate.
@@ -52,6 +53,55 @@ impl Unit {
 }
 
 impl World {
+    /// Whether the site accepts surface assembly points, independent of power.
+    pub fn can_rally(&self, id: UnitId) -> bool {
+        (self.generic_skirmish() || self.builder_skirmish())
+            && self.unit(id).is_some_and(|u| {
+                matches!(
+                    u.role,
+                    Role::Producer(Building::Factory | Building::Base, ..)
+                )
+            })
+    }
+
+    pub fn rally_point(&self, id: UnitId) -> Option<Pos> {
+        match &self.unit(id)?.role {
+            Role::Producer(_, q, _) => q.rally,
+            _ => None,
+        }
+    }
+
+    // Never consult current occupants. Even a hidden building at the target
+    // must not change the result, and units may move onto it before launch.
+    pub(super) fn valid_rally(&self, site: &Unit, to: Pos) -> bool {
+        self.can_rally(site.id) && self.standable(to) && !site.footprint().contains(site.pos, to)
+    }
+
+    pub(super) fn set_rally(
+        &mut self,
+        player: Player,
+        id: UnitId,
+        to: Option<Pos>,
+    ) -> Result<(), Error> {
+        let site = self.unit(id).ok_or(Error::UnknownUnit)?;
+        if site.player != player {
+            return Err(Error::WrongOwner);
+        }
+        if !self.can_rally(id) {
+            return Err(Error::WrongUnitType);
+        }
+        if to.is_some_and(|p| !self.valid_rally(site, p)) {
+            return Err(Error::Blocked);
+        }
+        let (_, q) = self
+            .units
+            .get_mut(&id)
+            .and_then(Unit::producer_mut)
+            .ok_or(Error::WrongUnitType)?;
+        q.rally = to;
+        Ok(())
+    }
+
     pub fn spawn_factory(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
         if self.tutorial_ed2()
             || self.tutorial_ed1()
@@ -92,6 +142,19 @@ impl World {
             .get(usize::from(player.0))
             .copied()
             .unwrap_or(0)
+    }
+
+    // A draw is final. Count voluntary transfers that can still take place
+    // before the next purchase, excluding eliminated players' wallets.
+    // The actual enqueue path always debits only the owner.
+    pub(super) fn potential_credits(&self, player: Player) -> u64 {
+        let own = u64::from(self.credits(player));
+        if !self.has_teams() {
+            return own;
+        }
+        self.players()
+            .filter(|&p| self.can_give(p, player))
+            .fold(own, |sum, p| sum + u64::from(self.credits(p)))
     }
 
     pub(super) fn queue_vehicle(&mut self, player: Player, id: UnitId) -> Result<(), Error> {
@@ -247,6 +310,14 @@ impl World {
                     q.queued -= 1;
                     if q.queued != 0 {
                         q.remaining = ticks;
+                    }
+                    // Building::send_away samples the current exit target only
+                    // after a successful launch. Ordinary movement starts next tick.
+                    if let Some(to) = q.rally.filter(|&p| p != exit)
+                        && let Role::Vehicle { order, .. } =
+                            &mut self.units.get_mut(&vehicle).expect("just launched").role
+                    {
+                        *order = super::Order::Move(to);
                     }
                     break;
                 }
