@@ -593,6 +593,12 @@ mine and refinery with P, H, M and R on separate sites beside the builder. Selec
 the base with 3, then B to order a carrier. Press 4 to cycle carriers
 and right click the mine. The fifth shortcut now centers on the mine.
 
+Place the mine within three tiles of ore in both directions. The mine
+takes 160 powered ticks to dig and 32 more to lift the load. It holds
+one load until pickup. During a blackout you can collect a ready load,
+but both digging and lifting pause. The guide shows progress and the
+current balance toward the goal.
+
 Reach 50,000 credits to evacuate. Each trip delivers up to eight ore
 for 250 credits, including the final partial load. The refinery pays
 five credits per powered tick for 50 ticks, then takes one tick to close

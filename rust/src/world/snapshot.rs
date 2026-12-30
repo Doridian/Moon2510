@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x4e";
+const VERSION: &[u8; 4] = b"M25\x4f";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -518,6 +518,7 @@ impl World {
         }
         if self.ed1() {
             self.ed1_sales.write(&mut bytes);
+            self.ed1_mine.write(&mut bytes);
         }
         if let Some(load) = self.shipment {
             load.write(&mut bytes);
@@ -942,6 +943,7 @@ impl World {
                 self.constructor_id = UnitId::new(u32::from_le_bytes(input.take()?));
                 if tag == 7 {
                     self.ed1_sales = super::ed1::Refinery::read(input)?;
+                    self.ed1_mine = super::ed1::Mine::read(input)?;
                     Scenario::Ed1
                 } else {
                     Scenario::Ed2
@@ -1155,7 +1157,7 @@ impl World {
                 .ok_or(Error::InvalidSnapshot)?
                 .resources;
             if left >= original
-                || !self.lc() && !self.standable(at)
+                || !self.lc() && !self.ed1() && !self.standable(at)
                 || self
                     .remaining
                     .last_key_value()
@@ -1186,6 +1188,14 @@ impl World {
         // Ore leaves the map exactly once. Any cargo missing from the living
         // fleet and the players' accounts must have gone down with a vehicle.
         let mut unaccounted = extracted;
+        if self.ed1() {
+            let mine = self.ed1_mine;
+            if mine.ore != 0 {
+                let stock = &mut loads[usize::from(mine.ore)];
+                *stock = stock.checked_sub(1).ok_or(Error::InvalidSnapshot)?;
+                unaccounted -= 1;
+            }
+        }
         let mut receivers = [false; 16];
         let mut vehicles = [false; 16];
         let mut carrying = [false; 16];
@@ -1339,6 +1349,11 @@ impl World {
         } else {
             u64::from(deaths)
         };
+        if self.ed1() {
+            unaccounted = unaccounted
+                .checked_sub(self.ed1_mine.abandoned)
+                .ok_or(Error::InvalidSnapshot)?;
+        }
         if u64::from(unaccounted)
             > possible_losses
                 * if per_load {

@@ -59,9 +59,11 @@ impl World {
             .unwrap_or_else(|| self.land.point(at.x, at.y).map_or(0, |p| p.resources))
     }
 
-    /// Next accessible ore vein for a mine placed here. The small surface
-    /// model consumes one vehicle load at a time without a separate stockpile.
+    /// Next vein in the ground. Use mine_available for carrier orders.
     pub fn mine_deposit(&self, at: Pos) -> Option<Pos> {
+        if self.ed1() {
+            return self.ed1_deposits(at).next();
+        }
         let xs = at.x.saturating_sub(MINE_REACH)
             ..=at.x.saturating_add(MINE_REACH).min(self.land.width() - 1);
         let ys = at.y.saturating_sub(MINE_REACH)
@@ -93,7 +95,7 @@ impl World {
                 Some(Docks {
                     mine: Dock::new(mine),
                     refinery: Dock::new(refinery),
-                    loading: self.powered(mine.id),
+                    loading: self.ed1_mine.ready() || self.powered(mine.id),
                     unloading,
                 })
             })
@@ -127,7 +129,7 @@ impl World {
                 return Err(Error::NoRefinery);
             }
             return if docks.iter().any(|d| at == d.mine.at)
-                && (unit.cargo() != 0 || self.mine_deposit(at).is_some())
+                && (unit.cargo() != 0 || self.mine_available(at))
             {
                 Ok(())
             } else {
@@ -170,6 +172,9 @@ impl World {
         // Sell previously unloaded ore even after the final carrier stops.
         self.sell_ed1_ore();
         let timed = self.ed1();
+        if timed {
+            self.tick_ed1_mine();
+        }
         if !self.units().any(|u| matches!(u.order(), Order::Harvest(_))) {
             return;
         }
@@ -207,7 +212,11 @@ impl World {
                 (
                     load != 0 && d.unloading && d.refinery.adjacent(pos),
                     if load == 0 && d.loading && d.mine.adjacent(pos) {
-                        self.mine_deposit(d.mine.at)
+                        if timed {
+                            self.ed1_mine.ready().then_some(d.mine.at)
+                        } else {
+                            self.mine_deposit(d.mine.at)
+                        }
                     } else {
                         None
                     },
@@ -241,6 +250,10 @@ impl World {
                 self.credits[slot] += delivered;
             } else if let Some(source) = collect {
                 unit.travel_progress = 0;
+                if timed {
+                    *cargo = self.ed1_mine.collect();
+                    continue;
+                }
                 let left = self.remaining.entry(source).or_insert_with(|| {
                     self.land
                         .point(source.x, source.y)
@@ -257,8 +270,7 @@ impl World {
             let slot = usize::from(player.0);
             let empty = self.units[&id].cargo() == 0;
             let stop = if carrier {
-                !docks[slot].iter().any(|d| d.mine.at == at)
-                    || empty && self.mine_deposit(at).is_none()
+                !docks[slot].iter().any(|d| d.mine.at == at) || empty && !self.mine_available(at)
             } else {
                 factories[slot].is_empty() || empty && self.remaining.get(&at) == Some(&0)
             };

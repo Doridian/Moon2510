@@ -170,16 +170,22 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
         (Building::Mine, mine),
         (Building::Refinery, Pos { x: 13, y: 12 }),
     ];
-    while !game.finished() && game.world().tick() < 10_500 {
+    while !game.finished() && game.world().tick() < 46_000 {
         let w = game.world();
         let cmd = match w.tick() {
-            0 => Some(attack),
-            t @ 370..=385 => {
-                let (building, at) = builds[((t - 370) / 5) as usize];
+            // Delay the last hit to give the waves the spacing of an
+            // installed run. The builder grant lands on poll 17,943.
+            17_930 => Some(attack),
+            t @ 17_945..=17_960 => {
+                let (building, at) = builds[((t - 17_945) / 5) as usize];
                 let unit = w.units().find(|u| u.is_builder()).unwrap().id();
                 Some(Command::Construct { unit, building, at })
             }
-            390 => {
+            18_450 => {
+                // A powered mine holds one load until a carrier collects it.
+                assert_eq!(w.ed1_mining(), Some((192, 8)));
+                assert_eq!(w.ed1_refining(), None);
+                assert_eq!(w.income(HUMAN), 0);
                 let unit = w
                     .units()
                     .find(|u| u.building() == Some(Building::Base))
@@ -187,8 +193,8 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
                     .id();
                 Some(Command::Produce { unit })
             }
-            // Sell through the first wave and evacuate during the second.
-            2950 => {
+            // Time the harvest so the second wave arrives during evacuation.
+            18_460 => {
                 let unit = w.units().find(|u| u.is_carrier()).unwrap().id();
                 Some(Command::Harvest { unit, at: mine })
             }
@@ -199,38 +205,47 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
         tape.record(&orders, &report).unwrap();
         ticks.extend(report);
         let w = game.world();
-        if w.tick() == 5170 {
-            // Each of five veins yielded 31 full loads and a partial one.
-            // Restore partway through selling load 44 after the first wave.
-            let (loads, paid) = w.ed1_refining().unwrap();
-            assert_eq!(loads, 5 * 32 - 43);
-            assert!((1..50).contains(&paid));
-            assert_eq!(w.income(HUMAN), 43 * 250 + 5 * u32::from(paid));
+        if checkpoint.is_none()
+            && w.income(HUMAN) >= 64 * 250
+            && let Some((loads, paid @ 20..=24)) = w.ed1_refining()
+        {
+            // Two veins yielded 31 full loads and a partial one apiece.
+            // Resume while selling load 65 and mining the next load.
+            assert_eq!(loads, 1);
+            assert_eq!(w.income(HUMAN), 64 * 250 + 5 * u32::from(paid));
+            assert!(matches!(w.ed1_mining(), Some((1..=159, _))));
             assert_eq!(w.cargo_capacity(), 8);
             assert_eq!(w.conquest_counts(ENEMY), (10, 0));
+            // Thousands of ticks cover all payments but cannot also
+            // complete 65 distinct extraction cycles at this grant date.
+            let mut forged = mission(&game);
+            forged.grant += 50 * PERIOD;
+            assert!(Objective::decode(&forged.encode(), w).is_err());
             checkpoint = Some(game.save());
             game = resume(&game);
-        } else if w.tick() == 10_170 {
+        } else if w.tick() == 45_415 {
             let mut d = mission(&game);
-            assert_eq!(d.decision, 10_166);
+            assert_eq!(d.decision, 45_415);
+            assert_eq!(w.conquest_counts(ENEMY), (10, 0));
             assert_eq!(
                 Objective::decode(&d.encode(), w).unwrap(),
                 Objective::Ed1(d)
             );
             // The preceding poll is a valid grant date, but one poll
             // interval cannot pay for the observed victory.
-            d.grant = 10_065;
+            d.grant = d.decision - PERIOD;
             assert!(Objective::decode(&d.encode(), w).is_err());
         }
     }
     let d = mission(&game);
     assert_eq!(d.goals(), [1, 1]);
     assert_eq!(d.outcome(), Some(true));
-    assert_eq!(d.decision, 10_166);
+    assert_eq!(d.decision, 45_415);
     assert_eq!(d.result_tick(), Some(d.decision + 272));
     assert!(game.world().credits(HUMAN) >= GOAL);
     assert_eq!(game.world().conquest_counts(HUMAN), (0, 0));
     assert_eq!(game.world().conquest_counts(ENEMY), (20, 0));
+    assert_eq!(game.world().ed1_mining(), None);
     assert_eq!(game.world().ed1_refining(), None);
     resume(&game);
     let checkpoint = checkpoint.unwrap();

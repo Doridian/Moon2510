@@ -37,28 +37,27 @@ impl Guide {
                 ),
             };
         }
-        let find = |kind| {
-            world
-                .units()
-                .find(|u| u.player() == HUMAN && u.building() == Some(kind))
-        };
-        let (name, at) = if let Some(mine) = find(Building::Mine) {
-            ("MINE", mine.pos())
+        let (name, at, progress) = if let Some(mine) = world
+            .units()
+            .find(|u| u.player() == HUMAN && u.building() == Some(Building::Mine))
+        {
+            let status = crate::terminal::mine_status(world, mine, HUMAN).unwrap_or_default();
+            ("MINE", mine.pos(), status)
         } else if let Some(builder) = world
             .units()
             .find(|u| u.player() == HUMAN && u.is_builder())
         {
-            ("BUILDER", builder.pos())
+            ("BUILDER", builder.pos(), String::new())
         } else {
-            ("BASE", base)
+            ("BASE", base, String::new())
         };
         Self {
             target: Some(at),
             label: format!(
-                "ED 1  {name} {},{}   +{} EARNED   GOAL 50000 CR",
+                "ED 1  {name} {},{}  {progress}  {}/50000 CR",
                 at.x,
                 at.y,
-                world.income(HUMAN)
+                world.credits(HUMAN)
             ),
         }
     }
@@ -102,6 +101,9 @@ pub(super) fn next_build_step(world: &World) -> &'static str {
 pub(super) fn help(world: &World, selected: Option<&Unit>, goal: Ed1) -> &'static str {
     if goal.goals()[0] == 0 {
         "2 ARMY   5 LC BASE   RMB MOVE OR ATTACK   DESTROY ALL LC STRUCTURES"
+    } else if selected.is_some_and(|u| u.player() == HUMAN && u.building() == Some(Building::Mine))
+    {
+        "DIG 160 + LIFT 32 POWERED TICKS   READY LOADS CAN BE COLLECTED WITHOUT POWER"
     } else if selected
         .is_some_and(|u| u.player() == HUMAN && u.building() == Some(Building::Refinery))
     {
@@ -232,14 +234,21 @@ mod tests {
         let w = state.game.world();
         assert!(w.unit(builder).unwrap().is_builder());
         assert!(w.unit(carrier).unwrap().is_carrier());
-        let mine = w
+        let site = w
             .units()
             .find(|u| u.building() == Some(Building::Mine))
-            .unwrap()
-            .pos();
+            .unwrap();
+        let mine = site.pos();
         let guide = app.mission_guide(state).unwrap();
         assert_eq!(guide.target, Some(mine));
-        assert!(guide.label.contains("50000 CR"));
+        let status = crate::terminal::mine_status(w, site, HUMAN).ok_or("missing mine status")?;
+        assert!(guide.label.contains(&status));
+        assert!(
+            guide
+                .label
+                .contains(&format!("{}/50000 CR", w.credits(HUMAN)))
+        );
+        assert!(crate::terminal::mine_status(w, site, Player(0)).is_none());
         assert!(crate::terminal::refinery_status(w, HUMAN).is_none());
         let before = w.income(HUMAN);
         let step_ticks = usize::from(w.diagonal_ticks(w.unit(carrier).unwrap()));
@@ -251,8 +260,9 @@ mod tests {
                 at: mine
             })
         );
-        // Allow twenty timed steps for collection and delivery, then a sale tick.
-        for _ in (0..20 * step_ticks + 1).step_by(crate::display::TICKS_PER_TURN) {
+        // One full mine cycle, twenty timed steps for hauling, then a sale tick.
+        let limit = usize::from(World::ED1_MINE_TICKS) + 20 * step_ticks + 1;
+        for _ in (0..limit).step_by(crate::display::TICKS_PER_TURN) {
             app.submit()?;
             app.show_frame(crate::display::TICKS_PER_TURN);
             let state = app.state.as_ref().unwrap();
@@ -260,8 +270,8 @@ mod tests {
             if earned > before {
                 let world = state.game.world();
                 let (loads, paid) = world.ed1_refining().ok_or("missing active sale")?;
-                // Adjacent docks can exchange multiple loads within one turn.
-                assert!((1..=3).contains(&loads));
+                // Even adjacent docks must wait a full cycle for the next load.
+                assert_eq!(loads, 1);
                 assert_eq!(earned - before, u32::from(paid) * 5);
                 let status = crate::terminal::refinery_status(world, HUMAN)
                     .ok_or("missing refinery status")?;
@@ -272,7 +282,7 @@ mod tests {
                     app.mission_guide(state)
                         .unwrap()
                         .label
-                        .contains(&format!("+{earned} EARNED"))
+                        .contains(&format!("{}/50000 CR", world.credits(HUMAN)))
                 );
                 return Ok(());
             }

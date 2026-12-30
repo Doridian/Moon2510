@@ -437,7 +437,7 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                 && refinery
                 && let Some(mine) = mine
                 && actor.command().is_none()
-                && (actor.cargo() > 0 || world.mine_deposit(mine.pos()).is_some())
+                && (actor.cargo() > 0 || world.mine_available(mine.pos()))
             {
                 commands.push(Command::Harvest {
                     unit,

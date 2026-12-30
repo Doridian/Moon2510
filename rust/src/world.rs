@@ -597,6 +597,7 @@ pub struct World {
     factory_aa: bool,
     accounts: [construction::Account; 4],
     ed1_sales: ed1::Refinery,
+    ed1_mine: ed1::Mine,
     income: [u32; 16],
     remaining: BTreeMap<Pos, u8>,
     participants: u16, // includes eliminated players, even after a save
@@ -660,6 +661,7 @@ impl World {
             factory_aa: false,
             accounts: [construction::Account::default(); 4],
             ed1_sales: ed1::Refinery::default(),
+            ed1_mine: ed1::Mine::default(),
             income: [0; 16],
             remaining: BTreeMap::new(),
             participants: 0,
@@ -1662,11 +1664,12 @@ impl World {
         let mut dead = BTreeSet::new();
         self.units.retain(|id, unit| {
             if unit.hp == 0 {
-                if self.scenario == Scenario::Ed1
-                    && unit.player == Player(1)
-                    && unit.building() == Some(Building::Refinery)
-                {
-                    self.ed1_sales.lose();
+                if self.scenario == Scenario::Ed1 && unit.player == Player(1) {
+                    match unit.building() {
+                        Some(Building::Refinery) => self.ed1_sales.lose(),
+                        Some(Building::Mine) => self.ed1_mine.lose(),
+                        _ => {}
+                    }
                 }
                 if let Some(m) = &mut self.relief {
                     m.remove(unit);

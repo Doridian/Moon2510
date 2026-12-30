@@ -37,11 +37,20 @@ fn candidates(world: &World, u: &Unit, kind: Building) -> Vec<Site> {
                 if world.mine_deposit(at).is_none() {
                     continue;
                 }
-                (x.saturating_sub(4)..=x + 4)
-                    .flat_map(|x| (y.saturating_sub(4)..=y + 4).map(move |y| Pos { x, y }))
-                    .filter(|&tile| world.standable(tile))
-                    .map(|tile| u32::from(world.resources(tile)))
-                    .sum()
+                if world.ed1() {
+                    // ED1 extracts from the entire 7x7 square, even
+                    // where a carrier could never stand.
+                    world
+                        .ed1_deposits(at)
+                        .map(|tile| u32::from(world.resources(tile)))
+                        .sum()
+                } else {
+                    (x.saturating_sub(4)..=x + 4)
+                        .flat_map(|x| (y.saturating_sub(4)..=y + 4).map(move |y| Pos { x, y }))
+                        .filter(|&tile| world.standable(tile))
+                        .map(|tile| u32::from(world.resources(tile)))
+                        .sum()
+                }
             } else {
                 0u32
             };

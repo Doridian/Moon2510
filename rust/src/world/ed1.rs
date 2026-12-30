@@ -1,5 +1,9 @@
 //! Surface rules specific to the first ED Lost Souls mission.
 use super::*;
+mod mine;
+pub(super) use mine::Mine;
+#[cfg(test)]
+mod mine_test;
 mod refinery;
 pub(super) use refinery::Refinery;
 #[cfg(test)]
@@ -45,6 +49,7 @@ impl World {
     // hostile target references even when the script ends inside the turn.
     pub(crate) fn evacuate_ed(&mut self) {
         self.ed1_sales.lose();
+        self.ed1_mine.lose();
         self.units.retain(|_, u| {
             if u.player == Player(1) {
                 if let Some((kind, _, _)) = u.construction() {

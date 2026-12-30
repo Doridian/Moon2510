@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 78. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 79. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,6 +105,22 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## ED1 mining at rules 79
+
+The [mine](src/world/ed1/mine.rs) searches a seven-by-seven square,
+column first, including underwater ore. It debits one vein after
+160 powered ticks and stages one load for 32 more ticks. The lift
+duration comes from animation 1 in the installed EDBMI mesh and stays
+fixed with replacement models. The parameter reader checks the dock
+flags and extraction duration. See the [C++ mine](../src/buildingticks.cpp#L371-L410)
+and [pickup](../src/building.cpp#L1307).
+
+A ready load survives blackouts. The lowest eligible carrier ID on an
+adjacent tile can take it on tick 192. Rust skips the dock reservation
+and pickup animation. The next cycle starts on the following tick.
+The mine releases its power allocation after the last pickup.
+Destruction discards the staged load without returning it to the vein.
+
 ## ED1 refinery at rules 78
 
 The [Rust refinery](src/world/ed1/refinery.rs) follows the C++
@@ -115,9 +131,9 @@ the closing tick. Destruction and evacuation keep the credits already
 paid and discard unsettled ore. The queue stores a count because every
 load earns 250 credits regardless of its size.
 
-Carriers still collect instantly from a vein and unload from adjacent
-tiles, without a building animation or a dock reservation. Several can
-unload on one tick. Other ED missions retain their earlier payment timing.
+At rules 78, carriers collected instantly. Unloading still takes place
+from adjacent tiles without a dock reservation or building animation.
+Several carriers can unload on one tick. Other ED missions retain their earlier payment timing.
 The longer ED1 gives the home labs time to finish RES_ED_MOBART during
 the first mission in the seed 12 campaign test.
 

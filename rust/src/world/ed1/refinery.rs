@@ -74,6 +74,7 @@ impl World {
     // Return all unloaded loads for the ore conservation check. They
     // no longer occupy a carrier, even before the first installment.
     pub(crate) fn ed1_delivered(&self, grant: u64) -> Result<u32, Error> {
+        self.validate_ed1_mine(grant)?;
         let bad = Error::InvalidSnapshot;
         let r = self.ed1_sales;
         let live = self.ed1_refinery().is_some();
@@ -114,7 +115,11 @@ impl World {
             + ticks(Building::Base)
             + (ticks(Building::Mine) + ticks(Building::Refinery))
                 .max(u64::from(recipe.carrier.ticks));
-        let elapsed = self.tick.saturating_sub(grant).saturating_sub(setup);
+        let first_pickup = Self::mine_setup(recipe) + u64::from(Self::ED1_MINE_TICKS);
+        let elapsed = self
+            .tick
+            .saturating_sub(grant)
+            .saturating_sub(setup.max(first_pickup - 1));
         let carriers = self.accounts[1].production[1].launched;
         let cargo = self
             .units()

@@ -79,6 +79,37 @@ fn supply_guns(
     Some(status)
 }
 
+fn mine_line(ticks: u16, stored: u8, powered: bool) -> String {
+    // Blackouts stop the cycle, but carriers can collect a finished load.
+    if ticks == World::ED1_MINE_TICKS {
+        return format!("{stored} ORE READY");
+    }
+    let pause = if powered { "" } else { "  NO POWER" };
+    let extraction = World::ED1_EXTRACTION_TICKS;
+    if ticks < extraction {
+        format!("DIG {ticks}/{extraction}{pause}")
+    } else {
+        let elapsed = ticks - extraction;
+        let duration = World::ED1_MINE_TICKS - extraction;
+        format!("LIFT {elapsed}/{duration}{pause}")
+    }
+}
+
+pub(crate) fn mine_status(world: &World, mine: &Unit, viewer: Player) -> Option<String> {
+    if !world.ed1()
+        || viewer != Player(1)
+        || mine.player() != viewer
+        || mine.building() != Some(Building::Mine)
+    {
+        return None;
+    }
+    let (ticks, stored) = world.ed1_mining()?;
+    if ticks == 0 && stored == 0 && world.mine_deposit(mine.pos()).is_none() {
+        return Some("DEPLETED".into());
+    }
+    Some(mine_line(ticks, stored, world.powered(mine.id())))
+}
+
 fn refinery_line(loads: u32, paid: u8, powered: bool) -> String {
     let noun = if loads == 1 { "LOAD" } else { "LOADS" };
     let phase = if !powered {
@@ -1067,6 +1098,10 @@ fn read_at(
             if world.ed1() && player == Player(1) {
                 writeln!(
                     out,
+                    "A mine digs for 160 powered ticks, then lifts one load for 32 powered ticks. Carriers can collect ready ore without power."
+                )?;
+                writeln!(
+                    out,
                     "Each load pays 5 credits per powered tick for 50 ticks, then takes one tick to close."
                 )?;
             }
@@ -1637,6 +1672,13 @@ fn draw_on(
                 writeln!(out, "Home carrier, cargo {}", u.cargo())?
             }
             None if u.is_carrier() => writeln!(out, "Carrier, cargo {}", u.cargo())?,
+            None if world.ed1() && u.building() == Some(Building::Mine) => {
+                if let Some(status) = mine_status(world, u, player) {
+                    writeln!(out, "Mine  {status}")?;
+                } else {
+                    writeln!(out, "Mine")?;
+                }
+            }
             None if u.building() == Some(Building::Mine) => {
                 let next = world.mine_deposit(u.pos());
                 writeln!(out, "Mine, next deposit {next:?}")?;
@@ -1808,6 +1850,16 @@ pub(crate) fn aircraft_stack(
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    fn mine_shows_both_powered_phases_and_ready_loads_during_blackouts() {
+        assert_eq!(mine_line(0, 0, true), "DIG 0/160");
+        assert_eq!(mine_line(159, 0, false), "DIG 159/160  NO POWER");
+        assert_eq!(mine_line(160, 3, true), "LIFT 0/32");
+        assert_eq!(mine_line(191, 3, false), "LIFT 31/32  NO POWER");
+        assert_eq!(mine_line(192, 3, false), "3 ORE READY");
+        assert_eq!(mine_line(192, 8, true), "8 ORE READY");
+    }
 
     #[test]
     fn refinery_progress_counts_active_load_and_distinguishes_closing_from_payment() {

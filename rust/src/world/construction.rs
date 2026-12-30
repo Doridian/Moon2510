@@ -442,6 +442,10 @@ impl World {
             return self.is_supply_depot(unit.id).then_some(Self::DEPOT_DEMAND);
         }
         let building = unit.building()?;
+        // ED1 releases the mine's power allocation after the final pickup.
+        if self.ed1() && building == Building::Mine && !self.mine_available(unit.pos) {
+            return Some(0);
+        }
         // UCSBAB and UCSBFA both consume 50 in the campaign parameters.
         let kind = if self.ucs7() && building == Building::Base {
             Building::Factory

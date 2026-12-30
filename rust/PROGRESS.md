@@ -62,8 +62,26 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 78, world snapshot 78, save format 3 and TCP protocol 9 are in use.
+Rules 79, world snapshot 79, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### ED1 mine timing at rules 79
+
+- [Mine progress](DRIFT.md#ed1-mining-at-rules-79) persists through
+  blackouts, host changes and saves. Tests check the last partial load,
+  competition for pickup, power release, destruction and rebuilding.
+  A forged grant date must leave time for all mining as well as sales.
+- Both installed script checks faced waves at 18,400 and 36,800. Normal
+  harvest won at tick 46,192 and the delayed run won at 49,121.
+  The synthetic raid resumes during sale 65, with the next load already
+  in progress. Its second wave arrives during evacuation.
+- The installed ED campaign passed, as did the TCP host changes at
+  extraction, pickup and sale. Both the graphical and terminal progress
+  checks passed.
+- Apple silicon and Linux passed strict Clippy and 528 library tests.
+  All 246 synthetic files matched. The mixed run passed 51 replay and
+  two recovery tests. A live 200-tick flight game matched on both peers
+  and on replay through two host changes.
 
 ### ED1 ore sales at rules 78
 

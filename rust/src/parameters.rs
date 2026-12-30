@@ -101,6 +101,8 @@ struct Design {
     demand: u32,
     capacity: u32,
     reach: u32,
+    docks: u32,
+    loading_ticks: u32,
     sale_ticks: u32,
     facility: Option<Box<lc::Facility>>,
 }
@@ -448,6 +450,8 @@ impl<'a> Reader<'a> {
                 demand: values[53].unwrap_or_default(),
                 capacity: values[57].unwrap_or_default(),
                 reach: values[58].unwrap_or_default(),
+                docks: values[61].unwrap_or_default(),
+                loading_ticks: values[62].unwrap_or_default(),
                 sale_ticks: values[65].unwrap_or_default(),
                 facility: (side == 3 && group == 4 && kind & BUILDING == BUILDING)
                     .then(|| lc::Facility::read(integral, &values))
@@ -1223,8 +1227,16 @@ impl Parameters {
     }
 
     pub(crate) fn ed1_recipe(&self) -> io::Result<Recipe> {
-        // ED1 fixes BuildingValues::load_sale_ticks in the simulation.
-        // Keep that restriction local to the mission that relies on it.
+        // Building::tick_mine only puts a load on the dock when one of
+        // the two carrier bits in VALUE_DOCKS is set (src/unitvalues.h).
+        let mine = self.ed_building(Building::Mine)?;
+        if mine.docks & 0x11 == 0 {
+            return Err(invalid("ED1 mine has no carrier dock"));
+        }
+        // Keep the fixed production and sale durations local to ED1.
+        if mine.loading_ticks != u32::from(crate::world::World::ED1_EXTRACTION_TICKS) {
+            return Err(invalid("unsupported ED1 mine extraction duration"));
+        }
         if self.ed_building(Building::Refinery)?.sale_ticks
             != u32::from(crate::world::World::ED1_SALE_TICKS)
         {
@@ -1983,6 +1995,8 @@ pub(crate) mod tests {
         building[53] = 1;
         for (kind, name) in [(5, "base"), (9, "mine"), (10, "refinery")] {
             building[31] = kind;
+            building[61] = u32::from(kind == 9);
+            building[62] = if kind == 9 { 160 } else { 0 };
             building[65] = if kind == 10 { 50 } else { 0 };
             add(2, 4, name.as_bytes(), &building, None, false);
         }
@@ -2061,6 +2075,25 @@ pub(crate) mod tests {
             ),
             (3, 2, 2)
         );
+    }
+
+    #[test]
+    fn ed1_requires_a_carrier_dock_and_the_installed_mine_duration() {
+        let mut p = Parameters::parse(&ed_fixture()).unwrap();
+        assert!(p.ed1_recipe().is_ok());
+        let mine = p.ed.iter().position(|d| d.name == "mine").unwrap();
+        for docks in [0, 0x20] {
+            p.ed[mine].docks = docks;
+            assert!(p.ed1_recipe().is_err());
+            assert!(p.ed_recipe().is_ok());
+        }
+        p.ed[mine].docks = 0x10;
+        assert!(p.ed1_recipe().is_ok());
+        for ticks in [0, 159, 161, 65_536 + 160] {
+            p.ed[mine].loading_ticks = ticks;
+            assert!(p.ed1_recipe().is_err());
+            assert!(p.ed_recipe().is_ok());
+        }
     }
 
     #[test]

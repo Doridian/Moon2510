@@ -851,6 +851,8 @@ impl super::App {
         }
         let primary = if self.placing == Some(Building::Harbor) {
             "GOLD ANCHORS AT COAST"
+        } else if self.placing == Some(Building::Mine) && world.ed1() {
+            "GREEN WITHIN 3 OF ORE"
         } else if self.placing == Some(Building::Mine) {
             "GREEN WITHIN 4 OF ORE"
         } else if self.placing == Some(Building::LandingZone) && world.ed_campaign() {
@@ -1925,6 +1927,12 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         let name = building_name(building);
         if building == Building::PowerPlant {
             name.into()
+        } else if building == Building::Mine
+            && let Some((_, ore @ 1..)) = w.ed1_mining()
+        {
+            // The last load is already out of the ground during the lift.
+            // A finished load remains available after the grid goes down.
+            format!("MINE  {ore} ORE IN STORAGE")
         } else if !w.powered(u.id()) {
             format!("{name}  NO POWER")
         } else if building == Building::Mine {
