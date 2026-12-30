@@ -4,6 +4,7 @@ mod air_test;
 pub(super) mod bookmarks;
 mod bridge;
 mod builders;
+mod commands;
 mod conquest;
 mod damage;
 mod defense;
@@ -17,6 +18,7 @@ mod ed7;
 mod fog;
 mod foundations;
 pub(super) mod gifts;
+mod help;
 mod hover;
 mod lc;
 mod map_orders;
@@ -29,12 +31,14 @@ mod relief;
 mod results;
 mod sites;
 mod tunnels;
+mod turn_bar;
 mod ucs10;
 mod ucs5;
 mod ucs6;
 mod ucs7;
 mod ucs8;
 mod ucs9;
+mod watch;
 mod water;
 mod waypoint;
 
@@ -1416,6 +1420,10 @@ impl super::App {
     pub(super) fn frame(&self, c: &mut Canvas, state: &crate::Match) {
         self.match_frame(c, state);
         self.draw_bookmarks(c, state);
+        if self.help_open {
+            help::draw(c);
+            return;
+        }
         if !self.results_hidden
             && let Some(rows) = self.results()
         {
@@ -1939,7 +1947,13 @@ impl super::App {
         } else if world.finished() {
             "DRAW".into()
         } else {
-            let mode = if self.running { "RUNNING" } else { "PLANNING" };
+            let mode = if self.watching() {
+                if self.running { "REPLAY" } else { "PAUSED" }
+            } else if self.running {
+                "RUNNING"
+            } else {
+                "PLANNING"
+            };
             if self.speed == Speed::Normal {
                 mode.into()
             } else {
@@ -2059,7 +2073,7 @@ impl super::App {
         } else {
             c.text(24., y + 19., &details, scale, PAPER);
         }
-        if at_limit || done {
+        if (at_limit || done) && !self.watching() {
             c.text(c.w - 160., y + 19., "ESC EXIT", 1.65, GOLD);
             c.text(
                 24.,
@@ -2079,13 +2093,17 @@ impl super::App {
         } else {
             y + 19.
         };
-        c.text(
-            660.,
-            queue_y,
-            &format!("{} QUEUED", self.inputs.len()),
-            1.25,
-            team,
-        );
+        let queue = if self.watching() {
+            let ticks = moon2510::session::TICKS_PER_TURN;
+            if state.game.frame(0).tick() == state.game.world().tick() {
+                "REPLAY".into()
+            } else {
+                format!("TICK {}/{}", (self.frame_index + 1).min(ticks), ticks)
+            }
+        } else {
+            format!("{} QUEUED", self.inputs.len())
+        };
+        c.text(660., queue_y, &queue, 1.25, team);
         if state.peer.is_none() {
             for (speed, x, y) in speed_buttons(c.h) {
                 let active = self.speed == speed;
@@ -2103,7 +2121,9 @@ impl super::App {
         // This column stays clear of electronics, supply and build panels.
         let heat =
             selected.and_then(|id| crate::terminal::thermal_status(world, world.unit(id)?, player));
-        c.turn_prompt(y, heat.as_deref());
+        if !self.draw_turn_bar(c, state) {
+            c.turn_prompt(y, heat.as_deref());
+        }
         if self.orbital_menu(state) {
             self.orbital_panel(c, world);
             return;
@@ -2192,6 +2212,9 @@ impl super::App {
                 selected.filter(|u| u.production().is_some() || world.lc4_lz() == Some(u.id()))
         {
             self.producer_panel(c, world, producer, state.peer.is_none(), sale.as_ref());
+            return;
+        }
+        if self.draw_watch(c, state) || self.draw_command_bar(c, state) {
             return;
         }
         if let Some(status) = supply_or_sales(world, player, selected) {

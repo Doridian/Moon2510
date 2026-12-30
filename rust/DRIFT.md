@@ -43,6 +43,12 @@ power, queues and mine targets under fog, including on allied units.
 These are Rust presentation fixes. The shoreline and fog boundary use
 local shading and leave pathfinding and sight unchanged.
 
+The manual skirmish command bar dispatches the keyboard orders.
+F1 stops continuous local play. A network match continues while
+the guide is open. The offline replay viewer can switch perspectives
+and inspect five verified ticks. It never changes the recording cursor
+or saves a partial turn. The live client has no perspective switch.
+
 ## Training missions at rules 52
 
 The [tutorial controls](README.md#training-missions) lead through the

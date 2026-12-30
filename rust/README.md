@@ -136,6 +136,7 @@ display effects and stay out of saves and tick checksums.
 | Space | Commit one turn and pause |
 | Enter | Run or pause |
 | Tab or Shift+Tab | Toggle 8× or 64× playback in a local game or replay. Actual speed depends on simulation load. |
+| F1 in manual skirmishes | Open the shortcut guide. Close with F1, Escape or a click. Local games pause and stay paused. Network turns continue. |
 | F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
 | F7 | Export a recovery file after a network skirmish stops unexpectedly |
 | F8 | Write the confirmed skirmish turn to a new save file |
@@ -1640,6 +1641,19 @@ To watch the recording while verifying it, run
 cargo run --locked --features graphics -- replay ../scratch/opening.rec --arena --window
 ```
 
+In the window, use **[** and **]** or the Previous and Next buttons to
+switch between players in a recorded skirmish. The camera goes home
+for that player. Their fog of war and shared team vision apply. Changing
+perspective clears the selection, control groups and motion history.
+Live and bot-controlled games keep their original perspective.
+
+**Enter** pauses playback on the displayed tick or resumes it.
+Use **comma** and **period** to inspect the five ticks of the latest
+verified turn. These controls stop at either end of that turn. Press
+**Space** to read and display the next turn. The displayed tick can be
+earlier than the verified state. Saving still uses the verified turn
+boundary. Use a range to watch older turns.
+
 ### Replay a turn range
 
 Use absolute ticks at five-tick boundaries. For example, in the opening
@@ -1750,6 +1764,12 @@ the refund in the same turn. For example, `abort 1, give 2 37` sends
 builder dies give no construction refund.
 
 ## Reading the tactical view
+
+Select an armed vehicle in a skirmish to open its command bar.
+Click Attack Move or Patrol and right click the destination. Hold and
+Stop need no destination. Use Cancel to leave targeting mode or Undo
+to remove the last planned action. Hover for details. Run and Pause
+toggle continuous play. Space Step submits one turn and pauses.
 
 At normal speed the view draws up to three positions per confirmed
 step. Click or drag over the vehicle where you see it. Shift and right

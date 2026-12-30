@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 328 rules 111 files matched on local Apple silicon and [native Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52716172022). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 328 rules 112 files matched on local Apple silicon and [native Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52722234638). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -75,6 +75,25 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Skirmish commands and replay controls at rules 112
+
+- Click the vehicle commands or the turn buttons. Use F1 to open the
+  shortcut guide. Local play pauses. Network exchanges keep running.
+  `vehicle_buttons_issue_the_same_orders_as_keys` compares pending
+  orders, undo, selections and the final verified save.
+- In an offline skirmish recording use brackets to change perspectives.
+  Comma and period step within one verified turn. The viewer clears
+  visual history and control groups on a perspective change. Check
+  `display::watch_test` for a three-player replay with separate vision.
+  Frame inspection leaves the saved world at the turn boundary.
+- Mac passed strict Clippy, formatting, 340 graphical tests and 16
+  installed and Metal checks. Keyboard and mouse tests use injected
+  coordinates. Check physical devices separately.
+- Linux passed 340 graphics tests, strict Clippy and two Vulkan tests.
+  On Mac, paused a fogged four-player x_wien recording at tick 18.
+  Switched between P0, P1 and P2, checked each Metal frame against
+  the same tick 20 save and matched saves through tick 50.
+
 ### Camera and faction artwork at rules 112
 
 - Wheel and pinch zoom toward the pointer up to 5×. Middle drag pans.
@@ -120,9 +139,12 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   ticks after replay and after resuming at tick 3,000. A separate live
   Mac-to-Linux sale handoff at tick 205 matched through tick 250.
 - All 328 rules 112 files matched between Apple silicon and x86-64
-  Linux, including the three-player builder recording. Linux passed
-  strict Clippy, 319 graphics tests and two Vulkan tests. Recheck
-  native Windows on this revision before calling the matrix complete.
+  Linux and Windows MSVC, including the three-player builder recording.
+  [Native Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52722234638)
+  passed. The queued Mac job was superseded. Compared the downloaded
+  Windows files with local Mac and Foxcompute Linux outputs.
+  All 75 interchange tests across 19 Rust test binaries passed locally
+  using recordings and saves from the three native platforms.
 
 ### Fog and shorelines at rules 111
 

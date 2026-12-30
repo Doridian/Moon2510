@@ -198,7 +198,7 @@ impl App {
         button: ElementState,
     ) -> Result<()> {
         self.panning_map = false;
-        if self.bookmarks.open || self.viewing_results() {
+        if self.help_open || self.bookmarks.open || self.viewing_results() {
             if button == ElementState::Pressed {
                 self.click(size, MouseButton::Left)?;
             }

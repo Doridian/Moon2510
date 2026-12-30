@@ -19,6 +19,8 @@ mod rescue_test;
 mod scene;
 mod selection;
 mod terrain;
+#[cfg(test)]
+mod watch_test;
 
 use crate::{Match, Result};
 use moon2510::session::TICKS_PER_TURN;
@@ -96,6 +98,8 @@ struct App {
     assign_group: bool,
     shift: bool,
     show_range: bool,
+    help_open: bool,
+    inspecting_tick: bool,
     drag_start: Option<[f32; 2]>,
     panning_map: bool,
     grab: Option<(moon2510::mission::Layer, [f32; 2])>,
@@ -158,6 +162,8 @@ impl App {
             assign_group: false,
             shift: false,
             show_range: false,
+            help_open: false,
+            inspecting_tick: false,
             drag_start: None,
             panning_map: false,
             grab: None,
@@ -384,6 +390,10 @@ impl App {
     fn click(&mut self, size: PhysicalSize<u32>, button: MouseButton) -> Result<()> {
         let c = Canvas::new(size.width, size.height);
         let cursor = self.cursor.map(|p| p / c.scale);
+        if self.help_open {
+            self.help_open = false;
+            return Ok(());
+        }
         if self.viewing_results() {
             self.drag_start = None;
             if button == MouseButton::Left {
@@ -405,6 +415,14 @@ impl App {
         };
         let world = self.visible_world(state);
         let view = self.board_view(&c, world);
+        if button == MouseButton::Left
+            && let Some(key) = self
+                .turn_bar_hit(&c, cursor)
+                .or_else(|| self.watch_hit(&c, cursor))
+                .or_else(|| self.command_bar_hit(&c, state, cursor))
+        {
+            return self.key(key);
+        }
         if button == MouseButton::Left
             && !state.auto
             && state.playback.is_none()
@@ -710,6 +728,30 @@ impl App {
             return Ok(());
         }
         self.grab = None;
+        if self.help_open {
+            if matches!(key, KeyCode::Escape | KeyCode::F1) {
+                self.help_open = false;
+            }
+            return Ok(());
+        }
+        if key == KeyCode::F1
+            && !self.bookmarks.open
+            && !self.viewing_results()
+            && let Some(state) = &self.state
+            && state.game.objective() == crate::Objective::None
+            && !state.auto
+            && !state.finished()
+            && state.playback.is_none()
+        {
+            self.help_open = true;
+            self.drag_start = None;
+            self.panning_map = false;
+            // A help panel must never block another player's turn.
+            if state.peer.is_none() {
+                self.running = false;
+            }
+            return Ok(());
+        }
         if self.bookmarks.open || matches!(key, KeyCode::F5 | KeyCode::F6 | KeyCode::F9) {
             return self.bookmark_key(key);
         }
@@ -730,6 +772,25 @@ impl App {
         }
         if self.viewing_results() {
             return Ok(());
+        }
+        if self.watching() {
+            match key {
+                KeyCode::BracketLeft | KeyCode::BracketRight => {
+                    self.switch_viewer(key == KeyCode::BracketRight);
+                    return Ok(());
+                }
+                KeyCode::Comma | KeyCode::Period => {
+                    self.inspect_tick(key == KeyCode::Period);
+                    return Ok(());
+                }
+                KeyCode::Enter => {
+                    self.running = !self.running;
+                    self.inspecting_tick = !self.running;
+                    self.next = presentation_time() + self.frame_time();
+                    return Ok(());
+                }
+                _ => {}
+            }
         }
         if self.group_key(key) {
             return Ok(());
@@ -922,6 +983,38 @@ impl App {
         Ok(())
     }
 
+    // Only inspect ticks already verified by the replay reader. The
+    // session stores the first four and supplies the last from world().
+    // At launch and after a CLI seek there may be no captured turn yet.
+    fn inspect_tick(&mut self, forward: bool) {
+        let Some(state) = &self.state else { return };
+        self.running = false;
+        self.inspecting_tick = true;
+        self.phase = 1.;
+        if state.game.frame(0).tick() == state.game.world().tick() {
+            self.notice = Some("SPACE TO READ THE NEXT TURN".into());
+            return;
+        }
+        let last = TICKS_PER_TURN - 1;
+        let now = self.frame_index.min(last);
+        let index = if forward {
+            (now + 1).min(last)
+        } else {
+            now.saturating_sub(1)
+        };
+        self.show_frame(index);
+        self.headings.settle();
+    }
+
+    fn step_once(&mut self) -> Result<()> {
+        self.running = false;
+        self.inspecting_tick = false;
+        self.next = presentation_time() + self.frame_time();
+        self.drag_start = None;
+        self.panning_map = false;
+        self.submit()
+    }
+
     fn submit(&mut self) -> Result<()> {
         if self.bookmarks.open {
             return Ok(());
@@ -958,6 +1051,9 @@ impl App {
     }
 
     fn after_turn(&mut self) {
+        if self.state.as_ref().is_some_and(Match::finished) {
+            self.help_open = false;
+        }
         self.results_hidden = false;
         self.show_frame(0);
         self.next = presentation_time() + self.frame_time();
@@ -1025,6 +1121,7 @@ impl App {
     // A late redraw skips missed samples without delaying the next tick.
     fn motion_sample(&self, now: Instant) -> (f32, Instant) {
         if self.speed != Speed::Normal
+            || self.inspecting_tick
             || self.frame_index >= TICKS_PER_TURN
             || self.bookmarks.open
             || !self.headings.moving()
@@ -1042,6 +1139,9 @@ impl App {
     }
 
     fn present(&mut self, now: Instant) -> Result<()> {
+        if self.inspecting_tick {
+            return Ok(());
+        }
         // At 64x several whole turns fit between redraws. Submit each one
         // normally so inputs, bots, recordings and replay checks all run.
         // A slow turn is indivisible, but yield to input before the next.
@@ -1152,7 +1252,7 @@ impl App {
         }
         events.set_control_flow(if self.exchange.is_some() {
             ControlFlow::WaitUntil(presentation_time() + Duration::from_millis(10))
-        } else if self.running || self.frame_index < TICKS_PER_TURN {
+        } else if !self.inspecting_tick && (self.running || self.frame_index < TICKS_PER_TURN) {
             // Batch high-speed ticks instead of waking the renderer 1,280
             // times per second. Input events can still wake it immediately.
             ControlFlow::WaitUntil(if self.speed == Speed::Turbo && self.running {
@@ -1296,6 +1396,13 @@ impl ApplicationHandler for App {
                 Ok(())
             }
             WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                ..
+            } if self.help_open => {
+                self.help_open = false;
+                Ok(())
+            }
+            WindowEvent::MouseInput {
                 button: MouseButton::Middle,
                 state,
                 ..
@@ -1308,7 +1415,18 @@ impl ApplicationHandler for App {
                 button: MouseButton::Left,
                 state,
                 ..
-            } => self.select_button(window.inner_size(), state),
+            } => {
+                let size = window.inner_size();
+                if state.is_pressed() && self.step_pressed(size) {
+                    if let Err(error) = self.step_once() {
+                        self.fail(events, error);
+                        return;
+                    }
+                    Ok(())
+                } else {
+                    self.select_button(size, state)
+                }
+            }
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
                 button,
@@ -1336,15 +1454,18 @@ impl ApplicationHandler for App {
                 let PhysicalKey::Code(key) = event.physical_key else {
                     return;
                 };
-                if key == KeyCode::Escape && !self.bookmarks.open && self.advance.is_none() {
+                if key == KeyCode::Escape
+                    && !self.help_open
+                    && !self.bookmarks.open
+                    && self.advance.is_none()
+                {
                     events.exit();
                     return;
                 }
                 // Invalid input can be corrected. A failed turn can include
                 // a desync or a recording I/O error and must stop the match.
-                if key == KeyCode::Space && !self.bookmarks.open {
-                    self.running = false;
-                    if let Err(error) = self.submit() {
+                if key == KeyCode::Space && !self.bookmarks.open && !self.help_open {
+                    if let Err(error) = self.step_once() {
                         self.fail(events, error);
                         return;
                     }

@@ -25,6 +25,7 @@ impl View {
 impl App {
     pub(in crate::display) fn scroll(&mut self, size: PhysicalSize<u32>, dy: f32) {
         if self.bookmarks.open
+            || self.help_open
             || self.viewing_results()
             || self.grab.is_some()
             || self.drag_start.is_some()
@@ -65,6 +66,7 @@ impl App {
         self.grab = None;
         if !pressed
             || self.bookmarks.open
+            || self.help_open
             || self.viewing_results()
             || self.drag_start.is_some()
             || self.panning_map
