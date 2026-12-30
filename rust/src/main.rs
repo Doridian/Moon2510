@@ -17,7 +17,7 @@ use moon2510::deployment::Deployment;
 use moon2510::land::Land;
 use moon2510::mission::Mission;
 use moon2510::objective::Objective;
-use moon2510::peer::{MAX_RECOVERY, Peer, Recovery};
+use moon2510::peer::{Lobby, MAX_RECOVERY, Peer, Recovery};
 use moon2510::replay::{self, Recorder};
 use moon2510::session::{Session, terrain_id};
 use moon2510::skirmish;
@@ -143,15 +143,49 @@ fn connect(
                 "Waiting for {guests} peer(s) on {}",
                 listener.local_addr()?
             );
-            let mut streams = Vec::with_capacity(guests);
-            for _ in 0..guests {
-                let (stream, _) = listener.accept()?;
-                stream.set_read_timeout(timeout)?;
-                streams.push(stream);
-            }
             match start {
-                Start::Game(game) => (Peer::host_as(streams, host, &game)?, *game),
-                Start::Recover(state) => Peer::recover_as(streams, host, *state)?,
+                Start::Game(game) => {
+                    let mut lobby = Lobby::new(host, &game)?;
+                    loop {
+                        let open = lobby
+                            .open_slots()
+                            .map(|s| s.0.to_string())
+                            .collect::<Vec<_>>();
+                        if open.is_empty() {
+                            break;
+                        }
+                        let _ = writeln!(
+                            io::stderr(),
+                            "Host slot {}. Open guest slots {}",
+                            host.0,
+                            open.join(", ")
+                        );
+                        let (stream, _) = listener.accept()?;
+                        stream.set_read_timeout(timeout)?;
+                        for slot in lobby.remove_disconnected() {
+                            let _ =
+                                writeln!(io::stderr(), "Slot {} disconnected before start", slot.0);
+                        }
+                        match lobby.admit(stream) {
+                            Ok(slot) => {
+                                let _ = writeln!(io::stderr(), "Accepted slot {}", slot.0);
+                            }
+                            Err(error) => {
+                                let _ = writeln!(io::stderr(), "Rejected guest ({error})");
+                            }
+                        }
+                    }
+                    (lobby.start()?, *game)
+                }
+                Start::Recover(state) => {
+                    let mut streams = Vec::with_capacity(guests);
+                    for _ in 0..guests {
+                        let (stream, _) = listener.accept()?;
+                        stream.set_read_timeout(timeout)?;
+                        streams.push(stream);
+                    }
+                    Peer::recover_as(streams, host, *state)?
+                }
             }
         }
         Mode::Join(addr) => {
@@ -666,6 +700,7 @@ fn run() -> Result<()> {
         }
         _ => None,
     };
+    recovery_file::preflight(&opts)?;
     let save = opts.save.take();
     let Some(state) = play(opts)? else {
         return Ok(());
@@ -889,7 +924,7 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
     let default_slot = u8::from(game.objective() != Objective::None);
     let host = MachineId(opts.host_slot.unwrap_or(default_slot));
     let player = Player(if matches!(opts.mode, Mode::Join(_)) {
-        opts.slot.unwrap_or(u8::from(host.0 == 0))
+        options::join_slot(opts.slot, host.0, game.next_sequences().len())?
     } else {
         host.0
     });

@@ -75,6 +75,31 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Multiplayer checks at rules 93, protocol 9
+
+- [TCP interchange](tests/crossplay.rs) records 12 directional byte
+  streams in a single three-host match. All 12 matched across Mac and
+  Linux. Local peers then used mixed captures and reproduced the
+  uninterrupted simulation, recording and saves. The native workflow
+  includes Windows MSVC as a third sender. Live Windows remains open.
+- [Sixteen players](tests/max_players.rs) join in reverse slot order,
+  then slot 15 hosts from slot 0's checkpoint. One turn carries all
+  4,096 orders. Every machine checks the exact committed turn, each
+  tick and the full save against offline play.
+- Joins for three or more players require an explicit slot. Network
+  output paths are checked before connecting. A late autosave conflict
+  still preserves the last good checkpoint and recording. If one link
+  fails during desync reporting, the host retains the original error
+  and still attempts to notify the other guests.
+- For new games and ordinary saves the host now verifies each guest
+  on arrival. Already admitted guests keep their seats when someone
+  else supplies a duplicate slot or the wrong map. Reconnecting before
+  the match starts can reclaim a disconnected seat. Recovery still
+  requires a common checkpoint across the complete roster.
+- Strict Clippy and 649 library tests passed on Mac and Linux. The Mac
+  passed 111 graphics tests. Both passed recovery on a 1 MiB main stack.
+  The live 200-tick Mac/Linux flight handoff also passed.
+
 ### Anti-air and UFO shots at rules 93
 
 - [Plasma travel](DRIFT.md#anti-air-plasma-and-ufo-pairs-at-rules-93)

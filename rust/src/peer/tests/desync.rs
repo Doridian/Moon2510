@@ -4,6 +4,41 @@ use super::*;
 
 const DIVERGENT: MachineId = MachineId(2);
 
+#[test]
+fn lost_first_connection_does_not_hide_desync_from_host_or_later_guest() {
+    let report = |id| {
+        let mut source = OrderSource::new(MachineId(0), OrderNo(0)).unwrap();
+        let stop = Command::Stop {
+            unit: UnitId::new(id).unwrap(),
+        };
+        match_for(3)
+            .advance(Turn {
+                number: TurnNo(0),
+                orders: vec![source.issue(stop).unwrap()],
+            })
+            .unwrap()
+    };
+    let local = report(90);
+    let other = report(91);
+    let (one, mut first) = sockets();
+    let (two, mut second) = sockets();
+    write_ticks(&mut first, &local).unwrap();
+    write_ticks(&mut second, &other).unwrap();
+    // Make only the first reply fail, without racing a remote close.
+    one.shutdown(Shutdown::Write).unwrap();
+    let mut guests = Guests::from([(MachineId(1), one), (DIVERGENT, two)]);
+    let failure = confirm(&mut guests, &local).unwrap_err();
+    drop(guests);
+    assert_eq!(
+        failure.to_string(),
+        super::desync(DIVERGENT, local[0], other[0]).to_string()
+    );
+    let mut slot = [0];
+    second.read_exact(&mut slot).unwrap();
+    assert_eq!(slot, [DIVERGENT.0]);
+    assert_eq!(read_ticks::<2>(&mut second).unwrap(), [local[0], other[0]]);
+}
+
 fn commands(turn: &Turn<Command>, machine: MachineId) -> Vec<Command> {
     turn.orders
         .iter()

@@ -7,6 +7,72 @@ use std::path::{Path, PathBuf};
 
 pub(super) struct RecoveryFile(PathBuf);
 
+fn part_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".part");
+    name.into()
+}
+
+fn output_key(path: &Path) -> io::Result<PathBuf> {
+    // A dangling symlink also occupies a name for create_new.
+    match fs::symlink_metadata(path) {
+        Ok(_) => return Err(io::ErrorKind::AlreadyExists.into()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    // Path::file_name strips a trailing slash or '/.', but neither can
+    // be part of a new file path.
+    let name = path
+        .file_name()
+        .filter(|name| {
+            path.as_os_str()
+                .as_encoded_bytes()
+                .ends_with(name.as_encoded_bytes())
+        })
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "expected a file name"))?;
+    // Resolve directory links and '..' in filesystem order. The final
+    // component must be absent, so canonicalize only its parent.
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let dir = fs::canonicalize(parent)?;
+    if !dir.is_dir() {
+        return Err(io::ErrorKind::NotADirectory.into());
+    }
+    Ok(dir.join(name))
+}
+
+/// Diagnose local output problems before any peer waits for this machine.
+/// No files are reserved here. All writes still require create_new.
+pub(super) fn preflight(opts: &crate::options::Options) -> crate::Result<()> {
+    if !matches!(opts.mode, crate::Mode::Host(_) | crate::Mode::Join(_)) {
+        return Ok(());
+    }
+    let temp = opts.autosave.as_deref().map(part_path);
+    let mut outputs: Vec<(&str, PathBuf)> = Vec::new();
+    for (flag, path) in [
+        ("--record", opts.record.as_deref().map(Path::new)),
+        ("--save", opts.save.as_deref().map(Path::new)),
+        ("--autosave", opts.autosave.as_deref()),
+        ("--autosave .part", temp.as_deref()),
+    ] {
+        let Some(path) = path else { continue };
+        let key =
+            output_key(path).map_err(|e| format!("cannot use {flag} {}: {e}", path.display()))?;
+        // Be conservative on commonly case-insensitive volumes.
+        if let Some((other, _)) = outputs.iter().find(|(_, prior)| {
+            *prior == key
+                || cfg!(any(windows, target_os = "macos"))
+                    && prior.as_os_str().eq_ignore_ascii_case(key.as_os_str())
+        }) {
+            return Err(format!("{flag} {} conflicts with {other}", path.display()).into());
+        }
+        outputs.push((flag, key));
+    }
+    Ok(())
+}
+
 fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut file = File::create_new(path)?;
     if let Err(error) = file.write_all(bytes).and_then(|()| file.sync_all()) {
@@ -43,9 +109,8 @@ impl RecoveryFile {
     }
 
     fn replace(&self, bytes: &[u8]) -> io::Result<()> {
-        let mut temp = self.0.as_os_str().to_owned();
-        temp.push(".part");
-        let temp = Path::new(&temp);
+        let part = part_path(&self.0);
+        let temp = part.as_path();
         write_new(temp, bytes)?;
         if let Err(error) = fs::rename(temp, &self.0) {
             let _ = fs::remove_file(temp);
@@ -58,6 +123,104 @@ impl RecoveryFile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn check(mode: &str, paths: &[(&str, &Path)]) -> crate::Result<()> {
+        let args = (mode != "play")
+            .then(|| "127.0.0.1:2510".to_owned())
+            .into_iter()
+            .chain(
+                paths
+                    .iter()
+                    .flat_map(|(flag, path)| [flag.to_string(), path.display().to_string()]),
+            );
+        preflight(&crate::options::parse(mode.to_owned(), args)?)
+    }
+
+    #[test]
+    fn network_preflight_checks_all_names_without_reserving_them() -> crate::Result<()> {
+        let dir = std::env::temp_dir().join(format!("moon-outputs-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let record = dir.join("match.rec");
+        let save = dir.join("match.save");
+        let resume = dir.join("match.resume");
+        let part = dir.join("match.resume.part");
+        let paths: [(&str, &Path); 3] = [
+            ("--record", &record),
+            ("--save", &save),
+            ("--autosave", &resume),
+        ];
+        for mode in ["host", "join"] {
+            check(mode, &paths)?;
+            assert!(fs::read_dir(&dir)?.next().is_none());
+            for path in [&record, &save, &resume, &part] {
+                write_new(path, b"keep")?;
+                let error = check(mode, &paths).unwrap_err().to_string();
+                assert!(error.contains(&path.display().to_string()), "{error}");
+                assert_eq!(fs::read(path)?, b"keep");
+                fs::remove_file(path)?;
+            }
+        }
+        assert!(check("join", &[("--record", &dir.join("missing/file"))]).is_err());
+        assert!(check("join", &[("--record", &dir.join("missing/"))]).is_err());
+        assert!(check("host", &[("--save", &dir)]).is_err());
+        fs::remove_dir(dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn network_preflight_catches_output_aliases_and_leaves_local_play_alone() -> crate::Result<()> {
+        let dir = std::env::temp_dir().join(format!("moon-aliases-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let child = dir.join("child");
+        fs::create_dir(&child)?;
+        let file = dir.join("match");
+        let alias = child.join("../match");
+        let part = child.join("../match.part");
+        for (first, second, path) in [
+            ("--record", "--save", &alias),
+            ("--autosave", "--record", &file),
+            ("--autosave", "--save", &alias),
+            ("--autosave", "--record", &part),
+            ("--autosave", "--save", &part),
+        ] {
+            let error = check("join", &[(first, &file), (second, path)])
+                .unwrap_err()
+                .to_string();
+            assert!(error.contains(first) && error.contains(second), "{error}");
+        }
+        check("play", &[("--record", &file), ("--save", &alias)])?;
+        #[cfg(any(windows, target_os = "macos"))]
+        assert!(
+            check(
+                "join",
+                &[("--record", &file), ("--save", &dir.join("MATCH"))]
+            )
+            .is_err()
+        );
+        #[cfg(unix)]
+        {
+            let link = dir.join("link");
+            std::os::unix::fs::symlink(&child, &link)?;
+            assert!(
+                check(
+                    "host",
+                    &[
+                        ("--save", &link.join("one")),
+                        ("--record", &child.join("one"))
+                    ]
+                )
+                .is_err()
+            );
+            fs::remove_file(&link)?;
+            std::os::unix::fs::symlink(&file, &link)?;
+            assert!(check("join", &[("--record", &link)]).is_err());
+            assert!(link.is_symlink());
+            fs::remove_file(link)?;
+        }
+        fs::remove_dir(child)?;
+        fs::remove_dir(dir)?;
+        Ok(())
+    }
 
     #[test]
     fn interrupted_update_preserves_the_last_complete_file() {

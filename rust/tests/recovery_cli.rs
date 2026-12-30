@@ -40,7 +40,7 @@ fn connect(
         files.map_or(Start::New, Start::Recover),
         limits,
         None,
-        false,
+        |_| {},
     )
 }
 
@@ -58,7 +58,7 @@ fn connect_map<const N: usize>(
     start: Start<'_, N>,
     limits: [u32; N],
     mission: Option<(&str, &Path)>,
-    close_host_trace: bool,
+    before_guests: impl FnOnce(&mut std::process::Child),
 ) -> [Output; N] {
     let launch = |slot: usize, addr: &str| {
         let mut cmd = client(dir);
@@ -103,10 +103,7 @@ fn connect_map<const N: usize>(
         .trim()
         .strip_prefix(&format!("Waiting for {} peer(s) on ", N - 1))
         .expect("listening host");
-    if close_host_trace {
-        // Before either guest joins, so even the first write must fail.
-        drop(server.stdout.take().unwrap());
-    }
+    before_guests(&mut server);
     let mut server = Some(server);
     let peers: [_; N] = std::array::from_fn(|slot| {
         if slot == host {
@@ -122,7 +119,10 @@ fn connect_map<const N: usize>(
 fn broken_trace_keeps_the_match_and_recording_in_sync() {
     let dir = std::env::temp_dir().join(format!("moon-trace-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
-    let [host, guest, other] = connect_map(&dir, "trace", 0, Start::New, [3; 3], None, true);
+    let [host, guest, other] = connect_map(&dir, "trace", 0, Start::New, [3; 3], None, |host| {
+        // Even the first trace write must fail.
+        drop(host.stdout.take().unwrap());
+    });
     check(&guest);
     check(&other);
     assert_eq!(host.status.code(), Some(1));
@@ -197,11 +197,21 @@ fn failed_autosave_preserves_recording_of_confirmed_turn() {
     let files = ["before-0.resume", "before-1.resume", "before-2.resume"];
     let prior = fs::read(dir.join(files[1])).unwrap();
 
-    // Leave a stale temporary file. The new host can create its initial
-    // checkpoint, but cannot rotate it after all peers confirm the next turn.
+    // Introduce the conflict after preflight but before any guest joins.
+    // The host can create its initial checkpoint, but cannot rotate it
+    // after all peers confirm the next turn.
     let part = dir.join("fault-1.resume.part");
-    fs::write(&part, b"stale").unwrap();
-    let [guest, host, other] = connect(&dir, "fault", 1, Some(files), [1; 3]);
+    let [guest, host, other] = connect_map(
+        &dir,
+        "fault",
+        1,
+        Start::Recover(files),
+        [1; 3],
+        None,
+        |_| {
+            fs::write(&part, b"stale").unwrap();
+        },
+    );
     check(&guest);
     check(&other);
     assert!(!host.status.success());
@@ -348,7 +358,7 @@ fn interchange_flight_handoff() {
     ]);
     let mut trace = Vec::new();
     let mut leg = |name: &str, host, start, turns, tick: Option<u32>| {
-        let peers = connect_map(&dir, name, host, start, [turns; 2], None, false);
+        let peers = connect_map(&dir, name, host, start, [turns; 2], None, |_| {});
         for (slot, p) in peers.iter().enumerate() {
             check(p);
             if let Some(t) = tick {
@@ -1840,7 +1850,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         Start::Load(["start.save"; N]),
         limits,
         Some((flag, &wd)),
-        false,
+        |_| {},
     );
     for (slot, p) in prefix.iter().enumerate() {
         assert_eq!(p.status.success(), slot == 0);
@@ -1855,7 +1865,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         Start::Recover(files.each_ref().map(String::as_str)),
         [1; N],
         Some((flag, &wd)),
-        false,
+        |_| {},
     ) {
         check(&p);
     }
@@ -1874,7 +1884,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         Start::Recover(skew.each_ref().map(String::as_str)),
         [165; N],
         Some((flag, &wd)),
-        false,
+        |_| {},
     );
     if let Opening::EdOre(number, event, _) = opening {
         check_ed_ore(&wd, &dir, frontier, N - 1, number, event);

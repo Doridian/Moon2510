@@ -54,8 +54,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ucs10 WDFILES         Check the Golan finale
 
   --players N                   Participants, 2 to 16 (scripted missions set their own count)
-  --slot N                      Guest player ID (default first non-host)
-  --host-slot N                 Host player ID on all peers (default 0)
+  --slot N                      Guest player ID (required to join with 3+ players)
+  --host-slot N                 Host player ID on all peers (default 0, scripted games 1)
   --arena                       Synthetic map with water and deposits
   --builders                    Basin or --mission WDFILES NAME (2 to 4 builders)
   --fog                         Limit visibility to friendly sight on a new map
@@ -131,6 +131,25 @@ pub(super) enum Mode {
     Host(String),
     Join(String),
     Replay(String),
+}
+
+/// Use the actual session size, including for checkpoints and recovery.
+pub(super) fn join_slot(slot: Option<u8>, host: u8, count: usize) -> Result<u8> {
+    if usize::from(host) >= count {
+        return Err("host slot outside this match".into());
+    }
+    match slot {
+        Some(id) if id != host && usize::from(id) < count => Ok(id),
+        None if count == 2 => Ok(u8::from(host == 0)),
+        _ => {
+            let guests = (0..count)
+                .filter(|&id| id != usize::from(host))
+                .map(|id| id.to_string())
+                .collect::<Vec<_>>()
+                .join(", ");
+            Err(format!("join requires --slot N with a non-host player ID ({guests})").into())
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -545,6 +564,32 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_two_player_joins_have_a_default_slot() {
+        assert_eq!(join_slot(None, 0, 2).unwrap(), 1);
+        assert_eq!(join_slot(None, 1, 2).unwrap(), 0);
+        assert_eq!(join_slot(Some(0), 1, 4).unwrap(), 0);
+        assert_eq!(join_slot(Some(3), 1, 4).unwrap(), 3);
+        for slot in [None, Some(1), Some(4)] {
+            let error = join_slot(slot, 1, 4).unwrap_err().to_string();
+            assert!(error.contains("--slot") && error.contains("(0, 2, 3)"));
+        }
+        assert_eq!(
+            join_slot(None, 3, 3).unwrap_err().to_string(),
+            "host slot outside this match"
+        );
+    }
+
+    #[test]
+    fn restored_joins_use_the_checkpoint_player_count() {
+        for flag in ["--load", "--recover"] {
+            let args = ["addr", flag, "save"].into_iter().map(str::to_owned);
+            let opts = parse("join".into(), args).unwrap();
+            assert!(opts.players.is_none());
+            assert!(join_slot(opts.slot, 0, 3).is_err());
+        }
+    }
 
     #[test]
     fn browser_requires_local_graphics_and_a_new_standalone_mission() {

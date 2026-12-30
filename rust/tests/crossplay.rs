@@ -7,7 +7,13 @@ use moon2510::session::{Session, TICKS_PER_TURN, Tick, checksum};
 use moon2510::skirmish;
 use moon2510::turns::{MachineId, OrderSource, Turn};
 use moon2510::world::{Command, Player, Pos, World};
-use std::net::{TcpListener, TcpStream};
+use std::io::{Read, Write};
+use std::net::{Shutdown, TcpListener, TcpStream};
+use std::path::PathBuf;
+use std::time::Duration;
+
+#[path = "support/native.rs"]
+mod native;
 use std::thread;
 
 const MINE: Pos = Pos { x: 4, y: 5 };
@@ -110,17 +116,83 @@ impl Run {
     }
 }
 
+// Record one continuous stream per direction. TCP read boundaries can
+// differ across machines. Forward only as many bytes as the live sender
+// produced so a captured response cannot arrive before its request.
+fn relay(mut from: TcpStream, mut to: TcpStream, host: usize, sender: usize, receiver: usize) {
+    let name = format!("tcp-{host}-{sender}-{receiver}.bin");
+    let output = std::env::var_os("MOON_TEST_OUTPUT").map(PathBuf::from);
+    let builds = native::native_outputs();
+    assert!(
+        output.is_none() || builds.is_none(),
+        "separate capture and playback"
+    );
+    let reference = builds.as_ref().map(|paths| {
+        let path = native::roles(paths)[sender].join(&name);
+        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{} {e}", path.display()));
+        for dir in paths {
+            let other = dir.join(&name);
+            assert!(
+                std::fs::read(&other).unwrap() == bytes,
+                "different TCP stream {}",
+                other.display()
+            );
+        }
+        bytes
+    });
+    from.set_read_timeout(Some(Duration::from_secs(15)))
+        .unwrap();
+    to.set_write_timeout(Some(Duration::from_secs(15))).unwrap();
+    to.set_nodelay(true).unwrap();
+    let mut captured = Vec::new();
+    let mut buffer = [0; 257];
+    loop {
+        let n = from.read(&mut buffer).unwrap();
+        if n == 0 {
+            break;
+        }
+        let offset = captured.len();
+        captured.extend_from_slice(&buffer[..n]);
+        let send = if let Some(bytes) = &reference {
+            let segment = bytes
+                .get(offset..offset + n)
+                .unwrap_or_else(|| panic!("{name} truncated at {offset}"));
+            assert_eq!(segment, &buffer[..n], "{name} differs at or after {offset}");
+            segment
+        } else {
+            &buffer[..n]
+        };
+        to.write_all(send).unwrap();
+    }
+    // The other endpoint may already have closed after its last tick.
+    let _ = to.shutdown(Shutdown::Write);
+    assert!(!captured.is_empty(), "{name}");
+    if let Some(bytes) = reference {
+        assert_eq!(bytes.len(), captured.len(), "{name} has trailing data");
+    }
+    if let Some(dir) = output {
+        std::fs::write(dir.join(name), captured).unwrap();
+    }
+}
+
 fn play_leg(runs: &mut [Run; 3], host: usize, end: u32) -> Vec<u8> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let address = listener.local_addr().unwrap();
     let mut links: [Vec<TcpStream>; 3] = std::array::from_fn(|_| Vec::new());
-    for slot in 0..links.len() {
-        if slot != host {
-            links[slot].push(TcpStream::connect(address).unwrap());
-            links[host].push(listener.accept().unwrap().0);
-        }
-    }
     thread::scope(|scope| {
+        for slot in 0..links.len() {
+            if slot == host {
+                continue;
+            }
+            links[slot].push(TcpStream::connect(address).unwrap());
+            let guest_end = listener.accept().unwrap().0;
+            links[host].push(TcpStream::connect(address).unwrap());
+            let host_end = listener.accept().unwrap().0;
+            let read_guest = guest_end.try_clone().unwrap();
+            let read_host = host_end.try_clone().unwrap();
+            scope.spawn(move || relay(read_guest, host_end, host, slot, host));
+            scope.spawn(move || relay(read_host, guest_end, host, host, slot));
+        }
         let mut handles = Vec::new();
         let expected = MachineId(host as u8);
         for (i, (run, mut sockets)) in runs.iter_mut().zip(links).enumerate() {
@@ -144,7 +216,7 @@ fn play_leg(runs: &mut [Run; 3], host: usize, end: u32) -> Vec<u8> {
 }
 
 #[test]
-fn three_hosts_one_recording() {
+fn three_hosts_one_recording_interchange() {
     let mut offline = Run::new();
     let initial = offline.game.world().credits(Player(0));
     let ore = offline.game.world().resources(MINE);

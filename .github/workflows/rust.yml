@@ -221,6 +221,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib cargo_interchange
       - name: Resume construction of a multi-tile factory
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib construction_interchange
+      - name: Capture TCP traffic through two host changes
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --test crossplay
       - name: Reconnect three participants on a different host after a disconnect
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test recovery_cli
       - name: Exchange scouting knowledge through a checkpoint
@@ -303,8 +305,8 @@ jobs:
               cmp "$linux/$file" "$peer/$file"
             done
           done
-      - name: Replay across native builds and reconnect with mixed recovery files
+      - name: Replay native TCP streams, recordings and mixed recovery files
         working-directory: rust
         env:
           MOON_INTERCHANGE: ${{ github.workspace }}
-        run: cargo +stable test --locked --lib --test recovery_cli interchange -- --include-ignored
+        run: cargo +stable test --locked --lib --test crossplay --test recovery_cli interchange -- --include-ignored

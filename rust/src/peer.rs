@@ -13,11 +13,13 @@
 //! sends 0xff and its own report for success, or the first diverging slot
 //! and the two conflicting tick records to everyone.
 
+mod lobby;
 mod recovery;
 use crate::session::{RULES, Session, TICKS_PER_TURN, Tick, invalid, take};
 use crate::turns::{Host, MachineId, ORDERS_PER_MACHINE, OrderSource, Turn, TurnNo};
 use crate::wire::{MAX_FRAME, decode, encode};
 use crate::world::Command;
+pub use lobby::Lobby;
 pub use recovery::{MAX_RECOVERY, Recovery};
 use std::collections::BTreeMap;
 use std::io::{self, Read, Write};
@@ -27,6 +29,8 @@ use std::time::Duration;
 const PROTOCOL: u16 = 9;
 const AGREED: u8 = 0xff; // Every slot, zero included, may be a guest.
 const READY: u8 = 1;
+// Older guests already fail closed on every non-READY byte.
+const SLOT_TAKEN: u8 = 2;
 const HOST: MachineId = MachineId(0);
 type Guests = BTreeMap<MachineId, TcpStream>;
 type Report = [Tick; TICKS_PER_TURN];
@@ -79,24 +83,14 @@ impl Peer {
         machine: MachineId,
         session: &Session,
     ) -> io::Result<Self> {
-        let count = session.next_sequences().len();
-        if usize::from(machine.0) >= count {
-            return Err(invalid("invalid host slot"));
-        }
-        if streams.is_empty() || streams.len() + 1 != count {
+        let mut lobby = Lobby::new(machine, session)?;
+        if streams.len() != lobby.open_slots().count() {
             return Err(invalid("expected one connection per guest"));
         }
-        let mut guests = Guests::new();
-        for mut stream in streams {
-            let slot = hello(&mut stream, machine, machine, session)?;
-            if guests.insert(slot, stream).is_some() {
-                return Err(invalid(format!("duplicate guest slot {}", slot.0)));
-            }
+        for stream in streams {
+            lobby.admit(stream)?;
         }
-        for stream in guests.values_mut() {
-            stream.write_all(&[READY])?;
-        }
-        Ok(Self::new(Links::Host(guests), machine, session))
+        lobby.start()
     }
 
     /// Join a match hosted by slot zero.
@@ -121,6 +115,12 @@ impl Peer {
         hello(&mut stream, machine, host, session)?;
         let mut ready = [0];
         stream.read_exact(&mut ready)?;
+        if ready == [SLOT_TAKEN] {
+            return Err(invalid(format!(
+                "guest slot {} is already occupied",
+                machine.0
+            )));
+        }
         if ready != [READY] {
             return Err(invalid("host did not confirm all slots"));
         }
@@ -287,10 +287,15 @@ fn identify(
     }
     let [slot, machines, expected_host] = take(&mut input)?;
     if count != machines {
-        return Err(invalid("different machine counts"));
+        return Err(invalid(format!(
+            "different machine counts (local {count}, remote {machines})"
+        )));
     }
     if expected_host != host.0 {
-        return Err(invalid("different host slots"));
+        return Err(invalid(format!(
+            "different host slots (local {}, remote {expected_host})",
+            host.0
+        )));
     }
     if slot >= count || (slot == host.0) == (machine == host) {
         return Err(invalid("expected one host and one guest per connection"));
@@ -403,9 +408,12 @@ fn confirm(guests: &mut Guests, ticks: &Report) -> io::Result<()> {
     for (i, &local) in ticks.iter().enumerate() {
         for (slot, remote) in &reports {
             if local != remote[i] {
+                // A guest can disconnect after reporting. Keep the diagnosis
+                // for the host and notify every remaining guest independently.
                 for stream in guests.values_mut() {
-                    stream.write_all(&[slot.0])?;
-                    write_ticks(stream, &[local, remote[i]])?;
+                    let _ = stream
+                        .write_all(&[slot.0])
+                        .and_then(|()| write_ticks(stream, &[local, remote[i]]));
                 }
                 return Err(desync(*slot, local, remote[i]));
             }
@@ -770,6 +778,33 @@ mod tests {
         let handle = thread::spawn(move || play(&mut host));
         play(&mut guest);
         handle.join().unwrap();
+    }
+
+    #[test]
+    fn a_guest_can_reclaim_a_disconnected_slot_before_start() {
+        let host = MachineId(1);
+        let guest = MachineId(0);
+        let game = match_for(2);
+        let mut lobby = Lobby::new(host, &game).unwrap();
+        let (server, mut leaving) = sockets();
+        let probe = server.try_clone().unwrap();
+        probe.set_read_timeout(Some(TIMEOUT)).unwrap();
+        let gone = thread::spawn(move || {
+            hello(&mut leaving, guest, host, &match_for(2)).unwrap();
+            leaving.shutdown(Shutdown::Write).unwrap();
+        });
+        assert_eq!(lobby.admit(server).unwrap(), guest);
+        gone.join().unwrap();
+        // Wait for the FIN itself, independent of scheduling.
+        assert_eq!(probe.peek(&mut [0]).unwrap(), 0);
+        assert_eq!(lobby.remove_disconnected(), [guest]);
+        assert!(lobby.open_slots().eq([guest]));
+        let (server, joining) = sockets();
+        let connected = thread::spawn(move || Peer::join_host(joining, guest, host, &match_for(2)));
+        assert_eq!(lobby.admit(server).unwrap(), guest);
+        assert!(lobby.remove_disconnected().is_empty());
+        let _peer = lobby.start().unwrap();
+        let _guest = connected.join().unwrap().unwrap();
     }
 
     #[test]

@@ -1490,6 +1490,20 @@ target/release/moon2510 join 127.0.0.1:2510 --players 3 --arena --seed 12 --auto
 target/release/moon2510 join 127.0.0.1:2510 --players 3 --arena --seed 12 --auto --slot 2 --trace
 ```
 
+For three or more players, each guest must choose a distinct `--slot`.
+A two-player game assigns the other slot automatically. This also applies
+to loaded games and recovery. The host defaults to slot 0 in a skirmish.
+Each machine needs fresh, distinct paths for recording, final save,
+autosave and its temporary `.part` file. The client checks for common
+path conflicts before connecting. It still refuses to overwrite a file
+that appears during the match.
+
+The host lists the open slots. A duplicate slot or a different starting
+state is refused without removing guests already waiting. Retry with a
+listed slot and matching map, seed and rules. On the next connection the
+host releases seats vacated before play began. This applies to fresh
+matches and `--load`. Recovery uses the all-player check below.
+
 All 2–16 participants must connect before play begins. The host orders inputs
 by machine and sequence. Every slot sends a batch for every turn, even if empty.
 A slow peer stalls everyone. A timeout never substitutes a pass. Each participant
@@ -1560,6 +1574,13 @@ holds cargo, a four-player base game, flight during reloading, fog,
 disconnect recovery and synthetic
 versions of the ED, LC and UCS missions. The Linux comparison job then
 replays each platform's recordings from another platform's checkpoints.
+The [three-host test](tests/crossplay.rs) also captures the TCP byte
+streams in both directions on each native build. During comparison
+each slot uses the bytes from its assigned platform. Every message
+must match the live sender before forwarding, regardless of TCP packet
+boundaries. The test checks the final save and recording against offline
+play. This runs on loopback. A live cross-OS match is a separate check.
+
 Three peers reconnect over loopback with recovery files from all three
 builds, testing a host swap with a one-turn discrepancy. Two peers also
 load a save made during takeoff and switch hosts twice while comparing
