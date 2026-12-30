@@ -412,6 +412,11 @@ only units with a compatible weapon receive the attack order. The random
 gun belongs to synthetic skirmish units, including generic factory products.
 This deployment skips underground units and other buildings.
 
+To see those 3D models when loading or replaying, pass the original
+`--mission "$WD" NAME` again and omit `--placements`. The client uses
+the saved unit data for play and checks the local mission for matching
+artwork. Incompatible rosters fall back to tactical symbols.
+
 Try `demo --mission "$WD" '!ds_lcmission2' --placements "$WD" --fog --seed 12`
 for aircraft and anti-air combat. Move an aircraft to take off. Rotors
 spin up for 22 ticks. Climbing and landing each take eight ticks. An idle

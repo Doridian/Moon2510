@@ -14,6 +14,8 @@ mod light;
 mod models;
 #[cfg(test)]
 mod motion_tests;
+#[cfg(test)]
+mod placement_test;
 mod quicksave;
 mod rescue;
 mod rescue_panel;
@@ -1839,18 +1841,21 @@ fn load_assets(ready: crate::Prepared, create: fn(Match) -> App) -> App {
             models::Models::builders(data, &state.game)
         } else if let Some(roster) = mission {
             models::Models::load(data, &state.game, roster)
-        } else if state.game.objective() == crate::Objective::None
-            && state.game.world().stock_skirmish()
-        {
+        } else if state.game.objective() == crate::Objective::None {
             // A restored match can have a frozen start and no deployment
-            // roster. Use only local artwork hints from the same map.
+            // roster. The map is a hint only. For a placement game the
+            // model loader checks surviving units against the local roster.
             let map = ready
                 .stock_member
                 .as_deref()
                 .and_then(|name| data.mission(name).ok())
                 .filter(|(_, land)| land == state.game.world().land());
-            let starts = map.as_ref().map_or(&[][..], |(m, _)| m.starts());
-            models::Models::stock(data, &state.game, starts)
+            if state.game.world().stock_skirmish() {
+                let starts = map.as_ref().map_or(&[][..], |(m, _)| m.starts());
+                models::Models::stock(data, &state.game, starts)
+            } else {
+                models::Models::load(data, &state.game, &map?.0)
+            }
         } else {
             return None;
         };

@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Restoring the artwork of a placed skirmish
+
+- A replay or restored skirmish can use the mission name to reconstruct
+  a local roster. [Roster tests](src/deployment/roster_test.rs) keep the
+  opening IDs across movement, damage, casualties and new vehicles.
+  Mismatches leave the game playable with tactical symbols.
+- The [Mare Nectaris test](src/display/placement_test.rs) checks the
+  model geometry, textures and drawn instances of a live five-player
+  opening against the replay. Run `installed_mare_nectaris_placement`
+  with graphics and `--ignored`. The full installed initial model test
+  also passed. To inspect P4, use `--perspective 4 --camera 86 121 3`.
+
 ### Electrical damage after hull repairs
 
 - [A tick-16 save](src/world/electronics/tests.rs) rejected by the first

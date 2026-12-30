@@ -167,6 +167,40 @@ impl World {
             })
     }
 
+    pub(crate) fn matches_skirmish_placements(&self, opening: &World) -> bool {
+        if self.tunnels_enabled()
+            || self.participants != opening.participants
+            || self.last_id < opening.last_id
+            || !self.matches_placements(opening, None)
+        {
+            return false;
+        }
+        // Generic deployments issue a contiguous prefix of profiled vehicles
+        // and factories. Only factories can add IDs, even if since destroyed.
+        let mut producers = [false; 16];
+        for factory in opening.units().filter(|u| u.is_factory()) {
+            producers[usize::from(factory.player.0)] = true;
+        }
+        self.units().all(|u| {
+            if u.layer != Layer::Surface {
+                return false;
+            }
+            if u.id.get() > opening.last_id {
+                return u.arena_gun() && producers[usize::from(u.player.0)];
+            }
+            let placed = &opening.units[&u.id];
+            u.self_repair == placed.self_repair
+                && (u.is_factory()
+                    || matches!(
+                        u.role,
+                        Role::Vehicle {
+                            kind: VehicleKind::Profiled,
+                            ..
+                        }
+                    ))
+        })
+    }
+
     pub(super) fn matches_alliance_opening(&self, opening: &World) -> bool {
         self.constructor_id.is_some()
             && self.constructor_id == opening.constructor_id

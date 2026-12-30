@@ -253,6 +253,27 @@ impl Deployment {
         self.deploy(players).map(|(_, roster)| roster)
     }
 
+    /// Rebuild local artwork keys for a generic placement skirmish. Only
+    /// surviving units can confirm a profile. The returned IDs still include
+    /// casualties so later factory launches keep their own appearance.
+    pub fn matching_roster(self, game: &Session) -> io::Result<Roster> {
+        use crate::session::terrain_id;
+
+        if game.objective() != crate::objective::Objective::None
+            || !game.world().generic_skirmish()
+            || terrain_id(self.world.land()) != terrain_id(game.world().land())
+        {
+            return Err(invalid("expected a skirmish on the placement terrain"));
+        }
+        let players = u8::try_from(game.next_sequences().len())
+            .map_err(|_| invalid("invalid placement player count"))?;
+        let (opening, roster) = self.deploy(players)?;
+        if !game.world().matches_skirmish_placements(&opening) {
+            return Err(invalid("placement roster differs from the skirmish"));
+        }
+        Ok(roster)
+    }
+
     /// LS_UCS_M01 creates a separate command vehicle at point 0 after the
     /// level objects load. The nearby placed vehicles are not the tracked unit.
     pub fn ucs(
@@ -483,6 +504,8 @@ impl Deployment {
 
 #[cfg(test)]
 mod repair_test;
+#[cfg(test)]
+mod roster_test;
 #[cfg(test)]
 mod tutorial_test;
 

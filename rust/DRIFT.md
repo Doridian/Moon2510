@@ -10,6 +10,17 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Placement artwork after loading at rules 126
+
+Previously a fresh Rust placement game could use local 3D models,
+while its replay or checkpoint showed tactical symbols. The renderer
+now [rebuilds the roster](src/deployment.rs) from the local mission and
+checks surviving IDs against owners, equipment, flight type, repair
+rate and stationary building positions. It accepts casualties and later
+stock products. Two designs with identical resolved stats can share a
+profile, so this check cannot prove their original appearance.
+Missing or incompatible art has no effect on simulation or networking.
+
 ## Stationary self-repair at rules 126
 
 [C++](../src/unitbase.cpp#L884-L916) uses a positive hull repair rate

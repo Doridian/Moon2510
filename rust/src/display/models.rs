@@ -297,8 +297,7 @@ impl Models {
                 Deployment::campaign(land, mission, &params, &setup, &[3, 1], 0)?.roster
             }
             Objective::None if !game.world().builder_skirmish() => {
-                Deployment::read(land, mission, &params, 0)?
-                    .roster(game.next_sequences().len().try_into()?)?
+                Deployment::read(land, mission, &params, 0)?.matching_roster(game)?
             }
             obj if obj.is_ed() => Deployment::read(land, mission, &params, 0)?.roster(2)?,
             _ => return Err("no visual roster for this scenario".into()),
