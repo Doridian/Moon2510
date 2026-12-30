@@ -6,7 +6,7 @@ use moon2510::{
     session::Session,
     world::{Building, Player},
 };
-use std::{collections::BTreeMap, io::Read, sync::Arc};
+use std::{collections::BTreeMap, io::Read};
 
 const STRUCTURES: [(Building, &str, &str); 3] = [
     (Building::Base, "EDBBA", "edbban"),
@@ -45,10 +45,7 @@ fn trim(texture: &str) -> Result<Picture> {
         .into_iter()
         .flat_map(|[r, g, b]| [r, g, b, 255].repeat(8))
         .collect();
-    Ok(Picture {
-        size: [8, 8],
-        pixels,
-    })
+    Ok(Picture::new([8, 8], pixels))
 }
 
 // Reuse the wear and dark stripes from the local mask. The pack's
@@ -97,46 +94,11 @@ impl Artwork {
         Ok(geometry::parse(&bytes)?)
     }
 
-    // Keep the three optional frames together so damage never makes a
-    // structure jump back to its intact appearance partway through a fight.
-    fn damage_frames(
-        &self,
-        key: &str,
-        size: [u32; 2],
-        remaining: &mut usize,
-    ) -> Option<Arc<[Picture; 3]>> {
-        self.images.get(&format!("{key}_000"))?;
-        let mut reduced = size;
-        while reduced.into_iter().max()? > 256 {
-            if reduced.contains(&1) {
-                return None;
-            }
-            reduced = reduced.map(|v| v / 2);
-        }
-        let next = remaining.checked_sub(3 * 4 * reduced[0] as usize * reduced[1] as usize)?;
-        let frame = |i| {
-            let path = self.images.get(&format!("{key}_{i:03}"))?;
-            let mut image = super::read_image(fs::File::open(path).ok()?).ok()?;
-            if image.size != size {
-                return None;
-            }
-            while image.size != reduced {
-                super::halve(&mut image.pixels, image.size[0] as usize);
-                image.size = image.size.map(|v| v / 2);
-            }
-            Some(image)
-        };
-        let frames = [frame(1)?, frame(2)?, frame(3)?];
-        *remaining = next;
-        Some(Arc::new(frames))
-    }
-
     pub(in crate::display::models) fn basin_catalog(&self, game: &Session) -> Models {
         // Only these known structures have a mapping on Basin. Resolve each
         // mesh once, then apply the normal catalog budget and per-slot tint.
         let mut products = Vec::new();
         let mut geometry = BTreeMap::new();
-        let mut surfaces = BTreeMap::new();
         for (building, name, key) in STRUCTURES {
             let Ok(mesh) = self.basin_geometry(name) else {
                 continue;
@@ -152,7 +114,6 @@ impl Artwork {
             products,
             |appearance, owner| {
                 let (mesh, key) = &geometry[appearance.hull.as_str()];
-                let mut batch = 0;
                 Model::build(&mesh.nodes, false, |texture| {
                     let mut picture = self
                         .picture(texture, owner)
@@ -160,10 +121,10 @@ impl Artwork {
                     let surface = stem(texture);
                     if surface == "sidecolorb" {
                         color_stripes(&mut picture, owner);
-                    } else if surface == *key {
-                        surfaces.insert(*key, (batch, picture.size));
                     }
-                    batch += 1;
+                    if surface != *key {
+                        picture.source = None;
+                    }
                     Ok(picture)
                 })
             },
@@ -172,19 +133,7 @@ impl Artwork {
         // Give every intact model priority, including vehicles. Only the
         // base material changes. The team stripes retain their own batch.
         models.add_skirmish_models(game.world());
-        let mut remaining = crate::display::models::MODEL_BUDGET
-            - models.meshes.iter().map(Model::bytes).sum::<usize>();
-        for (building, _, key) in STRUCTURES {
-            if let Some(&(batch, size)) = surfaces.get(key)
-                && let Some(frames) = self.damage_frames(key, size, &mut remaining)
-            {
-                for owner in game.world().players() {
-                    if let Some(index) = models.preview_index(owner, building) {
-                        models.meshes[index].damage.insert(batch, frames.clone());
-                    }
-                }
-            }
-        }
+        models.add_damage(None, self);
         models
     }
 }
@@ -193,15 +142,13 @@ impl Artwork {
 mod tests {
     use super::*;
     use moon2510::skirmish;
+    use std::sync::Arc;
 
     #[test]
     fn team_stripes_use_the_hud_palette_and_keep_shading_and_alpha() {
         for slot in 0..4 {
             let owner = Player(slot);
-            let mut sample = Picture {
-                size: [2, 1],
-                pixels: vec![255, 255, 0, 160, 32, 32, 32, 200],
-            };
+            let mut sample = Picture::new([2, 1], vec![255, 255, 0, 160, 32, 32, 32, 200]);
             color_stripes(&mut sample, owner);
             let [_, r, g, b] = crate::display::art::team(owner).to_be_bytes();
             assert_eq!(sample.pixels, [r, g, b, 160, 32, 32, 32, 200]);

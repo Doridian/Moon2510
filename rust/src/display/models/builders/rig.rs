@@ -63,10 +63,7 @@ fn palette(player: Player) -> Picture {
             [r, g, b, 255]
         })
         .collect();
-    Picture {
-        size: [16, 1],
-        pixels,
-    }
+    Picture::new([16, 1], pixels)
 }
 
 fn cross([a, b, c]: Point, [x, y, z]: Point) -> Point {

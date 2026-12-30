@@ -90,12 +90,47 @@ impl Artwork {
             .or_else(|| self.images.get(&stem))
     }
 
+    // For a texture unique to the pack, tools/models.py::small creates
+    // a TEX damage array from the complete sequence of numbered PNGs.
+    pub(super) fn damage_count(&self, name: &str) -> Option<usize> {
+        let prefix = format!("{name}_");
+        let mut count = 0;
+        for (key, _) in self.images.range(prefix.clone()..) {
+            let Some(suffix) = key.strip_prefix(&prefix) else {
+                break;
+            };
+            if suffix.len() != 3 || !suffix.bytes().all(|b| b.is_ascii_digit()) {
+                continue;
+            }
+            if count >= 4 || suffix.parse::<usize>().ok()? != count {
+                return None;
+            }
+            count += 1;
+        }
+        matches!(count, 2 | 4).then_some(count)
+    }
+
+    pub(super) fn damage_frame(&self, name: &str, index: usize) -> Option<Picture> {
+        let path = self.images.get(&format!("{name}_{index:03}"))?;
+        read_image(fs::File::open(path).ok()?).ok()
+    }
+
     pub(super) fn picture(&self, key: &str, player: Player) -> Option<Result<Picture>> {
         let path = self.image(key, player)?;
         Some(
             fs::File::open(path)
                 .map_err(Into::into)
-                .and_then(|file| read_image(file)),
+                .and_then(read_image)
+                .map(|mut image| {
+                    let name = stem(key);
+                    if !matches!(name.as_str(), "sidecolor" | "sidecolorb")
+                        && self.images.contains_key(&format!("{name}_001"))
+                        && self.images.contains_key(&format!("{name}_000"))
+                    {
+                        image.source = Some(super::damage::Source::Pack(name));
+                    }
+                    image
+                }),
         )
     }
 }
@@ -135,11 +170,11 @@ fn decode(input: impl Read + std::io::Seek) -> Result<Picture> {
         halve(&mut pixels, size[0] as usize);
         size = size.map(|v| v / 2);
     }
-    Ok(Picture { size, pixels })
+    Ok(Picture::new(size, pixels))
 }
 
 // Match the alpha-weighted box filter of port/render/levels.cpp.
-fn halve(pixels: &mut Vec<u8>, width: usize) {
+pub(super) fn halve(pixels: &mut Vec<u8>, width: usize) {
     let row = width * 4;
     for i in 0..pixels.len() / 16 {
         let base = (i / (width / 2)) * 2 * row + (i % (width / 2)) * 8;
@@ -171,6 +206,15 @@ fn read_image(file: fs::File) -> Result<Picture> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_contiguous_pack_damage_arrays_are_eligible() {
+        let mut art = Artwork::default();
+        for (index, expected) in [(0, None), (1, Some(2)), (3, None), (2, Some(4)), (4, None)] {
+            art.images.insert(format!("hull_{index:03}"), "body".into());
+            assert_eq!(art.damage_count("hull"), expected);
+        }
+    }
 
     #[test]
     fn alpha_weight_and_key_selection() {
@@ -268,7 +312,7 @@ mod tests {
                     images.insert(key.to_owned());
                     image
                 } else {
-                    Picture::read(&data.texture(key)?, Player(1))
+                    Picture::installed(key, &data.texture(key)?, Player(1))
                 }
             })
             .map_err(|e| format!("could not render {name}: {e}"))?;

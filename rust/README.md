@@ -455,6 +455,12 @@ The renderer filters between smaller copies of model textures at a
 distance to reduce shimmer. Terrain tiles use seven levels, down to one
 pixel per tile. Filtering stays within the selected tile even at a seam.
 
+Installed vehicles and buildings can change appearance as they take hits.
+A two-image surface changes below half health. Four-image surfaces show
+three increasingly damaged states. A hull and its weapons can have
+different numbers of states. The renderer keeps the intact surface
+when an optional set is incomplete or too large.
+
 The ED tutorial and all ten numbered missions of each campaign rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
 also use the corresponding designs. Units without available models and

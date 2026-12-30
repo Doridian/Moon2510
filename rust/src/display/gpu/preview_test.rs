@@ -17,13 +17,7 @@ impl Fin {
             bounds: [0., 0.3 * COS, 0.21, 1.],
             muzzles: vec![],
             damage: Default::default(),
-            batches: vec![(
-                0..3,
-                models::Picture {
-                    size: [1, 1],
-                    pixels: vec![255, 0, 0, 255],
-                },
-            )],
+            batches: vec![(0..3, models::Picture::new([1, 1], vec![255, 0, 0, 255]))],
         };
         let placement = model.instance(
             [0., 0., 1., -1.],

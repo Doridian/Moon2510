@@ -723,14 +723,8 @@ fn offscreen_triangle() -> Result<()> {
             ]);
         }
     }
-    let tint = |pixels| models::Picture {
-        size: [1, 1],
-        pixels,
-    };
-    let stripes = models::Picture {
-        size: [32, 8],
-        pixels: [255, 0, 0, 255, 255, 0, 255, 255].repeat(128),
-    };
+    let tint = |pixels| models::Picture::new([1, 1], pixels);
+    let stripes = models::Picture::new([32, 8], [255, 0, 0, 255, 255, 0, 255, 255].repeat(128));
     let model = models::Model {
         vertices: faces,
         bounds: [0., 0., 0., 1.],
@@ -890,13 +884,7 @@ fn offscreen_triangle_projected_shadow() -> Result<()> {
         bounds: [0., 0.3 * COS, 0.21, 1.],
         muzzles: vec![],
         damage: Default::default(),
-        batches: vec![(
-            0..6,
-            models::Picture {
-                size: [1, 1],
-                pixels: vec![255, 0, 0, 255],
-            },
-        )],
+        batches: vec![(0..6, models::Picture::new([1, 1], vec![255, 0, 0, 255]))],
     };
     let ground = [0., 0., 1., -1.];
     let facing = Facing {

@@ -2,7 +2,6 @@
 //! Optional building art stays entirely on the presentation side.
 mod replacements;
 use super::facing::{COS, Facing, SIN};
-use super::terrain::Reader;
 use crate::{Archive, Result, geometry};
 use moon2510::deployment::{Appearance, Deployment, Roster};
 use moon2510::mission::Mission;
@@ -28,13 +27,14 @@ pub(super) struct Model {
     pub bounds: [f32; 4],
     pub muzzles: Vec<[f32; 5]>,
     // Only damaged surfaces have alternates. Share them across owners.
-    pub damage: BTreeMap<usize, std::sync::Arc<[Picture; 3]>>,
+    pub damage: BTreeMap<usize, std::sync::Arc<[Picture]>>,
     pub batches: Vec<(Range<u32>, Picture)>,
 }
 
 pub(super) struct Picture {
     pub size: [u32; 2],
     pub pixels: Vec<u8>,
+    source: Option<damage::Source>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -99,8 +99,10 @@ pub(super) struct Placements {
 }
 
 mod builders;
+mod damage;
 #[cfg(test)]
 mod preview_test;
+mod sheet;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Product {
@@ -688,7 +690,7 @@ impl Models {
         products: Vec<(Product, Appearance)>,
         art: &Artwork,
     ) -> Result<Self> {
-        let models = Self::catalog(
+        let mut models = Self::catalog(
             roster,
             products,
             |design, player| Model::load(data, &params, design, player, None),
@@ -697,6 +699,7 @@ impl Models {
         if models.meshes.is_empty() {
             return Err("no compatible installed unit artwork".into());
         }
+        models.add_damage(Some(data), art);
         Ok(models)
     }
 
@@ -1008,7 +1011,7 @@ impl Model {
                 Some("banner.tex") => "sidecolor.tex",
                 _ => name,
             };
-            Picture::read(&data.texture(texture)?, player)
+            Picture::installed(texture, &data.texture(texture)?, player)
         })
     }
 
@@ -1150,74 +1153,6 @@ fn project([x, y, z, gx, gy]: [f32; 5], f: Facing) -> [f32; 3] {
     [dx, SIN * dy - COS * z, -COS * dy - SIN * z]
 }
 
-impl Picture {
-    // Textures use a flat, animated, damage or player image array. Read
-    // intact, stationary equipment and the owning player's side color.
-    fn read(bytes: &[u8], player: Player) -> Result<Self> {
-        let mut r = Reader(bytes);
-        let flags = r.texture_header()?;
-        let mut count = 1;
-        let mut selected = 0;
-        for bit in [0x8000_0000, 0x4000_0000, 0x1000_0000] {
-            if flags & bit != 0 {
-                let n = r.word()?;
-                if n == 0 || n > 64 / count {
-                    return Err("invalid unit image count".into());
-                }
-                if bit == 0x1000_0000 && n == 16 {
-                    selected = u32::from(player.0) * count;
-                }
-                count *= n;
-            }
-        }
-        let mut result = None;
-        for index in 0..count {
-            let image = if count == 1 {
-                flags
-            } else {
-                r.texture_header()?
-            };
-            if image & 2 == 0 || r.word()? != 0x8888 {
-                return Err("expected RGBA unit texture".into());
-            }
-            let w = if image & 0x0100_0000 != 0 {
-                r.word()?
-            } else {
-                1
-            };
-            let h = if image & 0x0200_0000 != 0 {
-                r.word()?
-            } else {
-                1
-            };
-            let mips = if image & 4 != 0 { r.word()? } else { 1 };
-            if !(1..=512).contains(&w) || !(1..=512).contains(&h) || !(1..=10).contains(&mips) {
-                return Err("invalid unit texture dimensions".into());
-            }
-            r.take((image & 0xf_0000).count_ones() as usize * 4)?;
-            let mut pixels = (w * h) as usize;
-            let rgba = r.take(pixels * 4)?;
-            if index == selected {
-                result = Some(Self {
-                    size: [w, h],
-                    pixels: rgba.to_vec(),
-                });
-            }
-            for _ in 1..mips {
-                pixels /= 4;
-                if pixels == 0 {
-                    return Err("invalid unit texture mip count".into());
-                }
-                r.take(pixels * 4)?;
-            }
-        }
-        if !r.0.is_empty() {
-            return Err("trailing unit texture data".into());
-        }
-        result.ok_or_else(|| "missing player image".into())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1235,14 +1170,14 @@ mod tests {
             }
             data.extend([i; 20]);
         }
-        let picture = Picture::read(&data, Player(2))?;
+        let picture = Picture::installed("test.tex", &data, Player(2))?;
         assert_eq!(picture.size, [2, 2]);
         assert_eq!(picture.pixels, [2; 16]);
         for n in 0..data.len() {
-            assert!(Picture::read(&data[..n], Player(2)).is_err());
+            assert!(Picture::installed("test.tex", &data[..n], Player(2)).is_err());
         }
         data[12] = 255;
-        assert!(Picture::read(&data, Player(2)).is_err());
+        assert!(Picture::installed("test.tex", &data, Player(2)).is_err());
         Ok(())
     }
 
@@ -1263,10 +1198,7 @@ mod tests {
         };
         let build = |node: &Node| {
             Model::build(std::slice::from_ref(node), false, |_| {
-                Ok(Picture {
-                    size: [1, 1],
-                    pixels: vec![255; 4],
-                })
+                Ok(Picture::new([1, 1], vec![255; 4]))
             })
         };
         let model = build(&node)?;

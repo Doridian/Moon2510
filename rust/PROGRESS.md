@@ -75,6 +75,24 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Installed damage sheets
+
+- Mac passed strict Clippy, 526 default graphics tests, nine exports
+  and 103 additional display checks with Metal, MOON_WD and the native
+  interchange fixtures. Only the documented campaign journal case was
+  excluded from that display run.
+
+- [The TEX reader](src/display/models/sheet.rs) validates all images
+  and mips, including animation frames it skips. [The catalog](src/display/models/damage.rs)
+  resolves optional surfaces only after choosing the intact meshes.
+  It shares matching damage images across owners and keeps team-specific
+  sheets separate.
+- The installed catalog test covers the LC turret building with a
+  two-state mount and a four-state shell. The Metal test checks both
+  mappings, rejects an invalid stage and reuses the same buffers.
+  The Basin screenshot at tick 912 was byte-identical before and after
+  this extension. The 950-tick trace and final save still match.
+
 ### Basin damage, installed tests and recovery
 
 - The [Basin loader](src/display/models/replacements/basin.rs) shares

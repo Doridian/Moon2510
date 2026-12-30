@@ -21,13 +21,15 @@ struct Batch {
 struct Part {
     vertices: Range<u32>,
     intact: wgpu::BindGroup,
-    damage: Option<[wgpu::BindGroup; 3]>,
+    damage: Option<Arc<[wgpu::BindGroup]>>,
 }
 
 impl Part {
     fn texture(&self, instance: &Instance) -> &wgpu::BindGroup {
-        match (&self.damage, instance.stage, instance.damage) {
-            (Some(frames), Stage::Complete, n @ 1..=3) => &frames[usize::from(n - 1)],
+        // Two-image sheets use only the high bit of the damage stage.
+        match (self.damage.as_deref(), instance.stage, instance.damage) {
+            (Some([worn]), Stage::Complete, 2..=3) => worn,
+            (Some(frames @ [_, _, _]), Stage::Complete, n @ 1..=3) => &frames[usize::from(n - 1)],
             _ => &self.intact,
         }
     }
@@ -139,12 +141,16 @@ impl Pass {
         for model in models {
             let mut parts = Vec::new();
             for (index, (range, picture)) in model.batches.iter().enumerate() {
-                let damage = model.damage.get(&index).map(|frames| {
-                    uploaded
-                        .entry(Arc::as_ptr(frames))
-                        .or_insert_with(|| frames.each_ref().map(upload))
-                        .clone()
-                });
+                let damage = model
+                    .damage
+                    .get(&index)
+                    .filter(|frames| matches!(frames.len(), 1 | 3))
+                    .map(|frames| {
+                        let groups = uploaded
+                            .entry(frames.as_ptr())
+                            .or_insert_with(|| frames.iter().map(upload).collect());
+                        Arc::clone(groups)
+                    });
                 parts.push(Part {
                     vertices: offset + range.start..offset + range.end,
                     intact: upload(picture),

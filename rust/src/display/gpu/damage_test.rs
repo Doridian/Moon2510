@@ -9,7 +9,7 @@ use moon2510::{
 #[ignore = "requires a GPU adapter and the repository art/models directory"]
 fn offscreen_triangle_basin_damage_is_per_instance() -> Result<()> {
     let game = skirmish::builders(2, 12)?;
-    let catalog = models::Models::built_in(&game).expect("Basin models");
+    let mut catalog = models::Models::built_in(&game).expect("Basin models");
     let index = catalog.preview_index(Player(0), Building::Base).unwrap();
     let model = &catalog.meshes[index];
     let [left, right] = [-0.5, 0.5].map(|x| model.instance([x, 0., 0.9, -1.8], Facing::default()));
@@ -66,5 +66,33 @@ fn offscreen_triangle_basin_damage_is_per_instance() -> Result<()> {
         )?;
         assert!(clean == marked, "{format:?}: damaged preview or site");
     }
+    check_two_images(&adapter, &mut catalog.meshes[index])
+}
+
+fn check_two_images(adapter: &wgpu::Adapter, model: &mut models::Model) -> Result<()> {
+    for frames in model.damage.values_mut() {
+        let worn = &frames[2];
+        *frames = Arc::from([models::Picture::new(worn.size, worn.pixels.clone())]);
+    }
+    let base = model.instance([0., 0., 1.8, -1.8], Facing::default());
+    let format = TextureFormat::Rgba8Unorm;
+    let mut renderer =
+        Renderer::with_samples(adapter, format, None, Some(std::slice::from_ref(model)), 1)?;
+    let target = renderer.capture_target(256, 256, format)?;
+    let mut render = |damage| {
+        let unit = models::Instance { damage, ..base };
+        let draws = models::Placements {
+            instances: [(0, vec![unit])].into(),
+            ..Default::default()
+        };
+        renderer.draw(&target, &[], Some(&draws))?;
+        read_frame(&renderer, &target)
+    };
+    let intact = render(0)?;
+    assert!(render(1)? == intact);
+    let worn = render(2)?;
+    assert!(worn != intact);
+    assert!(render(3)? == worn);
+    assert!(render(4)? == intact);
     Ok(())
 }

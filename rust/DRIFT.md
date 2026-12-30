@@ -10,6 +10,18 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Installed damage textures at rules 117
+
+Rust reads the three TEX counts in [file order](../src/textureread.cpp#L98)
+and selects [damage images](../src/mesh.h#L83) independently for each
+mesh surface. Two-state surfaces change halfway through the four stages.
+Animation stays on the first frame. Player colors remain independent.
+Numbered PNGs unique to a replacement pack follow the damage ordering in
+[the pack builder](../tools/models.py#L93). A partial or oversized set
+falls back to its intact image without dropping the underlying model.
+The original and replacement looks stay local, including after a save
+load. No hit points or timing changed.
+
 ## Visible damage on Basin
 
 For the built-in base, power plant and refinery, Rust uses the high two
@@ -18,8 +30,7 @@ It reads HP from the displayed tick. Only complete, fully visible meshes
 can change. Construction, partial contacts and team stripes keep their
 existing presentation. The optional images share a 256-pixel limit on
 the longer side and count against the model budget after intact meshes.
-An incomplete set keeps the intact appearance. Installed maps still use
-intact textures at this checkpoint.
+An incomplete set keeps the intact appearance. Installed textures are covered above.
 
 ## Multiplayer checkpoint replacement
 
