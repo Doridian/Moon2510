@@ -218,7 +218,12 @@ impl World {
             Travel::Vehicle { straight, rough }
             | Travel::Amphibious {
                 straight, rough, ..
-            } if straight != rough && self.land.rough_ground(at.x, at.y) => rough,
+            } if straight != rough
+                && (self.enforces_relief() && self.land.slope(at.x, at.y)
+                    || self.land.rough_ground(at.x, at.y)) =>
+            {
+                rough
+            }
             _ => unit.travel_ticks(),
         }
     }

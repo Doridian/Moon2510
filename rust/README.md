@@ -236,12 +236,14 @@ time each step. On a dry rough tile, an EDUST1 takes 14 ticks to move
 straight, compared with 12 on normal ground. A diagonal takes 11/8 of
 that tile's straight time, rounded down. Hovercraft retain their separate
 water speeds. Progress survives repeated move commands and saving
-mid-step. A blocked step can still delay a queue of units. Turning,
-slopes and weather do not affect travel time yet.
+mid-step. A blocked step can still delay a queue of units. Turning and
+weather do not affect travel time yet.
 
-In skirmishes on imported maps, dry cells with more than 179 units of
-height difference across their corners, or with all four corners painted
-as blocked, stop ground movement and construction. Bridge decks still
+In skirmishes on imported maps, a dry slope rising 94 through 179
+height units uses the rough travel time. Hold Alt or Option to see
+**SLOPE** and the selected vehicle's departure times. More than 179 units of
+height difference across the four corners blocks ground movement and
+construction, as does a cell with all four corners painted as blocked. Bridge decks still
 carry traffic. Slate ledges appear once all four corners have been
 explored. Scripted missions keep their original Rust placement rules.
 
@@ -251,7 +253,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 121 on every peer. Finish older saves and view older
+Use rules 122 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks

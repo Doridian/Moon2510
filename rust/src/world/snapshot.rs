@@ -14,7 +14,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x79";
+const VERSION: &[u8; 4] = b"M25\x7a";
 const SPLIT_RECIPE: u8 = 6;
 const POWER_OFF: u8 = 0x80;
 const SELLING: u8 = 0x80;
@@ -325,7 +325,7 @@ impl World {
         bytes.push(match self.scenario {
             // A raw CampaignDeployment can be saved before its mission
             // takes ownership. Preserve its terrain policy on that path.
-            Scenario::Skirmish if self.script_placement && self.land.has_cliffs() => 45,
+            Scenario::Skirmish if self.script_placement && self.land.has_relief() => 45,
             Scenario::Skirmish => 0,
             Scenario::TutorialEd => 1,
             Scenario::Passage => 37,
@@ -702,7 +702,6 @@ impl World {
                 // Both mounts must be validated before checking fire timers.
                 || !unit.valid_air(world.tick)
                 || !unit.valid_ammo(world.tick)
-                || !unit.valid_travel(&world)
                 || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay() || world.tick == 0 && reload != 0)
                 || unit.layer == Layer::Tunnel && !unit.can_enter()
             {
@@ -778,6 +777,9 @@ impl World {
                 || (unit.power_off || unit.sell_ticks != 0) && !world.can_switch_power(unit.id)
                 || unit.sell_ticks != 0
                     && matches!(&unit.role, Role::Producer(_, q, _) if q.queued != 0 || q.repeat)
+                // Only the scenario tag tells us whether a dry slope
+                // changes the upper bound on accumulated travel ticks.
+                || !unit.valid_travel(&world)
                 || !unit.valid_electronics(world.tick)
                 || !unit.valid_temperature(&world)
                 || unit.electronic_damage != 0 && world.quake_gun(unit.id)
@@ -895,7 +897,7 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         self.scenario = match scenario {
-            [45] if self.land.has_cliffs() && self.recipe.is_none() => Scenario::Skirmish,
+            [45] if self.land.has_relief() && self.recipe.is_none() => Scenario::Skirmish,
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [39] if self.participants == 7 && self.recipe.is_none() => {
                 self.read_salvage(input)?;
@@ -1202,8 +1204,8 @@ impl World {
         };
         self.script_placement = scenario == [45];
         // Recheck before validating footprints, orders and resource sites.
-        if self.land.has_cliffs()
-            && self.enforces_cliffs()
+        if self.land.has_relief()
+            && self.enforces_relief()
             && (self.gates.iter().any(|&p| !self.standable(p))
                 || self.units().any(|u| !self.can_stand(u, u.pos)))
         {

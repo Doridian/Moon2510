@@ -2,13 +2,31 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 121. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 122. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Slopes at rules 122
+
+[C++ set_passable](../src/groundtiles.cpp) tests the rise between
+the four corners. The installed limits are 93 for flat ground and
+179 for traversable slopes. The movement table maps slope kind 7 to
+speed slot 2, the same slot as rough ground. Rust now uses this speed
+on complete dry skirmish slopes, excluding bridge decks. The synthetic
+arenas retain their authored movement rules. Scripted placements still
+ignore relief. The world snapshot and terrain identity preserve that
+distinction even for a map with slopes and no cliffs.
+
+Across 72 installed maps with at least two starts, the survey found
+319,753 dry interior cells on which the slope rule selects rough
+timing despite ordinary paint. This excludes decks, cliffs and the
+outer ring inside the map border. Actual time changes depend on the
+hull. These are initial cell classifications. C++ bend corrections,
+paved tiles, deck and mixed-shore speeds remain open.
 
 ## Previewing a route at rules 121
 

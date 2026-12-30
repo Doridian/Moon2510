@@ -6,6 +6,7 @@ use crate::land::WaterDepth;
 pub enum TileTerrain {
     Ground,
     Rough,
+    Slope,
     Cliff,
     Bridge,
     Shore,
@@ -19,6 +20,7 @@ impl TileTerrain {
         match self {
             Self::Ground => "GROUND",
             Self::Rough => "ROUGH",
+            Self::Slope => "SLOPE",
             Self::Cliff => "CLIFF",
             Self::Bridge => "BRIDGE",
             Self::Shore => "SHORE",
@@ -78,6 +80,8 @@ impl World {
             TileTerrain::Shore
         } else if !self.standable(at) {
             TileTerrain::Cliff
+        } else if self.enforces_relief() && self.land.slope(x, y) {
+            TileTerrain::Slope
         } else if self.land.rough_ground(x, y) {
             TileTerrain::Rough
         } else {

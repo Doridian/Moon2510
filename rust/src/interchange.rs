@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 mod cliffs;
 mod dam;
+mod slope;
 pub(crate) mod timing;
 
 pub(crate) fn footprint_land() -> Land {
@@ -214,6 +215,7 @@ fn check_recordings(rockets_only: bool) {
             (footprint_land(), "footprint"),
             (Land::arena(), "rough"),
             (cliffs::level(180, 3), "cliffs"),
+            (slope::land(), "slope"),
             (timing::land(), "depth"),
             (Land::flat(16, 16).unwrap(), "screen"),
             (Land::arena(), "shore"),

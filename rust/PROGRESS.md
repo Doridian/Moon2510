@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 121, world snapshot 121, save format 3 and TCP protocol 9 are in use.
+Rules 122, world snapshot 122, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,30 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Dry slope timing at rules 122
+
+- Passed strict Clippy, 1,103 headless and 544 client tests, 19 Metal
+  checks, nine exports and 32 installed deployments. Of 4,152 units
+  and factories in 103 deployments, 46 started with a different dry
+  departure time, up from 12. The archive sweep checked 149 pairs and
+  resumed 131 skirmishes. All 220 supported builder openings passed
+  the tick 2,500 income, power and recovery checks.
+- [Classify](src/land/cliffs.rs) complete dry cells on imported maps
+  before planning. Skirmish movement and Alt inspection share the
+  rough departure time for rises 94–179. The test covers every rise
+  from 0 to 180 in all four corner orientations, plus a deck and shore.
+- The first [checkpoint test](src/interchange/slope.rs) exposed a
+  validation error. The loader checked progress while assuming script
+  placement. It now checks after decoding the scenario. A vehicle
+  12 ticks into a 13-tick step restores correctly on a rise of 94.
+  The same world data fails on a rise of 93.
+- With `MOON_WD` set, run `cargo test --locked --lib installed_every_army_slope -- --ignored`.
+  The EDUST1 leaves (53,39) after 14 ticks, including a save at tick
+  13. The [test](src/world/slope_test.rs) reads the map and PAR data
+  directly from the local archives. Its flat time is 12 ticks.
+- For rules 121, all 380 files from the Windows MSVC and Linux x86-64
+  jobs at `a66ed314` matched each other and a local Apple silicon build.
 
 ### Route previews at rules 121
 

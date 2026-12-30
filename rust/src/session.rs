@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 121;
+pub const RULES: u32 = 122;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -63,7 +63,7 @@ pub fn terrain_id(land: &Land) -> u64 {
     for n in [land.width(), land.height(), land.border()] {
         bytes.extend(n.to_le_bytes());
     }
-    bytes.push(u8::from(land.has_cliffs()));
+    bytes.push(u8::from(land.has_relief()));
     for p in land.points() {
         bytes.extend(p.height.to_le_bytes());
         bytes.extend(p.water.to_le_bytes());

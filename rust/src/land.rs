@@ -34,7 +34,7 @@ pub struct Land {
     lava: bool,
     tiles: Tiles,
     points: Vec<Point>,
-    cliffs: Vec<bool>,
+    grades: Vec<cliffs::Grade>,
     bridges: BTreeMap<(u16, u16), Bridge>,
 }
 
@@ -169,7 +169,7 @@ impl Land {
             height,
             border: border as u16,
             tiles,
-            cliffs: cliffs::classify(width, &points),
+            grades: cliffs::classify(width, &points),
             points,
         })
     }
@@ -191,7 +191,7 @@ impl Land {
             height,
             border: 0,
             tiles: Tiles::Generated,
-            cliffs: Vec::new(),
+            grades: Vec::new(),
             points: vec![point; usize::from(width) * usize::from(height)],
         })
     }

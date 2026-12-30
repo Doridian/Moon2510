@@ -90,6 +90,8 @@ mod screen;
 mod screen_test;
 mod siege;
 mod sites;
+#[cfg(test)]
+mod slope_test;
 mod snapshot;
 mod tile_travel;
 #[cfg(test)]
@@ -932,10 +934,10 @@ impl World {
     /// The raw campaign roster can round-trip as a world. It still needs
     /// an objective and scenario before it can be used in a session.
     pub(crate) fn unbound_script(&self) -> bool {
-        self.script_placement && self.generic_skirmish() && self.land.has_cliffs()
+        self.script_placement && self.generic_skirmish() && self.land.has_relief()
     }
 
-    fn enforces_cliffs(&self) -> bool {
+    fn enforces_relief(&self) -> bool {
         self.builder_skirmish() || self.generic_skirmish() && !self.script_placement
     }
 
@@ -1203,7 +1205,7 @@ impl World {
         (border..self.land.width() - border).contains(&pos.x)
             && (border..self.land.height() - border).contains(&pos.y)
             && self.land.point(pos.x, pos.y).is_some_and(|p| {
-                p.height >= p.water && (!self.enforces_cliffs() || !self.land.cliff(pos.x, pos.y))
+                p.height >= p.water && (!self.enforces_relief() || !self.land.cliff(pos.x, pos.y))
                     || self.passage_bridge(pos)
                     || self.land.bridge(pos.x, pos.y).is_some()
             })
