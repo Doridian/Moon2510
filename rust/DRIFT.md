@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 94. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 95. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,17 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Voluntary credit transfers at rules 95
+
+Like [PlayerPart::send_money](../src/part.cpp#L427-L441), Rust clips each
+gift to the balance available at execution. Only distinct, surviving
+members of the same fixed skirmish team can transfer credits. A zero
+request or empty wallet fails without changing balances. Each peer
+still consumes the order number. No gift counts toward mined income.
+
+Restores check each player's budget and a zero sum per team. A save
+stores net transfers. Use the recording for individual transactions.
 
 ## Skirmish teams at rules 94
 

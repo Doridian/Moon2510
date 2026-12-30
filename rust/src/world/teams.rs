@@ -6,6 +6,9 @@ use super::{Error, Order, Player, World};
 pub(super) struct Teams {
     ids: [u8; 16],
     masks: [u16; 16],
+    // Receipts minus payments. The initial wallets and all ore on a
+    // skirmish map together fit in i32. Repeated gifts never inflate it.
+    net: [i32; 16],
 }
 
 impl Teams {
@@ -24,11 +27,44 @@ impl Teams {
                 .get_mut(usize::from(team))
                 .ok_or(Error::InvalidTeams)? |= 1 << slot;
         }
-        Ok(Self { ids, masks })
+        Ok(Self {
+            ids,
+            masks,
+            net: [0; 16],
+        })
     }
 
     pub(super) fn write(&self, bytes: &mut Vec<u8>, participants: u16) {
-        bytes.extend(&self.ids[..participants.count_ones() as usize]);
+        let n = participants.count_ones() as usize;
+        bytes.extend(&self.ids[..n]);
+        for amount in &self.net[..n] {
+            bytes.extend(amount.to_le_bytes());
+        }
+    }
+
+    pub(super) fn read(
+        participants: u16,
+        input: &mut super::snapshot::Reader<'_>,
+    ) -> Result<Self, Error> {
+        let n = participants.count_ones() as usize;
+        let mut ids = [0; 16];
+        for id in &mut ids[..n] {
+            *id = input.take::<1>()?[0];
+        }
+        let mut teams = Self::new(participants, &ids[..n]).map_err(|_| Error::InvalidSnapshot)?;
+        let mut totals = [0i64; 16];
+        for (&id, amount) in ids[..n].iter().zip(&mut teams.net) {
+            *amount = i32::from_le_bytes(input.take()?);
+            totals[usize::from(id)] += i64::from(*amount);
+        }
+        if totals != [0; 16] {
+            return Err(Error::InvalidSnapshot);
+        }
+        Ok(teams)
+    }
+
+    pub(super) fn net(&self, slot: usize) -> i32 {
+        self.net[slot]
     }
 
     fn includes(&self, a: Player, b: Player) -> bool {
@@ -39,6 +75,45 @@ impl Teams {
 }
 
 impl World {
+    /// Eligibility only. Earlier orders in a turn can change the balance.
+    pub fn can_give(&self, from: Player, to: Player) -> bool {
+        from != to
+            && self.team(from).is_some()
+            && !self.hostile(from, to)
+            && self.units().any(|u| u.player == from)
+            && self.units().any(|u| u.player == to)
+    }
+
+    // PlayerPart::send_money caps the transfer when the order executes.
+    // Record only the net change. A gift is never counted as mined ore.
+    pub(super) fn give(&mut self, from: Player, to: Player, amount: u32) -> Result<(), Error> {
+        if amount == 0 || !self.can_give(from, to) {
+            return Err(Error::InvalidGift);
+        }
+        let src = usize::from(from.0);
+        let dst = usize::from(to.0);
+        let paid = amount.min(self.credits[src]);
+        if paid == 0 {
+            return Err(Error::InsufficientCredits);
+        }
+        let delta = i32::try_from(paid).map_err(|_| Error::InvalidGift)?;
+        let teams = self.teams.as_mut().ok_or(Error::InvalidGift)?;
+        let debit = teams.net[src]
+            .checked_sub(delta)
+            .ok_or(Error::InvalidGift)?;
+        let credit = teams.net[dst]
+            .checked_add(delta)
+            .ok_or(Error::InvalidGift)?;
+        let received = self.credits[dst]
+            .checked_add(paid)
+            .ok_or(Error::InvalidGift)?;
+        self.credits[src] -= paid;
+        self.credits[dst] = received;
+        teams.net[src] = debit;
+        teams.net[dst] = credit;
+        Ok(())
+    }
+
     pub(crate) fn set_teams(&mut self, ids: &[u8]) -> Result<(), Error> {
         if self.tick != 0
             || self.teams.is_some()
@@ -102,6 +177,73 @@ mod tests {
             .unwrap()
         });
         (w, ids)
+    }
+
+    #[test]
+    fn gifts_balance_per_team_and_cannot_create_ore_income() {
+        let game = crate::skirmish::builders(4, 12)
+            .unwrap()
+            .with_teams(&[1, 3, 1, 3])
+            .unwrap();
+        let mut w = game.world().clone();
+        let give = |to, amount| Command::Give { to, amount };
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        let initial = w.snapshot();
+        w.issue(RED, give(GOLD, u32::MAX)).unwrap();
+        assert_eq!((w.credits(RED), w.credits(GOLD)), (0, 3000));
+        assert_eq!(w.income(GOLD), 0);
+        let mut w = restore(&w).unwrap();
+        assert_eq!(w.issue(RED, give(GOLD, 1)), Err(Error::InsufficientCredits));
+        for target in [Player(255), RED, BLUE] {
+            assert_eq!(w.issue(RED, give(target, 10)), Err(Error::InvalidGift));
+        }
+        let reject = |bad: World| assert!(matches!(restore(&bad), Err(Error::InvalidSnapshot)));
+        let mut bad = w.clone();
+        bad.credits[2] += 1;
+        bad.teams.as_mut().unwrap().net[2] += 1;
+        reject(bad);
+        // Total money is unchanged, but one unit has crossed team lines.
+        let mut bad = w.clone();
+        bad.credits[2] -= 1;
+        bad.credits[1] += 1;
+        let net = &mut bad.teams.as_mut().unwrap().net;
+        net[2] -= 1;
+        net[1] += 1;
+        reject(bad);
+        let mut bad = w.clone();
+        bad.teams.as_mut().unwrap().net[0] -= 1;
+        bad.teams.as_mut().unwrap().net[2] += 1;
+        bad.credits[2] += 1;
+        reject(bad);
+        // Cyclic gifts leave no artificial debt or income.
+        w.issue(GOLD, give(RED, 1500)).unwrap();
+        assert_eq!(w.snapshot(), initial);
+    }
+
+    #[test]
+    fn elimination_closes_both_ends_of_a_gift_but_keeps_its_history() {
+        let (mut w, [ally, _, _]) = group();
+        w.set_teams(&[7, 3, 7]).unwrap();
+        w.issue(
+            RED,
+            Command::Give {
+                to: GOLD,
+                amount: 25,
+            },
+        )
+        .unwrap();
+        assert!(w.can_give(RED, GOLD));
+        w.tick = 1;
+        w.units.remove(&ally);
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert_eq!(w.credits(GOLD), 525);
+        for (from, to) in [(RED, GOLD), (GOLD, RED)] {
+            assert!(!w.can_give(from, to));
+            assert_eq!(
+                w.issue(from, Command::Give { to, amount: 1 }),
+                Err(Error::InvalidGift)
+            );
+        }
     }
 
     #[test]

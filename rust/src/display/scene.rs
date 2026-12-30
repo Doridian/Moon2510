@@ -13,6 +13,7 @@ mod ed4;
 mod ed5;
 mod ed6;
 mod ed7;
+pub(super) mod gifts;
 mod lc;
 pub(super) mod minimap;
 pub(super) mod orbit;
@@ -726,7 +727,8 @@ impl View {
                 | Command::Stop { .. }
                 | Command::Produce { .. }
                 | Command::ProduceCourier { .. }
-                | Command::Orbit { .. } => continue,
+                | Command::Orbit { .. }
+                | Command::Give { .. } => continue,
             };
             let [a, b] = self.placement(unit, stacks).0;
             let ([x, y], size) = match order {
@@ -807,7 +809,8 @@ fn visible_orders(
             Command::Dispatch { .. }
             | Command::Produce { .. }
             | Command::ProduceCourier { .. }
-            | Command::Orbit { .. } => {}
+            | Command::Orbit { .. }
+            | Command::Give { .. } => {}
         }
     }
     // Filter after merging so a hidden target never revives the prior order.
@@ -1283,19 +1286,23 @@ impl super::App {
         c.rect(25., title - 6., 5., 26., team);
         c.text(45., title - 3., "MOON2510", 2.8, PAPER);
         c.light_icon(world, title);
-        let resources = super::light::resources(world, state.player);
-        let scale = 500. / (9. * resources.len() as f32);
-        if let Some(cargo) = shipment(world, player, done) {
-            c.text(275., title - 6., &resources, scale.min(1.38), team);
-            c.text(
-                275.,
-                title + 9.,
-                &cargo,
-                (500. / (9. * cargo.len() as f32)).min(1.25),
-                GOLD,
-            );
+        if let Some(gift) = self.gift(state) {
+            gift.draw(c, world, player);
         } else {
-            c.text(275., title, &resources, scale.min(2.), team);
+            let resources = super::light::resources(world, state.player);
+            let scale = 500. / (9. * resources.len() as f32);
+            if let Some(cargo) = shipment(world, player, done) {
+                c.text(275., title - 6., &resources, scale.min(1.38), team);
+                c.text(
+                    275.,
+                    title + 9.,
+                    &cargo,
+                    (500. / (9. * cargo.len() as f32)).min(1.25),
+                    GOLD,
+                );
+            } else {
+                c.text(275., title, &resources, scale.min(2.), team);
+            }
         }
         let tick = format!("TICK {:05}", world.tick());
         c.text(

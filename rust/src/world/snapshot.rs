@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x5e";
+const VERSION: &[u8; 4] = b"M25\x5f";
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
@@ -40,7 +40,7 @@ impl World {
         // the shaft table and a layer tag on each subsequent unit. Bit
         // 30 puts mutable passage terrain before the occupancy checks.
         // Bit 29 introduces a nonempty table of projectiles.
-        // Bit 28 adds one team ID per player before the unit data.
+        // Bit 28 adds team IDs and net credit transfers before the unit data.
         let layered = self.tunnels_enabled();
         bytes.extend(
             (self.units.len() as u32
@@ -585,15 +585,7 @@ impl World {
         world.participants = u16::from_le_bytes(input.take()?);
         let tagged = u32::from_le_bytes(input.take()?);
         if tagged & (1 << 28) != 0 {
-            let mut ids = [0; 16];
-            let used = &mut ids[..world.participants.count_ones() as usize];
-            for id in &mut *used {
-                *id = input.take::<1>()?[0];
-            }
-            world.teams = Some(
-                super::teams::Teams::new(world.participants, used)
-                    .map_err(|_| Error::InvalidSnapshot)?,
-            );
+            world.teams = Some(super::teams::Teams::read(world.participants, &mut input)?);
         }
         let layered = tagged >> 31 != 0;
         if tagged & (1 << 30) != 0 {
@@ -1294,7 +1286,12 @@ impl World {
                 return Err(Error::InvalidSnapshot);
             }
             let available = if active {
-                self.starting_credits(slot) + income
+                self.starting_credits(slot)
+                    .checked_add(income)
+                    .and_then(|n| {
+                        n.checked_add_signed(self.teams.as_ref().map_or(0, |t| t.net(slot)))
+                    })
+                    .ok_or(Error::InvalidSnapshot)?
             } else {
                 0
             };

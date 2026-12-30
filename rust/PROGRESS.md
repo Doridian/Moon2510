@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52680060638) passed at rules 87. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52680060638) passed at rules 87. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 94, world snapshot 94, save format 3 and TCP protocol 9 are in use.
+Rules 95, world snapshot 95, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,24 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Team credit transfers at rules 95
+
+- [Give credits](README.md#team-skirmishes) in the terminal or tactical
+  client. Purchases and gifts draw from one balance in command order.
+- [Three-player TCP test](tests/give.rs) puts the host in slot 1. Slot 0
+  orders production and gives its remaining 400 credits to the host.
+  Both resume after turn one. A second gift funds another vehicle that
+  turn. The enemy's invalid order consumes its sequence number.
+- The native comparison includes `give.rec` and `give.save`. To rerun
+  the transfer portion, use `cargo test --locked --test give`.
+- Mac and Linux matched on all 264 files. Both passed strict Clippy
+  and 660 library tests. The Mac passed 124 graphics client tests.
+  The live 2v2 host change still matched the offline game at tick 225.
+- At [the lobby checkpoint](https://github.com/Doridian/Moon2510/commit/b2c8919e)
+  all 258 files from Windows MSVC, Linux and Mac agreed byte for byte.
+  Mixed TCP capture playback, replays and recovery passed locally.
+  A live match with a native Windows participant is still open.
 
 ### Skirmish teams at rules 94
 

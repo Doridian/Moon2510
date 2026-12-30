@@ -71,10 +71,18 @@ impl Light {
 }
 
 pub(super) fn resources(world: &World, player: Player) -> String {
+    let (mut line, detail) = resource_rows(world, player);
+    line.push_str(&detail);
+    line
+}
+
+pub(super) fn resource_rows(world: &World, player: Player) -> (String, String) {
     let time = if world.night() { "NIGHT" } else { "DAY" };
-    let mut line = format!("{time}  P{}  {}CR", player.0, world.credits(player));
+    let mut main = format!("{time}  P{}  {}CR", player.0, world.credits(player));
+    let mut line = String::new();
     if let Some(team) = world.team(player) {
-        line.push_str(&format!("  TEAM {team}  + ALLY"));
+        main.push_str(&format!("  TEAM {team}"));
+        line.push_str("  + ALLY");
     }
     if world.fog_enabled() {
         line.push_str("  FOG");
@@ -92,7 +100,7 @@ pub(super) fn resources(world: &World, player: Player) -> String {
             line.push_str(&format!("  {power} SPARE POWER"));
         }
     }
-    line
+    (main, line)
 }
 
 impl Canvas {

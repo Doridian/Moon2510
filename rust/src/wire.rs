@@ -2,7 +2,7 @@
 //! All integers are little-endian, with no alignment padding.
 use crate::session::{invalid, take};
 use crate::turns::{MachineId, Order, OrderKey, OrderNo, Turn, TurnNo};
-use crate::world::{Building, Command, Orbital, Pos, UnitId};
+use crate::world::{Building, Command, Orbital, Player, Pos, UnitId};
 use std::io;
 
 const MAX_ORDERS: usize = crate::turns::MACHINES * crate::turns::ORDERS_PER_MACHINE as usize;
@@ -20,6 +20,10 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
         data.push(order.key.machine.0);
         data.extend(order.key.sequence.0.to_le_bytes());
         match order.command {
+            Command::Give { to, amount } => {
+                data.extend([17, to.0]);
+                data.extend(amount.to_le_bytes());
+            }
             // Orbit is a player order. There may be no units yet.
             Command::Orbit { building, at } => {
                 data.extend([12, building as u8]);
@@ -108,6 +112,13 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                 y: u16::from_le_bytes(take(&mut data)?),
             };
             Command::Orbit { building, at }
+        } else if kind == 17 {
+            // The simulation decides whether this transfer can take effect.
+            let [slot] = take(&mut data)?;
+            Command::Give {
+                to: Player(slot),
+                amount: u32::from_le_bytes(take(&mut data)?),
+            }
         } else {
             let unit = id(&mut data)?;
             match kind {
@@ -318,10 +329,40 @@ mod tests {
         }
         let mut unknown = bytes.clone();
         let tag = unknown.len() - 9;
-        unknown[tag] = 17;
+        unknown[tag] = 18;
         assert!(decode(&unknown).is_err());
         bytes.push(0);
         assert!(decode(&bytes).is_err());
+    }
+
+    #[test]
+    fn gifts_preserve_the_full_recipient_and_amount() {
+        let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
+        let mut turn = Turn {
+            number: TurnNo(0),
+            orders: Vec::new(),
+        };
+        for (slot, amount, payload) in [
+            (0, 0, [17, 0, 0, 0, 0, 0]),
+            (15, 0x1234_5678, [17, 15, 0x78, 0x56, 0x34, 0x12]),
+            (u8::MAX, u32::MAX, [17, 255, 255, 255, 255, 255]),
+        ] {
+            turn.orders.push(
+                source
+                    .issue(Command::Give {
+                        to: Player(slot),
+                        amount,
+                    })
+                    .unwrap(),
+            );
+            let bytes = encode(&turn).unwrap();
+            assert_eq!(bytes.len(), HEADER + 11 * turn.orders.len());
+            assert!(bytes.ends_with(&payload));
+            assert_eq!(decode(&bytes).unwrap(), turn);
+            for end in bytes.len() - payload.len()..bytes.len() {
+                assert!(decode(&bytes[..end]).is_err());
+            }
+        }
     }
 
     #[test]
@@ -352,7 +393,7 @@ mod tests {
         use crate::replay::{self, Recorder};
         use crate::session::Session;
         use crate::turns::{Host, MACHINES, ORDERS_PER_MACHINE};
-        use crate::world::{Player, World};
+        use crate::world::World;
         use std::io::Write;
 
         let land = Land::flat(16, 16).unwrap();
@@ -376,10 +417,14 @@ mod tests {
                 let mut pending = Vec::new();
                 if round == 1 {
                     for n in 0..slot {
-                        let cmd = match n % 3 {
+                        let cmd = match n % 4 {
                             0 => Command::Stop { unit },
                             1 => Command::Produce { unit },
-                            _ => Command::ProduceCourier { unit },
+                            2 => Command::ProduceCourier { unit },
+                            _ => Command::Give {
+                                to: Player(u8::MAX),
+                                amount: u32::MAX,
+                            },
                         };
                         pending.push(source.issue(cmd).unwrap());
                     }

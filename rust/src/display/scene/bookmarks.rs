@@ -46,8 +46,9 @@ fn enabled(state: &Match) -> bool {
 }
 
 fn launcher(state: &Match) -> [f32; 4] {
-    let second_line =
-        state.game.objective() != crate::Objective::None || state.game.world().builder_skirmish();
+    let second_line = state.game.objective() != crate::Objective::None
+        || state.game.world().builder_skirmish()
+        || state.game.world().team(state.player).is_some();
     [818., if second_line { 6. } else { 19. }, 114., 24.]
 }
 

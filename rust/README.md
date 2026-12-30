@@ -1498,6 +1498,17 @@ controls their own units, production and credits. The terminal marks
 allies with `&`. The tactical view uses green ally markers. Team victory
 waits for incoming lethal enemy shots, even after the last launcher dies.
 
+Send credits to a living teammate with `give SLOT AMOUNT`. For example,
+`build 1, give 2 500` spends on production first, then sends up to 500
+of the credits left. Orders execute by player slot, then in queue order.
+A lower slot can fund a higher slot's purchase on the same turn. An
+earlier failed purchase will not retry after a later gift.
+
+In the tactical view, click the recipient or press **T** to cycle allies.
+Click **GIVE** or press **G** to queue up to 100 credits at a time.
+**Backspace** undoes the last pending order. The header shows the total
+queued for that ally and how much of your current balance is still free.
+
 ## Play between machines
 
 This direct TCP transport is for trusted peers only. It has no authentication

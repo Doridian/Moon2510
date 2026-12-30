@@ -153,6 +153,10 @@ impl UnitId {
 /// Stop, move, attack, produce and set a harvest point (src/commandnumbers.h).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Command {
+    Give {
+        to: Player,
+        amount: u32,
+    },
     Orbit {
         building: Orbital,
         at: Pos,
@@ -531,6 +535,7 @@ pub enum Error {
     InvalidInitialHp,
     InvalidProfile,
     InvalidTeams,
+    InvalidGift,
     InvalidVisionSetup,
     InvalidTutorialCredits,
     Blocked,
@@ -558,6 +563,7 @@ impl fmt::Display for Error {
         f.write_str(match self {
             Self::InvalidInitialHp => "initial health must be 1 to 100 percent at tick zero",
             Self::InvalidProfile => "invalid combat profile",
+            Self::InvalidGift => "give a positive amount to a surviving teammate",
             Self::InvalidTeams => {
                 "expected one team ID from 0 to 15 per skirmish slot and at least two sides"
             }
@@ -1432,6 +1438,7 @@ impl World {
             return Err(Error::Busy);
         }
         let (id, order) = match command {
+            Command::Give { to, amount } => return self.give(player, to, amount),
             Command::Orbit { building, at } => return self.orbit_order(player, building, at),
             Command::Dispatch { unit } => return self.dispatch(player, unit),
             Command::Shaft { unit, at } => return self.start_shaft(player, unit, at),

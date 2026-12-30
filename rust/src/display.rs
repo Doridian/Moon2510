@@ -80,6 +80,7 @@ struct App {
     drag_start: Option<[f32; 2]>,
     placing: Option<Building>,
     orbital: Option<Orbital>,
+    gift_to: Option<crate::Player>,
     inputs: Vec<Command>,
     undo: Vec<usize>,
     bookmarks: scene::bookmarks::Bookmarks,
@@ -131,6 +132,7 @@ impl App {
             drag_start: None,
             placing: None,
             orbital: None,
+            gift_to: None,
             inputs: Vec::new(),
             undo: Vec::new(),
             bookmarks: Default::default(),
@@ -214,6 +216,7 @@ impl App {
             .map(|input| match *input {
                 Command::Produce { .. } if world.tutorial_ed2() => 0,
                 Command::Dispatch { .. } => 5000,
+                Command::Give { amount, .. } => amount,
                 Command::Produce { unit } => world.vehicle_cost(unit),
                 Command::ProduceCourier { .. } => world.courier_cost().unwrap_or_default(),
                 Command::Shaft { .. } => World::SHAFT_PRICE,
@@ -279,6 +282,12 @@ impl App {
         let c = Canvas::new(size.width, size.height);
         let cursor = self.cursor.map(|p| p / c.scale);
         if self.bookmark_click(&c, cursor, button)? {
+            return Ok(());
+        }
+        if button == MouseButton::Left
+            && let Some(key) = scene::gifts::button(cursor)
+            && self.gift_key(key)?
+        {
             return Ok(());
         }
         let Some(state) = &self.state else {
@@ -543,6 +552,9 @@ impl App {
             return Ok(());
         }
         if self.orbital_key(key)? {
+            return Ok(());
+        }
+        if matches!(key, KeyCode::KeyG | KeyCode::KeyT) && self.gift_key(key)? {
             return Ok(());
         }
         if self.focus_builder_unit(key)? {

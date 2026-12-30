@@ -1351,6 +1351,12 @@ fn read_at(
             "move ID X Y    attack ID TARGET    harvest ID X Y    stop ID    build ID"
         )?;
     }
+    if world.players().any(|to| world.can_give(player, to)) {
+        writeln!(
+            out,
+            "give SLOT AMOUNT sends credits to a surviving teammate, up to your available balance."
+        )?;
+    }
     writeln!(
         out,
         "Separate commands with commas. Enter passes. Type quit to leave."
@@ -1412,6 +1418,20 @@ fn command(input: &str) -> Result<Command, &'static str> {
     let coord = |s: &str| s.parse().map_err(|_| "expected a map coordinate");
     Ok(
         match input.split_whitespace().collect::<Vec<_>>().as_slice() {
+            ["give", slot, amount] => Command::Give {
+                to: Player(
+                    slot.parse::<u8>()
+                        .ok()
+                        .filter(|&n| n < 16)
+                        .ok_or("expected a teammate slot from 0 to 15")?,
+                ),
+                amount: amount
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|&n| n > 0)
+                    .ok_or("expected a positive credit amount")?,
+            },
+            ["give", ..] => return Err("expected give SLOT AMOUNT"),
             ["orbit", kind, x, y] => Command::Orbit {
                 building: Orbital::ALL
                     .into_iter()
@@ -1533,7 +1553,7 @@ fn commands_on(
                 | Command::Produce { unit }
                 | Command::ProduceCourier { unit }
                 | Command::Construct { unit, .. } => Some(unit),
-                Command::Orbit { .. } => None,
+                Command::Orbit { .. } | Command::Give { .. } => None,
             };
             if let Some(unit) = unit
                 && preview
@@ -2390,6 +2410,65 @@ mod tests {
         w.spawn_factory(Player(0), Pos { x: 2, y: 4 }).unwrap();
         w.spawn(Player(1), Pos { x: 8, y: 4 }).unwrap();
         w
+    }
+
+    #[test]
+    fn give_requires_a_slot_and_positive_credit_amount() {
+        assert_eq!(
+            command("give 0 4294967295"),
+            Ok(Command::Give {
+                to: Player(0),
+                amount: u32::MAX
+            })
+        );
+        for input in [
+            "give",
+            "give 1",
+            "give 1 1 1",
+            "give -1 10",
+            "give 16 10",
+            "give 1 0",
+            "give 1 -1",
+            "give 1 4294967296",
+        ] {
+            assert!(command(input).is_err(), "{input}");
+        }
+    }
+
+    #[test]
+    fn gifts_queue_with_unit_orders_and_retry_without_spending() -> crate::Result<()> {
+        let session = team_fixture()?;
+        let w = session.world();
+        let player = Player(0);
+        let before = w.snapshot();
+        for invalid in ["give 0 10", "give 2 10", "give 3 10"] {
+            assert!(commands(w, player, invalid).is_err(), "{invalid}");
+        }
+        assert!(commands(&game(), player, "give 1 10").is_err());
+
+        let amount = w.credits(player) + 1;
+        let input = format!("give 1 1, give 2 1\nstop 1, give 1 {amount}\n");
+        let mut out = Vec::new();
+        let orders = read_turn(w, player, input.as_bytes(), &mut out)?.unwrap();
+        assert_eq!(
+            orders,
+            [
+                Command::Stop {
+                    unit: UnitId::new(1).unwrap()
+                },
+                Command::Give {
+                    to: Player(1),
+                    amount
+                }
+            ]
+        );
+        assert_eq!(w.snapshot(), before);
+        let text = String::from_utf8(out)?;
+        assert!(text.contains("give SLOT AMOUNT") && text.contains("Command 2"));
+        let mut solo = Vec::new();
+        read_turn(w, Player(2), &b"\n"[..], &mut solo)?;
+        assert!(!String::from_utf8(solo)?.contains("give SLOT AMOUNT"));
+        Ok(())
     }
 
     #[test]
