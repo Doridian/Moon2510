@@ -2499,9 +2499,11 @@ Use `--autosave` for protection if the entire process closes.
 Press Escape and restart with `--recover`. A failed order batch is
 discarded. Check the agreed tick and reissue any orders that rolled back.
 
-For an Arena recovery, each player can reopen the network form with
+For an Arena or Flat recovery, each player can reopen the network form with
 `skirmish --recover p0.resume --autosave p0-next.resume`, substituting
-their own filenames. For Basin add `--builders`. For installed maps
+their own filenames. Both `skirmish --recover` and `skirmish --load` recognize
+Flat saves from a headless host. Omit `--arena` for Flat. For Basin add
+`--builders`. For installed maps
 use `--browse "$WD"` or pin a name with `--mission "$WD" NAME`. For a
 loose map use `--land FILE`. Add `--builders` for construction games.
 Select your old slot and the agreed new host slot. The form reads the roster and fog setting

@@ -137,6 +137,43 @@ mod tests {
         }
     }
 
+    #[test]
+    fn setup_matches_flat_and_arena_checkpoints_only_without_a_pinned_map() -> Result<()> {
+        let setup = |args: &[&str]| {
+            Setup::new(crate::options::parse(
+                "skirmish".into(),
+                args.iter().copied().map(str::to_owned),
+            )?)
+        };
+        assert!(matches!(setup(&[])?.opts.map, Map::Arena));
+        let root = std::env::temp_dir().join(format!("moon-builtin-{}", std::process::id()));
+        fs::create_dir(&root)?;
+        let library = Library(root);
+        let file = library.0.join("checkpoint");
+        let path = file.to_str().unwrap();
+        for (land, label) in [(Land::flat(32, 16)?, "Flat"), (Land::arena(), "Arena")] {
+            let mut game = crate::skirmish::start_match(land, 3, None, 712)?
+                .with_teams(&[1, 2, 1])?
+                .with_fog()?;
+            game.advance(crate::local_turn(&game, Player(0), Vec::new())?)?;
+            for (flag, bytes) in [
+                ("--load", game.save()),
+                ("--recover", Recovery::new(&game).encode()?),
+            ] {
+                fs::write(&file, bytes)?;
+                let menu = setup(&[flag, path])?;
+                assert_eq!(map_label(&menu.opts), label);
+                assert_eq!(menu.opts.teams.as_deref(), Some(&[1, 2, 1][..]));
+                assert!(menu.opts.fog);
+                let start = menu.launch_data()?.expect("checkpoint launch");
+                assert_eq!(matches!(&start, Start::Recover(_)), flag == "--recover");
+                assert_eq!(start.game().save(), game.save());
+                assert_eq!(setup(&["--arena", flag, path]).is_ok(), label == "Arena");
+            }
+        }
+        Ok(())
+    }
+
     // Both fixtures begin with the same raw LND3. Raise the first corner
     // so only the chosen copy matches the saved terrain.
     fn raised(mut archive: Vec<u8>) -> Vec<u8> {

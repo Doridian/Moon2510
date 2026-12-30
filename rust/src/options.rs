@@ -298,6 +298,7 @@ pub(super) struct Options {
     pub(super) setup: bool,
     pub(super) settings: Source,
     pub(super) map: Map,
+    pub(super) match_builtin: bool,
     pub(super) seed: Option<u64>,
     pub(super) turns: Option<u32>,
     pub(super) from_tick: Option<u64>,
@@ -381,6 +382,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         setup,
         settings: Source::Manual,
         map: Map::Flat,
+        match_builtin: false,
         seed: None,
         turns: None,
         from_tick: None,
@@ -817,6 +819,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             return Err("use skirmish --builders alone, with --mission or with --browse".into());
         }
         if !opts.builders && matches!(opts.map, Map::Flat) {
+            // A guest can have saved the Flat grid selected by a headless host.
+            // Only an omitted map may be resolved from the checkpoint header.
+            opts.match_builtin = opts.load.is_some() || opts.recover.is_some();
             opts.map = Map::Arena;
         }
     }

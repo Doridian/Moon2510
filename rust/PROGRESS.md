@@ -75,6 +75,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Resuming a Flat map from the skirmish window
+
+- A windowed guest could fetch a headless host's default Flat map but
+  the next skirmish window assumed Arena on load. With no map specified,
+  setup now checks the terrain ID and restores Flat or Arena. An explicit
+  `--arena` still rejects a Flat checkpoint. Fresh games still open Arena.
+- [Setup tests](src/display/browser/setup/saved.rs) open saves and
+  recovery bundles for both maps with three players, teams and fog.
+  The resumed game must reproduce the full saved state.
+
 ### Camera views in manual skirmishes
 
 - Store two fixed views on each layer with Ctrl or Command and either

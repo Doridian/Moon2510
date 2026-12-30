@@ -3,7 +3,7 @@
 use crate::{Map, Mode, Progress, Result, host_settings, options::Options};
 use moon2510::peer::{MAX_RECOVERY, Recovery};
 use moon2510::replay::{self, MAX_SAVE};
-use moon2510::session::{RULES, SaveHeader};
+use moon2510::session::{RULES, SaveHeader, terrain_id};
 use std::fs::File;
 use std::io::{self, BufReader, Read, Seek};
 use std::path::Path;
@@ -74,6 +74,11 @@ impl Input {
         if let Map::Browse(dir) = &opts.map {
             let id = input.checked_header()?.terrain;
             opts.map = locate(dir, id, progress)?;
+        } else if opts.match_builtin {
+            let id = input.checked_header()?.terrain;
+            if id == terrain_id(&crate::terrain(Map::Flat)?.0) {
+                opts.map = Map::Flat;
+            }
         }
         Ok(Some(input))
     }
