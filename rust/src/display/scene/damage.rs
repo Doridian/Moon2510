@@ -141,6 +141,18 @@ pub(super) fn impact(
     }
 }
 
+// Use the terrain flash's radial falloff to layer a few small puffs without
+// increasing the triangle budget when many units disappear together.
+fn puff(c: &mut Canvas, [x, y]: [f32; 2], r: f32, color: [f32; 4]) {
+    let start = c.vertices.len();
+    c.rect(x - r, y - r, 2. * r, 2. * r, 0);
+    let corners = [[0., -3.], [1., -3.], [1., -2.], [0., -2.]];
+    for (v, i) in c.vertices[start..].iter_mut().zip([0, 1, 2, 0, 2, 3]) {
+        v.uv = corners[i];
+        v.color = color;
+    }
+}
+
 pub(super) fn burst(c: &mut Canvas, [x, y]: [f32; 2], size: f32, age: u8) {
     if age >= 10 {
         return;
@@ -148,58 +160,80 @@ pub(super) fn burst(c: &mut Canvas, [x, y]: [f32; 2], size: f32, age: u8) {
     let t = f32::from(age) / 10.;
     let s = size.min(96.);
     let close = size >= 20.;
-    // Smoke rolls out behind the flash and follows the same breeze as
-    // damaged hulls. Keep only the central puff on distant symbols.
-    let drift = [x - s * 0.11 * t, y - s * 0.20 * t];
-    let r = s * (0.14 + 0.22 * t);
+    // Firelit soot rolls upward, cooling to blue-gray as it disperses.
+    let drift = [x - s * 0.11 * t, y - s * 0.19 * t];
+    let r = s * (0.15 + 0.17 * t);
     let opacity = (1. - t) * 0.85;
-    wisp(c, drift, r, t, opacity);
+    let soot = [0.29 + 0.22 * t, 0.16 + 0.43 * t, 0.12 + 0.52 * t, opacity];
+    puff(c, drift, r, soot);
     if close {
-        for [dx, dy] in [[-0.59, -0.19], [0.72, 0.17]] {
+        for [dx, dy] in [[-0.57, -0.36], [0.76, 0.15]] {
             let at = [drift[0] + dx * r, drift[1] + dy * r];
-            wisp(c, at, r * 0.57, t * 0.78, opacity);
+            puff(c, at, r * 0.64, soot.map(|v| v * 0.8));
         }
     }
-    // A white-hot flash opens quickly, then cools to a small orange core.
+    // The core flashes white first. A second tongue of flame rises behind
+    // the sharper front edge before both collapse into the smoke.
     if age < 7 {
         let heat = 1. - f32::from(age) / 7.;
-        let radius = s * (0.22 + 1.5 * t).min(0.56) * heat;
+        let radius = s * (0.28 + 1.6 * t).min(0.6) * heat;
+        puff(c, [x, y], radius * 1.13, [1., 0.16, 0.01, heat]);
+        if close {
+            let flare = [x - radius * 0.43, y - radius * 0.51 - s * t * 0.14];
+            puff(
+                c,
+                flare,
+                radius * 0.51,
+                [1., 0.12 + 0.48 * heat, 0.04, heat],
+            );
+        }
+        let core = [x + radius * 0.12, y - s * t * 0.08];
         lobe(
             c,
-            [x, y],
-            radius,
-            [1., 0.33 + 0.67 * heat, heat * heat, heat],
-            [1., 0.16, 0.01, 0.],
+            core,
+            radius * 0.78,
+            [1., 0.23 + 0.75 * heat, 0.23 * heat, heat],
+            [1., 0.15, 0., 0.24 * heat],
         );
+        puff(c, core, radius * 0.57, [1., heat, heat * heat, heat]);
     }
     if !close || age >= 9 {
         return;
     }
-    // Hot fragments decelerate outwards and arc down. One triangle
-    // per spark, with a tapered, cooler tail pointing back to the blast.
-    let travel = s * (0.16 + 0.30 * t * (2. - t));
-    let length = s * (0.14 - 0.12 * t);
-    let width = (s * 0.023 * (1. - t)).max(0.5);
+    // Each shard's tail follows its previous position, turning with the
+    // arc as the fragment falls back down through the smoke.
+    let flight = f32::from(age) / 9.;
+    let width = (s * (0.025 - 0.014 * flight)).max(0.45);
     for [dx, dy] in [
-        [-0.94, -0.24],
-        [-0.42, -0.85],
-        [0.22, -1.],
-        [0.88, -0.52],
-        [0.77, 0.41],
-        [-0.54, 0.57],
+        [-0.96, -0.45],
+        [-0.46, -1.03],
+        [0.24, -0.82],
+        [0.95, -0.34],
+        [0.66, 0.25],
+        [-0.54, 0.18],
     ] {
-        let [u, v] = [x + dx * travel, y + dy * travel + s * 0.15 * t * t];
+        let point = |a: f32| {
+            [
+                x + s * dx * (0.15 + 0.32 * a * (2. - a)),
+                y + s * (dy * (0.14 + 0.48 * a) + 0.28 * a * a),
+            ]
+        };
+        let [u, v] = point(flight);
+        let tail = point(flight - 0.17);
+        let (du, dv) = (u - tail[0], v - tail[1]);
+        let scale = width / du.hypot(dv).max(0.001);
+        let a = [u - dv * scale, v + du * scale];
+        let b = [u + dv * scale, v - du * scale];
+        let tip = [u + du * scale, v + dv * scale];
         let start = c.vertices.len();
-        c.tri(
-            [u - dy * width, v + dx * width],
-            [u + dy * width, v - dx * width],
-            [u - dx * length, v - dy * length],
-            0,
-        );
-        let head = [1., 0.91 - t * 0.56, 0.54 * (1. - t), 1. - t];
-        c.vertices[start].color = head;
-        c.vertices[start + 1].color = head;
-        c.vertices[start + 2].color = [1., 0.20, 0., 0.];
+        c.tri(a, b, tail, 0);
+        c.tri(a, b, tip, 0);
+        let life = 1. - flight;
+        for vertex in &mut c.vertices[start..] {
+            vertex.color = [1., 0.28 + 0.68 * life, 0.58 * life, life];
+        }
+        c.vertices[start + 2].color = [1., 0.13, 0., 0.];
+        c.vertices[start + 5].color = [0.5 + 0.5 * life, 0.24 * life, 0.03, life];
     }
 }
 
@@ -374,6 +408,36 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn ejecta_arc_back_down_before_only_cool_smoke_remains() {
+        let render = |age| {
+            let mut c = Canvas::new(1200, 740);
+            burst(&mut c, [600., 370.], 72., age);
+            c.vertices
+        };
+        // Follow the midpoint of the leftmost fragment's tapered tail.
+        // Clip-space Y increases upward.
+        let shard = |age| {
+            render(age)
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .filter(|[_, _, tail]| tail.color[3] == 0.)
+                .map(|[a, b, _]| [(a.pos[0] + b.pos[0]) * 0.5, (a.pos[1] + b.pos[1]) * 0.5])
+                .min_by(|a, b| a[0].total_cmp(&b[0]))
+                .unwrap()
+        };
+        let [start, high, end] = [0, 4, 8].map(shard);
+        assert!(start[0] > high[0] && high[0] > end[0]);
+        assert!(start[1] < high[1] && high[1] > end[1]);
+        assert_eq!(high, shard(4));
+        assert!(
+            render(9)
+                .iter()
+                .all(|v| v.uv[1] <= -2. && v.color[2] > v.color[0])
+        );
     }
 
     #[test]

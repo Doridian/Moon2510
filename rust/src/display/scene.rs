@@ -1695,12 +1695,25 @@ impl super::App {
             };
             light(hit.tile, hit.age, 5., 1.12, tint);
         }
-        for (tile, age, beam) in self.headings.beam_lights() {
-            let tint = match beam {
-                Beam::Electric => [0.14, 0.77, 1.],
-                Beam::Thermal => [1., 0.29, 0.06],
-            };
-            light(tile, age, 4., 0.95, tint);
+        let tint = |beam| match beam {
+            Some(Beam::Electric) => [0.14, 0.77, 1.],
+            Some(Beam::Thermal) => [1., 0.29, 0.06],
+            None => [1., 0.62, 0.18],
+        };
+        for (tile, age, beam) in self.headings.direct_lights() {
+            light(tile, age, 4., 0.95, tint(beam));
+        }
+        // A salvo can share a mount. Illuminate its origin only once,
+        // on the firing frame, and only for a fully observed shot.
+        let mut lit = BTreeSet::new();
+        for (from, to, beam) in world.visual_shots(view.layer) {
+            if from != to
+                && world.visible_on(player, view.layer, from)
+                && world.visible_on(player, view.layer, to)
+                && lit.insert(from)
+            {
+                light(from, 0, 2.5, 0.86, tint(beam));
+            }
         }
     }
 
@@ -1947,8 +1960,8 @@ impl super::App {
                 view.mark_labs(c, world);
             }
         }
-        // Tile events have no slot identifier. Keep stacked and vertical
-        // hits at the tile center rather than guessing which unit fired.
+        // A hit identifies a tile. Keep stacked and vertical hits at its
+        // center. Only a surviving shooter can supply a barrel position.
         let shot_center = |pos| {
             if !view.offsets.is_empty()
                 && !stacks.contains(&pos)

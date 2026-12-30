@@ -75,6 +75,19 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Direct fire and destruction
+
+- [Kinetic tracers](src/display/art/tracer.rs) have a short barrel
+  flash and a tapered hot core near the impact. Electric and thermal
+  rays keep their distinct shapes. The ten-tick destruction effect
+  adds falling debris and smoke inside the existing symbol bounds.
+- Gunfire lights the firing tile once per salvo. The hit shares the
+  visibility history used by replay afterglows. Linux passed strict
+  Clippy, 514 graphical client tests, 15 Vulkan and model checks and
+  nine exports. Two 80-tick Arena exports at different zooms matched
+  the headless save and the recording's original save. The closer shot
+  used `--arena --camera 26 3 2.7 --no-hud --frames 1 80`.
+
 ### Window input and combat identity
 
 - A shot retains the firing unit ID until the end of the frame. Deaths

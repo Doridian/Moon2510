@@ -153,7 +153,11 @@ choice remains local and has no effect on hit tests or simulation.
 
 ## Terrain flashes at rules 117
 
-A visible explosion, projectile impact or beam hit briefly tints nearby
+A direct shot lights its firing tile for one tick when both endpoints
+are visible. Salvos share one flash at the origin. At 32 logical pixels
+per tile, a kinetic hit switches from a simple line to a tapered tracer
+and sparks. This does not change the instant resolution of direct fire.
+A visible explosion, projectile impact or direct hit briefly tints nearby
 terrain. Rust scales the tint with daylight, clips it to current sight
 and limits it to 1.5 tiles around the event. This is an approximation
 for the tactical view. Neither visibility nor game time depends on it.

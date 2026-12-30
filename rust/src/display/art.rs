@@ -9,6 +9,7 @@ mod naval_test;
 pub(super) use naval::ship_muzzle;
 mod radar;
 mod tanks;
+mod tracer;
 
 use super::{
     Canvas,
@@ -874,6 +875,7 @@ pub(super) fn shot(
     let inset = size * 0.24 / len.max(0.001);
     let muzzle = muzzle.unwrap_or([from[0] + dx * inset, from[1] + dy * inset]);
     let hit = [to[0] - dx * inset, to[1] - dy * inset];
+    let kinetic = pulse.is_none() && len >= 0.001 && size >= 32.;
     let (rim, core) = if let Some((beam, tick)) = pulse {
         if len >= 0.001 {
             beams::draw(canvas, muzzle, hit, width, beam, tick);
@@ -883,13 +885,20 @@ pub(super) fn shot(
             moon2510::world::Beam::Thermal => (0xff502b, 0xfff4ab),
         }
     } else {
-        if len >= 0.001 {
+        if kinetic {
+            tracer::draw(canvas, muzzle, hit, width);
+        } else if len >= 0.001 {
             canvas.line(muzzle, hit, width * 2.1, 0xef7128);
             canvas.line(muzzle, hit, width, 0xfff9cc);
         }
         (0xffb02e, 0xffffde)
     };
-    let r = (size * 0.27).clamp(3., 18.);
+    // Keep the two flashes compact enough for the directional sparks to show.
+    let r = if kinetic {
+        width * 1.8
+    } else {
+        (size * 0.27).clamp(3., 18.)
+    };
     let flash = (len >= 0.001).then_some((muzzle, r * 0.5));
     for ([x, y], radius) in flash.into_iter().chain([(hit, r)]) {
         for [u, v] in [[1., 0.], [-1., 0.], [0., 1.], [0., -1.]] {

@@ -316,15 +316,13 @@ impl Headings {
     /// Direct fire identifies a tile, never a particular occupant. The
     /// instantaneous tracer already draws the initial flash at age zero.
     pub fn afterglows(&self) -> impl Iterator<Item = (Pos, u8, Option<Beam>)> + '_ {
-        self.direct_hits
-            .iter()
-            .filter_map(|(&tile, &(age, beam))| (age > 0).then_some((tile, age, beam)))
+        self.direct_lights().filter(|&(_, age, _)| age > 0)
     }
 
-    pub fn beam_lights(&self) -> impl Iterator<Item = (Pos, u8, Beam)> + '_ {
+    pub fn direct_lights(&self) -> impl Iterator<Item = (Pos, u8, Option<Beam>)> + '_ {
         self.direct_hits
             .iter()
-            .filter_map(|(&tile, &(age, beam))| beam.map(|kind| (tile, age, kind)))
+            .map(|(&tile, &(age, beam))| (tile, age, beam))
     }
 
     fn observe_direct_hits(
@@ -1320,6 +1318,25 @@ mod tests {
         assert_eq!(skipped.offset(unit, 0.), [0.; 2]);
         assert_eq!(skipped.sample(unit, 0.), skipped.get(unit));
         Ok(())
+    }
+
+    #[test]
+    fn gunfire_lights_only_observed_hits_and_never_relit_by_fog() {
+        let mut h = Headings::default();
+        let (gun, target, unseen) = (at(3, 5), at(4, 5), at(5, 5));
+        let visible = |tile| tile != unseen;
+        let hits = [
+            (gun, target, None),
+            (gun, target, None),
+            (gun, unseen, None),
+        ];
+        h.observe_direct_hits(hits.into_iter(), visible);
+        assert!(h.direct_lights().eq([(target, 0, None)]));
+        h.observe_direct_hits([(unseen, target, None)].into_iter(), visible);
+        assert!(h.direct_lights().eq([(target, 1, None)]));
+        h.observe_direct_hits(std::iter::empty(), |tile| tile != target);
+        h.observe_direct_hits(std::iter::empty(), |_| true);
+        assert!(h.direct_lights().next().is_none());
     }
 
     #[test]
