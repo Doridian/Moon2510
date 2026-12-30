@@ -110,6 +110,17 @@ impl Models {
         Ok(design(hull, Some(gun)))
     }
 
+    pub(in crate::display) fn preview_index(
+        &self,
+        player: Player,
+        building: Building,
+    ) -> Option<usize> {
+        let product = Product::Skirmish(player, Kind::Structure(building));
+        self.products
+            .iter()
+            .find_map(|&(kind, index)| (kind == product).then_some(index))
+    }
+
     pub fn builders(data: &Archive, game: &Session) -> Result<Self> {
         let world = game.world();
         if !world.builder_skirmish() || world.factory_race() != Some(2) {
@@ -193,6 +204,55 @@ mod tests {
         assert!(Arc::ptr_eq(&models, app.model.as_ref().unwrap()));
         assert_eq!(app.single(), Some(unit));
         assert_eq!(app.inputs, [Command::Stop { unit }]);
+        assert_eq!(app.state.as_ref().unwrap().game.save(), saved);
+        Ok(())
+    }
+
+    #[test]
+    fn hovering_a_valid_factory_site_previews_the_owners_mesh_without_purchase() -> Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = skirmish::builders(2, 12)?;
+        let saved = state.game.save();
+        let factory = Building::Factory;
+        let models = catalog(
+            &state.game,
+            &[(Kind::Structure(factory), design("factory", None))],
+        );
+        let index = models.preview_index(state.player, factory).unwrap();
+        assert_ne!(models.preview_index(Player(1), factory), Some(index));
+        let mut app = App::new(state);
+        app.model = Some(models);
+        let builder = app.single().unwrap();
+        let valid = Pos { x: 10, y: 9 };
+        let occupied = Pos { x: 9, y: 9 };
+        let hover = |app: &mut App, tile| {
+            let mut c = Canvas::new(1280, 768);
+            let state = app.state.as_ref().unwrap();
+            let view = app.board_view(&c, state.game.world());
+            app.cursor = view.center(tile).map(|x| x * c.scale);
+            app.frame(&mut c, state);
+            c.placements.instances
+        };
+        assert!(hover(&mut app, valid).is_empty());
+        app.key(KeyCode::KeyF)?;
+        assert_eq!(app.placing, Some(factory));
+        let sites = app.sites(app.state.as_ref().unwrap());
+        assert!(sites.contains(&valid) && !sites.contains(&occupied));
+        let preview = hover(&mut app, valid);
+        assert_eq!(preview.len(), 1);
+        assert_eq!(preview[&index].len(), 1);
+        let instance = preview[&index][0];
+        assert!(instance.preview);
+        assert_eq!(instance.shadow, [0.; 4]);
+        assert!(hover(&mut app, occupied).is_empty());
+        app.key(KeyCode::F10)?;
+        assert!(hover(&mut app, valid).is_empty());
+        app.key(KeyCode::F10)?;
+        assert_eq!(hover(&mut app, valid), preview);
+        app.key(KeyCode::Backspace)?;
+        assert!(hover(&mut app, valid).is_empty());
+        assert_eq!(app.single(), Some(builder));
+        assert!(app.inputs.is_empty());
         assert_eq!(app.state.as_ref().unwrap().game.save(), saved);
         Ok(())
     }

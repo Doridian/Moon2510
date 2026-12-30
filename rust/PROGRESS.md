@@ -75,6 +75,20 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Building placement preview
+
+- [Site drawing](src/display/scene/sites.rs) looks up the owner's
+  building mesh for a valid site. It projects the finished model on
+  the same foundation and keeps the power forecast and placement marks.
+  No preview for a partially hidden pad, an overlapping aircraft or
+  vehicle, or a symbol-only view. The [shader](src/display/gpu.rs)
+  leaves alternate pixels transparent without drawing a shadow.
+- Linux passed strict Clippy, 484 graphics tests, eleven Vulkan checks
+  and eight CLI export checks. A synthetic factory tested invalid sites,
+  F10 and cancellation without changes to the save. The GPU test checked
+  the mesh color and coverage on linear and sRGB targets. The installed
+  Every Army test requires local data.
+
 ### Model selection by screen size
 
 - [Scene drawing](src/display/scene.rs) resolves each eligible mesh once

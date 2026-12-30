@@ -1961,6 +1961,11 @@ logical pixels uses a symbol. A large factory can keep its model
 as nearby vehicles switch to symbols. Two units sharing a tile
 switch sooner because each gets half the space.
 
+When placing a building in a builder skirmish, hover over a valid site
+to preview the model in cyan. The whole footprint must be in sight
+and clear of visible vehicles. F10 hides the model and keeps the
+placement marks and power forecast.
+
 At close zoom, a factory drawn as a symbol raises its shutter during
 the second half of production. The owner sees green lamps for work in
 progress, amber for a pause or outage and red for a blocked launch.

@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Building placement at rules 117
+
+A cyan, stippled model previews a buildable skirmish site when the
+entire pad is in sight. This preview uses the same owner and foundation
+as the finished building. The footprint and grid forecast remain the
+placement guides with or without model art. A legal site can lack a
+preview when a moving vehicle still overlaps it.
+
 ## Model detail at rules 117
 
 The 16-pixel threshold now uses each object's projected size. This

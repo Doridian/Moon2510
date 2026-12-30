@@ -1,6 +1,9 @@
 //! Project construction masks using the same anchors and dry-cell tests as the simulation.
-use super::{Canvas, GOLD, INK, ORE_IN_RANGE, View, art};
-use crate::{Match, display::App};
+use super::{Canvas, Footprint, GOLD, INK, Layer, ORE_IN_RANGE, View, art, foundation_symbol};
+use crate::{
+    Match,
+    display::{App, facing::Facing},
+};
 use moon2510::world::{Building, Player, Pos};
 
 const VALID: u32 = 0x75efff;
@@ -66,7 +69,60 @@ impl App {
         if !valid || world.unit(self.single()?)?.player() != player {
             return None;
         }
+        self.site_model(c, view, state, building, anchor, shape);
         view.site_power(c, world, player, building, anchor)
+    }
+
+    fn site_model(
+        &self,
+        c: &mut Canvas,
+        view: &View,
+        state: &Match,
+        building: Building,
+        anchor: Pos,
+        shape: Footprint,
+    ) {
+        if c.no_hud || self.symbols_only || view.layer != Layer::Surface {
+            return;
+        }
+        let Some(models) = &self.model else { return };
+        let player = state.player;
+        let Some(index) = models.preview_index(player, building) else {
+            return;
+        };
+        let ([x, y], span) = foundation_symbol(anchor, shape);
+        let center = [view.x + x * view.size, view.y + y * view.size];
+        let size = span * view.size;
+        if size < 16. || !view.symbol_visible(c, (center, size)) {
+            return;
+        }
+        let world = self.visible_world(state);
+        if !world
+            .site_tiles(building, anchor)
+            .is_some_and(|mut cells| cells.all(|p| world.visible(player, p)))
+        {
+            return;
+        }
+        // The site check already excludes ground occupants. Aircraft and
+        // vehicles still moving out of the pad can overlap a legal preview.
+        if world.visible_units_on(player, view.layer).any(|u| {
+            shape.contains(anchor, u.pos())
+                || view.offsets.get(&u.id()).is_some_and(|[dx, dy]| {
+                    let radius = (span + 1.) * 0.5;
+                    (f32::from(u.pos().x) + 0.5 + dx - x).abs() < radius
+                        && (f32::from(u.pos().y) + 0.5 + dy - y).abs() < radius
+                })
+        }) {
+            return;
+        }
+        let instance = models.meshes[index]
+            .instance(c.model_rect(center, size), Facing::default())
+            .preview();
+        c.placements
+            .instances
+            .entry(index)
+            .or_default()
+            .push(instance);
     }
 }
 
@@ -338,6 +394,76 @@ mod tests {
             assert_eq!(marks(&frame, at), marks(&expected, at));
             assert_eq!(!marks(&frame, origin).is_empty(), builder_seen);
         }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_plant_preview_matches_the_finished_building() -> Result<()> {
+        use crate::display::models::Models;
+        use moon2510::{skirmish, world::Command};
+        use std::sync::Arc;
+
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("Every Army")?;
+        let mut state = client().state.unwrap();
+        state.game =
+            skirmish::installed_builders(land, &mission, &data.parameters()?, 2, 12)?.with_fog()?;
+        let building = Building::PowerPlant;
+        let ticks = state.game.world().construction_ticks(building).unwrap();
+        state.remaining = u32::from(ticks).div_ceil(TICKS_PER_TURN as u32) + 1;
+        let models = Arc::new(Models::builders(&data, &state.game)?);
+        let mut app = App::new(state);
+        app.model = Some(models.clone());
+        let unit = app.single().unwrap();
+        app.choose_building(building)?;
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        let mut c = Canvas::new(1200, 740);
+        let mut view = app.board_view(&c, w);
+        let p = w.unit(unit).unwrap().pos();
+        let shape = w.construction_footprint(building).unwrap();
+        let at = app
+            .sites(state)
+            .into_iter()
+            .find(|&anchor| {
+                let ([x, y], span) = foundation_symbol(anchor, shape);
+                let adjacent = (span + 1.) * 0.5;
+                (x - f32::from(p.x) - 0.5).abs() <= adjacent
+                    && (y - f32::from(p.y) - 0.5).abs() <= adjacent
+                    && view.on_board(&c, view.center(anchor))
+                    && w.site_tiles(building, anchor)
+                        .unwrap()
+                        .all(|tile| w.visible(state.player, tile))
+            })
+            .unwrap();
+        app.cursor = view.center(at);
+        let index = models.preview_index(state.player, building).unwrap();
+        let power = app.placement(&mut c, &view, state);
+        assert!(power.as_ref().unwrap().0.contains("REACH"));
+        let preview = c.placements.instances[&index][0];
+        assert!(preview.preview);
+
+        // A constructor still moving off a legal pad should remain visible.
+        let ([x, y], _) = foundation_symbol(at, shape);
+        let offset = |to: f32, from: u16| (to - f32::from(from) - 0.5).clamp(-0.5, 0.5);
+        view.offsets.insert(unit, [offset(x, p.x), offset(y, p.y)]);
+        let mut moving = Canvas::new(1200, 740);
+        assert_eq!(app.placement(&mut moving, &view, state), power);
+        assert!(moving.placements.instances.is_empty());
+
+        app.queue(&[Command::Construct { unit, at, building }])?;
+        app.placing = None;
+        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        app.show_frame(TICKS_PER_TURN);
+        let mut finished = Canvas::new(1200, 740);
+        app.frame(&mut finished, app.state.as_ref().unwrap());
+        let built = finished.placements.instances[&index][0];
+        assert!(!built.preview);
+        assert_eq!(built.preview(), preview);
         Ok(())
     }
 

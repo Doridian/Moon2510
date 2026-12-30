@@ -40,9 +40,18 @@ pub(super) struct Instance {
     pub angles: [f32; 4],
     pub bounds: [f32; 4],
     pub shadow: [f32; 4],
+    pub preview: bool,
 }
 
 impl Instance {
+    pub fn preview(self) -> Self {
+        Self {
+            preview: true,
+            shadow: [0.; 4],
+            ..self
+        }
+    }
+
     pub fn with_shadow(self, shadow: [f32; 4]) -> Self {
         Self { shadow, ..self }
     }
@@ -1073,6 +1082,7 @@ impl Model {
             angles: [hs, hc, ts, tc],
             bounds: self.bounds,
             shadow: rect,
+            preview: false,
         }
     }
 
