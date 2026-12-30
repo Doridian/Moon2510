@@ -67,6 +67,7 @@ pub(crate) use lc9::Golan;
 pub(crate) use lc10::Relief;
 mod outpost;
 mod path;
+pub use path::RoutePreview;
 mod range;
 pub(crate) use range::WeaponRange;
 mod production;

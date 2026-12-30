@@ -1,10 +1,14 @@
 //! Find a path on one layer at a time. Replan when a step can finish
 //! using current occupancy. No cached route or reservation needs saving.
 mod firing;
+mod preview;
+pub use preview::RoutePreview;
 #[cfg(test)]
 mod layers;
 #[cfg(test)]
 mod obstacle_test;
+#[cfg(test)]
+mod preview_test;
 pub(super) mod relief;
 mod room;
 mod timing;
@@ -189,6 +193,17 @@ impl World {
         occupied: &[bool],
         reached: impl Fn(Pos) -> bool,
     ) -> Option<(Pos, Pos)> {
+        self.search_with_steps(domain, from, occupied, reached, |_, _| {})
+    }
+
+    fn search_with_steps(
+        &self,
+        domain: Domain,
+        from: Pos,
+        occupied: &[bool],
+        reached: impl Fn(Pos) -> bool,
+        mut record: impl FnMut(Pos, Pos),
+    ) -> Option<(Pos, Pos)> {
         let mut seen = vec![false; occupied.len()];
         let mut queue = VecDeque::from([(from, from)]);
         while let Some((pos, first)) = queue.pop_front() {
@@ -196,6 +211,7 @@ impl World {
                 if seen[self.index(next)] {
                     continue;
                 }
+                record(pos, next);
                 let first = if pos == from { next } else { first };
                 if reached(next) {
                     return Some((first, next));

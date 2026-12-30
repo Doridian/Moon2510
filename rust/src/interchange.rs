@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 mod cliffs;
 mod dam;
-mod timing;
+pub(crate) mod timing;
 
 pub(crate) fn footprint_land() -> Land {
     Land::flat(32, 64)

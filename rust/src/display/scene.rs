@@ -37,6 +37,7 @@ mod ore;
 mod reach;
 mod relief;
 mod results;
+mod route_preview;
 mod sites;
 mod treads;
 mod tunnels;
@@ -1986,6 +1987,8 @@ impl super::App {
         let supply = ed7::marks(world, player, selected);
         let mut site_power = None;
         let mut friendly_cover = false;
+        let board_hint =
+            self.board_hint(state, hover_tile.filter(|_| view.layer == Layer::Surface));
         if !c.no_hud {
             for mark in &supply {
                 let [x, y] = view.center(mark.at);
@@ -2002,9 +2005,12 @@ impl super::App {
             if let Some(mode) = self.advance
                 && let Some(to) = hover_tile
             {
-                if self.blocked_advance(state, to).is_some() {
+                if board_hint.blocked.is_some() {
                     view.warning_cross(c, to, BLOCKED_ORDER);
                 } else {
+                    if let Some((from, route)) = &board_hint.route {
+                        view.draw_route_preview(c, *from, &route.steps, mode);
+                    }
                     view.advance_marker(c, to, mode);
                 }
             }
@@ -2612,8 +2618,7 @@ impl super::App {
             self.producer_panel(c, world, producer, state.peer.is_none(), sale.as_ref());
             return;
         }
-        let surface_tile = hover_tile.filter(|_| view.layer == Layer::Surface);
-        if self.draw_watch(c, state, &view) || self.draw_command_bar(c, state, surface_tile) {
+        if self.draw_watch(c, state, &view) || self.draw_command_bar(c, state, &board_hint) {
             return;
         }
         if self.selected.is_empty() && state.game.objective() == Objective::None && !state.auto {

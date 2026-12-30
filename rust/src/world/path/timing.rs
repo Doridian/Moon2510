@@ -10,10 +10,22 @@ impl World {
         occupied: &[bool],
         reached: impl Fn(Pos) -> bool,
     ) -> Option<(Pos, Pos)> {
+        self.travel_with_steps(unit, occupied, reached, |_, _| {})
+    }
+
+    // A client preview can record predecessors. Simulation only needs
+    // the first step, so its no-op callback needs no extra storage.
+    pub(super) fn travel_with_steps(
+        &self,
+        unit: &Unit,
+        occupied: &[bool],
+        reached: impl Fn(Pos) -> bool,
+        mut record: impl FnMut(Pos, Pos),
+    ) -> Option<(Pos, Pos)> {
         let from = unit.pos;
         let domain = unit.domain();
         if !(self.generic_skirmish() || self.builder_skirmish()) || !unit.variable_travel() {
-            return self.search(domain, from, occupied, reached);
+            return self.search_with_steps(domain, from, occupied, reached, record);
         }
 
         // Dijkstra with a stable tie break. Prefer fewer steps at equal
@@ -43,6 +55,7 @@ impl World {
                 let old = &mut best[self.index(next)];
                 if candidate < *old {
                     *old = candidate;
+                    record(at, next);
                     // At most one insertion per directed edge of a 256² grid.
                     serial += 1;
                     let first = if at == from { next } else { first };

@@ -38,6 +38,13 @@ pub struct TileTravel {
 }
 
 impl World {
+    // Only called for anchors inside the map (at most 256 × 256).
+    pub(super) fn explored_corners(&self, viewer: Player, Pos { x, y }: Pos) -> bool {
+        [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)]
+            .into_iter()
+            .all(|(x, y)| self.explored(viewer, Pos { x, y }))
+    }
+
     /// Terrain the viewer already explored, for one of their surface units.
     pub fn known_travel(&self, viewer: Player, unit: UnitId, at: Pos) -> Option<TileTravel> {
         let u = self.unit(unit)?;
@@ -50,14 +57,12 @@ impl World {
             || !(self.generic_skirmish() || self.builder_skirmish())
             || !(b..self.land.width() - b).contains(&x)
             || !(b..self.land.height() - b).contains(&y)
+            || !self.explored_corners(viewer, at)
         {
             return None;
         }
         let mut wet = 0;
         for (x, y) in [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)] {
-            if !self.explored(viewer, Pos { x, y }) {
-                return None;
-            }
             let p = self.land.point(x, y)?;
             wet += u8::from(p.water > p.height);
         }

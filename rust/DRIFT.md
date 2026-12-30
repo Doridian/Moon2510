@@ -10,6 +10,18 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Previewing a route at rules 121
+
+Holding Alt while aiming a single attack-move or patrol runs the
+[skirmish searches](src/world/path/preview.rs) with an extra constraint.
+Every tile, including the two sides of a diagonal step, must have four
+explored corners. Enemy occupancy counts only where the player has
+current sight. The [preview](src/display/scene/route_preview.rs)
+can therefore take a longer route than the next simulation step.
+It assumes a stationary start, static traffic and uninterrupted travel.
+The server receives just the normal destination. Route estimates and
+intermediate arrows never enter the recording or the checkpoint.
+
 ## Skirmish order previews at rules 121
 
 The Rust command bar and board share a terrain check. Holding Alt

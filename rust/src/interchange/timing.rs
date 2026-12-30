@@ -8,7 +8,7 @@ use crate::{
     world::{Combat, Command, Player, Pos, Travel, Weapon, World},
 };
 
-pub(super) fn land() -> Land {
+pub(crate) fn land() -> Land {
     // In this loose v4 level a ship can cross rows 4–7. Any deep
     // corner makes the whole cell deep, so rows 6 and 7 are slower.
     const AREA: usize = 16 * 16;

@@ -1946,6 +1946,13 @@ starting tile because the two endpoints must differ. The command bar
 explains the warning. The preview ignores traffic, unseen terrain and
 group formations. A normal marker does not guarantee a clear route.
 
+Hold **Alt** or **Option** while aiming **A** or **Q** to preview a
+route through explored terrain. Arrows point toward the next tile.
+The command bar estimates steps and ticks from rest. For patrols the
+estimate covers the outbound leg only. Combat, movement in progress,
+unseen traffic and newly explored shortcuts can change the trip.
+If the vehicle has no known route, you can still try the order.
+
 On placement maps, press the top-row **0** to cycle through your ships.
 An assigned control group takes priority. The terminal distinguishes armed
 and unarmed ships. The tactical view shows a pointed bow and a square stern

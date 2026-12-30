@@ -5,6 +5,7 @@ use super::{
     Objective, PAPER, PATROL, Pos,
 };
 use crate::{Match, display::App};
+use moon2510::world::RoutePreview;
 
 const TOP: f32 = 39.;
 const HEIGHT: f32 = 28.;
@@ -64,6 +65,14 @@ const BUTTONS: [Button; 6] = [
     Button::new(KeyCode::Backspace, "BACKSPACE", "UNDO", 915., 261., PAPER),
 ];
 
+// One pick and one optional route search supply both the board and the bar.
+#[derive(Default)]
+pub(super) struct BoardHint {
+    tile: Option<Pos>,
+    pub(super) blocked: Option<&'static str>,
+    pub(super) route: Option<(Pos, RoutePreview)>,
+}
+
 impl App {
     fn command_bar_visible(&self, state: &Match) -> bool {
         !state.auto
@@ -81,6 +90,30 @@ impl App {
         key != KeyCode::Backspace || self.advance.is_some() || !self.undo.is_empty()
     }
 
+    pub(super) fn board_hint(&self, state: &Match, tile: Option<Pos>) -> BoardHint {
+        let blocked = tile.and_then(|to| self.blocked_advance(state, to));
+        let route = if self.advance.is_some()
+            && self.show_range
+            && blocked.is_none()
+            && let (Some(to), Some(id)) = (tile, self.single())
+            && self.command_bar_visible(state)
+        {
+            let world = self.visible_world(state);
+            world.unit(id).and_then(|unit| {
+                world
+                    .known_route(state.player, id, to)
+                    .map(|route| (unit.pos(), route))
+            })
+        } else {
+            None
+        };
+        BoardHint {
+            tile,
+            blocked,
+            route,
+        }
+    }
+
     pub(in crate::display) fn command_bar_hit(
         &self,
         c: &Canvas,
@@ -95,25 +128,39 @@ impl App {
         &self,
         hover: Option<KeyCode>,
         state: &Match,
-        surface_tile: Option<Pos>,
+        board: &BoardHint,
     ) -> (String, u32) {
         if let Some(notice) = &self.notice {
             return (notice.clone(), GOLD);
         }
         if let Some(mode) = self.advance {
-            if let Some(reason) = surface_tile.and_then(|to| self.blocked_advance(state, to)) {
+            if let Some(reason) = board.blocked {
                 return (
                     format!("{reason}   CHOOSE ANOTHER TILE   ESC CANCEL"),
                     super::BLOCKED_ORDER,
                 );
             }
+            if let Some((_, route)) = &board.route {
+                let (prompt, color) = match mode {
+                    Advance::AttackMove => ("RMB DESTINATION", ATTACK_MOVE),
+                    Advance::Patrol => ("RMB ENDPOINT   OUTBOUND", PATROL),
+                };
+                let steps = route.steps.len();
+                let ticks = route.ticks;
+                let step = if steps == 1 { "STEP" } else { "STEPS" };
+                let tick = if ticks == 1 { "TICK" } else { "TICKS" };
+                return (
+                    format!("{prompt}   EST. {steps} {step}  {ticks} {tick}   ESC CANCEL"),
+                    color,
+                );
+            }
             return match mode {
                 Advance::AttackMove => (
-                    "RMB DESTINATION   FIRE IN RANGE AND HOLD ON ARRIVAL   A OR ESC CANCEL".into(),
+                    "RMB DESTINATION   FIRE IN RANGE AND HOLD ON ARRIVAL   ALT ROUTE   A OR ESC CANCEL".into(),
                     ATTACK_MOVE,
                 ),
                 Advance::Patrol => (
-                    "RMB ENDPOINT   PATROL BETWEEN HERE AND THERE   Q OR ESC CANCEL".into(),
+                    "RMB ENDPOINT   PATROL BETWEEN HERE AND THERE   ALT ROUTE   Q OR ESC CANCEL".into(),
                     PATROL,
                 ),
             };
@@ -130,7 +177,7 @@ impl App {
                 "ALT   SELECT ONE VEHICLE TO SEE WEAPON REACH"
             }
             _ if self.show_range => {
-                if let (Some(at), Some(unit)) = (surface_tile, self.single())
+                if let (Some(at), Some(unit)) = (board.tile, self.single())
                     && let Some(info) =
                         self.visible_world(state)
                             .known_travel(state.player, unit, at)
@@ -184,7 +231,7 @@ impl App {
         &self,
         c: &mut Canvas,
         state: &Match,
-        surface_tile: Option<Pos>,
+        board: &BoardHint,
     ) -> bool {
         if c.no_hud || !self.command_bar_visible(state) {
             return false;
@@ -258,7 +305,7 @@ impl App {
             c.text(x, top, &line, scale, color);
             x += 9. * scale * line.len() as f32 + 22.;
         }
-        let (hint, color) = self.command_hint(hover, state, surface_tile);
+        let (hint, color) = self.command_hint(hover, state, board);
         let scale = ((RIGHT - x) / (9. * hint.chars().count().max(1) as f32)).min(1.5);
         c.text(x, top, &hint, scale, color);
         true
@@ -283,17 +330,20 @@ mod tests {
         let unknown = Pos { x: 30, y: 7 };
         let before = state.game.save();
         assert!(
-            !app.command_hint(None, state, Some(water))
+            !app.command_hint(None, state, &app.board_hint(state, Some(water)))
                 .0
                 .contains("LEAVE")
         );
         app.show_range = true;
-        let hint = |app: &App, tile| app.command_hint(None, state, tile).0;
+        let hint = |app: &App, tile| {
+            app.command_hint(None, state, &app.board_hint(state, tile))
+                .0
+        };
         assert!(hint(&app, Some(water)).starts_with("DEEP 12,7   LEAVE 8T STRAIGHT  11T DIAGONAL"));
         assert!(hint(&app, Some(shore)).starts_with("GROUND 12,3   BLOCKED"));
         assert_eq!(hint(&app, Some(unknown)), hint(&app, None));
         assert!(
-            app.command_hint(Some(KeyCode::KeyS), state, Some(water))
+            app.command_hint(Some(KeyCode::KeyS), state, &app.board_hint(state, None))
                 .0
                 .starts_with("STOP")
         );
@@ -316,14 +366,18 @@ mod tests {
         let before = state.game.save();
         let c = Canvas::new(1200, 740);
         let view = app.board_view(&c, app.visible_world(state));
+        app.show_range = true;
         for mode in [Advance::Patrol, Advance::AttackMove] {
             app.advance = Some(mode);
             for (at, blocked) in [(Pos { x: 12, y: 3 }, true), (Pos { x: 13, y: 7 }, false)] {
                 app.cursor = view.center(at).map(|v| v * c.scale);
                 let mut actual = Canvas::new(1200, 740);
                 app.frame(&mut actual, state);
-                let (hint, _) = app.command_hint(None, state, Some(at));
+                let board = app.board_hint(state, Some(at));
+                let (hint, _) = app.command_hint(None, state, &board);
                 assert_eq!(hint.starts_with("TERRAIN BLOCKED"), blocked);
+                assert_eq!(board.route.is_none(), blocked);
+                assert_eq!(hint.contains("EST. 1 STEP  8 TICKS"), !blocked);
                 let mut mark = Canvas::new(1200, 740);
                 view.warning_cross(&mut mark, at, super::super::BLOCKED_ORDER);
                 let matches = |mark: &Canvas| {
@@ -345,6 +399,62 @@ mod tests {
     }
 
     #[test]
+    fn alt_aim_shares_the_route_with_the_command_bar_only_for_one_vehicle() -> crate::Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = crate::terminal::ship_fixture()?.with_fog()?;
+        let mut app = App::new(state);
+        let state = app.state.as_ref().unwrap();
+        let world = app.visible_world(state);
+        let before = state.game.save();
+        let to = Pos { x: 15, y: 7 };
+        let mut expected = Canvas::new(1200, 740);
+        let view = app.board_view(&expected, world);
+        app.cursor = view.center(to);
+        for mode in [Advance::AttackMove, Advance::Patrol] {
+            app.advance = Some(mode);
+            app.show_range = false;
+            assert!(app.board_hint(state, Some(to)).route.is_none());
+            app.show_range = true;
+            let board = app.board_hint(state, Some(to));
+            let (from, route) = board.route.as_ref().unwrap();
+            assert_eq!(
+                (*from, route.steps.len(), route.ticks),
+                (Pos { x: 12, y: 7 }, 3, 24)
+            );
+            let (hint, _) = app.command_hint(None, state, &board);
+            assert!(hint.contains("EST. 3 STEPS  24 TICKS"));
+            assert_eq!(hint.contains("OUTBOUND"), mode == Advance::Patrol);
+            expected.vertices.clear();
+            view.draw_route_preview(&mut expected, *from, &route.steps, mode);
+            assert!(!expected.vertices.is_empty());
+            let mut actual = Canvas::new(1200, 740);
+            app.match_frame(&mut actual, state);
+            assert!(
+                actual
+                    .vertices
+                    .windows(expected.vertices.len())
+                    .any(|part| {
+                        part.iter()
+                            .zip(&expected.vertices)
+                            .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+                    })
+            );
+            app.notice = Some("WAIT".into());
+            assert_eq!(app.command_hint(None, state, &board).0, "WAIT");
+            app.notice = None;
+        }
+        for tile in [None, Some(Pos { x: 30, y: 7 })] {
+            assert!(app.board_hint(state, tile).route.is_none());
+        }
+        app.selected
+            .insert(world.unit_at(Pos { x: 11, y: 9 }).unwrap().id());
+        assert!(app.board_hint(state, Some(to)).route.is_none());
+        assert!(app.inputs.is_empty());
+        assert_eq!(before, state.game.save());
+        Ok(())
+    }
+
+    #[test]
     fn alt_uses_the_board_pick_and_ignores_drags_and_the_minimap() {
         let mut app = client();
         app.show_range = true;
@@ -356,7 +466,7 @@ mod tests {
         let at = world.unit(app.single().unwrap()).unwrap().pos();
         let check = |app: &App, tile| {
             let mut expected = Canvas::new(2400, 1480);
-            assert!(app.draw_command_bar(&mut expected, state, tile));
+            assert!(app.draw_command_bar(&mut expected, state, &app.board_hint(state, tile)));
             let mut actual = Canvas::new(2400, 1480);
             app.match_frame(&mut actual, state);
             let suffix = &actual.vertices[actual.vertices.len() - expected.vertices.len()..];
@@ -369,7 +479,7 @@ mod tests {
         };
         app.cursor = view.center(at).map(|v| v * c.scale);
         assert!(
-            app.command_hint(None, state, Some(at))
+            app.command_hint(None, state, &app.board_hint(state, Some(at)))
                 .0
                 .contains("LEAVE 1T STRAIGHT  1T DIAGONAL")
         );
@@ -392,7 +502,7 @@ mod tests {
         check(&app, None);
         let mut clean = Canvas::new(2400, 1480);
         clean.no_hud = true;
-        assert!(!app.draw_command_bar(&mut clean, state, Some(at)));
+        assert!(!app.draw_command_bar(&mut clean, state, &BoardHint::default()));
         assert!(clean.vertices.is_empty());
     }
 
@@ -458,7 +568,7 @@ mod tests {
                     app.command_bar_hit(&c, state, [1050., top + 50.]),
                     mode.map(|_| KeyCode::Backspace)
                 );
-                assert!(app.draw_command_bar(&mut c, state, None));
+                assert!(app.draw_command_bar(&mut c, state, &BoardHint::default()));
             }
             app.advance = None;
             app.shift = false;
@@ -479,7 +589,10 @@ mod tests {
         let check = |app: &App, enabled: bool| {
             let state = app.state.as_ref().unwrap();
             let mut c = Canvas::new(1200, 740);
-            assert_eq!(app.draw_command_bar(&mut c, state, None), enabled);
+            assert_eq!(
+                app.draw_command_bar(&mut c, state, &BoardHint::default()),
+                enabled
+            );
             assert_eq!(
                 app.command_bar_hit(&c, state, [50., 700.]),
                 enabled.then_some(KeyCode::KeyA)
