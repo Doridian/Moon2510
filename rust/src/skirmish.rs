@@ -546,6 +546,17 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                 commands.push(cmd);
             }
         } else {
+            if check_routes
+                && let Some(to) = regions
+                    .get_mut(&actor.domain())
+                    .and_then(|map| map.reserve_bank(actor))
+            {
+                let advance = Command::AttackMove { unit, to };
+                if actor.command() != Some(advance) {
+                    commands.push(advance);
+                }
+                continue;
+            }
             if patrolling {
                 if !matches!(actor.command(), Some(Command::Attack { .. })) {
                     scouts.push(unit);

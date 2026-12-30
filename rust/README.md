@@ -175,8 +175,17 @@ A vehicle costs 100 credits when queued and takes 20 ticks. A blocked factory
 retains the completed vehicle until an exit opens. Arena vehicles route around water
 and other units, chase assigned targets and fire simultaneous volleys. Destroy
 all enemy assets to win. If only factories remain and none can deploy a vehicle,
-the game ends in a draw. The turn limit defaults to 200. A limit or unreachable
-enemy can leave a match in progress.
+the game ends in a draw.
+
+An opposing team stranded across open water can also trigger a draw.
+Stock ground vehicles can fight across narrow channels. The check allows
+for bridges, future movement on both banks and diagonal factory exits.
+If the match would draw immediately, setup asks you to change the map,
+teams or player count. On a clear map bots can move to opposing banks
+to bring each other into range. With fog enabled they still scout.
+
+The turn limit defaults to 200. A limit or an unresolved blockade
+can leave a match in progress.
 
 Vehicles carry up to 100 ore. A harvesting order repeats until the deposit is
 empty. Each unit of ore earns one credit on delivery to a friendly factory.

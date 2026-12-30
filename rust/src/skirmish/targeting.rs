@@ -51,6 +51,85 @@ const BOAT: Travel = Travel::Ship {
 };
 
 #[test]
+fn clear_map_bots_meet_across_a_channel_only_within_gun_range() {
+    let starts = [pos(3, 5), pos(24, 5)];
+    let opening = |east| {
+        super::start(channel(east).land().clone(), Some(starts), 12)
+            .unwrap()
+            .world()
+            .clone()
+    };
+    let mut w = opening(10);
+    let players = [THEM, US];
+    for turn in 0..3 {
+        let orders = players.map(|player| bot(&w, player));
+        for (player, batch) in players.into_iter().zip(orders) {
+            if turn == 0 {
+                let bank = pos(if player == THEM { 9 } else { 11 }, 5);
+                assert!(matches!(
+                    batch.as_slice(),
+                    [Command::Produce { .. }, Command::AttackMove { to, .. }] if *to == bank
+                ));
+            }
+            for order in batch {
+                w.issue(player, order).unwrap();
+            }
+        }
+        for _ in 0..crate::session::TICKS_PER_TURN {
+            w.step().unwrap();
+        }
+    }
+    assert!(
+        w.units()
+            .any(|u| u.building().is_none() && u.hp() < u.max_hp())
+    );
+
+    let wide = opening(14);
+    assert!(wide.finished());
+    for player in players {
+        assert!(bot(&wide, player).is_empty());
+    }
+}
+
+#[test]
+fn the_bank_has_distinct_posts_and_never_replaces_fog_scouting() {
+    let mut w = channel(10);
+    let a = w.spawn(US, pos(4, 5)).unwrap();
+    let b = w.spawn(US, pos(3, 5)).unwrap();
+    w.spawn(THEM, pos(23, 5)).unwrap();
+    assert_eq!(
+        bot(&w, US),
+        [
+            Command::AttackMove {
+                unit: a,
+                to: pos(9, 5)
+            },
+            Command::AttackMove {
+                unit: b,
+                to: pos(9, 4)
+            },
+        ]
+    );
+    w.enable_fog().unwrap();
+    w.show_ed_area(pos(16, 16), 32);
+    assert!(
+        bot(&w, US)
+            .iter()
+            .all(|cmd| matches!(cmd, Command::Move { .. }))
+    );
+}
+
+#[test]
+fn a_distant_factory_or_an_allied_vehicle_does_not_draw_the_bot_to_the_bank() {
+    let mut w = channel(10);
+    w.spawn(US, pos(4, 5)).unwrap();
+    w.spawn_factory(THEM, pos(24, 5)).unwrap();
+    w.spawn(Player(2), pos(23, 5)).unwrap();
+    w.set_teams(&[0, 1, 1]).unwrap();
+    assert!(bot(&w, US).is_empty());
+}
+
+#[test]
 fn allied_spotter_reveals_targets_without_becoming_one() {
     let ally = Player(2);
     let mut w = World::new(Land::flat(32, 32).unwrap(), 12);

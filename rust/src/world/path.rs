@@ -31,7 +31,7 @@ struct Lane {
 }
 
 impl World {
-    fn index(&self, pos: Pos) -> usize {
+    pub(super) fn index(&self, pos: Pos) -> usize {
         usize::from(pos.y) * usize::from(self.land.width()) + usize::from(pos.x)
     }
 

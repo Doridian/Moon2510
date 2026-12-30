@@ -31,6 +31,7 @@ pub(super) enum Action {
     Quit,
 }
 
+const ISOLATED: &str = "Draw at start. Change map, teams or player count.";
 const LABELS: [&str; 6] = ["Map", "Players", "Teams", "Fog of war", "Control", "Seed"];
 const START: [f32; 4] = [742., 637., 418., 64.];
 const NETWORK: [f32; 4] = [280., 637., 410., 64.];
@@ -333,6 +334,7 @@ impl Picker for Setup {
                 self.focus = index;
                 self.change(index, next).map(|()| None)
             }
+            Action::Start | Action::Network if self.game.finished() => Err(ISOLATED.into()),
             Action::Network => {
                 self.network = Some(Network::new(&self.opts));
                 Ok(None)
@@ -429,7 +431,10 @@ impl Picker for Setup {
                 PAPER,
             );
         }
-        let hint = if self.opts.builders && self.external() {
+        let isolated = self.game.finished();
+        let hint = if isolated {
+            "Opposing forces are separated by water."
+        } else if self.opts.builders && self.external() {
             "Builders start on connected land near ore."
         } else if can_cycle {
             "Map arrows skip levels with too few starts."
@@ -443,7 +448,7 @@ impl Picker for Setup {
             "Start with a factory, a vehicle and 500 credits."
         };
         c.text(x + 40., y + 565., hint, 1.35, PAPER);
-        if let Some(error) = &self.error {
+        if let Some(error) = self.error.as_deref().or(isolated.then_some(ISOLATED)) {
             c.text(
                 x + 40.,
                 y + 596.,
@@ -516,6 +521,43 @@ mod tests {
                 .unwrap(),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn isolated_teams_can_reconfigure_before_local_or_network_launch() -> Result<()> {
+        const AREA: usize = 32 * 32;
+        let mut bytes = vec![0; 32 + 7 * AREA + 4];
+        bytes[0] = 32;
+        bytes[4] = 32;
+        for y in 0..32 {
+            for x in 12..20 {
+                bytes[32 + 5 * AREA + 4 + 2 * (y * 32 + x)] = 100;
+            }
+        }
+        let path = std::env::temp_dir().join(format!("island-teams-{}.lnd", std::process::id()));
+        std::fs::write(&path, bytes)?;
+        let opts = crate::options::parse(
+            "skirmish".into(),
+            ["--land", path.to_str().unwrap(), "--teams", "0,1,1,0"]
+                .into_iter()
+                .map(String::from),
+        )?;
+        let mut menu = Setup::new(opts)?;
+        assert!(menu.game.finished());
+        for action in [Action::Network, Action::Start] {
+            assert!(menu.apply(action).is_none());
+            assert!(menu.network.is_none());
+            assert_eq!(menu.error.as_deref(), Some(ISOLATED));
+        }
+        menu.apply(Action::Change(2, true));
+        assert!(menu.error.is_none());
+        assert!(!menu.game.finished());
+        menu.apply(Action::Network);
+        assert!(menu.network.is_some());
+        menu.apply(Action::Edit(network::Input::Back));
+        assert!(menu.apply(Action::Start).is_some());
+        std::fs::remove_file(path)?;
+        Ok(())
     }
 
     #[test]

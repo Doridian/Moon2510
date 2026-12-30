@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 101, world snapshot 101, save format 3 and TCP protocol 9 are in use.
+Rules 102, world snapshot 102, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,22 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Island draws and shoreline combat at rules 102
+
+- [Island tests](src/world/island_tests.rs) cover the firing distance
+  threshold, team changes, casualties, fog, bridges and restoring saves.
+  The [interchange test](tests/island.rs) saves at tick 15 and verifies
+  the draw on tick 16 after the last reachable opponent falls.
+- Of 171 installed map and player count combinations, five free-for-all
+  openings drew immediately on this installation. Aegean Sea drew with
+  two through four players. Hamburg and Wien drew with two. The setup
+  screen lets players adjust those settings before connecting.
+- Mac and Linux passed strict Clippy, 712 library tests, 60 terminal
+  tests and 177 graphics tests. All 43 exchange files matched byte
+  for byte. Mixed replay, save and TCP handoff tests passed including
+  the flight and island cases. Live 2v2 fog play matched uninterrupted
+  play through tick 225 despite a host change and slot reclamation.
 
 ### Construction on installed skirmish maps
 

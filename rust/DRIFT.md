@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 101. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 102. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -187,6 +187,21 @@ alive if a producer can still launch. A building or water can block the
 last door permanently. Available income includes transferable balances,
 cargo and potential deposits. The estimate counts ore even when the
 route is obstructed. Some unreachable deposits may still delay a draw.
+
+## Island draws at rules 102
+
+The Rust [island check](src/world/islands.rs) applies to stock surface
+vehicles and single-tile factories. It treats every factory as capable of
+deploying at any dry exit. It ignores traffic and building obstructions,
+allows for fire between any pair of reachable tiles and checks for lethal
+shots in flight first. Only the terrain index is cached. A change to the
+surviving sides can turn an active match into a draw.
+
+This rule can leave some genuine blockades unresolved. It does not infer
+a draw from regions alone for builders, profiled vehicles, ships, aircraft
+or tunnels. Clear-map bots can guard a bank opposite another stock vehicle
+when neither can currently target the other. Fog scouting stays unchanged.
+No corresponding C++ rule is assumed.
 
 ## Starting skirmishes
 

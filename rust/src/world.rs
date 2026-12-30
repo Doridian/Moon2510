@@ -3,6 +3,9 @@
 //! then transfers ore and finishes vehicles due from surviving factories.
 
 mod ammo;
+#[cfg(test)]
+mod island_tests;
+mod islands;
 pub(crate) use ammo::Magazine;
 mod conquest;
 pub(crate) use conquest::ConquestKit;
@@ -652,6 +655,7 @@ enum Scenario {
 #[derive(Clone, Debug)]
 pub struct World {
     land: Arc<Land>,
+    islands: Arc<std::sync::OnceLock<islands::Islands>>,
     vision: vision::Vision,
     tick: u64,
     random: u32,
@@ -720,6 +724,7 @@ impl World {
     pub fn new(land: Land, seed: u64) -> Self {
         Self {
             land: Arc::new(land),
+            islands: Arc::default(),
             vision: vision::Vision::default(),
             tick: 0,
             random: (seed ^ (seed >> 32)) as u32,
@@ -1572,6 +1577,9 @@ impl World {
             return !self.units().any(|u| {
                 u.weapon_damage().is_some() && !u.ion_weapon() && !u.electronics_permanent()
             }) && !self.players().any(|player| self.can_arm(player));
+        }
+        if self.separated_by_water() {
+            return true;
         }
         if self.units().any(|u| u.building().is_none()) {
             return self.generic_skirmish() && self.aviation_stalemate();
