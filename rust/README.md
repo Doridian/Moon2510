@@ -74,6 +74,12 @@ ships. The owner sees **FROZEN** and a countdown. Movement, weapon
 reload and shield recharge resume when the damage falls to the limit.
 Orders stay queued. Some vehicles cannot recover from 1,024 damage.
 
+**ION GUN** identifies a ground weapon that drains shields and damages
+electronics. One point through the shield adds ten points of electrical
+damage, up to 1,024. The hull keeps its HP. Ion guns alone cannot
+destroy the last enemy vehicle. In LC9 aim the borrowed ion tanks at
+Golan to let the technician approach.
+
 ED thermal beams deliver five pulses over 20 ticks. Damage that gets
 through a shield heats the target. **HEAT** shows your current
 temperature and the highest safe value. Crossing that limit destroys

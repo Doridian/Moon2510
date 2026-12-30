@@ -2,6 +2,8 @@
 use super::*;
 
 #[cfg(test)]
+mod ion_test;
+#[cfg(test)]
 mod tests;
 
 const SATURATED: u16 = 1024;
@@ -19,6 +21,20 @@ impl Electronics {
 }
 
 impl Unit {
+    /// Ion projectiles damage electronics without damaging hull HP.
+    pub fn ion_weapon(&self) -> bool {
+        self.combat
+            .weapon
+            .is_some_and(|gun| gun.effect == Effect::Ion)
+    }
+
+    pub(super) fn ion_hit(&mut self, damage: u16) {
+        let previous = self.electronic_damage;
+        self.electric_hit(damage);
+        // Attribute only the new points, including on a saturated hull.
+        self.ion_damage += self.electronic_damage - previous;
+    }
+
     /// Accumulated damage and the last level at which the vehicle works.
     pub fn electronics(&self) -> Option<(u16, u16)> {
         let spec = self.combat.electronics?;
@@ -45,6 +61,9 @@ impl Unit {
     pub(super) fn recover_electronics(&mut self) {
         if self.electronic_damage != 0 && !self.electronics_permanent() {
             self.electronic_damage -= 1;
+            // Retire the ion contribution first. The remaining conventional
+            // electrical damage is still bounded by actual hull damage.
+            self.ion_damage = self.ion_damage.saturating_sub(1);
         }
     }
 
@@ -58,13 +77,15 @@ impl Unit {
     }
 
     pub(super) fn valid_electronics(&self, tick: u64) -> bool {
+        if self.ion_damage > self.electronic_damage {
+            return false;
+        }
         self.electronic_damage == 0
             || tick != 0
                 && self.electronics().is_some()
                 && self.electronic_damage <= SATURATED
-                // Penetrating pulses always cost at least as much hull HP.
-                // These hulls cannot repair, and recharge pauses when disabled.
-                && self.electronic_damage <= self.max_hp().saturating_sub(self.hp)
+                // Only ion damage is independent of hull HP.
+                && self.electronic_damage - self.ion_damage <= self.max_hp().saturating_sub(self.hp)
                 && (!self.electronics_offline() || self.check.is_none() && self.charge == 0)
     }
 }

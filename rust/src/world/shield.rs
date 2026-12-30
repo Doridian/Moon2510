@@ -139,7 +139,7 @@ mod tests {
         world.set_initial_profile(target, profile, 100).unwrap();
         profile.shield = None;
         profile.weapon = Some(Weapon {
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: None,
             magazine: None,
             damage: 2,

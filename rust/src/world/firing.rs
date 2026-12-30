@@ -2,7 +2,7 @@
 //! Weapon::look_at_target_again (src/weapon.cpp). While aiming at a target
 //! skip ten ticks after each check, even a failed ammunition or reload check.
 //! Turret alignment and projectile flight remain instantaneous.
-use super::{Beam, Order, Role, Unit, UnitId, Weapon, World};
+use super::{Beam, Effect, Order, Role, Unit, UnitId, Weapon, World};
 
 #[cfg(test)]
 mod beam_test;
@@ -22,9 +22,10 @@ impl Weapon {
     pub(crate) const MAX_HOLD: u8 = u8::MAX - SKIP;
 
     pub(super) fn valid_harm(self) -> bool {
-        match self.beam {
-            None => self.harm <= 7,
-            Some(beam) => self.harm == 5 && self.burst_hold == Some(beam.firing_hold()),
+        match self.effect {
+            Effect::Direct => self.harm <= 7,
+            Effect::Ion => self.harm == 5 && self.rounds == 1 && self.burst_hold == Some(0),
+            Effect::Beam(beam) => self.harm == 5 && self.burst_hold == Some(beam.firing_hold()),
         }
     }
 
@@ -32,7 +33,7 @@ impl Weapon {
     // combine the rounds. The last frame pays the entire unpaid balance.
     // A failed firing check starts at SKIP and cannot produce a pulse.
     pub(super) fn beam_damage(self, check: Option<FireCheck>) -> u16 {
-        let (Some(beam), Some(c)) = (self.beam, check) else {
+        let (Effect::Beam(beam), Some(c)) = (self.effect, check) else {
             return 0;
         };
         let Some(age) = (SKIP + beam.firing_hold()).checked_sub(c.skip) else {
@@ -61,7 +62,7 @@ impl Unit {
     pub(crate) fn thermal_weapon(&self) -> bool {
         self.combat
             .weapon
-            .is_some_and(|w| w.beam == Some(Beam::Thermal))
+            .is_some_and(|w| w.effect == Effect::Beam(Beam::Thermal))
     }
 
     /// Changing orders now would discard at least one damaging pulse.
@@ -75,7 +76,7 @@ impl Unit {
             self.combat.weapon
         };
         let Some(weapon) = gun else { return false };
-        let Some(beam) = weapon.beam else {
+        let Effect::Beam(beam) = weapon.effect else {
             return false;
         };
         let last = match beam {
@@ -220,7 +221,7 @@ mod tests {
             range: 8.into(),
             delay,
             harm: 2,
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: Some(hold),
             magazine: (period > 0).then_some(Magazine {
                 capacity: 1,
@@ -236,7 +237,7 @@ mod tests {
 
     fn beam_weapon(beam: Beam, hold: u8) -> Weapon {
         Weapon {
-            beam: Some(beam),
+            effect: crate::world::Effect::Beam(beam),
             burst_hold: Some(hold),
             delay: 30,
             harm: 5,
@@ -257,7 +258,10 @@ mod tests {
             for harm in [0, 4, 6, 7, 13] {
                 assert!(!Weapon { harm, ..gun }.valid_harm());
             }
-            let ordinary = Weapon { beam: None, ..gun };
+            let ordinary = Weapon {
+                effect: crate::world::Effect::Direct,
+                ..gun
+            };
             assert!(ordinary.valid_harm());
             assert_eq!(pulse(ordinary, 10 + hold), 0);
         }

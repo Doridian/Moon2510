@@ -582,7 +582,7 @@ mod tests {
             shield: None,
             weapon: Some(Weapon {
                 rounds: 1,
-                beam: None,
+                effect: crate::world::Effect::Direct,
                 burst_hold: None,
                 damage: 50,
                 range: 20.into(),

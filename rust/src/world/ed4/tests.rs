@@ -30,7 +30,7 @@ fn setup(blocked: bool) -> Session {
             range: 3.into(),
             delay: 5,
             harm: 2,
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: None,
             magazine: None,
         }),

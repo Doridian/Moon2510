@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 88. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 89. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,30 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Ion weapons at rules 89
+
+Eight ED guns select ammunition kind 12. Rust validates the selected
+ammunition, fire mode, projectile count and harm flags in
+[the parameter reader](src/parameters.rs). Each launch spends one
+round. After shields the penetrating amount contributes ten times that
+much electronics damage, capped at 1,024, with zero HP loss. See
+[CActive::own_take_shot](../src/unitbase.cpp#L628-L666) and the
+[ion tests](src/world/electronics/ion_test.rs). The save records how
+much of the remaining damage came from ion hits. This preserves the
+missing-HP check for the electrical beam contribution. Recovery
+subtracts from the ion contribution first.
+
+At rules 89 these projectiles hit on the launch tick. C++ moves them
+in a straight line. Rust supports shutdown on armed ground vehicles
+and ships. Other targets only lose shields. Airborne targets cannot
+be hit. The Salvage training channel and LC9’s Golan objective retain
+their separate mission timers. Saves must give the tracked tanks real
+ion guns. A skirmish can draw when only ion guns remain.
+
+The automatic LC7 player skips a replacement panel if the only factory
+is idle and buying the panel would leave too little to build another
+vehicle. This saved 80 credits without changing the objective tick.
 
 ## Climate and cooling at rules 88
 

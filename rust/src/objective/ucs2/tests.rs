@@ -18,7 +18,7 @@ fn combat(damage: u16) -> Combat {
         shield: None,
         weapon: Some(Weapon {
             rounds: 1,
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: None,
             magazine: None,
             damage,

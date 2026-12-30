@@ -1,0 +1,297 @@
+use crate::world::*;
+
+const RED: Player = Player(0);
+const BLUE: Player = Player(1);
+const TARGET: Pos = Pos { x: 4, y: 3 };
+
+fn ion(damage: u16) -> Weapon {
+    Weapon {
+        effect: crate::world::Effect::Ion,
+        damage,
+        rounds: 1,
+        delay: 20,
+        harm: 5,
+        burst_hold: Some(0),
+        magazine: Some(Magazine {
+            capacity: 2,
+            cost: 1,
+            period: 50,
+        }),
+        ..Weapon::test_gun()
+    }
+}
+
+fn tank(threshold: u16, recovers: bool) -> Combat {
+    Combat {
+        electronics: Some(Electronics {
+            threshold,
+            recovers,
+        }),
+        weapon: Some(Weapon::test_gun()),
+        max_temperature: 100,
+        ..Combat::STOCK
+    }
+}
+
+fn battery(damage: u16) -> (World, UnitId) {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
+    let profile = Combat {
+        weapon: Some(ion(damage)),
+        ..tank(500, false)
+    };
+    let gun = w
+        .spawn_profile(RED, Pos { x: 3, y: 3 }, profile, 100)
+        .unwrap();
+    // Keep a conventional weapon in play if every ion target shuts down.
+    w.spawn(RED, Pos { x: 1, y: 1 }).unwrap();
+    (w, gun)
+}
+
+fn duel(damage: u16, victim: Combat) -> (World, UnitId, UnitId) {
+    let (mut w, unit) = battery(damage);
+    let target = w.spawn_profile(BLUE, TARGET, victim, 100).unwrap();
+    w.issue(RED, Command::Attack { unit, target }).unwrap();
+    (w, unit, target)
+}
+
+fn step(w: &mut World) {
+    let save = w.snapshot();
+    let mut resumed = World::restore(w.land().clone(), &save).unwrap();
+    assert_eq!(resumed.snapshot(), save);
+    w.step().unwrap();
+    resumed.step().unwrap();
+    assert_eq!(resumed.snapshot(), w.snapshot());
+}
+
+#[test]
+fn ion_hits_immediately_and_waits_for_a_new_launch() {
+    let (mut w, gun, target) = duel(100, tank(500, false));
+    // Launch on tick one. The check on twelve fails during reload,
+    // so the next shot lands on tick twenty-three.
+    for tick in 1u16..=23 {
+        step(&mut w);
+        let shooter = w.unit(gun).unwrap();
+        let victim = w.unit(target).unwrap();
+        assert_eq!(w.shots().len(), usize::from(matches!(tick, 1 | 23)));
+        assert!(shooter.ion_weapon());
+        assert!(!shooter.sustaining_beam());
+        assert_eq!(shooter.ammo(), Some((u16::from(tick < 23), 2)));
+        assert_eq!(shooter.ammo_timer(), 51 - tick);
+        let damage = if tick < 23 { 1001 - tick } else { 1024 };
+        assert_eq!(victim.electronics(), Some((damage, 500)));
+        assert_eq!(victim.temperature(), Some((0, 100)));
+        assert_eq!(victim.hp(), victim.max_hp());
+    }
+    assert!(w.unit(target).unwrap().electronics_permanent());
+    step(&mut w);
+}
+
+#[test]
+fn shield_absorption_precedes_the_tenfold_electronics_damage() {
+    for (capacity, charge, damage) in [(125, 25, 0u16), (100, 0, 0), (99, 0, 10), (70, 0, 300)] {
+        let victim = Combat {
+            armor: 100,
+            shield: Some(Shield {
+                capacity,
+                period: 3,
+            }),
+            ..tank(300, false)
+        };
+        let (mut w, _, target) = duel(100, victim);
+        step(&mut w);
+        let u = w.unit(target).unwrap();
+        assert_eq!(u.shield(), Some((charge, capacity)));
+        assert_eq!(u.shield_timer(), 3);
+        assert_eq!(u.electronics(), Some((damage, 300)));
+        assert!(!w.disabled(u));
+        assert_eq!(u.hp(), u.max_hp());
+        for _ in 0..3 {
+            step(&mut w);
+        }
+        let u = w.unit(target).unwrap();
+        assert_eq!(u.shield(), Some((charge + 1, capacity)));
+        assert_eq!(u.electronics(), Some((damage.saturating_sub(3), 300)));
+        step(&mut w);
+    }
+}
+
+#[test]
+fn saturated_electronics_recover_only_on_capable_hulls() {
+    for recovers in [false, true] {
+        let (mut w, _, target) = duel(500, tank(1022, recovers));
+        for elapsed in 0..=3 {
+            step(&mut w);
+            let u = w.unit(target).unwrap();
+            let damage = if recovers { 1024 - elapsed } else { 1024 };
+            assert_eq!(u.electronics(), Some((damage, 1022)));
+            assert_eq!(u.electronics_permanent(), !recovers);
+            assert_eq!(w.disabled(u), damage > 1022);
+            assert_eq!(u.hp(), u.max_hp());
+        }
+    }
+}
+
+#[test]
+fn ion_damage_only_accounts_for_the_remaining_room_after_an_electric_hit() {
+    let (mut w, cannon) = battery(500);
+    let target = w.spawn_profile(BLUE, TARGET, tank(500, true), 100).unwrap();
+    let electric = Combat {
+        weapon: Some(Weapon {
+            effect: Effect::Beam(Beam::Electric),
+            harm: 5,
+            burst_hold: Some(9),
+            damage: 146,
+            rounds: 2,
+            delay: 21,
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    let unit = w
+        .spawn_profile(RED, Pos { x: 4, y: 2 }, electric, 100)
+        .unwrap();
+    w.issue(RED, Command::Attack { unit, target }).unwrap();
+    step(&mut w);
+    w.issue(RED, Command::Stop { unit }).unwrap();
+    w.issue(
+        RED,
+        Command::Attack {
+            unit: cannon,
+            target,
+        },
+    )
+    .unwrap();
+    step(&mut w);
+    // The electric hit cost 72 HP. One point recovered before the ion shot.
+    let u = w.unit(target).unwrap();
+    assert_eq!(u.max_hp() - u.hp(), 72);
+    assert_eq!(u.electronics(), Some((1024, 500)));
+    assert_eq!(u.ion_damage, 953);
+    for invalid in [951, 1025] {
+        let mut bad = w.clone();
+        bad.units.get_mut(&target).unwrap().ion_damage = invalid;
+        assert!(matches!(
+            World::restore(w.land().clone(), &bad.snapshot()),
+            Err(Error::InvalidSnapshot)
+        ));
+    }
+    step(&mut w);
+    let u = w.unit(target).unwrap();
+    assert_eq!(u.electronics(), Some((1023, 500)));
+    assert_eq!(u.ion_damage, 952);
+}
+
+#[test]
+fn simultaneous_ion_fire_disables_both_guns_after_spending_ammunition() {
+    let other = Combat {
+        weapon: Some(ion(100)),
+        ..tank(500, false)
+    };
+    let (mut w, unit, target) = duel(100, other);
+    w.issue(
+        BLUE,
+        Command::Attack {
+            unit: target,
+            target: unit,
+        },
+    )
+    .unwrap();
+    for damage in [1000, 999] {
+        step(&mut w);
+        for id in [unit, target] {
+            let u = w.unit(id).unwrap();
+            assert_eq!(u.hp(), u.max_hp());
+            assert_eq!(u.electronics(), Some((damage, 500)));
+            assert!(w.disabled(u));
+            assert_eq!(u.fire_check_ticks(), 0);
+            assert_eq!(u.ammo(), Some((1, 2)));
+            assert_eq!((u.ammo_timer(), u.reload_ticks()), (50, 20));
+        }
+    }
+}
+
+#[test]
+fn unarmed_vehicles_aircraft_and_factories_only_lose_shield_charge() {
+    let unarmed = Combat {
+        shield: Some(Shield {
+            capacity: 40,
+            period: 2,
+        }),
+        weapon: None,
+        ..tank(50, false)
+    };
+    for kind in ["unarmed", "aircraft", "factory"] {
+        let (mut w, unit) = battery(500);
+        let target = match kind {
+            "factory" => {
+                let id = w.spawn_factory(BLUE, TARGET).unwrap();
+                w.set_initial_profile(id, unarmed, 100).unwrap();
+                id
+            }
+            "aircraft" => {
+                let flying = Combat {
+                    travel: Travel::Vehicle { straight: 2 },
+                    weapon: Some(Weapon::test_gun()),
+                    ..unarmed
+                };
+                let id = w.spawn_profile(BLUE, TARGET, flying, 100).unwrap();
+                w.configure_aviation(id, Some(false), AirWeapon::None)
+                    .unwrap();
+                id
+            }
+            _ => w.spawn_profile(BLUE, TARGET, unarmed, 100).unwrap(),
+        };
+        w.issue(RED, Command::Attack { unit, target }).unwrap();
+        step(&mut w);
+        let victim = w.unit(target).unwrap();
+        // Ground-only ions may hit an aircraft before takeoff.
+        assert!(!victim.airborne());
+        assert_eq!(victim.is_aircraft(), kind == "aircraft");
+        assert_eq!(victim.hp(), victim.max_hp());
+        assert_eq!(victim.shield(), Some((0, 40)));
+        assert_eq!(victim.electronics(), None);
+        assert!(!w.disabled(victim));
+        if kind == "aircraft" {
+            w.issue(
+                BLUE,
+                Command::Move {
+                    unit: target,
+                    to: Pos { x: 5, y: 3 },
+                },
+            )
+            .unwrap();
+        }
+        step(&mut w);
+        if kind == "aircraft" {
+            assert!(w.unit(target).unwrap().airborne());
+            assert!(!w.unit(unit).unwrap().can_attack(w.unit(target).unwrap()));
+        }
+        step(&mut w);
+        assert_eq!(w.unit(target).unwrap().shield(), Some((1, 40)));
+    }
+}
+
+#[test]
+fn ion_only_skirmish_cannot_turn_a_shutdown_into_a_kill() {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
+    let profile = Combat {
+        weapon: Some(ion(100)),
+        ..tank(500, false)
+    };
+    let gun = w
+        .spawn_profile(RED, Pos { x: 3, y: 3 }, profile, 100)
+        .unwrap();
+    w.spawn_profile(BLUE, TARGET, profile, 100).unwrap();
+    for mount in [AirWeapon::Shared, AirWeapon::Separate(ion(100))] {
+        assert_eq!(
+            w.configure_aviation(gun, None, mount),
+            Err(Error::InvalidProfile)
+        );
+    }
+    assert!(w.finished());
+    assert_eq!(w.winner(), None);
+    let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert!(resumed.finished());
+    resumed.spawn(BLUE, Pos { x: 6, y: 6 }).unwrap();
+    assert!(!resumed.finished());
+}

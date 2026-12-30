@@ -225,6 +225,7 @@ impl World {
             let work = self.salvage_work(id);
             if (n <= 5 && d.stage >= 2)
                 || (3..=5).contains(&n) && d.stage >= 1
+                || u.ion_weapon() != (n == 10)
                 || u.player != team(n, d.stage) && !transferred
                 || self.disabled(u) && u.player != TARGET
                 || work != 0
@@ -301,13 +302,39 @@ mod tests {
             } else {
                 let c = Combat {
                     max_temperature,
-                    weapon: (n == 10).then(Weapon::test_gun),
+                    weapon: (n == 10).then(|| Weapon {
+                        effect: Effect::Ion,
+                        harm: 5,
+                        burst_hold: Some(0),
+                        ..Weapon::test_gun()
+                    }),
                     ..Combat::STOCK
                 };
                 w.spawn_profile(owner, at, c, 100).unwrap();
             }
         }
         Session::start_salvage(w).unwrap()
+    }
+
+    #[test]
+    fn salvage_requires_the_ion_mount_on_the_training_gun_only() {
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        let w = restore(opening().world()).unwrap();
+        let gun = UnitId::new(10).unwrap();
+        let repairer = UnitId::new(9).unwrap();
+        let ion = w.units[&gun].combat.weapon.unwrap();
+        let direct = Weapon {
+            effect: Effect::Direct,
+            ..ion
+        };
+        for (id, weapon) in [(gun, None), (gun, Some(direct)), (repairer, Some(ion))] {
+            let mut forged = w.clone();
+            let combat = &mut forged.units.get_mut(&id).unwrap().combat;
+            combat.weapon = weapon;
+            assert!(combat.valid(false));
+            assert!(forged.validate_salvage().is_err());
+            assert!(matches!(restore(&forged), Err(Error::InvalidSnapshot)));
+        }
     }
 
     #[test]

@@ -21,7 +21,7 @@ fn timed_movement_interchange() {
             shield: None,
             weapon: Some(Weapon {
                 rounds: 1,
-                beam: None,
+                effect: crate::world::Effect::Direct,
                 burst_hold: Some(3),
                 damage,
                 delay: 7,
@@ -385,7 +385,7 @@ fn gunboat() -> Combat {
         shield: None,
         weapon: Some(Weapon {
             rounds: 1,
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: None,
             damage: 40,
             delay: 9,

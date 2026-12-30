@@ -100,6 +100,16 @@ fn base(w: &World, orders: &mut Vec<Command>) {
         if budget < cost {
             break;
         }
+        // Replace lost panels only while they can support production.
+        // The opening factory can still be in orbit when its panels ship.
+        if building == Panel
+            && !w.orbiting().any(|(k, _, _)| k == Factory)
+            && !own()
+                .filter(|u| u.is_factory())
+                .any(|f| f.production() != Some((0, 0)) || w.vehicle_cost(f.id()) <= budget - cost)
+        {
+            break;
+        }
         let target = Pos {
             x: home.x.saturating_add_signed(offset.0),
             y: home.y.saturating_add_signed(offset.1),

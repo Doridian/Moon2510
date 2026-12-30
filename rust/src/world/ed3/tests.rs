@@ -38,7 +38,7 @@ fn setup(with_air: bool) -> (Session, UnitId, UnitId) {
             delay: 5,
             range: 8.into(),
             harm: 2,
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: None,
             magazine: None,
         }),

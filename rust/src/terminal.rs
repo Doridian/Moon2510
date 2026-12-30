@@ -5,6 +5,8 @@ use moon2510::world::{Building, Command, FlightPhase, Orbital, Player, Pos, Unit
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 
+pub(crate) const ION_GUN: &str = "ION GUN  ELECTRONICS ONLY";
+
 /// Shared with the graphical selection panel. Touching down changes which
 /// weapons can hit the aircraft, even if its tile stays the same.
 pub(crate) fn flight_status(unit: &Unit) -> Option<String> {
@@ -1696,6 +1698,9 @@ fn draw_on(
         if let Some(phase) = flight_status(u) {
             write!(out, "{phase}  ")?;
         }
+        if u.player() == player && u.ion_weapon() {
+            write!(out, "{ION_GUN}  ")?;
+        }
         if let Some(weapon) = air_weapons(u) {
             write!(out, "{weapon}  ")?;
         }
@@ -1754,7 +1759,9 @@ fn draw_on(
                     "Golan HQ   electronics damage {d}   disabled above {t}"
                 )?
             }
-            None if world.lc9_is_ion(u.id()) => writeln!(out, "Ion tank   attack Golan HQ")?,
+            None if u.player() == player && world.lc9_is_ion(u.id()) => {
+                writeln!(out, "Ion tank   attack Golan HQ")?
+            }
             None if world.lc6_target() == Some(u.id()) => writeln!(out, "Unarmed radar vehicle")?,
             None if world.lc4_hq() == Some(u.id()) || world.lc6_hq() == Some(u.id()) => {
                 writeln!(out, "Headquarters")?
@@ -2354,6 +2361,34 @@ mod tests {
         }
         assert!(commands(&w, player, "attack 1 2").is_ok());
         assert!(commands(&w, player, "move 1 16 3").is_ok());
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ion_gun_details_are_private_even_without_fog() -> crate::Result<()> {
+        let data = crate::Archive::open(std::path::Path::new(&std::env::var("MOON_WD")?))?;
+        let (mission, land) = data.mission("!ds_lcmission9")?;
+        let game = crate::Session::lc9(land, &mission, &data.parameters()?, &data, 12)?;
+        let world = game.world();
+        for player in [Player(1), Player(0)] {
+            let mut out = Vec::new();
+            draw(world, player, &mut out)?;
+            let view = String::from_utf8(out)?;
+            for tank in world.lc9_ions() {
+                let id = tank.ok_or("missing ion tank")?;
+                let prefix = format!("{:>4}  P1 ", id.get());
+                let line = view
+                    .lines()
+                    .find(|s| s.starts_with(&prefix))
+                    .ok_or("missing tank")?;
+                assert_eq!(
+                    line.contains("ION GUN  ELECTRONICS ONLY"),
+                    player == Player(1)
+                );
+                assert_eq!(line.contains("attack Golan HQ"), player == Player(1));
+            }
+        }
+        Ok(())
     }
 
     #[test]

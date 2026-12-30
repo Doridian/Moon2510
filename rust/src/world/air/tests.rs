@@ -17,7 +17,7 @@ fn gun(damage: u16) -> Weapon {
         delay: 40,
         range: 8.into(),
         harm: 2,
-        beam: None,
+        effect: crate::world::Effect::Direct,
         burst_hold: Some(3),
         magazine: Some(Magazine {
             capacity: 4,
@@ -111,7 +111,7 @@ fn skirmish_beam_cannot_start_before_the_shooter_finishes_takeoff() {
     let beam = Weapon {
         rounds: 2,
         harm: 5,
-        beam: Some(crate::world::Beam::Electric),
+        effect: crate::world::Effect::Beam(crate::world::Beam::Electric),
         burst_hold: Some(9),
         ..gun(146)
     };

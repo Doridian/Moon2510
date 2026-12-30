@@ -8,7 +8,7 @@ fn duel(shield: Option<Shield>) -> (World, UnitId, UnitId) {
     let gun = Combat {
         sight: 1,
         weapon: Some(Weapon {
-            beam: Some(crate::world::Beam::Electric),
+            effect: crate::world::Effect::Beam(crate::world::Beam::Electric),
             burst_hold: Some(9),
             delay: 21,
             range: 8.into(),

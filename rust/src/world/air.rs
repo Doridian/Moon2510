@@ -119,6 +119,11 @@ impl Unit {
         if self.air.weapon == AirWeapon::None {
             return true;
         }
+        // All eight installed ion mounts are ground-only. Treating an
+        // ion projector as an AA gun would also hide a stalemate.
+        if self.anti_air().is_some_and(|gun| gun.effect == Effect::Ion) {
+            return false;
+        }
         if let Role::Lc(site, _) = self.role {
             return site.guns > 0
                 && self.air.weapon == AirWeapon::Shared
@@ -153,7 +158,7 @@ impl Unit {
 }
 
 impl World {
-    // Only unarmed units and dedicated anti-air weapons remain. Count grounded
+    // Ground ion guns cannot destroy hulls on their own. Count grounded
     // aircraft too since they can take off. A factory may still launch a
     // ground attacker, including after a vehicle collects more resources.
     pub(super) fn aviation_stalemate(&self) -> bool {
@@ -163,7 +168,7 @@ impl World {
             if u.electronics_permanent() {
                 continue;
             }
-            if u.can_attack_ground() || u.production().is_some() {
+            if (u.can_attack_ground() && !u.ion_weapon()) || u.production().is_some() {
                 return false;
             }
             let owner = 1u16 << u.player.0;

@@ -3,7 +3,7 @@
 use super::production::{Production, QUEUE_LIMIT};
 use super::quake::{Gun, Quake};
 use super::shaft::{Shaft, ShaftState};
-use super::{AirDefense, AirWeapon, Beam, Flight, Layer, Travel, VehicleKind};
+use super::{AirDefense, AirWeapon, Beam, Effect, Flight, Layer, Travel, VehicleKind};
 use super::{
     Building, CARGO_CAPACITY, Combat, Error, Magazine, Order, Plan, Player, Pos, Product, Recipe,
     Role, Scenario, Shield, Unit, UnitId, Weapon, World,
@@ -11,9 +11,10 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x58";
+const VERSION: &[u8; 4] = b"M25\x59";
 // The low three bits of the damage byte are ammunition effects.
 const HARM: u8 = 0b111;
+const ION: u8 = 1 << 5;
 const ELECTRIC_BEAM: u8 = 1 << 3;
 const THERMAL_BEAM: u8 = 1 << 4;
 const VEHICLE: u8 = 8;
@@ -86,6 +87,7 @@ impl World {
             }
             if unit.combat.electronics.is_some() {
                 bytes.extend(unit.electronic_damage.to_le_bytes());
+                bytes.extend(unit.ion_damage.to_le_bytes());
             }
             if unit.combat.max_temperature != 0 {
                 bytes.extend(unit.temperature.to_le_bytes());
@@ -1520,10 +1522,11 @@ impl Reader<'_> {
             range,
             delay,
             harm: effects & HARM,
-            beam: match effects & !HARM {
-                0 => None,
-                ELECTRIC_BEAM => Some(Beam::Electric),
-                THERMAL_BEAM => Some(Beam::Thermal),
+            effect: match effects & !HARM {
+                0 => Effect::Direct,
+                ELECTRIC_BEAM => Effect::Beam(Beam::Electric),
+                THERMAL_BEAM => Effect::Beam(Beam::Thermal),
+                ION => Effect::Ion,
                 _ => return Err(Error::InvalidSnapshot),
             },
             burst_hold: if flags & 16 != 0 {
@@ -1669,10 +1672,13 @@ impl Reader<'_> {
         } else {
             (0, 0)
         };
-        let electronic_damage = if combat.electronics.is_some() {
-            u16::from_le_bytes(self.take()?)
+        let (electronic_damage, ion_damage) = if combat.electronics.is_some() {
+            (
+                u16::from_le_bytes(self.take()?),
+                u16::from_le_bytes(self.take()?),
+            )
         } else {
-            0
+            (0, 0)
         };
         let (temperature, cooling) = if combat.max_temperature != 0 {
             (u16::from_le_bytes(self.take()?), self.take::<1>()?[0])
@@ -1699,6 +1705,7 @@ impl Reader<'_> {
             charge,
             shield_ticks,
             electronic_damage,
+            ion_damage,
             temperature,
             cooling,
             rounds,
@@ -1840,12 +1847,13 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
     bytes.extend(w.rounds.to_le_bytes());
     bytes.extend(w.damage.to_le_bytes());
     bytes.extend(w.range.half_tiles().to_le_bytes());
-    let beam = match w.beam {
-        None => 0,
-        Some(Beam::Electric) => ELECTRIC_BEAM,
-        Some(Beam::Thermal) => THERMAL_BEAM,
+    let effect = match w.effect {
+        Effect::Direct => 0,
+        Effect::Beam(Beam::Electric) => ELECTRIC_BEAM,
+        Effect::Beam(Beam::Thermal) => THERMAL_BEAM,
+        Effect::Ion => ION,
     };
-    bytes.extend([w.delay, w.harm | beam]);
+    bytes.extend([w.delay, w.harm | effect]);
     if let Some(hold) = w.burst_hold {
         bytes.push(hold);
     }
@@ -1914,14 +1922,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn beam_tags_are_exclusive_and_preserve_the_ammunition_effects() {
-        for (beam, hold, tag) in [
-            (None, 21, 0),
-            (Some(Beam::Electric), 9, 0x08),
-            (Some(Beam::Thermal), 21, 0x10),
+    fn shot_tags_are_exclusive_and_preserve_the_ammunition_effects() {
+        for (effect, hold, tag) in [
+            (Effect::Direct, 21, 0),
+            (Effect::Ion, 0, 0x20),
+            (Effect::Beam(Beam::Electric), 9, 0x08),
+            (Effect::Beam(Beam::Thermal), 21, 0x10),
         ] {
             let gun = Weapon {
-                beam,
+                effect,
                 harm: 5,
                 delay: 21,
                 burst_hold: Some(hold),
@@ -1933,7 +1942,7 @@ mod tests {
             let mut input = Reader(&bytes);
             assert_eq!(input.mount().unwrap(), gun);
             assert!(input.0.is_empty());
-            for extra in [0x18, 0x20, 0x40, 0x80] {
+            for extra in [0x18, 0x28, 0x30, 0x40, 0x80] {
                 bytes[8] = tag | extra | 5;
                 assert!(Reader(&bytes).mount().is_err());
             }

@@ -255,7 +255,8 @@ impl World {
             } else if u.player != LC
                 || u.building().is_some()
                 || u.is_aircraft()
-                || u.combat.weapon.is_some() != (i < 3)
+                || i < 3 && !u.ion_weapon()
+                || i == 3 && u.combat.weapon.is_some()
                 || self.tick == 0 && u.pos != g.points[i]
             {
                 return Err(bad);
@@ -335,9 +336,8 @@ mod tests {
     }
 }
 
-#[test]
-#[ignore = "release cross-platform campaign replay"]
-fn technician_interchange() {
+#[cfg(test)]
+fn opening() -> crate::session::Session {
     let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
     let plain = Combat {
         max_hp: 100,
@@ -349,19 +349,29 @@ fn technician_interchange() {
         shield: None,
         weapon: None,
     };
+    let gun = Weapon {
+        damage: 40,
+        delay: 40,
+        range: 8.into(),
+        rounds: 1,
+        harm: 2,
+        magazine: None,
+        effect: Effect::Direct,
+        burst_hold: None,
+    };
     let equipped = Combat {
         travel: Travel::Vehicle { straight: 10 },
-        weapon: Some(Weapon {
-            damage: 40,
-            delay: 40,
-            range: 8.into(),
-            rounds: 1,
-            harm: 2,
-            magazine: None,
-            beam: None,
-            burst_hold: None,
-        }),
+        weapon: Some(gun),
         ..plain
+    };
+    let ion = Combat {
+        weapon: Some(Weapon {
+            effect: Effect::Ion,
+            harm: 5,
+            burst_hold: Some(0),
+            ..gun
+        }),
+        ..equipped
     };
     for i in 0..564u16 {
         let at = Pos {
@@ -391,8 +401,12 @@ fn technician_interchange() {
             w.set_initial_profile(id, plain, 100).unwrap();
         } else {
             let id = w.spawn(if i < 538 { LC } else { UCS }, at).unwrap();
-            w.set_initial_profile(id, if i == 512 { plain } else { equipped }, 100)
-                .unwrap();
+            let profile = match i {
+                509..=511 => ion,
+                512 => plain,
+                _ => equipped,
+            };
+            w.set_initial_profile(id, profile, 100).unwrap();
         }
     }
 
@@ -411,7 +425,7 @@ fn technician_interchange() {
         issued: [0; 2],
         arrivals: BTreeMap::new(),
     };
-    let game = crate::session::Session::start_lc9(
+    crate::session::Session::start_lc9(
         w,
         kit,
         Product {
@@ -420,7 +434,27 @@ fn technician_interchange() {
             combat: equipped,
         },
     )
-    .unwrap();
-    let end = crate::interchange::mission(game, "ion", 40);
+    .unwrap()
+}
+
+#[test]
+fn restore_requires_ion_mounts_on_all_three_tracked_tanks() {
+    let game = opening();
+    let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+    let w = restore(game.world()).unwrap();
+    for id in w.lc9_ions().map(Option::unwrap) {
+        let mut forged = w.clone();
+        let combat = &mut forged.units.get_mut(&id).unwrap().combat;
+        combat.weapon.as_mut().unwrap().effect = Effect::Direct;
+        assert!(combat.valid(false));
+        assert!(forged.validate_lc9().is_err());
+        assert!(matches!(restore(&forged), Err(Error::InvalidSnapshot)));
+    }
+}
+
+#[test]
+#[ignore = "release cross-platform campaign replay"]
+fn technician_interchange() {
+    let end = crate::interchange::mission(opening(), "ion", 40);
     assert!(end.world().lc9_ions().iter().all(Option::is_some));
 }

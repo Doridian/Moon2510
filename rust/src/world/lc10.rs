@@ -373,7 +373,7 @@ mod tests {
                 rounds: 1,
                 harm: 2,
                 magazine: None,
-                beam: None,
+                effect: crate::world::Effect::Direct,
                 burst_hold: None,
             }),
             ..plain

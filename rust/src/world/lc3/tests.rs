@@ -84,7 +84,7 @@ fn beam_duel(w: &mut World) -> (UnitId, UnitId) {
             delay: 21,
             range: 32.into(),
             harm: 5,
-            beam: Some(crate::world::Beam::Electric),
+            effect: crate::world::Effect::Beam(crate::world::Beam::Electric),
             burst_hold: Some(9),
             magazine: Some(Magazine {
                 capacity: 8,
@@ -152,7 +152,7 @@ fn thermal_duel(w: &mut World) -> (UnitId, UnitId) {
             rounds: 2,
             delay: 21,
             harm: 5,
-            beam: Some(Beam::Thermal),
+            effect: crate::world::Effect::Beam(Beam::Thermal),
             burst_hold: Some(21),
             ..Weapon::test_gun()
         }),
@@ -229,6 +229,76 @@ fn check_thermal(game: &Session, unit: UnitId, target: UnitId) {
     }
 }
 
+fn ion_duel(w: &mut World) -> (UnitId, UnitId) {
+    let ion = Combat {
+        weapon: Some(Weapon {
+            damage: 100,
+            rounds: 1,
+            delay: 20,
+            harm: 5,
+            effect: crate::world::Effect::Ion,
+            burst_hold: Some(0),
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    let defender = Combat {
+        shield: Some(Shield {
+            capacity: 40,
+            period: 2,
+        }),
+        electronics: Some(Electronics {
+            threshold: 580,
+            recovers: true,
+        }),
+        weapon: Some(Weapon {
+            damage: 1,
+            delay: 2,
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    (
+        w.spawn_profile(LC, Pos { x: 2, y: 10 }, ion, 100).unwrap(),
+        w.spawn_profile(ED, Pos { x: 3, y: 10 }, defender, 100)
+            .unwrap(),
+    )
+}
+
+fn check_ion(game: &Session, unit: UnitId, target: UnitId) {
+    if !matches!(game.world().tick(), 290 | 295 | 310) {
+        return;
+    }
+    for i in 0..5 {
+        let w = game.frame(i);
+        let shooter = w.unit(unit).unwrap();
+        let defender = w.unit(target).unwrap();
+        let (damage, charge, hits) = match w.tick() {
+            // Shield soaks 40 before the remaining 60 is multiplied by ten.
+            // The defender returns fire on this tick, then freezes.
+            t @ 286..=295 => (600 - (t - 286) as u16, 0, 1),
+            // At equality the gun resumes reloading and the shield recharges.
+            306 => (580, 0, 1),
+            307 => (579, 1, 2),
+            // The ion gun missed its check at 297 and fires again at 308.
+            308 => (1024, 0, 2),
+            309 => (1023, 0, 2),
+            310 => (1022, 0, 2),
+            _ => unreachable!(),
+        };
+        if w.tick() == 295 {
+            assert_eq!(shooter.reload_ticks(), 11);
+            assert_eq!(shooter.fire_check_ticks(), 1);
+            assert_eq!(defender.shield_timer(), 2);
+        }
+        assert_eq!(defender.hp(), defender.max_hp());
+        assert_eq!(defender.electronics(), Some((damage, 580)));
+        assert_eq!(defender.electronics_offline(), damage > 580);
+        assert_eq!(defender.shield(), Some((charge, 40)));
+        assert_eq!(shooter.hp(), shooter.max_hp() - hits);
+    }
+}
+
 // At this scale the hull cools more slowly than the falling ambient
 // temperature, spanning several weather updates and the overnight save.
 const DAYLIGHT_LIMIT: u16 = 3450;
@@ -294,6 +364,7 @@ fn play_artillery(overnight: bool) {
     }
     let duel = (!overnight).then(|| beam_duel(&mut w));
     let thermal = (!overnight).then(|| thermal_duel(&mut w));
+    let ion = (!overnight).then(|| ion_duel(&mut w));
     let armed = Combat {
         max_temperature: if overnight { DAYLIGHT_LIMIT } else { 0 },
         weapon: Some(Weapon {
@@ -302,7 +373,7 @@ fn play_artillery(overnight: bool) {
             delay: 2,
             range: 32.into(),
             harm: 2,
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: None,
             magazine: None,
         }),
@@ -338,6 +409,24 @@ fn play_artillery(overnight: bool) {
             .unwrap();
         }
         let mut orders = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+        if let Some((unit, target)) = ion {
+            if tick == 285 {
+                let mut ed = OrderSource::new(MachineId(0), game.next_sequences()[0]).unwrap();
+                host.submit(
+                    ed.issue(Command::Attack {
+                        unit: target,
+                        target: unit,
+                    })
+                    .unwrap(),
+                )
+                .unwrap();
+                host.submit(orders.issue(Command::Attack { unit, target }).unwrap())
+                    .unwrap();
+            } else if tick == 310 {
+                host.submit(orders.issue(Command::Stop { unit }).unwrap())
+                    .unwrap();
+            }
+        }
         if let Some((unit, target)) = thermal
             && tick == 285
         {
@@ -396,6 +485,9 @@ fn play_artillery(overnight: bool) {
         if let Some((unit, target)) = thermal {
             check_thermal(&game, unit, target);
         }
+        if let Some((unit, target)) = ion {
+            check_ion(&game, unit, target);
+        }
         if overnight {
             check_daylight(game.world(), unit);
         }
@@ -415,7 +507,7 @@ fn play_artillery(overnight: bool) {
             assert_eq!(goal.goals(), [1, 0]);
             assert_eq!(
                 game.world().conquest_counts(ED),
-                (if overnight { 1 } else { 3 }, 1)
+                (if overnight { 1 } else { 4 }, 1)
             );
             assert_eq!(game.world().units().any(Unit::in_flight), !overnight);
             mid = game.save();

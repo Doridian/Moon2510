@@ -16,7 +16,7 @@ fn game() -> Session {
         damage: 5,
         range: 16.into(),
         delay: 7,
-        beam: None,
+        effect: crate::world::Effect::Direct,
         burst_hold: None,
         magazine: None,
         harm: 2,
@@ -31,7 +31,7 @@ fn game() -> Session {
         rounds: 3,
         damage: 60,
         delay: 26,
-        beam: None,
+        effect: crate::world::Effect::Direct,
         burst_hold: Some(0),
         ..cannon
     };

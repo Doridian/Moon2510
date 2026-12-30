@@ -31,7 +31,7 @@ fn opening(industry: bool) -> Session {
             range: 8.into(),
             harm: 2,
             magazine: None,
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: None,
         }),
         ..plain

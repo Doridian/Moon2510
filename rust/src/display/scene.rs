@@ -2040,8 +2040,6 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("FANG  {task}")
         } else if w.lc10_scripted(u.id()) {
             "ALLIED ED   SCRIPTED".into()
-        } else if w.lc9_is_ion(u.id()) {
-            format!("ION TANK  {task}")
         } else if w.lc9_tech() == Some(u.id()) {
             format!("TECHNICIAN  {task}")
         } else if w.lc6_target() == Some(u.id()) {
@@ -2073,7 +2071,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("SHIP  {task}")
         } else if let Some(phase) = crate::terminal::flight_status(u) {
             format!("{phase}  {task}")
-        } else if u.anti_air_damage().is_some() && u.cargo() == 0 {
+        } else if (u.ion_weapon() || u.anti_air_damage().is_some()) && u.cargo() == 0 {
             task
         } else if crate::terminal::unarmed(u) {
             if u.cargo() > 0 {
@@ -2106,6 +2104,10 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             details.push_str(&format!(" +1 IN {ticks}T"));
         }
     }
+    if u.ion_weapon() {
+        details.push_str("  ");
+        details.push_str(crate::terminal::ION_GUN);
+    }
     if let Some(weapons) = crate::terminal::air_weapons(u) {
         details.push_str(&format!("  {weapons}"));
     }
@@ -2116,6 +2118,22 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ion_details_keep_the_attack_order() -> crate::Result<()> {
+        let data = crate::Archive::open(std::path::Path::new(&std::env::var("MOON_WD")?))?;
+        let (mission, land) = data.mission("!ds_lcmission9")?;
+        let game = crate::Session::lc9(land, &mission, &data.parameters()?, &data, 12)?;
+        let w = game.world();
+        let unit = w.lc9_ions()[0].ok_or("missing ion tank")?;
+        let target = w.lc9_hq().ok_or("missing HQ")?;
+        let text = selected_text(w, Some(unit), Some(Command::Attack { unit, target }));
+        assert!(text.contains("ION GUN  ELECTRONICS ONLY"));
+        assert!(text.ends_with(&format!("ATTACK #{}", target.get())));
+        assert!(!selected_text(w, w.lc9_tech(), None).contains("ION GUN"));
+        Ok(())
+    }
 
     #[test]
     fn full_heat_readout_fits_between_speed_buttons_and_right_margin() {

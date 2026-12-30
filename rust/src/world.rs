@@ -269,7 +269,7 @@ pub(crate) struct Weapon {
     /// Imported weapons poll after this many sustained-shot ticks.
     /// None keeps the synthetic per-tick checks.
     pub burst_hold: Option<u8>,
-    pub beam: Option<Beam>,
+    pub effect: Effect,
     pub magazine: Option<Magazine>,
     /// Low three harm_kinds bits from AmmunitionValues.
     pub harm: u8,
@@ -284,7 +284,7 @@ impl Weapon {
             range: 3.into(),
             delay: 5,
             harm: 2,
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: None,
             magazine: None,
         }
@@ -297,8 +297,15 @@ pub(crate) enum Beam {
     Thermal,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Effect {
+    Direct,
+    Beam(Beam),
+    Ion,
+}
+
 struct Volley {
-    beam: Option<Beam>,
+    effect: Effect,
     target: UnitId,
     damage: u16,
     rounds: u16,
@@ -356,6 +363,7 @@ pub struct Unit {
     temperature: u16,
     cooling: u8,
     electronic_damage: u16,
+    ion_damage: u16,
     rounds: u16,
     ammo_ticks: u16,
     travel_progress: u16,
@@ -380,6 +388,7 @@ impl Unit {
         self.temperature = floor;
         self.cooling = 0;
         self.electronic_damage = 0;
+        self.ion_damage = 0;
         self.rounds = combat.magazine().map_or(0, |m| m.capacity);
         self.ammo_ticks = 0;
     }
@@ -1133,6 +1142,7 @@ impl World {
                 temperature: 0,
                 cooling: 0,
                 electronic_damage: 0,
+                ion_damage: 0,
                 rounds: 0,
                 ammo_ticks: 0,
                 travel_progress: 0,
@@ -1441,7 +1451,7 @@ impl World {
     }
 
     /// Only contested skirmishes can end. A draw requires that the remaining
-    /// units and production cannot bring a weapon to bear.
+    /// units and production cannot inflict lethal damage.
     pub fn finished(&self) -> bool {
         if self.tutorial_ed2()
             || self.lc()
@@ -1455,10 +1465,9 @@ impl World {
             return true;
         }
         if self.builder_skirmish() {
-            return !self
-                .units()
-                .any(|u| u.weapon_damage().is_some() && !u.electronics_permanent())
-                && !self.players().any(|player| self.can_arm(player));
+            return !self.units().any(|u| {
+                u.weapon_damage().is_some() && !u.ion_weapon() && !u.electronics_permanent()
+            }) && !self.players().any(|player| self.can_arm(player));
         }
         if self.units().any(|u| u.building().is_none()) {
             return self.generic_skirmish() && self.aviation_stalemate();
@@ -1679,22 +1688,22 @@ impl World {
                 checks.insert(id, check);
             }
             let weapon = auxiliary.or(unit.combat.weapon);
-            let (damage, rounds, harm) = if let Some(beam) = weapon.filter(|gun| gun.beam.is_some())
-            {
-                let pulse = beam.beam_damage(check);
-                if pulse == 0 && !fire {
+            let (damage, rounds, harm) =
+                if let Some(beam) = weapon.filter(|gun| matches!(gun.effect, Effect::Beam(_))) {
+                    let pulse = beam.beam_damage(check);
+                    if pulse == 0 && !fire {
+                        continue;
+                    }
+                    (pulse, beam.rounds, beam.harm)
+                } else if !fire {
                     continue;
-                }
-                (pulse, beam.rounds, beam.harm)
-            } else if !fire {
-                continue;
-            } else if let Some(weapon) = weapon {
-                (weapon.damage, weapon.rounds, weapon.harm)
-            } else {
-                // Random() in src/natives_mission.cpp. One draw per arena shot.
-                debug_assert!(unit.arena_gun());
-                (24 + Self::next_random(&mut self.random) % 8, 1, 2)
-            };
+                } else if let Some(weapon) = weapon {
+                    (weapon.damage, weapon.rounds, weapon.harm)
+                } else {
+                    // Random() in src/natives_mission.cpp. One draw per arena shot.
+                    debug_assert!(unit.arena_gun());
+                    (24 + Self::next_random(&mut self.random) % 8, 1, 2)
+                };
             // Identical integral mounts share aim and recharge, but shields
             // and armor absorb each hit separately.
             for _ in 0..guns {
@@ -1702,7 +1711,7 @@ impl World {
                     m.strike(damage);
                 } else {
                     hits.push(Volley {
-                        beam: weapon.and_then(|w| w.beam),
+                        effect: weapon.map_or(Effect::Direct, |w| w.effect),
                         target,
                         damage,
                         rounds,
@@ -1729,12 +1738,19 @@ impl World {
         let mut electrical = Vec::new();
         for hit in hits {
             let target = self.units.get_mut(&hit.target).expect("live volley target");
-            if hit.beam == Some(Beam::Thermal) && target.combat.max_temperature != 0 {
+            if hit.effect == Effect::Ion {
+                let penetrating = target.penetration(hit.damage, 5);
+                if penetrating != 0 {
+                    electrical.push((hit.target, penetrating.saturating_mul(10), Effect::Ion));
+                }
+                continue;
+            }
+            if hit.effect == Effect::Beam(Beam::Thermal) && target.combat.max_temperature != 0 {
                 target.take_heat(hit.damage);
                 continue;
             }
-            if hit.beam == Some(Beam::Electric) && hit.damage > target.charge {
-                electrical.push((hit.target, hit.damage - target.charge));
+            if hit.effect == Effect::Beam(Beam::Electric) && hit.damage > target.charge {
+                electrical.push((hit.target, hit.damage - target.charge, hit.effect));
             }
             target.take_volley(hit.damage, hit.harm, hit.rounds);
         }
@@ -1826,13 +1842,17 @@ impl World {
         });
         // All launches on this tick spend ammunition before a new
         // disability can stop either gun, independent of shooter ID.
-        for (id, damage) in electrical {
+        for (id, damage, effect) in electrical {
             // The scripted tunnel guns bind their reload to a moving
             // blast front. They use their own clock.
             if !self.quake_gun(id)
                 && let Some(unit) = self.units.get_mut(&id)
             {
-                unit.electric_hit(damage);
+                if effect == Effect::Ion {
+                    unit.ion_hit(damage);
+                } else {
+                    unit.electric_hit(damage);
+                }
             }
         }
         self.clear_dead_targets(&dead);

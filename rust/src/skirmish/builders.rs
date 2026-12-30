@@ -46,7 +46,7 @@ fn recipe() -> Recipe {
             combat: Combat {
                 weapon: Some(Weapon {
                     rounds: 1,
-                    beam: None,
+                    effect: crate::world::Effect::Direct,
                     burst_hold: None,
                     magazine: None,
                     damage: 18,

@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52674853023) passed at rules 86. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52680060638) passed at rules 87. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -62,8 +62,32 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 88, world snapshot 88, save format 3 and TCP protocol 9 are in use.
+Rules 89, world snapshot 89, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Ion guns at rules 89
+
+- [Ion shots](DRIFT.md#ion-weapons-at-rules-89) drain shields and
+  disable armed ground vehicles without reducing hull HP. The HUD and
+  terminal label the gun for its owner. Tests exercise all eight mounts,
+  forged loads, cancellation, return fire and permanent saturation.
+- The artillery replay saves at 295 with 591 electronics damage on the
+  ion target. It recovers at 306, returns fire at 307 and reaches 1,024
+  at 308. The electrical and thermal duels share that checkpoint.
+- All six full campaign checks passed. UCS6 won at 81,313 with fog and
+  69,252 without. Salvage, LC9, UCS6 and its scouting check agreed with
+  the scripts. The three corresponding host recovery tests passed.
+- Apple silicon and x86-64 Linux passed strict Clippy and 625 library
+  tests. All 246 files matched, including 52 mixed replay checks and
+  two recoveries. The live flight and ED6 handoffs passed. Mac passed
+  106 graphics client tests and both installed ion display tests.
+
+- The wider installed library run passed 186 of 189 on the first try.
+  The other three passed separately. The ED6 open-map victory moved
+  to 30,450 while the fogged script still matched at 30,854. LC7 now
+  avoids wasting 80 credits on power it cannot use. The script confirmed
+  victory at 91,136 with 460 credits. The ED6 TCP handoff needs native
+  artifacts or live peer settings, now explicit in the commands below.
 
 ### Climate and cooling at rules 88
 
@@ -2233,7 +2257,9 @@ MOON_WD="$WD" cargo test --locked --release --test builder_saves -- --ignored --
 MOON_WD="$WD" cargo test --locked --release --features graphics --bin moon2510 -- --ignored
 MOON_WD="$WD" cargo test --locked --release --test campaign_cli -- --ignored
 MOON_WD="$WD" cargo test --locked --release --test recovery_cli installed_ucs -- --ignored
-MOON_WD="$WD" cargo test --locked --release --lib -- --ignored
+MOON_WD="$WD" cargo test --locked --release --lib -- --ignored --skip interchange_dam_handoff
+# Run the handoff with native artifacts or the three live peers described in README.
+MOON_INTERCHANGE_MAC_LINUX="$ARTIFACTS" cargo test --locked --release --lib interchange_dam_handoff -- --ignored
 MOON_ECO="$WD" cargo test --locked --release --test eco_reference -- --ignored --nocapture
 MOON_PARAMETERS="$WD/Parameters.wd" MOON_ARCHIVES="$WD/Levels.wd" cargo test --locked --release --test installed -- --ignored --nocapture
 ```

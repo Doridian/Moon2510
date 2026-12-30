@@ -31,7 +31,7 @@ fn opening(crowded: bool) -> Session {
             range: 10.into(),
             delay: 2,
             harm: 2,
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: None,
             magazine: None,
         }),

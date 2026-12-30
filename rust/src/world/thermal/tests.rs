@@ -5,7 +5,7 @@ const BLUE: Player = Player(1);
 
 fn laser(damage: u16) -> Weapon {
     Weapon {
-        beam: Some(Beam::Thermal),
+        effect: crate::world::Effect::Beam(Beam::Thermal),
         rounds: 2,
         damage,
         delay: 21,
@@ -178,7 +178,7 @@ fn stopping_fire_leaves_a_disabled_target_cooling_to_ambient() {
     let (mut w, gun, target) = duel(laser(20), hull(10));
     let electric = Combat {
         weapon: Some(Weapon {
-            beam: Some(Beam::Electric),
+            effect: crate::world::Effect::Beam(Beam::Electric),
             burst_hold: Some(9),
             ..laser(146)
         }),

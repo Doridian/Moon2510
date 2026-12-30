@@ -33,7 +33,7 @@ fn opening_on(land: Land, pad: bool) -> Session {
         shield: None,
         weapon: Some(Weapon {
             rounds: 1,
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: None,
             damage,
             range: 10.into(),

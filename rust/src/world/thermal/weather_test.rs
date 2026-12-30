@@ -12,7 +12,7 @@ fn duel(climate: u8, limit: u16, damage: u16) -> (World, UnitId, UnitId) {
             delay: 21,
             harm: 5,
             burst_hold: Some(21),
-            beam: Some(Beam::Thermal),
+            effect: crate::world::Effect::Beam(Beam::Thermal),
             ..Weapon::test_gun()
         }),
         ..Combat::STOCK

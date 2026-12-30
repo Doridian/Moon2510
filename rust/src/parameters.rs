@@ -4,8 +4,8 @@
 use crate::mesh::Footprint;
 use crate::session::{invalid, take};
 use crate::world::{
-    AirWeapon, Beam, Building, Combat, Electronics, Magazine, Plan, Product, Recipe, Shield,
-    Travel, Weapon, WeaponRange,
+    AirWeapon, Beam, Building, Combat, Effect, Electronics, Magazine, Plan, Product, Recipe,
+    Shield, Travel, Weapon, WeaponRange,
 };
 use std::{collections::BTreeMap, io, sync::Arc};
 
@@ -195,6 +195,7 @@ enum Stats {
         distance: u32,
         damage: u32,
         loading: u32,
+        mode: u32,
         count: u32,
         auto_refill: Option<(u32, u32)>,
     },
@@ -412,7 +413,8 @@ impl<'a> Reader<'a> {
                 // Weapon::own_make_from_entry. Each direct firing path loops
                 // ammunition_to_wait_for times and spends that many rounds.
                 // burst_shots alone only gives the muzzle cycle length.
-                let count = match word(30)? {
+                let mode = word(30)?;
+                let count = match mode {
                     1 => word(23)?,
                     2 => word(23)? / 2,
                     _ => 1,
@@ -424,6 +426,7 @@ impl<'a> Reader<'a> {
                     distance: word(28)?,
                     damage: word(29)?,
                     loading: word(31)?,
+                    mode,
                     // Externally supplied weapons still assume available supplies.
                     auto_refill: (word(32)? == 0).then_some((word(34)?, word(33)?)),
                     count,
@@ -1132,17 +1135,16 @@ impl Parameters {
         else {
             return Err(invalid("missing Golan electronics"));
         };
-        let Some(Stats::Mount { ammo, .. }) = self.object("EDWSI1").map(|o| &o.stats) else {
+        let Some(gun) = self.object("EDWSI1") else {
             return Err(invalid("missing ion cannon"));
         };
         if *max_electronics >= 1024
-            || !matches!(
-                self.object(ammo).map(|o| &o.stats),
-                Some(Stats::Shot { kind: Some(12), .. })
-            )
+            || self
+                .weapon(&gun.stats, GROUND)?
+                .is_none_or(|w| w.effect != Effect::Ion)
         {
             return Err(invalid(format!(
-                "invalid LC9 electronics or ion shot {max_electronics} {ammo}"
+                "invalid LC9 electronics or ion cannon {max_electronics}"
             )));
         }
         Ok((*max_electronics as u16, *recovers))
@@ -1445,6 +1447,7 @@ impl Parameters {
             distance,
             damage,
             loading,
+            mode,
             count,
             auto_refill,
         } = stats
@@ -1467,13 +1470,18 @@ impl Parameters {
         };
         // Shot::choose_tick_function uses the selected ammunition, while
         // Weapon::fire uses the mount's firing kind to schedule the burst.
-        let beam = match (*shot_kind, *kind, *burst, *harm) {
-            (Some(1), 1, 20, 5) => Some(Beam::Thermal),
-            (Some(3), 3, 8, 5) => Some(Beam::Electric),
+        let effect = match (*shot_kind, *kind, *burst, *harm) {
+            (Some(1), 1, 20, 5) => Effect::Beam(Beam::Thermal),
+            (Some(3), 3, 8, 5) => Effect::Beam(Beam::Electric),
             (Some(1 | 3), ..) => {
                 return Err(invalid("unsupported beam firing mode, duration or harm"));
             }
-            _ => None,
+            // Ion cannons fire one ordinary projectile with no beam hold.
+            (Some(12), 12, 0, 5) if *mode == 0 && *count == 1 => Effect::Ion,
+            (Some(12), ..) => {
+                return Err(invalid("unsupported ion firing mode, duration or harm"));
+            }
+            _ => Effect::Direct,
         };
         // Weapon::weapon_range scales kinds 8 and 17 by 3/4, with half
         // a tile of tolerance.
@@ -1524,7 +1532,7 @@ impl Parameters {
             range,
             delay: delay as u8,
             burst_hold: Some(hold as u8),
-            beam,
+            effect,
             damage: volley as u16,
             harm: (*harm & 7) as u8,
         }))
@@ -1653,7 +1661,10 @@ pub(crate) mod tests {
         assert_eq!((tank.price, tank.ticks), (2600, 2800));
         assert_eq!(tank.combat.shield.unwrap().capacity, 1800);
         assert_eq!(tank.combat.weapon.unwrap().damage, 240);
-        assert_eq!(tank.combat.weapon.unwrap().beam, Some(Beam::Thermal));
+        assert_eq!(
+            tank.combat.weapon.unwrap().effect,
+            Effect::Beam(Beam::Thermal)
+        );
         assert_eq!(tank.combat.max_temperature, 450);
         assert_eq!(p.combat("EDBMI", &[])?.max_temperature, 25_000);
         assert_eq!(
@@ -2417,7 +2428,7 @@ pub(crate) mod tests {
         gun[26] = 1;
         entry(&mut bytes, b"other", &gun, Some(b"electric"));
         for (name, kind, burst, harm) in [
-            ("ordinary", 12, 8, 5),
+            ("ordinary", 13, 8, 5),
             ("electric", 3, 8, 5),
             ("long", 3, 9, 5),
             ("wrong_harm", 3, 8, 4),
@@ -2439,12 +2450,12 @@ pub(crate) mod tests {
         let p = Parameters::parse(&bytes)?;
         let beam = &p.object("beam").unwrap().stats;
         let ordinary = p.weapon(beam, GROUND)?.unwrap();
-        assert_eq!(ordinary.beam, None);
+        assert_eq!(ordinary.effect, Effect::Direct);
         let electric = p.weapon_with_ammo(beam, GROUND, Some("electric"))?.unwrap();
         assert_eq!(
             electric,
             Weapon {
-                beam: Some(Beam::Electric),
+                effect: Effect::Beam(Beam::Electric),
                 ..ordinary
             }
         );
@@ -2454,14 +2465,56 @@ pub(crate) mod tests {
         let other = &p.object("other").unwrap().stats;
         assert!(p.weapon(other, GROUND).is_err());
         let thermal = p.weapon_with_ammo(other, GROUND, Some("thermal"))?.unwrap();
-        assert_eq!(thermal.beam, Some(Beam::Thermal));
+        assert_eq!(thermal.effect, Effect::Beam(Beam::Thermal));
         assert_eq!((thermal.burst_hold, thermal.delay), (Some(21), 33));
         let ordinary = p
             .weapon_with_ammo(other, GROUND, Some("ordinary"))?
             .unwrap();
-        assert_eq!(ordinary.beam, None);
+        assert_eq!(ordinary.effect, Effect::Direct);
         for key in ["short", "thermal_harm", "thermal_bits"] {
             assert!(p.weapon_with_ammo(other, GROUND, Some(key)).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn selected_ion_round_requires_a_single_unheld_shot() -> io::Result<()> {
+        let load = |firing, mode, shots, burst, harm| -> io::Result<Weapon> {
+            let mut bytes = group(3);
+            let mut gun = [0; 37];
+            gun[0] = WEAPON;
+            gun[23] = shots;
+            gun[26..33].copy_from_slice(&[firing, 1, 8, 0, mode, 20, 1]);
+            entry(&mut bytes, b"gun", &gun, Some(b"ordinary"));
+            for (name, kind) in [("ordinary", 13), ("ion", 12)] {
+                let mut round = [0; 36];
+                round[0] = AMMUNITION;
+                round[21] = kind;
+                round[28] = burst;
+                round[32] = harm;
+                round[33] = 100;
+                entry(&mut bytes, name.as_bytes(), &round, None);
+            }
+            bytes.extend([0; 8]);
+            let p = Parameters::parse(&bytes)?;
+            let mount = &p.object("gun").unwrap().stats;
+            assert_eq!(p.weapon(mount, GROUND)?.unwrap().effect, Effect::Direct);
+            Ok(p.weapon_with_ammo(mount, GROUND, Some("ion"))?.unwrap())
+        };
+        let gun = load(12, 0, 1, 0, 5)?;
+        assert_eq!(gun.effect, Effect::Ion);
+        assert_eq!((gun.burst_hold, gun.delay, gun.rounds), (Some(0), 20, 1));
+        for (firing, mode, shots, burst, harm) in [
+            (13, 0, 1, 0, 5),
+            (3, 0, 1, 0, 5),
+            (12, 1, 1, 0, 5),
+            (12, 1, 2, 0, 5),
+            (12, 2, 4, 0, 5),
+            (12, 0, 1, 1, 5),
+            (12, 0, 1, 0, 4),
+            (12, 0, 1, 0, 13),
+        ] {
+            assert!(load(firing, mode, shots, burst, harm).is_err());
         }
         Ok(())
     }
@@ -2624,6 +2677,7 @@ pub(crate) mod tests {
         let mut counts = [0; 5];
         let mut electric_beams = 0;
         let mut thermal_beams = 0;
+        let mut ion_guns = 0;
         for object in p.entries.values().flatten() {
             let Some(gun) = p.weapon(&object.stats, GROUND | AIR)? else {
                 continue;
@@ -2634,16 +2688,47 @@ pub(crate) mod tests {
                 assert_eq!(magazine.cost, gun.rounds);
             }
             counts[usize::from(gun.rounds)] += 1;
-            electric_beams += usize::from(gun.beam == Some(Beam::Electric));
-            thermal_beams += usize::from(gun.beam == Some(Beam::Thermal));
+            match gun.effect {
+                Effect::Beam(Beam::Electric) => electric_beams += 1,
+                Effect::Beam(Beam::Thermal) => thermal_beams += 1,
+                Effect::Ion => ion_guns += 1,
+                Effect::Direct => {}
+            }
         }
         assert_eq!(counts, [0, 122, 65, 4, 9]);
         assert_eq!(electric_beams, 11);
         assert_eq!(thermal_beams, 15);
+        assert_eq!(ion_guns, 8);
+        for (key, damage, capacity, period) in [
+            ("EDWSI1", 100, 1, 101),
+            ("EDWSI2", 100, 1, 81),
+            ("EDWHI1", 500, 1, 101),
+            ("EDWHI2", 500, 1, 81),
+            ("EDCSI1", 100, 1, 101),
+            ("EDCSI2", 100, 2, 81),
+            ("EDCHI1", 500, 1, 201),
+            ("EDCHI2", 500, 2, 151),
+        ] {
+            let stats = &p.object(key).unwrap().stats;
+            let gun = p.weapon(stats, GROUND)?.unwrap();
+            assert!(p.weapon(stats, AIR)?.is_none(), "{key}");
+            assert_eq!(gun.effect, Effect::Ion, "{key}");
+            assert_eq!((gun.rounds, gun.damage, gun.harm), (1, damage, 5), "{key}");
+            assert_eq!((gun.burst_hold, gun.delay), (Some(0), 20), "{key}");
+            assert_eq!(
+                gun.magazine,
+                Some(Magazine {
+                    capacity,
+                    cost: 1,
+                    period
+                }),
+                "{key}"
+            );
+        }
         let beam = p
             .weapon(&p.object("LCWHL2").unwrap().stats, GROUND)?
             .unwrap();
-        assert_eq!(beam.beam, Some(Beam::Electric));
+        assert_eq!(beam.effect, Effect::Beam(Beam::Electric));
         assert_eq!((beam.rounds, beam.damage, beam.harm), (2, 146, 5));
         assert_eq!((beam.burst_hold, beam.delay), (Some(9), 21));
         for (key, rounds, total) in [

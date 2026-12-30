@@ -66,7 +66,7 @@ fn opening(ambush: bool) -> (Session, Command) {
     let armed = |damage| Combat {
         weapon: Some(Weapon {
             rounds: 1,
-            beam: None,
+            effect: crate::world::Effect::Direct,
             burst_hold: None,
             damage,
             range: 5.into(),

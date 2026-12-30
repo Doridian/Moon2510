@@ -409,7 +409,7 @@ impl World {
                     && WeaponRange::half_distance(other.closest_tile(at), at) <= 8
             }) {
                 hits.push(Volley {
-                    beam: None,
+                    effect: crate::world::Effect::Direct,
                     target: target.id,
                     damage: gun.damage,
                     rounds: gun.rounds,
