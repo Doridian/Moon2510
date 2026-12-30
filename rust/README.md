@@ -1956,6 +1956,12 @@ Visible combat deaths give a brief flash and sparks. If a
 rocket destroys an aircraft above a tank, both effects stay in the
 upper half of the tile.
 
+At close zoom, moving vehicles leave paired tracks and ships leave a
+short wake. These fade over eight ticks. A step must stay visible,
+including both side tiles on a diagonal. A trail disappears when it
+leaves sight. Changing perspective in a skirmish replay rebuilds the
+history using the new player's vision.
+
 Hover brackets mark visible units. For a stack, point at the upper half
 for the aircraft or the lower half for the ground unit. With a selection,
 the brackets follow the right-click target, including a weapon that can

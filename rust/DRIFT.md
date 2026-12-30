@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Tracks and wakes at rules 116
+
+Surface tracks and wakes fade over eight observed ticks. The renderer
+draws at most the newest 1,024 visible steps in observation order.
+It discards a segment as soon as any tile it crosses leaves sight.
+Ground vehicles use tread marks, with narrower ruts for carriers.
+The renderer skips aircraft, stacked units and tunnel traffic.
+Movement effects leave no terrain changes in saves or tick hashes.
+
 ## Reviewing skirmish replays at rules 116
 
 The graphical viewer keeps eight previous verified turns in memory.

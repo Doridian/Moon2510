@@ -35,6 +35,7 @@ mod reach;
 mod relief;
 mod results;
 mod sites;
+mod treads;
 mod tunnels;
 mod turn_bar;
 mod ucs10;
@@ -43,6 +44,7 @@ mod ucs6;
 mod ucs7;
 mod ucs8;
 mod ucs9;
+mod wake;
 mod watch;
 mod water;
 mod waypoint;
@@ -1617,6 +1619,27 @@ impl super::App {
         view
     }
 
+    // Draw on the terrain before range markers, orders and foundations.
+    // A marker is generated only from motion seen by this viewer.
+    fn movement_trails(&self, c: &mut Canvas, view: &View, world: &World, player: Player) {
+        if view.layer != Layer::Surface || view.size < 16. {
+            return;
+        }
+        for trail in self.headings.trails(player, world.tick(), view.layer) {
+            let from = view.center(trail.from);
+            let to = view.center(trail.to);
+            if !view.intersects(c, from) && !view.intersects(c, to) {
+                continue;
+            }
+            let age = f32::from(trail.age) + self.phase;
+            if trail.ship {
+                wake::draw(c, from, to, view.size, age);
+            } else {
+                treads::draw(c, from, to, view.size, trail.carrier, age);
+            }
+        }
+    }
+
     fn match_frame(&self, c: &mut Canvas, state: &crate::Match) {
         let world = self.visible_world(state);
         let player = state.player;
@@ -1627,6 +1650,7 @@ impl super::App {
         let view = self.board_view(c, world);
         c.rect(0., 0., c.w, c.h, INK);
         view.terrain(c, world, player, self.terrain.as_deref());
+        self.movement_trails(c, &view, world, player);
         if !c.no_hud
             && self.show_range
             && let Some(unit) = selected.and_then(|id| world.unit(id))

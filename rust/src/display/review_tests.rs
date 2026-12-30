@@ -86,6 +86,10 @@ fn review_crosses_turns_and_switches_perspective_on_the_historical_frame() -> Re
         let here = own.pos();
         assert_ne!(app.headings.get(own.id()), facing::Facing::default());
         assert!(!app.headings.moving());
+        let trails = app.headings.trails(state.player, past.tick(), own.layer());
+        assert_eq!(trails.len(), 5);
+        assert_eq!(trails.last().unwrap().to, here);
+        assert!(trails.iter().all(|step| step.to.x >= here.x));
         let later = state.game.world().unit(own.id()).unwrap().pos();
         assert_eq!(
             app.camera.focus,

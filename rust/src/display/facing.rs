@@ -5,7 +5,7 @@ use moon2510::world::{
     Command, Player, Pos, ProjectileImpact, ProjectileKind, ProjectileSegment, Unit, UnitId, World,
 };
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     f32::consts::{FRAC_PI_4, PI, TAU},
 };
 
@@ -14,6 +14,45 @@ use std::{
 pub(super) const SIN: f32 = 0.70016196;
 pub(super) const COS: f32 = 0.7139841;
 const REST: f32 = -3. * FRAC_PI_4;
+pub(super) const TRAIL_TICKS: u8 = 8;
+const MAX_TRAILS: usize = 1024;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Trail {
+    pub from: Pos,
+    pub to: Pos,
+    pub age: u8,
+    pub ship: bool,
+    pub carrier: bool,
+}
+
+// Record sight before we know which way a unit will go. A diagonal
+// step needs all four cells in sight on both presented frames.
+#[derive(Clone, Copy, Default)]
+struct TrailSight([[bool; 3]; 3]);
+
+impl TrailSight {
+    fn sample(world: &World, viewer: Player, at: Pos) -> Self {
+        if !world.fog_enabled() {
+            return Self([[true; 3]; 3]);
+        }
+        Self(std::array::from_fn(|row| {
+            std::array::from_fn(|col| {
+                let x = at.x.checked_add_signed(col as i16 - 1);
+                let y = at.y.checked_add_signed(row as i16 - 1);
+                x.zip(y)
+                    .is_some_and(|(x, y)| world.visible(viewer, Pos { x, y }))
+            })
+        }))
+    }
+
+    fn covers(self, from: Pos, to: Pos) -> bool {
+        let offset = |a: u16, b: u16| (i32::from(b) - i32::from(a) + 1) as usize;
+        let x = offset(from.x, to.x);
+        let y = offset(from.y, to.y);
+        self.0[1][1] && self.0[1][x] && self.0[y][1] && self.0[y][x]
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Facing {
@@ -34,6 +73,7 @@ impl Default for Facing {
 struct Pose {
     pos: Pos,
     previous: Option<Pos>,
+    trail_sight: TrailSight,
     // Owner and altitude, only when the symbol can move at full size.
     motion: Option<(Player, u8)>,
     course: f32,
@@ -132,6 +172,7 @@ pub(super) struct Headings {
     last: Option<(Player, u64, Layer)>,
     units: BTreeMap<UnitId, Pose>,
     moving: bool,
+    trails: VecDeque<Trail>,
     bursts: Vec<Burst>,
     impacts: Vec<Impact>,
     direct_hits: BTreeMap<Pos, u8>,
@@ -202,8 +243,10 @@ pub(super) fn moving_shot(
     if shot.layer != layer || shot.previous == shot.current {
         return false;
     }
-    let a = shot.previous.tile;
-    let b = shot.current.tile;
+    segment_visible(w, viewer, layer, shot.previous.tile, shot.current.tile)
+}
+
+fn segment_visible(w: &World, viewer: Player, layer: Layer, a: Pos, b: Pos) -> bool {
     let visible = |tile| w.visible_on(viewer, layer, tile);
     visible(a)
         && visible(b)
@@ -238,6 +281,14 @@ impl Headings {
 
     pub fn impacts(&self) -> &[Impact] {
         &self.impacts
+    }
+
+    pub fn trails(&self, viewer: Player, tick: u64, layer: Layer) -> &[Trail] {
+        if self.last != Some((viewer, tick, layer)) {
+            return &[];
+        }
+        // observe keeps the bounded queue contiguous between frames.
+        self.trails.as_slices().0
     }
 
     // Changing speed restarts the tick deadline. Do not replay the
@@ -309,11 +360,16 @@ impl Headings {
         });
         if !consecutive {
             self.units.clear();
+            self.trails.clear();
             self.bursts.clear();
             self.impacts.clear();
             self.direct_hits.clear();
             self.combat = None;
         }
+        self.trails.retain_mut(|trail| {
+            trail.age += 1;
+            trail.age < TRAIL_TICKS && segment_visible(world, viewer, layer, trail.from, trail.to)
+        });
         // A missing unit could have entered fog, changed layers or been
         // sold. Require both a combat event and a visible previous pose.
         // A burst that leaves sight cannot return when the tile reopens.
@@ -453,6 +509,7 @@ impl Headings {
                 Pose {
                     pos,
                     previous: None,
+                    trail_sight: TrailSight::default(),
                     previous_facing: None,
                     motion: None,
                     course: hull,
@@ -475,6 +532,25 @@ impl Headings {
                 && !stacks.contains(&pose.pos)
                 && world.visible_on(viewer, layer, pose.pos))
             .then_some(pose.pos);
+            if layer == Layer::Surface && motion.is_some() && !u.is_aircraft() {
+                let sight = TrailSight::sample(world, viewer, pos);
+                if let Some(from) = pose.previous
+                    && pose.trail_sight.covers(from, pos)
+                    && sight.covers(pos, from)
+                {
+                    if self.trails.len() == MAX_TRAILS {
+                        self.trails.pop_front();
+                    }
+                    self.trails.push_back(Trail {
+                        from,
+                        to: pos,
+                        age: 0,
+                        ship: u.is_ship(),
+                        carrier: u.is_carrier(),
+                    });
+                }
+                pose.trail_sight = sight;
+            }
             pose.motion = motion;
             self.moving |= pose.previous.is_some();
             if moved {
@@ -509,6 +585,8 @@ impl Headings {
                 (continuous && (!moved || pose.previous.is_some()) && start != *f).then_some(start);
             self.moving |= pose.previous_facing.is_some();
         }
+        self.trails.make_contiguous();
+        self.moving |= !self.trails.is_empty();
     }
 }
 
@@ -520,6 +598,125 @@ mod tests {
 
     fn at(x: u16, y: u16) -> Pos {
         Pos { x, y }
+    }
+
+    #[test]
+    fn ship_wake_fades_once_per_tick_and_only_in_its_own_view() -> crate::Result<()> {
+        let mut w = crate::terminal::ship_fixture()?.world().clone();
+        let viewer = Player(0);
+        let layer = Layer::Surface;
+        let from = at(12, 7);
+        let to = at(13, 7);
+        let unit = w.unit_at(from).unwrap().id();
+        w.issue(viewer, Command::Move { unit, to })?;
+        let mut h = Headings::default();
+        h.observe(&w, viewer, layer);
+        for _ in 0..32 {
+            w.step()?;
+            h.observe(&w, viewer, layer);
+            if w.unit(unit).unwrap().pos() == to {
+                break;
+            }
+        }
+        assert!(h.trails(Player(1), w.tick(), layer).is_empty());
+        assert!(h.trails(viewer, w.tick() + 1, layer).is_empty());
+        assert!(h.trails(viewer, w.tick(), Layer::Tunnel).is_empty());
+        for age in 0..TRAIL_TICKS {
+            h.observe(&w, viewer, layer);
+            assert_eq!(
+                h.trails(viewer, w.tick(), layer),
+                &[Trail {
+                    from,
+                    to,
+                    age,
+                    ship: true,
+                    carrier: false
+                }]
+            );
+            assert!(h.moving());
+            w.step()?;
+        }
+        h.observe(&w, viewer, layer);
+        assert!(h.trails(viewer, w.tick(), layer).is_empty());
+        assert!(!h.moving());
+        Ok(())
+    }
+
+    #[test]
+    fn diagonal_trail_requires_continuous_sight_of_both_corners() -> crate::Result<()> {
+        let viewer = Player(0);
+        let enemy = Player(1);
+        let layer = Layer::Surface;
+        let from = at(12, 7);
+        let to = at(11, 8);
+        for (start, end) in [(3, 4), (4, 3), (4, 4)] {
+            let mut w = World::new(Land::flat(32, 16)?, 1);
+            w.spawn(viewer, at(4, 4))?;
+            let spotter = w.spawn(viewer, at(8, start))?;
+            let unit = w.spawn(enemy, from)?;
+            w.enable_fog()?;
+            let mut h = Headings::default();
+            h.observe(&w, viewer, layer);
+            w.issue(enemy, Command::Move { unit, to })?;
+            for (i, y) in [end, 3, 4].into_iter().enumerate() {
+                if w.unit(spotter).unwrap().pos().y != y {
+                    w.issue(
+                        viewer,
+                        Command::Move {
+                            unit: spotter,
+                            to: at(8, y),
+                        },
+                    )?;
+                }
+                w.step()?;
+                h.observe(&w, viewer, layer);
+                assert_eq!(w.unit(unit).unwrap().pos(), to);
+                assert!(w.visible(viewer, from) && w.visible(viewer, to));
+                assert_eq!(w.visible(viewer, at(12, 8)), y == 4);
+                let exists = h
+                    .trails(viewer, w.tick(), layer)
+                    .iter()
+                    .any(|t| t.from == from);
+                assert_eq!(exists, i == 0 && start == 4 && end == 4);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn newest_trails_survive_in_unit_order_when_history_is_full() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(16, 16)?, 1);
+        let viewer = Player(0);
+        let layer = Layer::Surface;
+        for y in [6, 3] {
+            let unit = w.spawn(viewer, at(4, y))?;
+            w.issue(viewer, Command::Move { unit, to: at(5, y) })?;
+        }
+        let mut h = Headings::default();
+        h.observe(&w, viewer, layer);
+        let old = Trail {
+            from: at(1, 1),
+            to: at(2, 1),
+            age: 0,
+            ship: false,
+            carrier: false,
+        };
+        h.trails.resize(MAX_TRAILS, old);
+        h.trails[0].age = 3;
+        w.step()?;
+        h.observe(&w, viewer, layer);
+        let trails = h.trails(viewer, w.tick(), layer);
+        assert_eq!(trails.len(), MAX_TRAILS);
+        assert_eq!(trails[0].age, 1);
+        assert_eq!(
+            &trails[MAX_TRAILS - 2..],
+            &[6, 3].map(|y| Trail {
+                from: at(4, y),
+                to: at(5, y),
+                ..old
+            })
+        );
+        Ok(())
     }
 
     #[test]
@@ -866,6 +1063,7 @@ mod tests {
             poses.observe(&next, me, Layer::Surface);
             assert!(poses.units.contains_key(&id));
             assert!(!poses.moving());
+            assert!(poses.trails(me, next.tick(), Layer::Surface).is_empty());
             assert_eq!(poses.offset(id, 0.), [0.; 2]);
             assert_eq!(poses.sample(id, 0.), poses.get(id));
         }
@@ -918,6 +1116,7 @@ mod tests {
         w.step()?;
         poses.observe(&w, player, Layer::Surface);
         assert!(poses.moving());
+        assert_eq!(poses.trails(player, w.tick(), Layer::Surface).len(), 1);
         for (frame, viewer, layer) in [
             (&start, player, Layer::Surface),
             (&w, Player(1), Layer::Surface),
@@ -926,6 +1125,7 @@ mod tests {
             let mut reset = poses.clone();
             reset.observe(frame, viewer, layer);
             assert!(!reset.moving());
+            assert!(reset.trails(viewer, frame.tick(), layer).is_empty());
             assert_eq!(reset.offset(unit, 0.), [0.; 2]);
             assert_eq!(reset.sample(unit, 0.), reset.get(unit));
         }

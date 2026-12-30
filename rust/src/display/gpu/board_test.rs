@@ -177,3 +177,73 @@ fn offscreen_triangle_water_is_opaque_animated_and_anchored_to_the_map() -> Resu
     assert!(r.abs_diff(128) <= 1 && alpha.abs_diff(128) <= 1);
     Ok(())
 }
+
+#[test]
+#[ignore = "requires a GPU adapter"]
+fn offscreen_triangle_ship_wake_changes_the_water_behind_a_moving_ship() -> Result<()> {
+    let mut state = client().state.unwrap();
+    state.game = crate::terminal::ship_fixture()?;
+    let mut host = Host::new(2)?;
+    let mut source = OrderSource::new(MachineId(0), OrderNo(0))?;
+    let from = Pos { x: 11, y: 9 };
+    let unit = state.game.world().unit_at(from).unwrap().id();
+    host.submit(source.issue(Command::Move {
+        unit,
+        to: Pos { x: 18, y: 9 },
+    })?)?;
+    let mut app = App::new(state);
+    app.camera.focus = [14., 8.];
+    app.camera.zoom = 2.4;
+    app.camera.following = None;
+    let (mut renderer, target) = board_target(&app)?;
+    let mut c = board_canvas();
+    c.no_hud = true;
+    for _ in 0..8 {
+        app.state.as_mut().unwrap().game.advance(host.seal()?)?;
+        for index in 0..TICKS_PER_TURN {
+            app.show_frame(index);
+            let state = app.state.as_ref().unwrap();
+            let world = app.visible_world(state);
+            let ship = world.unit(unit).unwrap();
+            if ship.pos().x < 15 {
+                continue;
+            }
+            let at = app
+                .headings
+                .trails(state.player, world.tick(), ship.layer())
+                .iter()
+                .find(|step| step.ship && step.to == ship.pos())
+                .unwrap()
+                .from;
+            let view = app.board_view(&c, world);
+            let [x, y] = view.center(at).map(|v| (v * c.scale).round() as usize);
+            let pitch = view.center(Pos { x: at.x + 1, ..at })[0] - view.center(at)[0];
+            let r = (pitch * c.scale * 0.4) as usize;
+            // Hold tick and shader phase fixed. Resetting observations
+            // removes the wake. Sample inside the vacated tile so changes
+            // in the ship's heading cannot make this test pass.
+            app.frame(&mut c, state);
+            renderer.draw(&target, &c.vertices, Some(&c.placements))?;
+            let moving = read_frame(&renderer, &target)?;
+            app.headings = Default::default();
+            app.headings.observe(world, state.player, ship.layer());
+            let mut still = board_canvas();
+            still.no_hud = true;
+            app.frame(&mut still, state);
+            renderer.draw(&target, &still.vertices, Some(&still.placements))?;
+            let settled = read_frame(&renderer, &target)?;
+            let diff = (y - r..y + r)
+                .map(|row| {
+                    let offset = 4 * (row * target.width() as usize + x);
+                    (offset - 4 * r..offset + 4 * r)
+                        .step_by(4)
+                        .filter(|i| moving[*i..*i + 3] != settled[*i..*i + 3])
+                        .count()
+                })
+                .sum::<usize>();
+            assert!(diff > 20, "only {diff} wake pixels");
+            return Ok(());
+        }
+    }
+    panic!("ship never crossed the sampling area");
+}

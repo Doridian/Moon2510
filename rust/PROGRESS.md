@@ -75,6 +75,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Tracks and wakes at rules 116
+
+- [Motion history](src/display/facing.rs) records at most 1,024 steps.
+  [Ground tracks](src/display/scene/treads.rs) and [wakes](src/display/scene/wake.rs)
+  use consecutive visible observations, including diagonal corners.
+  Rewinding a fight rebuilds these effects from the same observations.
+- Linux passed strict Clippy, 451 graphics tests, six export tests
+  and eight Vulkan checks. The wake test holds the camera, shader time
+  and simulation fixed and checks for foam on the tile the boat left.
+
 ### Reviewing a fight at rules 116
 
 - A graphical skirmish replay opts into eight previous [verified turns](src/replay.rs).
