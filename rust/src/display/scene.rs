@@ -1913,14 +1913,14 @@ impl super::App {
                 hover::mark(c, world, player, unit, at, size);
             }
         }
-        for (tile, age) in self.headings.afterglows() {
+        for (tile, age, beam) in self.headings.afterglows() {
             let center = view.center(tile);
             if view.intersects(c, center) && world.visible_on(player, view.layer, tile) {
-                damage::afterglow(c, center, view.size, f32::from(age) + self.phase);
+                damage::afterglow(c, center, view.size, f32::from(age) + self.phase, beam);
             }
         }
         let mut volley = BTreeMap::new();
-        for &(from, to) in world.shots_on(view.layer) {
+        for (from, to, beam) in world.visual_shots(view.layer) {
             if super::facing::seen(world, player, view.layer, from)
                 && super::facing::seen(world, player, view.layer, to)
             {
@@ -1946,6 +1946,8 @@ impl super::App {
                             .muzzle(facing, *ordinal)
                             .map(|[x, y]| [center[0] + x * size, center[1] + y * size]);
                         *ordinal += 1;
+                    } else if unit.is_ship() && !crate::terminal::unarmed(unit) {
+                        muzzle = art::ship_muzzle(center, size, facing);
                     } else if unit.can_attack_ground()
                         && unit.building().is_none()
                         && !unit.is_aircraft()
@@ -1956,7 +1958,14 @@ impl super::App {
                         muzzle = Some(art::vehicle_muzzle(center, size, facing));
                     }
                 }
-                art::shot(c, shot_center(from), shot_center(to), view.size, muzzle);
+                art::shot(
+                    c,
+                    shot_center(from),
+                    shot_center(to),
+                    view.size,
+                    muzzle,
+                    beam.map(|kind| (kind, world.tick())),
+                );
             }
         }
         for trail in world.projectile_segments() {

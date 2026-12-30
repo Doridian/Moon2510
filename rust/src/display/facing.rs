@@ -2,7 +2,8 @@
 //! save, replay or network packet carries this presentation history.
 use moon2510::mission::Layer;
 use moon2510::world::{
-    Command, Player, Pos, ProjectileImpact, ProjectileKind, ProjectileSegment, Unit, UnitId, World,
+    Beam, Command, Player, Pos, ProjectileImpact, ProjectileKind, ProjectileSegment, Unit, UnitId,
+    World,
 };
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
@@ -175,7 +176,7 @@ pub(super) struct Headings {
     trails: VecDeque<Trail>,
     bursts: Vec<Burst>,
     impacts: Vec<Impact>,
-    direct_hits: BTreeMap<Pos, u8>,
+    direct_hits: BTreeMap<Pos, (u8, Option<Beam>)>,
     combat: Option<(Pos, u64)>,
 }
 
@@ -273,10 +274,31 @@ impl Headings {
 
     /// Direct fire identifies a tile, never a particular occupant. The
     /// instantaneous tracer already draws the initial flash at age zero.
-    pub fn afterglows(&self) -> impl Iterator<Item = (Pos, u8)> + '_ {
+    pub fn afterglows(&self) -> impl Iterator<Item = (Pos, u8, Option<Beam>)> + '_ {
         self.direct_hits
             .iter()
-            .filter_map(|(&tile, &age)| (age > 0).then_some((tile, age)))
+            .filter_map(|(&tile, &(age, beam))| (age > 0).then_some((tile, age, beam)))
+    }
+
+    fn observe_direct_hits(
+        &mut self,
+        shots: impl Iterator<Item = (Pos, Pos, Option<Beam>)>,
+        visible: impl Fn(Pos) -> bool,
+    ) -> Option<Pos> {
+        self.direct_hits.retain(|&tile, (age, _)| {
+            *age += 1;
+            *age < 4 && visible(tile)
+        });
+        let mut first_hit = None;
+        for (from, to, beam) in shots {
+            if visible(from) && visible(to) {
+                first_hit.get_or_insert(to);
+                // Multiple rays can hit a stack. The last visible shot
+                // colors one fading light, independent of survivor motion.
+                self.direct_hits.insert(to, (0, beam));
+            }
+        }
+        first_hit
     }
 
     pub fn impacts(&self) -> &[Impact] {
@@ -408,19 +430,9 @@ impl Headings {
         }
         self.last = Some(now);
         let impact = self.impacts.last().filter(|p| p.age == 0).map(|p| p.tile);
-        self.direct_hits.retain(|&tile, age| {
-            *age += 1;
-            *age < 4 && world.visible_on(viewer, layer, tile)
+        let first_hit = self.observe_direct_hits(world.visual_shots(layer), |tile| {
+            world.visible_on(viewer, layer, tile)
         });
-        let mut first_hit = None;
-        for &(from, to) in world.shots_on(layer) {
-            if world.visible_on(viewer, layer, from) && world.visible_on(viewer, layer, to) {
-                first_hit.get_or_insert(to);
-                // Multiple rays can hit a stack. Keep one fading light on
-                // the terrain, independent of where any survivor moves.
-                self.direct_hits.insert(to, 0);
-            }
-        }
         if let Some(at) = impact.or(first_hit) {
             self.combat = Some((at, world.tick()));
         } else if self.combat(world, viewer, layer).is_none() {
@@ -1138,6 +1150,30 @@ mod tests {
     }
 
     #[test]
+    fn hidden_rays_cannot_recolor_or_extend_a_visible_beam_hit() {
+        let mut h = Headings::default();
+        let (from, target, hidden) = (at(3, 5), at(4, 5), at(5, 5));
+        let visible = |tile| tile != hidden;
+        let unseen = (hidden, target, Some(Beam::Thermal));
+        let shots = [
+            (from, hidden, Some(Beam::Thermal)),
+            (from, target, None),
+            (from, target, Some(Beam::Electric)),
+            unseen,
+        ];
+        assert_eq!(
+            h.observe_direct_hits(shots.into_iter(), visible),
+            Some(target)
+        );
+        assert_eq!(h.afterglows().next(), None);
+        for age in 1..=4 {
+            assert_eq!(h.observe_direct_hits([unseen].into_iter(), visible), None);
+            let glow = (age < 4).then_some((target, age, Some(Beam::Electric)));
+            assert!(h.afterglows().eq(glow));
+        }
+    }
+
+    #[test]
     fn combat_alert_needs_both_ends_of_the_shot_and_expires_on_sight_loss() -> crate::Result<()> {
         let mut world = World::new(Land::flat(48, 16)?, 4);
         let me = Player(0);
@@ -1174,7 +1210,7 @@ mod tests {
         world.step()?;
         h.observe(&world, me, Layer::Surface);
         assert_eq!(h.combat(&world, me, Layer::Surface), Some((at(12, 4), 1)));
-        assert_eq!(h.afterglows().collect::<Vec<_>>(), [(at(12, 4), 1)]);
+        assert_eq!(h.afterglows().collect::<Vec<_>>(), [(at(12, 4), 1, None)]);
         let mut changed = h.clone();
         changed.observe(&world, Player(1), Layer::Surface);
         assert!(changed.direct_hits.is_empty());
@@ -1190,7 +1226,7 @@ mod tests {
             }
             assert_eq!(
                 history.afterglows().next(),
-                (age < 4).then_some((at(12, 4), age))
+                (age < 4).then_some((at(12, 4), age, None))
             );
         }
         assert_eq!(history.combat(&uninterrupted, me, Layer::Surface), None);

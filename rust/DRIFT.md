@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Tactical ships and beams at rules 117
+
+Rust draws a deck and an independently aimed gun for close views of
+ships without a model. Electric hits use a blue arc and thermal hits
+a straight orange ray. Each pulse follows a simulation hit. There is
+no continuous beam between hits. Visibility of both endpoints gates
+the shot. The tint fades on the visible target tile. These are local
+presentation choices. No extra state goes into snapshots or orders.
+
 ## Interrupted beams at rules 117
 
 C++ starts the [reload at launch](../src/weapon.cpp#L1655-L1663)

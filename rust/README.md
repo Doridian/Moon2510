@@ -1965,6 +1965,11 @@ Visible combat deaths give a brief flash and sparks. If a
 rocket destroys an aircraft above a tank, both effects stay in the
 upper half of the tile.
 
+An electric hit draws a blue arc. A thermal hit draws a straight
+orange ray. The color lingers briefly at the point of impact.
+At close zoom, ships without a model show an armed turret or an
+open deck. The barrel can turn independently of the hull.
+
 At close zoom, moving vehicles leave paired tracks and ships leave a
 short wake. These fade over eight ticks. A step must stay visible,
 including both side tiles on a diagonal. A trail disappears when it

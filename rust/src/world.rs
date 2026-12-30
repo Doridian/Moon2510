@@ -364,7 +364,7 @@ impl Weapon {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Beam {
+pub enum Beam {
     Electric,
     Thermal,
 }
@@ -815,6 +815,8 @@ pub struct World {
     projectile_impacts: Vec<ProjectileImpact>,
     shots: Vec<(Pos, Pos)>,
     underground_shots: Vec<(Pos, Pos)>,
+    // Sparse annotations in emission order, indexed within each layer.
+    beam_shots: Vec<(Layer, usize, Beam)>,
     destructions: Vec<(UnitId, Layer, Pos)>,
     shaft: Option<shaft::Shaft>,
     quake: Option<quake::Quake>,
@@ -888,6 +890,7 @@ impl World {
             projectile_impacts: Vec::new(),
             shots: Vec::new(),
             underground_shots: Vec::new(),
+            beam_shots: Vec::new(),
             destructions: Vec::new(),
             shaft: None,
             quake: None,
@@ -1106,6 +1109,29 @@ impl World {
     /// Snapshots omit these events, so a restored world starts with none.
     pub fn shots(&self) -> &[(Pos, Pos)] {
         &self.shots
+    }
+
+    /// Last tick's direct shots in [`Self::shots_on`] order. Capture the
+    /// firing mount's beam type before casualties. Apply fog at both ends.
+    pub fn visual_shots(
+        &self,
+        layer: Layer,
+    ) -> impl Iterator<Item = (Pos, Pos, Option<Beam>)> + '_ {
+        let beams = self
+            .beam_shots
+            .iter()
+            .copied()
+            .filter(move |&(z, _, _)| z == layer)
+            .peekable();
+        self.shots_on(layer)
+            .iter()
+            .enumerate()
+            .scan(beams, |beams, (i, &(from, to))| {
+                let beam = beams
+                    .next_if(|&(_, index, _)| index == i)
+                    .map(|(_, _, kind)| kind);
+                Some((from, to, beam))
+            })
     }
 
     /// Combat deaths on the last tick in unit ID order, with the occupied
@@ -1820,6 +1846,7 @@ impl World {
         }
         self.shots.clear();
         self.underground_shots.clear();
+        self.beam_shots.clear();
         self.projectile_impacts.clear();
         self.destructions.clear();
         if self.lc() && !self.lc7() && self.tick == 1 {
@@ -2002,6 +2029,7 @@ impl World {
                 };
             // Identical integral mounts share aim and recharge, but shields
             // and armor absorb each hit separately.
+            let effect = weapon.map_or(Effect::Direct, |w| w.effect);
             for _ in 0..guns {
                 if let Some(m) = self.golan.as_mut().filter(|m| m.hits_hq(id, target)) {
                     m.strike(damage);
@@ -2014,17 +2042,21 @@ impl World {
                     continue;
                 } else {
                     hits.push(Volley {
-                        effect: weapon.map_or(Effect::Direct, |w| w.effect),
+                        effect,
                         target,
                         damage,
                         rounds,
                         harm,
                     });
                 }
-                match unit.layer {
-                    Layer::Tunnel => self.underground_shots.push((from, impact)),
-                    Layer::Surface => self.shots.push((from, impact)),
+                let shots = match unit.layer {
+                    Layer::Tunnel => &mut self.underground_shots,
+                    Layer::Surface => &mut self.shots,
+                };
+                if let Effect::Beam(beam) = effect {
+                    self.beam_shots.push((unit.layer, shots.len(), beam));
                 }
+                shots.push((from, impact));
             }
             // Follow-up pulses do not spend ammunition or restart reload.
             if !fire {

@@ -1,7 +1,7 @@
 //! Smoke is reconstructed from the visible frame. There are no particles
 //! left behind when a unit goes out of sight or the viewer seeks a replay.
 use super::Canvas;
-use moon2510::world::{ProjectileKind, Unit};
+use moon2510::world::{Beam, ProjectileKind, Unit};
 
 // Soft, slightly flattened lobes. Interpolate alpha to zero at the perimeter.
 fn lobe(c: &mut Canvas, center: [f32; 2], radius: f32, core: [f32; 4], edge: [f32; 4]) {
@@ -35,26 +35,36 @@ fn wisp(c: &mut Canvas, center: [f32; 2], radius: f32, age: f32, opacity: f32) {
 
 /// Fade the light on the struck tile over the next three ticks. No
 /// direction or stack information survives the original tracer.
-pub(super) fn afterglow(c: &mut Canvas, center: [f32; 2], size: f32, age: f32) {
+pub(super) fn afterglow(c: &mut Canvas, center: [f32; 2], size: f32, age: f32, beam: Option<Beam>) {
     if !(1.0..4.0).contains(&age) {
         return;
     }
     let life = (4. - age) / 3.;
     let radius = size.min(96.) * (0.48 - 0.15 * life);
-    lobe(
-        c,
-        center,
-        radius,
-        [1., 0.26, 0.03, 0.62 * life],
-        [1., 0.12, 0., 0.],
-    );
-    lobe(
-        c,
-        center,
-        radius * 0.58,
-        [1., 0.94, 0.55, 0.78 * life * life],
-        [1., 0.52, 0.06, 0.],
-    );
+    let halo = 0.62 * life;
+    let core = 0.78 * life * life;
+    let [glow, rim, hot, edge] = match beam {
+        None => [
+            [1., 0.26, 0.03, halo],
+            [1., 0.12, 0., 0.],
+            [1., 0.94, 0.55, core],
+            [1., 0.52, 0.06, 0.],
+        ],
+        Some(Beam::Electric) => [
+            [0.04, 0.64, 1., halo],
+            [0.05, 0.18, 1., 0.],
+            [0.52, 1., 1., core],
+            [0.06, 0.88, 1., 0.],
+        ],
+        Some(Beam::Thermal) => [
+            [1., 0.06, 0.01, halo],
+            [0.85, 0.01, 0., 0.],
+            [1., 0.53, 0.12, core],
+            [1., 0.17, 0.01, 0.],
+        ],
+    };
+    lobe(c, center, radius, glow, rim);
+    lobe(c, center, radius * 0.58, hot, edge);
 }
 
 /// Keep the projectile's color and silhouette for a quarter second.
@@ -242,7 +252,7 @@ mod tests {
             let mut last = 1.;
             for age in [1., 1.5, 2., 3.75, 4.] {
                 let mut c = Canvas::new(1200, 740);
-                afterglow(&mut c, [600., 370.], size, age);
+                afterglow(&mut c, [600., 370.], size, age, None);
                 assert_eq!(c.vertices.is_empty(), age == 4.);
                 for v in &c.vertices {
                     assert!((v.pos[0] * 600.).abs() < size * 0.5);
@@ -251,6 +261,34 @@ mod tests {
                 let alpha = c.vertices.iter().map(|v| v.color[3]).fold(0., f32::max);
                 assert!(alpha < last);
                 last = alpha;
+            }
+        }
+    }
+
+    #[test]
+    fn beams_tint_the_same_short_lived_halo_and_core() {
+        for age in [0., 1., 2.5, 3.75, 4.] {
+            let [ordinary, electric, thermal] = [None, Some(Beam::Electric), Some(Beam::Thermal)]
+                .map(|beam| {
+                    let mut c = Canvas::new(1200, 740);
+                    afterglow(&mut c, [600., 370.], 32., age, beam);
+                    c.vertices
+                });
+            for shot in [&ordinary, &electric, &thermal] {
+                assert_eq!(shot.len(), if (1.0..4.0).contains(&age) { 36 } else { 0 });
+                for (v, original) in shot.iter().zip(&ordinary) {
+                    assert_eq!((v.pos, v.color[3]), (original.pos, original.color[3]));
+                }
+            }
+            if !ordinary.is_empty() {
+                assert_eq!(&ordinary[0].color[..3], &[1., 0.26, 0.03]);
+                assert_eq!(&ordinary[18].color[..3], &[1., 0.94, 0.55]);
+                for i in [0, 18] {
+                    let [r, g, b, _] = electric[i].color;
+                    assert!(r < g && g <= b);
+                    let [r, g, b, _] = thermal[i].color;
+                    assert!(r > g && g > b && g < ordinary[i].color[1]);
+                }
             }
         }
     }

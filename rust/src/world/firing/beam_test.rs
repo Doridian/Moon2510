@@ -8,10 +8,9 @@ fn duel(shield: Option<Shield>) -> (World, UnitId, UnitId) {
     beam_duel(shield, Beam::Electric, 2)
 }
 
-fn beam_duel(shield: Option<Shield>, beam: Beam, capacity: u16) -> (World, UnitId, UnitId) {
-    let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
+fn beam_profile(beam: Beam, capacity: u16) -> Combat {
     let hold = beam.firing_hold();
-    let gun = Combat {
+    Combat {
         sight: 1,
         weapon: Some(Weapon {
             effect: Effect::Beam(beam),
@@ -28,7 +27,12 @@ fn beam_duel(shield: Option<Shield>, beam: Beam, capacity: u16) -> (World, UnitI
             }),
         }),
         ..Combat::STOCK
-    };
+    }
+}
+
+fn beam_duel(shield: Option<Shield>, beam: Beam, capacity: u16) -> (World, UnitId, UnitId) {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
+    let gun = beam_profile(beam, capacity);
     let armor = Combat {
         max_hp: 300,
         armor: 100,
@@ -51,6 +55,129 @@ fn step(w: &mut World) {
     w.step().unwrap();
     restored.step().unwrap();
     assert_eq!(restored.snapshot(), w.snapshot());
+}
+
+fn check_visuals(w: &World, layer: Layer, expected: &[(Pos, Pos, Option<Beam>)]) {
+    let actual: Vec<_> = w.visual_shots(layer).collect();
+    assert_eq!(actual, expected);
+    assert!(
+        actual
+            .iter()
+            .map(|&(a, b, _)| (a, b))
+            .eq(w.shots_on(layer).iter().copied())
+    );
+}
+
+#[test]
+fn visual_beams_follow_pulses_and_restart_empty_after_restore() {
+    for (beam, pulses) in [
+        (Beam::Electric, &[0, 5, 7][..]),
+        (Beam::Thermal, &[0, 5, 10, 15, 19][..]),
+    ] {
+        let (mut w, unit, target) = beam_duel(None, beam, 2);
+        let from = w.unit(unit).unwrap().pos();
+        let to = w.unit(target).unwrap().pos();
+        for age in 0..=20 {
+            step(&mut w);
+            if pulses.contains(&age) {
+                check_visuals(&w, Layer::Surface, &[(from, to, Some(beam))]);
+                let saved = w.snapshot();
+                let restored = World::restore(w.land().clone(), &saved).unwrap();
+                check_visuals(&restored, Layer::Surface, &[]);
+                assert_eq!(restored.snapshot(), saved);
+            } else {
+                check_visuals(&w, Layer::Surface, &[]);
+            }
+            check_visuals(&w, Layer::Tunnel, &[]);
+        }
+    }
+}
+
+#[test]
+fn visual_shots_keep_types_in_firing_order_across_layers_and_casualties() {
+    let gate = Pos { x: 3, y: 3 };
+    let to = Pos { x: 4, y: 3 };
+    let land = Land::flat(16, 16)
+        .unwrap()
+        .with_tunnel(3, 3)
+        .with_tunnel(4, 3);
+    let mut w = World::new(land, 0);
+    w.setup_tunnels(&[gate]).unwrap();
+    let counter = Combat {
+        weapon: Some(Weapon {
+            damage: 200,
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    let target = w.spawn_profile(ENEMY, to, counter, 100).unwrap();
+    let below = w.spawn_tunnel(ENEMY, to).unwrap();
+    let direct = Combat {
+        weapon: Some(Weapon::test_gun()),
+        ..Combat::STOCK
+    };
+    let thermal = beam_profile(Beam::Thermal, 2);
+    let electric = beam_profile(Beam::Electric, 2);
+    let left = Pos { x: 3, y: 2 };
+    let middle = Pos { x: 4, y: 2 };
+    let right = Pos { x: 5, y: 2 };
+    let back = Pos { x: 4, y: 4 };
+    let first = w.spawn_profile(LC, left, direct, 100).unwrap();
+    let second = w.spawn_profile(LC, middle, electric, 100).unwrap();
+    let tunnel = w.spawn_profile(LC, gate, thermal, 100).unwrap();
+    let third = w.spawn_profile(LC, right, direct, 100).unwrap();
+    let fourth = w.spawn_profile(LC, back, thermal, 100).unwrap();
+    w.issue(
+        LC,
+        Command::Enter {
+            unit: tunnel,
+            to: gate,
+        },
+    )
+    .unwrap();
+    step(&mut w);
+    // Neither end of the electric shot survives this tick.
+    w.issue(
+        ENEMY,
+        Command::Attack {
+            unit: target,
+            target: second,
+        },
+    )
+    .unwrap();
+    for unit in [first, second, third, fourth] {
+        w.issue(LC, Command::Attack { unit, target }).unwrap();
+    }
+    w.issue(
+        LC,
+        Command::Attack {
+            unit: tunnel,
+            target: below,
+        },
+    )
+    .unwrap();
+    step(&mut w);
+    assert!(w.unit(target).is_none());
+    assert!(w.unit(second).is_none());
+    assert!(w.unit(below).is_some());
+    check_visuals(
+        &w,
+        Layer::Surface,
+        &[
+            (to, middle, None),
+            (left, to, None),
+            (middle, to, Some(Beam::Electric)),
+            (right, to, None),
+            (back, to, Some(Beam::Thermal)),
+        ],
+    );
+    check_visuals(&w, Layer::Tunnel, &[(gate, to, Some(Beam::Thermal))]);
+    let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    step(&mut w);
+    for layer in [Layer::Surface, Layer::Tunnel] {
+        check_visuals(&restored, layer, &[]);
+        check_visuals(&w, layer, &[]);
+    }
 }
 
 #[test]

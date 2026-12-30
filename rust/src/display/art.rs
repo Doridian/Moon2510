@@ -1,6 +1,11 @@
 //! Procedural map symbols in screen space. Nothing here advances the world.
+mod beams;
 mod factory;
 mod mine;
+mod naval;
+#[cfg(test)]
+mod naval_test;
+pub(super) use naval::ship_muzzle;
 mod radar;
 mod tanks;
 
@@ -250,6 +255,10 @@ impl Sprite<'_> {
 
     fn ship(&mut self, color: u32, armed: bool, facing: Facing) {
         let center = self.at([16, 16]);
+        if self.scale * 32. >= naval::DETAIL {
+            naval::draw(self.canvas, center, self.scale, color, armed, facing);
+            return;
+        }
         let mut hull = OrientedPart::new(self.canvas, center, self.scale, facing.hull);
         // The forked wake is part of the silhouette, independent of orders.
         // Keep the square stern and pointed bow even on distant symbols.
@@ -832,6 +841,7 @@ pub(super) fn shot(
     to: [f32; 2],
     size: f32,
     muzzle: Option<[f32; 2]>,
+    pulse: Option<(moon2510::world::Beam, u64)>,
 ) {
     let [dx, dy] = [to[0] - from[0], to[1] - from[1]];
     let len = dx.hypot(dy);
@@ -841,10 +851,21 @@ pub(super) fn shot(
     let inset = size * 0.24 / len.max(0.001);
     let muzzle = muzzle.unwrap_or([from[0] + dx * inset, from[1] + dy * inset]);
     let hit = [to[0] - dx * inset, to[1] - dy * inset];
-    if len >= 0.001 {
-        canvas.line(muzzle, hit, width * 2.1, 0xef7128);
-        canvas.line(muzzle, hit, width, 0xfff9cc);
-    }
+    let (rim, core) = if let Some((beam, tick)) = pulse {
+        if len >= 0.001 {
+            beams::draw(canvas, muzzle, hit, width, beam, tick);
+        }
+        match beam {
+            moon2510::world::Beam::Electric => (0x60ceff, 0xe0ffff),
+            moon2510::world::Beam::Thermal => (0xff502b, 0xfff4ab),
+        }
+    } else {
+        if len >= 0.001 {
+            canvas.line(muzzle, hit, width * 2.1, 0xef7128);
+            canvas.line(muzzle, hit, width, 0xfff9cc);
+        }
+        (0xffb02e, 0xffffde)
+    };
     let r = (size * 0.27).clamp(3., 18.);
     let flash = (len >= 0.001).then_some((muzzle, r * 0.5));
     for ([x, y], radius) in flash.into_iter().chain([(hit, r)]) {
@@ -853,11 +874,11 @@ pub(super) fn shot(
                 [x + u * radius, y + v * radius],
                 [x + v * radius * 0.4, y - u * radius * 0.4],
                 [x - v * radius * 0.4, y + u * radius * 0.4],
-                0xffb02e,
+                rim,
             );
         }
         let d = radius * 0.36;
-        canvas.rect(x - d, y - d, d * 2., d * 2., 0xffffde);
+        canvas.rect(x - d, y - d, d * 2., d * 2., core);
     }
 }
 

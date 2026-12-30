@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 348 rules 116 files at `970d5494` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52752639144). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 359 rules 117 files at `3985e3ad` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52761895625). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Ship silhouettes and visible combat pulses
+
+- [Ship symbols](src/display/art/naval.rs) distinguish armed and empty
+  decks at 36 logical pixels and above. The tracer follows the turret
+  tip while the hull turns. [Beam colors](src/display/art/beams.rs)
+  use per-layer shot metadata captured before casualty removal.
+  This keeps the last shot of a destroyed unit recognizable.
+- Linux passed strict Clippy, 26 beam checks, 461 graphics tests, nine
+  Vulkan readbacks and six CLI export checks. The four native beam files
+  matched byte for byte. Rendering tick 17 of that recording with 4× MSAA
+  also produced the expected final save.
+
 ### Interrupted beams at rules 117
 
 - [Order changes](src/world/firing.rs) now preserve the elapsed base
@@ -85,9 +97,9 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   new volley at ticks 17, 22 and 24.
 - Linux passed 24 beam checks, 1,037 headless tests, 454 graphics
   tests and strict Clippy.
-  The four new beam files total 2,682 bytes. Check native CI for the
-  first full rules 117 comparison. The 348-file result above covers
-  the previous rules only.
+  The four new beam files total 2,682 bytes. The [native comparison](https://github.com/Doridian/Moon2510/actions/runs/52761895625/job/163316158914)
+  passed. A second comparison of all 359 downloaded files per platform
+  also found identical contents.
 - The CI comparison job selects a two-platform test when Linux and
   one other artifact are available. The last step still fails the job
   without the complete trio. Both pair selections, missing Linux,
