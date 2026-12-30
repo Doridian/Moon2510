@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Destination warnings at rules 121
+
+- A red X and a message flag blocked terrain and zero-length patrols
+  for an individual vehicle. The [tests](src/display/scene/advance_test.rs)
+  distinguish the displayed sight boundary from the confirmed position.
+  The [command bar tests](src/display/scene/commands.rs) check both
+  markers on land and water and confirm that aiming sends no orders.
+- The terrain readout passed 1,095 headless and 538 client tests,
+  19 Metal checks and nine exports. The same 40 local files matched
+  the rules 121 build without the readout. The destination warning
+  brings the client total to 541 passing tests.
+
 ### Ship handoff at rules 121
 
 - [The TCP regression](src/interchange/timing/handoff.rs) starts from

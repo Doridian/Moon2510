@@ -1,4 +1,6 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
+#[cfg(test)]
+mod advance_test;
 mod air_shadow;
 #[cfg(test)]
 mod air_test;
@@ -69,6 +71,7 @@ pub(super) const MUTED: u32 = 0x93aebd;
 pub(super) const GOLD: u32 = 0xffcc59;
 const ORE_IN_RANGE: u32 = 0x76e9ac;
 const MOVE: u32 = 0x75efff;
+const BLOCKED_ORDER: u32 = 0xff7964;
 const ATTACK_MOVE: u32 = 0xff985e;
 const PATROL: u32 = 0xceacff;
 const TOP: f32 = 64.;
@@ -1014,6 +1017,16 @@ impl View {
         }
     }
 
+    fn warning_cross(&self, c: &mut Canvas, pos: Pos, color: u32) {
+        let [x, y] = self.center(pos);
+        let radius = (self.size * 0.27).clamp(3.5, 12.);
+        for (width, paint) in [(4., INK), (2., color)] {
+            for dy in [-radius, radius] {
+                c.line([x - radius, y - dy], [x + radius, y + dy], width, paint);
+            }
+        }
+    }
+
     fn advance_marker(&self, c: &mut Canvas, pos: Pos, mode: Advance) {
         let [x, y] = self.center(pos);
         let r = (self.size * 0.43).max(6.);
@@ -1218,14 +1231,8 @@ impl View {
         }
         // A group can share a blocker. Draw each warning once, above all
         // the dashed order lines, at the actual intercepted tile.
-        let radius = (self.size * 0.27).clamp(3.5, 12.);
         for &tile in &blocked {
-            let [x, y] = self.center(tile);
-            for (width, paint) in [(4., INK), (2., GOLD)] {
-                for dy in [-radius, radius] {
-                    c.line([x - radius, y - dy], [x + radius, y + dy], width, paint);
-                }
-            }
+            self.warning_cross(c, tile, GOLD);
         }
         !blocked.is_empty()
     }
@@ -1729,6 +1736,26 @@ impl super::App {
         }
     }
 
+    // Only an individual vehicle receives the exact tile. A formation
+    // can spread onto valid terrain even when the center is impassable.
+    fn blocked_advance(&self, state: &crate::Match, to: Pos) -> Option<&'static str> {
+        let mode = self.advance?;
+        let world = self.visible_world(state);
+        let id = self.single()?;
+        if !self.can_attack_move(world, state.player) {
+            return None;
+        }
+        // Orders start from the confirmed position. Do not consult future
+        // terrain knowledge or reveal a loss before the animation reaches it.
+        if mode == Advance::Patrol && state.game.world().unit(id).is_some_and(|u| u.pos() == to) {
+            return Some("PATROL NEEDS A DIFFERENT ENDPOINT");
+        }
+        let info = world.known_travel(state.player, id, to)?;
+        info.ticks
+            .is_none()
+            .then_some("TERRAIN BLOCKED FOR THIS VEHICLE")
+    }
+
     fn match_frame(&self, c: &mut Canvas, state: &crate::Match) {
         let world = self.visible_world(state);
         let player = state.player;
@@ -1881,19 +1908,21 @@ impl super::App {
             && !self.bookmarks.open
             && self.placing.is_none()
             && self.orbital.is_none();
-        let hover_tile = if hovering && self.advance.is_none() {
+        let hover_tile = if hovering {
             view.pick(c, world, cursor)
         } else {
             None
         };
-        let hovered = hover_tile.and_then(|pos| {
-            let tile = self.hover_unit(world, player, pos, cursor[1] < view.center(pos)[1]);
-            view.hit(world, cursor, tile).filter(|unit| {
-                !self.selected.contains(&unit.id())
-                    && (unit.building().is_none()
-                        || structure_visible(world, player, unit.player(), view.layer, pos))
-            })
-        });
+        let hovered = hover_tile
+            .filter(|_| self.advance.is_none())
+            .and_then(|pos| {
+                let tile = self.hover_unit(world, player, pos, cursor[1] < view.center(pos)[1]);
+                view.hit(world, cursor, tile).filter(|unit| {
+                    !self.selected.contains(&unit.id())
+                        && (unit.building().is_none()
+                            || structure_visible(world, player, unit.player(), view.layer, pos))
+                })
+            });
         c.placements.split = c.vertices.len();
         for unit in world.units().filter(|u| u.layer() == view.layer) {
             let modeled_site =
@@ -1971,9 +2000,13 @@ impl super::App {
             }
             friendly_cover = view.orders(c, world, &orders, &stacks);
             if let Some(mode) = self.advance
-                && let Some(to) = view.pick(c, world, self.cursor.map(|v| v / c.scale))
+                && let Some(to) = hover_tile
             {
-                view.advance_marker(c, to, mode);
+                if self.blocked_advance(state, to).is_some() {
+                    view.warning_cross(c, to, BLOCKED_ORDER);
+                } else {
+                    view.advance_marker(c, to, mode);
+                }
             }
             site_power = self.placement(c, &view, state);
             self.orbital_sites(c, &view, state);

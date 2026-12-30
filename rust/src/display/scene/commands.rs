@@ -101,6 +101,12 @@ impl App {
             return (notice.clone(), GOLD);
         }
         if let Some(mode) = self.advance {
+            if let Some(reason) = surface_tile.and_then(|to| self.blocked_advance(state, to)) {
+                return (
+                    format!("{reason}   CHOOSE ANOTHER TILE   ESC CANCEL"),
+                    super::BLOCKED_ORDER,
+                );
+            }
             return match mode {
                 Advance::AttackMove => (
                     "RMB DESTINATION   FIRE IN RANGE AND HOLD ON ARRIVAL   A OR ESC CANCEL".into(),
@@ -292,10 +298,48 @@ mod tests {
                 .starts_with("STOP")
         );
         app.advance = Some(Advance::Patrol);
-        assert!(hint(&app, Some(water)).starts_with("RMB ENDPOINT"));
+        assert!(hint(&app, Some(water)).starts_with("PATROL NEEDS A DIFFERENT ENDPOINT"));
+        assert!(hint(&app, Some(Pos { x: 13, y: 7 })).starts_with("RMB ENDPOINT"));
         app.notice = Some("WAIT".into());
         assert_eq!(hint(&app, Some(water)), "WAIT");
         assert_eq!(state.game.save(), before);
+        assert!(app.inputs.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn ship_aim_cross_and_explanation_follow_the_same_tile() -> crate::Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = crate::terminal::ship_fixture()?.with_fog()?;
+        let mut app = App::new(state);
+        let state = app.state.as_ref().unwrap();
+        let before = state.game.save();
+        let c = Canvas::new(1200, 740);
+        let view = app.board_view(&c, app.visible_world(state));
+        for mode in [Advance::Patrol, Advance::AttackMove] {
+            app.advance = Some(mode);
+            for (at, blocked) in [(Pos { x: 12, y: 3 }, true), (Pos { x: 13, y: 7 }, false)] {
+                app.cursor = view.center(at).map(|v| v * c.scale);
+                let mut actual = Canvas::new(1200, 740);
+                app.frame(&mut actual, state);
+                let (hint, _) = app.command_hint(None, state, Some(at));
+                assert_eq!(hint.starts_with("TERRAIN BLOCKED"), blocked);
+                let mut mark = Canvas::new(1200, 740);
+                view.warning_cross(&mut mark, at, super::super::BLOCKED_ORDER);
+                let matches = |mark: &Canvas| {
+                    actual.vertices.windows(mark.vertices.len()).any(|part| {
+                        part.iter()
+                            .zip(&mark.vertices)
+                            .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+                    })
+                };
+                assert_eq!(matches(&mark), blocked);
+                mark.vertices.clear();
+                view.advance_marker(&mut mark, at, mode);
+                assert_eq!(matches(&mark), !blocked);
+            }
+        }
+        assert_eq!(before, state.game.save());
         assert!(app.inputs.is_empty());
         Ok(())
     }

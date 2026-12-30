@@ -1940,6 +1940,12 @@ This uses the last confirmed position, which can be a few ticks
 ahead of the animation. Backspace undoes the whole unsent order.
 In the terminal use `advance UNIT X Y`, `hold UNIT` and `stop UNIT`.
 
+For one selected vehicle, **A** and **Q** show a red X on the board
+when explored terrain blocks the destination. Patrol also marks its
+starting tile because the two endpoints must differ. The command bar
+explains the warning. The preview ignores traffic, unseen terrain and
+group formations. A normal marker does not guarantee a clear route.
+
 On placement maps, press the top-row **0** to cycle through your ships.
 An assigned control group takes priority. The terminal distinguishes armed
 and unarmed ships. The tactical view shows a pointed bow and a square stern

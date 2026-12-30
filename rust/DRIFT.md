@@ -10,6 +10,17 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Skirmish order previews at rules 121
+
+The Rust command bar and board share a terrain check. Holding Alt
+reports the time to leave an explored tile. Attack-move and patrol
+mark incompatible terrain with a red X. Only single vehicles receive
+the exact target tile. Groups can spread around it. The check uses
+the four corners explored in the displayed frame and ignores traffic.
+Patrol compares the endpoint with the confirmed start of the next
+turn, as the command validator does. These are local hints. The
+minimap still marks coordinates only.
+
 ## Route choice at rules 121
 
 [C++ route searches](../src/vehicleway.cpp) receive ground-dependent
