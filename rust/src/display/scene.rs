@@ -349,7 +349,7 @@ impl Canvas {
         if self.no_hud { self.h } else { self.h - BOTTOM }
     }
 
-    fn model_rect(&self, [x, y]: [f32; 2], size: f32) -> [f32; 4] {
+    pub(super) fn model_rect(&self, [x, y]: [f32; 2], size: f32) -> [f32; 4] {
         [
             2. * x / self.w - 1.,
             1. - 2. * y / self.h,

@@ -1,17 +1,18 @@
 //! Opening factory products for installed builder skirmishes.
 use super::{Map, Options, Result};
-use moon2510::research::{Mode, Queue};
+use moon2510::{
+    research::{Mode, Queue},
+    world::FactoryProfile,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Product {
+    pub number: usize,
     pub name: [String; 2],
     pub default: bool,
     pub price: u32,
     pub ticks: u16,
-    pub hp: u16,
-    pub armor: u8,
-    pub range: u16,
-    pub damage: u16,
+    pub profile: FactoryProfile,
 }
 
 pub(super) fn catalog(opts: &Options) -> Result<Vec<Product>> {
@@ -21,20 +22,22 @@ pub(super) fn catalog(opts: &Options) -> Result<Vec<Product>> {
     if !opts.builders {
         return Ok(Vec::new());
     }
-    let params = crate::archive(dir)?.parameters()?;
+    read(&crate::archive(dir)?)
+}
+
+pub(super) fn read(data: &crate::Archive) -> Result<Vec<Product>> {
+    let params = data.parameters()?;
     let queue = Queue::new(2, Mode::Skirmish)?;
     let mut opening = None;
     let mut products = Vec::new();
     for design in params.ground_designs(&queue)? {
         let product = Product {
+            number: 0,
             name: [design.hull.to_owned(), design.weapon.to_owned()],
             default: params.is_builder_default(&design)?,
             price: design.price(),
             ticks: design.ticks(),
-            hp: design.max_hp(),
-            armor: design.armor(),
-            range: design.range(),
-            damage: design.damage(),
+            profile: design.factory_profile(),
         };
         if product.default {
             opening = Some(product);
@@ -49,6 +52,9 @@ pub(super) fn catalog(opts: &Options) -> Result<Vec<Product>> {
     // Only show its stats if the complete product matched, including ammo.
     if let Some(product) = opening {
         products.insert(0, product);
+    }
+    for (i, product) in products.iter_mut().enumerate() {
+        product.number = i + 1;
     }
     Ok(products)
 }
@@ -106,11 +112,21 @@ mod tests {
         let mut listing = Vec::new();
         crate::builder_designs(&data, &mut listing)?;
         let listing = String::from_utf8(listing)?;
-        for p in products {
+        for (i, p) in products.into_iter().enumerate() {
+            assert_eq!(p.number, i + 1);
             let [hull, gun] = p.name;
+            let profile = p.profile;
             let row = format!(
-                "  {hull} {gun}   {} credits   {} ticks   HP {}   armor {}   range {}   damage {}",
-                p.price, p.ticks, p.hp, p.armor, p.range, p.damage
+                "  {hull} {gun}   {} credits   {} ticks   HP {}   armor {}   range {}   damage {}   shots {}   delay {}   {}",
+                p.price,
+                p.ticks,
+                profile.hp,
+                profile.armor,
+                profile.range_text(),
+                profile.damage,
+                profile.rounds,
+                profile.delay,
+                profile.effect
             );
             assert!(listing.lines().any(|line| line == row), "{row}");
         }

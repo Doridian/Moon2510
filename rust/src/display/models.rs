@@ -106,6 +106,7 @@ mod sheet;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Product {
+    Setup(usize),
     Skirmish(Player, builders::Kind),
     Structure(Building),
     Raider(Raider),
@@ -165,6 +166,58 @@ pub(super) struct Models {
 }
 
 impl Models {
+    // The setup picker numbers designs before any sorting. A missing
+    // mesh leaves a hole in that numbering, never a substitute vehicle.
+    pub(in crate::display) fn setup_products(
+        data: &Archive,
+        choices: &[[String; 2]],
+    ) -> Result<Self> {
+        use moon2510::research::{Mode, Queue};
+
+        if !(1..=6).contains(&choices.len()) {
+            return Err("factory preview supports one to six designs".into());
+        }
+        let params = data.parameters()?;
+        let queue = Queue::new(2, Mode::Skirmish)?;
+        let products = choices
+            .iter()
+            .enumerate()
+            .filter_map(|(i, [hull, gun])| {
+                let choice = params.ground_design(&queue, hull, gun).ok()?;
+                Some((
+                    Product::Setup(i + 1),
+                    design(choice.hull, Some(choice.weapon)),
+                ))
+            })
+            .collect();
+        let art = Artwork::discover();
+        let load = |appearance: &Appearance, player, pack| -> Result<Model> {
+            let model = Model::load(data, &params, appearance, player, pack)?;
+            // Gameplay may show a hull alone when a mounted mesh is absent.
+            // Here that could make two different choices look identical.
+            if !model.vertices.iter().any(|v| v[10] == 1.) {
+                return Err("missing factory preview weapon".into());
+            }
+            Ok(model)
+        };
+        let models = Self::catalog(
+            Vec::new(),
+            products,
+            |appearance, player| load(appearance, player, None),
+            |appearance, player| load(appearance, player, Some(&art)).ok(),
+        );
+        if models.meshes.is_empty() {
+            return Err("no compatible factory preview artwork".into());
+        }
+        Ok(models)
+    }
+
+    pub(in crate::display) fn setup_index(&self, number: usize) -> Option<usize> {
+        self.products
+            .iter()
+            .find_map(|&(kind, index)| (kind == Product::Setup(number)).then_some(index))
+    }
+
     pub fn load(data: &Archive, game: &Session, mission: &Mission) -> Result<Self> {
         Self::with_art(data, game, mission, &Artwork::discover())
     }
@@ -748,7 +801,8 @@ impl Models {
                 Product::Ucs7(0..=2) | Product::Ed6(2) | Product::Ed7(3..) | Product::Ucs5(2..) => {
                     Player(2)
                 }
-                Product::Lc4(0..=4)
+                Product::Setup(_)
+                | Product::Lc4(0..=4)
                 | Product::Lc5(2..)
                 | Product::Lc6(_)
                 | Product::Lc7(_)
@@ -1157,6 +1211,62 @@ fn project([x, y, z, gx, gy]: [f32; 5], f: Facing) -> [f32; 3] {
 mod tests {
     use super::*;
     use crate::geometry::{Node, Vertex};
+
+    #[test]
+    fn setup_numbers_survive_missing_art_and_shared_meshes() {
+        let models = Models::catalog(
+            Vec::new(),
+            ["A", "missing", "B", "A"]
+                .into_iter()
+                .enumerate()
+                .map(|(i, gun)| (Product::Setup(i + 1), design("hull", Some(gun))))
+                .collect(),
+            |appearance, owner| {
+                assert_eq!(owner, Player(0));
+                if appearance.parts[0].as_deref() == Some("missing") {
+                    return Err("no mesh".into());
+                }
+                Ok(Model {
+                    vertices: Vec::new(),
+                    bounds: [0.; 4],
+                    muzzles: Vec::new(),
+                    damage: Default::default(),
+                    batches: Vec::new(),
+                })
+            },
+            |_, _| None,
+        );
+        assert_eq!(models.meshes.len(), 2);
+        assert_eq!(
+            [4, 3, 2, 1, 0, 5].map(|n| models.setup_index(n)),
+            [Some(0), Some(1), None, Some(0), None, None]
+        );
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_setup_products_keep_only_complete_designs() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = Archive::open(&wd)?;
+        let params = data.parameters()?;
+        let (hull, gun) = params.ed_vehicle_design(false)?;
+        let valid = [hull.to_owned(), gun.to_owned()];
+        let mut choices = vec![valid.clone(); 6];
+        choices[0][0] = "missing hull".into();
+        choices[2][1] = "missing gun".into();
+        let models = Models::setup_products(&data, &choices)?;
+        assert_eq!(
+            [1, 2, 3, 4, 5, 6].map(|n| models.setup_index(n)),
+            [None, Some(0), None, Some(0), Some(0), Some(0)]
+        );
+        assert_eq!(models.meshes.len(), 1);
+        assert!(models.meshes[0].vertices.iter().any(|v| v[10] == 1.));
+        assert!(Models::setup_products(&data, &[]).is_err());
+        assert!(Models::setup_products(&data, &choices[..1]).is_err());
+        choices.push(valid);
+        assert!(Models::setup_products(&data, &choices).is_err());
+        Ok(())
+    }
 
     #[test]
     fn malformed_texture_or_mip_is_rejected_and_team_image_is_selected() -> Result<()> {

@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Choosing an opening vehicle
+
+Rust compares eligible opening designs before an installed construction
+skirmish. This is a local setup view. Sorting by range uses half tiles,
+and volley damage excludes the target's defenses. The firing delay is a
+weapon parameter, so the table makes no prediction of sustained damage.
+The preview assembles available hulls and weapons for catalogs of up to
+six entries. Larger catalogs keep the paged table. The catalog order
+used by the factory cycle and the choices sent to peers stay unchanged.
+
 ## Reusing a construction site and showing combat damage
 
 The Rust window now accepts the same cancel-and-replace batch as the

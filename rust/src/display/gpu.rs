@@ -338,6 +338,20 @@ impl Gpu {
         }
     }
 
+    pub(super) fn set_menu_model(&mut self, next: Option<&Arc<models::Models>>) -> Result<()> {
+        let next = next.filter(|catalog| !catalog.meshes.is_empty());
+        match (&self.model, next) {
+            (None, None) => return Ok(()),
+            (Some(current), Some(next)) if Arc::ptr_eq(current, next) => return Ok(()),
+            _ => {}
+        }
+        self.renderer
+            .replace_model(self.config.format, next.map(|m| m.meshes.as_slice()))?;
+        // Surface recovery must restore the most recently selected catalog.
+        self.model = next.cloned();
+        Ok(())
+    }
+
     pub(super) fn capture(&mut self, canvas: &Canvas) -> Result<Capture> {
         let target = self.renderer.capture_target(
             self.config.width,
@@ -389,6 +403,7 @@ impl Gpu {
 struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
+    shader: wgpu::ShaderModule,
     pipeline: wgpu::RenderPipeline,
     atlas: wgpu::BindGroup,
     model: Option<model::Pass>,
@@ -484,15 +499,13 @@ impl Renderer {
             None => ([1, 1], &[255; 4][..]),
         };
         let atlas = Self::upload(&device, &queue, &pipeline, size, pixels, false);
-        let model = model
-            .map(|m| model::Pass::new(&device, &queue, format, &shader, m, samples))
-            .transpose()?;
-        let renderer = Self {
+        let mut renderer = Self {
             device,
             queue,
+            shader,
             pipeline,
             atlas,
-            model,
+            model: None,
             samples,
             multisampled: None,
             vertices,
@@ -500,8 +513,28 @@ impl Renderer {
             clear: wgpu::Color { r, g, b, a: 1.0 },
             error,
         };
-        renderer.check()?;
+        renderer.replace_model(format, model)?;
         Ok(renderer)
+    }
+
+    fn replace_model(
+        &mut self,
+        format: TextureFormat,
+        meshes: Option<&[models::Model]>,
+    ) -> Result<()> {
+        self.model = meshes
+            .map(|models| {
+                model::Pass::new(
+                    &self.device,
+                    &self.queue,
+                    format,
+                    &self.shader,
+                    models,
+                    self.samples,
+                )
+            })
+            .transpose()?;
+        self.check()
     }
 
     fn upload(
@@ -695,6 +728,57 @@ fn check_error(error: &OnceLock<String>) -> Result<()> {
 
 fn read_frame(renderer: &Renderer, target: &wgpu::Texture) -> Result<Vec<u8>> {
     capture::readback(&renderer.device, &renderer.queue, &renderer.error, target)
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn offscreen_triangle_menu_model_switch_and_clear() -> Result<()> {
+    use super::facing::Facing;
+    let instance = wgpu::Instance::default();
+    let adapter = block_on(instance.request_adapter(&Default::default()))?;
+    let format = TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::new(&adapter, format, None, None)?;
+    let target = renderer.capture_target(128, 128, format)?;
+    renderer.draw(&target, &[], None)?;
+    let plain = read_frame(&renderer, &target)?;
+
+    // Both catalogs use index zero. Reusing this same target also checks
+    // that switching the picker did not move the pass to another device.
+    for channel in [0, 1] {
+        let mut color = vec![0, 0, 0, 255];
+        color[channel] = 255;
+        let mesh = models::Model {
+            vertices: [[-0.4, -0.4], [0.4, -0.4], [0., 0.4]]
+                .map(|[x, y]| [x, y, 0., 0., 0., 1., 0., 0., 0., 0., 0.])
+                .to_vec(),
+            bounds: [0., 0., 0., 1.],
+            muzzles: vec![],
+            damage: Default::default(),
+            batches: vec![(0..3, models::Picture::new([1, 1], color))],
+        };
+        let unit = mesh.instance([0., 0., 1., -1.], Facing::default());
+        let placement = models::Placements {
+            instances: [(0, vec![unit])].into(),
+            ..Default::default()
+        };
+        renderer.replace_model(format, Some(&[mesh]))?;
+        renderer.draw(&target, &[], Some(&placement))?;
+        let pixels = read_frame(&renderer, &target)?;
+        assert!(
+            pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|p| p[channel] > 0 && p[1 - channel] == 0)
+                .count()
+                > 64
+        );
+    }
+    renderer.replace_model(format, None)?;
+    assert!(renderer.model.is_none());
+    renderer.draw(&target, &[], None)?;
+    assert!(read_frame(&renderer, &target)? == plain);
+    Ok(())
 }
 
 #[test]

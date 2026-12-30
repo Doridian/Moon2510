@@ -136,19 +136,62 @@ fn installed_builder_products_confirm_or_discard_a_slot_assignment() -> Result<(
     open_list(&mut menu);
     press(&mut menu, ArrowDown);
     assert_eq!(menu.products.as_ref().unwrap().cursor, 1);
+    let selected = menu.products.as_ref().unwrap().entries[1].name.clone();
+    // A header click must keep focus on the same product, even on a
+    // resized screen. No choice or slot assignment changes until Enter.
+    let small = Canvas::new(720, 560);
+    let point = [
+        ((small.w - 1200.) * 0.5 + 1040.) * small.scale,
+        ((small.h - 740.) * 0.5 + 90.) * small.scale,
+    ];
+    let action = menu.click(&small, point).unwrap();
+    assert_eq!(action, Action::SortProducts(super::sort::Column::Range));
+    assert!(menu.apply(action).is_none());
+    let list = menu.products.as_ref().unwrap();
+    assert!(
+        list.entries
+            .is_sorted_by_key(|e| std::cmp::Reverse(e.profile.range_half_tiles))
+    );
+    assert_eq!(list.entries[list.cursor].name, selected);
+    press(&mut menu, KeyCode::KeyR);
+    assert!(
+        menu.products
+            .as_ref()
+            .unwrap()
+            .entries
+            .is_sorted_by_key(|e| e.profile.range_half_tiles)
+    );
+    press(&mut menu, KeyCode::Digit0);
+    assert_eq!(menu.products.as_ref().unwrap().cursor, 1);
     assert_eq!(menu.game.save(), opening);
     menu.draw(&mut Canvas::new(1200, 740));
     for key in [KeyCode::KeyM, KeyCode::KeyD, KeyCode::KeyT, KeyCode::KeyN] {
         assert_eq!(menu.key(key), None);
     }
     press(&mut menu, Escape);
-    assert!(menu.products.is_none());
+    assert!(menu.products.is_none() && menu.model().is_none());
     assert_eq!(menu.game.save(), opening);
 
     open_list(&mut menu);
     press(&mut menu, ArrowDown);
-    press(&mut menu, Enter);
-    assert!(menu.products.is_none());
+    press(&mut menu, KeyCode::KeyS);
+    press(&mut menu, KeyCode::KeyS); // shortest build time first
+    let list = menu.products.as_ref().unwrap();
+    let models = menu.model().expect("installed factory previews");
+    let mut c = Canvas::new(1200, 740);
+    menu.draw(&mut c);
+    let current = &list.entries[list.cursor];
+    let mesh = models.setup_index(current.number).unwrap();
+    assert_eq!(current.name, selected);
+    let [x, y, ..] = c.placements.instances[&mesh][0].rect;
+    let point = [
+        (1. + x) * c.w * 0.5 * c.scale,
+        (1. - y) * c.h * 0.5 * c.scale,
+    ];
+    let action = menu.click(&c, point).unwrap();
+    assert_eq!(action, Action::Products(maps::Input::Select(list.cursor)));
+    assert!(menu.apply(action).is_none());
+    assert!(menu.products.is_none() && menu.model().is_none());
     assert!(menu.game.world().matches_factory_design(&first));
     press(&mut menu, KeyCode::Digit0);
     assert_eq!(menu.opts.factory_slots, 0b10);

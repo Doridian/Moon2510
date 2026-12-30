@@ -75,6 +75,22 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Comparing factory vehicles in setup
+
+- The [comparison table](src/display/browser/setup/products_view.rs),
+  command line and factory HUD share the same weapon and hull values.
+  The installed opening pair has whole-tile ranges. Synthetic coverage
+  also checks half tiles, equal keys, reversed sorts and focused rows.
+- [Model previews](src/display/browser/setup/showroom.rs) follow the
+  displayed order. Verify with **L** on an installed construction map,
+  then **S**, **R** and a click on a vehicle. Check the assigned player
+  slots and press **D** to cycle in catalog order. Missing models leave
+  the text choice usable. No changes to rules, saves or the wire format.
+- macOS passed strict Clippy, 1,062 headless tests, 534 graphics client
+  tests, 19 Metal readbacks, nine export tests and eight focused tests
+  with local fixtures including host handoff. Rechecked all 60 active
+  setup tests after narrowing the column hit areas.
+
 ### Same-turn replacement and visible ground losses
 
 - [Window construction](src/display/scene/sites.rs) now previews a

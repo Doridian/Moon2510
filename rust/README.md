@@ -84,11 +84,22 @@ symbol setting and optional replacement art do not change those tiles.
 
 In fresh construction games on installed maps, press **L** or click
 **List** beside **Factory** to compare the opening vehicles. The table
-shows the hull, weapon, cost, build time in ticks, HP, armor, range and
-damage. Use the arrows or Page Up and Page Down to browse. Home and End
-jump to the first and last designs. Click a row or press Enter to apply
-the choice to the setup preview. Escape leaves the preview unchanged.
-The match starts separately.
+shows cost, build time in ticks, HP, armor, range in tiles and damage
+per volley before defenses. The highlighted design also shows the
+weapon effect, shots per volley and nominal delay. Range preserves
+half tiles when present.
+
+Click a numeric heading to sort and click it again to reverse. **S**
+cycles the six statistics, **R** reverses the current statistic and
+**0** or **No.** restores catalog order. The highlight follows the
+same vehicle. Sorting stays local and leaves player assignments intact.
+
+Use the arrows or Page Up and Page Down to browse. Home and End jump
+to the first and last designs. For up to six designs, the panel can
+also show assembled models from the installed files. Click a model
+or row, or press Enter, to apply a choice to the setup preview. The
+table works even when models are missing. Escape leaves the preview
+unchanged. The match starts separately.
 
 Press **D** or click **Factory** to cycle through the same choices.
 By default the choice applies to everyone. To change individual players, click **P0–P3** or

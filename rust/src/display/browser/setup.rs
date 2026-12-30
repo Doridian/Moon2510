@@ -24,6 +24,8 @@ mod preview;
 mod products;
 mod products_view;
 mod saved;
+mod showroom;
+mod sort;
 #[cfg(test)]
 mod team_tests;
 mod teams;
@@ -42,6 +44,7 @@ use moon2510::session::Session;
 pub(super) enum Action {
     Maps(maps::Input),
     Products(maps::Input),
+    SortProducts(sort::Column),
     Focus(bool),
     Change(usize, bool),
     Design,
@@ -76,6 +79,8 @@ pub(super) struct Setup {
     draft: Option<teams::Draft>,
     maps: Option<maps::List>,
     products: Option<maps::List<products::Product>>,
+    product_order: sort::Order,
+    product_models: Option<Arc<crate::display::models::Models>>,
     waiting: Option<Waiting>,
     fetch: Option<fetch::Query>,
     // A rolling checkpoint may change while editing the address or retrying.
@@ -120,6 +125,8 @@ impl Setup {
                 draft: None,
                 maps: None,
                 products: None,
+                product_order: sort::Order::default(),
+                product_models: None,
                 network: recovery.as_ref().map(|_| Network::new(&opts)),
                 catalog,
                 designs: Vec::new(),
@@ -151,6 +158,8 @@ impl Setup {
             draft: None,
             maps: None,
             products: None,
+            product_order: sort::Order::default(),
+            product_models: None,
             network: None,
             recovery: None,
             waiting: None,
@@ -373,6 +382,10 @@ fn resize(opts: &mut Options, count: u8) {
 }
 
 impl Picker for Setup {
+    fn model(&self) -> Option<&Arc<crate::display::models::Models>> {
+        self.product_models.as_ref()
+    }
+
     type Input = Action;
     const QUIT: Action = Action::Quit;
 
@@ -397,6 +410,11 @@ impl Picker for Setup {
         }
         if self.products.is_some() {
             return match key {
+                KeyCode::KeyS => Some(Action::SortProducts(self.product_order.next())),
+                KeyCode::KeyR => Some(Action::SortProducts(self.product_order.column())),
+                KeyCode::Digit0 | KeyCode::Numpad0 => {
+                    Some(Action::SortProducts(sort::Column::Number))
+                }
                 KeyCode::KeyL => Some(Action::Products(maps::Input::Cancel)),
                 KeyCode::KeyM => None,
                 _ => maps::key(key).map(Action::Products),
@@ -442,7 +460,14 @@ impl Picker for Setup {
             return list.click([x, y]).map(Action::Maps);
         }
         if let Some(list) = &self.products {
-            return list.click([x, y]).map(Action::Products);
+            if self.product_models.is_some()
+                && let Some(index) = showroom::click(list, [x, y])
+            {
+                return Some(Action::Products(maps::Input::Select(index)));
+            }
+            return sort::Order::click([x, y])
+                .map(Action::SortProducts)
+                .or_else(|| list.click([x, y]).map(Action::Products));
         }
         let hit = |[l, t, w, h]: [f32; 4]| (l..l + w).contains(&x) && (t..t + h).contains(&y);
         if self.opts.load.is_none()
@@ -485,7 +510,18 @@ impl Picker for Setup {
 
     fn apply(&mut self, action: Action) -> Option<Prepared> {
         let result = match action {
-            Action::Products(input) => self.edit_products(input).map(|()| None),
+            Action::Products(input) => {
+                if input == maps::Input::Open {
+                    self.product_order = sort::Order::default();
+                }
+                self.edit_products(input).map(|()| None)
+            }
+            Action::SortProducts(column) => {
+                if let Some(list) = &mut self.products {
+                    self.product_order.change(list, column);
+                }
+                return None;
+            }
             Action::Maps(input) => self.edit_maps(input).map(|()| None),
             Action::Focus(next) => {
                 let n = LABELS.len();
@@ -614,13 +650,18 @@ impl Picker for Setup {
             );
         }
         if let Some(list) = &self.products {
-            return products_view::draw(
+            products_view::draw(
                 c,
                 [x, y],
                 list,
                 self.error.as_deref(),
                 self.opts.factory_design.as_ref(),
             );
+            self.product_order.draw(c, [x, y]);
+            if let Some(models) = &self.product_models {
+                showroom::draw(c, [x, y], list, models);
+            }
+            return;
         }
         let draft = self.draft.as_ref().map(|d| (d.ids.as_slice(), d.slot));
         preview::draw(c, &self.game, [x + 730., y + 86.], draft);

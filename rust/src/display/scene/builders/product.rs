@@ -29,15 +29,6 @@ pub(super) fn draw(app: &App, c: &mut Canvas, world: &World, id: UnitId) {
     }
 }
 
-fn reach(half_tiles: u16) -> String {
-    let fraction = if half_tiles.is_multiple_of(2) {
-        ""
-    } else {
-        ".5"
-    };
-    format!("{}{fraction}", half_tiles / 2)
-}
-
 fn card(c: &mut Canvas, owner: Player, label: Option<&str>, profile: &FactoryProfile) {
     let x = producer_box(c, 0)[0];
     let y = c.board_bottom() - HEIGHT - 6.;
@@ -54,7 +45,7 @@ fn card(c: &mut Canvas, owner: Player, label: Option<&str>, profile: &FactoryPro
     let fields = [
         ("HP", profile.hp.to_string()),
         ("ARMOR", profile.armor.to_string()),
-        ("RANGE", reach(profile.range_half_tiles)),
+        ("RANGE", profile.range_text()),
         ("VOLLEY", profile.damage.to_string()),
         ("SHOTS", profile.rounds.to_string()),
         ("DELAY", format!("{}T", profile.delay)),
@@ -74,9 +65,6 @@ mod tests {
 
     #[test]
     fn half_tile_ranges_and_largest_fields_fit_above_the_hud() {
-        assert_eq!(reach(1), "0.5");
-        assert_eq!(reach(20), "10");
-        assert_eq!(reach(21), "10.5");
         let profile = FactoryProfile {
             hp: u16::MAX,
             armor: u16::MAX,
@@ -169,6 +157,7 @@ mod tests {
             assert!(!w.powered(factory.id()));
             app.selected = [factory.id()].into();
             let profile = w.factory_profile(owner, factory.id()).unwrap();
+            assert_eq!(profile, design.factory_profile());
             assert_eq!(profile.hp, design.max_hp());
             assert_eq!(profile.damage, design.damage());
             assert_eq!(profile.range_half_tiles.div_ceil(2), design.range());

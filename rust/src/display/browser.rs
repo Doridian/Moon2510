@@ -889,6 +889,9 @@ impl Menu {
 trait Picker {
     type Input: PartialEq;
     const QUIT: Self::Input;
+    fn model(&self) -> Option<&Arc<models::Models>> {
+        None
+    }
     fn draw(&self, c: &mut Canvas);
     fn key(&self, key: KeyCode) -> Option<Self::Input>;
     fn click(&self, c: &Canvas, cursor: [f32; 2]) -> Option<Self::Input>;
@@ -993,6 +996,7 @@ impl<P: Picker> Browser<P> {
             }
             WindowEvent::RedrawRequested => {
                 let mut c = canvas();
+                gpu.set_menu_model(self.menu.model())?;
                 self.menu.draw(&mut c);
                 return gpu.draw(&c);
             }

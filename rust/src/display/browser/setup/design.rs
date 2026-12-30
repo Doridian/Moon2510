@@ -34,7 +34,11 @@ impl Setup {
             if self.designs.is_empty() {
                 return Ok(());
             }
-            let entries = products::catalog(&self.opts)?;
+            let super::Map::Mission(dir, _) = &self.opts.map else {
+                return Err("No installed map selected".into());
+            };
+            let data = crate::archive(dir)?;
+            let entries = products::read(&data)?;
             if !entries
                 .iter()
                 .filter(|d| !d.default)
@@ -53,11 +57,13 @@ impl Setup {
                     }
                 })
                 .unwrap_or(0);
+            self.product_models = super::showroom::load(&data, &entries);
             self.products = Some(maps::List { entries, cursor });
             return Ok(());
         }
         if input == maps::Input::Cancel {
             self.products = None;
+            self.product_models = None;
         } else if let Some(list) = &mut self.products
             && let Some(index) = list.navigate(input)
         {
@@ -70,6 +76,7 @@ impl Setup {
             // Keep both the list and the previous game if preview fails.
             self.preview_design(opts)?;
             self.products = None;
+            self.product_models = None;
         }
         Ok(())
     }
@@ -243,16 +250,23 @@ mod tests {
         let mut setup = Setup::new(opts)?;
         let opening = setup.game.save();
         let standard = products::Product {
+            number: 1,
             name: ["HULL".into(), "GUN".into()],
             default: true,
             price: 200,
             ticks: 40,
-            hp: 100,
-            armor: 10,
-            range: 5,
-            damage: 12,
+            profile: moon2510::world::FactoryProfile {
+                hp: 100,
+                armor: 10,
+                range_half_tiles: 10,
+                damage: 12,
+                rounds: 1,
+                delay: 8,
+                effect: "DIRECT",
+            },
         };
         let alternate = products::Product {
+            number: 2,
             name: ["OTHER".into(), "GUN".into()],
             default: false,
             ..standard.clone()

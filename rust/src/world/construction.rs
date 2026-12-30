@@ -2,8 +2,7 @@
 //! A site reserves its footprint and one future ID until completion or builder loss.
 use super::*;
 
-/// Ground vehicle as ordered from an installed skirmish factory.
-/// Read from the session's recipe, including on machines without the catalog.
+/// Ground vehicle stats shared by the design catalog and the saved factory recipe.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FactoryProfile {
     pub hp: u16,
@@ -15,6 +14,40 @@ pub struct FactoryProfile {
     /// Nominal firing delay in simulation ticks.
     pub delay: u8,
     pub effect: &'static str,
+}
+
+impl FactoryProfile {
+    pub(crate) fn from_combat(combat: Combat) -> Option<Self> {
+        let weapon = combat.weapon?;
+        let effect = match weapon.effect {
+            Effect::Direct => "DIRECT",
+            Effect::Beam(Beam::Electric) => "ELECTRIC",
+            Effect::Beam(Beam::Thermal) => "HEAT",
+            Effect::Ion(_) => "ION",
+            Effect::PointRocket(_) => "ROCKET",
+            Effect::Plasma | Effect::UfoPlasma => "PLASMA",
+            Effect::AirPlasma | Effect::GuidedAir => return None,
+        };
+        Some(Self {
+            hp: combat.max_hp,
+            armor: u16::from(combat.armor),
+            range_half_tiles: weapon.range.half_tiles(),
+            damage: weapon.damage,
+            rounds: weapon.rounds,
+            delay: weapon.delay,
+            effect,
+        })
+    }
+
+    /// Nominal tile range before the firing tolerance is applied.
+    pub fn range_text(&self) -> String {
+        let tiles = self.range_half_tiles / 2;
+        if self.range_half_tiles.is_multiple_of(2) {
+            tiles.to_string()
+        } else {
+            format!("{tiles}.5")
+        }
+    }
 }
 
 /// Current allocations for one player in a builder skirmish.
@@ -448,26 +481,7 @@ impl World {
         {
             return None;
         }
-        let combat = self.production_plan(factory)?.combat;
-        let weapon = combat.weapon?;
-        let effect = match weapon.effect {
-            Effect::Direct => "DIRECT",
-            Effect::Beam(Beam::Electric) => "ELECTRIC",
-            Effect::Beam(Beam::Thermal) => "HEAT",
-            Effect::Ion(_) => "ION",
-            Effect::PointRocket(_) => "ROCKET",
-            Effect::Plasma | Effect::UfoPlasma => "PLASMA",
-            Effect::AirPlasma | Effect::GuidedAir => return None,
-        };
-        Some(FactoryProfile {
-            hp: combat.max_hp,
-            armor: u16::from(combat.armor),
-            range_half_tiles: weapon.range.half_tiles(),
-            damage: weapon.damage,
-            rounds: weapon.rounds,
-            delay: weapon.delay,
-            effect,
-        })
+        FactoryProfile::from_combat(self.production_plan(factory)?.combat)
     }
 
     pub fn vehicle_ticks(&self, producer: UnitId) -> u16 {
@@ -1354,6 +1368,41 @@ mod tests {
 
     const RED: Player = Player(0);
     const GOLD: Player = Player(2);
+
+    #[test]
+    fn factory_profile_keeps_the_ground_weapon_and_exact_range() {
+        use crate::parameters::{Parameters, tests::ed_fixture};
+        use crate::research::{Mode, Queue};
+
+        let params = Parameters::parse(&ed_fixture()).unwrap();
+        let queue = Queue::new(2, Mode::Skirmish).unwrap();
+        let design = params.ground_design(&queue, "hull", "gun").unwrap();
+        let profile = design.factory_profile();
+        assert_eq!(
+            profile,
+            FactoryProfile {
+                hp: 150,
+                armor: 0,
+                range_half_tiles: 10,
+                damage: 18,
+                rounds: 1,
+                delay: 7,
+                effect: "DIRECT",
+            }
+        );
+        let mut combat = design.product.combat;
+        for (half, expected) in [(1, "0.5"), (20, "10"), (21, "10.5"), (510, "255")] {
+            combat.weapon.as_mut().unwrap().range = WeaponRange::from_half_tiles(half).unwrap();
+            let profile = FactoryProfile::from_combat(combat).unwrap();
+            assert_eq!(profile.range_text(), expected);
+        }
+        for effect in [Effect::AirPlasma, Effect::GuidedAir] {
+            combat.weapon.as_mut().unwrap().effect = effect;
+            assert_eq!(FactoryProfile::from_combat(combat), None);
+        }
+        combat.weapon = None;
+        assert_eq!(FactoryProfile::from_combat(combat), None);
+    }
 
     fn build(w: &mut World, player: Player, building: Building, x: u16, y: u16) {
         let unit = w

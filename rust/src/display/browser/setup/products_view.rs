@@ -5,13 +5,13 @@ use super::{
     products::Product,
 };
 
-const STATS: [(f32, &str); 6] = [
+pub(super) const STATS: [(f32, &str); 6] = [
     (725., "CREDITS"),
     (808., "TICKS"),
     (891., "HP"),
     (974., "ARMOR"),
     (1057., "RANGE"),
-    (1140., "DAMAGE"),
+    (1140., "VOLLEY"),
 ];
 
 fn right(c: &mut Canvas, [x, y]: [f32; 2], text: &str, size: f32, color: u32) {
@@ -19,7 +19,7 @@ fn right(c: &mut Canvas, [x, y]: [f32; 2], text: &str, size: f32, color: u32) {
 }
 
 // Preserve variant suffixes without shrinking long IDs to unreadable text.
-fn label(name: &str) -> String {
+pub(super) fn label(name: &str) -> String {
     let mut text: String = name
         .chars()
         .map(|ch| {
@@ -36,6 +36,26 @@ fn label(name: &str) -> String {
     text
 }
 
+fn values(entry: &Product) -> [String; 6] {
+    let profile = entry.profile;
+    [
+        entry.price.to_string(),
+        entry.ticks.to_string(),
+        profile.hp.to_string(),
+        profile.armor.to_string(),
+        profile.range_text(),
+        profile.damage.to_string(),
+    ]
+}
+
+fn detail(entry: &Product) -> String {
+    let profile = entry.profile;
+    format!(
+        "#{:03}   {}   SHOTS {}   NOMINAL DELAY {} TICKS   VOLLEY BEFORE ARMOR",
+        entry.number, profile.effect, profile.rounds, profile.delay
+    )
+}
+
 pub(super) fn draw(
     c: &mut Canvas,
     [x, y]: [f32; 2],
@@ -43,14 +63,17 @@ pub(super) fn draw(
     error: Option<&str>,
     current: Option<&[String; 2]>,
 ) {
-    c.text(x + 40., y + 30., "FACTORY VEHICLES", 3.4, PAPER);
+    c.text(x + 40., y + 18., "FACTORY VEHICLES", 3.4, PAPER);
     let total = list.entries.len();
     let info = format!(
         "{total} DESIGNS    PAGE {}/{}",
         list.cursor / ROWS + 1,
         total.div_ceil(ROWS)
     );
-    right(c, [x + 1160., y + 38.], &info, 1.7, CYAN);
+    right(c, [x + 1160., y + 26.], &info, 1.7, CYAN);
+    if let Some(entry) = list.entries.get(list.cursor) {
+        c.text(x + 40., y + 55., &detail(entry), 1.6, GOLD);
+    }
     for (left, title) in [
         (60., "NO."),
         (134., "HULL"),
@@ -75,7 +98,7 @@ pub(super) fn draw(
         c.text(
             x + 60.,
             mid,
-            &format!("{:03}", i + 1),
+            &format!("{:03}", entry.number),
             1.55,
             if focused { GOLD } else { MUTED },
         );
@@ -98,25 +121,18 @@ pub(super) fn draw(
         if entry.default {
             c.text(x + 495., mid + 1. + offset, "DEFAULT", 1.35, MUTED);
         }
-        let values = [
-            entry.price,
-            u32::from(entry.ticks),
-            u32::from(entry.hp),
-            u32::from(entry.armor),
-            u32::from(entry.range),
-            u32::from(entry.damage),
-        ];
-        for ((end, _), value) in STATS.into_iter().zip(values) {
-            let text = value.to_string();
-            let size = (116. / (9. * text.len() as f32)).min(1.6);
+        let mut start = 609.;
+        for ((end, _), text) in STATS.into_iter().zip(values(entry)) {
+            let size = ((end - start) / (9. * text.len() as f32)).min(1.6);
             right(c, [x + end, mid], &text, size, ink);
+            start = end + 9.;
         }
     }
     list.footer(
         c,
         [x, y],
         "ENTER  USE DESIGN",
-        "UP/DOWN SELECT   HOME/END FIRST/LAST   CLICK A DESIGN TO USE IT IN SETUP",
+        "UP/DOWN SELECT   S SORT   R REVERSE   0 RESET   CLICK A HEADING TO SORT",
         error,
     );
 }
@@ -124,25 +140,48 @@ pub(super) fn draw(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use moon2510::world::FactoryProfile;
+
+    fn product(number: usize) -> Product {
+        Product {
+            number,
+            name: [
+                format!("VeryLongHullName{:05}", number - 1),
+                "ÜberLongCannonVariant".into(),
+            ],
+            default: number == 1,
+            price: u32::MAX,
+            ticks: u16::MAX,
+            profile: FactoryProfile {
+                hp: u16::MAX,
+                armor: u16::MAX,
+                range_half_tiles: u16::MAX,
+                damage: u16::MAX,
+                rounds: u16::MAX,
+                delay: u8::MAX,
+                effect: "ELECTRIC",
+            },
+        }
+    }
+
+    #[test]
+    fn focused_weapon_preserves_half_tiles_and_total_volley() {
+        let mut entry = product(34);
+        entry.profile.range_half_tiles = 21;
+        entry.profile.damage = 71;
+        entry.profile.rounds = 3;
+        entry.profile.delay = 12;
+        assert_eq!(&values(&entry)[4..], ["10.5", "71"]);
+        assert_eq!(
+            detail(&entry),
+            "#034   ELECTRIC   SHOTS 3   NOMINAL DELAY 12 TICKS   VOLLEY BEFORE ARMOR"
+        );
+    }
 
     #[test]
     fn current_marker_follows_the_committed_design_across_pages() {
         let mut list = List {
-            entries: (0..4097)
-                .map(|i| Product {
-                    name: [
-                        format!("VeryLongHullName{i:05}"),
-                        "ÜberLongCannonVariant".into(),
-                    ],
-                    default: i == 0,
-                    price: u32::MAX,
-                    ticks: u16::MAX,
-                    hp: u16::MAX,
-                    armor: u8::MAX,
-                    range: u16::MAX,
-                    damage: u16::MAX,
-                })
-                .collect(),
+            entries: (1..=4097).map(product).collect(),
             cursor: 1,
         };
         let current = list.entries[4096]
@@ -158,17 +197,24 @@ mod tests {
             list.cursor = cursor;
             let mut c = Canvas::new(720, 560);
             let origin = [(c.w - 1200.) * 0.5, (c.h - 740.) * 0.5];
-            draw(&mut c, origin, &list, None, choice);
+            draw(&mut c, origin, &list, Some("Terrain changed"), choice);
             assert!(
                 c.vertices
                     .iter()
                     .all(|v| v.pos.iter().all(|n| n.abs() <= 1.))
             );
             let mut swatches = Canvas::new(1, 1);
-            let [cyan, muted] = [CYAN, MUTED].map(|ink| {
+            let [cyan, muted, gold] = [CYAN, MUTED, GOLD].map(|ink| {
                 swatches.rect(0., 0., 1., 1., ink);
                 swatches.vertices.last().unwrap().color
             });
+            // The focused weapon and the preview error remain visible together.
+            for top in [55., 597.] {
+                assert!(c.vertices.iter().any(|v| {
+                    let y = (1. - v.pos[1]) * c.h * 0.5 - origin[1];
+                    v.color == gold && (top..top + 13.).contains(&y)
+                }));
+            }
             for row in 0..ROWS {
                 let [_, top, _, h] = maps::row(row);
                 let marker = |color| {

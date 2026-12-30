@@ -6,6 +6,7 @@ use super::{
     io,
 };
 use crate::research::Queue;
+use crate::world::FactoryProfile;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug)]
@@ -21,6 +22,14 @@ pub struct GroundDesign<'a> {
 }
 
 impl GroundDesign<'_> {
+    /// The same ground weapon stats a factory shows after launch.
+    pub fn factory_profile(&self) -> FactoryProfile {
+        // candidates() resolves every mount against the ground target mask,
+        // including mounts that can also be used against aircraft.
+        FactoryProfile::from_combat(self.product.combat)
+            .expect("ground design has a validated ground weapon")
+    }
+
     pub fn price(&self) -> u32 {
         self.product.price
     }

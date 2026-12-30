@@ -108,17 +108,21 @@ fn builder_designs(data: &Archive, mut out: impl Write) -> Result<()> {
         "Skirmish choices for --factory-design HULL WEAPON [--factory-slots 0,2]"
     )?;
     for d in params.ground_designs(&Queue::new(2, Mode::Skirmish)?)? {
+        let profile = d.factory_profile();
         writeln!(
             out,
-            "  {} {}   {} credits   {} ticks   HP {}   armor {}   range {}   damage {}",
+            "  {} {}   {} credits   {} ticks   HP {}   armor {}   range {}   damage {}   shots {}   delay {}   {}",
             d.hull,
             d.weapon,
             d.price(),
             d.ticks(),
-            d.max_hp(),
-            d.armor(),
-            d.range(),
-            d.damage()
+            profile.hp,
+            profile.armor,
+            profile.range_text(),
+            profile.damage,
+            profile.rounds,
+            profile.delay,
+            profile.effect
         )?;
     }
     Ok(())
