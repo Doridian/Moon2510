@@ -22,6 +22,7 @@ pub(super) struct Production {
     pub(super) queued: u8,
     pub(super) remaining: u16,
     pub(super) rally: Option<Pos>,
+    pub(super) repeat: bool,
 }
 
 // Use the same perimeter for launch and both checks for a stalemate.
@@ -53,8 +54,9 @@ impl Unit {
 }
 
 impl World {
-    /// Whether the site accepts surface assembly points, independent of power.
-    pub fn can_rally(&self, id: UnitId) -> bool {
+    /// A skirmish producer supports queue refunds and rally points even
+    /// when it lacks power.
+    pub fn skirmish_producer(&self, id: UnitId) -> bool {
         (self.generic_skirmish() || self.builder_skirmish())
             && self.unit(id).is_some_and(|u| {
                 matches!(
@@ -62,6 +64,44 @@ impl World {
                     Role::Producer(Building::Factory | Building::Base, ..)
                 )
             })
+    }
+
+    pub fn can_rally(&self, id: UnitId) -> bool {
+        self.skirmish_producer(id)
+    }
+
+    /// Automatic production can remain enabled on an empty queue while
+    /// waiting for income or power. Only actual purchases reserve an ID.
+    pub fn repeat_production(&self, id: UnitId) -> bool {
+        self.unit(id)
+            .is_some_and(|u| matches!(&u.role, Role::Producer(_, q, _) if q.repeat))
+    }
+
+    fn owned_producer(&self, player: Player, id: UnitId) -> Result<&Unit, Error> {
+        let site = self.unit(id).ok_or(Error::UnknownUnit)?;
+        if site.player != player {
+            return Err(Error::WrongOwner);
+        }
+        if !self.skirmish_producer(id) {
+            return Err(Error::WrongUnitType);
+        }
+        Ok(site)
+    }
+
+    pub(super) fn set_repeat_production(
+        &mut self,
+        player: Player,
+        id: UnitId,
+        enabled: bool,
+    ) -> Result<(), Error> {
+        self.owned_producer(player, id)?;
+        let (_, q) = self
+            .units
+            .get_mut(&id)
+            .and_then(Unit::producer_mut)
+            .ok_or(Error::WrongUnitType)?;
+        q.repeat = enabled;
+        Ok(())
     }
 
     pub fn rally_point(&self, id: UnitId) -> Option<Pos> {
@@ -83,13 +123,7 @@ impl World {
         id: UnitId,
         to: Option<Pos>,
     ) -> Result<(), Error> {
-        let site = self.unit(id).ok_or(Error::UnknownUnit)?;
-        if site.player != player {
-            return Err(Error::WrongOwner);
-        }
-        if !self.can_rally(id) {
-            return Err(Error::WrongUnitType);
-        }
+        let site = self.owned_producer(player, id)?;
         if to.is_some_and(|p| !self.valid_rally(site, p)) {
             return Err(Error::Blocked);
         }
@@ -161,17 +195,73 @@ impl World {
         })
     }
 
-    // A draw is final. Count voluntary transfers that can still take place
-    // before the next purchase, excluding eliminated players' wallets.
-    // The actual enqueue path always debits only the owner.
+    // A draw is final. Count cash a living teammate could send and
+    // prepaid orders they could cancel, even behind a blocked exit.
+    // Only the actual commands can turn that potential into a purchase.
     pub(super) fn potential_credits(&self, player: Player) -> u64 {
-        let own = u64::from(self.credits(player));
-        if !self.has_teams() {
-            return own;
+        let side = self.team_mask(player);
+        let mut counted = 0u16;
+        let mut available = 0;
+        for u in self.units() {
+            let bit = 1u16 << u.player.0;
+            if side & bit == 0 {
+                continue;
+            }
+            if counted & bit == 0 {
+                counted |= bit;
+                available += u64::from(self.credits(u.player));
+            }
+            if let Some((queued, _)) = u.production()
+                && queued > 0
+                && self.skirmish_producer(u.id)
+            {
+                available += u64::from(queued) * u64::from(self.vehicle_cost(u.id));
+            }
         }
-        self.players()
-            .filter(|&p| self.can_give(p, player))
-            .fold(own, |sum, p| sum + u64::from(self.credits(p)))
+        available
+    }
+
+    // Unit IDs are global. A cancellation returns one reservation even
+    // if the refund itself cannot be transferred across teams.
+    pub(super) fn potential_spare_id(&self) -> bool {
+        self.require_spare_id().is_ok()
+            || self.units().any(|u| {
+                u.production().is_some_and(|(queued, _)| queued > 0) && self.skirmish_producer(u.id)
+            })
+    }
+
+    // Building::change_production_queue removes the last match. A skirmish
+    // queue has a single product, prepaid in full on acceptance. Cancelling
+    // its tail never resets the active timer unless that was the last item.
+    pub(super) fn cancel_production(&mut self, player: Player, id: UnitId) -> Result<(), Error> {
+        self.owned_producer(player, id)?;
+        let slot = usize::from(player.0);
+        let refund = self.vehicle_cost(id);
+        let tracked = self.has_account(player);
+        let (kind, q) = self
+            .units
+            .get_mut(&id)
+            .and_then(Unit::producer_mut)
+            .ok_or(Error::WrongUnitType)?;
+        let queued = q.queued.checked_sub(1).ok_or(Error::QueueEmpty)?;
+        let balance = self.credits[slot]
+            .checked_add(refund)
+            .ok_or(Error::InvalidSnapshot)?;
+        if tracked {
+            let ledger = &mut self.accounts[slot].production[usize::from(kind == Building::Base)];
+            ledger.paid = ledger
+                .paid
+                .checked_sub(1)
+                .filter(|paid| *paid >= ledger.launched)
+                .ok_or(Error::InvalidSnapshot)?;
+        }
+        q.queued = queued;
+        if queued == 0 {
+            q.remaining = 0;
+            q.repeat = false;
+        }
+        self.credits[slot] = balance;
+        Ok(())
     }
 
     pub(super) fn queue_vehicle(&mut self, player: Player, id: UnitId) -> Result<(), Error> {
@@ -239,6 +329,20 @@ impl World {
     }
 
     pub(super) fn tick_factories(&mut self) {
+        if self.generic_skirmish() || self.builder_skirmish() {
+            // Same ID order as exit selection. Manual orders have already
+            // settled. An unsuccessful purchase is retried on the next tick.
+            let idle: Vec<_> = self
+                .units()
+                .filter_map(|u| match &u.role {
+                    Role::Producer(_, q, _) if q.repeat && q.queued == 0 => Some((u.player, u.id)),
+                    _ => None,
+                })
+                .collect();
+            for (player, id) in idle {
+                let _ = self.queue_vehicle(player, id);
+            }
+        }
         let mut ready = Vec::new();
         let unpowered: Vec<_> = self
             .units()

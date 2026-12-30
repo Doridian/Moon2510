@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 97. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 100. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,35 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Skirmish production and draws at rules 100
+
+- [C++ queue removal](../src/buildingjoin.cpp#L668-L705) finds the last
+  matching design and can refund the installments already paid on active
+  work. Each [Rust skirmish queue](src/world/production.rs) has one
+  product, paid in full when ordered. Removing its last entry refunds
+  one full price and releases the reserved unit capacity. A blocked
+  finished order is still refundable. Earlier jobs keep their timer.
+- [C++ repeat](../src/buildingticks.cpp#L678-L689) cycles the existing
+  list. Rust buys one item at an empty, powered site, including one
+  that was idle when enabled. Auto waits for funds or unit capacity.
+  Switching it off preserves paid jobs. Cancelling the final job also
+  disables repeat. Neither action changes rally orders.
+- A draw check must allow for a future cancellation, transfer and
+  purchase. This estimate never credits an actual wallet. Surviving
+  allied builders may finance another player's factory from their own
+  mines. The estimate accounts for transport and construction costs and
+  counts shared ore once. A route blocked by terrain or traffic can
+  still keep a game alive. See the [refund replay](tests/refund_draw.rs)
+  and [builder tests](src/world/construction.rs).
+
+## Network setup
+
+The Rust skirmish form opens a direct TCP host or guest on an IPv4
+endpoint. Each participant configures the same scenario independently.
+The host checks the starting state before play. There is no discovery,
+public matchmaking or automatic settings download. The form shows the
+turn limit for comparison. That limit is local to each client.
 
 ## Waiting for players
 

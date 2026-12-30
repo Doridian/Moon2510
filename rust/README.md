@@ -22,7 +22,8 @@ The **skirmish** screen needs no installation. Choose Arena for 2 to 16
 players or Basin for 2 to 4 builders. Click the arrows, or use Up and
 Down to select a setting and Left and Right to change it. You can pick
 two alternating teams, enable fog, change the seed and watch the bots
-or command player 0. Press Enter to start or Escape to exit.
+or command player 0. Press Enter for local play, N for a
+[network match](#play-between-machines) or Escape to exit.
 
 The setup preview shows terrain and player starts even with fog enabled.
 Fog takes effect in the match. Pass `skirmish --teams 0,0,1,1 --fog`
@@ -52,6 +53,8 @@ display effects and stay out of saves and tick checksums.
 | Shift and right click | Move over a tile without issuing an attack, even when an enemy is there |
 | Right click with a skirmish factory or base selected | Set a rally point. Right click the building itself to clear it. |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |
+| X | Cancel the last paid item at the selected skirmish factory or base and refund it |
+| V | Toggle automatic production at that skirmish site |
 | P, H, M, R or F, then right click | With the ED builder selected, place a power plant, base, mine, refinery or factory on a highlighted tile |
 | 8 | Cycle through your surface anti-air units and towers |
 | 9 | Cycle through aircraft you can control |
@@ -1496,6 +1499,23 @@ when loading or replaying. Omit `--placements` because the starting units are
 already in the file. Rules and formats are versioned independently of C++.
 The Rust client cannot join C++ peers or read their saves and recordings.
 
+## Skirmish production
+
+Select a factory or base. **Cancel Last** (X) removes one paid order,
+even during a blackout or while a finished vehicle is waiting for an
+exit. You get the full purchase price back. Other orders keep their
+progress. Backspace only undoes a gesture you have yet to submit.
+
+**Auto** (V) buys one vehicle whenever the queue is empty and power,
+credits and unit capacity allow. Manual orders go first. If two idle
+sites compete for the last credits, the lower unit ID buys first. A
+blocked vehicle stays paid and takes up its place in the queue. Turning
+Auto off keeps paid jobs. Cancelling the last paid job turns Auto off.
+
+In the terminal, try `repeat 1 on`, `repeat 1 off` or `cancel 1` with
+your own producer's ID. In team games you can refund a job and give the
+credits to an ally in the same turn with `cancel 1, give 2 100`.
+
 ## Skirmish rally points
 
 In an Arena match, try `rally 1 10 5, build 1`. In builder games use
@@ -1543,8 +1563,30 @@ queued for that ally and how much of your current balance is still free.
 
 ## Play between machines
 
-This direct TCP transport is for trusted peers only. It has no authentication
-or encryption. The following example uses three terminals on the same host.
+Use direct TCP only with trusted peers. It has no authentication or
+encryption. Use the same Rust build on all machines.
+
+### Host or join from the window
+
+1. Run `cargo run --locked --features graphics -- skirmish`. Choose the
+   same map, player count, teams, fog and seed on each machine. Press
+   **N** or click **Network**. Compare the match settings on the right.
+2. Choose **Host** on one machine and **Join** on the others. The default
+   address `127.0.0.1` works on one machine. For LAN play enter the
+   host's local IPv4 address on all machines and use the same port.
+3. Agree on the host slot. Each guest picks a different free player slot.
+   Choose human or bot control independently on each machine.
+4. Press Enter. While waiting, Escape returns to the form so you can
+   correct the address or slot and try again.
+
+Click a field or use Tab. Typing replaces the selected address or port.
+Left and Right move within the text. Backspace removes a digit or dot
+and Delete clears the whole field. The host waits for all slots.
+Use the command line for recovery files, installed maps and IPv6.
+
+### Direct launches
+
+The following example uses three terminals on the same host.
 On a trusted network replace the loopback address with the host's address.
 Each participant can independently add `--window` with a graphics build.
 Remove `--auto` on any machine for human control.

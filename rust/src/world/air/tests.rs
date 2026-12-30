@@ -368,6 +368,64 @@ fn a_surviving_ally_can_fund_production_for_unarmed_scouts() {
 }
 
 #[test]
+fn only_an_allied_boxed_queue_can_fund_the_scouts_open_factory() {
+    for allied in [false, true] {
+        let (mut w, boxed) = coastal_factory(1);
+        let open = w.spawn_factory(PILOT, p(6, 6)).unwrap();
+        scout_or_air_defense(&mut w, PILOT, p(4, 4), true);
+        let ally = Player(2);
+        let lost = scout_or_air_defense(&mut w, ally, p(9, 9), true);
+        scout_or_air_defense(&mut w, Player(3), p(12, 12), true);
+        w.set_teams(&[u8::from(allied), 1, 1, 2]).unwrap();
+        for _ in 0..QUEUE_LIMIT {
+            w.issue(GUNNER, Command::Produce { unit: boxed }).unwrap();
+        }
+        w.issue(
+            PILOT,
+            Command::Give {
+                to: ally,
+                amount: u32::MAX,
+            },
+        )
+        .unwrap();
+        for _ in 0..BUILD_TICKS {
+            w.step().unwrap();
+        }
+        // The ally holding the cash dies. Only a cancellation at the
+        // flooded corner could now pay for a vehicle at the open site.
+        w.units.remove(&lost);
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert_eq!(w.unit(boxed).unwrap().production(), Some((QUEUE_LIMIT, 0)));
+        assert_eq!((w.credits(GUNNER), w.credits(PILOT)), (0, 0));
+        assert_eq!(w.winner(), None);
+        assert_eq!(w.finished(), !allied);
+        if !allied {
+            continue;
+        }
+        let produce = Command::Produce { unit: open };
+        assert_eq!(w.issue(PILOT, produce), Err(Error::InsufficientCredits));
+        w.issue(GUNNER, Command::CancelProduction { unit: boxed })
+            .unwrap();
+        w.issue(
+            GUNNER,
+            Command::Give {
+                to: PILOT,
+                amount: VEHICLE_COST,
+            },
+        )
+        .unwrap();
+        w.issue(PILOT, produce).unwrap();
+        for _ in 0..BUILD_TICKS {
+            w.step().unwrap();
+        }
+        assert!(
+            w.units()
+                .any(|u| u.player() == PILOT && u.can_attack_ground())
+        );
+    }
+}
+
+#[test]
 fn an_air_defense_vehicle_can_pay_for_production_with_the_last_load_of_ore() {
     let ally = Player(2);
     let at = p(1, 0);

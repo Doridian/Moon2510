@@ -1,0 +1,470 @@
+//! Edit the endpoint locally. Only the parent picker can start a connection.
+mod config;
+
+use super::{
+    ACTIVE, BACK, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Options, PANEL, PAPER, Result, START,
+    row,
+};
+use config::Config;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(in crate::display::browser) enum Input {
+    Back,
+    Start,
+    Focus(usize),
+    Change(usize, bool),
+    Insert(char),
+    Clear(usize),
+    Backspace,
+}
+
+const ROLE: usize = 0;
+const ADDRESS: usize = 1;
+const PORT: usize = 2;
+const HOST: usize = 3;
+const GUEST: usize = 4;
+const CONTROL: usize = 5;
+const STEP: f32 = 15.;
+const LEFT: f32 = 257.;
+
+pub(super) struct Network {
+    config: Config,
+    focus: usize,
+    // None selects the entire field so typing replaces the default.
+    caret: Option<usize>,
+}
+
+fn character(key: KeyCode) -> Option<char> {
+    use KeyCode::*;
+    Some(match key {
+        Digit0 | Numpad0 => '0',
+        Digit1 | Numpad1 => '1',
+        Digit2 | Numpad2 => '2',
+        Digit3 | Numpad3 => '3',
+        Digit4 | Numpad4 => '4',
+        Digit5 | Numpad5 => '5',
+        Digit6 | Numpad6 => '6',
+        Digit7 | Numpad7 => '7',
+        Digit8 | Numpad8 => '8',
+        Digit9 | Numpad9 => '9',
+        Period | NumpadDecimal | NumpadComma => '.',
+        _ => return None,
+    })
+}
+
+impl Network {
+    pub(super) fn new(opts: &Options) -> Self {
+        Self {
+            config: Config::new(opts),
+            focus: ROLE,
+            caret: None,
+        }
+    }
+
+    pub(super) fn options(&self, opts: &Options) -> Result<Options> {
+        self.config.options(opts)
+    }
+
+    fn active(&self, i: usize) -> bool {
+        i != GUEST || !self.config.hosting
+    }
+
+    pub(super) fn key(&self, key: KeyCode) -> Option<Input> {
+        let edit = matches!(self.focus, ADDRESS | PORT);
+        Some(match key {
+            KeyCode::Escape => Input::Back,
+            KeyCode::Enter | KeyCode::NumpadEnter => Input::Start,
+            KeyCode::ArrowUp | KeyCode::ArrowDown | KeyCode::Tab => {
+                let step = if key == KeyCode::ArrowUp { CONTROL } else { 1 };
+                let next = (self.focus + step) % (CONTROL + 1);
+                Input::Focus(if self.active(next) {
+                    next
+                } else {
+                    (next + step) % (CONTROL + 1)
+                })
+            }
+            KeyCode::ArrowLeft => Input::Change(self.focus, false),
+            KeyCode::ArrowRight => Input::Change(self.focus, true),
+            KeyCode::Space if !edit => Input::Change(self.focus, true),
+            KeyCode::Delete if edit => Input::Clear(self.focus),
+            KeyCode::Backspace | KeyCode::NumpadBackspace if edit => Input::Backspace,
+            _ if edit => {
+                Input::Insert(character(key).filter(|&ch| ch != '.' || self.focus == ADDRESS)?)
+            }
+            _ => return None,
+        })
+    }
+
+    pub(super) fn click(&self, c: &Canvas, [x, y]: [f32; 2]) -> Option<Input> {
+        let x = x / c.scale - (c.w - 1200.) * 0.5;
+        let y = y / c.scale - (c.h - 740.) * 0.5;
+        let hit = |[l, t, w, h]: [f32; 4]| (l..l + w).contains(&x) && (t..t + h).contains(&y);
+        if hit(BACK) {
+            return Some(Input::Back);
+        }
+        if hit(START) {
+            return Some(Input::Start);
+        }
+        let i = (ROLE..=CONTROL).find(|&i| self.active(i) && hit(row(i)))?;
+        Some(if matches!(i, ADDRESS | PORT) {
+            if hit([575., row(i)[1] + 7., 101., 48.]) {
+                Input::Clear(i)
+            } else {
+                Input::Focus(i)
+            }
+        } else {
+            Input::Change(i, !(235. ..289.).contains(&x))
+        })
+    }
+
+    pub(super) fn apply(&mut self, input: Input) {
+        if let Input::Focus(i) | Input::Clear(i) | Input::Change(i, _) = input {
+            if i != self.focus || matches!(input, Input::Focus(_)) {
+                self.caret = None;
+            }
+            self.focus = i;
+        }
+        let cfg = &mut self.config;
+        let text = match self.focus {
+            ADDRESS => &mut cfg.address,
+            PORT => &mut cfg.port,
+            _ => {
+                if let Input::Change(i, next) = input {
+                    match i {
+                        ROLE => cfg.toggle_role(),
+                        HOST | GUEST => cfg.rotate_slot(i == HOST, next),
+                        CONTROL => cfg.auto = !cfg.auto,
+                        _ => {}
+                    }
+                }
+                return;
+            }
+        };
+        let at = self.caret.unwrap_or(text.len());
+        self.caret = Some(match input {
+            Input::Clear(_) => {
+                text.clear();
+                0
+            }
+            Input::Backspace if at > 0 => {
+                text.remove(at - 1);
+                at - 1
+            }
+            Input::Change(_, false) => at.saturating_sub(1),
+            Input::Change(_, true) => (at + 1).min(text.len()),
+            Input::Insert(ch) => {
+                if self.caret.is_none() {
+                    text.clear();
+                }
+                // Allow overlong values to fail validation instead of silently
+                // accepting the first five digits of an invalid port.
+                if text.len() >= 19 {
+                    return;
+                }
+                let at = at.min(text.len());
+                text.insert(at, ch);
+                at + 1
+            }
+            _ => return,
+        });
+    }
+
+    pub(super) fn draw(&self, c: &mut Canvas, opts: &Options, error: Option<&str>) {
+        let x = (c.w - 1200.) * 0.5;
+        let y = (c.h - 740.) * 0.5;
+        let cfg = &self.config;
+        c.rect(0., 0., c.w, c.h, INK);
+        c.text(x + 40., y + 35., "SKIRMISH", 3.4, PAPER);
+        c.text(x + 40., y + 78., "NETWORK MATCH", 1.5, CYAN);
+        let host = format!("P{}", cfg.host_slot);
+        let guest = format!("P{}", cfg.slot);
+        let fields = [
+            ("Role", if cfg.hosting { "Host" } else { "Join" }),
+            (
+                if cfg.hosting {
+                    "Bind IPv4"
+                } else {
+                    "Host IPv4"
+                },
+                cfg.address.as_str(),
+            ),
+            ("Port", cfg.port.as_str()),
+            ("Host slot", host.as_str()),
+            (
+                "Your slot",
+                if cfg.hosting {
+                    host.as_str()
+                } else {
+                    guest.as_str()
+                },
+            ),
+            ("Control", if cfg.auto { "Bot" } else { "Human" }),
+        ];
+        for (i, (label, value)) in fields.into_iter().enumerate() {
+            let [l, t, w, h] = row(i);
+            let focus = self.focus == i;
+            let accent = if focus { GOLD } else { CYAN };
+            let top = y + t;
+            c.rect(x + l, top, w, h, if focus { ACTIVE } else { PANEL });
+            if focus {
+                c.rect(x + l, top, 4., h, GOLD);
+            }
+            c.text(
+                x + l + 20.,
+                top + 23.,
+                label,
+                1.8,
+                if focus { PAPER } else { MUTED },
+            );
+            if matches!(i, ADDRESS | PORT) {
+                c.rect(x + 235., top + 7., 330., 48., INK);
+                let selected = focus && self.caret.is_none() && !value.is_empty();
+                if selected {
+                    c.rect(
+                        x + LEFT - 3.,
+                        top + 18.,
+                        value.len() as f32 * STEP + 4.,
+                        25.,
+                        GOLD,
+                    );
+                } else if focus {
+                    c.rect(
+                        x + LEFT + self.caret.unwrap_or(0) as f32 * STEP - 2.,
+                        top + 18.,
+                        2.,
+                        25.,
+                        GOLD,
+                    );
+                }
+                c.text(
+                    x + LEFT,
+                    top + 24.,
+                    value,
+                    STEP / 9.,
+                    if selected { INK } else { PAPER },
+                );
+                c.rect(x + 575., top + 7., 101., 48., INK);
+                c.text(x + 593., top + 25., "CLEAR", 1.45, accent);
+            } else {
+                if self.active(i) {
+                    for (at, sign) in [(235., "<"), (630., ">")] {
+                        c.rect(x + at, top + 7., 54., 48., INK);
+                        c.text(x + at + 17., top + 22., sign, 2.2, accent);
+                    }
+                }
+                c.text(
+                    x + 460. - 9. * value.len() as f32,
+                    top + 23.,
+                    value,
+                    2.,
+                    if self.active(i) { PAPER } else { MUTED },
+                );
+            }
+        }
+        summary(c, opts, x + 730., y + 112.);
+        c.text(
+            x + 40.,
+            y + 565.,
+            "Play with trusted peers only. Match settings and the host slot must agree.",
+            1.4,
+            PAPER,
+        );
+        let help = if cfg.hosting && cfg.address.starts_with("127.") {
+            "Loopback is local only. To host on a LAN, enter this computer's LAN IPv4 address."
+        } else if cfg.hosting {
+            "Give each guest a different slot. Share your reachable IPv4 address and port."
+        } else {
+            "Enter the host's IPv4 address and port. Choose a unique player slot."
+        };
+        let text = error.unwrap_or(help);
+        c.text(
+            x + 40.,
+            y + 596.,
+            text,
+            (1120. / (9. * text.chars().count().max(1) as f32)).min(1.4),
+            if error.is_some() { GOLD } else { MUTED },
+        );
+        let label = if cfg.hosting {
+            "ENTER  HOST MATCH"
+        } else {
+            "ENTER  JOIN MATCH"
+        };
+        for ([l, t, w, h], label, bg, fg) in [
+            (BACK, "ESC  BACK", ACTIVE, PAPER),
+            (START, label, GOLD, INK),
+        ] {
+            c.rect(x + l, y + t, w, h, bg);
+            c.text(
+                x + l + w / 2. - 9. * label.len() as f32,
+                y + t + 24.,
+                label,
+                2.,
+                fg,
+            );
+        }
+        c.text(
+            x + 280.,
+            y + 648.,
+            "UP/DOWN SELECT   < > CHANGE",
+            1.45,
+            MUTED,
+        );
+        c.text(
+            x + 280.,
+            y + 676.,
+            "TYPE DIGITS AND DOT   DEL CLEAR",
+            1.45,
+            MUTED,
+        );
+    }
+}
+
+fn summary(c: &mut Canvas, opts: &Options, x: f32, y: f32) {
+    c.rect(x, y, 430., 427., PANEL);
+    c.text(x + 18., y + 19., "MATCH SETTINGS", 1.65, CYAN);
+    let map = if opts.builders {
+        "Basin / Builders"
+    } else {
+        "Arena"
+    };
+    let turns = opts.turns.unwrap_or(if opts.builders { 4000 } else { 200 });
+    let rows = [
+        ("Map", map.to_owned()),
+        ("Players", opts.players.unwrap_or(2).to_string()),
+        ("Fog", if opts.fog { "On" } else { "Off" }.into()),
+        ("Seed", opts.seed.unwrap_or(2510).to_string()),
+        ("Turns", turns.to_string()),
+    ];
+    for (i, (name, value)) in rows.into_iter().enumerate() {
+        let top = y + 63. + 39. * i as f32;
+        c.text(x + 18., top, name, 1.5, MUTED);
+        let scale = (267. / (9. * value.len() as f32)).min(1.54);
+        c.text(
+            x + 411. - 9. * scale * value.len() as f32,
+            top,
+            &value,
+            scale,
+            PAPER,
+        );
+    }
+    let Some(teams) = &opts.teams else {
+        c.text(x + 18., y + 265., "FREE FOR ALL", 1.6, CYAN);
+        return;
+    };
+    c.text(x + 18., y + 265., "TEAM ASSIGNMENTS", 1.6, CYAN);
+    for (i, team) in teams.iter().enumerate() {
+        let left = x + 18. + (i % 4) as f32 * 100.;
+        let top = y + 297. + (i / 4) as f32 * 29.;
+        c.rect(left, top, 94., 24., ACTIVE);
+        let color = crate::display::art::team(moon2510::world::Player(i as u8));
+        c.text(left + 5., top + 7., &format!("P{i}"), 1.32, color);
+        c.text(left + 52., top + 7., &format!("T{team}"), 1.32, PAPER);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::options::{Mode, parse};
+
+    fn setup() -> Options {
+        let args =
+            "--teams 15,15,2,3,4,5,6,7,8,9,10,11,12,13,14,15 --seed 18446744073709551615 --fog";
+        parse("skirmish".into(), args.split_whitespace().map(String::from)).unwrap()
+    }
+
+    fn press(form: &mut Network, keys: &[KeyCode]) {
+        for &key in keys {
+            form.apply(form.key(key).unwrap());
+        }
+    }
+
+    #[test]
+    fn endpoint_edits_survive_validation_and_change_only_network_options() -> Result<()> {
+        use KeyCode::*;
+        let opts = setup();
+        let mut form = Network::new(&opts);
+        assert_eq!(form.key(Escape), Some(Input::Back));
+        assert_eq!(form.key(NumpadEnter), Some(Input::Start));
+        press(
+            &mut form,
+            &[
+                ArrowRight,
+                Tab,
+                Digit1,
+                Numpad0,
+                Period,
+                Digit0,
+                NumpadDecimal,
+                Digit0,
+                NumpadComma,
+                Digit4,
+                Digit2,
+            ],
+        );
+        assert_eq!(form.config.address, "10.0.0.42");
+        press(
+            &mut form,
+            &[ArrowDown, Delete, Digit9, Digit9, Digit9, Digit9, Digit9],
+        );
+        assert_eq!(form.key(Period), None);
+        assert!(form.options(&opts).is_err());
+        assert_eq!(form.config.port, "99999");
+        press(
+            &mut form,
+            &[
+                Delete, Digit2, Numpad5, Numpad2, Numpad0, ArrowLeft, Backspace, Digit1, ArrowRight,
+            ],
+        );
+        assert_eq!(form.config.port, "2510");
+        press(&mut form, &[Tab, ArrowRight, Tab, ArrowLeft, Tab, Space]);
+        let game = form.options(&opts)?;
+        assert!(matches!(game.mode, Mode::Join(ref s) if s == "10.0.0.42:2510"));
+        assert_eq!((game.host_slot, game.slot), (Some(1), Some(15)));
+        assert!(game.auto && game.fog);
+        assert_eq!((game.seed, game.teams), (opts.seed, opts.teams));
+        Ok(())
+    }
+
+    #[test]
+    fn host_slot_is_mirrored_and_clicks_follow_the_centered_form() {
+        let opts = setup();
+        let mut form = Network::new(&opts);
+        press(
+            &mut form,
+            &[KeyCode::ArrowUp, KeyCode::ArrowUp, KeyCode::ArrowLeft],
+        );
+        assert_eq!(form.config.host_slot, 15);
+        assert_eq!(form.key(KeyCode::Tab), Some(Input::Focus(CONTROL)));
+        for (w, h) in [(1200, 740), (800, 1200), (3100, 1350)] {
+            let mut c = Canvas::new(w, h);
+            form.draw(&mut c, &opts, Some(&"x".repeat(200)));
+            assert!(
+                c.vertices
+                    .iter()
+                    .all(|v| v.pos.iter().all(|p| p.abs() <= 1.001))
+            );
+            let click = |x, y| {
+                form.click(
+                    &c,
+                    [
+                        (x + (c.w - 1200.) / 2.) * c.scale,
+                        (y + (c.h - 740.) / 2.) * c.scale,
+                    ],
+                )
+            };
+            assert_eq!(click(800., 670.), Some(Input::Start));
+            assert_eq!(click(60., 670.), Some(Input::Back));
+            assert_eq!(
+                click(245., row(HOST)[1] + 15.),
+                Some(Input::Change(HOST, false))
+            );
+            assert_eq!(click(245., row(GUEST)[1] + 15.), None);
+            assert_eq!(
+                click(640., row(ADDRESS)[1] + 15.),
+                Some(Input::Clear(ADDRESS))
+            );
+            assert_eq!(click(315., row(PORT)[1] + 15.), Some(Input::Focus(PORT)));
+        }
+    }
+}

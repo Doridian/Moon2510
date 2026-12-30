@@ -191,6 +191,15 @@ pub enum Command {
     Produce {
         unit: UnitId,
     },
+    /// Automatically buy one item whenever a powered skirmish queue empties.
+    RepeatProduction {
+        unit: UnitId,
+        enabled: bool,
+    },
+    /// Refund the last paid skirmish queue entry, even if power is lost.
+    CancelProduction {
+        unit: UnitId,
+    },
     ProduceCourier {
         unit: UnitId,
     },
@@ -550,6 +559,7 @@ pub enum Error {
     WrongUnitType,
     InsufficientCredits,
     QueueFull,
+    QueueEmpty,
     NoFactory,
     NoRefinery,
     NoPower,
@@ -584,6 +594,7 @@ impl fmt::Display for Error {
             Self::InsufficientCredits => "insufficient credits for production",
             Self::WrongOwner => "player does not own this unit",
             Self::FriendlyTarget => "cannot attack a friendly unit",
+            Self::QueueEmpty => "production queue is empty",
             Self::QueueFull => "production queue is full",
             Self::NoPower => "production requires power",
             Self::Busy => "builder is busy or building already exists",
@@ -1443,6 +1454,10 @@ impl World {
             return Err(Error::Busy);
         }
         let (id, order) = match command {
+            Command::RepeatProduction { unit, enabled } => {
+                return self.set_repeat_production(player, unit, enabled);
+            }
+            Command::CancelProduction { unit } => return self.cancel_production(player, unit),
             Command::Rally { unit, to } => return self.set_rally(player, unit, to),
             Command::Give { to, amount } => return self.give(player, to, amount),
             Command::Orbit { building, at } => return self.orbit_order(player, building, at),
@@ -1536,7 +1551,7 @@ impl World {
         // Only immobile bases remain. An obstructed exit can never clear
         // unless some other base can deploy a vehicle first.
         let occupied: BTreeSet<_> = self.units().flat_map(Unit::reserved_tiles).collect();
-        let spare = self.require_spare_id().is_ok();
+        let spare = self.potential_spare_id();
         !self.units().any(|unit| {
             let Some((queued, _)) = unit.production() else {
                 return false;

@@ -2,7 +2,7 @@
 use super::{PathBuf, Result, Surface};
 
 pub(super) const HELP: &str = "Moon2510 | Rust skirmish
-  moon2510 skirmish             Open local skirmish setup (requires graphics)
+  moon2510 skirmish             Set up local or network play (requires graphics)
                                 Defaults to --arena. Use --builders for the basin.
   moon2510 demo                 Run bots to victory or the turn limit
   moon2510 play                 Command your side against bots

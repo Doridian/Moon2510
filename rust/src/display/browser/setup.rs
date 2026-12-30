@@ -1,5 +1,8 @@
-//! Configure a local game before creating its recording or opening the match.
+//! Configure a skirmish before creating its recording or opening the match.
+mod network;
 mod preview;
+use super::{ActiveEventLoop, ControlFlow, Window, waiting::Waiting};
+use network::Network;
 
 use super::{
     ACTIVE, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Map, Mode, Options, PANEL, PAPER, Picker,
@@ -12,11 +15,15 @@ pub(super) enum Action {
     Focus(bool),
     Change(usize, bool),
     Start,
+    Network,
+    Edit(network::Input),
+    Cancel,
     Quit,
 }
 
 const LABELS: [&str; 6] = ["Map", "Players", "Teams", "Fog of war", "Control", "Seed"];
 const START: [f32; 4] = [742., 637., 418., 64.];
+const NETWORK: [f32; 4] = [280., 637., 410., 64.];
 const BACK: [f32; 4] = [40., 637., 215., 64.];
 
 fn row(i: usize) -> [f32; 4] {
@@ -28,6 +35,8 @@ pub(super) struct Setup {
     game: Session,
     focus: usize,
     error: Option<String>,
+    network: Option<Network>,
+    waiting: Option<Waiting>,
 }
 
 impl Setup {
@@ -39,7 +48,14 @@ impl Setup {
             opts,
             focus: 0,
             error: None,
+            network: None,
+            waiting: None,
         })
+    }
+
+    #[cfg(test)]
+    pub(super) fn into_waiting(self) -> Option<Waiting> {
+        self.waiting
     }
 
     fn preview(opts: &Options) -> Result<Session> {
@@ -144,7 +160,14 @@ impl Picker for Setup {
     const QUIT: Action = Action::Quit;
 
     fn key(&self, key: KeyCode) -> Option<Action> {
+        if let Some(waiting) = &self.waiting {
+            return waiting.key(key).map(|()| Action::Cancel);
+        }
+        if let Some(network) = &self.network {
+            return network.key(key).map(Action::Edit);
+        }
         Some(match key {
+            KeyCode::KeyN => Action::Network,
             KeyCode::Escape => Action::Quit,
             KeyCode::Enter | KeyCode::NumpadEnter => Action::Start,
             KeyCode::ArrowUp => Action::Focus(false),
@@ -156,11 +179,20 @@ impl Picker for Setup {
     }
 
     fn click(&self, c: &Canvas, [x, y]: [f32; 2]) -> Option<Action> {
+        if let Some(waiting) = &self.waiting {
+            return waiting.click(c, [x, y]).map(|()| Action::Cancel);
+        }
+        if let Some(network) = &self.network {
+            return network.click(c, [x, y]).map(Action::Edit);
+        }
         let x = x / c.scale - (c.w - 1200.) * 0.5;
         let y = y / c.scale - (c.h - 740.) * 0.5;
         let hit = |[l, t, w, h]: [f32; 4]| (l..l + w).contains(&x) && (t..t + h).contains(&y);
         if hit(START) {
             return Some(Action::Start);
+        }
+        if hit(NETWORK) {
+            return Some(Action::Network);
         }
         if hit(BACK) {
             return Some(Action::Quit);
@@ -181,6 +213,31 @@ impl Picker for Setup {
                 self.focus = index;
                 self.change(index, next).map(|()| None)
             }
+            Action::Network => {
+                self.network = Some(Network::new(&self.opts));
+                Ok(None)
+            }
+            Action::Edit(network::Input::Back) => {
+                self.network = None;
+                Ok(None)
+            }
+            Action::Edit(network::Input::Start) => {
+                let opts = self.network.as_ref()?.options(&self.opts);
+                opts.map(|options| {
+                    self.waiting = Some(Waiting::new(options));
+                    None
+                })
+            }
+            Action::Edit(input) => {
+                self.network.as_mut()?.apply(input);
+                Ok(None)
+            }
+            Action::Cancel => {
+                // Dropping the monitor closes pending admissions. Retain the
+                // form so a guest can retry with a different address or slot.
+                self.waiting = None;
+                Ok(None)
+            }
             Action::Start => crate::prepare(self.opts.clone()).map(Some),
             Action::Quit => return None,
         };
@@ -196,12 +253,26 @@ impl Picker for Setup {
         }
     }
 
+    fn poll(&mut self, window: &Window, events: &ActiveEventLoop) -> Option<Prepared> {
+        if let Some(waiting) = &mut self.waiting {
+            return waiting.poll(window, events);
+        }
+        events.set_control_flow(ControlFlow::Wait);
+        None
+    }
+
     fn draw(&self, c: &mut Canvas) {
+        if let Some(waiting) = &self.waiting {
+            return waiting.draw(c);
+        }
+        if let Some(network) = &self.network {
+            return network.draw(c, &self.opts, self.error.as_deref());
+        }
         let x = (c.w - 1200.) * 0.5;
         let y = (c.h - 740.) * 0.5;
         c.rect(0., 0., c.w, c.h, INK);
         c.text(x + 40., y + 35., "SKIRMISH", 3.4, PAPER);
-        c.text(x + 40., y + 78., "LOCAL MATCH", 1.5, CYAN);
+        c.text(x + 40., y + 78., "UP/DOWN SELECT    < > CHANGE", 1.5, CYAN);
         preview::draw(c, &self.game, [x + 730., y + 86.]);
         for (i, label) in LABELS.into_iter().enumerate() {
             let [l, t, w, h] = row(i);
@@ -267,7 +338,8 @@ impl Picker for Setup {
         }
         for ([l, t, w, h], label, bg, fg) in [
             (BACK, "ESC  EXIT", ACTIVE, PAPER),
-            (START, "ENTER  START MATCH", GOLD, INK),
+            (NETWORK, "N  NETWORK", ACTIVE, CYAN),
+            (START, "ENTER  PLAY LOCAL", GOLD, INK),
         ] {
             c.rect(x + l, y + t, w, h, bg);
             c.text(
@@ -278,13 +350,6 @@ impl Picker for Setup {
                 fg,
             );
         }
-        c.text(
-            x + 285.,
-            y + 663.,
-            "UP/DOWN SELECT    < > CHANGE",
-            1.55,
-            MUTED,
-        );
     }
 }
 
@@ -382,10 +447,37 @@ mod tests {
                 assert_eq!(click(250., row(i)[1] + 20.), Some(Action::Change(i, false)));
                 assert_eq!(click(660., row(i)[1] + 20.), Some(Action::Change(i, true)));
             }
+            assert_eq!(click(455., 675.), menu.key(KeyCode::KeyN));
             assert_eq!(click(900., 675.), Some(Action::Start));
             assert_eq!(click(45., 675.), Some(Action::Quit));
             assert_eq!(click(720., 300.), None);
         }
+    }
+
+    #[test]
+    fn network_setup_cancel_preserves_the_preview_and_local_launch() {
+        let mut menu = setup("--builders --teams 1,2,1,2 --fog --seed 33");
+        let opening = menu.game.save();
+        let mut c = Canvas::new(1200, 740);
+        let action = menu.key(KeyCode::KeyN).unwrap();
+        assert_eq!(action, Action::Network);
+        menu.apply(action);
+        assert!(menu.network.is_some());
+        menu.draw(&mut c);
+        menu.apply(menu.key(KeyCode::Enter).unwrap());
+        assert!(menu.waiting.is_some());
+        menu.draw(&mut c);
+        assert_eq!(menu.key(KeyCode::Enter), None);
+        assert_eq!(menu.key(KeyCode::Escape), Some(Action::Cancel));
+        menu.apply(Action::Cancel);
+        assert!(menu.waiting.is_none() && menu.network.is_some());
+        menu.apply(menu.key(KeyCode::Escape).unwrap());
+        assert!(menu.network.is_none());
+        assert_eq!(menu.game.save(), opening);
+        assert_eq!(
+            menu.apply(Action::Start).unwrap().state.game.save(),
+            opening
+        );
     }
 
     #[test]

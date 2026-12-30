@@ -17,10 +17,10 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52688131177) passed at rules 95. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52689120783) passed at rules 96. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
-| Client | Terminal and wgpu tactical view, local skirmish setup, control groups, local models and terrain. | Complete menus, production controls, rendering and audio. |
+| Client | Terminal and wgpu tactical view, local and network setup, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
 
 See [current work](#current-work) for the rules version and recent checks.
 Run `campaigns "$WD"` to inspect the registered maps. Each main campaign
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 97, world snapshot 97, save format 3 and TCP protocol 9 are in use.
+Rules 100, world snapshot 100, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,42 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Network setup at rules 100
+
+- [Network](README.md#host-or-join-from-the-window) opens from the
+  skirmish screen with N. The [form](src/display/browser/setup/network.rs)
+  retains settings through a failed connection. Its preview stays local
+  until the player starts the host or join worker.
+- A [three-player TCP test](src/display/browser/waiting.rs) replaces a
+  disconnected guest through the form. The replacement types the bound
+  port, picks the host and guest slots and receives a gift on turn one.
+  All three saves agree. Strict Clippy and 157 graphical client tests
+  passed on Mac and Linux. The form supports IPv4 and fresh synthetic maps.
+  Recovery and installed maps still use direct launches.
+
+### Production and team draws at rules 100
+
+- In skirmishes, [cancel a paid order or run a site automatically](README.md#skirmish-production).
+  Manual commands settle before automatic purchases. Producer ID breaks
+  ties. The [refund](tests/cancel.rs) and [repeat](tests/repeat.rs) cases
+  exercise refunds, gifts, launch order and restoration between purchases.
+- [The draw regression](tests/refund_draw.rs) ties up all 1,000 team
+  credits behind four blocked doors. After loading at tick 25 the owner
+  cancels a vehicle and sends the refund to an ally who launches at tick 45.
+  This also covers reversed input arrival order.
+- [Builder teams](src/world/construction.rs) can still play if one side
+  can fund an attacker with another member's mining proceeds. The tests
+  cover overlapping mine ranges and a one-credit margin. Movable builders
+  still get a generous estimate of ore they could reach.
+- Strict Clippy passed on Mac and Linux at the intermediate rules 98 and
+  99 checkpoints. All 270 and then 273 output files matched, including
+  mixed replay. In both live four-player matches a Linux host took over
+  from Mac at tick 10. All peers agreed through tick 225.
+- At rules 100 the same live handoff matched again. Mac and Linux agreed
+  on all 276 files, including the new blocked-order replay. Mixed replay,
+  687 library tests and 55 terminal tests passed. Native Windows live
+  play remains unverified.
 
 ### Graphical waiting room
 
@@ -111,6 +147,10 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   recovery passed on Mac.
 
 ### Skirmish controls and stalemates at rules 97
+
+- [Windows MSVC and Linux](https://github.com/Doridian/Moon2510/actions/runs/52689778679)
+  completed before the queued Mac job was cancelled. A local Apple
+  silicon build at `8824b933` matched all 267 files and passed mixed replay.
 
 - [Control groups](src/display/groups.rs) use Ctrl and a digit to assign.
   Recall checks survival, ownership and map layer. Local bookmarks restore

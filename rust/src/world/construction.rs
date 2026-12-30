@@ -154,6 +154,90 @@ impl Unit {
     }
 }
 
+// Builder skirmishes allow one site per kind and owner, including paid
+// construction. Allies can exchange credits, never buildings or carriers.
+#[derive(Default)]
+struct Industry {
+    sites: [Option<Pos>; Building::WITH_PAD.len()],
+    builder: bool,
+    carrier: bool,
+    cargo: u64,
+}
+
+impl Industry {
+    fn at(&self, kind: Building) -> Option<Pos> {
+        self.sites[kind as usize]
+    }
+
+    fn missing(&self, recipe: &Recipe, kind: Building) -> u64 {
+        if self.at(kind).is_none() {
+            u64::from(recipe.plan(kind).price)
+        } else {
+            0
+        }
+    }
+
+    fn reachable(&self, recipe: &Recipe, kind: Building) -> bool {
+        match (self.at(Building::PowerPlant), self.at(kind)) {
+            (Some(source), Some(dest)) => power_distance(source, dest) <= recipe.reach,
+            _ => self.builder,
+        }
+    }
+
+    fn producer(&self, w: &World, r: &Recipe, kind: Building) -> bool {
+        self.reachable(r, kind)
+            && self.at(kind).is_none_or(|pos| {
+                production::exits(r.plan(kind).footprint, pos).any(|exit| {
+                    w.standable(exit)
+                        && !w.units().any(|u| {
+                            u.occupies(exit) && u.building().is_some()
+                                || u.construction_tiles().any(|p| p == exit)
+                        })
+                })
+            })
+    }
+
+    fn mining(&self, w: &World, r: &Recipe, recipient: bool) -> Option<MiningRoute> {
+        use Building::*;
+        if !self.reachable(r, Refinery)
+            || !self.carrier && !self.producer(w, r, Base)
+            || self.at(Mine).is_none() && !self.builder
+        {
+            return None;
+        }
+        let power = self.missing(r, PowerPlant);
+        let transport = if self.carrier {
+            0
+        } else {
+            self.missing(r, Base) + u64::from(r.carrier.price)
+        };
+        Some(MiningRoute {
+            setup: power + self.missing(r, Mine) + self.missing(r, Refinery) + transport,
+            shared_power: if recipient { power } else { 0 },
+            cargo: self.cargo,
+            mine: self.at(Mine),
+            powered: self.reachable(r, Mine),
+        })
+    }
+}
+
+struct MiningRoute {
+    setup: u64,
+    shared_power: u64,
+    cargo: u64,
+    mine: Option<Pos>,
+    powered: bool,
+}
+
+impl MiningRoute {
+    fn covers(&self, pos: Pos) -> bool {
+        self.powered
+            && self
+                .mine
+                .is_none_or(|mine| mine.distance(pos) <= harvest::MINE_REACH)
+    }
+}
+
 impl World {
     pub(crate) fn set_installed_builders(&mut self, recipe: Recipe) -> Result<(), Error> {
         self.start_builders(recipe, Scenario::InstalledBuilders)
@@ -595,96 +679,93 @@ impl World {
         unit.equip(combat, floor);
     }
 
-    // Without armed vehicles, a builder or carrier alone cannot win.
-    // Count paid sites and queues, and allow future earnings if the player
-    // can afford a working transport route. Never assume future casualties
-    // will unblock a door or reconnect a stranded factory.
+    fn industry(&self, player: Player) -> Industry {
+        let mut industry = Industry::default();
+        for u in self.units().filter(|u| u.player == player) {
+            industry.builder |= u.is_builder();
+            industry.carrier |= u.is_carrier();
+            industry.cargo += u64::from(u.cargo());
+            if let Some((kind, at, _)) = u.construction() {
+                industry.sites[kind as usize] = Some(at);
+            }
+            if let Some(kind) = u.building() {
+                industry.sites[kind as usize] = Some(u.pos);
+            }
+        }
+        industry
+    }
+
+    // Test each recipient's factory separately. The shared budget already
+    // includes refundable queues, so charge every vehicle yet to launch.
     pub(super) fn can_arm(&self, player: Player) -> bool {
         use Building::*;
         let Some(r) = self.recipe_for(player) else {
             return false;
         };
-        let mut positions = [None; Building::WITH_PAD.len()];
-        let mut builder = false;
-        let mut carrier = false;
-        let mut cargo = 0u64;
-        let mut queued = false;
-        for u in self.units().filter(|u| u.player == player) {
-            builder |= u.is_builder();
-            carrier |= u.is_carrier();
-            cargo += u64::from(u.cargo());
-            if let Some((kind, at, _)) = u.construction() {
-                positions[kind as usize] = Some(at);
-            }
-            if let Some(kind) = u.building() {
-                positions[kind as usize] = Some(u.pos);
-                if u.production().is_some_and(|(q, _)| q != 0) {
-                    queued |= kind == Factory;
-                    carrier |= kind == Base;
-                }
-            }
-        }
-        let at = |kind: Building| positions[kind as usize];
-        let missing = |kind: Building| {
-            if at(kind).is_none() {
-                u64::from(r.plan(kind).price)
-            } else {
-                0
-            }
-        };
-        let reachable = |kind: Building| match (at(PowerPlant), at(kind)) {
-            (Some(source), Some(dest)) => power_distance(source, dest) <= r.reach,
-            _ => builder,
-        };
-        if !reachable(Factory) {
+        let own = self.industry(player);
+        if !own.producer(self, r, Factory) {
             return false;
         }
-        if let Some(pos) = at(Factory)
-            && !production::exits(r.plan(Factory).footprint, pos).any(|exit| {
-                self.standable(exit)
-                    && !self.units().any(|u| {
-                        u.occupies(exit) && u.building().is_some()
-                            || u.construction_tiles().any(|p| p == exit)
-                    })
-            })
-        {
-            return false;
-        }
-        let needed = missing(Factory)
-            + if queued {
-                0
-            } else {
-                u64::from(r.vehicle.price)
-            };
-        let Some(funds) = self
-            .potential_credits(player)
-            .checked_sub(missing(PowerPlant))
-        else {
-            return false;
-        };
+        let needed =
+            own.missing(r, PowerPlant) + own.missing(r, Factory) + u64::from(r.vehicle.price);
+        let funds = self.potential_credits(player);
         if funds >= needed {
             return true;
         }
-        if !reachable(Refinery) || !carrier && !reachable(Base) || at(Mine).is_none() && !builder {
-            return false;
-        }
-        let transport = missing(Mine)
-            + missing(Refinery)
-            + if carrier {
-                0
+        let routes: Vec<_> = own
+            .mining(self, r, true)
+            .into_iter()
+            .chain(
+                self.players()
+                    .filter(|&p| self.can_give(p, player))
+                    .filter_map(|p| self.industry(p).mining(self, r, false)),
+            )
+            .collect();
+        self.can_fund(&routes, 0, funds, needed)
+    }
+
+    // At most three allies in a four-player builder match. Try affordable
+    // routes in either order: one player's delivery may finance another's
+    // carrier. A plant shared with the intended factory is paid for once.
+    fn can_fund(&self, routes: &[MiningRoute], used: u16, funds: u64, needed: u64) -> bool {
+        routes.iter().enumerate().any(|(i, route)| {
+            let bit = 1 << i;
+            if used & bit != 0 || funds < route.setup {
+                return false;
+            }
+            let remaining = needed - route.shared_power;
+            let available = funds - route.setup + route.cargo;
+            if available >= remaining {
+                return true;
+            }
+            let ore = if route.powered {
+                self.ore_tiles(route.mine)
+                    .filter(|&at| {
+                        !routes
+                            .iter()
+                            .enumerate()
+                            .any(|(j, earlier)| used & (1 << j) != 0 && earlier.covers(at))
+                    })
+                    .map(|at| u64::from(self.resources(at)))
+                    .sum()
             } else {
-                missing(Base) + u64::from(r.carrier.price)
+                0
             };
-        if transport > funds {
-            return false;
-        }
-        let available = funds - transport + cargo;
-        available >= needed || reachable(Mine) && available + self.possible_ore(at(Mine)) >= needed
+            let total = available + ore;
+            total >= remaining
+                || total > funds && self.can_fund(routes, used | bit, total, remaining)
+        })
     }
 
     // Without a fixed mine, overestimate the builder's choices rather than
     // declaring a draw while a movable builder can reach another deposit.
     pub(super) fn possible_ore(&self, mine: Option<Pos>) -> u64 {
+        self.ore_tiles(mine)
+            .map(|at| u64::from(self.resources(at)))
+            .sum()
+    }
+
+    fn ore_tiles(&self, mine: Option<Pos>) -> impl Iterator<Item = Pos> {
         let bounds = |center: Option<u16>, size: u16| match center {
             None => 0..size,
             Some(n) => {
@@ -693,10 +774,8 @@ impl World {
         };
         let xs = bounds(mine.map(|p| p.x), self.land.width());
         let ys = bounds(mine.map(|p| p.y), self.land.height());
-        ys.flat_map(|y| xs.clone().map(move |x| Pos { x, y }))
+        ys.flat_map(move |y| xs.clone().map(move |x| Pos { x, y }))
             .filter(|&at| self.standable(at))
-            .map(|at| u64::from(self.resources(at)))
-            .sum()
     }
 
     pub(super) fn validate_construction(&self, deaths: u32) -> Result<(), Error> {
@@ -1180,6 +1259,117 @@ pub(super) const SURFACE_PAD: Plan = Plan {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const RED: Player = Player(0);
+    const GOLD: Player = Player(2);
+
+    fn build(w: &mut World, player: Player, building: Building, x: u16, y: u16) {
+        let unit = w
+            .units()
+            .find(|u| u.player == player && u.is_builder())
+            .unwrap()
+            .id();
+        w.issue(
+            player,
+            Command::Construct {
+                unit,
+                building,
+                at: Pos { x, y },
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        w.step().unwrap();
+    }
+
+    fn allied_miners(land: Land, price: u32) -> World {
+        use Building::*;
+        let mut w = World::new(land, 7);
+        w.spawn(RED, Pos { x: 9, y: 4 }).unwrap();
+        w.spawn(Player(1), Pos { x: 14, y: 14 }).unwrap();
+        w.spawn(GOLD, Pos { x: 4, y: 4 }).unwrap();
+        let mut r = crate::world::tests::builder_recipe();
+        r.vehicle.price = price;
+        w.set_builders(r).unwrap();
+        w.set_teams(&[0, 1, 0]).unwrap();
+        build(&mut w, RED, PowerPlant, 10, 4);
+        build(&mut w, RED, Base, 8, 4);
+        build(&mut w, RED, Factory, 9, 3);
+        build(&mut w, GOLD, PowerPlant, 3, 4);
+        build(&mut w, GOLD, Base, 5, 4);
+        build(&mut w, GOLD, Mine, 5, 3);
+        build(&mut w, GOLD, Refinery, 5, 5);
+        w
+    }
+
+    #[test]
+    fn ally_without_builder_or_factory_can_still_finance_the_last_vehicle() {
+        let mut w = allied_miners(Land::flat(16, 16).unwrap().with_deposit(6, 3, 100), 2350);
+        assert_eq!((w.credits(RED), w.credits(GOLD)), (1200, 1100));
+        assert!(w.can_arm(RED));
+        assert!(!w.can_arm(GOLD));
+        w.units.retain(|_, u| u.player != GOLD || !u.is_builder());
+        let base = w.unit_at(Pos { x: 5, y: 4 }).unwrap().id();
+        w.issue(GOLD, Command::Produce { unit: base }).unwrap();
+        let mut short = w.clone();
+        short.land = Arc::new(short.land().clone().with_deposit(6, 3, 99));
+        assert!(short.finished()); // Can't both refund the carrier and haul with it.
+        assert!(!w.finished());
+        w.step().unwrap();
+        w.step().unwrap();
+        let carrier = w.units().find(|u| u.is_carrier()).unwrap().id();
+        w.issue(
+            GOLD,
+            Command::Harvest {
+                unit: carrier,
+                at: Pos { x: 5, y: 3 },
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        assert_eq!(w.unit(carrier).unwrap().cargo(), 100);
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert!(!w.finished());
+        let mut lost = w.clone();
+        lost.units.remove(&carrier);
+        assert!(lost.finished());
+        w.step().unwrap();
+        w.issue(
+            GOLD,
+            Command::Give {
+                to: RED,
+                amount: u32::MAX,
+            },
+        )
+        .unwrap();
+        assert_eq!(w.credits(RED), 2350);
+        let factory = w.unit_at(Pos { x: 9, y: 3 }).unwrap().id();
+        w.issue(RED, Command::Produce { unit: factory }).unwrap();
+        w.step().unwrap();
+        w.step().unwrap();
+        assert!(
+            w.units()
+                .any(|u| u.player == RED && u.weapon_damage().is_some())
+        );
+    }
+
+    #[test]
+    fn two_routes_pay_for_both_carriers_and_count_a_shared_deposit_once() {
+        let land = Land::flat(16, 16)
+            .unwrap()
+            .with_deposit(3, 3, 100)
+            .with_deposit(6, 3, 100)
+            .with_deposit(12, 3, 100);
+        let mut w = allied_miners(land, 2300);
+        build(&mut w, RED, Building::Mine, 8, 3);
+        build(&mut w, RED, Building::Refinery, 8, 5);
+        // Neither route alone can cover 200. Together they can earn
+        // 300 from the three deposits after spending 50 per carrier.
+        assert_eq!(w.potential_credits(RED), 2100);
+        assert!(w.can_arm(RED));
+        w.land = Arc::new(w.land().clone().with_deposit(6, 3, 99));
+        assert!(w.finished());
+    }
 
     #[test]
     fn economy_sites_match_individual_power_checks_through_blackouts() {

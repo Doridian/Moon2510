@@ -1353,11 +1353,23 @@ fn read_at(
     }
     if world
         .units()
-        .any(|u| u.player() == player && world.can_rally(u.id()))
+        .any(|u| u.player() == player && world.skirmish_producer(u.id()))
     {
         writeln!(
             out,
             "rally UNIT X Y sends new units from that factory or base to X,Y. Use rally UNIT off to clear."
+        )?;
+        writeln!(
+            out,
+            "cancel UNIT refunds the last vehicle queued at a factory or base, even during production or while waiting for an exit."
+        )?;
+        writeln!(
+            out,
+            "repeat UNIT on buys one vehicle on the next powered tick whenever the queue is empty and funds allow."
+        )?;
+        writeln!(
+            out,
+            "repeat UNIT off keeps paid orders. Cancelling the last paid order also turns repeat off."
         )?;
     }
     if world.players().any(|to| world.can_give(player, to)) {
@@ -1427,6 +1439,13 @@ fn command(input: &str) -> Result<Command, &'static str> {
     let coord = |s: &str| s.parse().map_err(|_| "expected a map coordinate");
     Ok(
         match input.split_whitespace().collect::<Vec<_>>().as_slice() {
+            ["repeat", unit, setting @ ("on" | "off")] => Command::RepeatProduction {
+                unit: id(unit)?,
+                enabled: *setting == "on",
+            },
+            ["repeat", ..] => return Err("expected repeat UNIT on or repeat UNIT off"),
+            ["cancel", unit] => Command::CancelProduction { unit: id(unit)? },
+            ["cancel", ..] => return Err("expected cancel UNIT"),
             ["rally", unit, "off"] => Command::Rally {
                 unit: id(unit)?,
                 to: None,
@@ -1573,6 +1592,8 @@ fn commands_on(
                 | Command::Rally { unit, .. }
                 | Command::Dispatch { unit }
                 | Command::Produce { unit }
+                | Command::CancelProduction { unit }
+                | Command::RepeatProduction { unit, .. }
                 | Command::ProduceCourier { unit }
                 | Command::Construct { unit, .. } => Some(unit),
                 Command::Orbit { .. } | Command::Give { .. } => None,
@@ -1802,7 +1823,13 @@ fn draw_on(
         if let Some(transfer) = transfer_status(world, u, player) {
             write!(out, "{transfer}  ")?;
         }
-        if u.player() == player && world.can_rally(u.id()) {
+        if u.player() == player && world.skirmish_producer(u.id()) {
+            let repeat = if world.repeat_production(u.id()) {
+                "on"
+            } else {
+                "off"
+            };
+            write!(out, "Repeat {repeat}  ")?;
             if let Some(to) = world.rally_point(u.id()) {
                 write!(out, "Rally {},{}  ", to.x, to.y)?;
             } else {
@@ -2442,6 +2469,120 @@ mod tests {
     }
 
     #[test]
+    fn repeat_charges_on_tick_and_respects_paid_orders() -> crate::Result<()> {
+        let mut w = game();
+        let owner = Player(0);
+        let unit = UnitId::new(2).unwrap();
+        for invalid in [
+            "repeat",
+            "repeat 2",
+            "repeat 0 on",
+            "repeat 1 on",
+            "repeat 2 yes",
+            "repeat 2 off now",
+        ] {
+            assert!(commands(&w, owner, invalid).is_err(), "{invalid}");
+        }
+        let credits = w.credits(owner);
+        let mut out = Vec::new();
+        let orders = read_turn(&w, owner, &b"repeat 2 on\n"[..], &mut out)?.unwrap();
+        let text = String::from_utf8(out)?;
+        assert!(text.contains("Repeat off") && text.contains("repeat UNIT off"));
+        assert_eq!(
+            orders,
+            [Command::RepeatProduction {
+                unit,
+                enabled: true
+            }]
+        );
+        assert!(!w.repeat_production(unit));
+        w.issue(owner, orders[0])?;
+        assert!(w.repeat_production(unit));
+        assert_eq!(w.credits(owner), credits);
+        assert_eq!(w.unit(unit).unwrap().production(), Some((0, 0)));
+
+        w.step()?;
+        let paid = w.unit(unit).unwrap().production();
+        assert_eq!(paid.unwrap().0, 1);
+        w.issue(owner, command("repeat 2 off").unwrap())?;
+        assert!(!w.repeat_production(unit));
+        assert_eq!(w.unit(unit).unwrap().production(), paid);
+        assert_eq!(w.credits(owner), credits - w.vehicle_cost(unit));
+
+        for order in commands(&w, owner, "repeat 2 on, cancel 2").unwrap() {
+            w.issue(owner, order)?;
+        }
+        assert!(!w.repeat_production(unit));
+        w.step()?;
+        assert_eq!(w.credits(owner), credits);
+        assert_eq!(w.unit(unit).unwrap().production(), Some((0, 0)));
+        Ok(())
+    }
+
+    #[test]
+    fn cancel_refunds_the_last_order_before_the_active_one() -> crate::Result<()> {
+        let mut w = game();
+        let player = Player(0);
+        let unit = UnitId::new(2).unwrap();
+        let credits = w.credits(player);
+        for invalid in ["cancel", "cancel 0", "cancel 1", "cancel 2", "cancel 2 3"] {
+            assert!(commands(&w, player, invalid).is_err(), "{invalid}");
+        }
+        w.issue(player, Command::Produce { unit })?;
+        w.step()?;
+        let active = w.unit(unit).unwrap().production();
+        let before = w.snapshot();
+        let mut out = Vec::new();
+        let input = b"cancel 2, cancel 2\nbuild 2, cancel 2\n";
+        let orders = read_turn(&w, player, &input[..], &mut out)?.unwrap();
+        let text = String::from_utf8(out)?;
+        assert!(text.contains("cancel UNIT") && text.contains("Command 2"));
+        assert_eq!(w.snapshot(), before);
+        let cancel = Command::CancelProduction { unit };
+        assert_eq!(orders, [Command::Produce { unit }, cancel]);
+        for order in orders {
+            w.issue(player, order)?;
+        }
+        assert_eq!(w.unit(unit).unwrap().production(), active);
+        assert_eq!(w.credits(player), credits - w.vehicle_cost(unit));
+        w.issue(player, cancel)?;
+        assert_eq!(w.credits(player), credits);
+        assert_eq!(w.unit(unit).unwrap().production(), Some((0, 0)));
+        Ok(())
+    }
+
+    #[test]
+    fn only_the_owner_can_cancel_a_blocked_launch() -> crate::Result<()> {
+        let mut w = game();
+        let owner = Player(0);
+        let other = Player(1);
+        let unit = w.spawn_factory(owner, Pos { x: 0, y: 0 })?;
+        for (x, y) in [(1, 0), (0, 1), (1, 1)] {
+            w.spawn(owner, Pos { x, y })?;
+        }
+        w.enable_fog()?;
+        let credits = w.credits(owner);
+        w.issue(owner, Command::Produce { unit })?;
+        for _ in 0..w.vehicle_ticks(unit) {
+            w.step()?;
+        }
+        assert_eq!(w.unit(unit).unwrap().production(), Some((1, 0)));
+        let line = format!("cancel {}", unit.get());
+        assert_eq!(
+            commands(&w, other, &line).unwrap_err(),
+            commands(&w, other, "cancel 99").unwrap_err()
+        );
+        let mut out = Vec::new();
+        read_turn(&w, other, &b"\n"[..], &mut out)?;
+        assert!(!String::from_utf8(out)?.contains("cancel UNIT"));
+        let orders = commands(&w, owner, &line).unwrap();
+        w.issue(owner, orders[0])?;
+        assert_eq!(w.credits(owner), credits);
+        assert_eq!(w.unit(unit).unwrap().production(), Some((0, 0)));
+        Ok(())
+    }
+
+    #[test]
     fn rally_orders_queue_with_production_and_clear_without_stopping_it() -> crate::Result<()> {
         let mut w = game();
         let player = Player(0);
@@ -2482,7 +2623,7 @@ mod tests {
     }
 
     #[test]
-    fn rally_point_is_private_even_with_shared_sight() -> crate::Result<()> {
+    fn rally_and_repeat_are_private_even_with_shared_sight() -> crate::Result<()> {
         let mut world = game();
         world.spawn(Player(2), Pos { x: 12, y: 4 })?;
         let game = crate::Session::new(world, 3)?.with_teams(&[0, 0, 1])?;
@@ -2490,6 +2631,7 @@ mod tests {
         let owner = Player(0);
         let ally = Player(1);
         w.issue(owner, command("rally 2 5 7").unwrap())?;
+        w.issue(owner, command("repeat 2 on").unwrap())?;
         for viewer in [owner, ally, Player(2)] {
             let mut out = Vec::new();
             read_turn(&w, viewer, &b"\n"[..], &mut out)?;
@@ -2497,12 +2639,19 @@ mod tests {
             assert!(text.contains("Factory idle"));
             assert_eq!(text.contains("Rally 5,7"), viewer == owner);
             assert_eq!(text.contains("rally UNIT"), viewer == owner);
+            assert_eq!(text.contains("Repeat on"), viewer == owner);
+            assert_eq!(text.contains("repeat UNIT on"), viewer == owner);
         }
         w.enable_fog()?;
         assert!(commands(&w, owner, "rally 2 off").is_ok());
         assert_eq!(
             commands(&w, ally, "rally 2 off").unwrap_err(),
             commands(&w, ally, "rally 99 off").unwrap_err()
+        );
+        assert!(commands(&w, owner, "repeat 2 off").is_ok());
+        assert_eq!(
+            commands(&w, ally, "repeat 2 off").unwrap_err(),
+            commands(&w, ally, "repeat 99 off").unwrap_err()
         );
         Ok(())
     }

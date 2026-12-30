@@ -728,6 +728,8 @@ impl View {
                 Command::Dispatch { .. }
                 | Command::Stop { .. }
                 | Command::Produce { .. }
+                | Command::CancelProduction { .. }
+                | Command::RepeatProduction { .. }
                 | Command::ProduceCourier { .. }
                 | Command::Orbit { .. }
                 | Command::Give { .. } => continue,
@@ -827,6 +829,8 @@ fn visible_orders(
             }
             Command::Dispatch { .. }
             | Command::Produce { .. }
+            | Command::CancelProduction { .. }
+            | Command::RepeatProduction { .. }
             | Command::ProduceCourier { .. }
             | Command::Orbit { .. }
             | Command::Give { .. } => {}
@@ -1436,7 +1440,7 @@ impl super::App {
             .as_deref()
             .and_then(|key| factory_line(world, player, selected?, key))
             .or_else(|| {
-                let site = selected.filter(|&id| world.can_rally(id))?;
+                let site = selected.filter(|&id| world.skirmish_producer(id))?;
                 let point = match action {
                     Some(Command::Rally { to: Some(p), .. }) => format!("{},{}", p.x, p.y),
                     Some(Command::Rally { to: None, .. }) => "CLEAR QUEUED".into(),
@@ -1584,6 +1588,7 @@ impl super::App {
             return;
         }
         if (world.builder_skirmish()
+            || selected.is_some_and(|u| world.skirmish_producer(u.id()))
             || world.tutorial_ucs()
             || world.conquest()
             || world.ed_campaign()

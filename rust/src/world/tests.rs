@@ -264,20 +264,20 @@ fn corrupted_snapshots_never_install_partial_state() {
     extra.push(0);
     assert!(load(&extra).is_err());
     for (offset, value) in [
-        (3, 99),   // version
-        (22, 255), // count exceeds allocated IDs
-        (26, 0),   // invalid unit ID
-        (30, 16),  // invalid owner
-        (35, 0),   // dead unit
-        (37, 1),   // max health below current hit points
-        (39, 101), // invalid armor
-        (40, 32),  // sight radius outside circle table
-        (41, 4),   // unknown combat flag
-        (43, 6),   // impossible reload timer
-        (44, 101), // overloaded vehicle
-        (45, 9),   // unknown order
-        (46, 3),   // attack on missing unit
-        (50, 1),   // duplicate ID
+        (3, bytes[3] ^ 1), // version
+        (22, 255),         // count exceeds allocated IDs
+        (26, 0),           // invalid unit ID
+        (30, 16),          // invalid owner
+        (35, 0),           // dead unit
+        (37, 1),           // max health below current hit points
+        (39, 101),         // invalid armor
+        (40, 32),          // sight radius outside circle table
+        (41, 4),           // unknown combat flag
+        (43, 6),           // impossible reload timer
+        (44, 101),         // overloaded vehicle
+        (45, 9),           // unknown order
+        (46, 3),           // attack on missing unit
+        (50, 1),           // duplicate ID
     ] {
         let mut changed = bytes.clone();
         changed[offset] = value;
@@ -547,6 +547,94 @@ fn queued_vehicle_keeps_the_last_id_across_resume() {
     assert_eq!(resumed.credits(RED), 400);
     w.last_id = u32::MAX;
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+}
+
+// Exercise both draw checks. Blue either has an unarmed scout or only a
+// completely enclosed factory. Only Red can bring a weapon into play.
+fn boxed_factory_skirmish(scout: bool) -> (World, UnitId, UnitId) {
+    let mut w = world();
+    let boxed = w.spawn_factory(RED, pos(0, 0)).unwrap();
+    w.spawn_factory(RED, pos(0, 1)).unwrap();
+    w.spawn_factory(RED, pos(1, 0)).unwrap();
+    let open = w.spawn_factory(RED, pos(1, 1)).unwrap();
+    if scout {
+        let profile = Combat {
+            travel: Travel::Vehicle { straight: 2 },
+            ..Combat::STOCK
+        };
+        let id = w.spawn_profile(BLUE, pos(15, 15), profile, 100).unwrap();
+        w.configure_aviation(id, Some(false), AirWeapon::None)
+            .unwrap();
+    } else {
+        for at in [pos(14, 14), pos(14, 15), pos(15, 14)] {
+            w.spawn_factory(RED, at).unwrap();
+        }
+        let other = w.spawn_factory(BLUE, pos(15, 15)).unwrap();
+        assert!(!w.factory_exit_possible(other, None));
+    }
+    assert!(!w.factory_exit_possible(boxed, None));
+    assert!(w.factory_exit_possible(open, None));
+    (w, boxed, open)
+}
+
+#[test]
+fn cancelling_a_boxed_queue_can_fund_the_only_possible_attack() {
+    for scout in [true, false] {
+        let (mut w, boxed, open) = boxed_factory_skirmish(scout);
+        for _ in 0..QUEUE_LIMIT {
+            w.issue(RED, Command::Produce { unit: boxed }).unwrap();
+        }
+        assert_eq!(w.credits(RED), 0);
+        assert!(!w.finished());
+        advance(&mut w, u32::from(BUILD_TICKS));
+        assert_eq!(w.unit(boxed).unwrap().production(), Some((QUEUE_LIMIT, 0)));
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert!(!w.finished());
+        let produce = Command::Produce { unit: open };
+        assert_eq!(w.issue(RED, produce), Err(Error::InsufficientCredits));
+        w.issue(RED, Command::CancelProduction { unit: boxed })
+            .unwrap();
+        assert_eq!(w.credits(RED), VEHICLE_COST);
+        w.issue(RED, produce).unwrap();
+        assert_eq!(w.credits(RED), 0);
+        advance(&mut w, u32::from(BUILD_TICKS));
+        let vehicle = w.unit(UnitId::new(w.last_id).unwrap()).unwrap();
+        assert_eq!(vehicle.player(), RED);
+        assert!(vehicle.can_attack_ground());
+        assert_eq!(
+            w.unit(boxed).unwrap().production(),
+            Some((QUEUE_LIMIT - 1, 0))
+        );
+        assert!(!w.finished());
+    }
+}
+
+#[test]
+fn cancelling_a_boxed_queue_releases_the_last_id_for_an_open_factory() {
+    for scout in [true, false] {
+        let (mut w, boxed, open) = boxed_factory_skirmish(scout);
+        // Isolate ID exhaustion from a shortage of funds.
+        w.tick = 1 << 32;
+        w.last_id = u32::MAX - 1;
+        w.issue(RED, Command::Produce { unit: boxed }).unwrap();
+        assert!(w.credits(RED) >= VEHICLE_COST);
+        assert_eq!(w.spare_ids(), Some(0));
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert!(!w.finished());
+        let produce = Command::Produce { unit: open };
+        assert_eq!(w.issue(RED, produce), Err(Error::UnitIdsExhausted));
+        w.issue(RED, Command::CancelProduction { unit: boxed })
+            .unwrap();
+        assert_eq!(w.spare_ids(), Some(1));
+        w.issue(RED, produce).unwrap();
+        assert_eq!(w.spare_ids(), Some(0));
+        advance(&mut w, u32::from(BUILD_TICKS));
+        assert_eq!(
+            w.unit(UnitId::new(u32::MAX).unwrap()).unwrap().player(),
+            RED
+        );
+        assert!(!w.finished());
+    }
 }
 
 #[test]
@@ -2166,4 +2254,207 @@ fn two_collectors_cannot_count_the_same_deposit_twice() {
         let w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
         assert_eq!(w.finished(), ore < 100);
     }
+}
+
+#[test]
+fn cancel_unpowered_skirmish_producers_refunds_each_product_once() {
+    let mut w = world();
+    let unit = w.spawn(RED, pos(4, 4)).unwrap();
+    w.spawn(BLUE, pos(12, 12)).unwrap();
+    w.set_builders(builder_recipe()).unwrap();
+    for (building, at) in [
+        (Building::PowerPlant, pos(3, 4)),
+        (Building::Base, pos(5, 4)),
+        (Building::Factory, pos(4, 3)),
+    ] {
+        w.issue(RED, Command::Construct { unit, building, at })
+            .unwrap();
+        advance(&mut w, 2);
+    }
+    let plant = w.unit_at(pos(3, 4)).unwrap().id();
+    let base = w.unit_at(pos(5, 4)).unwrap().id();
+    let factory = w.unit_at(pos(4, 3)).unwrap().id();
+    let initial = w.credits(RED);
+    for unit in [base, factory] {
+        w.issue(RED, Command::Produce { unit }).unwrap();
+    }
+    w.step().unwrap();
+    w.units.remove(&plant);
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    for unit in [base, factory] {
+        let before = w.credits(RED);
+        assert!(!w.powered(unit));
+        let cancel = Command::CancelProduction { unit };
+        assert_eq!(w.issue(BLUE, cancel), Err(Error::WrongOwner));
+        assert_eq!(w.credits(RED), before);
+        assert_eq!(w.unit(unit).unwrap().production(), Some((1, 1)));
+        w.issue(RED, cancel).unwrap();
+        assert_eq!(w.credits(RED), before + w.vehicle_cost(unit));
+        assert_eq!(w.unit(unit).unwrap().production(), Some((0, 0)));
+        let saved = w.snapshot();
+        assert_eq!(w.issue(RED, cancel), Err(Error::QueueEmpty));
+        assert_eq!(w.snapshot(), saved);
+        w = World::restore(w.land().clone(), &saved).unwrap();
+    }
+    assert_eq!(w.credits(RED), initial);
+    assert_eq!(
+        w.issue(RED, Command::CancelProduction { unit }),
+        Err(Error::WrongUnitType)
+    );
+    let mut bad = w.clone();
+    bad.credits[0] += 1;
+    assert!(World::restore(bad.land().clone(), &bad.snapshot()).is_err());
+}
+
+#[test]
+fn cancel_blocked_factory_releases_capacity_and_prevents_a_ghost_launch() {
+    let mut w = world();
+    let unit = w.spawn_factory(RED, pos(0, 0)).unwrap();
+    let guard = w.spawn(RED, pos(1, 0)).unwrap();
+    w.spawn(RED, pos(0, 1)).unwrap();
+    w.spawn(RED, pos(1, 1)).unwrap();
+    let free = w.spare_ids();
+    let before = w.credits(RED);
+    for _ in 0..2 {
+        w.issue(RED, Command::Produce { unit }).unwrap();
+    }
+    advance(&mut w, u32::from(BUILD_TICKS));
+    let cancel = Command::CancelProduction { unit };
+    w.issue(RED, cancel).unwrap();
+    assert_eq!(w.unit(unit).unwrap().production(), Some((1, 0)));
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    w.issue(RED, cancel).unwrap();
+    assert_eq!(w.spare_ids(), free);
+    assert_eq!(w.credits(RED), before);
+    w.issue(
+        RED,
+        Command::Move {
+            unit: guard,
+            to: pos(2, 0),
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    assert!(w.unit_at(pos(1, 0)).is_none());
+    w.issue(RED, Command::Produce { unit }).unwrap();
+    assert_eq!(w.unit(unit).unwrap().production(), Some((1, BUILD_TICKS)));
+    advance(&mut w, u32::from(BUILD_TICKS));
+    let saved = w.snapshot();
+    assert_eq!(w.issue(RED, cancel), Err(Error::QueueEmpty));
+    assert_eq!(w.snapshot(), saved);
+    assert_eq!(w.credits(RED), before - VEHICLE_COST);
+}
+
+#[test]
+fn repeat_production_waits_for_a_power_plant_and_resumes_at_the_same_tick() {
+    let mut w = world();
+    let builder = w.spawn(RED, pos(4, 4)).unwrap();
+    w.spawn(BLUE, pos(13, 13)).unwrap();
+    w.set_builders(builder_recipe()).unwrap();
+    let build = |building, at| Command::Construct {
+        unit: builder,
+        building,
+        at,
+    };
+    w.issue(RED, build(Building::Base, pos(5, 4))).unwrap();
+    advance(&mut w, 2);
+    let unit = w.unit_at(pos(5, 4)).unwrap().id();
+    let on = Command::RepeatProduction {
+        unit,
+        enabled: true,
+    };
+    assert_eq!(w.issue(BLUE, on), Err(Error::WrongOwner));
+    assert_eq!(
+        w.issue(
+            RED,
+            Command::RepeatProduction {
+                unit: builder,
+                enabled: true
+            }
+        ),
+        Err(Error::WrongUnitType)
+    );
+    let free = w.spare_ids();
+    let before = w.credits(RED);
+    w.issue(RED, on).unwrap();
+    advance(&mut w, 5);
+    assert!(w.repeat_production(unit));
+    assert_eq!(w.credits(RED), before);
+    assert_eq!(w.spare_ids(), free);
+    w.issue(RED, build(Building::PowerPlant, pos(3, 4)))
+        .unwrap();
+    w.step().unwrap();
+    let mut restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    let credits = w.credits(RED);
+    for current in [&mut w, &mut restored] {
+        current.step().unwrap();
+        assert_eq!(current.credits(RED), credits - current.vehicle_cost(unit));
+        assert_eq!(current.unit(unit).unwrap().production(), Some((1, 1)));
+        current
+            .issue(RED, Command::CancelProduction { unit })
+            .unwrap();
+        assert!(!current.repeat_production(unit));
+        advance(current, 4);
+        assert_eq!(current.credits(RED), credits);
+        assert_eq!(current.unit(unit).unwrap().production(), Some((0, 0)));
+        assert!(!current.units().any(Unit::is_carrier));
+    }
+    assert_eq!(w.snapshot(), restored.snapshot());
+    World::restore(w.land().clone(), &w.snapshot()).unwrap();
+}
+
+#[test]
+fn repeat_production_never_buys_a_second_item_behind_a_blocked_exit() {
+    let mut w = world();
+    let unit = w.spawn_factory(RED, pos(0, 0)).unwrap();
+    for at in [pos(1, 0), pos(0, 1), pos(1, 1)] {
+        w.spawn(RED, at).unwrap();
+    }
+    let before = w.credits(RED);
+    w.issue(
+        RED,
+        Command::RepeatProduction {
+            unit,
+            enabled: true,
+        },
+    )
+    .unwrap();
+    advance(&mut w, 100);
+    assert_eq!(w.credits(RED), before - VEHICLE_COST);
+    assert_eq!(w.unit(unit).unwrap().production(), Some((1, 0)));
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    w.issue(RED, Command::Produce { unit }).unwrap();
+    w.issue(RED, Command::CancelProduction { unit }).unwrap();
+    assert!(w.repeat_production(unit));
+    assert_eq!(w.unit(unit).unwrap().production(), Some((1, 0)));
+    w.issue(RED, Command::CancelProduction { unit }).unwrap();
+    assert!(!w.repeat_production(unit));
+    w.step().unwrap();
+    assert_eq!(w.credits(RED), before);
+}
+
+#[test]
+fn repeat_production_yields_to_manual_orders_and_never_reuses_an_id() {
+    let mut w = world();
+    let first = w.spawn_factory(RED, pos(3, 3)).unwrap();
+    let second = w.spawn_factory(RED, pos(9, 9)).unwrap();
+    w.issue(
+        RED,
+        Command::RepeatProduction {
+            unit: first,
+            enabled: true,
+        },
+    )
+    .unwrap();
+    w.last_id = u32::MAX - 1;
+    w.issue(RED, Command::Produce { unit: second }).unwrap();
+    let before = w.credits(RED);
+    advance(&mut w, u32::from(BUILD_TICKS) + 2);
+    assert_eq!(w.last_id, u32::MAX);
+    assert_eq!(w.credits(RED), before);
+    assert_eq!(w.unit(first).unwrap().production(), Some((0, 0)));
+    assert_eq!(
+        w.unit(UnitId::new(u32::MAX).unwrap()).unwrap().pos(),
+        pos(9, 8)
+    );
 }

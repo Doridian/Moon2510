@@ -146,6 +146,37 @@ mod tests {
         state.address.clone()
     }
 
+    // Join a CLI host via the same form actions as a human guest.
+    fn join_from_setup(address: &str) -> Waiting {
+        use KeyCode::*;
+        let opts = crate::options::parse(
+            "skirmish".into(),
+            "--teams 0,1,0 --fog".split_whitespace().map(String::from),
+        )
+        .unwrap();
+        let mut menu = setup::Setup::new(opts).unwrap();
+        let mut press = |key| {
+            let action = menu.key(key).unwrap();
+            assert!(menu.apply(action).is_none());
+        };
+        for key in [KeyN, ArrowRight, Tab, Tab] {
+            press(key);
+        }
+        let digits = [
+            Digit0, Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9,
+        ];
+        for byte in address.strip_prefix("127.0.0.1:").unwrap().bytes() {
+            press(digits[usize::from(byte - b'0')]);
+        }
+        // Move the host to P1, then rotate the displaced guest from P0 to P2.
+        for key in [Tab, ArrowRight, Tab, ArrowRight, Enter] {
+            press(key);
+        }
+        let mut guest = menu.into_waiting().unwrap();
+        assert!(guest.advance().unwrap().is_none());
+        guest
+    }
+
     #[test]
     fn waiting_guest_can_cancel_rejoin_and_play_a_turn() {
         let host = start("127.0.0.1:0", None);
@@ -159,7 +190,7 @@ mod tests {
         assert!(job.join().unwrap().is_err());
         assert_eq!(bound(&host), address);
 
-        let peers = [start(&address, Some(0)), host, start(&address, Some(2))];
+        let peers = [start(&address, Some(0)), host, join_from_setup(&address)];
         let games = peers.map(|mut side| {
             until(|| side.job.as_ref().unwrap().is_finished());
             side.advance().unwrap().unwrap().state

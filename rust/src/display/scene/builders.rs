@@ -56,6 +56,45 @@ fn producer_box(c: &Canvas, i: usize) -> [f32; 4] {
     [24. + i as f32 * 222., c.h - 50., 214., 42.]
 }
 
+#[derive(Default)]
+struct QueuePlan {
+    total: usize,
+    pending: usize,
+    cancelled: usize,
+    repeat: Option<bool>,
+}
+
+fn cancel_button(c: &mut Canvas, price: u32, enabled: bool, repeat: bool) {
+    let [x, y, w, h] = producer_box(c, 2);
+    let color = if enabled { GOLD } else { MUTED };
+    c.rect(x, y, w, h, 0x172833);
+    c.rect(x, y, 3., h, color);
+    c.text(x + 12., y + 7., "X  CANCEL LAST", 1.35, color);
+    let refund = if repeat && enabled {
+        format!("+{price} CR / AUTO OFF")
+    } else {
+        format!("REFUND {price} CR")
+    };
+    c.text(
+        x + 12.,
+        y + 24.,
+        &refund,
+        ((w - 24.) / (9. * refund.len() as f32)).min(1.08),
+        MUTED,
+    );
+}
+
+fn repeat_button(c: &mut Canvas, repeat: bool, pending: bool, note: &str) {
+    let [x, y, w, h] = producer_box(c, 3);
+    let color = if repeat { art::ALLY } else { PAPER };
+    let mode = if repeat { "ON" } else { "OFF" };
+    let prefix = if pending { "V  PLAN AUTO" } else { "V  AUTO" };
+    c.rect(x, y, w, h, 0x172833);
+    c.rect(x, y, 3., h, color);
+    c.text(x + 12., y + 7., &format!("{prefix} {mode}"), 1.35, color);
+    c.text(x + 12., y + 24., note, 1.08, MUTED);
+}
+
 fn courier_offer(w: &World, u: &Unit) -> Option<(u32, u16)> {
     if u.player() != Player(1) || u.building() != Some(Building::Base) || u.production().is_none() {
         return None;
@@ -406,9 +445,11 @@ impl App {
         if world.ed_campaign() && contains(super::ed1::target_box(world), cursor) {
             return Some(KeyCode::Digit5);
         }
-        for (i, &(key, _)) in SHORTCUTS.iter().enumerate() {
-            if shortcut_visible(world, state.player, key) && contains(shortcut_box(i), cursor) {
-                return Some(key);
+        if world.builder_skirmish() || state.game.objective() != crate::Objective::None {
+            for (i, &(key, _)) in SHORTCUTS.iter().enumerate() {
+                if shortcut_visible(world, state.player, key) && contains(shortcut_box(i), cursor) {
+                    return Some(key);
+                }
             }
         }
         let id = self.single()?;
@@ -425,6 +466,10 @@ impl App {
             Some(KeyCode::KeyB)
         } else if courier && contains(producer_box(c, 1), cursor) {
             Some(KeyCode::KeyC)
+        } else if world.skirmish_producer(id) && contains(producer_box(c, 2), cursor) {
+            Some(KeyCode::KeyX)
+        } else if world.skirmish_producer(id) && contains(producer_box(c, 3), cursor) {
+            Some(KeyCode::KeyV)
         } else if self.can_undo_production(id)
             && contains(producer_box(c, 1 + usize::from(courier)), cursor)
         {
@@ -435,7 +480,77 @@ impl App {
     }
 
     fn can_undo_production(&self, unit: UnitId) -> bool {
-        matches!(self.inputs.last(), Some(Command::Produce { unit: id } | Command::ProduceCourier { unit: id }) if *id == unit)
+        matches!(
+            self.inputs.last(),
+            Some(
+                Command::Produce { unit: id }
+                | Command::ProduceCourier { unit: id }
+                | Command::CancelProduction { unit: id }
+                | Command::RepeatProduction { unit: id, .. }
+            ) if *id == unit
+        )
+    }
+
+    // X switches off repeat only when it empties the queue. Apply gestures
+    // in order so a later purchase doesn't quietly switch it on again.
+    fn queue_preview(&self, id: UnitId, queued: usize) -> QueuePlan {
+        let mut plan = QueuePlan {
+            total: queued,
+            ..QueuePlan::default()
+        };
+        for &cmd in &self.inputs {
+            match cmd {
+                Command::Produce { unit } | Command::ProduceCourier { unit } if unit == id => {
+                    plan.pending += 1;
+                    plan.total += 1;
+                }
+                Command::CancelProduction { unit } if unit == id => {
+                    plan.cancelled += 1;
+                    plan.total = plan.total.saturating_sub(1);
+                    if plan.total == 0 {
+                        plan.repeat = Some(false);
+                    }
+                }
+                Command::RepeatProduction { unit, enabled } if unit == id => {
+                    plan.repeat = Some(enabled);
+                }
+                _ => {}
+            }
+        }
+        plan
+    }
+
+    pub(in crate::display) fn production_key(&mut self, key: KeyCode) -> Result<()> {
+        let Some(state) = &self.state else {
+            return Ok(());
+        };
+        if state.auto || state.finished() || state.game.objective() != crate::Objective::None {
+            return Ok(());
+        }
+        let world = state.game.world();
+        let unit = self
+            .single()
+            .filter(|&id| {
+                world.skirmish_producer(id)
+                    && world.unit(id).is_some_and(|u| u.player() == state.player)
+            })
+            .ok_or("Select your factory or base first")?;
+        let command = match key {
+            KeyCode::KeyX => Command::CancelProduction { unit },
+            KeyCode::KeyV => {
+                let (queued, _) = world
+                    .unit(unit)
+                    .and_then(Unit::production)
+                    .ok_or("Producer unavailable")?;
+                let plan = self.queue_preview(unit, usize::from(queued));
+                Command::RepeatProduction {
+                    unit,
+                    enabled: !plan.repeat.unwrap_or_else(|| world.repeat_production(unit)),
+                }
+            }
+            _ => return Ok(()),
+        };
+        self.queue(&[command])
     }
 
     pub(super) fn builder_header(&self, c: &mut Canvas, world: &World, player: Player) {
@@ -457,9 +572,18 @@ impl App {
             }
             (244., 198.)
         };
+        let credits = world.credits(player);
+        let available = self.available(world, player);
         let labels = [
             (format!("{} CR EARNED", world.income(player)), 0x76e9ac),
-            (format!("{} CR PLANNED", self.planned_cost(world)), GOLD),
+            (
+                if available > credits {
+                    format!("{} CR REFUND", available - credits)
+                } else {
+                    format!("{} CR PLANNED", credits - available)
+                },
+                GOLD,
+            ),
         ];
         for (i, (text, color)) in labels.iter().enumerate() {
             c.text(
@@ -672,13 +796,12 @@ impl App {
         let courier = courier_offer(world, u);
         let planned = self.inputs.contains(&Command::ProduceCourier { unit: id });
         let making_courier = planned || world.courier_queued(id);
-        let pending = usize::from(planned)
-            + self
-                .inputs
-                .iter()
-                .filter(|&&cmd| cmd == Command::Produce { unit: id })
-                .count();
-        let total = queued + pending;
+        let QueuePlan {
+            total,
+            pending,
+            cancelled,
+            repeat: plan,
+        } = self.queue_preview(id, queued);
         let price = world.vehicle_cost(id);
         let available = if landing {
             world.lc4_can_replace()
@@ -710,13 +833,21 @@ impl App {
         let [x, y, w, h] = producer_box(c, 1 + usize::from(courier.is_some()));
         let undo = self.can_undo_production(id);
         c.rect(x, y, w, h, 0x172833);
+        let skirmish = world.skirmish_producer(id);
         let queue = if making_courier {
             "COURIER  1/1".to_owned()
+        } else if skirmish && (pending > 0 || cancelled > 0) {
+            format!("PLAN {total}/{limit} +{pending} -{cancelled}")
         } else {
             format!("QUEUE {total}/{limit}")
         };
-        c.text(x + 12., y + 7., &queue, 1.35, PAPER);
-        let note = if undo {
+        let scale = ((w - 24.) / (9. * queue.len() as f32)).min(1.35);
+        c.text(x + 12., y + 7., &queue, scale, PAPER);
+        let note = if skirmish && undo {
+            "BACKSPACE UNDO LAST".into()
+        } else if cancelled > 0 {
+            format!("{cancelled} CANCELED")
+        } else if undo {
             format!("{pending} NEW   UNDO LAST")
         } else {
             format!("{pending} NEW THIS TURN")
@@ -728,7 +859,19 @@ impl App {
             1.08,
             if undo { GOLD } else { MUTED },
         );
-        let hint = if landing {
+        let hint = if skirmish {
+            if !available {
+                "POWER NEEDED"
+            } else if total >= limit {
+                "QUEUE FULL"
+            } else if !enabled {
+                "NEED CREDITS"
+            } else if u.is_factory() {
+                "RMB SET RALLY"
+            } else {
+                "4 NEXT CARRIER"
+            }
+        } else if landing {
             if enabled {
                 "B REQUEST REPLACEMENT HACKER"
             } else if total != 0 {
@@ -766,7 +909,32 @@ impl App {
             }
         };
         let text = self.notice.as_deref().unwrap_or(hint);
-        let left = x + w + 20.;
+        let left = if skirmish {
+            // Cancelling the latest paid item needs neither power nor a
+            // clear exit. The queue to its left undoes a pending gesture.
+            let repeat = plan.unwrap_or_else(|| world.repeat_production(id));
+            cancel_button(c, price, total > 0, repeat && total == 1);
+            let note = if !repeat {
+                if total > 0 {
+                    "PAID JOBS KEPT"
+                } else {
+                    "BUY WHEN IDLE"
+                }
+            } else if total > 0 {
+                "OFF KEEPS PAID JOBS"
+            } else if !available {
+                "WAITING FOR POWER"
+            } else if credits < price {
+                "WAITING FOR CREDITS"
+            } else {
+                "TRY NEXT TICK"
+            };
+            repeat_button(c, repeat, plan.is_some(), note);
+            let [x, _, w, _] = producer_box(c, 3);
+            x + w + 20.
+        } else {
+            x + w + 20.
+        };
         c.text(
             left,
             y + 7.,
@@ -781,11 +949,16 @@ impl App {
         } else {
             "   TAB 8X"
         };
+        let controls = if skirmish {
+            format!("ENTER RUN/PAUSE{speed}")
+        } else {
+            format!("ENTER RUN/PAUSE{speed}   HOME CENTER")
+        };
         c.text(
             left,
             y + 24.,
-            &format!("ENTER RUN/PAUSE{speed}   HOME CENTER"),
-            1.22,
+            &controls,
+            ((1155. - left) / (9. * controls.len() as f32)).min(1.22),
             MUTED,
         );
     }
@@ -863,6 +1036,129 @@ mod tests {
     }
 
     #[test]
+    fn repeat_clicks_plan_and_undo_without_prepaying_or_removing_paid_work() -> Result<()> {
+        let mut app = client();
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        let player = state.player;
+        let factory = |owner| {
+            w.units()
+                .find(|u| u.player() == owner && u.is_factory())
+                .unwrap()
+                .id()
+        };
+        let unit = factory(player);
+        let enemy = factory(Player(1));
+        let credits = w.credits(player);
+        let price = w.vehicle_cost(unit);
+        let mut c = Canvas::new(800, 500);
+        app.selected = [enemy].into();
+        assert!(app.key(KeyCode::KeyV).is_err());
+        app.selected = [unit].into();
+        click(&mut app, producer_box(&c, 3));
+        assert_eq!(
+            app.inputs,
+            [Command::RepeatProduction {
+                unit,
+                enabled: true
+            }]
+        );
+        assert_eq!(app.queue_preview(unit, 0).repeat, Some(true));
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        assert!(!w.repeat_production(unit));
+        assert_eq!(app.available(w, player), credits);
+        app.producer_panel(&mut c, w, w.unit(unit).unwrap(), true);
+        assert!(
+            c.vertices
+                .iter()
+                .all(|v| v.pos.iter().all(|p| p.abs() <= 1.))
+        );
+        app.key(KeyCode::KeyV)?;
+        assert_eq!(app.queue_preview(unit, 0).repeat, Some(false));
+        click(&mut app, producer_box(&c, 1));
+        assert_eq!(app.queue_preview(unit, 0).repeat, Some(true));
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        let w = app.state.as_ref().unwrap().game.world();
+        assert!(w.repeat_production(unit));
+        assert_eq!(w.credits(player), credits - price);
+        assert_eq!(w.unit(unit).unwrap().production().unwrap().0, 1);
+        app.key(KeyCode::KeyV)?;
+        assert_eq!(
+            app.inputs,
+            [Command::RepeatProduction {
+                unit,
+                enabled: false
+            }]
+        );
+        let plan = app.queue_preview(unit, 1);
+        assert_eq!((plan.total, plan.repeat), (1, Some(false)));
+        app.key(KeyCode::Backspace)?;
+        app.key(KeyCode::KeyB)?;
+        app.key(KeyCode::KeyX)?;
+        assert_eq!(app.queue_preview(unit, 1).repeat, None);
+        app.key(KeyCode::KeyX)?;
+        assert_eq!(app.queue_preview(unit, 1).repeat, Some(false));
+        app.key(KeyCode::KeyV)?;
+        assert_eq!(app.queue_preview(unit, 1).repeat, Some(true));
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(app.queue_preview(unit, 1).repeat, Some(false));
+        Ok(())
+    }
+
+    #[test]
+    fn factory_refund_frees_queue_space_and_can_fund_a_team_gift() -> Result<()> {
+        let mut state = client().state.unwrap();
+        let land = moon2510::land::Land::flat(64, 64)?;
+        let game = skirmish::start_match(land, 3, None, 12)?.with_teams(&[0, 0, 1])?;
+        let mut world = game.world().clone();
+        let player = state.player;
+        let unit = world
+            .units()
+            .find(|u| u.player() == player && u.is_factory())
+            .unwrap()
+            .id();
+        let price = world.vehicle_cost(unit);
+        for _ in 0..QUEUE_LIMIT {
+            world.issue(player, Command::Produce { unit })?;
+        }
+        state.game = crate::Session::new(world, 3)?;
+        let before = state.game.save();
+        let mut app = App::new(state);
+        app.selected = [unit].into();
+        let mut canvas = Canvas::new(800, 500);
+        let count = usize::from(QUEUE_LIMIT);
+        assert!(app.key(KeyCode::KeyG).is_err());
+        assert!(app.key(KeyCode::KeyB).is_err());
+        click(&mut app, producer_box(&canvas, 2));
+        assert_eq!(app.inputs, [Command::CancelProduction { unit }]);
+        let plan = app.queue_preview(unit, count);
+        assert_eq!(
+            (plan.total, plan.pending, plan.cancelled),
+            (count - 1, 0, 1)
+        );
+        app.frame(&mut canvas, app.state.as_ref().unwrap());
+        app.key(KeyCode::KeyB)?;
+        let plan = app.queue_preview(unit, count);
+        assert_eq!((plan.total, plan.pending, plan.cancelled), (count, 1, 1));
+        app.key(KeyCode::Backspace)?;
+        app.key(KeyCode::KeyG)?;
+        assert_eq!(
+            app.inputs.last(),
+            Some(&Command::Give {
+                to: Player(1),
+                amount: price
+            })
+        );
+        app.key(KeyCode::Backspace)?;
+        click(&mut app, producer_box(&canvas, 1));
+        assert!(app.inputs.is_empty());
+        assert_eq!(before, app.state.as_ref().unwrap().game.save());
+        Ok(())
+    }
+
+    #[test]
     fn local_queue_planning_and_undo_do_not_debit_the_wallet() -> Result<()> {
         let mut app = game(4, 2);
         let unit = app.single().unwrap();
@@ -885,6 +1181,9 @@ mod tests {
         // A skirmish base has only its ordinary carrier product.
         app.key(KeyCode::KeyC)?;
         assert!(app.inputs.is_empty());
+        click(&mut app, producer_box(&canvas, 3));
+        assert_eq!(app.queue_preview(base, 0).repeat, Some(true));
+        app.key(KeyCode::Backspace)?;
         click(&mut app, producer_box(&canvas, 0));
         app.key(KeyCode::KeyB)?;
         assert_eq!(app.inputs, [Command::Produce { unit: base }; 2]);
@@ -912,6 +1211,14 @@ mod tests {
                 to: Some(at)
             })
         );
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(app.inputs, [Command::Produce { unit: base }]);
+        app.key(KeyCode::KeyX)?;
+        let plan = app.queue_preview(base, 0);
+        assert_eq!((plan.total, plan.pending, plan.cancelled), (0, 1, 1));
+        assert!(app.key(KeyCode::KeyX).is_err());
+        let world = app.state.as_ref().unwrap().game.world();
+        assert_eq!(app.available(world, Player(2)), world.credits(Player(2)));
         app.key(KeyCode::Backspace)?;
         assert_eq!(app.inputs, [Command::Produce { unit: base }]);
         app.key(KeyCode::KeyB)?;

@@ -42,6 +42,14 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.push(16);
                 data.extend(unit.get().to_le_bytes());
             }
+            Command::CancelProduction { unit } => {
+                data.push(20);
+                data.extend(unit.get().to_le_bytes());
+            }
+            Command::RepeatProduction { unit, enabled } => {
+                data.push(if enabled { 21 } else { 22 });
+                data.extend(unit.get().to_le_bytes());
+            }
             Command::Stop { unit } => {
                 data.push(0);
                 data.extend(unit.get().to_le_bytes());
@@ -165,6 +173,11 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                 },
                 3 => Command::Produce { unit },
                 16 => Command::ProduceCourier { unit },
+                20 => Command::CancelProduction { unit },
+                21 | 22 => Command::RepeatProduction {
+                    unit,
+                    enabled: kind == 21,
+                },
                 _ => return Err(invalid("unknown command")),
             }
         };
@@ -338,7 +351,7 @@ mod tests {
         }
         let mut unknown = bytes.clone();
         let tag = unknown.len() - 9;
-        unknown[tag] = 20;
+        unknown[tag] = 23;
         assert!(decode(&unknown).is_err());
         bytes.push(0);
         assert!(decode(&bytes).is_err());
@@ -416,7 +429,7 @@ mod tests {
     }
 
     #[test]
-    fn courier_and_carrier_orders_have_distinct_tags() {
+    fn production_orders_have_distinct_canonical_payloads() {
         let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
         let unit = UnitId::new(0x12345678).unwrap();
         let turn = Turn {
@@ -424,16 +437,36 @@ mod tests {
             orders: vec![
                 source.issue(Command::ProduceCourier { unit }).unwrap(),
                 source.issue(Command::Produce { unit }).unwrap(),
+                source.issue(Command::CancelProduction { unit }).unwrap(),
+                source
+                    .issue(Command::RepeatProduction {
+                        unit,
+                        enabled: true,
+                    })
+                    .unwrap(),
+                source
+                    .issue(Command::RepeatProduction {
+                        unit,
+                        enabled: false,
+                    })
+                    .unwrap(),
             ],
         };
         let mut bytes = encode(&turn).unwrap();
-        assert_eq!(
-            &bytes[HEADER + 5..HEADER + 10],
-            &[16, 0x78, 0x56, 0x34, 0x12]
-        );
-        assert_eq!(&bytes[HEADER + 15..], &[3, 0x78, 0x56, 0x34, 0x12]);
+        let tags = [16, 3, 20, 21, 22];
+        assert_eq!(bytes.len(), HEADER + 10 * tags.len());
         assert_eq!(decode(&bytes).unwrap(), turn);
-        bytes[HEADER + 6..HEADER + 10].fill(0);
+        for (i, tag) in tags.into_iter().enumerate() {
+            let offset = HEADER + 10 * i + 5;
+            assert_eq!(&bytes[offset..offset + 5], &[tag, 0x78, 0x56, 0x34, 0x12]);
+            let mut zero_id = bytes.clone();
+            zero_id[offset + 1..offset + 5].fill(0);
+            assert!(decode(&zero_id).is_err());
+        }
+        for end in 0..bytes.len() {
+            assert!(decode(&bytes[..end]).is_err());
+        }
+        bytes.push(0);
         assert!(decode(&bytes).is_err());
     }
 
@@ -466,17 +499,26 @@ mod tests {
                     OrderSource::new(MachineId(slot as u8), game.next_sequences()[slot]).unwrap();
                 let mut pending = Vec::new();
                 if round == 1 {
-                    for n in 0..slot {
-                        let cmd = match n % 5 {
-                            0 => Command::Stop { unit },
-                            1 => Command::Produce { unit },
-                            2 => Command::ProduceCourier { unit },
-                            3 => Command::Give {
-                                to: Player(u8::MAX),
-                                amount: u32::MAX,
-                            },
-                            _ => Command::Rally { unit, to: None },
-                        };
+                    let commands = [
+                        Command::Stop { unit },
+                        Command::Produce { unit },
+                        Command::ProduceCourier { unit },
+                        Command::Give {
+                            to: Player(u8::MAX),
+                            amount: u32::MAX,
+                        },
+                        Command::Rally { unit, to: None },
+                        Command::CancelProduction { unit },
+                        Command::RepeatProduction {
+                            unit,
+                            enabled: true,
+                        },
+                        Command::RepeatProduction {
+                            unit,
+                            enabled: false,
+                        },
+                    ];
+                    for cmd in commands.into_iter().cycle().take(slot) {
                         pending.push(source.issue(cmd).unwrap());
                     }
                 } else if round == 2 {

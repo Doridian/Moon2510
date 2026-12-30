@@ -210,7 +210,7 @@ impl World {
             if queued > 0 {
                 return true;
             }
-            if self.require_spare_id().is_err() {
+            if !self.potential_spare_id() {
                 return false;
             }
             let funds = self.potential_credits(u.player);

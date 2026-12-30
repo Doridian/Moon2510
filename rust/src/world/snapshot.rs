@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x61";
+const VERSION: &[u8; 4] = b"M25\x64";
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
@@ -190,7 +190,7 @@ impl World {
                             Building::Harbor => 10,
                             _ => 1,
                         },
-                        q.queued | (u8::from(q.rally.is_some()) << 7),
+                        q.queued | (u8::from(q.repeat) << 6) | (u8::from(q.rally.is_some()) << 7),
                     ]);
                     bytes.extend(q.remaining.to_le_bytes());
                     if let Some(to) = q.rally {
@@ -708,7 +708,7 @@ impl World {
             world.validate_air_roster(world.last_id)?;
         }
         for unit in world.units() {
-            if matches!(&unit.role, Role::Producer(_, q, _) if q.rally.is_some_and(|p| !world.valid_rally(unit, p)))
+            if matches!(&unit.role, Role::Producer(_, q, _) if (q.repeat && !world.skirmish_producer(unit.id)) || q.rally.is_some_and(|p| !world.valid_rally(unit, p)))
                 || !unit.valid_electronics(world.tick)
                 || !unit.valid_temperature(&world)
                 || unit.electronic_damage != 0 && world.quake_gun(unit.id)
@@ -1784,7 +1784,7 @@ impl Reader<'_> {
                 }
                 [tag @ (1 | 4 | 10)] => {
                     let [flags] = self.take()?;
-                    let queued = flags & 0x7f;
+                    let queued = flags & 0x3f;
                     let remaining = u16::from_le_bytes(self.take()?);
                     let rally = if flags & 0x80 != 0 {
                         Some(self.pos()?)
@@ -1806,6 +1806,7 @@ impl Reader<'_> {
                             queued,
                             remaining,
                             rally,
+                            repeat: flags & 0x40 != 0,
                         },
                         Footprint::SINGLE,
                     )
@@ -1852,6 +1853,7 @@ impl Reader<'_> {
                             queued,
                             remaining: word()?,
                             rally: None,
+                            repeat: false,
                         },
                     };
                     if kind == 4 {

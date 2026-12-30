@@ -213,31 +213,44 @@ impl App {
         Ok(())
     }
 
-    // Planning never debits the live wallet. Commands in this batch have
-    // already passed issue(), so their combined price fits the wallet.
-    fn planned_cost(&self, world: &World) -> u32 {
+    // Apply refunds and charges in gesture order. A refund may pay for
+    // the very next command without touching the live wallet.
+    fn available(&self, world: &World, player: moon2510::world::Player) -> u32 {
         self.inputs
             .iter()
-            .map(|input| match *input {
-                Command::Produce { .. } if world.tutorial_ed2() => 0,
-                Command::Dispatch { .. } => 5000,
-                Command::Give { amount, .. } => amount,
-                Command::Produce { unit } => world.vehicle_cost(unit),
-                Command::ProduceCourier { .. } => world.courier_cost().unwrap_or_default(),
-                Command::Shaft { .. } => World::SHAFT_PRICE,
-                Command::Orbit { building, .. } => world.orbital_cost(building).unwrap_or_default(),
-                Command::Construct { building, .. } => {
-                    world.construction_cost(building).unwrap_or_default()
-                }
-                _ => 0,
+            .fold(world.credits(player), |balance, input| {
+                let price = match *input {
+                    Command::CancelProduction { unit } => {
+                        return balance.saturating_add(world.vehicle_cost(unit));
+                    }
+                    Command::Produce { .. } if world.tutorial_ed2() => 0,
+                    Command::Dispatch { .. } => 5000,
+                    Command::Give { amount, .. } => amount,
+                    Command::Produce { unit } => world.vehicle_cost(unit),
+                    Command::ProduceCourier { .. } => world.courier_cost().unwrap_or_default(),
+                    Command::Shaft { .. } => World::SHAFT_PRICE,
+                    Command::Orbit { building, .. } => {
+                        world.orbital_cost(building).unwrap_or_default()
+                    }
+                    Command::Construct { building, .. } => {
+                        world.construction_cost(building).unwrap_or_default()
+                    }
+                    _ => 0,
+                };
+                balance.saturating_sub(price)
             })
-            .fold(0, u32::saturating_add)
     }
 
-    fn available(&self, world: &World, player: moon2510::world::Player) -> u32 {
+    #[cfg(test)]
+    fn planned_cost(&self, world: &World) -> u32 {
+        let player = self
+            .state
+            .as_ref()
+            .expect("planning requires a match")
+            .player;
         world
             .credits(player)
-            .saturating_sub(self.planned_cost(world))
+            .saturating_sub(self.available(world, player))
     }
 
     fn choose_building(&mut self, building: Building) -> Result<()> {
@@ -325,6 +338,7 @@ impl App {
         }
         if button == MouseButton::Left
             && (world.builder_skirmish()
+                || self.single().is_some_and(|id| world.skirmish_producer(id))
                 || world.tutorial_ucs() && state.player == crate::Player(1)
                 || self.mission_guide(state).is_some())
             && let Some(key) = self.builder_hud_hit(&c, state, cursor)
@@ -653,6 +667,7 @@ impl App {
                 self.queue(&[Command::Produce { unit }])?;
             }
             KeyCode::KeyC => self.order_courier()?,
+            KeyCode::KeyX | KeyCode::KeyV => self.production_key(key)?,
             KeyCode::KeyB => {
                 if let Some(state) = &self.state
                     && !state.auto
