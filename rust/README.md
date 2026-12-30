@@ -1549,6 +1549,12 @@ On a trusted network replace the loopback address with the host's address.
 Each participant can independently add `--window` with a graphics build.
 Remove `--auto` on any machine for human control.
 
+The window opens a waiting room before the first turn. The host sees
+the bound address and open guest slots for new and loaded games. Guests
+see their own slot and the configured teams. During recovery the host
+shows how many connections have arrived. The match starts automatically
+once the peers agree. Press Escape or click Cancel to leave while waiting.
+
 ```sh
 target/release/moon2510 host 127.0.0.1:2510 --players 3 --arena --seed 12 --auto --trace
 target/release/moon2510 join 127.0.0.1:2510 --players 3 --arena --seed 12 --auto --slot 1 --trace
@@ -1565,9 +1571,11 @@ that appears during the match.
 
 The host lists the open slots. A duplicate slot or a different starting
 state is refused without removing guests already waiting. Retry with a
-listed slot and matching map, seed and rules. On the next connection the
-host releases seats vacated before play began. This applies to fresh
-matches and `--load`. Recovery uses the all-player check below.
+listed slot and matching map, seed and rules. If a waiting guest leaves,
+the host lists its slot as open again. A partial connection reserves no
+slot. The host can process up to 32 unfinished handshakes concurrently
+and drops each after 30 seconds. This applies to fresh matches and
+`--load`. Recovery uses the all-player check below.
 
 All 2–16 participants must connect before play begins. The host orders inputs
 by machine and sequence. Every slot sends a batch for every turn, even if empty.

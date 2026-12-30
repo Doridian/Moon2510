@@ -1,0 +1,216 @@
+//! Show connection progress without moving the event loop onto a socket.
+mod panel;
+use super::*;
+use crate::{NetworkStatus, Prepared, Progress, network_status::Monitor};
+use std::sync::Mutex;
+
+type Job = JoinHandle<std::result::Result<Prepared, String>>;
+
+pub(super) struct Waiting {
+    options: Option<Options>,
+    job: Option<Job>,
+    monitor: Arc<Mutex<Monitor>>,
+    shown: NetworkStatus,
+    error: Option<String>,
+}
+
+impl Waiting {
+    pub(super) fn new(options: Options) -> Self {
+        let address = match &options.mode {
+            Mode::Host(a) | Mode::Join(a) => a.clone(),
+            _ => unreachable!("network mode"),
+        };
+        let shown = NetworkStatus {
+            address,
+            hosting: matches!(options.mode, Mode::Host(_)),
+            message: "Preparing match".into(),
+            ..NetworkStatus::default()
+        };
+        let mut monitor = Monitor::default();
+        monitor.status = shown.clone();
+        Self {
+            options: Some(options),
+            job: None,
+            monitor: Arc::new(Mutex::new(monitor)),
+            shown,
+            error: None,
+        }
+    }
+
+    // Start only once a window exists. A graphics initialization error
+    // must not open a listener or claim a place on a remote host.
+    fn advance(&mut self) -> Result<Option<Prepared>> {
+        if let Some(options) = self.options.take() {
+            let progress = Progress(Some(Arc::downgrade(&self.monitor)));
+            self.job = Some(
+                std::thread::Builder::new()
+                    .name("lobby".into())
+                    .spawn(move || {
+                        crate::prepare_observed(options, None, &progress).map_err(|e| e.to_string())
+                    })?,
+            );
+        }
+        if self.job.as_ref().is_some_and(JoinHandle::is_finished) {
+            let job = self.job.take().expect("finished connection");
+            return Ok(Some(job.join().map_err(|_| "connection worker failed")??));
+        }
+        Ok(None)
+    }
+}
+
+impl Picker for Waiting {
+    type Input = ();
+    const QUIT: () = ();
+
+    fn key(&self, key: KeyCode) -> Option<()> {
+        (key == KeyCode::Escape).then_some(())
+    }
+
+    fn click(&self, canvas: &Canvas, cursor: [f32; 2]) -> Option<()> {
+        panel::cancel(canvas, cursor).then_some(())
+    }
+
+    fn draw(&self, canvas: &mut Canvas) {
+        panel::draw(canvas, &self.shown, self.error.as_deref());
+    }
+
+    fn apply(&mut self, (): ()) -> Option<Prepared> {
+        None
+    }
+
+    fn failure(&self) -> Option<&str> {
+        self.error.as_deref()
+    }
+
+    fn poll(&mut self, window: &Window, events: &ActiveEventLoop) -> Option<Prepared> {
+        if self.error.is_some() {
+            events.set_control_flow(ControlFlow::Wait);
+            return None;
+        }
+        match self.advance() {
+            Ok(Some(ready)) => return Some(ready),
+            Ok(None) => {}
+            Err(e) => {
+                self.error = Some(e.to_string());
+                window.request_redraw();
+            }
+        }
+        if let Ok(monitor) = self.monitor.lock()
+            && self.shown != monitor.status
+        {
+            self.shown.clone_from(&monitor.status);
+            window.request_redraw();
+        }
+        events.set_control_flow(ControlFlow::WaitUntil(
+            presentation_time() + Duration::from_millis(50),
+        ));
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use moon2510::world::Command;
+
+    fn start(address: &str, guest: Option<u8>) -> Waiting {
+        let side = if guest.is_some() { "join" } else { "host" };
+        let mut flags = format!("{address} --window --arena --teams 0,1,0 --host-slot 1 --fog");
+        if let Some(id) = guest {
+            flags.push_str(&format!(" --slot {id}"));
+        }
+        let options =
+            crate::options::parse(side.into(), flags.split_whitespace().map(String::from)).unwrap();
+        let mut screen = Waiting::new(options);
+        assert!(screen.advance().unwrap().is_none());
+        screen
+    }
+
+    fn until(f: impl Fn() -> bool) {
+        for _ in 0..2000 {
+            if f() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        panic!("timed out waiting for lobby");
+    }
+
+    fn bound(host: &Waiting) -> String {
+        until(|| host.monitor.lock().unwrap().status.open.as_deref() == Some(&[0, 2]));
+        let state = &host.monitor.lock().unwrap().status;
+        assert!(state.hosting);
+        assert_eq!(state.teams, [Some(0), Some(1), Some(0)]);
+        assert_eq!((state.local, state.host, state.tick), (1, 1, 0));
+        assert_ne!(state.address, "127.0.0.1:0");
+        state.address.clone()
+    }
+
+    #[test]
+    fn waiting_guest_can_cancel_rejoin_and_play_a_turn() {
+        let host = start("127.0.0.1:0", None);
+        let address = bound(&host);
+        let mut leaving = start(&address, Some(2));
+        until(|| host.monitor.lock().unwrap().status.open.as_deref() == Some(&[0]));
+        assert!(leaving.monitor.lock().unwrap().status.open.is_none());
+        let job = leaving.job.take().unwrap();
+        drop(leaving);
+        until(|| job.is_finished());
+        assert!(job.join().unwrap().is_err());
+        assert_eq!(bound(&host), address);
+
+        let peers = [start(&address, Some(0)), host, start(&address, Some(2))];
+        let games = peers.map(|mut side| {
+            until(|| side.job.as_ref().unwrap().is_finished());
+            side.advance().unwrap().unwrap().state
+        });
+        let handles = games.map(|mut state| {
+            std::thread::spawn(move || {
+                let commands = if state.player.0 == 0 {
+                    vec![Command::Give {
+                        to: crate::Player(2),
+                        amount: 100,
+                    }]
+                } else {
+                    vec![]
+                };
+                state.advance(commands).unwrap();
+                assert_eq!(state.game.world().credits(crate::Player(2)), 600);
+                state.game.save()
+            })
+        });
+        let [first, second, third] = handles.map(|handle| handle.join().unwrap());
+        assert_eq!(first, second);
+        assert_eq!(second, third);
+    }
+
+    #[test]
+    fn waiting_duplicate_reports_the_conflict_and_leaves_original_slot_intact() {
+        let host = start("127.0.0.1:0", None);
+        let address = bound(&host);
+        let original = start(&address, Some(2));
+        until(|| host.monitor.lock().unwrap().status.open.as_deref() == Some(&[0]));
+        let mut duplicate = start(&address, Some(2));
+        until(|| duplicate.job.as_ref().unwrap().is_finished());
+        let error = duplicate.advance().err().unwrap().to_string();
+        assert!(error.contains("already occupied"), "{error}");
+        assert_eq!(
+            host.monitor.lock().unwrap().status.open.as_deref(),
+            Some(&[0][..])
+        );
+        assert!(!original.job.as_ref().unwrap().is_finished());
+        drop(host);
+        until(|| original.job.as_ref().unwrap().is_finished());
+    }
+
+    #[test]
+    fn waiting_host_can_cancel_without_admitting_anyone() {
+        let mut host = start("127.0.0.1:0", None);
+        let address = bound(&host);
+        let job = host.job.take().unwrap();
+        drop(host);
+        until(|| job.is_finished());
+        assert!(job.join().unwrap().is_err());
+        let _rebound = std::net::TcpListener::bind(address).unwrap();
+    }
+}

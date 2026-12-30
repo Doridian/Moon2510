@@ -1,0 +1,265 @@
+//! The roster is a match setting. Only a host admitting guests knows which
+//! remote slots have passed the opening handshake.
+use super::super::super::{Canvas, art};
+use super::super::{ACTIVE, CYAN, GOLD, INK, MUTED, PANEL, PAPER};
+use crate::NetworkStatus;
+use moon2510::world::Player;
+
+const CANCEL: [f32; 4] = [40., 637., 254., 64.];
+
+fn origin(c: &Canvas) -> [f32; 2] {
+    [(c.w - 1200.) / 2., (c.h - 740.) / 2.]
+}
+
+pub(super) fn cancel(c: &Canvas, cursor: [f32; 2]) -> bool {
+    let [x, y] = origin(c);
+    let [l, t, w, h] = CANCEL;
+    (l..l + w).contains(&(cursor[0] / c.scale - x))
+        && (t..t + h).contains(&(cursor[1] / c.scale - y))
+}
+
+// The bitmap font covers basic ASCII. Bound paths, socket errors and
+// unbroken names without splitting a UTF-8 sequence or shrinking the type.
+fn lines(text: &str, width: usize, limit: usize) -> Vec<String> {
+    let clean: String = text
+        .chars()
+        .take(width * limit + 1)
+        .map(|ch| {
+            if ch.is_whitespace() {
+                ' '
+            } else if ch.is_ascii_graphic() {
+                ch
+            } else {
+                '?'
+            }
+        })
+        .collect();
+    let mut rest = clean.trim();
+    let mut rows = Vec::new();
+    while !rest.is_empty() {
+        if rest.len() <= width {
+            rows.push(rest.to_owned());
+            break;
+        }
+        if rows.len() + 1 == limit {
+            rows.push(format!("{}...", &rest[..width - 3]));
+            break;
+        }
+        let end = rest[..=width].rfind(' ').unwrap_or(width);
+        rows.push(rest[..end].trim_end().to_owned());
+        rest = rest[end..].trim_start();
+    }
+    rows
+}
+
+fn role(status: &NetworkStatus, slot: u8, open: Option<&[u8]>) -> (&'static str, u32) {
+    if slot == status.local {
+        return (
+            if slot == status.host {
+                "HOST / YOU"
+            } else {
+                "YOU"
+            },
+            GOLD,
+        );
+    }
+    if slot == status.host {
+        return ("HOST", CYAN);
+    }
+    match open {
+        Some(ids) if ids.contains(&slot) => ("OPEN", MUTED),
+        Some(_) => ("JOINED", art::ALLY),
+        None => ("GUEST", MUTED),
+    }
+}
+
+fn roster(c: &mut Canvas, status: &NetworkStatus, [x, y]: [f32; 2], failed: bool) {
+    let count = status.teams.len().min(16);
+    c.rect(x, y, 684., 501., PANEL);
+    c.text(x + 20., y + 22., "PLAYER SLOTS", 1.75, CYAN);
+    if count == 0 {
+        c.text(
+            x + 20.,
+            y + 74.,
+            if failed {
+                "Roster unavailable"
+            } else {
+                "Loading match settings..."
+            },
+            1.6,
+            MUTED,
+        );
+        return;
+    }
+    let open = status.open.as_deref().filter(|_| status.hosting && !failed);
+    let summary = match open {
+        Some(ids) => format!("{} OPEN / {count} TOTAL", ids.len()),
+        None => format!("{count} TOTAL"),
+    };
+    c.text(
+        x + 664. - 13.5 * summary.len() as f32,
+        y + 23.,
+        &summary,
+        1.5,
+        PAPER,
+    );
+    let width = if count > 8 { 315. } else { 644. };
+    for (i, &team) in status.teams.iter().take(count).enumerate() {
+        let slot = i as u8;
+        let left = x + 20. + 329. * (i / 8) as f32;
+        let top = y + 58. + 54. * (i % 8) as f32;
+        let paint = art::team(Player(slot));
+        let (label, color) = role(status, slot, open);
+        let side = team.map_or_else(|| "FFA".into(), |n| format!("TEAM {n}"));
+        c.rect(
+            left,
+            top,
+            width,
+            44.,
+            if slot == status.local { ACTIVE } else { INK },
+        );
+        c.rect(left, top, 4., 44., paint);
+        c.text(left + 15., top + 15., &format!("P{slot}"), 1.65, paint);
+        c.text(left + width * 0.24, top + 16., &side, 1.43, PAPER);
+        c.text(left + width - 139., top + 16., label, 1.42, color);
+    }
+}
+
+pub(super) fn draw(c: &mut Canvas, status: &NetworkStatus, error: Option<&str>) {
+    let [x, y] = origin(c);
+    c.rect(0., 0., c.w, c.h, INK);
+    c.text(x + 40., y + 35., "NETWORK GAME", 3.4, PAPER);
+    c.text(
+        x + 40.,
+        y + 78.,
+        if status.hosting { "HOSTING" } else { "JOINING" },
+        1.5,
+        CYAN,
+    );
+    let address_label = if status.hosting {
+        "LISTEN ADDRESS"
+    } else {
+        "HOST ADDRESS"
+    };
+    c.text(x + 476., y + 30., address_label, 1.5, CYAN);
+    for (i, row) in lines(&status.address, 50, 2).iter().enumerate() {
+        c.text(x + 476., y + 54. + 22. * i as f32, row, 1.5, PAPER);
+    }
+    c.rect(x + 40., y + 112., 412., 158., PANEL);
+    for (i, label, value, color) in [
+        (0., "YOU", format!("P{}", status.local), GOLD),
+        (1., "HOST", format!("P{}", status.host), CYAN),
+        (2., "TICK", status.tick.to_string(), PAPER),
+    ] {
+        let top = y + 139. + 45. * i;
+        c.text(x + 60., top, label, 1.65, MUTED);
+        let value = if status.teams.is_empty() {
+            "--"
+        } else {
+            &value
+        };
+        let scale = if value.len() > 16 { 1.5 } else { 1.9 };
+        c.text(
+            x + 432. - 9. * scale * value.len() as f32,
+            top,
+            value,
+            scale,
+            color,
+        );
+    }
+    let (heading, message, color) = match error {
+        Some(reason) => ("CONNECTION FAILED", reason, 0xff9281),
+        None => ("CONNECTION", status.message.as_str(), CYAN),
+    };
+    c.rect(x + 40., y + 288., 412., 325., PANEL);
+    c.rect(x + 40., y + 288., 4., 325., color);
+    c.text(x + 60., y + 312., heading, 1.75, color);
+    for (i, row) in lines(message, 29, 10).iter().enumerate() {
+        c.text(x + 60., y + 350. + 25. * i as f32, row, 1.42, PAPER);
+    }
+    roster(c, status, [x + 476., y + 112.], error.is_some());
+    let [l, t, w, h] = CANCEL;
+    let label = if error.is_some() {
+        "ESC  EXIT"
+    } else {
+        "ESC  CANCEL"
+    };
+    c.rect(x + l, y + t, w, h, ACTIVE);
+    c.text(
+        x + l + w / 2. - 9. * label.len() as f32,
+        y + t + 24.,
+        label,
+        2.,
+        PAPER,
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn status() -> NetworkStatus {
+        NetworkStatus {
+            address: "[2001:db8:abcd:1234:5678:fedc:ba98:7654]:65535".into(),
+            hosting: true,
+            local: 13,
+            host: 13,
+            teams: (0..16).map(Some).collect(),
+            tick: u64::MAX,
+            open: Some(vec![0, 15]),
+            message: "Waiting for players".into(),
+        }
+    }
+
+    #[test]
+    fn only_admitting_hosts_show_remote_availability() {
+        let render = |s: &NetworkStatus, error| {
+            let mut c = Canvas::new(1200, 740);
+            draw(&mut c, s, error);
+            c.vertices
+                .into_iter()
+                .map(|v| (v.pos, v.color))
+                .collect::<Vec<_>>()
+        };
+        let mut host = status();
+        let mut unknown = host.clone();
+        unknown.open = None;
+        assert_eq!(role(&host, 0, host.open.as_deref()).0, "OPEN");
+        assert_eq!(role(&host, 1, host.open.as_deref()).0, "JOINED");
+        assert_eq!(role(&host, 13, host.open.as_deref()).0, "HOST / YOU");
+        assert_eq!(role(&unknown, 1, None).0, "GUEST");
+        assert!(render(&host, None) != render(&unknown, None));
+        assert!(render(&host, Some("Disconnected")) == render(&unknown, Some("Disconnected")));
+        for s in [&mut host, &mut unknown] {
+            s.hosting = false;
+            s.local = 8;
+        }
+        assert_eq!(role(&unknown, 8, None).0, "YOU");
+        assert_eq!(role(&unknown, 13, None).0, "HOST");
+        assert!(render(&host, None) == render(&unknown, None));
+    }
+
+    #[test]
+    fn long_errors_and_sixteen_slots_fit_and_cancel_tracks_physical_pixels() {
+        let error = "Unable to open\n".to_owned() + &"ø".repeat(512);
+        let rows = lines(&error, 29, 10);
+        assert_eq!(rows.len(), 10);
+        assert!(rows.iter().all(|s| s.is_ascii() && s.len() <= 29));
+        assert!(rows.last().unwrap().ends_with("..."));
+        for (w, h) in [(800, 500), (2400, 1480), (1920, 900)] {
+            let mut c = Canvas::new(w, h);
+            draw(&mut c, &status(), Some(&error));
+            assert!(!c.vertices.is_empty());
+            assert!(
+                c.vertices
+                    .iter()
+                    .all(|v| v.pos.iter().all(|p| p.abs() <= 1.001))
+            );
+            let [x, y] = origin(&c);
+            let physical = |u, v| [(x + u) * c.scale, (y + v) * c.scale];
+            assert!(cancel(&c, physical(160., 660.)));
+            assert!(!cancel(&c, physical(160., 630.)));
+            assert!(!cancel(&c, physical(300., 660.)));
+        }
+    }
+}

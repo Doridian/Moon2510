@@ -5,6 +5,10 @@ mod display;
 #[cfg(feature = "graphics")]
 mod geometry;
 mod journal;
+mod network_status;
+#[cfg(feature = "graphics")]
+use network_status::NetworkStatus;
+use network_status::Progress;
 mod planning;
 mod recovery_file;
 mod scriptcheck;
@@ -121,11 +125,96 @@ impl Start {
     }
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "Admission timeouts apply before the first turn and never affect simulation ticks"
+)]
+fn admit_guests<'a>(
+    listener: TcpListener,
+    host: MachineId,
+    game: &'a Session,
+    timeout: Option<Duration>,
+    progress: &Progress,
+) -> Result<Lobby<'a>> {
+    let mut lobby = Lobby::new(host, game)?;
+    listener.set_nonblocking(true)?;
+    let mut changed = true;
+    loop {
+        progress.check()?;
+        for slot in lobby.remove_disconnected() {
+            progress.update(|s| s.message = format!("Player {} disconnected", slot.0))?;
+            let _ = writeln!(io::stderr(), "Slot {} disconnected before start", slot.0);
+            changed = true;
+        }
+        if changed {
+            progress.update(|s| s.open = Some(lobby.open_slots().map(|id| id.0).collect()))?;
+            let open = lobby
+                .open_slots()
+                .map(|s| s.0.to_string())
+                .collect::<Vec<_>>();
+            if open.is_empty() {
+                return Ok(lobby);
+            }
+            let _ = writeln!(
+                io::stderr(),
+                "Host slot {}. Open guest slots {}",
+                host.0,
+                open.join(", ")
+            );
+            changed = false;
+        }
+
+        // Bound work on new connections so partial greetings and already
+        // admitted peers make progress on every pass.
+        for _ in 0..16 {
+            let stream = match listener.accept() {
+                Ok((stream, _)) => stream,
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        io::ErrorKind::Interrupted
+                            | io::ErrorKind::ConnectionAborted
+                            | io::ErrorKind::ConnectionReset
+                    ) =>
+                {
+                    continue;
+                }
+                Err(e) => return Err(e.into()),
+            };
+            if let Err(error) = stream
+                .set_read_timeout(timeout)
+                .and_then(|()| lobby.enqueue(stream, std::time::Instant::now()))
+            {
+                progress.update(|s| s.message = format!("Rejected guest ({error})"))?;
+                let _ = writeln!(io::stderr(), "Rejected guest ({error})");
+            }
+        }
+        for result in lobby.poll(std::time::Instant::now()) {
+            match result {
+                Ok(slot) => {
+                    changed = true;
+                    progress.update(|s| s.message = format!("Accepted player {}", slot.0))?;
+                    let _ = writeln!(io::stderr(), "Accepted slot {}", slot.0);
+                }
+                Err(error) => {
+                    progress.update(|s| s.message = format!("Rejected guest ({error})"))?;
+                    let _ = writeln!(io::stderr(), "Rejected guest ({error})");
+                }
+            }
+        }
+        if !changed {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+}
+
 fn connect(
     mode: &Mode,
     player: Player,
     host: MachineId,
     start: Start,
+    progress: &Progress,
 ) -> Result<(Session, Option<Peer>)> {
     let count = start.game().next_sequences().len();
     let local_tick = start.game().world().tick();
@@ -133,10 +222,35 @@ fn connect(
     if usize::from(host.0) >= count {
         return Err("host slot outside this match".into());
     }
+    progress.update(|s| {
+        s.hosting = matches!(mode, Mode::Host(_));
+        s.local = player.0;
+        s.host = host.0;
+        s.tick = local_tick;
+        s.teams = (0..count)
+            .map(|n| start.game().world().team(Player(n as u8)))
+            .collect();
+        s.message = if s.hosting {
+            "Opening listener"
+        } else {
+            "Connecting to host"
+        }
+        .into();
+    })?;
     let timeout = Some(Duration::from_secs(300));
     let (peer, game) = match mode {
         Mode::Host(addr) => {
             let listener = TcpListener::bind(addr)?;
+            let bound = listener.local_addr()?;
+            progress.update(|s| {
+                s.address = bound.to_string();
+                s.message = if recovering {
+                    "Waiting for recovery peers"
+                } else {
+                    "Waiting for players"
+                }
+                .into();
+            })?;
             let guests = count - 1;
             let _ = writeln!(
                 io::stderr(),
@@ -145,45 +259,33 @@ fn connect(
             );
             match start {
                 Start::Game(game) => {
-                    let mut lobby = Lobby::new(host, &game)?;
-                    loop {
-                        let open = lobby
-                            .open_slots()
-                            .map(|s| s.0.to_string())
-                            .collect::<Vec<_>>();
-                        if open.is_empty() {
-                            break;
-                        }
-                        let _ = writeln!(
-                            io::stderr(),
-                            "Host slot {}. Open guest slots {}",
-                            host.0,
-                            open.join(", ")
-                        );
-                        let (stream, _) = listener.accept()?;
-                        stream.set_read_timeout(timeout)?;
-                        for slot in lobby.remove_disconnected() {
-                            let _ =
-                                writeln!(io::stderr(), "Slot {} disconnected before start", slot.0);
-                        }
-                        match lobby.admit(stream) {
-                            Ok(slot) => {
-                                let _ = writeln!(io::stderr(), "Accepted slot {}", slot.0);
-                            }
-                            Err(error) => {
-                                let _ = writeln!(io::stderr(), "Rejected guest ({error})");
-                            }
-                        }
-                    }
+                    let lobby = admit_guests(listener, host, &game, timeout, progress)?;
                     (lobby.start()?, *game)
                 }
                 Start::Recover(state) => {
                     let mut streams = Vec::with_capacity(guests);
-                    for _ in 0..guests {
-                        let (stream, _) = listener.accept()?;
+                    listener.set_nonblocking(true)?;
+                    while streams.len() < guests {
+                        progress.check()?;
+                        let (stream, _) = match listener.accept() {
+                            Ok(pair) => pair,
+                            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                                std::thread::sleep(Duration::from_millis(10));
+                                continue;
+                            }
+                            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                            Err(e) => return Err(e.into()),
+                        };
+                        stream.set_nonblocking(false)?;
                         stream.set_read_timeout(timeout)?;
+                        progress.watch(&stream)?;
                         streams.push(stream);
+                        progress.update(|s| {
+                            s.message =
+                                format!("Recovery connections {} of {guests}", streams.len())
+                        })?;
                     }
+                    progress.update(|s| s.message = "Comparing recovery checkpoints".into())?;
                     Peer::recover_as(streams, host, *state)?
                 }
             }
@@ -194,6 +296,15 @@ fn connect(
             }
             let stream = TcpStream::connect(addr)?;
             stream.set_read_timeout(timeout)?;
+            progress.watch(&stream)?;
+            progress.update(|s| {
+                s.message = if recovering {
+                    "Comparing recovery checkpoints"
+                } else {
+                    "Waiting for host confirmation"
+                }
+                .into()
+            })?;
             let me = MachineId(player.0);
             match start {
                 Start::Game(game) => (Peer::join_host(stream, me, host, &game)?, *game),
@@ -742,7 +853,11 @@ fn run() -> Result<()> {
 fn play(opts: options::Options) -> Result<Option<Match>> {
     #[cfg(feature = "graphics")]
     if opts.window {
-        if opts.setup || matches!(opts.map, Map::Browse(_)) || opts.campaign_picker() {
+        if matches!(opts.mode, Mode::Host(_) | Mode::Join(_))
+            || opts.setup
+            || matches!(opts.map, Map::Browse(_))
+            || opts.campaign_picker()
+        {
             return display::browse(opts);
         }
         return display::run(prepare(opts)?).map(Some);
@@ -764,7 +879,15 @@ fn prepare(opts: options::Options) -> Result<Prepared> {
 
 // The picker can already have an active surface (e.g. UCS5). Preserve
 // the campaign identity for production and never select the slot twice.
-fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Result<Prepared> {
+fn prepare_with_active(opts: options::Options, active: Option<Map>) -> Result<Prepared> {
+    prepare_observed(opts, active, &Progress::default())
+}
+
+fn prepare_observed(
+    mut opts: options::Options,
+    active: Option<Map>,
+    progress: &Progress,
+) -> Result<Prepared> {
     let campaign = if let Map::Campaign(dir, name) = opts.map {
         opts.map = match active {
             Some(map) => map,
@@ -1007,7 +1130,11 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
         }
     }
     drop(library);
-    let (game, peer) = connect(&opts.mode, player, host, start)?;
+    let connection = connect(&opts.mode, player, host, start, progress);
+    // Release UI socket handles on errors too, even if the connection
+    // diagnostic stays on screen until the player dismisses it.
+    progress.handoff()?;
+    let (game, peer) = connection?;
     let recovery = if let Some(path) = opts.autosave {
         Some(RecoveryFile::create(
             path,

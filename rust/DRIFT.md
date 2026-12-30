@@ -105,6 +105,16 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## Waiting for players
+
+The Rust TCP host can wait on 32 partial greetings alongside verified
+guests. The 30-second limit applies only to completing a greeting.
+A waiting guest does not have to start a turn to retain its slot.
+Recovery still negotiates the last common checkpoint with all peers.
+Transport deadlines never advance the simulation. The Rust window
+displays the admission state. Only the host knows the current vacancies.
+The game does not broadcast a directory or exchange invitations.
+
 ## Skirmish bots and stalemates at rules 97
 
 The Rust arena bot now offers a gift only when its team has no mobile
@@ -939,7 +949,7 @@ platform's file exercise different paths.
 
 | Behavior | C++ at the reviewed revision | Rust at rules 52 and how to check |
 | --- | --- | --- |
-| Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. Lobby and invite support are open. |
+| Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. A waiting room shows admission progress. Invites and discovery remain open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
 | Network saves [#260](https://github.com/Doridian/Moon2510/pull/260) | [Clarified in #267](https://github.com/Doridian/Moon2510/blob/cfa57cf8/docs/NETPLAY.md#L467-L471). The host can save for everyone during play. Once a connection ends there are no turns to carry a new save order. A saved session can restore names and assign computers to missing players. | Each player can save at exit or keep a rotating checkpoint per confirmed turn. Players reconnect by slot. An absent seat needs an explicit peer, which can use `--auto`. Test a different host and one stale file in `interchange_recovery`. |
 | Detecting drift | C++ compares world sums every eighth turn and warns while play continues. Saved games retain their chosen C++ fixes. | Rust compares command and world results for each tick of a five-tick turn before proceeding. A mismatch stops progress. A different rules version or terrain is refused. Keep these checks even as lobby features change. Run `cargo test --locked --lib peer::`. |

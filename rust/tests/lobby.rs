@@ -1,8 +1,9 @@
-//! A refused connection must not displace an accepted guest or consume a slot.
+//! Pending, rejected and disconnected guests must not prevent a fresh match.
 use moon2510::land::Land;
 use moon2510::session::{Session, TICKS_PER_TURN};
 use std::fs::{self, File};
-use std::net::SocketAddr;
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
@@ -33,8 +34,8 @@ impl Drop for Lobby {
 }
 
 impl Lobby {
-    fn new() -> Self {
-        let dir = std::env::temp_dir().join(format!("moon-lobby-{}", std::process::id()));
+    fn new(case: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("moon-lobby-{case}-{}", std::process::id()));
         fs::create_dir(&dir).unwrap();
         Self { dir, polls: 3000 }
     }
@@ -115,27 +116,50 @@ impl Lobby {
             self.pause(client.name);
         }
     }
+
+    fn listen(&mut self) -> (Client, String) {
+        let mut host = self.start("host", "127.0.0.1:0", None, "12");
+        let log = self.wait_log(&mut host, |log| log.contains('\n'));
+        let address = log
+            .lines()
+            .next()
+            .unwrap()
+            .strip_prefix("Waiting for 2 peer(s) on ")
+            .expect(&log);
+        let bound = address.parse::<SocketAddr>().unwrap();
+        assert!(bound.ip().is_loopback());
+        assert_ne!(bound.port(), 0);
+        (host, address.to_owned())
+    }
+
+    fn complete(&mut self, mut host: Client, mut first: Client, address: &str) {
+        let mut last = self.start("last", address, Some("1"), "12");
+        for peer in [&mut host, &mut first, &mut last] {
+            self.finish(peer, 0);
+        }
+        let read = |name, ext| fs::read(self.dir.join(format!("{name}.{ext}"))).unwrap();
+        let trace = read("host", "trace");
+        let save = read("host", "save");
+        let ticks = TURNS * TICKS_PER_TURN;
+        assert_eq!(trace.split_inclusive(|&b| b == b'\n').count(), ticks);
+        let game = Session::restore(Land::arena(), &save).unwrap();
+        assert_eq!(game.world().tick(), ticks as u64);
+        assert_eq!(game.world().players().count(), 3);
+        for guest in [first.name, last.name] {
+            assert_eq!(read(guest, "trace"), trace, "{guest}");
+            assert_eq!(read(guest, "save"), save, "{guest}");
+        }
+    }
 }
 
 #[test]
 fn rejected_joins_preserve_the_first_guest() {
-    let mut lobby = Lobby::new();
-    let mut host = lobby.start("host", "127.0.0.1:0", None, "12");
-    let log = lobby.wait_log(&mut host, |log| log.contains('\n'));
-    let address = log
-        .lines()
-        .next()
-        .unwrap()
-        .strip_prefix("Waiting for 2 peer(s) on ")
-        .expect(&log);
-    let bound = address.parse::<SocketAddr>().unwrap();
-    assert!(bound.ip().is_loopback());
-    assert_ne!(bound.port(), 0);
-
-    let mut first = lobby.start("first", address, Some("2"), "12");
+    let mut lobby = Lobby::new("reject");
+    let (mut host, address) = lobby.listen();
+    let mut first = lobby.start("first", &address, Some("2"), "12");
     lobby.wait_log(&mut host, |log| log.contains("Accepted slot 2"));
     for (name, slot, seed, count) in [("duplicate", "2", "12", 1), ("wrong-seed", "1", "13", 2)] {
-        let mut refused = lobby.start(name, address, Some(slot), seed);
+        let mut refused = lobby.start(name, &address, Some(slot), seed);
         lobby.wait_log(&mut host, |log| {
             log.matches("Rejected guest").count() >= count
         });
@@ -158,24 +182,52 @@ fn rejected_joins_preserve_the_first_guest() {
             .log("wrong-seed")
             .contains("different starting state or map")
     );
-    let mut last = lobby.start("last", address, Some("1"), "12");
-    for peer in [&mut host, &mut first, &mut last] {
-        lobby.finish(peer, 0);
-    }
+    lobby.complete(host, first, &address);
     let log = lobby.log("host");
     assert_eq!(log.matches("Rejected guest").count(), 2, "{log}");
     assert_eq!(log.matches("Accepted slot 2").count(), 1, "{log}");
+}
 
-    let read = |name, ext| fs::read(lobby.dir.join(format!("{name}.{ext}"))).unwrap();
-    let trace = read("host", "trace");
-    let save = read("host", "save");
-    let ticks = TURNS * TICKS_PER_TURN;
-    assert_eq!(trace.split_inclusive(|&b| b == b'\n').count(), ticks);
-    let game = Session::restore(Land::arena(), &save).unwrap();
-    assert_eq!(game.world().tick(), ticks as u64);
-    assert_eq!(game.world().players().count(), 3);
-    for guest in ["first", "last"] {
-        assert_eq!(read(guest, "trace"), trace, "{guest}");
-        assert_eq!(read(guest, "save"), save, "{guest}");
-    }
+#[test]
+fn incomplete_hellos_do_not_hold_up_admission_or_match_completion() {
+    let mut lobby = Lobby::new("pending");
+    let (mut host, address) = lobby.listen();
+    let pending = |prefix: &[u8]| {
+        let timeout = Duration::from_secs(5);
+        let mut socket = TcpStream::connect_timeout(&address.parse().unwrap(), timeout).unwrap();
+        socket.set_write_timeout(Some(timeout)).unwrap();
+        socket.set_read_timeout(Some(timeout)).unwrap();
+        socket.write_all(prefix).unwrap();
+        // Wait for proof that the host has accepted this socket.
+        let mut magic = [0; 4];
+        socket.read_exact(&mut magic).unwrap();
+        assert_eq!(&magic, b"M25P");
+        socket
+    };
+    let silent = pending(b"");
+    let partial = pending(b"M25");
+    let first = lobby.start("first", &address, Some("2"), "12");
+    let log = lobby.wait_log(&mut host, |log| log.contains("Accepted slot 2"));
+    assert!(!log.contains("Rejected guest"), "{log}");
+    // Keep both sockets open until all three real processes have exited.
+    lobby.complete(host, first, &address);
+    drop((silent, partial));
+}
+
+#[test]
+fn abandoned_slot_is_reclaimed_before_another_connection_arrives() {
+    let mut lobby = Lobby::new("abandon");
+    let (mut host, address) = lobby.listen();
+    let original = lobby.start("original", &address, Some("2"), "12");
+    lobby.wait_log(&mut host, |log| log.contains("Accepted slot 2"));
+    drop(original);
+    // No connection can wake a blocked accept here. Check the new list,
+    // ignoring the same list printed when the lobby was initially empty.
+    lobby.wait_log(&mut host, |log| {
+        log.split_once("Slot 2 disconnected before start")
+            .is_some_and(|(_, after)| after.contains("Open guest slots 1, 2"))
+    });
+    let replacement = lobby.start("replacement", &address, Some("2"), "12");
+    lobby.wait_log(&mut host, |log| log.matches("Accepted slot 2").count() == 2);
+    lobby.complete(host, replacement, &address);
 }

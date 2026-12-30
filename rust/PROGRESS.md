@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52680060638) passed at rules 87. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52688131177) passed at rules 95. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, local skirmish setup, control groups, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -75,6 +75,41 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Graphical waiting room
+
+- Add `--window` to [host and join](README.md#play-between-machines).
+  The host shows confirmed slots and the bound address. Guests see
+  their local settings. Recovery tracks connections without assigning
+  a slot until the checkpoint handshake completes.
+- The [worker tests](src/display/browser/waiting.rs) cancel a host,
+  reject a duplicate, drop and replace a waiting guest, then confirm
+  the same five ticks and a credit transfer across three TCP peers.
+  The layout tests run without opening a desktop window.
+- On Mac and Linux the 145 graphical client tests, 677 library tests,
+  strict Clippy and all 24 network-related files passed. A separate
+  live terminal run crossed the same Mac to Linux host change at tick
+  10 and matched through tick 225.
+
+- The [setup checkpoint](https://github.com/Doridian/Moon2510/commit/97c0b476)
+  passed a local three-platform comparison with native Windows MSVC,
+  Linux and Mac outputs. All 267 files, including the rally recording and
+  mid-game checkpoint, agreed. Mixed replay passed on Mac.
+
+### Concurrent lobby admission, protocol 9
+
+- A silent socket used to block all subsequent admissions until the
+  host's 300-second read timeout. The host now advances pending headers
+  independently and notices disconnected guests without another join.
+  [CLI tests](tests/lobby.rs) keep silent and partial connections open
+  through a three-player finish. Header bytes and protocol are unchanged.
+- Strict Clippy and 677 library tests passed on Mac and Linux. All 24
+  regenerated network, recovery and production artifacts matched each
+  other and the previous rules 97 build. Live 2v2 handoff still matched
+  tick for tick through team 1's victory at 225.
+- The three native builds at [rules 95](https://github.com/Doridian/Moon2510/commit/9bcd7083)
+  matched all 264 files, including the gift recording. Mixed replay and
+  recovery passed on Mac.
+
 ### Skirmish controls and stalemates at rules 97
 
 - [Control groups](src/display/groups.rs) use Ctrl and a digit to assign.
@@ -98,7 +133,7 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   initializer as direct launches. The preview uses actual placements and
   cannot open a recording. File errors leave the user in the menu.
 - The window shows synthetic Arena and Basin starts. Network matches
-  still use `host` and `join`. There is no graphical network lobby yet.
+  still use `host` and `join` to specify the address and match settings.
 - Tests compare direct and menu opening saves, verify selection at
   different window sizes and check start labels through 16 players.
   The local layout was inspected using an offscreen CPU rendering.

@@ -27,6 +27,7 @@ use std::net::{Shutdown, TcpStream};
 use std::time::Duration;
 
 const PROTOCOL: u16 = 9;
+const HELLO_BYTES: usize = 21;
 const AGREED: u8 = 0xff; // Every slot, zero included, may be a guest.
 const READY: u8 = 1;
 // Older guests already fail closed on every non-READY byte.
@@ -266,6 +267,14 @@ fn identify(
     magic: [u8; 4],
     value: u64,
 ) -> io::Result<(MachineId, u64)> {
+    configure(stream)?;
+    let mut hello = header(machine, host, count, magic, value);
+    stream.write_all(&hello)?;
+    stream.read_exact(&mut hello)?;
+    parse_header(&hello, machine, host, count, magic)
+}
+
+fn configure(stream: &TcpStream) -> io::Result<()> {
     stream.set_nodelay(true)?;
     if stream.read_timeout()?.is_none() {
         stream.set_read_timeout(Some(TIMEOUT))?;
@@ -274,13 +283,32 @@ fn identify(
         stream.set_write_timeout(Some(TIMEOUT))?;
     }
 
-    let mut hello = Vec::from(magic);
-    hello.extend(PROTOCOL.to_le_bytes());
-    hello.extend([machine.0, count, host.0]);
-    hello.extend(RULES.to_le_bytes());
-    hello.extend(value.to_le_bytes());
-    stream.write_all(&hello)?;
-    stream.read_exact(&mut hello)?;
+    Ok(())
+}
+
+fn header(
+    machine: MachineId,
+    host: MachineId,
+    count: u8,
+    magic: [u8; 4],
+    value: u64,
+) -> [u8; HELLO_BYTES] {
+    let mut bytes = [0; HELLO_BYTES];
+    bytes[..4].copy_from_slice(&magic);
+    bytes[4..6].copy_from_slice(&PROTOCOL.to_le_bytes());
+    bytes[6..9].copy_from_slice(&[machine.0, count, host.0]);
+    bytes[9..13].copy_from_slice(&RULES.to_le_bytes());
+    bytes[13..].copy_from_slice(&value.to_le_bytes());
+    bytes
+}
+
+fn parse_header(
+    hello: &[u8; HELLO_BYTES],
+    machine: MachineId,
+    host: MachineId,
+    count: u8,
+    magic: [u8; 4],
+) -> io::Result<(MachineId, u64)> {
     let mut input = hello.as_slice();
     if take(&mut input)? != magic || u16::from_le_bytes(take(&mut input)?) != PROTOCOL {
         return Err(invalid("incompatible peer protocol"));

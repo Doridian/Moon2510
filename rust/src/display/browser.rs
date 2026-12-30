@@ -3,6 +3,7 @@ mod cargo;
 mod factory;
 mod research;
 mod setup;
+mod waiting;
 use super::scene::{GOLD, INK, MUTED, PAPER, minimap};
 use super::*;
 use crate::{
@@ -890,6 +891,13 @@ trait Picker {
     fn key(&self, key: KeyCode) -> Option<Self::Input>;
     fn click(&self, c: &Canvas, cursor: [f32; 2]) -> Option<Self::Input>;
     fn apply(&mut self, input: Self::Input) -> Option<crate::Prepared>;
+    fn poll(&mut self, _window: &Window, events: &ActiveEventLoop) -> Option<crate::Prepared> {
+        events.set_control_flow(ControlFlow::Wait);
+        None
+    }
+    fn failure(&self) -> Option<&str> {
+        None
+    }
 }
 
 impl Picker for Menu {
@@ -956,6 +964,16 @@ impl<P: Picker> Browser<P> {
         Ok(())
     }
 
+    fn launch(&mut self, ready: crate::Prepared) -> Result<()> {
+        let (window, gpu) = self.view.take().ok_or("missing lobby window")?;
+        drop(gpu);
+        let mut app = with_assets(ready);
+        app.cursor = self.cursor;
+        app.attach(window)?;
+        self.app = Some(app);
+        Ok(())
+    }
+
     fn input(&mut self, events: &ActiveEventLoop, event: WindowEvent) -> Result<()> {
         let Some((window, gpu)) = &mut self.view else {
             return Ok(());
@@ -997,12 +1015,7 @@ impl<P: Picker> Browser<P> {
             if action == P::QUIT {
                 events.exit();
             } else if let Some(ready) = self.menu.apply(action) {
-                let window = window.clone();
-                self.view = None;
-                let mut app = with_assets(ready);
-                app.cursor = self.cursor;
-                app.attach(window)?;
-                self.app = Some(app);
+                self.launch(ready)?;
             }
         }
         Ok(())
@@ -1033,13 +1046,21 @@ impl<P: Picker> ApplicationHandler for Browser<P> {
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
         if let Some(app) = &mut self.app {
             app.about_to_wait(events);
-        } else {
-            events.set_control_flow(ControlFlow::Wait);
+        } else if let Some((window, _)) = &self.view
+            && !events.exiting()
+            && let Some(ready) = self.menu.poll(window, events)
+            && let Err(e) = self.launch(ready)
+        {
+            self.error = Some(e);
+            events.exit();
         }
     }
 }
 
 pub(crate) fn browse(options: Options) -> Result<Option<Match>> {
+    if matches!(options.mode, Mode::Host(_) | Mode::Join(_)) {
+        return open_picker(waiting::Waiting::new(options));
+    }
     if options.setup {
         return open_picker(setup::Setup::new(options)?);
     }
@@ -1073,6 +1094,9 @@ fn open_picker(menu: impl Picker) -> Result<Option<Match>> {
     EventLoop::new()?.run_app(&mut browser)?;
     if let Some(e) = browser.error {
         return Err(e);
+    }
+    if let Some(message) = browser.menu.failure() {
+        return Err(message.to_owned().into());
     }
     browser.app.map(result).transpose()
 }
