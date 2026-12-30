@@ -40,8 +40,12 @@ pub struct TileTravel {
 }
 
 impl World {
-    // Only called for anchors inside the map (at most 256 × 256).
-    pub(super) fn explored_corners(&self, viewer: Player, Pos { x, y }: Pos) -> bool {
+    /// Whether all four points that determine the surface cell are known.
+    /// Borderless maps can have a valid anchor without four points.
+    pub fn explored_corners(&self, viewer: Player, Pos { x, y }: Pos) -> bool {
+        if x >= self.land.width() - 1 || y >= self.land.height() - 1 {
+            return false;
+        }
         [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)]
             .into_iter()
             .all(|(x, y)| self.explored(viewer, Pos { x, y }))

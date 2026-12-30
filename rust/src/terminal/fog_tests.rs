@@ -1,6 +1,66 @@
 use super::*;
 use moon2510::{land::Land, skirmish};
 
+#[test]
+fn hidden_peak_changes_the_terminal_map_only_after_scouting() -> crate::Result<()> {
+    const VIEWER: Player = Player(0);
+    const START: Pos = Pos { x: 1, y: 4 };
+    const EDGE: Pos = Pos { x: 11, y: 4 };
+    const PEAK: Pos = Pos { x: 12, y: 4 };
+
+    fn terrain(height: u16) -> crate::Result<World> {
+        let mut bytes = vec![0; 32 + 7 * 32 * 16 + 4];
+        bytes[0] = 32;
+        bytes[4] = 16;
+        let offset = 32 + 2 * usize::from(PEAK.y * 32 + PEAK.x);
+        bytes[offset..offset + 2].copy_from_slice(&height.to_le_bytes());
+        let mut w = World::new(Land::parse(&bytes, None)?, 12);
+        w.spawn(VIEWER, START)?;
+        w.spawn(Player(1), Pos { x: 29, y: 4 })?;
+        w.enable_fog()?;
+        Ok(w)
+    }
+
+    fn screen(w: &World) -> crate::Result<Vec<u8>> {
+        let mut out = Vec::new();
+        draw_on(w, VIEWER, Layer::Surface, Some(EDGE), &mut out)?;
+        Ok(out)
+    }
+
+    fn edge_symbol(out: &[u8]) -> &str {
+        // Focus at the edge keeps column zero on screen.
+        let row = format!("{:>4} ", EDGE.y);
+        std::str::from_utf8(out)
+            .unwrap()
+            .lines()
+            .find(|line| line.starts_with(&row))
+            .unwrap()
+            .split_whitespace()
+            .nth(1 + usize::from(EDGE.x))
+            .unwrap()
+    }
+
+    let flat = terrain(0)?;
+    let mut cliff = terrain(180)?;
+    assert!(flat.standable(EDGE) && !cliff.standable(EDGE));
+    assert!(cliff.visible(VIEWER, EDGE) && !cliff.explored(VIEWER, PEAK));
+    let before = screen(&cliff)?;
+    assert_eq!(before, screen(&flat)?);
+    assert_eq!(edge_symbol(&before), ".");
+
+    let unit = cliff.unit_at(START).unwrap().id();
+    for to in [Pos { x: 6, y: 4 }, START] {
+        cliff.issue(VIEWER, Command::Move { unit, to })?;
+        for _ in 0..6 {
+            cliff.step()?;
+        }
+        assert_eq!(cliff.visible(VIEWER, PEAK), to != START);
+        assert!(cliff.explored_corners(VIEWER, EDGE));
+        assert_eq!(edge_symbol(&screen(&cliff)?), "#");
+    }
+    Ok(())
+}
+
 pub(crate) fn partial_plant() -> crate::Result<(World, Pos, Pos)> {
     // Extend the synthetic power plant one cell north, as in the GUI
     // foundations test. Only this cell will be in P0's sight.

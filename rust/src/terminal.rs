@@ -1969,6 +1969,9 @@ fn draw_on(
     let left = focus.x.saturating_sub(cols / 2).min(map.width() - cols);
     let top = focus.y.saturating_sub(rows / 2).min(map.height() - rows);
     let xs = left..left + cols;
+    let border = map.border();
+    let interior_x = border..map.width() - border;
+    let interior_y = border..map.height() - border;
     writeln!(
         out,
         "\nTick {}    P{}    {} credits    Map {} x {}",
@@ -2037,7 +2040,10 @@ fn draw_on(
                 None if map.bridge(x, y).is_some() && world.standable(at) => "=",
                 None => match map.point(x, y) {
                     Some(p) if p.water > p.height => "~",
-                    _ if !world.standable(at) => "#",
+                    // Map bounds are public. A dry cliff can depend on
+                    // elevations across the edge of explored terrain.
+                    _ if !interior_x.contains(&x) || !interior_y.contains(&y) => "#",
+                    _ if world.explored_corners(player, at) && !world.standable(at) => "#",
                     _ if !visible => ",",
                     Some(_) if world.resources(at) > 0 => "+",
                     _ => ".",

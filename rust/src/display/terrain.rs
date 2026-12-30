@@ -86,10 +86,7 @@ impl Terrain {
         if x + 1 >= w.land().width() || y + 1 >= w.land().height() || !w.explored(player, at) {
             return None;
         }
-        if [(x + 1, y), (x + 1, y + 1), (x, y + 1)]
-            .into_iter()
-            .all(|(x, y)| w.explored(player, Pos { x, y }))
-        {
+        if w.explored_corners(player, at) {
             return self.cell(x, y);
         }
         let kind = usize::from(w.land().point(x, y)?.terrain & 15);

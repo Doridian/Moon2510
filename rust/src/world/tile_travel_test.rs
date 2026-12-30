@@ -112,3 +112,14 @@ fn only_the_owner_can_inspect_a_surface_vehicle_even_with_shared_sight() {
         assert!(w.known_travel(OWNER, id, at).is_none());
     }
 }
+
+#[test]
+fn known_corner_query_handles_incomplete_cells_and_invalid_anchors() {
+    let mut world = World::new(Land::flat(16, 16).unwrap(), 12);
+    world.spawn(OWNER, p(2, 2)).unwrap();
+    assert!(world.explored_corners(OWNER, p(14, 14)));
+    for at in [p(14, 15), p(15, 14), p(u16::MAX, 0), p(1, u16::MAX)] {
+        assert!(!world.explored_corners(OWNER, at));
+    }
+    assert!(!world.explored_corners(Player(20), p(5, 5)));
+}

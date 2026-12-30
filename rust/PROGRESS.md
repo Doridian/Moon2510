@@ -75,6 +75,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Fog at a cliff edge
+
+- [Terminal views](src/terminal/fog_tests.rs) of two maps with a
+  different unseen peak render identical bytes until a scout sees the
+  last corner. After the scout withdraws, the cliff remains marked.
+  The window terrain, cliff faces and terminal use the same
+  [corner check](src/world/tile_travel.rs).
+
 ### Dry slope timing at rules 122
 
 - Passed strict Clippy, 1,103 headless and 544 client tests, 19 Metal

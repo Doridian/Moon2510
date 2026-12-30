@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Terminal terrain at rules 122
+
+The terminal exposed a hidden corner by marking a cliff as soon as
+the anchor was visible. It now waits for all four corners to be
+explored. A previously explored cliff remains on the map in fog.
+The map boundary is public. This was a Rust display bug.
+
 ## Slopes at rules 122
 
 [C++ set_passable](../src/groundtiles.cpp) tests the rise between

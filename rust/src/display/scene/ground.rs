@@ -104,10 +104,7 @@ pub(super) fn cliff(
     // by the simulation. Use the same knowledge as Terrain::known_cell.
     if x + 1 >= w.land().width()
         || y + 1 >= w.land().height()
-        || w.fog_enabled()
-            && [(x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1)]
-                .into_iter()
-                .any(|(x, y)| !w.explored(player, Pos { x, y }))
+        || w.fog_enabled() && !w.explored_corners(player, at)
         || w.standable(at)
     {
         return;
