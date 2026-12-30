@@ -10,6 +10,17 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Opening angles for mobile placements
+
+[C++](../src/objectfiles.cpp#L1009-L1069) puts units at their saved
+angle. The Rust window previously used the same resting angle for
+every idle hull. It now uses each visible mobile unit's angle from
+the verified placement roster at tick zero. A full turn is 256 steps
+clockwise from north. Orders and observed movement take precedence.
+Buildings retain their previous orientation. Rust does not save
+headings, so a later resume or first sighting uses the resting angle
+until there is evidence of motion.
+
 ## Repeated beam and rocket mounts at rules 127
 
 [C++ iterates over the vehicle's weapons](../src/vehicle.cpp#L1020-L1037).

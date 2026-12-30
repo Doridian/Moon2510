@@ -13,7 +13,7 @@ const LAST: usize = TICKS_PER_TURN - 1;
 pub(super) struct Seed(std::collections::BTreeMap<(u8, Layer), Headings>);
 
 impl Seed {
-    pub(super) fn absorb(&mut self, game: &Session) {
+    pub(super) fn absorb(&mut self, game: &Session, models: Option<&super::models::Models>) {
         for index in 0..=last_frame(game) {
             let world = game.frame(index);
             let underground = world.units().any(|u| u.layer() == Layer::Tunnel);
@@ -21,7 +21,7 @@ impl Seed {
                 self.0
                     .entry((viewer.0, Layer::Surface))
                     .or_default()
-                    .observe(world, viewer, Layer::Surface);
+                    .observe_placed(world, viewer, Layer::Surface, models);
                 // Most skirmishes never use the tunnel layer. Once used,
                 // keep observing empty ticks too so earlier effects expire.
                 let key = (viewer.0, Layer::Tunnel);
@@ -67,7 +67,7 @@ impl App {
             .unwrap_or_default();
         let mut observe = |game: &Session, last: usize| {
             for index in 0..=last.min(last_frame(game)) {
-                headings.observe(game.frame(index), viewer, layer);
+                headings.observe_placed(game.frame(index), viewer, layer, self.model.as_deref());
             }
         };
         if let Some(reader) = &state.playback {

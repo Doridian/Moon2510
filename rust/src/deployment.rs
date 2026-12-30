@@ -7,7 +7,7 @@ use crate::mission::{Layer, Mission, PlacementKind};
 use crate::parameters::Parameters;
 use crate::session::{Session, invalid};
 use crate::world::{AirWeapon, Combat, Player, Pos, UnitId, World};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 
 mod campaign;
@@ -93,6 +93,7 @@ fn structure_shapes<'a>(
 struct Spawn {
     owner: u8,
     at: Pos,
+    facing: u8,
     factory: bool,
     builder: bool,
     hp: u8,
@@ -188,6 +189,7 @@ impl Deployment {
             let spawn = Spawn {
                 owner: object.player,
                 at,
+                facing: object.facing,
                 factory,
                 builder: params.is_builder(&object.entry),
                 hp: object.hp,
@@ -263,6 +265,12 @@ impl Deployment {
     /// surviving units can confirm a profile. The returned IDs still include
     /// casualties so later factory launches keep their own appearance.
     pub fn matching_roster(self, game: &Session) -> io::Result<Roster> {
+        self.matching_placements(game).map(|(roster, _)| roster)
+    }
+
+    /// Opening bearings belong to individual mobile placements, even when
+    /// several vehicles use the same design. They are not simulation state.
+    pub fn matching_placements(self, game: &Session) -> io::Result<(Roster, BTreeMap<UnitId, u8>)> {
         use crate::session::terrain_id;
 
         if game.objective() != crate::objective::Objective::None
@@ -273,11 +281,19 @@ impl Deployment {
         }
         let players = u8::try_from(game.next_sequences().len())
             .map_err(|_| invalid("invalid placement player count"))?;
-        let (opening, roster) = self.deploy(players)?;
+        let mut bearings = BTreeMap::new();
+        let (opening, roster) = self.deploy_with(players, |id, spawn| {
+            if game.world().tick() == 0
+                && !spawn.factory
+                && game.world().unit(id).is_some_and(|u| u.pos() == spawn.at)
+            {
+                bearings.insert(id, spawn.facing);
+            }
+        })?;
         if !game.world().matches_skirmish_placements(&opening) {
             return Err(invalid("placement roster differs from the skirmish"));
         }
-        Ok(roster)
+        Ok((roster, bearings))
     }
 
     /// LS_UCS_M01 creates a separate command vehicle at point 0 after the
@@ -464,7 +480,15 @@ impl Deployment {
         self.deploy(2)
     }
 
-    fn deploy(mut self, players: u8) -> io::Result<(World, Roster)> {
+    fn deploy(self, players: u8) -> io::Result<(World, Roster)> {
+        self.deploy_with(players, |_, _| {})
+    }
+
+    fn deploy_with(
+        mut self,
+        players: u8,
+        mut placed: impl FnMut(UnitId, &Spawn),
+    ) -> io::Result<(World, Roster)> {
         if !(2..=16).contains(&players) || usize::from(players) > self.slots.len() {
             return Err(invalid(format!(
                 "need {players} players, found {} with usable placements",
@@ -508,6 +532,7 @@ impl Deployment {
                     .set_linked_guns(id, spawn.linked_guns)
                     .map_err(setup)?;
             }
+            placed(id, &spawn);
             roster.push((id, player, spawn.design));
         }
         Ok((self.world, roster))

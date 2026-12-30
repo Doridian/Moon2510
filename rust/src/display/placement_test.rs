@@ -67,6 +67,22 @@ fn installed_mare_nectaris_placement_models_survive_replay() -> Result<()> {
 
     let mut original = with_assets(fresh);
     let mut restored = with_assets(replay);
+    // The placed builder faces north and its nearby escort faces west.
+    // Reconstruct the replay opening independently of the current camera.
+    for app in [&original, &restored] {
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        let review = app.review_headings(state, state.player, app.camera.layer);
+        for (x, y, angle) in [(151, 43, 0.), (152, 46, 3. * std::f32::consts::FRAC_PI_2)] {
+            let unit = w
+                .visible_unit_at(state.player, moon2510::world::Pos { x, y })
+                .unwrap();
+            let facing = app.headings.get(unit.id());
+            assert_eq!(facing.hull, angle);
+            assert_eq!(facing.turret, angle);
+            assert_eq!(review.get(unit.id()), facing);
+        }
+    }
     let designs = |app: &App| {
         let state = app.state.as_ref().unwrap();
         let world = state.game.world();

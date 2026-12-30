@@ -59,7 +59,13 @@ impl Waiting {
     // Start only once a window exists. A graphics initialization error
     // must not open a listener or claim a place on a remote host.
     pub(super) fn advance(&mut self) -> Result<Option<Prepared>> {
-        if let Some(options) = self.options.take() {
+        if self.job.is_none()
+            && let Some(mut options) = self.options.clone()
+        {
+            // The player can cancel even after the worker has connected.
+            // Keep file creation on the accepting side of that boundary.
+            options.autosave = None;
+            options.record = None;
             let input = self.input.take();
             let progress = Progress(Some(Arc::downgrade(&self.monitor)));
             self.job = Some(
@@ -70,10 +76,17 @@ impl Waiting {
                             .map_err(|e| e.to_string())
                     })?,
             );
+            return Ok(None);
         }
         if self.job.as_ref().is_some_and(JoinHandle::is_finished) {
             let job = self.job.take().expect("finished connection");
-            return Ok(Some(job.join().map_err(|_| "connection worker failed")??));
+            let options = self.options.take().expect("connection options");
+            let mut ready = job.join().map_err(|_| "connection worker failed")??;
+            // A path may have been claimed during the wait. Check all names
+            // again before opening either file, still using create_new.
+            crate::recovery_file::preflight(&options)?;
+            ready.state.open_outputs(options.autosave, options.record)?;
+            return Ok(Some(ready));
         }
         Ok(None)
     }

@@ -457,6 +457,16 @@ impl Headings {
     }
 
     pub fn observe(&mut self, world: &World, viewer: Player, layer: Layer) {
+        self.observe_placed(world, viewer, layer, None);
+    }
+
+    pub(super) fn observe_placed(
+        &mut self,
+        world: &World,
+        viewer: Player,
+        layer: Layer,
+        models: Option<&super::models::Models>,
+    ) {
         let now = (viewer, world.tick(), layer);
         if self.last == Some(now) {
             return;
@@ -646,7 +656,19 @@ impl Headings {
                 _ => None,
             };
             let pose = self.units.entry(u.id()).or_insert_with(|| {
-                let hull = destination.map_or(REST, |to| bearing(pos, to));
+                // Mission angles use 256ths of a turn clockwise from north
+                // (src/angles.h). A unit first seen later may have moved.
+                let hull = if let Some(to) = destination {
+                    bearing(pos, to)
+                } else if world.tick() == 0
+                    && layer == Layer::Surface
+                    && u.building().is_none()
+                    && let Some(&angle) = models.and_then(|m| m.opening.get(&u.id()))
+                {
+                    f32::from(angle) * (TAU / 256.)
+                } else {
+                    REST
+                };
                 Pose {
                     pos,
                     previous: None,
@@ -755,6 +777,58 @@ mod tests {
 
     fn at(x: u16, y: u16) -> Pos {
         Pos { x, y }
+    }
+
+    #[test]
+    fn placed_bearings_yield_to_orders_and_never_cross_sight_gaps() -> crate::Result<()> {
+        let mut world = World::new(Land::flat(32, 32)?, 1);
+        let (owner, enemy) = (Player(0), Player(1));
+        let driver = world.spawn(owner, at(3, 8))?;
+        let gunner = world.spawn(owner, at(5, 5))?;
+        let factory = world.spawn_factory(owner, at(8, 8))?;
+        let target = world.spawn(enemy, at(7, 5))?;
+        let hidden = world.spawn(enemy, at(28, 28))?;
+        world.enable_fog()?;
+        world.issue(
+            owner,
+            Command::Move {
+                unit: driver,
+                to: at(3, 6),
+            },
+        )?;
+        world.issue(
+            owner,
+            Command::Attack {
+                unit: gunner,
+                target,
+            },
+        )?;
+        let mut models = crate::display::models::Models::default();
+        models
+            .opening
+            .extend([(driver, 128), (gunner, 128), (factory, 0), (hidden, 64)]);
+        let mut h = Headings::default();
+        let layer = Layer::Surface;
+        h.observe_placed(&world, owner, layer, Some(&models));
+        assert_eq!(h.get(driver).hull, 0.);
+        assert_eq!(
+            h.get(gunner),
+            Facing {
+                hull: PI,
+                turret: FRAC_PI_2
+            }
+        );
+        assert_eq!(h.get(factory), Facing::default());
+        assert!(!h.units.contains_key(&hidden));
+        h.observe_placed(&world, enemy, layer, Some(&models));
+        assert_eq!(h.get(hidden).hull, FRAC_PI_2);
+        h.observe_placed(&world, owner, layer, Some(&models));
+        assert!(!h.units.contains_key(&hidden));
+        world.step()?;
+        h.observe_placed(&world, enemy, layer, Some(&models));
+        assert!(h.units.contains_key(&hidden));
+        assert_eq!(h.get(hidden), Facing::default());
+        Ok(())
     }
 
     #[test]

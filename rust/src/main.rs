@@ -659,6 +659,23 @@ struct Match {
 }
 
 impl Match {
+    fn open_outputs(&mut self, autosave: Option<PathBuf>, record: Option<String>) -> Result<()> {
+        if let Some(path) = autosave {
+            self.recovery = Some(RecoveryFile::create(
+                path,
+                self.peer.as_ref().ok_or("missing network peer")?,
+                &self.game,
+            )?);
+        }
+        if let Some(path) = record {
+            self.recording = Some(Recording::start(
+                BufWriter::new(File::create_new(path)?),
+                &self.game,
+            )?);
+        }
+        Ok(())
+    }
+
     fn finished(&self) -> bool {
         self.remaining == 0 || (self.playback.is_none() && self.game.finished())
     }
@@ -1406,33 +1423,21 @@ fn prepare_observed(
             remaining = u32::try_from(span / moon2510::session::TICKS_PER_TURN as u64)?;
         }
     }
-    let recovery = if let Some(path) = opts.autosave {
-        Some(RecoveryFile::create(
-            path,
-            peer.as_ref().ok_or("missing network peer")?,
-            &game,
-        )?)
-    } else {
-        None
-    };
-    let recording = opts
-        .record
-        .map(|path| Recording::start(BufWriter::new(File::create_new(path)?), &game))
-        .transpose()?;
-    let state = Match {
+    let mut state = Match {
         save: opts.save,
         history: opts.history,
         game,
         player,
         peer,
-        recovery,
-        recording,
+        recovery: None,
+        recording: None,
         remaining,
         detour: opts.detour,
         auto: playback.is_some() || opts.auto || matches!(opts.mode, Mode::Demo),
         playback,
         trace: if opts.trace { Trace::On } else { Trace::Off },
     };
+    state.open_outputs(opts.autosave, opts.record)?;
     Ok(Prepared {
         state,
         #[cfg(feature = "graphics")]

@@ -48,6 +48,84 @@ fn join(mut menu: Setup, address: &str) -> Waiting {
     menu.into_waiting().expect("join from recovery preview")
 }
 
+// Complete the handshake, but don't poll either result into the game yet.
+fn connected_lobby(dir: &TempDir) -> (Waiting, Waiting) {
+    let mut options = parse(
+        "host".into(),
+        ["127.0.0.1:0", "--window", "--arena"]
+            .into_iter()
+            .map(String::from),
+    )
+    .unwrap();
+    options.autosave = Some(dir.0.join("host.resume"));
+    options.record = Some(dir.0.join("host.rec").to_str().unwrap().into());
+    crate::recovery_file::preflight(&options).unwrap();
+    let mut host = Waiting::new(options);
+    assert!(host.advance().unwrap().is_none());
+    let address = until(|| {
+        let status = host.status();
+        (status.open.as_deref() == Some(&[1])).then_some(status.address)
+    });
+    let mut guest = Waiting::new(
+        parse(
+            "join".into(),
+            [address.as_str(), "--window", "--arena"]
+                .into_iter()
+                .map(String::from),
+        )
+        .unwrap(),
+    );
+    assert!(guest.advance().unwrap().is_none());
+    for side in [&host, &guest] {
+        until(|| side.job.as_ref().unwrap().is_finished().then_some(()));
+    }
+    (host, guest)
+}
+
+#[test]
+fn cancel_after_connection_leaves_outputs_available_for_retry() {
+    let path = std::env::temp_dir().join(format!("moon-cancel-ready-{}", std::process::id()));
+    fs::create_dir(&path).unwrap();
+    let dir = TempDir(path);
+    let (host, mut guest) = connected_lobby(&dir);
+    assert!(guest.advance().unwrap().is_some());
+    // Escape drops the pending lobby before the next poll.
+    drop(host);
+    assert!(fs::read_dir(&dir.0).unwrap().next().is_none());
+
+    let (mut host, mut guest) = connected_lobby(&dir);
+    let mut state = host.advance().unwrap().unwrap().state;
+    let remote = guest.advance().unwrap().unwrap().state;
+    let opening = remote.game.save();
+    assert_eq!(state.game.save(), opening);
+    let bytes = fs::read(dir.0.join("host.resume")).unwrap();
+    assert_eq!(
+        Recovery::decode(Land::arena(), &bytes)
+            .unwrap()
+            .latest()
+            .save(),
+        opening
+    );
+    state.recording.take().unwrap().finish().unwrap();
+    let bytes = fs::read(dir.0.join("host.rec")).unwrap();
+    let played = moon2510::replay::play(Land::arena(), bytes.as_slice(), |_| {}).unwrap();
+    assert_eq!(played.save(), opening);
+}
+
+#[test]
+fn recording_claimed_while_waiting_does_not_create_an_autosave() {
+    let path = std::env::temp_dir().join(format!("moon-claimed-ready-{}", std::process::id()));
+    fs::create_dir(&path).unwrap();
+    let dir = TempDir(path);
+    let (mut host, _guest) = connected_lobby(&dir);
+    let path = dir.0.join("host.rec");
+    crate::recovery_file::write_new(&path, b"unrelated").unwrap();
+    let error = host.advance().err().unwrap().to_string();
+    assert!(error.contains("--record"), "{error}");
+    assert_eq!(fs::read(path).unwrap(), b"unrelated");
+    assert!(!dir.0.join("host.resume").exists());
+}
+
 #[test]
 fn reconnect_uses_previewed_checkpoint_and_rotates_only_fresh_autosaves() {
     let path = std::env::temp_dir().join(format!("moon-setup-reconnect-{}", std::process::id()));

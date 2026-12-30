@@ -163,6 +163,7 @@ impl Product {
 #[derive(Default)]
 pub(super) struct Models {
     pub meshes: Vec<Model>,
+    pub opening: BTreeMap<UnitId, u8>,
     initial: BTreeMap<UnitId, (Player, usize)>,
     last_initial: u32,
     products: Vec<(Product, usize)>,
@@ -232,6 +233,7 @@ impl Models {
         // Replay just the deployment, even when loading a later save. The
         // seed cannot change initial unit IDs. Existing damage and movement
         // must not participate in visual design resolution.
+        let mut opening = BTreeMap::new();
         let roster = match objective {
             Objective::Lc6(_) => Session::lc6_with_roster(land, mission, &params, data, 0)?.1,
             Objective::TutorialLc(_) => {
@@ -297,7 +299,10 @@ impl Models {
                 Deployment::campaign(land, mission, &params, &setup, &[3, 1], 0)?.roster
             }
             Objective::None if !game.world().builder_skirmish() => {
-                Deployment::read(land, mission, &params, 0)?.matching_roster(game)?
+                let (roster, bearings) =
+                    Deployment::read(land, mission, &params, 0)?.matching_placements(game)?;
+                opening = bearings;
+                roster
             }
             obj if obj.is_ed() => Deployment::read(land, mission, &params, 0)?.roster(2)?,
             _ => return Err("no visual roster for this scenario".into()),
@@ -738,7 +743,9 @@ impl Models {
         if objective == Objective::None {
             products.extend(builders::placed_products(&params, game.world(), &roster));
         }
-        Self::load_catalog(data, params, roster, products, art)
+        let mut models = Self::load_catalog(data, params, roster, products, art)?;
+        models.opening = opening;
+        Ok(models)
     }
 
     fn load_catalog(
@@ -1217,6 +1224,57 @@ fn project([x, y, z, gx, gy]: [f32; 5], f: Facing) -> [f32; 3] {
 mod tests {
     use super::*;
     use crate::geometry::{Node, Vertex};
+
+    #[test]
+    fn shared_mesh_uses_each_placed_units_opening_bearing() -> Result<()> {
+        use crate::display::facing::Headings;
+        use moon2510::{
+            land::Land,
+            mission::Layer,
+            world::{Pos, World},
+        };
+
+        let mut world = World::new(Land::flat(16, 16)?, 1);
+        let owner = Player(0);
+        let mut roster = Vec::new();
+        let mut bearings = BTreeMap::new();
+        for (x, angle) in [(3, 0), (4, 64), (5, 128), (6, 192), (7, 32)] {
+            let id = world.spawn(owner, Pos { x, y: 4 })?;
+            roster.push((id, owner, design("tank", None)));
+            bearings.insert(id, angle);
+        }
+        let mut models = Models::catalog(
+            roster,
+            Vec::new(),
+            |_, _| {
+                Ok(Model {
+                    vertices: Vec::new(),
+                    bounds: [0.; 4],
+                    muzzles: Vec::new(),
+                    damage: Default::default(),
+                    batches: Vec::new(),
+                })
+            },
+            |_, _| None,
+        );
+        models.opening = bearings;
+        assert_eq!(models.meshes.len(), 1);
+        let mut headings = Headings::default();
+        headings.observe_placed(&world, owner, Layer::Surface, Some(&models));
+        let d = std::f32::consts::FRAC_1_SQRT_2;
+        for (unit, [sin, cos]) in
+            world
+                .units()
+                .zip([[0., 1.], [1., 0.], [0., -1.], [-1., 0.], [d, d]])
+        {
+            let index = models.visible_index(unit, &world, owner).unwrap();
+            let instance = models.meshes[index].instance([0.; 4], headings.sample(unit.id(), 0.5));
+            for (actual, expected) in instance.angles.into_iter().zip([sin, cos, sin, cos]) {
+                assert!((actual - expected).abs() < 1e-6);
+            }
+        }
+        Ok(())
+    }
 
     #[test]
     fn setup_numbers_survive_missing_art_and_shared_meshes() {

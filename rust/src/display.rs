@@ -1241,7 +1241,7 @@ impl App {
             }
         } else {
             if let Some(oldest) = state.playback.as_ref().and_then(|r| r.next_eviction()) {
-                self.review_seed.absorb(oldest);
+                self.review_seed.absorb(oldest, self.model.as_deref());
             }
             let previous = state.game.world().tick();
             state.advance(commands)?;
@@ -1880,6 +1880,19 @@ fn load_assets(ready: crate::Prepared, create: fn(Match) -> App) -> App {
     let mut app = create(state);
     app.factory_keys = factory_keys;
     app.terrain = terrain;
+    if let Some(models) = model.as_deref().filter(|m| !m.opening.is_empty())
+        && let Some(state) = &app.state
+    {
+        // The first observation predates local artwork. Replace it before
+        // presenting the opening frame, including offline replay exports.
+        app.headings = facing::Headings::default();
+        app.headings.observe_placed(
+            state.game.world(),
+            state.player,
+            app.camera.layer,
+            Some(models),
+        );
+    }
     app.model = model;
     app
 }

@@ -75,6 +75,23 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Cancelling a lobby and rendering placement angles
+
+- The graphical lobby creates recording and recovery files when the
+  event loop accepts the connection. Cancelling after the handshake
+  used to leave a partial recording and a recovery file. Tests in
+  `display::browser::waiting::reconnect` retry with identical paths
+  and exercise a file appearing during connection. The terminal
+  still opens files before the first turn.
+- At tick zero the renderer uses per-unit mission angles for visible
+  mobile placements. The installed Mare Nectaris check covers fresh
+  and replayed views. Synthetic tests cover one mesh shared between
+  units, order precedence and gaps in sight. Buildings still use their
+  default rotation.
+- Strict Clippy, 575 graphics tests, both installed placement tests,
+  20 Metal checks, nine screenshot tests and five standard recovery CLI
+  tests passed. These changes preserve rules 127.
+
 ### Linked weapons on placement maps at rules 127
 
 - Reproduce with `cargo test --locked --lib linked`, then run
