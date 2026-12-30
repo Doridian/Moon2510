@@ -205,6 +205,7 @@ struct App {
     results_hidden: bool,
     state: Option<Match>,
     exchange: Option<JoinHandle<ExchangeResult>>,
+    exchange_recording: Option<crate::Recording>,
     rescue: Option<rescue::Rescue>,
     next: Instant,
     frame_index: usize,
@@ -291,6 +292,7 @@ impl App {
             speed: Speed::Normal,
             state: Some(state),
             exchange: None,
+            exchange_recording: None,
             rescue: None,
             next: presentation_time() + Duration::from_millis(500),
             frame_index: TICKS_PER_TURN,
@@ -1227,6 +1229,7 @@ impl App {
                 .state
                 .take()
                 .expect("the peer belongs to the current match");
+            self.exchange_recording = state.recording.clone();
             self.exchange = Some(std::thread::spawn(move || {
                 let result = state.advance(commands).map_err(|e| e.to_string());
                 (state, result)
@@ -1420,6 +1423,7 @@ impl App {
 
     fn join_exchange(&mut self) -> Result<ExchangeResult> {
         let job = self.exchange.take().ok_or("no pending network turn")?;
+        self.exchange_recording = None;
         job.join().map_err(|_| "network worker stopped".into())
     }
 
@@ -1888,15 +1892,18 @@ fn result(mut app: App) -> Result<Match> {
 }
 
 fn closed_match(mut app: App) -> Result<Match> {
-    if let Some(e) = app.error {
-        return Err(e);
-    }
     // The worker may have committed between the last poll and shutdown.
     // Collect that turn without presenting another frame or waiting on TCP.
-    if app.exchange.as_ref().is_some_and(JoinHandle::is_finished) {
+    if app.error.is_none() && app.exchange.as_ref().is_some_and(JoinHandle::is_finished) {
         let (state, status) = app.join_exchange()?;
         status?;
         app.accept_turn(state);
+    } else if let Some(writer) = app.exchange_recording.take() {
+        // Seal the confirmed prefix before detaching a waiting worker.
+        writer.finish()?;
+    }
+    if let Some(e) = app.error {
+        return Err(e);
     }
     app.state
         .ok_or_else(|| "closed during unconfirmed network turn".into())

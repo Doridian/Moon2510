@@ -75,6 +75,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Closing during a network turn
+
+- [Close tests](src/display/rescue_test.rs) replay one confirmed turn
+  before the next proposal arrives and check that late writes cannot
+  modify the file. Closing still skips the final save while waiting.
+  A read-only file exercises the flush error path.
+- Apple silicon and emulated Linux x86-64 also passed the four-peer
+  Docker test on rules 125 with the shared recording handle. Hosts
+  changed at ticks 40 and 80. All peers matched through tick 225.
+
 ### Selecting a vehicle type
 
 - Double click in a manual skirmish to select matching vehicles whose

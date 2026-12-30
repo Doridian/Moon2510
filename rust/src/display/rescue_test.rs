@@ -156,7 +156,7 @@ fn closing_before_the_next_poll_keeps_the_confirmed_turn() -> Result<()> {
     let autosave = dir.join("host.resume");
     let state = app.state.as_mut().unwrap();
     let remaining = state.remaining;
-    state.recording = Some(Recorder::start(
+    state.recording = Some(crate::Recording::start(
         io::BufWriter::new(fs::File::create_new(&path)?),
         &state.game,
     )?);
@@ -179,7 +179,7 @@ fn closing_before_the_next_poll_keeps_the_confirmed_turn() -> Result<()> {
     assert_eq!(state.game.next_sequences(), &[OrderNo(1), OrderNo(0)]);
     assert_eq!(state.remaining, remaining - 1);
     assert_eq!(fs::read(&autosave)?, guest.encode_recovery(&remote)?);
-    drop(state.recording.take().unwrap().finish()?);
+    state.recording.take().unwrap().finish()?;
     let bytes = fs::read(path)?;
     let land = remote.world().land().clone();
     let (mut played, mut replay) = Replay::open(land, bytes.as_slice())?;
@@ -193,15 +193,60 @@ fn closing_before_the_next_poll_keeps_the_confirmed_turn() -> Result<()> {
 #[test]
 fn closing_does_not_wait_for_a_missing_guest_proposal() -> Result<()> {
     let (mut app, mut guest, mut remote) = connected()?;
+    let path = std::env::temp_dir().join(format!("moon-prefix-{}.rec", std::process::id()));
+    let state = app.state.as_mut().unwrap();
+    let recording = crate::Recording::start(
+        io::BufWriter::new(fs::File::create_new(&path)?),
+        &state.game,
+    )?;
+    state.recording = Some(recording.clone());
+    let unit = app.single().unwrap();
+    app.queue(&[Command::Stop { unit }])?;
+    app.submit()?;
+    let ticks = guest.advance(&mut remote, &[])?;
+    app.finish_exchange()?;
+
     app.submit()?;
     assert!(!app.exchange.as_ref().unwrap().is_finished());
     let Err(error) = result(app) else {
         panic!("an unconfirmed turn was returned");
     };
     assert_eq!(error.to_string(), "closed during unconfirmed network turn");
+    let bytes = fs::read(&path)?;
+    let land = remote.world().land().clone();
+    let (mut played, mut replay) = Replay::open(land, bytes.as_slice())?;
+    assert_eq!(replay.advance(&mut played)?, Some(ticks));
+    assert!(replay.advance(&mut played)?.is_none());
+    assert_eq!(played.save(), remote.save());
+
     // Only now let the worker finish. Waiting for it on close would have
     // timed out the host socket and prevented this exchange.
+    let late = guest.advance(&mut remote, &[])?;
+    // Also exercise the detached writer synchronously, independent of how
+    // soon the worker runs after the last packet.
+    recording.record(guest.last_turn().unwrap(), &late)?;
+    recording.finish()?;
+    assert_eq!(fs::read(&path)?, bytes);
+    fs::remove_file(path)?;
+    Ok(())
+}
+
+#[test]
+fn closing_during_exchange_reports_recording_flush_failure() -> Result<()> {
+    let (mut app, mut guest, mut remote) = connected()?;
+    let path = std::env::temp_dir().join(format!("moon-flush-{}.rec", std::process::id()));
+    drop(fs::File::create_new(&path)?);
+    let state = app.state.as_mut().unwrap();
+    // Buffer the entire opening so writing to a read-only file fails on close.
+    let file = io::BufWriter::with_capacity(state.game.save().len() + 64, fs::File::open(&path)?);
+    state.recording = Some(crate::Recording::start(file, &state.game)?);
+    app.submit()?;
+    let Err(error) = result(app) else {
+        panic!("failed recording was returned");
+    };
+    assert!(error.is::<io::Error>());
     guest.advance(&mut remote, &[])?;
+    fs::remove_file(path)?;
     Ok(())
 }
 

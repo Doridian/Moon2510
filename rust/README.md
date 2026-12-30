@@ -2508,6 +2508,10 @@ or press **F7** before closing the window. This writes a new file such as
 `moon-p0-t35.resume` in the working directory. You can retry a failed
 write. After success, the button disappears and F7 leaves the file alone. Each player
 can export their own file, even without a previous `--autosave` option.
+If you close the window while another peer still owes a turn, a local
+`--record` file ends at the last recorded confirmation. A late network
+reply cannot extend that file. Closing with an unconfirmed turn still
+returns an error and skips the final save.
 Use `--autosave` for protection if the entire process closes.
 
 Press Escape and restart with `--recover`. A failed order batch is

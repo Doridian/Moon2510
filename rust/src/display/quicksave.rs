@@ -119,7 +119,7 @@ mod tests {
     use crate::display::tests::client;
     use moon2510::{
         land::Land,
-        replay::{Recorder, Replay},
+        replay::Replay,
         session::Session,
         world::{Command, Player, Pos, World},
     };
@@ -205,7 +205,7 @@ mod tests {
             let mut state = client().state.unwrap();
             state.player = Player(1);
             let path = dir.join("game.rec");
-            state.recording = Some(Recorder::start(
+            state.recording = Some(crate::Recording::start(
                 BufWriter::new(File::create_new(&path)?),
                 &state.game,
             )?);

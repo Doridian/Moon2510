@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Closing a network recording during an exchange at rules 125
+
+The Rust window could leave a recording without its end marker if
+closed before all proposals arrived. The [recording handle](src/recording.rs)
+now lets the window finish the file independently of network waits.
+Closing seals the last fully recorded turn. A late confirmation may
+advance a peer beyond that point. Recovery still uses the agreed
+checkpoint. A failed write or flush remains an error.
+
 ## Selecting matching vehicles at rules 125
 
 [C++ selection](../src/selection.cpp#L1194-L1239) groups visible vehicles

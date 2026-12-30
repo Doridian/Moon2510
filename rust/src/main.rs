@@ -13,6 +13,7 @@ mod network_status;
 use network_status::NetworkStatus;
 use network_status::Progress;
 mod planning;
+mod recording;
 mod recovery_file;
 mod scriptcheck;
 mod surface;
@@ -26,11 +27,12 @@ use moon2510::land::Land;
 use moon2510::mission::Mission;
 use moon2510::objective::Objective;
 use moon2510::peer::{Lobby, Peer, Recovery, SkirmishMap};
-use moon2510::replay::{self, Recorder};
+use moon2510::replay;
 use moon2510::session::{Session, terrain_id};
 use moon2510::skirmish;
 use moon2510::turns::{Host, MachineId, OrderSource, Turn};
 use moon2510::world::{Command, Player, Pos};
+use recording::Recording;
 use recovery_file::RecoveryFile;
 use std::error::Error;
 use std::fs::File;
@@ -649,7 +651,7 @@ struct Match {
     recovery: Option<RecoveryFile>,
     save: Option<String>,
     playback: Option<replay::Replay<BufReader<File>>>,
-    recording: Option<Recorder<BufWriter<File>>>,
+    recording: Option<Recording>,
     remaining: u32,
     auto: bool,
     detour: bool,
@@ -1415,7 +1417,7 @@ fn prepare_observed(
     };
     let recording = opts
         .record
-        .map(|path| Recorder::start(BufWriter::new(File::create_new(path)?), &game))
+        .map(|path| Recording::start(BufWriter::new(File::create_new(path)?), &game))
         .transpose()?;
     let state = Match {
         save: opts.save,
