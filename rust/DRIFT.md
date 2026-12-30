@@ -285,6 +285,14 @@ the process still reports the original error on exit. A pending F8
 request never writes an unconfirmed state. F7 exports a recovery file
 for normal rollback negotiation. There is no automatic reconnection.
 
+## Partial replay and checkpoint extraction
+
+The Rust recording stores an initial save and confirmed orders.
+[Range playback](src/replay.rs) skips presentation while replaying
+the prefix. It verifies the suffix on a private copy before saving
+the requested end tick. No unverified jump or interpolation enters
+the extracted snapshot. These tools operate on Rust recordings only.
+
 ## Manual saves
 
 The Rust F8 save belongs to the computer that requested it. It contains

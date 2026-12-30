@@ -111,18 +111,61 @@ impl<R: Read> Replay<R> {
         ))
     }
 
-    pub fn advance(&mut self, session: &mut Session) -> io::Result<Option<[Tick; TICKS_PER_TURN]>> {
-        // After a partial read or mismatch there is no safe frame boundary
-        // at which a caller could retry. Only resume after full verification.
-        let mut reader = self
-            .reader
-            .take()
-            .ok_or_else(|| invalid("replay has stopped"))?;
+    fn check_checkpoint(&mut self, session: &Session) -> io::Result<()> {
+        if self.reader.is_none() {
+            return Err(invalid("replay has stopped"));
+        }
         // Two different starting states can converge on the first tick.
-        // Check the boundary even when the next block is the terminator.
+        // Check even at an equal seek target or before the terminator.
         if session.save() != self.checkpoint {
+            self.reader = None;
             return Err(invalid("session differs from replay checkpoint"));
         }
+        Ok(())
+    }
+
+    /// Verify complete turns up to an absolute tick. A failed turn leaves
+    /// the session at the last verified checkpoint. The tail remains unread
+    /// on success, including the terminator at the final tick.
+    pub fn advance_to(&mut self, session: &mut Session, tick: u64) -> io::Result<()> {
+        let current = session.world().tick();
+        if tick < current {
+            return Err(invalid(format!(
+                "requested tick {tick} is before replay checkpoint at tick {current}"
+            )));
+        }
+        if !tick.is_multiple_of(TICKS_PER_TURN as u64) {
+            return Err(invalid(format!(
+                "requested tick {tick} is not a turn boundary (every {TICKS_PER_TURN} ticks)"
+            )));
+        }
+        if tick == current {
+            return self.check_checkpoint(session);
+        }
+        while session.world().tick() < tick {
+            if self.advance(session)?.is_none() {
+                return Err(invalid(format!(
+                    "requested tick {tick} is beyond end of recording at tick {}",
+                    session.world().tick()
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// Verify all remaining turns and the recording terminator while
+    /// preserving the caller's current checkpoint.
+    pub fn verify_tail(mut self, session: &Session) -> io::Result<()> {
+        let mut tail = session.fork();
+        while self.advance(&mut tail)?.is_some() {}
+        Ok(())
+    }
+
+    pub fn advance(&mut self, session: &mut Session) -> io::Result<Option<[Tick; TICKS_PER_TURN]>> {
+        self.check_checkpoint(session)?;
+        // After a partial read there is no safe frame boundary at which
+        // a caller could retry. Only resume after full verification.
+        let mut reader = self.reader.take().expect("checked replay reader");
         let bytes = block(&mut reader, wire::MAX_FRAME)?;
         if bytes.is_empty() {
             if reader.read(&mut [0])? != 0 {
@@ -164,6 +207,86 @@ mod tests {
     use super::*;
     use crate::turns::{Host, MACHINES, MachineId, ORDERS_PER_MACHINE, OrderNo, OrderSource};
     use crate::world::{Player, Pos, World};
+
+    // Begin recording one turn into a paid queue. The three checkpoints
+    // are independently captured at the opening, midpoint and end.
+    fn recorded_segment() -> io::Result<(Vec<u8>, [Vec<u8>; 3])> {
+        let mut game = crate::skirmish::start(Land::arena(), None, 12)?;
+        let unit = game
+            .world()
+            .units()
+            .find(|u| u.player() == Player(0) && u.is_factory())
+            .unwrap()
+            .id();
+        let mut host = Host::new(2).unwrap();
+        let mut source = OrderSource::new(MachineId(0), OrderNo(0)).unwrap();
+        host.submit(source.issue(Command::Produce { unit }).unwrap())
+            .unwrap();
+        game.advance(host.seal().unwrap())?;
+        let mut writer = Recorder::start(Vec::new(), &game)?;
+        let mut checkpoints = [game.save(), Vec::new(), Vec::new()];
+        for checkpoint in &mut checkpoints[1..] {
+            let turn = host.seal().unwrap();
+            let ticks = game.advance(turn.clone())?;
+            writer.record(&turn, &ticks)?;
+            *checkpoint = game.save();
+        }
+        Ok((writer.finish()?, checkpoints))
+    }
+
+    #[test]
+    fn seek_uses_absolute_boundaries_and_preserves_the_selected_checkpoint() -> io::Result<()> {
+        let (tape, [first, middle, last]) = recorded_segment()?;
+        let step = TICKS_PER_TURN as u64;
+        let open = || Replay::open(Land::arena(), tape.as_slice());
+        let (mut game, mut replay) = open()?;
+        assert!(replay.advance_to(&mut game, 0).is_err());
+        assert!(replay.advance_to(&mut game, step + 1).is_err());
+        replay.advance_to(&mut game, step)?;
+        assert_eq!(game.save(), first);
+        game.capture_frames();
+        replay.advance_to(&mut game, 2 * step)?;
+        replay.advance_to(&mut game, 2 * step)?;
+        assert!(replay.advance_to(&mut game, step).is_err());
+        replay.verify_tail(&game)?;
+        assert_eq!(game.save(), middle);
+        assert_eq!(game.frame(0).tick(), step + 1);
+
+        let (mut game, mut replay) = open()?;
+        replay.advance_to(&mut game, 3 * step)?;
+        assert_eq!(game.save(), last);
+        replay.verify_tail(&game)?;
+
+        let (mut game, mut replay) = open()?;
+        assert!(replay.advance_to(&mut game, 4 * step).is_err());
+        assert_eq!(game.save(), last);
+        assert!(replay.advance_to(&mut game, 3 * step).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn seek_commits_only_good_turns_and_tail_checks_the_terminator() -> io::Result<()> {
+        let (tape, [_, middle, _]) = recorded_segment()?;
+        let step = TICKS_PER_TURN as u64;
+        // Corrupt the final order hash just before the zero-length terminator.
+        let mut damaged = tape.clone();
+        damaged[tape.len() - 5] ^= 1;
+        let (mut game, mut replay) = Replay::open(Land::arena(), damaged.as_slice())?;
+        let error = replay.advance_to(&mut game, 3 * step).unwrap_err();
+        assert!(error.to_string().contains("orders diverged"), "{error}");
+        assert_eq!(game.save(), middle);
+        assert!(replay.advance(&mut game).is_err());
+
+        let mut trailing = tape.clone();
+        trailing.push(1);
+        for bad in [damaged.as_slice(), &tape[..tape.len() - 4], &trailing] {
+            let (mut game, mut replay) = Replay::open(Land::arena(), bad)?;
+            replay.advance_to(&mut game, 2 * step)?;
+            assert!(replay.verify_tail(&game).is_err());
+            assert_eq!(game.save(), middle);
+        }
+        Ok(())
+    }
 
     #[test]
     fn header_leaves_the_first_turn_unread_and_requires_separate_verification() -> io::Result<()> {
@@ -266,6 +389,9 @@ mod tests {
         let (mut branch, _) = make(4);
         assert_eq!(branch.fork().advance(turn).unwrap(), ticks);
         let open = || Replay::open(land.clone(), &bytes[..]).unwrap();
+        let (mut initial, mut replay) = open();
+        assert!(replay.advance_to(&mut branch, 0).is_err());
+        assert!(replay.advance(&mut initial).is_err());
         let (mut initial, mut replay) = open();
         let before = branch.save();
         assert!(replay.advance(&mut branch).is_err());

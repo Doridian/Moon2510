@@ -1645,6 +1645,32 @@ mod tests {
                 bytes[end_of_hash] ^= 1;
             }
             File::create_new(&path)?.write_all(&bytes)?;
+            // Playback can start from a later confirmed turn. Fast mode
+            // stops exactly at the requested checkpoint even if more frames
+            // fit in this redraw. Corruption in the hidden tail still fails.
+            let options = crate::parse(
+                "replay".into(),
+                [
+                    path.to_str().unwrap(),
+                    "--window",
+                    "--from-tick",
+                    "10",
+                    "--to-tick",
+                    "20",
+                ]
+                .into_iter()
+                .map(str::to_owned),
+            )?;
+            let mut clip = App::new(crate::prepare(options)?.state);
+            assert_eq!(clip.state.as_ref().unwrap().game.save(), saves[1]);
+            clip.set_speed(Speed::Turbo);
+            clip.present(clip.next + Duration::from_millis(30))?;
+            let selected = clip.state.unwrap();
+            assert!(selected.finished());
+            assert_eq!(selected.game.save(), saves[3]);
+            let verified = selected.playback.unwrap().verify_tail(&selected.game);
+            assert_eq!(verified.is_err(), damaged);
+            assert_eq!(selected.game.save(), saves[3]);
             let (game, replay) = Replay::open(
                 initial.game.world().land().clone(),
                 BufReader::new(File::open(&path)?),

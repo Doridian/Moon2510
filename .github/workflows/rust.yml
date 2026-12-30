@@ -227,7 +227,7 @@ jobs:
       - name: Resume construction of a multi-tile factory
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib construction_interchange
       - name: Capture TCP streams and team checkpoints across host changes
-        run: MOON_TEST_OUTPUT=verified cargo test --locked --test crossplay --test teams --test give --test rally --test cancel --test repeat --test pause --test refund_draw --test advance --test island --test patrol --test waypoint --test abort --test find_map
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --test crossplay --test teams --test give --test rally --test cancel --test repeat --test pause --test replay_range --test refund_draw --test advance --test island --test patrol --test waypoint --test abort --test find_map
       - name: Reconnect three participants on a different host after a disconnect
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test recovery_cli
       - name: Verify recordings, saves and rolling checkpoints without map flags
@@ -327,4 +327,4 @@ jobs:
         working-directory: rust
         env:
           MOON_INTERCHANGE: ${{ github.workspace }}
-        run: cargo +stable test --locked --lib --test crossplay --test teams --test give --test rally --test cancel --test repeat --test pause --test refund_draw --test advance --test island --test patrol --test waypoint --test abort --test find_map --test recovery_cli interchange -- --include-ignored
+        run: cargo +stable test --locked --lib --test crossplay --test teams --test give --test rally --test cancel --test repeat --test pause --test replay_range --test refund_draw --test advance --test island --test patrol --test waypoint --test abort --test find_map --test recovery_cli interchange -- --include-ignored

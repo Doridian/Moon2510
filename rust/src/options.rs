@@ -26,7 +26,9 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 Use --browse WDFILES to find the hosted map locally or
                                 --mission WDFILES NAME to specify it. Add --builders
                                 for installed builder missions in either case.
-  moon2510 replay FILE          Verify every tick of a recording
+  moon2510 replay FILE          Verify a recording, optionally showing a range of ticks.
+                                Use equal --from-tick and --to-tick values with --save FILE
+                                to extract a checkpoint at that tick.
   moon2510 builder-designs WDFILES   List shared skirmish factory choices
   moon2510 maps ARCHIVE         List missions, starts and terrain fingerprints
   moon2510 scripts ARCHIVE      Validate ECO scripts and list entry points
@@ -147,6 +149,10 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --detour                      Have the UCS mission 1 bot scout underground
   --auto                        Have a bot issue local network commands
   --turns N                     Stop after N more turns (default depends on mission)
+  --from-tick N                 Replay from this confirmed tick (default recording start)
+  --to-tick N                   Replay through this confirmed tick (default recording end)
+                                Both are absolute multiples of 5 within the recording.
+                                --trace prints ticks strictly after the start through the end.
   --record FILE                 Write a new recording
   --save FILE                   Write a new checkpoint on exit
   --load FILE                   Resume a checkpoint using the same terrain
@@ -222,6 +228,18 @@ fn bot_slots(value: &str) -> Result<Vec<u8>> {
     Ok(slots)
 }
 
+fn replay_tick(flag: &str, value: &str) -> Result<u64> {
+    let step = moon2510::session::TICKS_PER_TURN as u64;
+    let max = u64::from(u32::MAX) * step;
+    value
+        .parse::<u64>()
+        .ok()
+        .filter(|&n| {
+            n <= max && n.is_multiple_of(step) && value.bytes().all(|b| b.is_ascii_digit())
+        })
+        .ok_or_else(|| format!("{flag} requires a multiple of {step} from 0 to {max}").into())
+}
+
 #[derive(Clone)]
 pub(super) enum Map {
     Flat,
@@ -241,6 +259,8 @@ pub(super) struct Options {
     pub(super) map: Map,
     pub(super) seed: Option<u64>,
     pub(super) turns: Option<u32>,
+    pub(super) from_tick: Option<u64>,
+    pub(super) to_tick: Option<u64>,
     pub(super) players: Option<u8>,
     pub(super) teams: Option<Vec<u8>>,
     pub(super) bots: Vec<u8>,
@@ -299,7 +319,13 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 Mode::Join(address)
             }
         }
-        "replay" => Mode::Replay(param()?),
+        "replay" => {
+            let file = param()?;
+            if file.is_empty() || file.starts_with("--") {
+                return Err("replay requires FILE before any flags".into());
+            }
+            Mode::Replay(file)
+        }
         _ => return Err(format!("unknown mode {first}\n{HELP}").into()),
     };
     let mut opts = Options {
@@ -309,6 +335,8 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         map: Map::Flat,
         seed: None,
         turns: None,
+        from_tick: None,
+        to_tick: None,
         players: None,
         teams: None,
         bots: Vec::new(),
@@ -340,7 +368,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     };
     while let Some(flag) = args.next() {
         let require_value = setup
-            || matches!(opts.mode, Mode::Join(_))
+            || matches!(opts.mode, Mode::Join(_) | Mode::Replay(_))
             || matches!(flag.as_str(), "--factory-design" | "--browse");
         let mut value = || {
             args.next()
@@ -364,6 +392,20 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--bots" if opts.bots.is_empty() => opts.bots = bot_slots(&value()?)?,
             "--seed" => opts.seed = Some(value()?.parse()?),
             "--turns" => opts.turns = Some(value()?.parse()?),
+            "--from-tick" | "--to-tick" => {
+                if !matches!(opts.mode, Mode::Replay(_)) {
+                    return Err(format!("{flag} only applies to replay").into());
+                }
+                let bound = if flag == "--from-tick" {
+                    &mut opts.from_tick
+                } else {
+                    &mut opts.to_tick
+                };
+                if bound.is_some() {
+                    return Err(format!("duplicate {flag}").into());
+                }
+                *bound = Some(replay_tick(&flag, &value()?)?);
+            }
             "--record" => opts.record = Some(value()?),
             "--save" => opts.save = Some(value()?),
             "--load" if !setup || opts.load.is_none() => opts.load = Some(value()?),
@@ -531,6 +573,11 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--detour" => opts.detour = true,
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
         }
+    }
+    if let (Some(start), Some(end)) = (opts.from_tick, opts.to_tick)
+        && start > end
+    {
+        return Err("--from-tick must not exceed --to-tick".into());
     }
     let from_host = opts.settings == Source::Query;
     if from_host {
@@ -738,6 +785,75 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replay_tick_bounds_are_absolute_optional_and_can_coincide() {
+        let replay =
+            |args: &str| parse("replay".into(), args.split_whitespace().map(str::to_owned));
+        let plain = replay("rec").unwrap();
+        assert_eq!((plain.from_tick, plain.to_tick), (None, None));
+        let start = replay("rec --from-tick 0").unwrap();
+        assert_eq!((start.from_tick, start.to_tick), (Some(0), None));
+        let end = replay("rec --to-tick 21474836475").unwrap();
+        assert_eq!((end.from_tick, end.to_tick), (None, Some(21_474_836_475)));
+        let range = replay("rec --to-tick 50 --trace --from-tick 15 --browse data").unwrap();
+        assert_eq!((range.from_tick, range.to_tick), (Some(15), Some(50)));
+        assert!(range.trace && matches!(range.map, Map::Browse(_)));
+        let snapshot = replay("rec --from-tick 25 --to-tick 25 --save state").unwrap();
+        assert_eq!((snapshot.from_tick, snapshot.to_tick), (Some(25), Some(25)));
+        assert_eq!(snapshot.save.as_deref(), Some("state"));
+        let window = replay("rec --window --from-tick 10 --to-tick 20");
+        if cfg!(feature = "graphics") {
+            assert!(window.unwrap().window);
+        } else {
+            assert!(
+                window
+                    .err()
+                    .unwrap()
+                    .to_string()
+                    .contains("--features graphics")
+            );
+        }
+    }
+
+    #[test]
+    fn replay_tick_bounds_reject_malformed_or_conflicting_flags() {
+        let reject = |args: &str| {
+            let mut parts = args.split_whitespace().map(str::to_owned);
+            assert!(parse(parts.next().unwrap(), parts).is_err(), "{args}");
+        };
+        for flag in ["--from-tick", "--to-tick"] {
+            for value in [
+                "",
+                "-5",
+                "+5",
+                "NaN",
+                "5.0",
+                "1",
+                "21474836480",
+                "18446744073709551616",
+            ] {
+                reject(&format!("replay rec {flag} {value}"));
+            }
+            reject(&format!("replay rec {flag} 5 {flag} 5"));
+            reject(&format!("replay {flag}"));
+            for launch in ["play", "demo", "host addr", "join addr", "skirmish"] {
+                reject(&format!("{launch} {flag} 5"));
+            }
+        }
+        reject("replay rec --from-tick 10 --to-tick 5");
+        reject("replay rec --to-tick 0 --from-tick 5");
+        for conflict in [
+            "--turns 1",
+            "--seed 5",
+            "--record out",
+            "--load save",
+            "--players 2",
+            "--fog",
+        ] {
+            reject(&format!("replay rec --from-tick 0 --to-tick 10 {conflict}"));
+        }
+    }
 
     #[test]
     fn local_skirmish_setup_requires_graphics_and_defaults_to_arena() {

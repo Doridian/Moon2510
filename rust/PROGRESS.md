@@ -75,6 +75,22 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Replay ranges and extracted saves
+
+- [Bounded playback](README.md#replay-a-turn-range) verifies skipped
+  orders before showing the chosen interval. A checkpoint at the end
+  is only written once the entire recording verifies.
+- Mac and Linux passed strict Clippy, 786 library, 84 terminal and
+  265 graphical tests. All 84 files matched. The four-player handoff
+  recording yielded the expected 55 trace lines from tick 50 to 105.
+  Bots continued from that save to tick 225 with the same 120 tick
+  hashes and final save as the original network game.
+- For rules 109 at [cbe767ed](https://github.com/Doridian/Moon2510/actions/runs/52709238963),
+  all 317 native Windows MSVC and Linux artifacts matched the local
+  Apple silicon build. The Mac replayed the mixed-platform recordings,
+  recovery files and checkpoints successfully. Live native Windows
+  networking still needs testing.
+
 ### Saving after a disconnect
 
 - The [graphical client](README.md#recover-from-a-disconnect) offers

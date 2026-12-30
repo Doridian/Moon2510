@@ -1619,6 +1619,22 @@ To watch the recording while verifying it, run
 cargo run --locked --features graphics -- replay ../scratch/opening.rec --arena --window
 ```
 
+### Replay a turn range
+
+Use absolute ticks at five-tick boundaries. For example, in the opening
+above, this prints ticks 11 through 25 and writes the state at tick 25.
+
+```sh
+target/release/moon2510 replay ../scratch/opening.rec --arena --from-tick 10 --to-tick 25 --trace --save ../scratch/t25.save
+```
+
+For a checkpoint alone, set both bounds to the same tick. Omit a bound
+to use the start or end of the recording. A recording started after a
+host change can begin later than tick zero. A graphical replay with
+`--window` starts at the selected tick. The client verifies skipped turns
+and checks the rest of the recording before saving at the requested end.
+A damaged tail or an early close before that tick prevents the save.
+
 A checkpoint includes the world, RNG, active orders, factory queues, credits,
 cargo, remaining ore, player membership, turn and next order sequences.
 Provide the same terrain

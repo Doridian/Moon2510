@@ -913,9 +913,25 @@ fn run() -> Result<()> {
         _ => None,
     };
     recovery_file::preflight(&opts)?;
-    let Some(state) = play(opts)? else {
+    let to_tick = opts.to_tick;
+    let Some(mut state) = play(opts)? else {
         return Ok(());
     };
+    // A range still promises verification of the complete recording.
+    // Do not publish a checkpoint after a short file or an early close.
+    if let Some(end) = to_tick {
+        let actual = state.game.world().tick();
+        if actual != end {
+            return Err(
+                format!("replay stopped at tick {actual} before requested tick {end}").into(),
+            );
+        }
+        state
+            .playback
+            .take()
+            .ok_or("missing replay")?
+            .verify_tail(&state.game)?;
+    }
     if let Some(writer) = state.recording {
         writer.finish()?;
     }
@@ -1041,7 +1057,7 @@ fn prepare_observed(
         opts.recover.is_some() || opts.load.is_some() || matches!(opts.mode, Mode::Replay(_));
     let checkpoint_map = (restoring && input.is_none()).then(|| opts.map.clone());
     let mut library = None;
-    let (start, playback, mission) = if let Some(start) = input {
+    let (start, mut playback, mission) = if let Some(start) = input {
         (start, None, None)
     } else {
         let (land, mission) = match opts.map {
@@ -1279,7 +1295,7 @@ fn prepare_observed(
         }
     }
     drop(library);
-    let remaining = if playback.is_some() {
+    let mut remaining = if playback.is_some() {
         u32::MAX
     } else {
         opts.turns.unwrap_or_else(|| {
@@ -1298,7 +1314,21 @@ fn prepare_observed(
     // Release UI socket handles on errors too, even if the connection
     // diagnostic stays on screen until the player dismisses it.
     progress.handoff()?;
-    let (game, peer) = connection?;
+    let (mut game, peer) = connection?;
+    // Check the opening against the local terrain and equipment before
+    // fast-forwarding. Skipped turns never reach the HUD or trace.
+    if let Some(reader) = &mut playback {
+        if let Some(start) = opts.from_tick {
+            reader.advance_to(&mut game, start)?;
+        }
+        if let Some(end) = opts.to_tick {
+            let tick = game.world().tick();
+            let span = end.checked_sub(tick).ok_or_else(|| {
+                format!("requested tick {end} is before replay checkpoint at tick {tick}")
+            })?;
+            remaining = u32::try_from(span / moon2510::session::TICKS_PER_TURN as u64)?;
+        }
+    }
     let recovery = if let Some(path) = opts.autosave {
         Some(RecoveryFile::create(
             path,
