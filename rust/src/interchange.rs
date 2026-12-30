@@ -209,6 +209,7 @@ fn check_recordings(rockets_only: bool) {
             (dam_land(), "dam"),
             (Land::flat(16, 16).unwrap(), "expansion"),
             (Land::flat(32, 32).unwrap(), "travel"),
+            (Land::arena(), "repair"),
             (Land::flat(16, 16).unwrap(), "capacity"),
             (Land::flat(16, 16).unwrap(), "sites"),
             (Land::flat(32, 16).unwrap(), "obstacle"),

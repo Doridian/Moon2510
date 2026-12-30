@@ -175,6 +175,7 @@ enum ShieldLevel {
 enum Stats {
     Hull {
         max_hp: u16,
+        self_repair: u16,
         armor: u8,
         max_temperature: u16,
         max_electronics: u32,
@@ -386,12 +387,16 @@ impl<'a> Reader<'a> {
         // src/weapon.h and src/shot.h. Resolve names after all groups load.
         let stats = if kind & VEHICLE == VEHICLE || kind & BUILDING == BUILDING {
             let max_hp = u16::try_from(word(14)?).map_err(|_| invalid("hit points overflow"))?;
+            // CActive enables repair only for a positive signed VALUE_REPAIR.
+            let repair = (word(15)? as i32).max(0);
+            let self_repair = u16::try_from(repair).map_err(|_| invalid("self-repair overflow"))?;
             let armor = word(16)?;
             if max_hp == 0 || armor > 100 {
                 return Err(invalid("invalid hit points or armor"));
             }
             Stats::Hull {
                 max_hp,
+                self_repair: self_repair.min(max_hp),
                 armor: armor as u8,
                 max_temperature: u16::try_from(word(17)?)
                     .map_err(|_| invalid("maximum temperature overflow"))?,
@@ -1346,6 +1351,13 @@ impl Parameters {
         )
     }
 
+    pub(crate) fn self_repair(&self, name: &str) -> io::Result<u16> {
+        match self.object(name).map(|o| &o.stats) {
+            Some(Stats::Hull { self_repair, .. }) => Ok(*self_repair),
+            _ => Err(invalid("missing self-repair profile")),
+        }
+    }
+
     /// Script creations clamp to the hull's maximum level (src/aibuild.cpp).
     pub(crate) fn combat_with_shield(
         &self,
@@ -1368,6 +1380,7 @@ impl Parameters {
             recovers,
             travel,
             ref generator,
+            ..
         } = object.stats
         else {
             return Err(invalid("placement has no hull"));
@@ -1820,6 +1833,41 @@ pub(crate) mod tests {
             })
         );
         assert_eq!(p.combat("UCSUBS2", &[])?.electronics, None);
+        Ok(())
+    }
+
+    #[test]
+    fn self_repair_requires_a_numeric_signed_word_15() -> io::Result<()> {
+        for kind in [VEHICLE, BUILDING] {
+            let parse = |repair: Option<u32>| {
+                let mut bytes = group(1);
+                let mut hull = [0; 82];
+                hull[0] = kind;
+                hull[14] = 100;
+                hull[15] = repair.unwrap_or_default();
+                hull[31] = 1;
+                entry(&mut bytes, b"hull", &hull, None);
+                if repair.is_none() {
+                    // A tagged empty string takes the same space as a zero word.
+                    let tags = bytes.len() - 5 * hull.len();
+                    bytes[tags + 15] = 1;
+                }
+                bytes.extend([0; 8]);
+                Parameters::parse(&bytes)
+            };
+            for (word, rate) in [
+                (0, 0),
+                (u32::MAX, 0),
+                (0x8000_0000, 0),
+                (3, 3),
+                (65_535, 100),
+            ] {
+                assert_eq!(parse(Some(word))?.self_repair("hull")?, rate);
+            }
+            assert!(parse(None).is_err());
+            assert!(parse(Some(65_536)).is_err());
+            assert!(parse(Some(i32::MAX as u32)).is_err());
+        }
         Ok(())
     }
 

@@ -2,13 +2,31 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 125. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 126. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Stationary self-repair at rules 126
+
+[C++](../src/unitbase.cpp#L884-L916) uses a positive hull repair rate
+every 16 ticks and [suspends it during movement](../src/vehiclenext.cpp#L793).
+Rust ignored parameter word 15 and left damaged units at the lower HP.
+[Generic placements](src/deployment.rs) now preserve the rate for
+vehicles and factories. [Repairs](src/world/self_repair.rs) run before
+the volley, after electronics recovery. Travel progress, displacement,
+layer changes and takeoff or landing transitions suppress the pulse.
+A stationary guard can repair. Excess points are discarded.
+
+Rust uses the base rate without influence multipliers. Scripted maps
+keep their existing damage and repair logic. This change does not add
+repair trucks or transfer the ability to generic factory products.
+The world snapshot records the rate and rejects an empty rate table,
+an ineligible vehicle or a rate above maximum HP. Use the matching
+build for older recordings and saves.
 
 ## Closing a network recording during an exchange at rules 125
 

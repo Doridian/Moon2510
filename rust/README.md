@@ -264,7 +264,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 125 on every peer. Finish older saves and view older
+Use rules 126 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -396,7 +396,11 @@ It keeps surface vehicles on terrain their hull supports and vehicle
 factories on dry land, using each unit's position and health percentage.
 The first usable ground object on a tile wins. Landed aircraft fill any
 remaining dry tiles in placement order.
-Placed units get hull strength and armor from the parameter table. Vehicles
+Placed units get hull strength, armor and self-repair from the parameter
+table. Every 16 ticks, damaged vehicles and factories with that ability
+recover hull points up to full health. Repair pauses while moving,
+taking off or landing and while disabled. A stationary guard can repair
+before firing. Vehicles
 use their first supported ground weapon, with range, damage and reload time
 resolved from the mount and ammunition. The displayed damage is the raw
 total for one volley. Its rounds arrive together. Shields absorb damage
@@ -2583,17 +2587,21 @@ run this optional check from `rust/`.
 
 ```sh
 python3 -I tests/live_docker.py
+python3 -I tests/live_docker.py --repair
 ```
 
 The [test](tests/live_docker.py) builds this checkout twice. It copies
-only `Cargo.toml`, `Cargo.lock` and `src` to a temporary container.
+`Cargo.toml`, `Cargo.lock` and `src` to a temporary container. The second
+command also generates and copies a four-player checkpoint from the
+native repair test. It resumes at tick 15, with four damaged factories
+due to repair on the next tick.
 The default image is `rust:1-slim-trixie`. Use `--image` to select a
 different Linux Rust image with the same Cargo layout. Docker may
 download the image and dependencies. No installed game data is needed.
 
 Two local clients and two Linux clients play a fogged 2v2 on Arena.
-The host moves from slot 0 to Linux slot 3 at tick 40 and back to
-slot 2 at tick 80. Each client recovers from its own last file.
+The host moves from slot 0 to Linux slot 3 after 40 ticks of play
+and back to slot 2 after another 40 ticks. Each client recovers from its own last file.
 Traces, recordings, saves and recovery files must match across peers.
 Both systems replay every leg. The combined trace and final save must
 match one uninterrupted local run. The test needs Docker Desktop's

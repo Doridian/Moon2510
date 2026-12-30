@@ -1,3 +1,4 @@
+mod self_repair;
 use super::*;
 
 const RED: Player = Player(0);

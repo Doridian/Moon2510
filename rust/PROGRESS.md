@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 123 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52843792917) at `63e02f06` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 124 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52846868131) at `708af921` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 125, world snapshot 125, save format 3 and TCP protocol 9 are in use.
+Rules 126, world snapshot 126, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,24 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Stationary repairs at rules 126
+
+- The installed placement survey found self-repair on 80 of 225
+  opening units across 22 of 24 maps with two or more usable sides
+  and names that do not start with `!`. Counts depend on installation.
+  [Mare Nectaris](src/deployment/repair_test.rs) exercises 29 placements
+  including eleven with repair and a save during flight.
+- [Repair tests](src/world/tests/self_repair.rs) cover tick 16 before
+  a lethal shot, tick 32 on arrival, disablement, HP limits and invalid
+  snapshots. The native job compares `repair.rec`, `repair.txt`,
+  `repair-mid.save` and `repair.save`. The checkpoint is at tick 15.
+- The installed release library suite passed all 178 checks including
+  the scripted regression cases.
+- `python3 -I tests/live_docker.py --repair` passed on the Mac and
+  Linux ARM64. All four peers agreed through tick 180 after changing
+  hosts at ticks 55 and 95. Replaying all three legs matched the
+  uninterrupted trace and final save.
 
 ### Closing during a network turn
 

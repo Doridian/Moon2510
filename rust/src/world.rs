@@ -38,6 +38,7 @@ mod ed8;
 mod ed9;
 mod passage;
 mod salvage;
+mod self_repair;
 mod supply;
 pub(crate) use ed3::Ed3Kit;
 pub(crate) use supply::{COURIER_PRICE, COURIER_TICKS};
@@ -522,6 +523,7 @@ impl Weapon {
 
 #[derive(Clone, Debug)]
 pub struct Unit {
+    self_repair: u16,
     power_off: bool,
     sell_ticks: u8,
     layer: Layer,
@@ -615,6 +617,7 @@ impl Unit {
         };
         same_role
             && self.combat == other.combat
+            && self.self_repair == other.self_repair
             && self.air.weapon == other.air.weapon
             && self.flight.map(|f| f.rotor) == other.flight.map(|f| f.rotor)
     }
@@ -1421,6 +1424,7 @@ impl World {
         self.units.insert(
             id,
             Unit {
+                self_repair: 0,
                 power_off: false,
                 sell_ticks: 0,
                 layer,
@@ -1969,7 +1973,7 @@ impl World {
                 unit.cool(light);
                 unit.recover_electronics();
             }
-            self.move_units();
+            self.move_and_repair();
             self.deliver_ammo();
             if self.tutorial_ed1() {
                 self.tick_passage(destination);

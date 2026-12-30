@@ -14,7 +14,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x7d";
+const VERSION: &[u8; 4] = b"M25\x7e";
 const SPLIT_RECIPE: u8 = 6;
 const POWER_OFF: u8 = 0x80;
 const SELLING: u8 = 0x80;
@@ -55,9 +55,12 @@ impl World {
         // Bit 29 introduces a nonempty table of projectiles.
         // Bit 28 adds team IDs and net credit transfers before the unit data.
         // Bit 27 inserts a nonzero production pause mask before the team table.
+        // Bit 26 includes the repair rate on every unit if any can repair.
+        let repairs = self.units().any(|u| u.self_repair != 0);
         let layered = self.tunnels_enabled();
         bytes.extend(
             (self.units.len() as u32
+                | (u32::from(repairs) << 26)
                 | (u32::from(self.production_paused != 0) << 27)
                 | (u32::from(self.has_teams()) << 28)
                 | (u32::from(!self.projectiles.is_empty()) << 29)
@@ -110,6 +113,9 @@ impl World {
             bytes.extend(unit.pos.x.to_le_bytes());
             bytes.extend(unit.pos.y.to_le_bytes());
             bytes.extend(unit.hp.to_le_bytes());
+            if repairs {
+                bytes.extend(unit.self_repair.to_le_bytes());
+            }
             write_combat(&mut bytes, unit.combat);
             if unit.combat.shield.is_some() {
                 bytes.extend(unit.charge.to_le_bytes());
@@ -660,7 +666,8 @@ impl World {
         if tagged & (1 << 30) != 0 {
             world.read_passage(&mut input)?;
         }
-        let count = tagged & 0x07ff_ffff;
+        let repairs = tagged & (1 << 26) != 0;
+        let count = tagged & 0x03ff_ffff;
         if layered {
             let n = u32::from_le_bytes(input.take()?) as usize;
             if n > world.land.points().len() {
@@ -688,7 +695,7 @@ impl World {
         let mut eliminated = world.participants;
         let mut pending = [0u32; 16];
         for _ in 0..count {
-            let unit = input.unit(layered)?;
+            let unit = input.unit(layered, repairs)?;
             let bit = unit.player.bit().map_err(|_| Error::InvalidSnapshot)?;
             if unit.id.get() <= last
                 || unit.id.get() > world.last_id
@@ -697,6 +704,7 @@ impl World {
                     .combat
                     .valid_placed(!matches!(unit.role, Role::Vehicle { .. } | Role::Lc(..)))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
+                || unit.self_repair != 0 && !unit.accepts_repair(unit.self_repair)
                 || !unit.valid_charge(world.tick, world.peak_temperature(unit.combat.max_temperature))
                 || unit.arena_gun() && unit.combat != Combat::STOCK
                 // Both mounts must be validated before checking fire timers.
@@ -724,6 +732,9 @@ impl World {
         }
         let deaths = world.last_id - count;
         world.restore_economy(&mut input, pending, deaths)?;
+        if repairs && (!world.generic_skirmish() || !world.units().any(|u| u.self_repair != 0)) {
+            return Err(Error::InvalidSnapshot);
+        }
         if (world.has_teams() || world.production_paused != 0)
             && !(world.generic_skirmish() || world.builder_skirmish())
             || layered != world.tunnels_enabled()
@@ -1842,7 +1853,7 @@ impl Reader<'_> {
         }
     }
 
-    fn unit(&mut self, layered: bool) -> Result<Unit, Error> {
+    fn unit(&mut self, layered: bool, repairs: bool) -> Result<Unit, Error> {
         let id = self.id()?;
         let [tag] = self.take()?;
         let player = Player(tag & 15);
@@ -1858,6 +1869,11 @@ impl Reader<'_> {
         };
         let pos = self.pos()?;
         let hp = u16::from_le_bytes(self.take()?);
+        let self_repair = if repairs {
+            u16::from_le_bytes(self.take()?)
+        } else {
+            0
+        };
         let combat = self.combat()?;
         let (charge, shield_ticks) = if combat.shield.is_some() {
             (u16::from_le_bytes(self.take()?), self.take::<1>()?[0])
@@ -1886,6 +1902,7 @@ impl Reader<'_> {
             (0, 0)
         };
         Ok(Unit {
+            self_repair,
             flight,
             air,
             power_off: tag & POWER_OFF != 0,
@@ -2569,7 +2586,7 @@ mod tests {
                 assert_ne!(crate::session::checksum(&a), crate::session::checksum(&b));
             }
             let mut old = a;
-            old[3] = 124;
+            old[3] = 125;
             assert!(matches!(
                 World::restore(land.clone(), &old),
                 Err(Error::UnsupportedSnapshot)

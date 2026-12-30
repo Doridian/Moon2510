@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -56,7 +57,7 @@ def linux_client(image):
         ).strip()
         if not re.fullmatch(r"127\.0\.0\.1:\d+", address):
             raise RuntimeError(f"Unexpected published socket {address!r}")
-        yield [*prefix, "/game/target/release/moon2510"], address
+        yield [*prefix, "/game/target/release/moon2510"], address, container
     finally:
         subprocess.run(["docker", "stop", "--timeout", "2", container],
                        stdout=subprocess.DEVNULL, timeout=30, check=True)
@@ -75,7 +76,7 @@ def wait_for_host(process, log):
     raise RuntimeError(f"{log.name} did not announce a listening socket\n{text}")
 
 
-def play_leg(folder, clients, published, leg, host, turns):
+def play_leg(folder, clients, published, leg, host, turns, opening):
     # Even slots run natively. Odd slots run inside the same Linux container.
     jobs = []
 
@@ -83,7 +84,7 @@ def play_leg(folder, clients, published, leg, host, turns):
         stem = f"{leg}-{slot}"
         args = ["host", address] if slot == host else ["join", address, "--slot", str(slot)]
         if leg == 0:
-            args.extend(["--arena", *OPENING])
+            args.extend(["--arena", *opening])
         else:
             args.extend(["--arena", "--recover", f"{leg - 1}-{slot}.resume"])
         args.extend(["--auto", "--trace", "--host-slot", str(host), "--turns", str(turns),
@@ -132,16 +133,29 @@ def trace_for(client, folder, args):
     return result.stdout
 
 
-def verify(folder, clients, published_address):
+def repair_start(folder, container):
+    # Use the same checkpoint as the native interchange job. Only generated
+    # game state crosses into the container, never a local game installation.
+    subprocess.run(
+        ["cargo", "test", "--locked", "--lib", "timed_movement_interchange_repair"],
+        cwd=ROOT, env={**os.environ, "MOON_TEST_OUTPUT": str(folder)},
+        check=True, timeout=900,
+    )
+    start = folder / "repair-mid.save"
+    subprocess.run(["docker", "cp", str(start), f"{container}:/game/{start.name}"],
+                   check=True, timeout=30)
+    return ["--load", start.name]
+
+
+def verify(folder, clients, published_address, opening, end_tick):
     native, linux = clients
     budget = sum(turns for _, turns in LEGS)
     reference = trace_for(native, folder, [
-        "demo", *OPENING, "--turns", str(budget), "--save", "whole.save",
+        "demo", *opening, "--turns", str(budget), "--save", "whole.save",
     ])
     offset = 0
-    end_tick = 0
     for leg, (host, turns) in enumerate(LEGS):
-        play_leg(folder, clients, published_address, leg, host, turns)
+        play_leg(folder, clients, published_address, leg, host, turns, opening)
         for ext in ("trace", "rec", "save", "resume"):
             expected = (folder / f"{leg}-0.{ext}").read_bytes()
             for slot in (1, 2, 3):
@@ -175,9 +189,12 @@ def verify(folder, clients, published_address):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", default="rust:1-slim-trixie", help="Linux Rust build image")
+    parser.add_argument("--repair", action="store_true",
+                        help="start from the four-player repair checkpoint at tick 15")
     args = parser.parse_args()
     local = build_local()
     with TemporaryDirectory(prefix="moon-live-") as work:
-        with linux_client(args.image) as (remote, published_address):
-            verify(Path(work), ([local], remote), published_address)
+        with linux_client(args.image) as (remote, published_address, container):
+            opening, start = (repair_start(Path(work), container), 15) if args.repair else (OPENING, 0)
+            verify(Path(work), ([local], remote), published_address, opening, start)
     print("Four peers, two host changes, all replays, checkpoints and traces matched.")
