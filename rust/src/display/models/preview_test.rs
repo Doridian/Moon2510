@@ -46,7 +46,7 @@ fn offscreen_triangle_bundled_hq_site_and_completed_base() -> Result<()> {
     app.cursor = view.center(at).map(|p| p * canvas.scale);
     app.frame(&mut canvas, state);
     let ghost = canvas.placements.instances[&0][0];
-    assert!(ghost.preview);
+    assert_eq!(ghost.stage, Stage::Preview);
     let mut renderer = gpu::BoardRenderer::new(&app)?;
     let preview = renderer.rgba(&canvas)?;
     let delta = |a: &[u8], b: &[u8]| {
@@ -71,8 +71,22 @@ fn offscreen_triangle_bundled_hq_site_and_completed_base() -> Result<()> {
         at,
     })?)?;
     app.placing = None;
-    for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+    let mut partial = 0;
+    for start in (0..ticks).step_by(TICKS_PER_TURN) {
         app.state.as_mut().unwrap().game.advance(host.seal()?)?;
+        let middle = ticks / 2;
+        if (start..start + TICKS_PER_TURN as u16).contains(&(middle - 1)) {
+            app.show_frame(usize::from(middle - 1 - start));
+            let state = app.state.as_ref().unwrap();
+            let mut canvas = gpu::board_canvas();
+            app.frame(&mut canvas, state);
+            let site = canvas.placements.instances[&0][0];
+            assert_eq!(site.stage, Stage::Constructing(0.5));
+            assert_eq!(site.preview(), ghost);
+            let halfway = renderer.rgba(&canvas)?;
+            canvas.placements.instances.clear();
+            partial = delta(&halfway, &renderer.rgba(&canvas)?);
+        }
     }
     app.show_frame(TICKS_PER_TURN - 1);
     let state = app.state.as_ref().unwrap();
@@ -83,6 +97,10 @@ fn offscreen_triangle_bundled_hq_site_and_completed_base() -> Result<()> {
     let built = renderer.rgba(&canvas)?;
     canvas.placements.instances.clear();
     let covered = delta(&built, &renderer.rgba(&canvas)?);
+    assert!(
+        partial > 100 && partial < covered,
+        "halfway {partial}, completed {covered}"
+    );
     assert!(covered > changed, "preview {changed}, completed {covered}");
     Ok(())
 }

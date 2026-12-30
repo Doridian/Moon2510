@@ -94,13 +94,16 @@ struct Shadow {
                         @location(4) rect: vec4f, @location(5) angles: vec4f,
                         @location(6) bounds: vec4f, @location(7) direction: vec3f,
                         @location(8) ambient: vec3f, @location(9) sunlight: vec3f,
-                        @location(12) preview: f32) -> Varyings {
+                        @location(10) ground: vec2f, @location(12) stage: vec3f) -> Varyings {
     let pos = project(orient(hull, gun, angles), hull.z, bounds);
     let heading = select(angles.xy, angles.zw, gun.z > 0.0);
     let n = vec3f(rotate(normal.xy, heading), normal.z);
     let light = ambient + sunlight * clamp(dot(n, direction), 0.0, 1.0);
     let point = rect.xy + pos.xy * rect.zw;
-    return Varyings(vec4f(point, pos.z, 1.0), vec4f(light, 1.0), vec3f(uv, 1.0 + preview), uv);
+    // Measure roof height in model coordinates. The cut follows the
+    // actual geometry as the camera moves, including sloping faces.
+    let below_cut = stage.y - (hull.z - ground.x) / stage.z;
+    return Varyings(vec4f(point, pos.z, 1.0), vec4f(light, below_cut), vec3f(uv, stage.x), uv);
 }
 
 // Generated terrain uses map coordinates. Neither the camera position
@@ -206,6 +209,15 @@ fn paint(v: Varyings) -> vec4f {
     }
     let texel = textureSampleGrad(atlas, filtering, v.uv.xy, dx, dy);
     let lit = v.color.rgb * texel.rgb;
+    if v.uv.z > 2.5 {
+        if v.color.a < 0.0 {
+            discard;
+        }
+        if v.color.a < 0.035 {
+            return vec4f(1.0, 0.72, 0.18, 1.0);
+        }
+        return vec4f(lit, 1.0);
+    }
     if v.uv.z > 1.5 {
         // Coverage is screen-aligned so overlapping faces leave the same
         // holes. The terrain remains visible without sorting triangles.
@@ -213,7 +225,9 @@ fn paint(v: Varyings) -> vec4f {
             discard;
         }
         let shade = dot(lit, vec3f(0.2126, 0.7152, 0.0722));
-        return vec4f(vec3f(0.25, 0.93, 1.0) * (0.57 + 0.63 * shade), 1.0);
+        // Preserve facets on dark roof textures against the bright site rim.
+        let luminance = 0.38 + 0.62 * smoothstep(0.02, 0.39, shade);
+        return vec4f(vec3f(0.24, 0.95, 1.0) * luminance, 1.0);
     }
     return vec4f(lit, 1.0);
 }

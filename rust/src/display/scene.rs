@@ -1836,7 +1836,9 @@ impl super::App {
         }
         c.placements.split = c.vertices.len();
         for unit in world.units().filter(|u| u.layer() == view.layer) {
-            if unit.construction().is_some() {
+            let modeled_site =
+                unit.construction().is_some() && self.construction_model(c, &view, state, unit);
+            if unit.construction().is_some() && !modeled_site {
                 view.reservation(
                     c,
                     unit.player(),
@@ -1847,7 +1849,8 @@ impl super::App {
             if !world.visible_unit(player, unit) {
                 continue;
             }
-            if let Some((building, at, left)) = unit.construction()
+            if !modeled_site
+                && let Some((building, at, left)) = unit.construction()
                 && (unit.player() == player || world.visible(player, at))
                 && view.intersects(c, view.center(at))
                 && let Some(total) = world.construction_ticks(building)

@@ -75,6 +75,19 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Three-dimensional construction progress
+
+- For a fully visible owned site, the [shader](src/display/gpu.rs)
+  reveals the texture from the bottom of the model upward. A narrow
+  amber band traces the cut. The [site overlay](src/display/scene/sites.rs)
+  keeps the outside rim and hides the bar in HUD-free exports. An active
+  preview leaves the center of a single-tile model clear.
+- Strict Clippy, 486 graphics tests, thirteen Vulkan checks and eight
+  export checks passed on Linux. The fin readback checks 25%, 50% and
+  75% completion in linear and sRGB formats. Basin HQ readbacks matched
+  the same transform at preview, halfway and completion. The factory test
+  covers tick 29 while the confirmed world has finished tick 30.
+
 ### Repository model check on Vulkan
 
 - [HQ placement test](src/display/models/preview_test.rs) pairs the

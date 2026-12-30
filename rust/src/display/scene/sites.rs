@@ -4,7 +4,7 @@ use crate::{
     Match,
     display::{App, facing::Facing},
 };
-use moon2510::world::{Building, Player, Pos};
+use moon2510::world::{Building, Player, Pos, Unit};
 
 const VALID: u32 = 0x75efff;
 const BLOCKED: u32 = 0xff7964;
@@ -27,7 +27,22 @@ impl App {
         let world = self.visible_world(state);
         let player = state.player;
         let sites = self.sites(state);
+        let cursor = self.cursor.map(|v| v / c.scale);
+        let hover = view
+            .pick(c, world, cursor)
+            .zip(world.construction_footprint(building))
+            .map(|(at, shape)| (at, shape, sites.contains(&at)));
+        let owned = self
+            .single()
+            .and_then(|id| world.unit(id))
+            .is_some_and(|unit| unit.player() == player);
+        let preview = hover.is_some_and(|(at, _, valid)| {
+            owned && valid && !c.no_hud && self.site_model(c, view, state, building, at, None)
+        });
         for &site in &sites {
+            if preview && hover.is_some_and(|(at, shape, _)| shape.contains(at, site)) {
+                continue;
+            }
             let [x, y] = view.center(site);
             let r = view.size * 0.33;
             let paint = if building == Building::Mine
@@ -44,19 +59,29 @@ impl App {
             }
         }
 
-        let cursor = self.cursor.map(|v| v / c.scale);
-        let anchor = view.pick(c, world, cursor)?;
-        let shape = world.construction_footprint(building)?;
-        let valid = sites.contains(&anchor);
+        let (anchor, shape, valid) = hover?;
         let paint = if valid { VALID } else { BLOCKED };
         let [x, y] = view.center(anchor);
         // Hover is allowed over clipped masks. Project signed offsets in
         // screen space, never convert an invalid tile to a world index.
         for (dx, dy) in shape.offsets() {
             let at = [x + f32::from(dx) * view.size, y + f32::from(dy) * view.size];
-            view.site_cell(c, at, paint);
+            if preview {
+                view.site_rim(c, at, paint);
+            } else {
+                view.site_cell(c, at, paint);
+            }
         }
-        let r = view.size * 0.24;
+        // A single-cell preview already marks its anchor. Retain a
+        // compact cross on larger pads to identify the placement tile.
+        if preview && shape == Footprint::SINGLE {
+            return view.site_power(c, world, player, building, anchor);
+        }
+        let r = if preview {
+            (view.size * 0.24).min(6.)
+        } else {
+            view.size * 0.24
+        };
         for (stroke, color) in [(4., INK), (2., paint)] {
             if valid {
                 c.line([x - r, y], [x + r, y], stroke, color);
@@ -66,11 +91,35 @@ impl App {
                 c.line([x - r, y + r], [x + r, y - r], stroke, color);
             }
         }
-        if !valid || world.unit(self.single()?)?.player() != player {
+        if !valid || !owned {
             return None;
         }
-        self.site_model(c, view, state, building, anchor, shape);
         view.site_power(c, world, player, building, anchor)
+    }
+
+    pub(super) fn construction_model(
+        &self,
+        c: &mut Canvas,
+        view: &View,
+        state: &Match,
+        unit: &Unit,
+    ) -> bool {
+        let world = self.visible_world(state);
+        if !world.builder_skirmish()
+            || unit.player() != state.player
+            || unit.layer() != Layer::Surface
+            || !world.visible_unit(state.player, unit)
+        {
+            return false;
+        }
+        let Some((building, anchor, left)) = unit.construction() else {
+            return false;
+        };
+        let Some(total) = world.construction_ticks(building) else {
+            return false;
+        };
+        let progress = 1. - f32::from(left) / f32::from(total);
+        self.site_model(c, view, state, building, anchor, Some(progress))
     }
 
     fn site_model(
@@ -80,31 +129,36 @@ impl App {
         state: &Match,
         building: Building,
         anchor: Pos,
-        shape: Footprint,
-    ) {
-        if c.no_hud || self.symbols_only || view.layer != Layer::Surface {
-            return;
+        progress: Option<f32>,
+    ) -> bool {
+        if self.symbols_only || view.layer != Layer::Surface {
+            return false;
         }
-        let Some(models) = &self.model else { return };
+        let Some(models) = &self.model else {
+            return false;
+        };
         let player = state.player;
         let Some(index) = models.preview_index(player, building) else {
-            return;
+            return false;
+        };
+        let world = self.visible_world(state);
+        let Some(shape) = world.construction_footprint(building) else {
+            return false;
         };
         let ([x, y], span) = foundation_symbol(anchor, shape);
         let center = [view.x + x * view.size, view.y + y * view.size];
         let size = span * view.size;
         if size < 16. || !view.symbol_visible(c, (center, size)) {
-            return;
+            return false;
         }
-        let world = self.visible_world(state);
         if !world
             .site_tiles(building, anchor)
             .is_some_and(|mut cells| cells.all(|p| world.visible(player, p)))
         {
-            return;
+            return false;
         }
         // The site check already excludes ground occupants. Aircraft and
-        // vehicles still moving out of the pad can overlap a legal preview.
+        // vehicles still moving out of the pad can overlap a legal site.
         if world.visible_units_on(player, view.layer).any(|u| {
             shape.contains(anchor, u.pos())
                 || view.offsets.get(&u.id()).is_some_and(|[dx, dy]| {
@@ -113,20 +167,58 @@ impl App {
                         && (f32::from(u.pos().y) + 0.5 + dy - y).abs() < radius
                 })
         }) {
-            return;
+            return false;
         }
-        let instance = models.meshes[index]
-            .instance(c.model_rect(center, size), Facing::default())
-            .preview();
+        let instance = models.meshes[index].instance(c.model_rect(center, size), Facing::default());
+        let instance = if let Some(progress) = progress {
+            view.construction_edge(c, anchor, shape, art::team(player));
+            if !c.no_hud {
+                let width = (size * 0.7).min(76.);
+                let height = (size * 0.07).clamp(2., 4.);
+                let x = center[0] - width * 0.5;
+                let y = center[1] + size * 0.42 - height;
+                c.rect(x - 1., y - 1., width + 2., height + 2., INK);
+                if progress > 0. {
+                    c.rect(x, y, (width * progress).max(1.), height, GOLD);
+                }
+            }
+            instance.constructing(progress)
+        } else {
+            instance.preview()
+        };
         c.placements
             .instances
             .entry(index)
             .or_default()
             .push(instance);
+        true
     }
 }
 
 impl View {
+    // Only outline exposed edges, leaving the mesh clear of internal grid lines.
+    fn construction_edge(&self, c: &mut Canvas, anchor: Pos, shape: Footprint, color: u32) {
+        let [x, y] = self.center(anchor);
+        let r = self.size * 0.5;
+        let stroke = (self.size * 0.04).clamp(1., 2.);
+        for (dx, dy) in shape.offsets() {
+            let cx = x + f32::from(dx) * self.size;
+            let cy = y + f32::from(dy) * self.size;
+            if !self.intersects(c, [cx, cy]) {
+                continue;
+            }
+            for d in [-1, 1] {
+                let edge = f32::from(d) * r;
+                if !shape.offsets().any(|p| p == (dx + d, dy)) {
+                    c.line([cx + edge, cy - r], [cx + edge, cy + r], stroke, color);
+                }
+                if !shape.offsets().any(|p| p == (dx, dy + d)) {
+                    c.line([cx - r, cy + edge], [cx + r, cy + edge], stroke, color);
+                }
+            }
+        }
+    }
+
     // Report the grid on the presented tick. A placement does not reserve
     // capacity. Construction may finish after other sites have come online.
     fn site_power(
@@ -177,6 +269,11 @@ impl View {
         for v in &mut c.vertices[start..] {
             v.color[3] = 0.28;
         }
+        self.site_rim(c, [x, y], color);
+    }
+
+    fn site_rim(&self, c: &mut Canvas, [x, y]: [f32; 2], color: u32) {
+        let r = self.size * 0.46;
         let stroke = (self.size * 0.07).clamp(1., 3.);
         for d in [-r, r] {
             c.line([x + d, y - r], [x + d, y + r], stroke, color);
@@ -218,6 +315,20 @@ mod tests {
         display::{MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client},
     };
     use std::collections::BTreeSet;
+
+    #[test]
+    fn construction_edge_follows_the_footprint_without_lines_across_the_model() {
+        let app = client();
+        let world = app.state.as_ref().unwrap().game.world();
+        let mut c = Canvas::new(1200, 740);
+        let view = app.camera.view(&c, world);
+        let at = Pos { x: 14, y: 6 };
+        for (mask, edges) in [(0x8000, 4), (0xcc00, 8), (0xc800, 8)] {
+            c.vertices.clear();
+            view.construction_edge(&mut c, at, Footprint::decode(mask).unwrap(), GOLD);
+            assert_eq!(c.vertices.len(), edges * 6);
+        }
+    }
 
     // Recover only the tinted mask quads, excluding the anchor reticle,
     // scaffold artwork and other symbols drawn over the site.
@@ -400,7 +511,7 @@ mod tests {
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_plant_preview_matches_the_finished_building() -> Result<()> {
-        use crate::display::models::Models;
+        use crate::display::models::{Models, Stage};
         use moon2510::{skirmish, world::Command};
         use std::sync::Arc;
 
@@ -443,7 +554,7 @@ mod tests {
         let power = app.placement(&mut c, &view, state);
         assert!(power.as_ref().unwrap().0.contains("REACH"));
         let preview = c.placements.instances[&index][0];
-        assert!(preview.preview);
+        assert_eq!(preview.stage, Stage::Preview);
 
         // A constructor still moving off a legal pad should remain visible.
         let ([x, y], _) = foundation_symbol(at, shape);
@@ -455,14 +566,35 @@ mod tests {
 
         app.queue(&[Command::Construct { unit, at, building }])?;
         app.placing = None;
-        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+        app.submit()?;
+        let state = app.state.as_ref().unwrap();
+        let w = app.visible_world(state);
+        let builder = w.unit(unit).unwrap();
+        let (_, _, left) = builder.construction().unwrap();
+        let progress = 1. - f32::from(left) / f32::from(ticks);
+        let active = |no_hud| {
+            let mut c = Canvas::new(1200, 740);
+            c.no_hud = no_hud;
+            let view = app.board_view(&c, w);
+            assert!(app.construction_model(&mut c, &view, state, builder));
+            assert_eq!(
+                c.placements.instances[&index],
+                [preview.constructing(progress)]
+            );
+            c.vertices.len()
+        };
+        // Both modes outline the pad. Only the HUD has the two bar quads.
+        let outline = active(true);
+        assert!(outline > 0);
+        assert_eq!(active(false), outline + 12);
+        for _ in (TICKS_PER_TURN..usize::from(ticks)).step_by(TICKS_PER_TURN) {
             app.submit()?;
         }
         app.show_frame(TICKS_PER_TURN);
         let mut finished = Canvas::new(1200, 740);
         app.frame(&mut finished, app.state.as_ref().unwrap());
         let built = finished.placements.instances[&index][0];
-        assert!(!built.preview);
+        assert_eq!(built.stage, Stage::Complete);
         assert_eq!(built.preview(), preview);
         Ok(())
     }

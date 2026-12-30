@@ -155,7 +155,7 @@ impl Models {
 
 #[cfg(test)]
 mod tests {
-    use super::super::Model;
+    use super::super::{Model, Stage};
     use super::*;
     use crate::display::{App, Canvas, KeyCode, tests::client};
     use moon2510::world::Command;
@@ -242,7 +242,7 @@ mod tests {
         assert_eq!(preview.len(), 1);
         assert_eq!(preview[&index].len(), 1);
         let instance = preview[&index][0];
-        assert!(instance.preview);
+        assert_eq!(instance.stage, Stage::Preview);
         assert_eq!(instance.shadow, [0.; 4]);
         assert!(hover(&mut app, occupied).is_empty());
         app.key(KeyCode::F10)?;
@@ -254,6 +254,75 @@ mod tests {
         assert_eq!(app.single(), Some(builder));
         assert!(app.inputs.is_empty());
         assert_eq!(app.state.as_ref().unwrap().game.save(), saved);
+        Ok(())
+    }
+
+    #[test]
+    fn factory_mesh_follows_the_displayed_construction_tick_until_completion() -> Result<()> {
+        use moon2510::session::TICKS_PER_TURN;
+
+        let mut state = client().state.unwrap();
+        state.game = skirmish::builders(2, 12)?;
+        let building = Building::Factory;
+        let total = state.game.world().construction_ticks(building).unwrap();
+        let models = catalog(
+            &state.game,
+            &[(Kind::Structure(building), design("factory", None))],
+        );
+        let index = models.preview_index(state.player, building).unwrap();
+        let mut app = App::new(state);
+        app.model = Some(models);
+        let unit = app.single().unwrap();
+        let at = Pos { x: 10, y: 9 };
+        let draw = |app: &App, no_hud| {
+            let mut c = Canvas::new(1200, 740);
+            c.no_hud = no_hud;
+            app.frame(&mut c, app.state.as_ref().unwrap());
+            c.placements.instances.get(&index).map(|instances| {
+                assert_eq!(instances.len(), 1);
+                instances[0]
+            })
+        };
+        let check_site = |app: &App, tick: u16| {
+            let world = app.visible_world(app.state.as_ref().unwrap());
+            assert_eq!(world.tick(), u64::from(tick));
+            assert_eq!(
+                world.unit(unit).unwrap().construction(),
+                Some((building, at, total - tick))
+            );
+            let site = draw(app, false).unwrap();
+            let Stage::Constructing(progress) = site.stage else {
+                panic!("expected construction at tick {tick}, got {:?}", site.stage);
+            };
+            let expected = f32::from(tick) / f32::from(total);
+            assert!(
+                (progress - expected).abs() < 1e-6,
+                "tick {tick}: {progress}"
+            );
+            assert_eq!(site.shadow, [0.; 4]);
+            assert_eq!(draw(app, true).unwrap().stage, site.stage);
+        };
+        app.queue(&[Command::Construct { unit, at, building }])?;
+        assert!(draw(&app, false).is_none());
+        app.submit()?;
+        check_site(&app, 1);
+        app.key(KeyCode::F10)?;
+        assert!(draw(&app, false).is_none());
+        app.key(KeyCode::F10)?;
+        app.show_frame(2);
+        check_site(&app, 3);
+
+        // The confirmed world already contains a completed factory while
+        // the previous frame still shows the last tick of its construction.
+        for _ in (TICKS_PER_TURN..usize::from(total)).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        app.show_frame(TICKS_PER_TURN - 2);
+        check_site(&app, total - 1);
+        app.show_frame(TICKS_PER_TURN);
+        let finished = draw(&app, false).unwrap();
+        assert_eq!(finished.stage, Stage::Complete);
+        assert_ne!(finished.shadow, [0.; 4]);
         Ok(())
     }
 

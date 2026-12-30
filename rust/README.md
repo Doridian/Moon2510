@@ -1966,6 +1966,10 @@ to preview the model in cyan. The whole footprint must be in sight
 and clear of visible vehicles. F10 hides the model and keeps the
 placement marks and power forecast.
 
+During construction, your model rises from the foundation. An amber
+line marks the current height. F10 shows the scaffold symbol instead.
+You can still see the building take shape in a replay with `--no-hud`.
+
 At close zoom, a factory drawn as a symbol raises its shutter during
 the second half of production. The owner sees green lamps for work in
 progress, amber for a pause or outage and red for a blocked launch.

@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Active construction at rules 117
+
+In a builder skirmish Rust cuts the owner's model at a height derived
+from the displayed tick's remaining construction time. The height
+includes an amber strip near the cut. The full shadow starts when the
+building exists. This visual effect uses no extra simulation state.
+Another player's visible site retains the earlier scaffold markings.
+
 ## Building placement at rules 117
 
 A cyan, stippled model previews a buildable skirmish site when the

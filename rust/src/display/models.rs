@@ -32,6 +32,13 @@ pub(super) struct Picture {
     pub pixels: Vec<u8>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum Stage {
+    Complete,
+    Preview,
+    Constructing(f32),
+}
+
 /// The mesh can move vertically while its footprint stays on the ground.
 /// Both rectangles use clip coordinates. A zero rectangle has no area.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -40,13 +47,21 @@ pub(super) struct Instance {
     pub angles: [f32; 4],
     pub bounds: [f32; 4],
     pub shadow: [f32; 4],
-    pub preview: bool,
+    pub stage: Stage,
 }
 
 impl Instance {
     pub fn preview(self) -> Self {
         Self {
-            preview: true,
+            stage: Stage::Preview,
+            shadow: [0.; 4],
+            ..self
+        }
+    }
+
+    pub fn constructing(self, progress: f32) -> Self {
+        Self {
+            stage: Stage::Constructing(progress.clamp(0., 1.)),
             shadow: [0.; 4],
             ..self
         }
@@ -1084,7 +1099,7 @@ impl Model {
             angles: [hs, hc, ts, tc],
             bounds: self.bounds,
             shadow: rect,
-            preview: false,
+            stage: Stage::Complete,
         }
     }
 

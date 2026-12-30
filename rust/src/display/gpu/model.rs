@@ -1,16 +1,17 @@
 //! A depth-tested pass between the map and the tactical overlay. Shadows
 //! and opaque units share a static mesh and the same visible placements.
 use super::{Renderer, Result};
-use crate::display::models::{Model, Placements};
+use crate::display::models::{Model, Placements, Stage};
 use std::ops::Range;
 use wgpu::TextureFormat;
 
 pub(super) const DEPTH: TextureFormat = TextureFormat::Depth24Plus;
-// Hull, angles, bounds, shadow, three light vectors, ground parameters and preview flag.
-const INSTANCE_STRIDE: u64 = (16 + 9 + 2 + 1) * 4;
+// Hull, angles, bounds, shadow, three light vectors, ground parameters and build stage.
+const INSTANCE_STRIDE: u64 = (16 + 9 + 2 + 3) * 4;
 
 struct Batch {
     ground: f32,
+    height: f32,
     vertices: Range<u32>,
     parts: Vec<(Range<u32>, wgpu::BindGroup)>,
 }
@@ -48,7 +49,7 @@ impl Pass {
                 step_mode: wgpu::VertexStepMode::Instance,
                 attributes: &wgpu::vertex_attr_array![
                     4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 11 => Float32x4,
-                    7 => Float32x3, 8 => Float32x3, 9 => Float32x3, 10 => Float32x2, 12 => Float32
+                    7 => Float32x3, 8 => Float32x3, 9 => Float32x3, 10 => Float32x2, 12 => Float32x3
                 ],
             }),
         ];
@@ -124,8 +125,10 @@ impl Pass {
                 .reduce(f32::min)
                 .ok_or("empty unit mesh")?;
             let end = offset + u32::try_from(model.vertices.len())?;
+            let roof = model.vertices.iter().map(|v| v[2]).fold(ground, f32::max);
             batches.push(Batch {
                 ground,
+                height: (roof - ground).max(f32::EPSILON),
                 vertices: offset..end,
                 parts,
             });
@@ -182,6 +185,11 @@ impl Pass {
             draws.push((batch, first..end));
             first = end;
             for instance in instances {
+                let (tag, progress) = match instance.stage {
+                    Stage::Complete => (1., 1.),
+                    Stage::Preview => (2., 0.),
+                    Stage::Constructing(fraction) => (3., fraction),
+                };
                 bytes.extend(
                     instance
                         .rect
@@ -190,7 +198,7 @@ impl Pass {
                         .chain(&instance.bounds)
                         .chain(&instance.shadow)
                         .chain(sky.as_flattened())
-                        .chain(&[batch.ground, opacity, f32::from(instance.preview)])
+                        .chain(&[batch.ground, opacity, tag, progress, batch.height])
                         .flat_map(|n| n.to_ne_bytes()),
                 );
             }
