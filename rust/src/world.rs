@@ -194,6 +194,14 @@ pub struct Destruction {
     pub airborne: bool,
 }
 
+#[derive(Clone, Copy, Debug)]
+struct ShotActors {
+    layer: Layer,
+    source: UnitId,
+    target: Option<UnitId>,
+    beam: Option<Beam>,
+}
+
 /// Player orders applied in deterministic slot and sequence order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Command {
@@ -912,8 +920,8 @@ pub struct World {
     projectile_impacts: Vec<ProjectileImpact>,
     shots: Vec<(Pos, Pos)>,
     underground_shots: Vec<(Pos, Pos)>,
-    // One source per direct shot, in emission order across both layers.
-    shot_sources: Vec<(Layer, UnitId, Option<Beam>)>,
+    // One transient record per direct shot, in emission order across both layers.
+    shot_sources: Vec<ShotActors>,
     destructions: Vec<Destruction>,
     shaft: Option<shaft::Shaft>,
     quake: Option<quake::Quake>,
@@ -1245,11 +1253,22 @@ impl World {
         &self,
         layer: Layer,
     ) -> impl Iterator<Item = (UnitId, Pos, Pos, Option<Beam>)> + '_ {
+        self.visual_shots_with_targets(layer)
+            .map(|(id, _, from, to, beam)| (id, from, to, beam))
+    }
+
+    /// Presentation only. The actual intercept can differ from the order.
+    /// Area attacks have no individual target. Check fog at both ends.
+    #[doc(hidden)]
+    pub fn visual_shots_with_targets(
+        &self,
+        layer: Layer,
+    ) -> impl Iterator<Item = (UnitId, Option<UnitId>, Pos, Pos, Option<Beam>)> + '_ {
         self.shot_sources
             .iter()
-            .filter(move |&&(z, _, _)| z == layer)
+            .filter(move |shot| shot.layer == layer)
             .zip(self.shots_on(layer))
-            .map(|(&(_, id, beam), &(from, to))| (id, from, to, beam))
+            .map(|(shot, &(from, to))| (shot.source, shot.target, from, to, shot.beam))
     }
 
     /// Combat deaths on the last tick in unit ID order, with the occupied
@@ -2253,7 +2272,12 @@ impl World {
                     Effect::Beam(kind) => Some(kind),
                     _ => None,
                 };
-                self.shot_sources.push((unit.layer, id, beam));
+                self.shot_sources.push(ShotActors {
+                    layer: unit.layer,
+                    source: id,
+                    target: Some(target),
+                    beam,
+                });
                 shots.push((from, impact));
             }
             // Follow-up pulses do not spend ammunition or restart reload.

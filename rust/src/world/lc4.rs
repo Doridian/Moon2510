@@ -417,6 +417,12 @@ impl World {
                 });
             }
             shooters.insert(u.id);
+            self.shot_sources.push(ShotActors {
+                layer: Layer::Surface,
+                source: u.id,
+                target: None,
+                beam: None,
+            });
             self.shots.push((u.pos, at));
         }
     }

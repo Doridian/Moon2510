@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Direct hits on airborne units
+
+The Rust tactical view used to flash the ground as soon as a moving
+aircraft stopped. It now follows the visible shooter and the unit
+actually hit, including hovering aircraft and the correct half of
+a ground and air stack. Both endpoints must be in sight. Same-tile
+shots and hits on destroyed units use tile centers. Persistent glow
+remains on the hit tile. These are drawing changes only.
+
 ## Shared saves in the skirmish lobby
 
 A guest can now inspect a shared `--load` game and join with a local
@@ -23,6 +32,10 @@ designs and the surviving vehicles are in the save.
 The host sends no paths or saves. Players who lack a common checkpoint
 still use explicit slots and `--recover`. That negotiation can roll back
 a turn. Shared-save previews accept only the same state.
+
+A save built through the library can have an idle machine with no
+corresponding player. Advertising all machine slots would let guests
+join an empty side, so those saves retain manual admission only.
 
 On macOS and Windows the output check now accounts for accented letter
 case and equivalent Unicode spellings. Previously the recorder could

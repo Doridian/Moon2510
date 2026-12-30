@@ -3,10 +3,10 @@
 use moon2510::land::Land;
 use moon2510::peer::Recovery;
 use moon2510::replay::Replay;
-use moon2510::session::TICKS_PER_TURN;
+use moon2510::session::{Session, TICKS_PER_TURN};
 use moon2510::skirmish::start_match;
 use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
-use moon2510::world::Player;
+use moon2510::world::{Player, World};
 use std::fs::{self, File};
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -45,7 +45,7 @@ impl Lobby {
     fn new(map: &'static str, load: Option<&'static str>) -> Self {
         let dir = std::env::temp_dir().join(format!(
             "moon-invite{map}-{}-{}",
-            load.is_some(),
+            load.unwrap_or("fresh"),
             std::process::id()
         ));
         fs::create_dir(&dir).unwrap();
@@ -339,6 +339,82 @@ fn shared_save_preview_checks_the_checkpoint_before_claiming_a_slot() {
     }
     assert_eq!(lobby.bytes("shared", "save"), shared);
     assert_eq!(lobby.bytes("stale", "save"), stale);
+}
+
+#[test]
+fn sparse_shared_save_keeps_manual_admission_and_exact_state_checks() {
+    let mut lobby = Lobby::new("--arena", Some("sparse.save"));
+    // Machine 1 has no player. The host reserves its empty input stream
+    // for a bot, retaining all four sequence counters through the restart.
+    let land = Land::arena();
+    let roster = start_match(land.clone(), 4, None, SEED).unwrap();
+    let mut world = World::new(land.clone(), SEED);
+    for unit in roster
+        .world()
+        .units()
+        .filter(|u| u.is_factory() && u.player() != Player(1))
+    {
+        world.spawn_factory(unit.player(), unit.pos()).unwrap();
+    }
+    let mut game = Session::new(world, 4).unwrap();
+    game.advance(Host::new(4).unwrap().seal().unwrap()).unwrap();
+    let checkpoint = game.save();
+    fs::write(lobby.dir.join("sparse.save"), &checkpoint).unwrap();
+    let (host, addr) = lobby.listen();
+    lobby.refused(
+        "automatic",
+        &["join", &addr, "--from-host", "--load", "sparse.save"],
+        "does not offer a skirmish settings preview",
+    );
+    lobby.refused(
+        "stale",
+        &[
+            "join",
+            &addr,
+            "--arena",
+            "--host-slot",
+            "2",
+            "--slot",
+            "0",
+            "--load",
+            "demo.save",
+        ],
+        "different starting state or map",
+    );
+    assert!(!lobby.log("host").contains("Accepted slot"));
+    let manual = |name, slot| {
+        lobby.launch(
+            name,
+            &[
+                "join",
+                &addr,
+                "--arena",
+                "--host-slot",
+                "2",
+                "--slot",
+                slot,
+                "--load",
+                "sparse.save",
+                "--turns",
+                &TURNS.to_string(),
+            ],
+        )
+    };
+    let first = manual("first", "0");
+    let last = manual("last", "3");
+    for client in [host, first, last] {
+        lobby.finish(client, 0);
+    }
+    let expected = lobby.bytes("demo", "save");
+    let resumed = Session::restore(land, &expected).unwrap();
+    assert_eq!(resumed.next_sequences().len(), 4);
+    assert_eq!(resumed.next_sequences()[1], OrderNo(0));
+    assert!(resumed.next_sequences()[3].0 > 0);
+    for side in ["host", "first", "last"] {
+        assert_eq!(lobby.bytes(side, "save"), expected);
+        assert_eq!(lobby.bytes(side, "rec"), lobby.bytes("demo", "rec"));
+    }
+    assert_eq!(lobby.bytes("sparse", "save"), checkpoint);
 }
 
 #[test]

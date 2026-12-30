@@ -7,6 +7,71 @@ use crate::{
 use std::sync::Arc;
 
 #[test]
+fn direct_shots_follow_only_the_visible_recorded_endpoints() {
+    let player = Player(0);
+    let from = Pos { x: 4, y: 4 };
+    let to = Pos { x: 6, y: 4 };
+    let dark = Pos { x: 24, y: 4 };
+    let mut w = World::new(moon2510::land::Land::flat(32, 16).unwrap(), 12);
+    let shooter = w.spawn(player, from).unwrap();
+    let target = w.spawn(Player(1), to).unwrap();
+    let hidden = w.spawn(Player(1), dark).unwrap();
+    w.enable_fog().unwrap();
+    let mut view = Camera::new(&w, player).view(&Canvas::new(1200, 740), &w);
+    view.offsets.insert(shooter, [-0.25, 0.]);
+    view.offsets.insert(target, [0., 0.25]);
+    let stacks = view.stacks(&w, player);
+    let project = |a, b| view.shot_endpoints(&w, player, &stacks, a, b);
+    let start = view.unit_symbol(w.unit(shooter).unwrap()).0;
+    let end = view.unit_symbol(w.unit(target).unwrap()).0;
+    assert_ne!(start, view.center(from));
+    assert_ne!(end, view.center(to));
+    assert_eq!(
+        project((shooter, from), (Some(target), to)),
+        Some((start, end, view.size))
+    );
+    // Neither a vanished unit nor an area hit can borrow an occupant's motion.
+    let gone = UnitId::new(900).unwrap();
+    for victim in [None, Some(gone), Some(shooter)] {
+        assert_eq!(
+            project((gone, from), (victim, to)),
+            Some((view.center(from), view.center(to), view.size))
+        );
+    }
+    assert_eq!(project((shooter, from), (Some(hidden), dark)), None);
+    assert_eq!(project((hidden, dark), (Some(shooter), from)), None);
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_direct_shots_use_the_correct_half_of_air_stacks() -> Result<()> {
+    let path = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+    let data = Archive::open(&path)?;
+    let (game, plane, tank) = aircraft_stack(&data, false)?;
+    let w = game.world();
+    let player = Player(1);
+    let at = w.unit(tank).unwrap().pos();
+    let view = Camera::new(w, player).view(&Canvas::new(1200, 740), w);
+    let stacks = view.stacks(w, player);
+    assert!(stacks.contains(&at));
+    let other = w.units().find(|u| u.pos() != at).unwrap();
+    let project = |a, b| view.shot_endpoints(w, player, &stacks, a, b).unwrap();
+    let [x, y] = view.center(at);
+    for (id, dy) in [(plane, -0.25), (tank, 0.25)] {
+        let (start, _, scale) = project((id, at), (Some(other.id()), other.pos()));
+        let (_, end, _) = project((other.id(), other.pos()), (Some(id), at));
+        assert_eq!(start, [x, y + dy * view.size]);
+        assert_eq!(end, start);
+        assert_eq!(scale, view.size * 0.5);
+    }
+    assert_eq!(
+        project((plane, at), (Some(tank), at)),
+        ([x, y], [x, y], view.size)
+    );
+    Ok(())
+}
+
+#[test]
 #[ignore = "set MOON_WD to local WDFiles"]
 fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
     let path = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
@@ -291,6 +356,14 @@ fn installed_aircraft_shadow_stays_on_the_pad_during_liftoff() -> Result<()> {
             .find(|item| item.rect == c.model_rect(at, size))
             .expect("aircraft mesh");
         if u.airborne() {
+            // Lift changes both endpoints even before the first horizontal step.
+            let stacks = view.stacks(w, state.player);
+            assert!(!stacks.contains(&pad) && !view.offsets.contains_key(&unit));
+            assert!(at[1] < view.center(pad)[1]);
+            let other = w.unit_at(to).unwrap().id();
+            let project = |a, b| view.shot_endpoints(w, state.player, &stacks, a, b).unwrap();
+            assert_eq!(project((unit, pad), (Some(other), to)).0, at);
+            assert_eq!(project((other, to), (Some(unit), pad)).1, at);
             let ground = c.model_rect(view.center(pad), view.size);
             for (a, b) in placed.shadow.into_iter().zip(ground) {
                 assert!((a - b).abs() < 1e-5);

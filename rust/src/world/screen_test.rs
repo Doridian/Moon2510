@@ -319,6 +319,13 @@ fn nearest_enemy_intercepts_even_when_spawned_last() {
     w.step().unwrap();
     assert_eq!(w.shots(), &[(FROM, COVER)]);
     assert_eq!(w.unit(near).unwrap().hp(), 75);
+    assert!(w.visual_shots_with_targets(Layer::Surface).eq([(
+        unit,
+        Some(near),
+        FROM,
+        COVER,
+        None
+    )]));
     for id in [far, target] {
         assert_eq!(w.unit(id).unwrap().hp(), 100);
     }
@@ -330,6 +337,10 @@ fn nearest_enemy_intercepts_even_when_spawned_last() {
     let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
     assert_eq!(restored.unit(unit).unwrap().command(), Some(order));
     assert_eq!(restored.snapshot(), w.snapshot());
+    assert_eq!(
+        restored.visual_shots_with_targets(Layer::Surface).next(),
+        None
+    );
 }
 
 #[test]

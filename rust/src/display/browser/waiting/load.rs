@@ -50,6 +50,41 @@ fn join(mut menu: Setup, address: &str) -> Waiting {
 }
 
 #[test]
+fn sparse_shared_save_opens_a_manual_graphical_lobby() -> Result<()> {
+    use crate::Start;
+    use moon2510::session::Session;
+    use moon2510::world::{Pos, World};
+
+    // Use the pinned setup state on both sides, including the empty P1
+    // machine. The worker must never reopen the original save.
+    let land = Land::flat(32, 16)?;
+    let mut world = World::new(land.clone(), 12);
+    world.spawn(Player(0), Pos { x: 4, y: 6 })?;
+    world.spawn(Player(2), Pos { x: 25, y: 6 })?;
+    let save = Session::new(world, 3)?.save();
+    let wait = |mode: &str, endpoint: &str, option: &str, slot: &str| -> Result<Waiting> {
+        let args = [endpoint, "--window", "--load", "pinned.save", option, slot];
+        Ok(Waiting::from_setup(
+            parse(mode.into(), args.into_iter().map(String::from))?,
+            Some(Start::new(Session::restore(land.clone(), &save)?)),
+        ))
+    };
+    let mut host = wait("host", "127.0.0.1:0", "--bots", "1")?;
+    let address = until(|| {
+        assert!(host.advance().unwrap().is_none());
+        let status = &host.monitor.lock().unwrap().status;
+        (status.open.as_deref() == Some(&[2])).then(|| status.address.clone())
+    });
+    let mut guest = wait("join", &address, "--slot", "2")?;
+    let guest = until(|| guest.advance().unwrap()).state;
+    let host = until(|| host.advance().unwrap()).state;
+    assert_eq!((host.player, guest.player), (Player(0), Player(2)));
+    assert_eq!(host.game.save(), save);
+    assert_eq!(guest.game.save(), save);
+    Ok(())
+}
+
+#[test]
 fn loaded_skirmish_joins_from_preview_and_continues_with_host_bots() -> Result<()> {
     let path = std::env::temp_dir().join(format!("moon-load-form-{}", std::process::id()));
     fs::create_dir(&path)?;

@@ -307,8 +307,8 @@ fn start_lobby<'a>(
     )
 }
 
-// Advertise settings only for freshly generated skirmishes. A save at
-// tick zero can still contain a different roster or deployment.
+// Identify the local terrain source for fresh and saved skirmishes.
+// Recovery negotiates its own checkpoint after admission.
 fn lobby_map(opts: &options::Options) -> Option<SkirmishMap> {
     if opts.recover.is_some() {
         return None;
@@ -1461,6 +1461,9 @@ fn prepare_observed(
     };
     let settings = if let Some(map) = advertised
         && game.objective() == Objective::None
+        // Custom saves may retain idle machines without a player. The
+        // preview would offer them as playable seats. Keep manual joins.
+        && (opts.load.is_none() || world.players().count() == game.next_sequences().len())
     {
         // A pinned installed save may supply the construction rules
         // itself even when the host omitted --builders.

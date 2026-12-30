@@ -744,6 +744,41 @@ impl View {
         self.unit_symbol(unit)
     }
 
+    fn shot_endpoints(
+        &self,
+        world: &World,
+        viewer: Player,
+        stacks: &BTreeSet<Pos>,
+        (source, from): (UnitId, Pos),
+        (target, to): (Option<UnitId>, Pos),
+    ) -> Option<([f32; 2], [f32; 2], f32)> {
+        if !super::facing::seen(world, viewer, self.layer, from)
+            || !super::facing::seen(world, viewer, self.layer, to)
+        {
+            return None;
+        }
+        // A vertical shot has no horizontal bearing, even in a split stack.
+        if from == to {
+            return Some((self.center(from), self.center(to), self.size));
+        }
+        let endpoint = |id: Option<UnitId>, tile| {
+            if let Some(u) = id.and_then(|id| world.unit(id))
+                && u.layer() == self.layer
+                && u.footprint() == Footprint::SINGLE
+                && u.occupies(tile)
+                && world.visible_unit(viewer, u)
+            {
+                return self.placement(u, stacks);
+            }
+            // Keep the exact contact tile for structures, area damage and
+            // casualties. A replacement on this tile did not take the hit.
+            (self.center(tile), self.size)
+        };
+        let (start, a) = endpoint(Some(source), from);
+        let (end, b) = endpoint(target, to);
+        Some((start, end, a.min(b)))
+    }
+
     pub(super) fn unit_symbol(&self, unit: &Unit) -> ([f32; 2], f32) {
         let ([x, y], scale) = symbol(unit);
         let [dx, dy] = self.offsets.get(&unit.id()).copied().unwrap_or_default();
@@ -2038,24 +2073,6 @@ impl super::App {
                 view.mark_labs(c, world);
             }
         }
-        // A hit identifies a tile. Keep stacked and vertical hits at its
-        // center. Only a surviving shooter can supply a barrel position.
-        let shot_center = |pos| {
-            if !view.offsets.is_empty()
-                && !stacks.contains(&pos)
-                && let Some(u) = world
-                    .visible_unit_at_on(player, view.layer, pos)
-                    .or_else(|| {
-                        (view.layer == Layer::Surface)
-                            .then(|| world.visible_aircraft_at(player, pos))
-                            .flatten()
-                    })
-                && view.offsets.contains_key(&u.id())
-            {
-                return view.unit_symbol(u).0;
-            }
-            view.center(pos)
-        };
         if let Some(unit) = hovered {
             let (at, size) = placement(unit);
             hover::mark(c, world, player, unit, at, size);
@@ -2067,9 +2084,9 @@ impl super::App {
             }
         }
         let mut volley = BTreeMap::new();
-        for (source, from, to, beam) in world.visual_shots_with_source(view.layer) {
-            if super::facing::seen(world, player, view.layer, from)
-                && super::facing::seen(world, player, view.layer, to)
+        for (source, target, from, to, beam) in world.visual_shots_with_targets(view.layer) {
+            if let Some((start, end, scale)) =
+                view.shot_endpoints(world, player, &stacks, (source, from), (target, to))
             {
                 let mut muzzle = None;
                 if !stacks.contains(&from)
@@ -2103,9 +2120,9 @@ impl super::App {
                 }
                 art::shot(
                     c,
-                    shot_center(from),
-                    shot_center(to),
-                    view.size,
+                    start,
+                    end,
+                    scale,
                     muzzle,
                     beam.map(|kind| (kind, world.tick())),
                 );

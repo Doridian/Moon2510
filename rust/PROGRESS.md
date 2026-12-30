@@ -75,6 +75,20 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Direct fire on aircraft and manual lobby fallback
+
+- [Shot endpoints](src/display/scene.rs) follow visible units, including
+  stationary aircraft sharing a tile with a ground vehicle. The last
+  tick carries the actual intercepted unit ID for drawing only. Keep
+  the tile fallback for casualties, buildings and unassigned impacts.
+  The area blast now records its source so later traces stay aligned.
+- A custom save can have an idle machine with no player. Keep these
+  saves on manual joins. The automatic seat mask assumes a complete
+  roster. Run `cargo test --locked --features graphics sparse_shared_save`
+  for the terminal and graphical hosts.
+- Mac passed both sparse lobby checks, the direct shot placement
+  and interception tests, two installed aircraft checks and strict Clippy.
+
 ### Windows live test at rules 130
 
 - [Windows CI](../.github/workflows/rust.yml) runs two native MSVC
