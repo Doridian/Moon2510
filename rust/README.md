@@ -1705,12 +1705,22 @@ for that player. Their fog of war and shared team vision apply. Changing
 perspective clears the selection, control groups and motion history.
 Live and bot-controlled games keep their original perspective.
 
-**Enter** pauses playback on the displayed tick or resumes it.
-Use **comma** and **period** to inspect the five ticks of the latest
-verified turn. These controls stop at either end of that turn. Press
-**Space** to read and display the next turn. The displayed tick can be
-earlier than the verified state. Saving still uses the verified turn
-boundary. Use a range to watch older turns.
+Skirmish replays keep the current verified turn and up to eight earlier
+turns. At normal speed this gives you about two seconds of history.
+The opening position or the start of a requested range is the earliest
+possible frame. Use a [replay range](#replay-a-turn-range) for an older fight.
+
+| Control | Effect in a skirmish replay |
+| --- | --- |
+| **Comma** or **period** | Pause and move by one tick, crossing turn boundaries. |
+| **Page Up** or **Page Down** | Pause at the end of the previous or next verified turn. |
+| **Enter** | Pause or play from the displayed tick. Playback continues into new turns after catching up. |
+| **Space** | When reviewing an older turn, return to the latest verified tick and pause. Otherwise read one new turn. |
+
+The buttons below the map offer the same controls. The status strip
+shows how far back you are. Switching perspective uses the displayed
+positions and sight. A save uses the latest verified turn even if you
+are looking back. A trace prints each verified tick once.
 
 ### Export one replay frame
 

@@ -67,3 +67,28 @@ for peer in guest replay; do
     cmp host.save "$peer.save"
 done
 echo "Captured ${frames[0]}. Host, graphical guest and replay matched through tick 160."
+
+stage='rewinding the graphical replay'
+"$bin" replay host.rec --arena --window --trace --save review.save >review.trace 2>review.err &
+review=$!
+win=$(timeout 30s xdotool search --sync --onlyvisible --limit 1 --name Moon2510)
+xdotool windowfocus --sync "$win"
+until [[ $(wc -l <review.trace) -ge 20 ]]; do
+    kill -0 "$review"
+    sleep .1
+done
+# The first Page Up pauses and jumps to the preceding end of turn.
+# Read the verified tick only once F12 has processed the earlier keys.
+xdotool key Page_Up Page_Up comma F12
+until compgen -G 'moon-p0-t*.png' >/dev/null; do
+    kill -0 "$review"
+    sleep .1
+done
+past=$(( $(wc -l <review.trace) - 11 ))
+test -f "moon-p0-t$past.png"
+stage='resuming the graphical replay'
+xdotool key Return
+wait "$review"
+cmp host.trace review.trace
+cmp host.save review.save
+echo "Reviewed tick $past. Playback emitted each tick once and matched the host save."

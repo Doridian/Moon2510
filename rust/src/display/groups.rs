@@ -31,7 +31,7 @@ impl App {
         if state.game.objective() != crate::Objective::None {
             return false;
         }
-        let world = state.game.frame(self.frame_index);
+        let world = self.visible_world(state);
         let owned = |id| world.unit(id).filter(|u| u.player() == state.player);
         let group = &mut self.groups[index];
         if self.assign_group {

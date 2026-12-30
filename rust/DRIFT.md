@@ -10,6 +10,18 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Reviewing skirmish replays at rules 116
+
+The graphical viewer keeps eight previous verified turns in memory.
+This history starts at the selected opening checkpoint. It moves
+independently of verification, trace output and the position used for
+saving. Heading and hit effects are rebuilt from visible observations
+in the retained frames, up to the displayed tick. A unit last seen
+moving before this history can have a different idle heading after
+a jump. This is a local viewing feature. Recordings keep their
+existing format. Live matches and offline exports retain no extra
+turns.
+
 ## Builder power inspection at rules 116
 
 The Alt overlay uses the same allocation pass that powers buildings.

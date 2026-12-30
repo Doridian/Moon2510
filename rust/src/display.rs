@@ -18,6 +18,9 @@ mod rescue;
 mod rescue_panel;
 #[cfg(test)]
 mod rescue_test;
+mod review;
+#[cfg(test)]
+mod review_tests;
 mod scene;
 mod selection;
 mod terrain;
@@ -131,6 +134,7 @@ struct App {
     show_range: bool,
     help_open: bool,
     inspecting_tick: bool,
+    review_back: usize,
     drag_start: Option<[f32; 2]>,
     panning_map: bool,
     grab: Option<(moon2510::mission::Layer, [f32; 2])>,
@@ -157,6 +161,17 @@ struct App {
 
 impl App {
     fn new(mut state: Match) -> Self {
+        if state.auto
+            && state.peer.is_none()
+            && state.game.objective() == crate::Objective::None
+            && let Some(reader) = &mut state.playback
+        {
+            reader.retain_history();
+        }
+        Self::renderer(state)
+    }
+
+    fn renderer(mut state: Match) -> Self {
         state.game.capture_frames();
         let world = state.game.world();
         let camera = scene::Camera::home(&state, TICKS_PER_TURN);
@@ -197,6 +212,7 @@ impl App {
             show_range: false,
             help_open: false,
             inspecting_tick: false,
+            review_back: 0,
             drag_start: None,
             panning_map: false,
             grab: None,
@@ -223,7 +239,7 @@ impl App {
     }
 
     fn visible_world<'a>(&self, state: &'a Match) -> &'a World {
-        state.game.frame(self.frame_index)
+        self.review_game(state).frame(self.frame_index)
     }
 
     // The session may already know the outcome while the window is
@@ -839,6 +855,10 @@ impl App {
                     self.switch_viewer(key == KeyCode::BracketRight);
                     return Ok(());
                 }
+                KeyCode::PageUp | KeyCode::PageDown => {
+                    self.inspect_turn(key == KeyCode::PageDown);
+                    return Ok(());
+                }
                 KeyCode::Comma | KeyCode::Period => {
                     self.inspect_tick(key == KeyCode::Period);
                     return Ok(());
@@ -908,7 +928,11 @@ impl App {
         match key {
             KeyCode::Home => {
                 if let Some(state) = &self.state {
-                    let mut camera = scene::Camera::home(state, self.frame_index);
+                    let mut camera = if self.review_back > 0 {
+                        scene::Camera::new(self.visible_world(state), state.player)
+                    } else {
+                        scene::Camera::home(state, self.frame_index)
+                    };
                     camera.zoom = self.camera.zoom;
                     self.camera = camera;
                     if state.game.world().tunnels_enabled() {
@@ -1043,30 +1067,11 @@ impl App {
         Ok(())
     }
 
-    // Only inspect ticks already verified by the replay reader. The
-    // session stores the first four and supplies the last from world().
-    // At launch and after a CLI seek there may be no captured turn yet.
-    fn inspect_tick(&mut self, forward: bool) {
-        let Some(state) = &self.state else { return };
-        self.running = false;
-        self.inspecting_tick = true;
-        self.phase = 1.;
-        if state.game.frame(0).tick() == state.game.world().tick() {
-            self.notice = Some("SPACE TO READ THE NEXT TURN".into());
-            return;
-        }
-        let last = TICKS_PER_TURN - 1;
-        let now = self.frame_index.min(last);
-        let index = if forward {
-            (now + 1).min(last)
-        } else {
-            now.saturating_sub(1)
-        };
-        self.show_frame(index);
-        self.headings.settle();
-    }
-
     fn step_once(&mut self) -> Result<()> {
+        if self.review_back != 0 {
+            self.review_frame(0, TICKS_PER_TURN - 1);
+            return Ok(());
+        }
         self.running = false;
         self.inspecting_tick = false;
         self.next = presentation_time() + self.frame_time();
@@ -1076,6 +1081,13 @@ impl App {
     }
 
     fn submit(&mut self) -> Result<()> {
+        // Playing forward through retained turns consumes no reader input,
+        // emits no trace, and cannot change the session or its turn budget.
+        if self.review_back > 0 {
+            self.review_back -= 1;
+            self.after_turn();
+            return Ok(());
+        }
         if self.bookmarks.open {
             return Ok(());
         }
@@ -1127,7 +1139,7 @@ impl App {
         self.phase = 1.;
         if let Some(state) = &self.state {
             // A confirmed casualty can still be alive in earlier frames.
-            let world = state.game.frame(index);
+            let world = self.visible_world(state);
             if state.game.objective() == crate::Objective::None
                 && self.camera.following.is_some()
                 && let Some(id) = self.camera.subject
@@ -1170,7 +1182,7 @@ impl App {
             {
                 self.advance = None;
             }
-            if state.finished() {
+            if state.finished() && self.review_back == 0 {
                 self.running = false;
             }
         }
@@ -1263,7 +1275,7 @@ impl App {
                 break;
             }
         }
-        if self.state.as_ref().is_some_and(Match::finished) {
+        if self.review_back == 0 && self.state.as_ref().is_some_and(Match::finished) {
             self.running = false;
         }
         if redraw && let Some(window) = &self.window {
@@ -1329,6 +1341,7 @@ impl App {
             window.request_redraw();
         }
         if self.frame_index == TICKS_PER_TURN
+            && self.review_back == 0
             && !self.bookmarks.open
             && self.state.as_ref().is_some_and(|s| s.remaining == 0)
         {
@@ -1606,7 +1619,11 @@ pub(super) struct ReplayView {
 }
 
 pub(super) fn run(ready: crate::Prepared, view: ReplayView) -> Result<Match> {
-    let mut app = with_assets(ready);
+    let mut app = if view.screenshot.is_some() || view.frames.is_some() {
+        load_assets(ready, App::renderer)
+    } else {
+        with_assets(ready)
+    };
     if let Some((x, y, zoom)) = view.camera {
         // A replay can begin following a unit. Release it like a manual
         // pan so its next move can't pull the requested tile off screen.
@@ -1627,6 +1644,10 @@ pub(super) fn run(ready: crate::Prepared, view: ReplayView) -> Result<Match> {
 }
 
 fn with_assets(ready: crate::Prepared) -> App {
+    load_assets(ready, App::new)
+}
+
+fn load_assets(ready: crate::Prepared, create: fn(Match) -> App) -> App {
     let state = ready.state;
     let wd_dir = ready.wd_dir.as_deref();
     let mission = ready.mission.as_ref();
@@ -1679,7 +1700,7 @@ fn with_assets(ready: crate::Prepared) -> App {
         .and_then(|data| scene::factory_keys(data, &state))
         .unwrap_or_default();
     drop(data);
-    let mut app = App::new(state);
+    let mut app = create(state);
     app.factory_keys = factory_keys;
     app.terrain = terrain;
     app.model = model;

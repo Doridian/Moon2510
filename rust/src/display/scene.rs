@@ -1953,7 +1953,7 @@ impl super::App {
         if c.no_hud {
             return;
         }
-        let done = state.game.frame_finished(self.frame_index);
+        let done = self.review_game(state).frame_finished(self.frame_index);
         // Mission guidance stays visible without disclosing units at the goal.
         let guide = self.mission_guide(state);
         let guns = self.known_guns();
@@ -2339,7 +2339,8 @@ impl super::App {
         };
         let queue = if self.watching() {
             let ticks = moon2510::session::TICKS_PER_TURN;
-            if state.game.frame(0).tick() == state.game.world().tick() {
+            let game = self.review_game(state);
+            if game.frame(0).tick() == game.world().tick() {
                 "REPLAY".into()
             } else {
                 format!("TICK {}/{}", (self.frame_index + 1).min(ticks), ticks)

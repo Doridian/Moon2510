@@ -73,7 +73,13 @@ impl App {
         for ((key, x, w), label) in slots(c, replay).into_iter().zip([
             if replay { "HOME" } else { "F1" },
             if self.running { "PAUSE" } else { "RUN" },
-            if replay { "SPACE TURN" } else { "SPACE STEP" },
+            if self.review_back > 0 {
+                "SPACE LATEST"
+            } else if replay {
+                "SPACE TURN"
+            } else {
+                "SPACE STEP"
+            },
         ]) {
             let (fill, ink) = if hover == Some(key) {
                 (GOLD, INK)

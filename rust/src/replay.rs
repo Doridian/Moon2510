@@ -5,9 +5,11 @@ use crate::session::{SaveHeader, Session, TICKS_PER_TURN, Tick, invalid};
 use crate::turns::Turn;
 use crate::wire;
 use crate::world::Command;
+use std::collections::VecDeque;
 use std::io::{self, Read, Seek, SeekFrom, Write};
 
 const FORMAT: &[u8; 6] = b"M25R\x01\0";
+const HISTORY: usize = 8;
 pub const MAX_SAVE: usize = 4 * 1024 * 1024;
 
 pub struct Recorder<W> {
@@ -96,6 +98,7 @@ pub fn header(mut reader: impl Read) -> io::Result<SaveHeader> {
 pub struct Replay<R> {
     reader: Option<R>,
     checkpoint: Vec<u8>,
+    history: Option<VecDeque<Session>>,
 }
 
 impl<R: Read> Replay<R> {
@@ -107,8 +110,22 @@ impl<R: Read> Replay<R> {
             Self {
                 reader: Some(reader),
                 checkpoint,
+                history: None,
             },
         ))
+    }
+
+    /// Keep up to eight preceding checkpoints, including any captured frames.
+    /// The next verified turn retains the current session as the first entry.
+    pub fn retain_history(&mut self) {
+        self.history
+            .get_or_insert_with(|| VecDeque::with_capacity(HISTORY));
+    }
+
+    /// Look back one or more verified turns without moving the replay cursor.
+    /// Zero and turns outside the retained history return `None`.
+    pub fn previous(&self, back: usize) -> Option<&Session> {
+        self.history.as_ref()?.get(back.checked_sub(1)?)
     }
 
     fn check_checkpoint(&mut self, session: &Session) -> io::Result<()> {
@@ -161,6 +178,7 @@ impl<R: Read> Replay<R> {
     }
 
     fn scan_end(mut self, session: &Session) -> io::Result<u64> {
+        self.history = None;
         let mut tail = session.fork();
         while self.advance(&mut tail)?.is_some() {}
         Ok(tail.world().tick())
@@ -194,7 +212,14 @@ impl<R: Read> Replay<R> {
         }
         self.reader = Some(reader);
         self.checkpoint = candidate.save();
-        *session = candidate;
+        if let Some(history) = &mut self.history {
+            if history.len() == HISTORY {
+                history.pop_back();
+            }
+            history.push_front(std::mem::replace(session, candidate));
+        } else {
+            *session = candidate;
+        }
         Ok(Some(ticks))
     }
 }
@@ -214,6 +239,7 @@ impl<R: Read + Seek> Replay<R> {
         let scan = Replay {
             reader: Some(&mut reader),
             checkpoint: self.checkpoint.clone(),
+            history: None,
         };
         let end = scan.scan_end(session)?;
         if reader.seek(SeekFrom::Start(start))? != start {
@@ -263,6 +289,70 @@ mod tests {
             *checkpoint = game.save();
         }
         Ok((writer.finish()?, checkpoints))
+    }
+
+    #[test]
+    fn history_keeps_verified_frames_and_stops_at_the_opt_in_checkpoint() -> io::Result<()> {
+        let (tape, [first, middle, last]) = recorded_segment()?;
+        let step = TICKS_PER_TURN as u64;
+        let open = || Replay::open(Land::arena(), Cursor::new(&tape));
+        let (mut game, mut replay) = open()?;
+        game.capture_frames();
+        replay.retain_history();
+        assert!(replay.previous(1).is_none());
+        replay.advance_to(&mut game, 2 * step)?;
+        assert_eq!(replay.previous(1).unwrap().save(), first);
+        replay.retain_history();
+        assert_eq!(replay.verified_end_tick(&game)?, 3 * step);
+        assert_eq!(replay.previous(1).unwrap().save(), first);
+        assert!(replay.previous(2).is_none());
+
+        replay.advance_to(&mut game, 3 * step)?;
+        assert!(replay.advance(&mut game)?.is_none());
+        assert_eq!(game.save(), last);
+        let previous = replay.previous(1).unwrap();
+        assert_eq!(previous.save(), middle);
+        for index in 0..TICKS_PER_TURN {
+            assert_eq!(previous.frame(index).tick(), step + 1 + index as u64);
+        }
+        assert_eq!(replay.previous(2).unwrap().save(), first);
+        assert!(replay.previous(3).is_none());
+
+        // A CLI seek before opting in leaves no older turns to inspect.
+        let (mut game, mut replay) = open()?;
+        replay.advance_to(&mut game, 2 * step)?;
+        assert!(replay.previous(1).is_none());
+        replay.retain_history();
+        replay.advance_to(&mut game, 3 * step)?;
+        assert_eq!(replay.previous(1).unwrap().save(), middle);
+        assert!(replay.previous(2).is_none());
+        replay.verify_tail(&game)
+    }
+
+    #[test]
+    fn history_evicts_only_the_oldest_verified_turn() -> io::Result<()> {
+        let mut game = crate::skirmish::start(Land::arena(), None, 12)?;
+        let mut writer = Recorder::start(Vec::new(), &game)?;
+        let mut host = Host::new(2).unwrap();
+        for _ in 0..10 {
+            let turn = host.seal().unwrap();
+            let ticks = game.advance(turn.clone())?;
+            writer.record(&turn, &ticks)?;
+        }
+        let tape = writer.finish()?;
+        let (mut game, mut replay) = Replay::open(Land::arena(), tape.as_slice())?;
+        replay.retain_history();
+        for turn in 1..=10 {
+            assert!(replay.advance(&mut game)?.is_some());
+            assert!(replay.previous(0).is_none());
+            assert!(replay.previous(usize::MAX).is_none());
+            for back in 1..=turn.min(8) {
+                let tick = ((turn - back) * TICKS_PER_TURN) as u64;
+                assert_eq!(replay.previous(back).unwrap().world().tick(), tick);
+            }
+            assert!(replay.previous(turn.min(8) + 1).is_none());
+        }
+        Ok(())
     }
 
     #[test]
@@ -341,16 +431,19 @@ mod tests {
 
     #[test]
     fn seek_commits_only_good_turns_and_tail_checks_the_terminator() -> io::Result<()> {
-        let (tape, [_, middle, _]) = recorded_segment()?;
+        let (tape, [first, middle, _]) = recorded_segment()?;
         let step = TICKS_PER_TURN as u64;
         // Corrupt the final order hash just before the zero-length terminator.
         let mut damaged = tape.clone();
         damaged[tape.len() - 5] ^= 1;
         let (mut game, mut replay) = Replay::open(Land::arena(), damaged.as_slice())?;
+        replay.retain_history();
         let error = replay.advance_to(&mut game, 3 * step).unwrap_err();
         assert!(error.to_string().contains("orders diverged"), "{error}");
         assert_eq!(game.save(), middle);
         assert!(replay.advance(&mut game).is_err());
+        assert_eq!(replay.previous(1).unwrap().save(), first);
+        assert!(replay.previous(2).is_none());
 
         let mut trailing = tape.clone();
         trailing.push(1);

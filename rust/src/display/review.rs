@@ -1,0 +1,111 @@
+//! A skirmish replay cursor can move independently of the verified session.
+//! Offline exports, live matches and missions never retain this history.
+use super::{App, Match, TICKS_PER_TURN, facing::Headings};
+use moon2510::session::Session;
+use moon2510::{mission::Layer, world::Player};
+
+const LAST: usize = TICKS_PER_TURN - 1;
+
+impl App {
+    pub(super) fn review_game<'a>(&self, state: &'a Match) -> &'a Session {
+        if self.review_back == 0 {
+            return &state.game;
+        }
+        state
+            .playback
+            .as_ref()
+            .and_then(|r| r.previous(self.review_back))
+            .expect("review cursor only enters a retained turn")
+    }
+
+    // Reconstruct bearings, flashes and casualties in chronological order.
+    // A later observation must never supply the heading of an earlier unit.
+    // The oldest stored frame provides the only initial poses we can trust.
+    pub(super) fn review_headings(&self, state: &Match, viewer: Player, layer: Layer) -> Headings {
+        let mut headings = Headings::default();
+        let mut observe = |game: &Session, last: usize| {
+            if game.frame(0).tick() == game.world().tick() {
+                headings.observe(game.world(), viewer, layer);
+            } else {
+                for index in 0..=last.min(LAST) {
+                    headings.observe(game.frame(index), viewer, layer);
+                }
+            }
+        };
+        if let Some(reader) = &state.playback {
+            let mut oldest = self.review_back;
+            while reader.previous(oldest + 1).is_some() {
+                oldest += 1;
+            }
+            for back in (self.review_back + 1..=oldest).rev() {
+                if let Some(game) = reader.previous(back) {
+                    observe(game, LAST);
+                }
+            }
+        }
+        observe(self.review_game(state), self.frame_index);
+        headings.settle();
+        headings
+    }
+
+    pub(super) fn review_frame(&mut self, back: usize, frame: usize) {
+        let Some(state) = &self.state else { return };
+        self.running = false;
+        self.inspecting_tick = true;
+        self.phase = 1.;
+        if back != 0
+            && state
+                .playback
+                .as_ref()
+                .and_then(|r| r.previous(back))
+                .is_none()
+        {
+            self.notice = Some("START OF REPLAY HISTORY".into());
+            self.headings.settle();
+            return;
+        }
+        self.review_back = back;
+        self.drag_start = None;
+        self.panning_map = false;
+        // The old camera may have seen units, flashes or headings which
+        // have not yet appeared on the destination tick.
+        self.headings = Default::default();
+        self.notice = None;
+        self.show_frame(frame);
+        if let Some(state) = &self.state {
+            self.headings = self.review_headings(state, state.player, self.camera.layer);
+        }
+    }
+
+    pub(super) fn inspect_turn(&mut self, forward: bool) {
+        let back = if forward {
+            self.review_back.saturating_sub(1)
+        } else {
+            self.review_back + 1
+        };
+        self.review_frame(back, LAST);
+    }
+
+    pub(super) fn inspect_tick(&mut self, forward: bool) {
+        let Some(state) = &self.state else { return };
+        let game = self.review_game(state);
+        // The opening (including a CLI start checkpoint) has only one
+        // presentation frame. A complete turn has TICKS_PER_TURN of them.
+        let single = game.frame(0).tick() == game.world().tick();
+        let index = self.frame_index.min(LAST);
+        if forward {
+            if !single && index < LAST {
+                self.review_frame(self.review_back, index + 1);
+            } else if self.review_back > 0 {
+                self.review_frame(self.review_back - 1, 0);
+            } else {
+                self.review_frame(0, LAST);
+                self.notice = Some("SPACE TO READ THE NEXT TURN".into());
+            }
+        } else if !single && index > 0 {
+            self.review_frame(self.review_back, index - 1);
+        } else {
+            self.inspect_turn(false);
+        }
+    }
+}

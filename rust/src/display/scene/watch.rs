@@ -3,14 +3,24 @@ use super::{BOTTOM, Camera, Canvas, GOLD, INK, KeyCode, MUTED, PAPER, View, art}
 use crate::{Match, Objective, display::App};
 use moon2510::session::TICKS_PER_TURN;
 
-const BUTTONS: [(KeyCode, f32, f32, &str); 4] = [
-    (KeyCode::BracketLeft, 24., 144., "[ PREVIOUS"),
-    (KeyCode::BracketRight, 176., 120., "] NEXT"),
-    (KeyCode::Comma, 552., 112., ", BACK"),
-    (KeyCode::Period, 672., 112., ". STEP"),
+const BUTTONS: [(KeyCode, f32, f32, &str); 6] = [
+    (KeyCode::BracketLeft, 24., 126., "[ PREVIOUS"),
+    (KeyCode::BracketRight, 158., 106., "] NEXT"),
+    (KeyCode::PageUp, 442., 118., "PGUP -TURN"),
+    (KeyCode::Comma, 568., 90., ", -TICK"),
+    (KeyCode::Period, 666., 90., ". +TICK"),
+    (KeyCode::PageDown, 764., 118., "PGDN +TURN"),
 ];
 const TOP_OFFSET: f32 = 43.;
 const HEIGHT: f32 = 37.;
+const PLAYER_X: f32 = 276.;
+const HINT_X: f32 = 894.;
+
+fn button_at(x: f32) -> Option<KeyCode> {
+    BUTTONS
+        .into_iter()
+        .find_map(|(key, left, width, _)| (left..left + width).contains(&x).then_some(key))
+}
 
 impl App {
     pub(in crate::display) fn watching(&self) -> bool {
@@ -19,7 +29,7 @@ impl App {
                 && state.auto
                 && state.peer.is_none()
                 && state.game.objective() == Objective::None
-                && (!state.finished() || self.frame_index < TICKS_PER_TURN)
+                && (self.review_back > 0 || !state.finished() || self.frame_index < TICKS_PER_TURN)
         })
     }
 
@@ -27,8 +37,8 @@ impl App {
         if !self.watching() {
             return;
         }
-        let Some(state) = &mut self.state else { return };
-        let world = state.game.frame(self.frame_index);
+        let Some(state) = &self.state else { return };
+        let world = self.review_game(state).frame(self.frame_index);
         let viewer = if next {
             world
                 .players()
@@ -42,14 +52,16 @@ impl App {
                 .or_else(|| world.players().last())
         };
         let Some(viewer) = viewer else { return };
-        state.player = viewer;
-        self.camera = Camera {
+        let camera = Camera {
             zoom: self.camera.zoom,
-            ..Camera::home(state, self.frame_index)
+            ..Camera::new(world, viewer)
         };
         // Old poses and bursts might be outside this viewer's sight.
-        self.headings = Default::default();
-        self.headings.observe(world, viewer, self.camera.layer);
+        let headings = self.review_headings(state, viewer, camera.layer);
+        let Some(state) = &mut self.state else { return };
+        state.player = viewer;
+        self.camera = camera;
+        self.headings = headings;
         self.phase = 1.;
         self.selected.clear();
         self.groups = Default::default();
@@ -75,9 +87,7 @@ impl App {
         {
             return None;
         }
-        BUTTONS
-            .into_iter()
-            .find_map(|(key, left, width, _)| (left..left + width).contains(&x).then_some(key))
+        button_at(x)
     }
 
     // Use the same physical pointer and projected tile as a click. Show
@@ -115,15 +125,16 @@ impl App {
                 (0x203342, PAPER)
             };
             c.rect(x, top, width, HEIGHT, fill);
+            let scale = ((width - 10.) / (9. * label.len() as f32)).min(1.3);
             c.text(
-                x + (width - 9. * 1.3 * label.len() as f32) * 0.5,
+                x + (width - 9. * scale * label.len() as f32) * 0.5,
                 top + 13.,
                 label,
-                1.3,
+                scale,
                 ink,
             );
         }
-        let world = self.visible_world(state);
+        let world = self.review_game(state).frame(self.frame_index);
         let player = state.player;
         let vision = if !world.fog_enabled() {
             "FULL VISION".into()
@@ -132,32 +143,66 @@ impl App {
         } else {
             "FOG OF WAR".into()
         };
+        let perspective = if self.review_back > 0 {
+            let ticks = state.game.world().tick().saturating_sub(world.tick());
+            format!("P{}  {ticks} TICKS BACK", player.0)
+        } else {
+            format!("P{} PERSPECTIVE", player.0)
+        };
         c.text(
-            316.,
+            PLAYER_X,
             top + 3.,
-            &format!("P{} PERSPECTIVE", player.0),
-            1.4,
+            &perspective,
+            (154. / (9. * perspective.len() as f32)).min(1.25),
             art::team(player),
         );
-        c.text(316., top + 23., &vision, 1.25, MUTED);
+        c.text(PLAYER_X, top + 23., &vision, 1.2, MUTED);
         let camera = self.camera_hint(c, world, view);
         let hint = self
             .notice
             .as_deref()
             .or(camera.as_deref())
-            .unwrap_or(", / . STEP WITHIN LAST TURN");
-        let scale = (366. / (9. * hint.len() as f32)).min(1.25);
-        c.text(810., top + 3., hint, scale, GOLD);
+            .unwrap_or("PGUP/PGDN PREV/NEXT TURN");
         let action = if self.running { "PAUSE" } else { "PLAY" };
-        c.text(
-            810.,
-            top + 23.,
-            &format!("ENTER {action}   SPACE NEXT TURN"),
-            1.25,
-            PAPER,
-        );
+        let space = if self.review_back > 0 {
+            "LATEST"
+        } else {
+            "NEXT TURN"
+        };
+        let playback = format!("ENTER {action}   SPACE {space}");
+        for (line, dy, color) in [(hint, 3., GOLD), (playback.as_str(), 23., PAPER)] {
+            let scale = ((c.w - HINT_X - 24.) / (9. * line.len() as f32)).min(1.25);
+            c.text(HINT_X, top + dy, line, scale, color);
+        }
         true
     }
+}
+
+#[test]
+fn replay_strip_keeps_perspective_and_tick_targets_around_turn_controls() {
+    for (x, key) in [
+        (98., KeyCode::BracketLeft),
+        (220., KeyCode::BracketRight),
+        (501., KeyCode::PageUp),
+        (608., KeyCode::Comma),
+        (728., KeyCode::Period),
+        (823., KeyCode::PageDown),
+    ] {
+        assert_eq!(button_at(x), Some(key));
+    }
+    let mut right = 0.;
+    for (key, left, width, label) in BUTTONS {
+        assert!(left >= right + 8.);
+        assert!(width >= 9. * label.len() as f32 + 10.);
+        assert_eq!(button_at(left), Some(key));
+        right = left + width;
+        assert_eq!(button_at(right), None);
+    }
+    assert_eq!(button_at(PLAYER_X), None);
+    assert_eq!(button_at(PLAYER_X + 154.), None);
+    assert!(right + 8. <= HINT_X);
+    let c = Canvas::new(1200, 740);
+    assert!(HINT_X + 9. * "ENTER PAUSE   SPACE NEXT TURN".len() as f32 <= c.w - 24.);
 }
 
 #[test]

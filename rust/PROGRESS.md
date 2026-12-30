@@ -75,6 +75,22 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Reviewing a fight at rules 116
+
+- A graphical skirmish replay opts into eight previous [verified turns](src/replay.rs).
+  [Review](src/display/review.rs) uses their frames, including the opening
+  checkpoint until it ages out. It reconstructs motion and impacts from the
+  selected player's visible observations through the displayed tick. The
+  confirmed session, trace, save position and file cursor stay put.
+- Linux passed 1,028 headless tests, 444 graphics tests, seven Vulkan
+  checks, six CLI exports and strict Clippy. The [window check](tests/window.sh)
+  played a 160-tick network match and rewound its graphical replay from
+  tick 20 to tick 9. All traces and saves matched. A separate 150-tick
+  run switched viewers on tick 9, returned to 20, stepped back and
+  resumed. It also reproduced every tick and the final save.
+- The existing automatic exit at the end of a recording still applies.
+  The replay range options can reopen an earlier checkpoint.
+
 ### Inspecting power at rules 116
 
 - [Construction](src/world/construction.rs) reports actual allocations

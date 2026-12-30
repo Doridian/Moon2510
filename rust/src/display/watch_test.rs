@@ -115,7 +115,8 @@ fn replay_switches_camera_and_fog_on_the_presented_tick() -> Result<()> {
     assert!(app.inspecting_tick && !app.running);
     for (key, tick) in [
         (KeyCode::Comma, 1),
-        (KeyCode::Comma, 1),
+        (KeyCode::Comma, 0),
+        (KeyCode::Period, 1),
         (KeyCode::Period, 2),
         (KeyCode::Period, 3),
         (KeyCode::Period, 4),
@@ -156,6 +157,8 @@ fn brackets_do_not_change_live_manual_or_automatic_skirmishes() -> Result<()> {
         let selected = app.selected.clone();
         app.camera.focus = [15., 6.];
         for key in [
+            KeyCode::PageUp,
+            KeyCode::PageDown,
             KeyCode::BracketLeft,
             KeyCode::BracketRight,
             KeyCode::Comma,
