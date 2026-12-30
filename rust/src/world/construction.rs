@@ -490,6 +490,74 @@ impl World {
             .map_or(VEHICLE_COST, |p| p.price)
     }
 
+    fn switchable_building(&self, id: UnitId) -> Option<&Unit> {
+        if !self.builder_skirmish() {
+            return None;
+        }
+        self.unit(id).filter(|u| {
+            matches!(u.role, Role::Building(kind, _) | Role::Producer(kind, ..)
+                if Building::ALL.contains(&kind))
+        })
+    }
+
+    /// Only completed buildings in builder skirmishes have a power switch.
+    pub fn can_switch_power(&self, id: UnitId) -> bool {
+        self.switchable_building(id).is_some()
+    }
+
+    /// The owner's setting survives a blackout. Use [`Self::powered`] to
+    /// check whether the building actually receives power.
+    pub fn power_enabled(&self, id: UnitId) -> bool {
+        self.switchable_building(id).is_some_and(|u| !u.power_off)
+    }
+
+    pub(super) fn set_power(
+        &mut self,
+        player: Player,
+        id: UnitId,
+        enabled: bool,
+    ) -> Result<(), Error> {
+        let switchable = self.can_switch_power(id);
+        let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
+        if unit.player != player {
+            return Err(Error::WrongOwner);
+        }
+        if !switchable {
+            return Err(Error::WrongUnitType);
+        }
+        unit.power_off = !enabled;
+        Ok(())
+    }
+
+    /// Bot takeover only. Builder skirmishes have at most one plant.
+    /// Bring it back before planning any new load. Reconnecting a
+    /// low-ID consumer without spare capacity could stall a paid factory.
+    pub(crate) fn restore_power_orders(&self, player: Player) -> Vec<Command> {
+        let mut sites: Vec<_> = self
+            .units()
+            .filter(|u| u.player == player && u.power_off)
+            .collect();
+        if sites.is_empty() {
+            return Vec::new();
+        }
+        let on = |u: &Unit| Command::Power {
+            unit: u.id,
+            enabled: true,
+        };
+        if let Some(plant) = sites.iter().find(|u| u.is_power_plant()) {
+            return vec![on(plant)];
+        }
+        let mut spare = self.spare_power(player).unwrap_or(0);
+        sites.sort_by_key(|u| (!u.production().is_some_and(|(n, _)| n > 0), u.id));
+        sites
+            .into_iter()
+            .filter_map(|u| {
+                spare = spare.checked_sub(self.power_demand(u)?)?;
+                Some(on(u))
+            })
+            .collect()
+    }
+
     pub fn powered(&self, id: UnitId) -> bool {
         if self.lc_outposts() {
             return false;
@@ -570,16 +638,16 @@ impl World {
         } else {
             return 0;
         };
-        let mut plants = self
-            .units()
-            .filter(|u| u.player == player && u.is_power_plant())
+        let enabled = || self.units().filter(|u| u.player == player && !u.power_off);
+        let mut plants = enabled()
+            .filter(|u| u.is_power_plant())
             .map(|u| (u, capacity));
         // The common single-plant grid needs no heap storage.
         let Some(mut first) = plants.next() else {
             return 0;
         };
         let mut others: Vec<_> = plants.collect();
-        for unit in self.units().filter(|u| u.player == player) {
+        for unit in enabled() {
             let Some(demand) = self.power_demand(unit) else {
                 continue;
             };
@@ -725,6 +793,7 @@ impl World {
             industry.cargo += u64::from(u.cargo());
             // The shared budget includes every site refund. A site that
             // is needed for production or mining must be paid for again.
+            // Disabled buildings can rejoin the grid at no cost.
             if let Some(kind) = u.building() {
                 industry.sites[kind as usize] = Some(u.pos);
             }
@@ -1337,6 +1406,192 @@ mod tests {
         build(&mut w, GOLD, Mine, 5, 3);
         build(&mut w, GOLD, Refinery, 5, 5);
         w
+    }
+
+    fn power(unit: UnitId, enabled: bool) -> Command {
+        Command::Power { unit, enabled }
+    }
+
+    #[test]
+    fn bot_restarts_the_plant_without_displacing_a_paid_queue() {
+        use Building::*;
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        w.spawn(RED, Pos { x: 4, y: 4 }).unwrap();
+        w.spawn(Player(1), Pos { x: 12, y: 12 }).unwrap();
+        let mut recipe = crate::world::tests::builder_recipe();
+        recipe.capacity = 30;
+        w.set_builders(recipe).unwrap();
+        build(&mut w, RED, PowerPlant, 3, 4);
+        build(&mut w, RED, Base, 5, 4);
+        build(&mut w, RED, Factory, 4, 3);
+        let [plant, base, factory] = [PowerPlant, Base, Factory]
+            .map(|kind| w.units().find(|u| u.building() == Some(kind)).unwrap().id());
+        w.issue(RED, power(base, false)).unwrap();
+        w.issue(RED, Command::Produce { unit: factory }).unwrap();
+        w.issue(RED, power(plant, false)).unwrap();
+        w.issue(RED, Command::PauseProduction { paused: true })
+            .unwrap();
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        for _ in 0..2 {
+            let orders = crate::skirmish::bot(&w, RED);
+            assert!(!orders.contains(&power(base, true)));
+            for cmd in orders {
+                w.issue(RED, cmd).unwrap();
+            }
+            assert!(w.powered(factory));
+            w.step().unwrap();
+        }
+        assert_eq!(w.unit(factory).unwrap().production(), Some((0, 0)));
+        assert!(!w.power_enabled(base));
+    }
+
+    #[test]
+    fn switching_consumers_reallocates_capacity_in_id_order_and_keeps_paid_work() {
+        use Building::*;
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        w.spawn(RED, Pos { x: 4, y: 4 }).unwrap();
+        w.spawn(Player(1), Pos { x: 12, y: 12 }).unwrap();
+        let mut recipe = crate::world::tests::builder_recipe();
+        recipe.vehicle.price = 450;
+        recipe.capacity = 40;
+        w.set_builders(recipe).unwrap();
+        for (kind, x, y) in [
+            (PowerPlant, 3, 4),
+            (Base, 5, 4),
+            (Factory, 4, 3),
+            (Mine, 5, 3),
+            (Refinery, 5, 5),
+        ] {
+            build(&mut w, RED, kind, x, y);
+        }
+        let [plant, base, factory, mine, refinery] = [PowerPlant, Base, Factory, Mine, Refinery]
+            .map(|kind| w.units().find(|u| u.building() == Some(kind)).unwrap().id());
+        assert!(
+            [plant, base, factory, mine, refinery]
+                .into_iter()
+                .all(|id| w.can_switch_power(id) && w.power_enabled(id))
+        );
+        // The first two consumers use 10 + 30. The mine and refinery
+        // request 15 + 25 from the same plant.
+        assert!(w.powered(base) && w.powered(factory));
+        assert_eq!(w.spare_power(RED), Some(0));
+        assert!(w.powered_economy_sites(RED).is_empty());
+        let buy = Command::Produce { unit: factory };
+        w.issue(RED, buy).unwrap();
+        w.step().unwrap();
+        let paid = w.credits(RED);
+        w.issue(RED, power(factory, false)).unwrap();
+        assert!(!w.power_enabled(factory) && !w.powered(factory));
+        assert_eq!(w.issue(RED, buy), Err(Error::NoPower));
+        assert_eq!(w.spare_power(RED), Some(15));
+        assert_eq!(w.powered_economy_sites(RED), BTreeSet::from([mine]));
+        w.issue(RED, power(base, false)).unwrap();
+        assert_eq!(
+            w.powered_economy_sites(RED),
+            BTreeSet::from([mine, refinery])
+        );
+        w.step().unwrap();
+        assert_eq!(w.unit(factory).unwrap().production(), Some((1, 1)));
+
+        w.issue(RED, power(plant, false)).unwrap();
+        w.issue(RED, power(factory, true)).unwrap();
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert!(!w.power_enabled(plant) && !w.powered(plant));
+        assert!(!w.power_enabled(base));
+        assert!(w.power_enabled(factory) && !w.powered(factory));
+        assert!(w.powered_economy_sites(RED).is_empty());
+        assert_eq!(w.spare_power(RED), Some(0));
+        w.step().unwrap();
+        assert_eq!(w.unit(factory).unwrap().production(), Some((1, 1)));
+        w.issue(RED, power(plant, true)).unwrap();
+        assert!(w.powered(plant) && w.powered(factory));
+        assert_eq!(w.spare_power(RED), Some(10));
+        assert!(w.powered_economy_sites(RED).is_empty());
+        w.step().unwrap();
+        assert_eq!(w.unit(factory).unwrap().production(), Some((0, 0)));
+        assert_eq!(w.credits(RED), paid);
+        assert!(
+            w.units()
+                .any(|u| u.player == RED && u.weapon_damage().is_some())
+        );
+    }
+
+    #[test]
+    fn disabled_ore_sites_keep_the_last_allied_vehicle_reachable() {
+        let mut w = allied_miners(Land::flat(16, 16).unwrap().with_deposit(6, 3, 100), 2350);
+        let [plant, base, mine, refinery] =
+            [(10, 4), (5, 4), (5, 3), (5, 5)].map(|(x, y)| w.unit_at(Pos { x, y }).unwrap().id());
+        w.issue(GOLD, Command::Produce { unit: base }).unwrap();
+        w.step().unwrap();
+        w.step().unwrap();
+        let unit = w.units().find(|u| u.is_carrier()).unwrap().id();
+        let at = w.unit(mine).unwrap().pos();
+        w.issue(GOLD, Command::Harvest { unit, at }).unwrap();
+        w.issue(GOLD, power(mine, false)).unwrap();
+        w.issue(GOLD, power(refinery, false)).unwrap();
+        assert_eq!(w.spare_power(GOLD), Some(70));
+        assert_eq!(w.spare_power(RED), Some(40));
+        w.issue(RED, power(plant, false)).unwrap();
+        assert_eq!(w.spare_power(RED), Some(0));
+        assert!(w.powered(base));
+        w.step().unwrap();
+        assert_eq!(w.unit(unit).unwrap().cargo(), 0);
+        assert_eq!(w.potential_credits(RED), 2250);
+        assert!(w.can_arm(RED));
+        assert!(!w.finished());
+        w.issue(GOLD, power(mine, true)).unwrap();
+        w.step().unwrap();
+        assert_eq!(w.unit(unit).unwrap().cargo(), 100);
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        w.step().unwrap();
+        assert_eq!(w.unit(unit).unwrap().cargo(), 100);
+        assert_eq!(w.income(GOLD), 0);
+        w.issue(GOLD, power(refinery, true)).unwrap();
+        w.step().unwrap();
+        assert_eq!(w.income(GOLD), 100);
+        assert_eq!(w.potential_credits(RED), 2350);
+        assert!(!w.finished());
+    }
+
+    #[test]
+    fn only_the_owner_can_switch_completed_builder_skirmish_buildings() {
+        let mut arena = World::new(Land::flat(16, 16).unwrap(), 12);
+        let factory = arena.spawn_factory(RED, Pos { x: 2, y: 2 }).unwrap();
+        assert!(!arena.can_switch_power(factory) && !arena.power_enabled(factory));
+        assert!(arena.powered(factory));
+        assert_eq!(
+            arena.issue(RED, power(factory, false)),
+            Err(Error::WrongUnitType)
+        );
+
+        let mut w = allied_miners(Land::flat(16, 16).unwrap(), 1050);
+        let unit = w.unit_at(Pos { x: 4, y: 4 }).unwrap().id();
+        let base = w.unit_at(Pos { x: 5, y: 4 }).unwrap().id();
+        w.issue(
+            GOLD,
+            Command::Construct {
+                unit,
+                building: Building::Factory,
+                at: Pos { x: 4, y: 3 },
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        assert!(!w.can_switch_power(unit) && !w.power_enabled(unit));
+        let before = w.snapshot();
+        assert_eq!(w.issue(GOLD, power(unit, false)), Err(Error::WrongUnitType));
+        assert_eq!(w.issue(RED, power(base, false)), Err(Error::WrongOwner));
+        assert_eq!(
+            w.issue(GOLD, power(UnitId::new(999).unwrap(), false)),
+            Err(Error::UnknownUnit)
+        );
+        assert_eq!(w.snapshot(), before);
+        w.issue(GOLD, power(base, false)).unwrap();
+        let off = w.snapshot();
+        w.issue(GOLD, power(base, false)).unwrap();
+        assert_eq!(w.snapshot(), off);
+        w.issue(GOLD, power(base, true)).unwrap();
+        assert_eq!(w.snapshot(), before);
     }
 
     #[test]

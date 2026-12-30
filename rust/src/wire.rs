@@ -59,6 +59,10 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.push(if enabled { 21 } else { 22 });
                 data.extend(unit.get().to_le_bytes());
             }
+            Command::Power { unit, enabled } => {
+                data.push(if enabled { 29 } else { 28 });
+                data.extend(unit.get().to_le_bytes());
+            }
             Command::Stop { unit } => {
                 data.push(0);
                 data.extend(unit.get().to_le_bytes());
@@ -203,6 +207,10 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                 21 | 22 => Command::RepeatProduction {
                     unit,
                     enabled: kind == 21,
+                },
+                28 | 29 => Command::Power {
+                    unit,
+                    enabled: kind == 29,
                 },
                 _ => return Err(invalid("unknown command")),
             }
@@ -377,7 +385,7 @@ mod tests {
         }
         let mut unknown = bytes.clone();
         let tag = unknown.len() - 9;
-        unknown[tag] = 28;
+        unknown[tag] = 30;
         assert!(decode(&unknown).is_err());
         bytes.push(0);
         assert!(decode(&bytes).is_err());
@@ -508,7 +516,7 @@ mod tests {
     }
 
     #[test]
-    fn production_orders_and_construction_cancellation_have_distinct_canonical_payloads() {
+    fn production_construction_and_power_orders_have_distinct_unit_payloads() {
         let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
         let unit = UnitId::new(0x12345678).unwrap();
         let turn = Turn {
@@ -530,10 +538,22 @@ mod tests {
                     })
                     .unwrap(),
                 source.issue(Command::CancelConstruction { unit }).unwrap(),
+                source
+                    .issue(Command::Power {
+                        unit,
+                        enabled: false,
+                    })
+                    .unwrap(),
+                source
+                    .issue(Command::Power {
+                        unit,
+                        enabled: true,
+                    })
+                    .unwrap(),
             ],
         };
         let mut bytes = encode(&turn).unwrap();
-        let tags = [16, 3, 20, 21, 22, 26];
+        let tags = [16, 3, 20, 21, 22, 26, 28, 29];
         assert_eq!(bytes.len(), HEADER + 10 * tags.len());
         assert_eq!(decode(&bytes).unwrap(), turn);
         for (i, tag) in tags.into_iter().enumerate() {
@@ -600,6 +620,14 @@ mod tests {
                         },
                         Command::PauseProduction { paused: true },
                         Command::PauseProduction { paused: false },
+                        Command::Power {
+                            unit,
+                            enabled: false,
+                        },
+                        Command::Power {
+                            unit,
+                            enabled: true,
+                        },
                     ];
                     for cmd in commands.into_iter().cycle().take(slot) {
                         pending.push(source.issue(cmd).unwrap());

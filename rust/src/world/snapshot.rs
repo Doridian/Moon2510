@@ -13,7 +13,8 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x6d";
+const VERSION: &[u8; 4] = b"M25\x6e";
+const POWER_OFF: u8 = 0x80;
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
@@ -74,14 +75,15 @@ impl World {
         }
         for unit in self.units() {
             bytes.extend(unit.id.get().to_le_bytes());
-            // Four low bits identify the slot. Upper bits tag flight and
-            // precisely one AA configuration, omitted for ordinary units.
+            // Bits 0..3 identify the slot, 4 tags flight and 5..6 select
+            // the AA configuration. Bit 7 records a manual power cut.
             let air_tag = match unit.air.weapon {
                 AirWeapon::None => 0,
                 AirWeapon::Shared => 0x20,
                 AirWeapon::Separate(_) => 0x40,
             };
-            bytes.push(unit.player.0 | air_tag | u8::from(unit.flight.is_some()) << 4);
+            let power = if unit.power_off { POWER_OFF } else { 0 };
+            bytes.push(unit.player.0 | air_tag | power | (u8::from(unit.flight.is_some()) << 4));
             if let Some(flight) = unit.flight {
                 bytes.extend(flight.encode());
             }
@@ -749,6 +751,7 @@ impl World {
         }
         for unit in world.units() {
             if matches!(&unit.role, Role::Producer(_, q, _) if (q.repeat && !world.skirmish_producer(unit.id)) || q.rally.is_some_and(|p| !world.valid_rally(unit, p)))
+                || unit.power_off && !world.can_switch_power(unit.id)
                 || !unit.valid_electronics(world.tick)
                 || !unit.valid_temperature(&world)
                 || unit.electronic_damage != 0 && world.quake_gun(unit.id)
@@ -1633,7 +1636,7 @@ impl Reader<'_> {
             None
         };
         let mut air = AirDefense::default();
-        match tag & 0xe0 {
+        match tag & 0x60 {
             0 => (),
             0x20 => air.weapon = AirWeapon::Shared,
             0x40 => {
@@ -1788,6 +1791,7 @@ impl Reader<'_> {
         Ok(Unit {
             flight,
             air,
+            power_off: tag & POWER_OFF != 0,
             layer,
             id,
             player,
@@ -2031,6 +2035,9 @@ pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
 
 #[cfg(test)]
 mod pause_tests;
+
+#[cfg(test)]
+mod power_tests;
 
 #[cfg(test)]
 mod tests {

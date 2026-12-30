@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52704423368) passed at rules 106. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52709238963) passed at rules 109. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 109, world snapshot 109, save format 3 and TCP protocol 9 are in use.
+Rules 110, world snapshot 110, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,20 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Skirmish power switches at rules 110
+
+- [Building power](README.md#skirmish-building-power) uses explicit off
+  and on orders (wire tags 28 and 29). Bit 7 of the unit owner tag stores
+  a manual cut. Snapshot validation rejects it outside eligible buildings.
+- Mac and Linux passed strict Clippy, 793 library, 86 terminal and 268
+  graphical tests. All 87 comparison files matched. Installed Every Army
+  standard and builder games resumed and replayed to the same tick 100
+  saves. The Mac GPU rendered pending and committed switch settings.
+- With a plant and a paid factory off, a Mac host handed control to Linux
+  at tick 85. All 140 ticks matched continuous play, including restoring
+  supply. The four-player fog match through tick 225 and the reverse
+  transfer with renamed maps through tick 235 also matched.
 
 ### Replay ranges and extracted saves
 

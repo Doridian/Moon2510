@@ -1237,6 +1237,19 @@ fn read_at(
                 "abort UNIT cancels construction for a full refund. Use the builder's ID."
             )?;
         }
+        if world
+            .units()
+            .any(|u| u.player() == player && world.can_switch_power(u.id()))
+        {
+            writeln!(
+                out,
+                "power UNIT off or power UNIT on switches a completed building. Use the building's ID."
+            )?;
+            writeln!(
+                out,
+                "Turning off a plant can leave nearby buildings without power."
+            )?;
+        }
         if let Some(ticks) = world.construction_ticks(Building::Harbor) {
             writeln!(
                 out,
@@ -1537,6 +1550,11 @@ fn parse_command(
     let coord = |s: &str| s.parse().map_err(|_| "expected a map coordinate");
     Ok(
         match input.split_whitespace().collect::<Vec<_>>().as_slice() {
+            ["power", unit, setting @ ("on" | "off")] => Command::Power {
+                unit: id(unit)?,
+                enabled: *setting == "on",
+            },
+            ["power", ..] => return Err("expected power UNIT on or power UNIT off"),
             ["production", action @ ("pause" | "resume")] => Command::PauseProduction {
                 paused: *action == "pause",
             },
@@ -1739,6 +1757,7 @@ fn commands_on(
                 | Command::Produce { unit }
                 | Command::CancelProduction { unit }
                 | Command::CancelConstruction { unit }
+                | Command::Power { unit, .. }
                 | Command::RepeatProduction { unit, .. }
                 | Command::ProduceCourier { unit }
                 | Command::Construct { unit, .. } => Some(unit),
@@ -1762,6 +1781,12 @@ fn commands_on(
             }
         }
         if let Err(e) = preview.issue(player, order) {
+            if e == moon2510::world::Error::WrongUnitType && matches!(order, Command::Power { .. })
+            {
+                return Err(format!(
+                    "Command {n}, use the ID of a completed building you own in a builder skirmish"
+                ));
+            }
             if e == moon2510::world::Error::QueueEmpty
                 && let Command::CancelConstruction { unit } = order
             {
@@ -2027,6 +2052,16 @@ fn draw_on(
                 Some(Command::Patrol { to, .. }) => write!(out, "Patrol {},{}  ", to.x, to.y)?,
                 _ => {}
             }
+        }
+        if u.player() == player && world.can_switch_power(u.id()) {
+            let state = if !world.power_enabled(u.id()) {
+                "off"
+            } else if !world.powered(u.id()) {
+                "on, no supply"
+            } else {
+                "on"
+            };
+            write!(out, "Power switch {state}  ")?;
         }
         if u.player() == player && world.skirmish_producer(u.id()) {
             let repeat = if world.repeat_production(u.id()) {
@@ -2758,6 +2793,112 @@ mod tests {
         w.spawn_factory(Player(0), Pos { x: 2, y: 4 }).unwrap();
         w.spawn(Player(1), Pos { x: 8, y: 4 }).unwrap();
         w
+    }
+
+    #[test]
+    fn power_requires_a_completed_building_in_a_builder_skirmish() -> crate::Result<()> {
+        let owner = Player(0);
+        for invalid in [
+            "power",
+            "power off",
+            "power 0 on",
+            "power 1 yes",
+            "power 1 on now",
+        ] {
+            assert!(command(invalid).is_err(), "{invalid}");
+        }
+        let arena = game();
+        assert!(commands(&arena, owner, "power 2 off").is_err());
+        let mut w = moon2510::skirmish::builders(2, 12)?.world().clone();
+        w.issue(owner, command("plant 1 10 9").unwrap())?;
+        for world in [&arena, &w] {
+            let mut out = Vec::new();
+            read_turn(world, owner, &b"\n"[..], &mut out)?;
+            let text = String::from_utf8(out)?;
+            assert!(!text.contains("power UNIT") && !text.contains("Power switch"));
+        }
+        assert!(
+            commands(&w, owner, "power 1 off")
+                .unwrap_err()
+                .contains("completed building")
+        );
+        assert!(commands(&w, owner, "power 3 off").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn power_preview_respects_order_and_only_the_owner_sees_the_switch() -> crate::Result<()> {
+        let game = moon2510::skirmish::builders(3, 12)?
+            .with_teams(&[0, 0, 1])?
+            .with_fog()?;
+        let mut w = game.world().clone();
+        let owner = Player(0);
+        for (order, kind) in [
+            ("plant 1 10 9", Building::PowerPlant),
+            ("factory 1 9 10", Building::Factory),
+        ] {
+            w.issue(owner, command(order).unwrap())?;
+            for _ in 0..w.construction_ticks(kind).unwrap() {
+                w.step()?;
+            }
+        }
+        let plant = UnitId::new(4).unwrap();
+        let factory = UnitId::new(5).unwrap();
+        assert!(w.powered(factory));
+        let before = w.snapshot();
+        let mut out = Vec::new();
+        let input = b"power 4 off, build 5\npower 4 off\n";
+        let orders = read_turn(&w, owner, &input[..], &mut out)?.unwrap();
+        let text = String::from_utf8(out)?;
+        assert!(text.contains("Command 2, production requires power"));
+        assert!(text.contains("power UNIT on") && text.contains("power UNIT off"));
+        assert_eq!(
+            orders,
+            [Command::Power {
+                unit: plant,
+                enabled: false
+            }]
+        );
+        assert_eq!(w.snapshot(), before);
+        w.issue(owner, orders[0])?;
+        assert!(w.power_enabled(factory) && !w.powered(factory));
+
+        for viewer in [owner, Player(1), Player(2)] {
+            let mut out = Vec::new();
+            read_turn(&w, viewer, &b"\n"[..], &mut out)?;
+            let text = String::from_utf8(out)?;
+            assert_eq!(text.contains("Power plant"), viewer != Player(2));
+            assert_eq!(text.contains("Power switch off"), viewer == owner);
+            assert_eq!(text.contains("Power switch on, no supply"), viewer == owner);
+            assert_eq!(text.contains("power UNIT on"), viewer == owner);
+            if viewer != owner {
+                assert_eq!(
+                    commands(&w, viewer, "power 4 on").unwrap_err(),
+                    commands(&w, viewer, "power 99 on").unwrap_err()
+                );
+            }
+        }
+        // Reconnect the grid, buy a vehicle, then switch only the factory off.
+        let orders = commands(&w, owner, "power 4 on, build 5, power 5 off").unwrap();
+        assert_eq!(
+            orders[0],
+            Command::Power {
+                unit: plant,
+                enabled: true
+            }
+        );
+        for order in orders {
+            w.issue(owner, order)?;
+        }
+        assert!(w.powered(plant));
+        assert!(!w.power_enabled(factory));
+        w.step()?;
+        let ticks = w.vehicle_ticks(factory);
+        assert_eq!(w.unit(factory).unwrap().production(), Some((1, ticks)));
+        w.issue(owner, command("power 5 on").unwrap())?;
+        w.step()?;
+        assert_eq!(w.unit(factory).unwrap().production(), Some((1, ticks - 1)));
+        Ok(())
     }
 
     #[test]

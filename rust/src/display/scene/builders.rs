@@ -511,6 +511,12 @@ impl App {
         if state.auto || state.finished() || unit.player() != state.player {
             return None;
         }
+        if state.playback.is_none()
+            && world.can_switch_power(id)
+            && contains(super::power_box(c), cursor)
+        {
+            return Some(KeyCode::KeyO);
+        }
         if unit.is_builder() && contains(construction_cancel_box(c), cursor) {
             return self
                 .construction_cancel(state)
@@ -861,10 +867,12 @@ impl App {
             repeat: plan,
         } = self.queue_preview(id, queued);
         let price = world.vehicle_cost(id);
+        let power = self.pending_power(id);
+        let switched_off = world.can_switch_power(id) && !world.power_enabled(id);
         let available = if landing {
             world.lc4_can_replace()
         } else {
-            world.powered(id)
+            world.powered(id) && power != Some(false)
         };
         let credits = self.available(world, u.player());
         let enabled = !making_courier && total < limit && available && credits >= price;
@@ -919,7 +927,13 @@ impl App {
             if undo { GOLD } else { MUTED },
         );
         let hint = if skirmish {
-            if paused {
+            if power == Some(false) {
+                "POWER OFF QUEUED"
+            } else if power == Some(true) {
+                "POWER ON QUEUED"
+            } else if switched_off {
+                "O TURN POWER ON"
+            } else if paused {
                 "U RESUME PRODUCTION"
             } else if !available {
                 "POWER NEEDED"
@@ -985,6 +999,10 @@ impl App {
                 }
             } else if total > 0 {
                 "OFF KEEPS PAID JOBS"
+            } else if power.is_some() {
+                "POWER CHANGE QUEUED"
+            } else if switched_off {
+                "POWER SWITCH OFF"
             } else if paused {
                 "AUTO BUY PAUSED"
             } else if !available {
@@ -1278,6 +1296,100 @@ mod tests {
         app.submit()?;
         app.show_frame(TICKS_PER_TURN);
         assert_eq!(app.construction_cancel(app.state.as_ref().unwrap()), None);
+        Ok(())
+    }
+
+    #[test]
+    fn power_button_is_local_and_tracks_each_buildings_pending_switch() -> Result<()> {
+        let mut app = game(4, 2);
+        let builder = app.single().unwrap();
+        assert!(app.key(KeyCode::KeyO).is_err());
+        let mut c = Canvas::new(800, 500);
+        let button = super::super::power_box(&c);
+        let [x, y, w, h] = button;
+        assert!(x > 624. && x + w < 786. && y + h < producer_box(&c, 0)[1]);
+        let mut sites = Vec::new();
+        for building in [
+            Building::PowerPlant,
+            Building::Base,
+            Building::Factory,
+            Building::Mine,
+            Building::Refinery,
+        ] {
+            app.selected = [builder].into();
+            app.choose_building(building)?;
+            let state = app.state.as_ref().unwrap();
+            let at = app.sites(state)[0];
+            let ticks = state.game.world().construction_ticks(building).unwrap();
+            app.queue(&[Command::Construct {
+                unit: builder,
+                at,
+                building,
+            }])?;
+            app.placing = None;
+            for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+                app.submit()?;
+            }
+            app.show_frame(TICKS_PER_TURN);
+            let state = app.state.as_ref().unwrap();
+            let site = state
+                .game
+                .world()
+                .units()
+                .find(|u| u.player() == state.player && u.building() == Some(building))
+                .unwrap();
+            sites.push(site.id());
+        }
+        let status = |app: &App| {
+            app.power_switch(app.state.as_ref().unwrap())
+                .unwrap()
+                .status
+        };
+        let before = app.state.as_ref().unwrap().game.save();
+        for &unit in &sites {
+            app.selected = [unit].into();
+            assert_eq!(status(&app), "POWERED");
+            click(&mut app, button);
+            assert_eq!(
+                app.inputs.last(),
+                Some(&Command::Power {
+                    unit,
+                    enabled: false
+                })
+            );
+            assert_eq!(status(&app), "POWER OFF QUEUED");
+            app.frame(&mut c, app.state.as_ref().unwrap());
+            c.vertices.clear();
+        }
+        app.selected = [sites[0]].into();
+        app.key(KeyCode::KeyU)?;
+        app.key(KeyCode::KeyO)?;
+        assert_eq!(status(&app), "POWER ON QUEUED");
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(status(&app), "POWER OFF QUEUED");
+        assert_eq!(
+            app.inputs.last(),
+            Some(&Command::PauseProduction { paused: true })
+        );
+        assert_eq!(before, app.state.as_ref().unwrap().game.save());
+        // Leave only the plant switched off. Its consumers remain enabled.
+        for _ in 0..sites.len() {
+            app.key(KeyCode::Backspace)?;
+        }
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        assert_eq!(status(&app), "MANUAL OFF");
+        app.selected = [sites[1]].into();
+        assert_eq!(status(&app), "ON / NO SUPPLY");
+        app.key(KeyCode::KeyO)?;
+        assert_eq!(status(&app), "POWER OFF QUEUED");
+        app.key(KeyCode::Backspace)?;
+        app.state.as_mut().unwrap().player = Player(3);
+        let state = app.state.as_ref().unwrap();
+        assert!(app.power_switch(state).is_none());
+        assert_eq!(app.builder_hud_hit(&c, state, [x + 5., y + 5.]), None);
+        assert!(app.key(KeyCode::KeyO).is_err());
+        assert!(app.inputs.is_empty());
         Ok(())
     }
 

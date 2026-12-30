@@ -110,6 +110,7 @@ display effects and stay out of saves and tick checksums.
 | Right click with a skirmish factory or base selected | Set a rally point. Right click the building itself to clear it. |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |
 | X | Cancel an unfinished skirmish building or the last paid item at a factory or base for a full refund |
+| O | Switch power on or off at the selected skirmish building |
 | V | Toggle automatic production at that skirmish site |
 | P, H, M, R or F, then right click | With the ED builder selected, place a power plant, base, mine, refinery or factory on a highlighted tile |
 | 8 | Cycle through your surface anti-air units and towers |
@@ -1727,6 +1728,20 @@ In the terminal, use `abort UNIT` with the builder's ID. You can spend
 the refund in the same turn. For example, `abort 1, give 2 37` sends
 37 credits to teammate 2. Completed buildings and sites lost when a
 builder dies give no refund.
+
+## Skirmish building power
+
+In a builder match select your completed power plant, base, mine,
+refinery or factory and press **O** or click its power switch. The
+terminal accepts `power 4 off` and `power 4 on` for building 4. Backspace
+undoes a pending switch in the window.
+
+**Manual Off** releases a building's share of the grid. Turning a plant
+off can cut power to several buildings at once. **On / No Supply** means
+the building will start again when enough power is available in range.
+A blackout preserves paid work and the repeat setting. Use **U** to
+pause production across your factories and bases while keeping power
+available to the rest of your economy.
 
 ## Skirmish production
 

@@ -166,6 +166,11 @@ pub enum Command {
         unit: UnitId,
         to: Option<Pos>,
     },
+    /// Request power for one completed building, or release its allocation.
+    Power {
+        unit: UnitId,
+        enabled: bool,
+    },
     /// Suspend automatic purchases and launches for the issuing player.
     PauseProduction {
         paused: bool,
@@ -478,6 +483,7 @@ impl Weapon {
 
 #[derive(Clone, Debug)]
 pub struct Unit {
+    power_off: bool,
     layer: Layer,
     id: UnitId,
     player: Player,
@@ -1289,6 +1295,7 @@ impl World {
         self.units.insert(
             id,
             Unit {
+                power_off: false,
                 layer,
                 id,
                 player,
@@ -1585,6 +1592,7 @@ impl World {
             Command::PauseProduction { paused } => {
                 return self.set_production_paused(player, paused);
             }
+            Command::Power { unit, enabled } => return self.set_power(player, unit, enabled),
             Command::Give { to, amount } => return self.give(player, to, amount),
             Command::Orbit { building, at } => return self.orbit_order(player, building, at),
             Command::Dispatch { unit } => return self.dispatch(player, unit),

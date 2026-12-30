@@ -125,6 +125,31 @@ pub(super) fn production_pause_hit(world: &World, player: Player, [u, v]: [f32; 
         .is_some_and(|[x, y, w, h]| (x..x + w).contains(&u) && (y..y + h).contains(&v))
 }
 
+// Below the queued order count, before the speed buttons and above the
+// builder and producer panels.
+fn power_box(c: &Canvas) -> [f32; 4] {
+    [636., c.h - BOTTOM + 19., 140., 18.]
+}
+
+struct PowerSwitch {
+    unit: UnitId,
+    enabled: bool,
+    status: &'static str,
+}
+
+impl PowerSwitch {
+    fn draw(&self, c: &mut Canvas) {
+        let [x, y, w, h] = power_box(c);
+        let action = if self.enabled {
+            "O TURN OFF"
+        } else {
+            "O TURN ON"
+        };
+        c.rect(x, y, w, h, 0x203342);
+        c.text(x + 10., y + 4., action, 1.32, GOLD);
+    }
+}
+
 pub(super) fn dispatch_hit(c: &Canvas, [px, py]: [f32; 2], w: &World) -> bool {
     w.landing_zone().is_some()
         && w.freight_sent().is_none()
@@ -841,6 +866,7 @@ impl View {
                 | Command::Produce { .. }
                 | Command::CancelProduction { .. }
                 | Command::PauseProduction { .. }
+                | Command::Power { .. }
                 | Command::RepeatProduction { .. }
                 | Command::ProduceCourier { .. }
                 | Command::Orbit { .. }
@@ -1026,6 +1052,7 @@ fn visible_orders(
             | Command::Produce { .. }
             | Command::CancelProduction { .. }
             | Command::PauseProduction { .. }
+            | Command::Power { .. }
             | Command::RepeatProduction { .. }
             | Command::ProduceCourier { .. }
             | Command::Orbit { .. }
@@ -1048,6 +1075,58 @@ fn visible_orders(
 }
 
 impl super::App {
+    fn pending_power(&self, unit: UnitId) -> Option<bool> {
+        self.inputs.iter().rev().find_map(|cmd| match *cmd {
+            Command::Power {
+                unit: site,
+                enabled,
+            } if site == unit => Some(enabled),
+            _ => None,
+        })
+    }
+
+    fn power_switch(&self, state: &crate::Match) -> Option<PowerSwitch> {
+        let world = self.visible_world(state);
+        let unit = self.single()?;
+        if world.unit(unit)?.player() != state.player || !world.can_switch_power(unit) {
+            return None;
+        }
+        let pending = self.pending_power(unit);
+        let enabled = pending.unwrap_or_else(|| world.power_enabled(unit));
+        let status = match pending {
+            Some(true) => "POWER ON QUEUED",
+            Some(false) => "POWER OFF QUEUED",
+            None if !enabled => "MANUAL OFF",
+            None if !world.powered(unit) => "ON / NO SUPPLY",
+            None => "POWERED",
+        };
+        Some(PowerSwitch {
+            unit,
+            enabled,
+            status,
+        })
+    }
+
+    pub(super) fn toggle_power(&mut self) -> crate::Result<()> {
+        let Some(state) = &self.state else {
+            return Ok(());
+        };
+        if state.auto
+            || state.playback.is_some()
+            || state.finished()
+            || !state.game.world().builder_skirmish()
+        {
+            return Ok(());
+        }
+        let site = self
+            .power_switch(state)
+            .ok_or("Select one of your completed buildings")?;
+        self.queue(&[Command::Power {
+            unit: site.unit,
+            enabled: !site.enabled,
+        }])
+    }
+
     fn pending_production_pause(&self) -> Option<bool> {
         self.inputs.iter().rev().find_map(|cmd| match *cmd {
             Command::PauseProduction { paused } => Some(paused),
@@ -1682,6 +1761,7 @@ impl super::App {
                 aa += 1;
             }
         }
+        let switch = self.power_switch(state);
         let details = if group {
             let mut group = format!("{} SELECTED    {armed} ARMED", self.selected.len());
             if aa > 0 {
@@ -1695,6 +1775,10 @@ impl super::App {
             let mut details = selected_text(world, selected, action);
             if let Some(m) = marker {
                 m.describe(&mut details);
+            }
+            if let Some(site) = &switch {
+                details.push_str("  ");
+                details.push_str(site.status);
             }
             details
         };
@@ -1769,9 +1853,18 @@ impl super::App {
             );
             return;
         }
+        let queue_y = if !state.auto
+            && state.playback.is_none()
+            && let Some(site) = switch
+        {
+            site.draw(c);
+            y + 5.
+        } else {
+            y + 19.
+        };
         c.text(
             660.,
-            y + 19.,
+            queue_y,
             &format!("{} QUEUED", self.inputs.len()),
             1.25,
             team,
@@ -2335,7 +2428,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         } else {
             "FACTORY"
         };
-        if !w.powered(u.id()) {
+        if !w.can_switch_power(u.id()) && !w.powered(u.id()) {
             format!("{name}  NO POWER  {queue} QUEUED")
         } else if queue == 0 {
             format!("{name}  IDLE")
@@ -2399,7 +2492,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             // The last load is already out of the ground during the lift.
             // A finished load remains available after the grid goes down.
             format!("MINE  {ore} ORE IN STORAGE")
-        } else if !w.powered(u.id()) {
+        } else if !w.can_switch_power(u.id()) && !w.powered(u.id()) {
             format!("{name}  NO POWER")
         } else if building == Building::Mine {
             if let Some(at) = sites::visible_deposit(w, u.player(), u.pos()) {
@@ -2407,6 +2500,8 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             } else {
                 "MINE  NO ORE IN SIGHT".into()
             }
+        } else if w.can_switch_power(u.id()) {
+            name.into()
         } else {
             format!("{name}  POWERED")
         }

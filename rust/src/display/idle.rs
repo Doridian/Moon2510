@@ -16,6 +16,7 @@ fn issuer(command: &Command) -> Option<UnitId> {
         | Command::Shaft { unit, .. }
         | Command::Enter { unit, .. }
         | Command::Dispatch { unit }
+        | Command::Power { unit, .. }
         | Command::Produce { unit }
         | Command::ProduceCourier { unit }
         | Command::RepeatProduction { unit, .. }

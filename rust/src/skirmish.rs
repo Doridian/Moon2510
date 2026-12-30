@@ -420,6 +420,9 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     if world.production_paused(player) {
         commands.push(Command::PauseProduction { paused: false });
     }
+    if world.builder_skirmish() {
+        commands.extend(world.restore_power_orders(player));
+    }
     // After exploration, sweep both ends of the attack route. Even
     // after losing our base, raiders can be camping there. Only visit
     // the five sites the script revealed, never unseen enemy positions.

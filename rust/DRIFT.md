@@ -2,7 +2,7 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 109. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 110. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -183,6 +183,22 @@ Movement considers contacts before stepping. Firing checks again after
 movement and sight updates. Losing sight breaks a beam and preserves
 the route. A stopped guard returns to idle. Aircraft still require
 explicit movement and targeting orders.
+
+## Switching building power at rules 110
+
+The [C++ building order](../src/buildingorder.cpp#L105-L121) accepts on,
+off and toggle. Rust sends an explicit setting in every order. This keeps
+a repeated command from undoing the first one. The manual setting is
+independent of available supply and survives saves and host changes.
+
+Only the five completed building types in builder skirmishes participate.
+Consumers in unit ID order take power from the nearest plant in range
+with enough capacity. A manual cut releases capacity, suspending paid
+production, launches, automatic purchases and power-dependent mining
+and refining. Queued jobs remain refundable. A bot taking over first
+restores a plant, then uses spare capacity for paid sites ahead of idle
+sites. It cannot fix every overloaded grid or move a plant into range.
+The draw check treats manual cuts and production pauses as reversible.
 
 ## Skirmish production pause at rules 109
 
