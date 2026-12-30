@@ -24,6 +24,12 @@ impl Weapon {
     pub(super) fn valid_harm(self) -> bool {
         match self.effect {
             Effect::Direct => self.harm <= 7,
+            Effect::Plasma => {
+                self.harm == 5
+                    && (1..=2).contains(&self.rounds)
+                    && self.damage.is_multiple_of(self.rounds)
+                    && self.burst_hold == Some(0)
+            }
             Effect::Ion(_) => self.harm == 5 && self.rounds == 1 && self.burst_hold == Some(0),
             Effect::Beam(beam) => self.harm == 5 && self.burst_hold == Some(beam.firing_hold()),
         }

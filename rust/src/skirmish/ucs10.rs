@@ -1,14 +1,47 @@
 //! Build a force before the Golan reinforcements land.
 use crate::objective::Ucs10;
-use crate::world::{Command, Player, World};
-#[cfg(test)]
+use crate::turns::ORDERS_PER_MACHINE;
+use crate::world::{Command, Player, Pos, World};
+
 const HUMAN: Player = Player(1);
 
 pub fn ucs10_orders(w: &World, player: Player, mission: Ucs10) -> Vec<Command> {
     if !mission.may_order(player) || mission.outcome().is_some() {
         return vec![];
     }
-    super::ucs9::coalition_orders(w, player)
+    let orders = super::ucs9::coalition_orders(w, player);
+    // The scouts search unexplored terrain. A Golan wave can stop just
+    // outside sight on the already explored southern approach to LC.
+    if player != HUMAN
+        || !w.fog_enabled()
+        || !orders.is_empty()
+        || !w.ucs10_point(3).is_some_and(|p| w.visible(player, p))
+        || w.visible_units(player)
+            .any(|u| w.hostile(player, u.player()))
+    {
+        return orders;
+    }
+    let commander = w.ucs9_commander();
+    w.units()
+        .filter(|u| {
+            u.player() == player
+                && Some(u.id()) != commander
+                && u.weapon_damage().is_some()
+                && u.command().is_none()
+        })
+        .filter_map(|u| {
+            // Sweep one sight diameter south in parallel lanes.
+            // Each vision cell spans four tiles.
+            let Pos { x, y } = u.pos();
+            let to = Pos {
+                x,
+                y: y.saturating_add(8 * u16::from(u.sight())),
+            };
+            (w.standable(to) && w.explored(player, to) && !w.visible(player, to))
+                .then_some(Command::Move { unit: u.id(), to })
+        })
+        .take(ORDERS_PER_MACHINE as usize)
+        .collect()
 }
 
 #[cfg(test)]

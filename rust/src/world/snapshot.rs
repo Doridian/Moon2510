@@ -11,9 +11,10 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x5b";
+const VERSION: &[u8; 4] = b"M25\x5c";
 // The low three bits of the damage byte are ammunition effects.
 const HARM: u8 = 0b111;
+const PLASMA: u8 = 1 << 6;
 const ORIGINAL_ION: u8 = 1 << 7;
 const ION: u8 = 1 << 5;
 const ELECTRIC_BEAM: u8 = 1 << 3;
@@ -36,11 +37,11 @@ impl World {
         // Counts are at most two 256 by 256 grids. The top bit introduces
         // the shaft table and a layer tag on each subsequent unit. Bit
         // 30 puts mutable passage terrain before the occupancy checks.
-        // Bit 29 introduces a nonempty table of ion projectiles.
+        // Bit 29 introduces a nonempty table of projectiles.
         let layered = self.tunnels_enabled();
         bytes.extend(
             (self.units.len() as u32
-                | (u32::from(!self.ion_shots.is_empty()) << 29)
+                | (u32::from(!self.projectiles.is_empty()) << 29)
                 | (u32::from(self.tutorial_ed1()) << 30)
                 | (u32::from(layered) << 31))
                 .to_le_bytes(),
@@ -558,7 +559,7 @@ impl World {
             bytes.extend(at.y.to_le_bytes());
             bytes.push(*left);
         }
-        self.write_ions(&mut bytes);
+        self.write_projectiles(&mut bytes);
         self.write_vision(&mut bytes);
         bytes
     }
@@ -659,7 +660,7 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         if tagged & (1 << 29) != 0 {
-            world.read_ions(&mut input)?;
+            world.read_projectiles(&mut input)?;
         }
         world.read_vision(&mut input.0)?;
         // The neutral convoy, vanguard or radar truck can change hands without a death.
@@ -1535,6 +1536,7 @@ impl Reader<'_> {
                 THERMAL_BEAM => Effect::Beam(Beam::Thermal),
                 ION => Effect::Ion(IonSpeed::Updated),
                 ORIGINAL_ION => Effect::Ion(IonSpeed::Original),
+                PLASMA => Effect::Plasma,
                 _ => return Err(Error::InvalidSnapshot),
             },
             burst_hold: if flags & 16 != 0 {
@@ -1861,6 +1863,7 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
         Effect::Beam(Beam::Thermal) => THERMAL_BEAM,
         Effect::Ion(IonSpeed::Updated) => ION,
         Effect::Ion(IonSpeed::Original) => ORIGINAL_ION,
+        Effect::Plasma => PLASMA,
     };
     bytes.extend([w.delay, w.harm | effect]);
     if let Some(hold) = w.burst_hold {
@@ -1936,6 +1939,7 @@ mod tests {
             (Effect::Direct, 21, 0),
             (Effect::Ion(IonSpeed::Updated), 0, 0x20),
             (Effect::Ion(IonSpeed::Original), 0, 0x80),
+            (Effect::Plasma, 0, 0x40),
             (Effect::Beam(Beam::Electric), 9, 0x08),
             (Effect::Beam(Beam::Thermal), 21, 0x10),
         ] {
@@ -1952,7 +1956,7 @@ mod tests {
             let mut input = Reader(&bytes);
             assert_eq!(input.mount().unwrap(), gun);
             assert!(input.0.is_empty());
-            for extra in [0x18, 0x28, 0x30, 0x40, 0x88, 0x90, 0xa0, 0xc0] {
+            for extra in [0x18, 0x28, 0x30, 0x48, 0x50, 0x60, 0x88, 0x90, 0xa0, 0xc0] {
                 bytes[8] = tag | extra | 5;
                 assert!(Reader(&bytes).mount().is_err());
             }

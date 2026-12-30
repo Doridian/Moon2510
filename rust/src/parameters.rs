@@ -1496,6 +1496,24 @@ impl Parameters {
                     "unsupported ion ammunition, firing mode, duration or harm",
                 ));
             }
+            (Some(13), 13, 0, _)
+                if (*harms_area, *radius) == (Some(0), Some(1))
+                    && matches!((*mode, *count), (0, 1) | (1, 2)) =>
+            {
+                match (*speed, *harm, *targets) {
+                    (Some(120), 5, GROUND) => Effect::Plasma,
+                    // Air intercepts and the shield-piercing UFO weapon
+                    // still resolve on the firing tick.
+                    (Some(64), 3, GROUND) if *count == 2 => Effect::Direct,
+                    (Some(170), 5, AIR) => Effect::Direct,
+                    _ => return Err(invalid("unsupported plasma speed, harm or targets")),
+                }
+            }
+            (Some(13), ..) | (None, 13, ..) => {
+                return Err(invalid(
+                    "unsupported plasma ammunition, firing mode or area",
+                ));
+            }
             _ => Effect::Direct,
         };
         // Weapon::weapon_range scales kinds 8 and 17 by 3/4, with half
@@ -2443,7 +2461,7 @@ pub(crate) mod tests {
         gun[26] = 1;
         entry(&mut bytes, b"other", &gun, Some(b"electric"));
         for (name, kind, burst, harm) in [
-            ("ordinary", 13, 8, 5),
+            ("ordinary", 4, 8, 5),
             ("electric", 3, 8, 5),
             ("long", 3, 9, 5),
             ("wrong_harm", 3, 8, 4),
@@ -2503,7 +2521,7 @@ pub(crate) mod tests {
             gun[23] = shots;
             gun[26..33].copy_from_slice(&[firing, 1, 8, 0, mode, 20, 1]);
             entry(&mut bytes, b"gun", &gun, Some(b"ordinary"));
-            for (name, kind) in [("ordinary", 13), ("ion", 12)] {
+            for (name, kind) in [("ordinary", 4), ("ion", 12)] {
                 let mut round = [0; 36];
                 round[0] = AMMUNITION;
                 round[21] = kind;
@@ -2556,6 +2574,71 @@ pub(crate) mod tests {
         }
         for field in [21, 27, 30, 31] {
             assert!(load(ion, [80, 0, 1], Some(field)).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn selected_plasma_round_checks_flight_and_mount() -> io::Result<()> {
+        let load = |mount, flight| -> io::Result<Weapon> {
+            let [firing, targets, mode, shots]: [u32; 4] = mount;
+            let [speed, burst, area, radius, harm]: [u32; 5] = flight;
+            let mut bytes = group(3);
+            let mut gun = [0; 37];
+            gun[0] = WEAPON;
+            gun[23] = shots;
+            gun[26..33].copy_from_slice(&[firing, targets, 7, 0, mode, 5, 1]);
+            entry(&mut bytes, b"gun", &gun, Some(b"ordinary"));
+            let mut round = [0; 36];
+            round[0] = AMMUNITION;
+            round[21] = 4;
+            round[33] = 25;
+            entry(&mut bytes, b"ordinary", &round, None);
+            round[21] = 13;
+            round[27..33].copy_from_slice(&[speed, burst, 0, area, radius, harm]);
+            entry(&mut bytes, b"plasma", &round, None);
+            bytes.extend([0; 8]);
+            let p = Parameters::parse(&bytes)?;
+            let mount = &p.object("gun").unwrap().stats;
+            let domain = GROUND | AIR;
+            assert_eq!(p.weapon(mount, domain)?.unwrap().effect, Effect::Direct);
+            Ok(p.weapon_with_ammo(mount, domain, Some("plasma"))?.unwrap())
+        };
+        let ground = [120, 0, 0, 1, 5];
+        let air = [170, 0, 0, 1, 5];
+        let ufo = [64, 0, 0, 1, 3];
+        for n in [1, 2] {
+            let gun = load([13, 1, n - 1, n], ground)?;
+            assert_eq!(gun.effect, Effect::Plasma);
+            assert_eq!(u32::from(gun.rounds), n);
+            assert_eq!(gun.damage, 25 * gun.rounds);
+            assert_eq!(gun.burst_hold, Some(0));
+            assert_eq!(load([13, 2, n - 1, n], air)?.effect, Effect::Direct);
+        }
+        let pair = [13, 1, 1, 2];
+        assert_eq!(load(pair, ufo)?.effect, Effect::Direct);
+        for bad in [
+            [1, 1, 1, 2],
+            [4, 1, 1, 2],
+            [13, 2, 1, 2],
+            [13, 3, 1, 2],
+            [13, 1, 1, 3],
+            [13, 1, 2, 4],
+        ] {
+            assert!(load(bad, ground).is_err());
+        }
+        for bad in [
+            air,
+            [0, 0, 0, 1, 5],
+            [121, 0, 0, 1, 5],
+            [120, 1, 0, 1, 5],
+            [120, 0, 1, 1, 5],
+            [120, 0, 0, 2, 5],
+            [120, 0, 0, 1, 3],
+            [120, 0, 0, 1, 13],
+            [64, 0, 0, 1, 5],
+        ] {
+            assert!(load(pair, bad).is_err());
         }
         Ok(())
     }
@@ -2712,6 +2795,58 @@ pub(crate) mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_plasma_profiles() -> io::Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
+        for (key, rounds, damage) in [
+            ("UCSWTSP1", 1, 25),
+            ("UCSWTSP2", 2, 50),
+            ("UCSWSSP1", 1, 25),
+            ("UCSWSSP2", 2, 50),
+            ("UCSWAP1", 1, 25),
+            ("UCSWAP2", 2, 50),
+            ("UCSCSSP1", 1, 25),
+            ("UCSCSSP2", 2, 50),
+            ("UCSWBHP1", 1, 50),
+            ("UCSWBHP2", 2, 100),
+            ("UCSWBHP3", 2, 100),
+            ("UCSWDHP1", 1, 50),
+            ("UCSWDHP2", 2, 100),
+            ("UCSCDHP1", 1, 50),
+            ("UCSCDHP2", 2, 100),
+        ] {
+            let stats = &p.object(key).unwrap().stats;
+            let gun = p.weapon(stats, GROUND)?.unwrap();
+            assert!(p.weapon(stats, AIR)?.is_none(), "{key}");
+            assert_eq!(gun.effect, Effect::Plasma, "{key}");
+            assert_eq!(
+                (gun.rounds, gun.damage, gun.harm),
+                (rounds, damage, 5),
+                "{key}"
+            );
+            let delay = if key.starts_with("UCSWAP") { 10 } else { 5 };
+            assert_eq!((gun.burst_hold, gun.delay), (Some(0), delay), "{key}");
+        }
+        for (key, domain, rounds, damage, harm) in [
+            ("UCSCAA1", AIR, 1, 100, 5),
+            ("UCSCAA2", AIR, 2, 220, 5),
+            ("LCWUFO", GROUND, 2, 200, 3),
+        ] {
+            let gun = p.weapon(&p.object(key).unwrap().stats, domain)?.unwrap();
+            assert_eq!(gun.effect, Effect::Direct, "{key}");
+            assert_eq!(
+                (gun.rounds, gun.damage, gun.harm),
+                (rounds, damage, harm),
+                "{key}"
+            );
+        }
+        let heavy = &p.object("UCSWBHP3").unwrap().stats;
+        assert!(p.weapon_with_ammo(heavy, GROUND, Some("MIS_BP1")).is_err());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_projectile_counts() -> io::Result<()> {
         let dir = std::env::var_os("MOON_WD").unwrap();
         let p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
@@ -2719,6 +2854,7 @@ pub(crate) mod tests {
         let mut electric_beams = 0;
         let mut thermal_beams = 0;
         let mut ion_guns = 0;
+        let mut plasma_guns = 0;
         for object in p.entries.values().flatten() {
             let Some(gun) = p.weapon(&object.stats, GROUND | AIR)? else {
                 continue;
@@ -2733,6 +2869,7 @@ pub(crate) mod tests {
                 Effect::Beam(Beam::Electric) => electric_beams += 1,
                 Effect::Beam(Beam::Thermal) => thermal_beams += 1,
                 Effect::Ion(_) => ion_guns += 1,
+                Effect::Plasma => plasma_guns += 1,
                 Effect::Direct => {}
             }
         }
@@ -2740,6 +2877,7 @@ pub(crate) mod tests {
         assert_eq!(electric_beams, 11);
         assert_eq!(thermal_beams, 15);
         assert_eq!(ion_guns, 8);
+        assert_eq!(plasma_guns, 15);
         for key in ["MIS_SI", "MIS_HI"] {
             assert!(
                 matches!(

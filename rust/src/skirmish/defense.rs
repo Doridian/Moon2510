@@ -231,17 +231,31 @@ fn regroup(world: &World, mission: Defense, allies: &[&Unit], orders: &mut Vec<C
             .filter(|u| u.id() != mission.tracked() && u.building().is_none())
     };
     if tick < DEADLINE - WAVE_INTERVAL && tick % WAVE_INTERVAL == WAVE_INTERVAL - MUSTER {
-        // Keep the screen a little more than a tank's range ahead of the factories.
+        // Intercept the column a heavy cannon's range ahead of the factories.
         let to = Pos {
             x: home.x,
-            y: home.y.saturating_add(12).min(mission.entry().y),
+            y: home.y.saturating_add(20).min(mission.entry().y),
         };
-        orders.extend(formation(
-            world,
-            UCS,
-            &escorts().map(Unit::id).collect::<Vec<_>>(),
-            to,
-        ));
+        let (mut cover, mut front) = (Vec::new(), Vec::new());
+        for u in escorts() {
+            if u.anti_air_damage().is_some() {
+                cover.push(u.id());
+            } else {
+                front.push(u.id());
+            }
+        }
+        // Once the ground force can screen every remaining launcher with
+        // a squad to spare, hold the launchers one rank back in gun range.
+        if front.len() >= cover.len() + SQUAD {
+            let rear = Pos {
+                x: to.x,
+                y: to.y.saturating_sub(6).max(home.y),
+            };
+            orders.extend(formation(world, UCS, &cover, rear));
+        } else {
+            front.extend(cover);
+        }
+        orders.extend(formation(world, UCS, &front, to));
     } else if tick < WAVE_INTERVAL - MUSTER
         && tick.is_multiple_of(REVIEW)
         && allies.iter().any(|u| u.is_factory())
@@ -325,7 +339,7 @@ fn defend(world: &World, mission: Defense, u: &Unit, enemies: &[&Unit]) -> Optio
     let unit = u.id();
     let home = mission.target();
     if unit == mission.tracked() {
-        // Withdraw beyond the heavy cannon's 20-tile reach on contact.
+        // Withdraw from artillery and bombers the commander cannot engage.
         let retreat = Pos {
             x: home.x,
             y: home.y.saturating_sub(24),
@@ -333,7 +347,10 @@ fn defend(world: &World, mission: Defense, u: &Unit, enemies: &[&Unit]) -> Optio
         if world.tick() == 0 {
             return formation(world, UCS, &[unit], support(home)).pop();
         }
-        if enemies.iter().any(|e| e.range() > u.range()) && u.pos().y > retreat.y.saturating_add(3)
+        if enemies
+            .iter()
+            .any(|e| e.range() > u.range() || e.airborne() && !u.can_attack(e))
+            && u.pos().y > retreat.y.saturating_add(3)
         {
             return formation(world, UCS, &[unit], retreat).pop();
         }
@@ -556,8 +573,13 @@ mod tests {
             w.step().unwrap();
         }
         assert!(w.unit(aircraft).unwrap().airborne());
+        let orders = defense_orders(&w, UCS, mission);
+        assert!(orders.contains(&Command::Move {
+            unit: command,
+            to: Pos { x: 32, y: 8 },
+        }));
         assert!(
-            !defense_orders(&w, UCS, mission)
+            !orders
                 .iter()
                 .any(|cmd| matches!(cmd, Command::Attack{target,..} if *target==aircraft))
         );

@@ -5,6 +5,40 @@ use crate::session::Session;
 use crate::turns::{Host, MachineId, OrderSource};
 use std::io::Write;
 
+fn plasma_pair(w: &mut World) -> (UnitId, UnitId) {
+    let launcher = Combat {
+        weapon: Some(Weapon {
+            rounds: 2,
+            effect: Effect::Plasma,
+            burst_hold: Some(0),
+            damage: 120,
+            delay: 5,
+            range: 5.into(),
+            harm: 5,
+            magazine: Some(Magazine {
+                capacity: 2,
+                cost: 2,
+                period: 40,
+            }),
+        }),
+        ..Combat::STOCK
+    };
+    let armored = Combat {
+        armor: 100,
+        shield: Some(Shield {
+            capacity: 20,
+            period: 3,
+        }),
+        ..Combat::STOCK
+    };
+    (
+        w.spawn_profile(Player(0), Pos { x: 4, y: 25 }, launcher, 100)
+            .unwrap(),
+        w.spawn_profile(Player(1), Pos { x: 9, y: 25 }, armored, 100)
+            .unwrap(),
+    )
+}
+
 #[test]
 fn timed_movement_interchange() {
     let land = Land::flat(32, 32).unwrap();
@@ -36,6 +70,7 @@ fn timed_movement_interchange() {
     let first = spawn(0, 5, 8, 8, 33);
     let second = spawn(0, 7, 8, 8, 27);
     let enemy = spawn(1, 20, 17, 9, 10);
+    let (launcher, armored) = plasma_pair(&mut world);
     let mut game = Session::new(world, 2).unwrap().with_fog().unwrap();
     let mut tape = Recorder::start(Vec::new(), &game).unwrap();
     let mut checkpoint = None;
@@ -61,6 +96,12 @@ fn timed_movement_interchange() {
                         send(Command::Move {
                             unit,
                             to: contested,
+                        });
+                    }
+                    if game.world().tick() == 5 {
+                        send(Command::Attack {
+                            unit: launcher,
+                            target: armored,
                         });
                     }
                 }
@@ -96,12 +137,35 @@ fn timed_movement_interchange() {
                 let mover = w.unit(enemy).unwrap();
                 assert_eq!(mover.pos(), Pos { x: 20, y: 17 });
                 assert_eq!((mover.travel_progress(), mover.diagonal_ticks()), (10, 12));
+                // Both rounds launched at tick 6 share a single flight.
+                let at = Pos { x: 6, y: 25 };
+                assert!(w.projectile_trails().eq([(
+                    Layer::Surface,
+                    at,
+                    at,
+                    ProjectileKind::Plasma
+                )]));
+                let gun = w.unit(launcher).unwrap();
+                assert_eq!(gun.ammo(), Some((0, 2)));
+                assert_eq!(gun.ammo_timer(), 36);
+                assert_eq!(gun.reload_ticks(), 1);
                 let save = game.save();
                 game = Session::restore(land.clone(), &save).unwrap();
                 assert_eq!(game.save(), save);
+                game.capture_frames();
                 checkpoint = Some(save);
             }
-            15 => assert_eq!(w.unit(enemy).unwrap().pos(), Pos { x: 19, y: 16 }),
+            15 => {
+                assert_eq!(w.unit(enemy).unwrap().pos(), Pos { x: 19, y: 16 });
+                // The ninth half-tile step enters the target cell. After
+                // the shield, exactly 100 damage bypasses full armor.
+                let before = game.frame(3).unit(armored).unwrap();
+                assert_eq!(before.shield(), Some((20, 20)));
+                assert_eq!(before.hp(), 100);
+                assert!(w.unit(armored).is_none());
+                assert!(w.projectile_trails().next().is_none());
+                assert_eq!(w.unit(launcher).unwrap().command(), None);
+            }
             60 => assert!(!sees_enemy(w)),
             75 => assert!(sees_enemy(w)),
             _ if !restored_aim && w.units().any(|u| u.fire_check_ticks() > 0) => {

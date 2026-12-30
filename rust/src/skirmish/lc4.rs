@@ -47,13 +47,39 @@ pub fn lc4_orders(w: &World, player: Player, mission: Lc4) -> Vec<Command> {
                 if u.command() != Some(attack) {
                     orders.push(attack)
                 }
-            } else if mission.discovered() && u.command().is_none() {
+            } else if w.explored(LC, marker) && u.command().is_none() {
+                // A lost sighting can interrupt the capture order before
+                // the next script poll. Continue toward the known site.
                 advance.push(unit);
             }
             continue;
         }
         if u.weapon_damage().is_none() || w.lc4_arrival(u) == Some(0) {
             continue;
+        }
+        // Draw guards away from the specialist's approach. In fog the
+        // advance first scouts the north side of HQ. On an open map
+        // the escorts can engage the eastern garrison straight away.
+        if player == LC
+            && targets
+                .iter()
+                .any(|t| t.can_attack(u) && t.firing_gap(u) <= 2)
+        {
+            let mut to = u.pos();
+            if w.fog_enabled() {
+                if w.explored(LC, marker) && to.y < marker.y.saturating_sub(10) {
+                    to.y = to.y.saturating_sub(1);
+                }
+            } else if to.x > marker.x + 10 {
+                to.x += 1;
+            }
+            if to != u.pos() && w.standable(to) && w.visible_unit_at(LC, to).is_none() {
+                let cmd = Command::Move { unit, to };
+                if u.command() != Some(cmd) {
+                    orders.push(cmd);
+                }
+                continue;
+            }
         }
         // UCS guards defend their perimeter. Keep the LC guns on armed
         // defenders instead of letting them destroy the capture target.

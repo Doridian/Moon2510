@@ -1,0 +1,250 @@
+use crate::world::*;
+
+const RED: Player = Player(0);
+const BLUE: Player = Player(1);
+const MUZZLE: Pos = Pos { x: 3, y: 3 };
+const MIDDLE: Pos = Pos { x: 4, y: 3 };
+const AIM: Pos = Pos { x: 5, y: 3 };
+
+fn plasma() -> Combat {
+    Combat {
+        weapon: Some(Weapon {
+            effect: Effect::Plasma,
+            damage: 120,
+            rounds: 2,
+            harm: 5,
+            delay: 5,
+            burst_hold: Some(0),
+            magazine: Some(Magazine {
+                capacity: 2,
+                cost: 2,
+                period: 40,
+            }),
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    }
+}
+
+fn duel(at: Pos, victim: Combat, return_fire: bool) -> (World, UnitId, UnitId) {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
+    let unit = w.spawn_profile(RED, MUZZLE, plasma(), 100).unwrap();
+    let target = w.spawn_profile(BLUE, at, victim, 100).unwrap();
+    w.issue(RED, Command::Attack { unit, target }).unwrap();
+    if return_fire {
+        w.issue(
+            BLUE,
+            Command::Attack {
+                unit: target,
+                target: unit,
+            },
+        )
+        .unwrap();
+    }
+    (w, unit, target)
+}
+
+fn restore(w: &World) -> World {
+    let save = w.snapshot();
+    let copy = World::restore(w.land().clone(), &save).unwrap();
+    assert_eq!(copy.snapshot(), save);
+    assert!(copy.projectile_trails().eq(w.projectile_trails()));
+    assert_eq!(copy.finished(), w.finished());
+    assert_eq!(copy.winner(), w.winner());
+    copy
+}
+
+fn step(w: &mut World) {
+    let mut copy = restore(w);
+    w.step().unwrap();
+    copy.step().unwrap();
+    assert_eq!(copy.snapshot(), w.snapshot());
+}
+
+#[test]
+fn paired_plasma_spends_ammo_on_launch_and_bypasses_armor_after_shields() {
+    for (capacity, charge, hp) in [(140, 20, 100), (120, 0, 100), (70, 0, 50)] {
+        let victim = Combat {
+            shield: Some(Shield {
+                capacity,
+                period: 3,
+            }),
+            armor: 100,
+            max_temperature: 100,
+            electronics: Some(Electronics {
+                threshold: 10,
+                recovers: false,
+            }),
+            weapon: Some(Weapon::test_gun()),
+            ..Combat::STOCK
+        };
+        let (mut w, gun, target) = duel(AIM, victim, false);
+        // 512 / 120 gives four steps to the aim center. The third
+        // movement enters the target tile and consumes the projectile.
+        for (age, from, to) in [
+            (0u8, MUZZLE, MUZZLE),
+            (1, MUZZLE, MIDDLE),
+            (2, MIDDLE, MIDDLE),
+        ] {
+            step(&mut w);
+            assert_eq!(
+                w.projectile_trails().collect::<Vec<_>>(),
+                [(Layer::Surface, from, to, ProjectileKind::Plasma)]
+            );
+            let u = w.unit(gun).unwrap();
+            assert_eq!(u.ammo(), Some((0, 2)));
+            assert_eq!(u.ammo_timer(), 40 - u16::from(age));
+            assert_eq!(u.reload_ticks(), 5 - age);
+            let untouched = w.unit(target).unwrap();
+            assert_eq!(untouched.shield(), Some((capacity, capacity)));
+            assert_eq!(untouched.shield_timer(), 0);
+            assert_eq!(untouched.hp(), 100);
+        }
+        step(&mut w);
+        assert!(w.projectile_trails().next().is_none());
+        let u = w.unit(target).unwrap();
+        assert_eq!(u.hp(), hp);
+        assert_eq!(u.shield(), Some((charge, capacity)));
+        assert_eq!(u.shield_timer(), 3);
+        assert_eq!(u.temperature(), Some((0, 100)));
+        assert_eq!(u.electronics(), Some((0, 10)));
+        step(&mut w);
+        assert_eq!(w.unit(target).unwrap().shield_timer(), 2);
+    }
+}
+
+#[test]
+fn dodging_on_the_collision_tick_exposes_the_next_hostile_vehicle() {
+    let (mut w, gun, target) = duel(AIM, Combat::STOCK, false);
+    let friendly = w.spawn(RED, MIDDLE).unwrap();
+    let behind = w.spawn(BLUE, Pos { x: 6, y: 3 }).unwrap();
+    for _ in 0..3 {
+        step(&mut w);
+    }
+    let away = Pos { x: 5, y: 4 };
+    w.issue(
+        BLUE,
+        Command::Move {
+            unit: target,
+            to: away,
+        },
+    )
+    .unwrap();
+    w.issue(RED, Command::Stop { unit: gun }).unwrap();
+    step(&mut w);
+    assert_eq!(w.unit(target).unwrap().pos(), away);
+    assert_eq!(
+        w.projectile_trails().next(),
+        Some((Layer::Surface, MIDDLE, AIM, ProjectileKind::Plasma))
+    );
+    step(&mut w);
+    assert!(w.unit(behind).is_some());
+    step(&mut w);
+    assert!(w.unit(behind).is_none());
+    assert_eq!(w.unit(target).unwrap().hp(), 100);
+    assert_eq!(w.unit(friendly).unwrap().hp(), 100);
+    assert!(w.projectile_trails().next().is_none());
+}
+
+#[test]
+fn opposing_diagonal_shots_arrive_together_and_draw() {
+    let (mut w, first, second) = duel(Pos { x: 4, y: 4 }, plasma(), true);
+    // Three steps to the aim center, crossing both tile boundaries
+    // on the second step in either direction.
+    for _ in 0..2 {
+        step(&mut w);
+        assert_eq!(w.projectile_trails().count(), 2);
+        assert_eq!(w.unit(first).unwrap().hp(), 100);
+        assert_eq!(w.unit(second).unwrap().hp(), 100);
+        assert!(!w.finished());
+    }
+    step(&mut w);
+    let w = restore(&w);
+    assert!(w.unit(first).is_none());
+    assert!(w.unit(second).is_none());
+    assert!(w.finished());
+    assert_eq!(w.winner(), None);
+    assert!(w.projectile_trails().next().is_none());
+}
+
+#[test]
+fn restore_checks_the_plasma_payload_and_paired_damage() {
+    let (mut live, _, _) = duel(AIM, Combat::STOCK, false);
+    step(&mut live);
+    for payload in [
+        super::Payload::Ion(IonSpeed::Updated),
+        super::Payload::Plasma,
+    ] {
+        let mut forged = live.clone();
+        forged.projectiles[0].payload = payload;
+        assert!(matches!(
+            World::restore(forged.land().clone(), &forged.snapshot()),
+            Err(Error::InvalidSnapshot)
+        ));
+    }
+    // Without a live launcher the paired payload still requires even damage.
+    let defender = Combat {
+        weapon: Some(Weapon {
+            damage: 100,
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    let (mut dead, gun, _) = duel(AIM, defender, true);
+    step(&mut dead);
+    assert!(dead.unit(gun).is_none());
+    dead.projectiles[0].damage -= 1;
+    assert!(matches!(
+        World::restore(dead.land().clone(), &dead.snapshot()),
+        Err(Error::InvalidSnapshot)
+    ));
+}
+
+#[test]
+fn killing_the_launcher_cannot_secure_victory_before_its_shot_lands() {
+    let defender = Combat {
+        weapon: Some(Weapon {
+            damage: 100,
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    let (mut w, gun, survivor) = duel(AIM, defender, true);
+    for _ in 0..3 {
+        step(&mut w);
+        assert!(w.unit(gun).is_none());
+        assert_eq!(w.unit(survivor).unwrap().hp(), 100);
+        assert_eq!(w.projectile_trails().count(), 1);
+        assert!(!w.finished());
+        assert_eq!(w.winner(), None);
+    }
+    // Branch from the same save just before the projectile enters AIM.
+    // The survivor still has a chance to move while victory is pending.
+    let mut escaped = restore(&w);
+    escaped
+        .issue(
+            BLUE,
+            Command::Move {
+                unit: survivor,
+                to: Pos { x: 5, y: 4 },
+            },
+        )
+        .unwrap();
+    for _ in 0..10 {
+        if escaped.finished() {
+            break;
+        }
+        step(&mut escaped);
+    }
+    let escaped = restore(&escaped);
+    assert!(escaped.finished());
+    assert_eq!(escaped.winner(), Some(BLUE));
+    assert_eq!(escaped.unit(survivor).unwrap().hp(), 100);
+    assert!(escaped.projectile_trails().next().is_none());
+
+    step(&mut w);
+    let w = restore(&w);
+    assert!(w.unit(survivor).is_none());
+    assert_eq!(w.winner(), None);
+    assert!(w.finished());
+}

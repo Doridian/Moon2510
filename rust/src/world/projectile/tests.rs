@@ -66,16 +66,16 @@ fn restore_checks_the_launch_against_its_source_and_paid_reload() {
     w.issue(RED, Command::Attack { unit, target }).unwrap();
     w.step().unwrap();
     let w = resume(&w);
-    assert_eq!(w.ion_shots.len(), 1);
-    assert_eq!(w.ion_shots[0].age, 0);
-    reject(&w, |w| w.ion_shots[0].age = 1);
-    reject(&w, |w| w.ion_shots[0].source = UnitId::new(99).unwrap());
-    reject(&w, |w| w.ion_shots[0].owner = BLUE);
-    reject(&w, |w| w.ion_shots[0].from.y += 1);
-    reject(&w, |w| w.ion_shots[0].layer = Layer::Tunnel);
-    reject(&w, |w| w.ion_shots[0].aim.x = 15);
-    reject(&w, |w| w.ion_shots[0].range = 4.into());
-    reject(&w, |w| w.ion_shots[0].damage += 1);
+    assert_eq!(w.projectiles.len(), 1);
+    assert_eq!(w.projectiles[0].age, 0);
+    reject(&w, |w| w.projectiles[0].age = 1);
+    reject(&w, |w| w.projectiles[0].source = UnitId::new(99).unwrap());
+    reject(&w, |w| w.projectiles[0].owner = BLUE);
+    reject(&w, |w| w.projectiles[0].from.y += 1);
+    reject(&w, |w| w.projectiles[0].layer = Layer::Tunnel);
+    reject(&w, |w| w.projectiles[0].aim.x = 15);
+    reject(&w, |w| w.projectiles[0].range = 4.into());
+    reject(&w, |w| w.projectiles[0].damage += 1);
     reject(&w, |w| {
         let gun = w.units.get_mut(&unit).unwrap();
         gun.rounds = 2;
@@ -101,7 +101,7 @@ fn restore_rejects_an_expired_shot_even_when_its_launch_tick_is_valid() {
     w.issue(RED, Command::Attack { unit, target }).unwrap();
     w.step().unwrap();
     let w = resume(&w);
-    reject(&w, |w| w.ion_shots[0].age = 12);
+    reject(&w, |w| w.projectiles[0].age = 12);
 }
 
 #[test]
@@ -129,15 +129,15 @@ fn restore_requires_unique_launches_oldest_first_then_by_shooter() {
         .unwrap();
         w.step().unwrap();
         let w = resume(&w);
-        assert_eq!(w.ion_shots.len(), 2);
-        assert_eq!(w.ion_shots[0].age, u16::from(staggered));
+        assert_eq!(w.projectiles.len(), 2);
+        assert_eq!(w.projectiles[0].age, u16::from(staggered));
         assert_eq!(
-            w.ion_shots[0].source,
+            w.projectiles[0].source,
             if staggered { second } else { first }
         );
-        assert_eq!(w.ion_shots[1].age, 0);
-        reject(&w, |w| w.ion_shots.swap(0, 1));
-        reject(&w, |w| w.ion_shots.extend_from_within(1..));
+        assert_eq!(w.projectiles[1].age, 0);
+        reject(&w, |w| w.projectiles.swap(0, 1));
+        reject(&w, |w| w.projectiles.extend_from_within(1..));
     }
 }
 
@@ -156,10 +156,10 @@ fn simultaneous_counterfire_cannot_recall_an_ion_shot() {
     w.step().unwrap();
     assert!(w.unit(unit).is_none());
     assert!(!w.finished());
-    assert_eq!(w.ion_shots.len(), 1);
-    assert_eq!(w.ion_shots[0].source, unit);
-    reject(&w, |w| w.ion_shots[0].owner = Player(2));
-    reject(&w, |w| w.ion_shots[0].damage = 0);
+    assert_eq!(w.projectiles.len(), 1);
+    assert_eq!(w.projectiles[0].source, unit);
+    reject(&w, |w| w.projectiles[0].owner = Player(2));
+    reject(&w, |w| w.projectiles[0].damage = 0);
     for age in 1..=3 {
         let mut restored = resume(&w);
         w.step().unwrap();
@@ -173,6 +173,6 @@ fn simultaneous_counterfire_cannot_recall_an_ion_shot() {
             _ => 999,
         };
         assert_eq!(defender.electronics(), Some((damage, 500)));
-        assert_eq!(w.ion_shots.len(), usize::from(age == 1));
+        assert_eq!(w.projectiles.len(), usize::from(age == 1));
     }
 }

@@ -135,13 +135,10 @@ pub(super) fn coalition_orders(w: &World, player: Player) -> Vec<Command> {
             }
             Command::Move { unit, to }
         } else if screen && player == HUMAN && !guard && (6 * WAVE..7 * WAVE).contains(&w.tick()) {
-            // Revisit explored ground where passing vehicles can hide
-            // at night. Two walkers sweep west before rejoining ED.
-            let (x, y) = if rank <= 2 && w.tick() % WAVE < WAVE / 2 {
-                (118, 207)
-            } else {
-                (132, 110)
-            };
+            // Revisit the western outposts beyond the reinforcement route.
+            // Give four walkers the full interval to return after a fight.
+            // The others cover ED's northern approach.
+            let (x, y) = if rank <= 4 { (98, 222) } else { (132, 110) };
             let to = Pos {
                 x: x + rank % 3,
                 y: y + rank / 3,

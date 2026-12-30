@@ -178,7 +178,7 @@ mod tests {
                 goal.goals()
             );
             assert_eq!(goal.outcome(), Some(true));
-            assert_eq!(goal.result_tick(), Some(if fog { 100404 } else { 90093 }));
+            assert_eq!(goal.result_tick(), Some(if fog { 111765 } else { 90093 }));
             assert_eq!(game.world().lc8_waves().count(), 14);
         }
         Ok(())

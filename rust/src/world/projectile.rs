@@ -1,9 +1,54 @@
-//! Straight ion shots. Capture the launch geometry once, then test the
+//! Straight ground shots. Capture the launch geometry once, then test the
 //! occupied cell after movement on each subsequent simulation tick.
 use super::*;
 
 #[cfg(test)]
+mod plasma_test;
+#[cfg(test)]
 mod tests;
+
+/// Visible projectile type. A twin plasma volley shares one trail.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProjectileKind {
+    Ion,
+    Plasma,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Payload {
+    Ion(IonSpeed),
+    Plasma,
+    TwinPlasma,
+}
+
+impl Payload {
+    fn kind(self) -> ProjectileKind {
+        match self {
+            Self::Ion(_) => ProjectileKind::Ion,
+            Self::Plasma | Self::TwinPlasma => ProjectileKind::Plasma,
+        }
+    }
+
+    fn of(gun: Weapon) -> Option<Self> {
+        match (gun.effect, gun.rounds) {
+            (Effect::Ion(speed), 1) => Some(Self::Ion(speed)),
+            (Effect::Plasma, 1) => Some(Self::Plasma),
+            (Effect::Plasma, 2) => Some(Self::TwinPlasma),
+            _ => None,
+        }
+    }
+
+    fn speed(self) -> u32 {
+        match self {
+            Self::Ion(speed) => speed.units(),
+            Self::Plasma | Self::TwinPlasma => 120,
+        }
+    }
+
+    fn rounds(self) -> u16 {
+        if self == Self::TwinPlasma { 2 } else { 1 }
+    }
+}
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Shot {
@@ -14,8 +59,8 @@ pub(super) struct Shot {
     aim: Pos,
     range: WeaponRange,
     damage: u16,
-    speed: IonSpeed,
     age: u16,
+    payload: Payload,
 }
 
 const HALF_TILE: u32 = 128;
@@ -30,17 +75,22 @@ impl Shot {
             aim,
             range: gun.range,
             damage: gun.damage,
-            speed: match gun.effect {
-                Effect::Ion(speed) => speed,
-                _ => unreachable!("ion gun"),
-            },
             age: 0,
+            payload: Payload::of(gun).expect("validated projectile"),
         }
+    }
+
+    pub(super) fn lethal(&self) -> bool {
+        !matches!(self.payload, Payload::Ion(_))
+    }
+
+    pub(super) fn threatens(&self, player: Player) -> bool {
+        self.lethal() && self.owner != player
     }
 
     fn lifetime(self) -> u32 {
         let distance = u32::from(self.range.half_tiles()) * HALF_TILE;
-        (distance + distance / 3) / self.speed.units()
+        (distance + distance / 3) / self.payload.speed()
     }
 
     // Shot::begin_straight uses the truncated time to the aim point to
@@ -48,7 +98,7 @@ impl Shot {
     // point so a miss can strike another hull before the shot expires.
     fn at(self, age: u16) -> Option<Pos> {
         let distance = WeaponRange::half_distance(self.from, self.aim) * HALF_TILE;
-        let steps = i64::from((distance / self.speed.units()).max(1));
+        let steps = i64::from((distance / self.payload.speed()).max(1));
         let axis = |start: u16, goal: u16| {
             let origin = i64::from(start) << 16;
             let velocity = ((i64::from(goal) << 16) - origin) / steps;
@@ -70,6 +120,7 @@ impl Shot {
             || w.lc9_is_ion(self.source)
             || self.source.get() > w.last_id
             || self.damage == 0
+            || !self.damage.is_multiple_of(self.payload.rounds())
             || !self.owner.bit().is_ok_and(|bit| w.participants & bit != 0)
             || self.layer == Layer::Tunnel && !w.tunnels_enabled()
             || u32::from(self.age) >= self.lifetime()
@@ -89,7 +140,7 @@ impl Shot {
             return false;
         };
         unit.player == self.owner
-            && gun.effect == Effect::Ion(self.speed)
+            && Payload::of(gun) == Some(self.payload)
             && gun.range == self.range
             && gun.damage == self.damage
             && launch >= w.first_vehicle_fire_tick(unit)
@@ -104,20 +155,27 @@ impl Shot {
 }
 
 impl World {
-    /// Previous and current cell only. Renderers must apply fog to each.
-    pub fn ion_trails(&self) -> impl Iterator<Item = (Layer, Pos, Pos)> + '_ {
-        self.ion_shots
-            .iter()
-            .filter_map(|s| Some((s.layer, s.at(s.age.saturating_sub(1))?, s.at(s.age)?)))
+    /// Layer, previous cell, current cell and kind. Apply fog to each cell.
+    pub fn projectile_trails(
+        &self,
+    ) -> impl Iterator<Item = (Layer, Pos, Pos, ProjectileKind)> + '_ {
+        self.projectiles.iter().filter_map(|s| {
+            Some((
+                s.layer,
+                s.at(s.age.saturating_sub(1))?,
+                s.at(s.age)?,
+                s.payload.kind(),
+            ))
+        })
     }
 
-    pub(super) fn advance_ions(&mut self, hits: &mut Vec<Volley>) {
-        if self.ion_shots.is_empty() {
+    pub(super) fn advance_projectiles(&mut self, hits: &mut Vec<Volley>) {
+        if self.projectiles.is_empty() {
             return;
         }
         // Process earlier launches first. A single tick's launches are
         // already in ascending shooter order from the unit map.
-        let mut shots = std::mem::take(&mut self.ion_shots);
+        let mut shots = std::mem::take(&mut self.projectiles);
         shots.retain_mut(|shot| {
             shot.age += 1;
             let Some(at) = shot.at(shot.age) else {
@@ -131,26 +189,34 @@ impl World {
                 && self.hostile(shot.owner, unit.player)
             {
                 hits.push(Volley {
-                    effect: Effect::Ion(shot.speed),
+                    effect: match shot.payload {
+                        Payload::Ion(speed) => Effect::Ion(speed),
+                        Payload::Plasma | Payload::TwinPlasma => Effect::Plasma,
+                    },
                     target: unit.id,
                     damage: shot.damage,
-                    rounds: 1,
+                    rounds: shot.payload.rounds(),
                     harm: 5,
                 });
                 return false;
             }
             u32::from(shot.age) < shot.lifetime()
         });
-        self.ion_shots = shots;
+        self.projectiles = shots;
     }
 
-    pub(super) fn write_ions(&self, bytes: &mut Vec<u8>) {
-        if self.ion_shots.is_empty() {
+    pub(super) fn write_projectiles(&self, bytes: &mut Vec<u8>) {
+        if self.projectiles.is_empty() {
             return;
         }
-        bytes.extend((self.ion_shots.len() as u32).to_le_bytes());
-        for s in &self.ion_shots {
-            bytes.push(s.speed.units() as u8);
+        bytes.extend((self.projectiles.len() as u32).to_le_bytes());
+        for s in &self.projectiles {
+            bytes.push(match s.payload {
+                Payload::Ion(IonSpeed::Updated) => 0,
+                Payload::Ion(IonSpeed::Original) => 3,
+                Payload::Plasma => 1,
+                Payload::TwinPlasma => 2,
+            });
             bytes.extend(s.source.get().to_le_bytes());
             bytes.extend([s.owner.0, u8::from(s.layer == Layer::Tunnel)]);
             for n in [
@@ -167,22 +233,20 @@ impl World {
         }
     }
 
-    pub(super) fn read_ions(&mut self, r: &mut snapshot::Reader<'_>) -> Result<(), Error> {
+    pub(super) fn read_projectiles(&mut self, r: &mut snapshot::Reader<'_>) -> Result<(), Error> {
         let count = u32::from_le_bytes(r.take()?);
-        if count == 0
-            || self.tutorial_ed2()
-            || self.participants.count_ones() < 2
-            || self.finished()
-        {
+        if count == 0 || self.tutorial_ed2() || self.participants.count_ones() < 2 {
             return Err(Error::InvalidSnapshot);
         }
         let mut previous = None;
         let mut last_launch = BTreeMap::<UnitId, Shot>::new();
         for _ in 0..count {
             let shot = Shot {
-                speed: match r.take()? {
-                    [64] => IonSpeed::Original,
-                    [80] => IonSpeed::Updated,
+                payload: match r.take()? {
+                    [0] => Payload::Ion(IonSpeed::Updated),
+                    [3] => Payload::Ion(IonSpeed::Original),
+                    [1] => Payload::Plasma,
+                    [2] => Payload::TwinPlasma,
                     _ => return Err(Error::InvalidSnapshot),
                 },
                 source: r.id()?,
@@ -207,7 +271,7 @@ impl World {
                 let delay = self.unit(shot.source).map_or(1, Unit::fire_delay);
                 if older.age - shot.age < u16::from(delay)
                     || older.owner != shot.owner
-                    || older.speed != shot.speed
+                    || older.payload != shot.payload
                     || older.range != shot.range
                     || older.damage != shot.damage
                 {
@@ -215,7 +279,10 @@ impl World {
                 }
             }
             previous = Some(key);
-            self.ion_shots.push(shot);
+            self.projectiles.push(shot);
+        }
+        if self.finished() {
+            return Err(Error::InvalidSnapshot);
         }
         Ok(())
     }

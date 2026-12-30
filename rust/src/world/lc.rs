@@ -43,8 +43,8 @@ impl LcSite {
     pub(super) fn valid(self, c: Combat) -> bool {
         c.valid(self.guns == 0)
             && c.travel == Travel::Instant
-            // These are LC guns. ED ion launchers are single ground mounts.
-            && c.weapon.is_none_or(|gun| !matches!(gun.effect, Effect::Ion(_)))
+            // LC sites cannot mount ED ion guns or UCS ground plasma guns.
+            && c.weapon.is_none_or(|gun| !matches!(gun.effect, Effect::Ion(_) | Effect::Plasma))
             && self.guns <= 2
             && (self.guns != 0) == c.weapon.is_some()
             && (self.guns == 0 || self.kind == 0)

@@ -278,11 +278,16 @@ fn check_ion(game: &Session, unit: UnitId, target: UnitId) {
         // Four tiles take twelve steps. The projectile enters the target
         // tile on step eleven, two ticks after the first shot's checkpoint.
         let flying = matches!(w.tick(), 286..=296 | 308..=318);
-        assert_eq!(w.ion_trails().count(), usize::from(flying));
+        assert_eq!(w.projectile_trails().count(), usize::from(flying));
         if matches!(w.tick(), 286 | 308) {
             assert_eq!(
-                w.ion_trails().next(),
-                Some((Layer::Surface, shooter.pos(), shooter.pos()))
+                w.projectile_trails().next(),
+                Some((
+                    Layer::Surface,
+                    shooter.pos(),
+                    shooter.pos(),
+                    ProjectileKind::Ion
+                ))
             );
         }
         let (damage, charge, hits) = match w.tick() {
@@ -301,7 +306,10 @@ fn check_ion(game: &Session, unit: UnitId, target: UnitId) {
         };
         if w.tick() == 295 {
             let at = Pos { x: 5, y: 10 };
-            assert_eq!(w.ion_trails().next(), Some((Layer::Surface, at, at)));
+            assert_eq!(
+                w.projectile_trails().next(),
+                Some((Layer::Surface, at, at, ProjectileKind::Ion))
+            );
             assert_eq!(shooter.reload_ticks(), 11);
             assert_eq!(shooter.fire_check_ticks(), 1);
             assert_eq!(defender.shield_timer(), 0);

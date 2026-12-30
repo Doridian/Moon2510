@@ -326,7 +326,7 @@ mod tests {
         let mut w = restore(&w).unwrap();
         // Missing launchers can be legitimate in combat. This mission
         // only runs training channels and cannot advance a real shot.
-        w.ion_shots.push(ion::Shot::launch(
+        w.projectiles.push(projectile::Shot::launch(
             &jammer,
             jammer.pos,
             Pos { x: 5, y: 7 },

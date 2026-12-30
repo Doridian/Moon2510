@@ -14,7 +14,8 @@ mod defense_air;
 mod design;
 mod economy;
 mod electronics;
-mod ion;
+mod projectile;
+pub use projectile::ProjectileKind;
 mod thermal;
 pub(crate) use electronics::Electronics;
 mod ed1;
@@ -318,6 +319,7 @@ pub(crate) enum Effect {
     Direct,
     Beam(Beam),
     Ion(IonSpeed),
+    Plasma,
 }
 
 struct Volley {
@@ -653,7 +655,7 @@ pub struct World {
     remaining: BTreeMap<Pos, u8>,
     participants: u16, // includes eliminated players, even after a save
     units: BTreeMap<UnitId, Unit>,
-    ion_shots: Vec<ion::Shot>,
+    projectiles: Vec<projectile::Shot>,
     shots: Vec<(Pos, Pos)>,
     underground_shots: Vec<(Pos, Pos)>,
     shaft: Option<shaft::Shaft>,
@@ -720,7 +722,7 @@ impl World {
             remaining: BTreeMap::new(),
             participants: 0,
             units: BTreeMap::new(),
-            ion_shots: Vec::new(),
+            projectiles: Vec::new(),
             shots: Vec::new(),
             underground_shots: Vec::new(),
             shaft: None,
@@ -1482,6 +1484,10 @@ impl World {
         if self.winner().is_some() {
             return true;
         }
+        // A dead launcher may still have a lethal volley on the way.
+        if self.projectiles.iter().any(projectile::Shot::lethal) {
+            return false;
+        }
         if self.builder_skirmish() {
             return !self.units().any(|u| {
                 u.weapon_damage().is_some() && !u.ion_weapon() && !u.electronics_permanent()
@@ -1513,6 +1519,9 @@ impl World {
             return None;
         }
         let player = self.units().next()?.player;
+        if self.projectiles.iter().any(|s| s.threatens(player)) {
+            return None;
+        }
         self.units()
             .all(|unit| unit.player == player)
             .then_some(player)
@@ -1522,7 +1531,7 @@ impl World {
     /// Pad the turn without moving a vehicle away from the mission exit.
     pub(crate) fn advance_clock(&mut self) -> Result<(), Error> {
         self.increment_clock()?;
-        self.ion_shots.clear();
+        self.projectiles.clear();
         self.refresh_temperature();
         Ok(())
     }
@@ -1631,8 +1640,8 @@ impl World {
             self.tick_pad_cargo()?;
         }
         self.refresh_temperature();
-        if !self.ion_shots.is_empty() && self.finished() {
-            self.ion_shots.clear();
+        if !self.projectiles.is_empty() && self.finished() {
+            self.projectiles.clear();
         }
         self.refresh_vision();
         Ok(())
@@ -1663,7 +1672,7 @@ impl World {
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
         self.tick_quake(&mut hits, &mut shooters);
-        self.advance_ions(&mut hits);
+        self.advance_projectiles(&mut hits);
         if let Some(m) = &mut self.golan {
             m.recover();
         }
@@ -1732,9 +1741,11 @@ impl World {
             for _ in 0..guns {
                 if let Some(m) = self.golan.as_mut().filter(|m| m.hits_hq(id, target)) {
                     m.strike(damage);
-                } else if let Some(gun) = weapon.filter(|w| matches!(w.effect, Effect::Ion(_))) {
-                    self.ion_shots
-                        .push(ion::Shot::launch(unit, from, impact, gun));
+                } else if let Some(gun) =
+                    weapon.filter(|w| matches!(w.effect, Effect::Ion(_) | Effect::Plasma))
+                {
+                    self.projectiles
+                        .push(projectile::Shot::launch(unit, from, impact, gun));
                     continue;
                 } else {
                     hits.push(Volley {

@@ -88,6 +88,63 @@ fn profile(s: &Spawn, order: Order) -> Result<usize> {
     }
 }
 
+fn check_arrivals(
+    before: &World,
+    w: &World,
+    lz: Pos,
+    mut delivery: Option<u16>,
+    mut expected: u32,
+) -> Result<()> {
+    let t = w.tick();
+    if let Some(left) = delivery {
+        delivery = w.lc4_lz().map(|_| left.saturating_sub(1));
+        if delivery == Some(0) {
+            // The installed pad covers one tile. After movement, try
+            // cardinal exits clockwise, then diagonals. A blocked
+            // delivery retries at zero without a second payment.
+            let next = before.last_issued() + expected + 1;
+            let exit = [
+                (0, -1),
+                (1, 0),
+                (0, 1),
+                (-1, 0),
+                (1, -1),
+                (1, 1),
+                (-1, 1),
+                (-1, -1),
+            ]
+            .into_iter()
+            .filter_map(|(dx, dy)| {
+                Some(Pos {
+                    x: lz.x.checked_add_signed(dx)?,
+                    y: lz.y.checked_add_signed(dy)?,
+                })
+            })
+            .find(|&at| w.standable(at) && w.unit_at(at).is_none_or(|u| u.id().get() == next));
+            if let Some(at) = exit {
+                if !w.unit_at(at).is_some_and(|u| {
+                    u.id().get() == next
+                        && u.player() == LC
+                        && u.weapon_damage().is_none()
+                        && w.lc4_hacker() == Some(u.id())
+                        && w.lc4_arrival(u) == Some(7)
+                }) {
+                    return Err(format!("LC4 tick {t} missing replacement at {at:?}").into());
+                }
+                expected += 1;
+                delivery = None;
+            }
+        }
+    }
+    if delivery != w.lc4_requisition() {
+        return Err(format!("LC4 tick {t} expected replacement timer {delivery:?}").into());
+    }
+    if w.last_issued().checked_sub(before.last_issued()) != Some(expected) {
+        return Err(format!("LC4 tick {t} expected {expected} arrivals").into());
+    }
+    Ok(())
+}
+
 #[derive(Default)]
 struct Trace {
     ai: bool,
@@ -101,10 +158,26 @@ struct Trace {
 }
 
 impl Trace {
-    fn events(&mut self, before: &World, w: &World, events: &[Event], lz: Pos) -> Result<()> {
+    fn events(
+        &mut self,
+        before: &World,
+        w: &World,
+        events: &[Event],
+        lz: Pos,
+        purchase: bool,
+    ) -> Result<()> {
         let t = w.tick();
         let mut rng = before.random_state();
         let mut balance = [UCS, LC, ED].map(|p| before.credits(p));
+        // Player requisitions are committed before the first ECO step
+        // of a turn. They are separate from the scripted relief company.
+        let mut delivery = before.lc4_requisition();
+        if purchase {
+            balance[1] = balance[1]
+                .checked_sub(800)
+                .ok_or("unfunded LC4 replacement")?;
+            delivery = Some(600);
+        }
         let mut removed = BTreeSet::new();
         let mut arrivals = Vec::new();
         for e in events {
@@ -163,9 +236,7 @@ impl Trace {
         if balance != [UCS, LC, ED].map(|p| w.credits(p)) || rng != w.random_state() {
             return Err(format!("LC4 tick {t} expected balances {balance:?} and RNG {rng}").into());
         }
-        if w.last_issued().checked_sub(before.last_issued()) != Some(arrivals.len() as u32) {
-            return Err(format!("LC4 tick {t} expected {} arrivals", arrivals.len()).into());
-        }
+        check_arrivals(before, w, lz, delivery, arrivals.len() as u32)?;
         if arrivals.is_empty() {
             return Ok(());
         }
@@ -208,13 +279,14 @@ impl Trace {
 }
 
 pub fn verify_lc4(dir: &Path) -> Result<()> {
-    check(dir, true, |game| {
+    check(dir, true, true, |game| {
         local_turn(game, LC, automatic_orders(game, LC))
     })
 }
 
 fn check(
     dir: &Path,
+    fog: bool,
     win: bool,
     mut orders: impl FnMut(&Session) -> Result<crate::Turn<Command>>,
 ) -> Result<()> {
@@ -222,7 +294,10 @@ fn check(
     let (map, land) = data.mission("!ds_lcmission4")?;
     let script = data.script("ds_lc_m0401")?;
     let mut eco = MissionRun::new(&script, &map)?;
-    let mut game = Session::lc4(land, &map, &data.parameters()?, &data, 12)?.with_fog()?;
+    let mut game = Session::lc4(land, &map, &data.parameters()?, &data, 12)?;
+    if fog {
+        game = game.with_fog()?;
+    }
     let mut points = [Pos { x: 0, y: 0 }; 12];
     for (index, at) in points.iter_mut().enumerate() {
         *at = pos(map.point(index as u32).ok_or("missing LC4 point")?);
@@ -235,8 +310,21 @@ fn check(
     while !game.finished() && game.world().tick() < 80_000 {
         let turn = orders(&game)?;
         let start = game.world().clone();
+        let mut purchase = false;
+        for o in &turn.orders {
+            if let Command::Produce { unit } = o.command {
+                if purchase
+                    || Player(o.key.machine.0) != LC
+                    || start.lc4_lz() != Some(unit)
+                    || !start.lc4_can_replace()
+                {
+                    return Err("invalid LC4 replacement order".into());
+                }
+                purchase = true;
+            }
+        }
         let mut before = &start;
-        let mut checkpoint = false;
+        let mut checkpoint = purchase;
         for (index, tick) in game.advance(turn)?.iter().enumerate() {
             let t = tick.number;
             let w = game.frame(index);
@@ -252,7 +340,10 @@ fn check(
             );
             let inputs = observe(before, &points);
             let events = eco.step(inputs)?;
-            trace.events(before, w, &events, points[10])?;
+            trace.events(before, w, &events, points[10], index == 0 && purchase)?;
+            if before.lc4_requisition().is_some() && w.lc4_requisition().is_none() {
+                checkpoint = true;
+            }
             // LC4 listens to both event 11 and event 12. Report losses even
             // on a tick with new reinforcements or simultaneous casualties.
             if before.units().count() != w.units().count()
@@ -401,9 +492,49 @@ mod tests {
 
     #[test]
     #[ignore = "release only, set MOON_WD to local WDFiles"]
+    fn installed_lc4_open_capture() -> Result<()> {
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        check(Path::new(&dir), false, true, |game| {
+            local_turn(game, LC, automatic_orders(game, LC))
+        })
+    }
+
+    #[test]
+    #[ignore = "release only, set MOON_WD to local WDFiles"]
+    fn installed_lc4_paid_replacement() -> Result<()> {
+        // Scout north of HQ without escorts. Order the replacement
+        // through the regular bot, then take the HQ destruction route.
+        let mut sent = false;
+        let mut arrived = false;
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        check(Path::new(&dir), true, false, |game| {
+            let w = game.world();
+            if w.credits(LC) == 1200 && w.lc4_hacker().is_some() {
+                arrived = true;
+                return destructive_turn(game);
+            }
+            let mut orders = Vec::new();
+            if !sent && let Some(unit) = w.lc4_hacker() {
+                let mut north = w.lc4_point(8).unwrap();
+                north.y -= 20;
+                orders = moon2510::skirmish::formation(w, LC, &[unit], north);
+                sent = true;
+            } else if w.lc4_can_replace() {
+                orders = automatic_orders(game, LC);
+                orders.retain(|c| matches!(c, Command::Produce { .. }));
+            }
+            local_turn(game, LC, orders)
+        })?;
+        assert!(sent && arrived);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "release only, set MOON_WD to local WDFiles"]
     fn installed_lc4_waves_and_hq_loss() -> Result<()> {
         check(
             Path::new(&std::env::var_os("MOON_WD").unwrap()),
+            true,
             false,
             destructive_turn,
         )

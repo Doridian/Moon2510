@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 91. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 92. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,6 +105,28 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## Ground plasma at rules 92
+
+Fifteen installed primary weapons use straight plasma rounds at 120
+units per tick. Rust checks selected ammunition kind 13, ground targets,
+harm 5, single or paired fire and no splash. The two dedicated air
+mounts and the slower UFO pair still hit immediately at this checkpoint.
+
+[Ground plasma](src/world/projectile.rs) uses the ion path below.
+The two rounds of a paired shot share one trajectory and hit the same
+unit. Each round spends shields independently and ignores armor.
+The C++ simulation can resolve separate muzzle origins and 3D impacts.
+Rust uses the launch tile center for both. A last hostile volley can
+kill the surviving side. A skirmish waits for that volley to resolve.
+Campaign objectives still use the mission script's terminal tick.
+
+The change exposed assumptions in four demonstration pilots. LC4 now
+escorts the hacker and checks replacement purchases against the script
+balance. UCS2 screens the commander and withdraws it from visible
+aircraft. With fog, idle UCS9 and UCS10 walkers sweep the west and
+south approaches respectively. All four use existing commands and
+visibility. The victory and defeat conditions are unchanged.
+
 ## Ion speed by archive at rules 91
 
 Both ion ammunition types use 64 units per tick in `Parameters.wd`,
@@ -117,7 +139,7 @@ apply to both speeds.
 
 ## Ion projectile travel at rules 90
 
-The [flight calculation](src/world/ion.rs) uses 256 position units per
+The [flight calculation](src/world/projectile.rs) uses 256 position units per
 tile. Rules 90 used speed 80 for both installed ion rounds. As in
 [Shot::begin_straight](../src/shot.cpp#L875-L893), divide the distance
 to the original aim point by speed, round down and clamp to one step.
@@ -137,7 +159,7 @@ skirmish can still end in a draw with harmless ion shots in flight.
 LC9's three borrowed tanks retain the dedicated Golan strike path.
 Salvage continues to use the training channel.
 
-[Save tests](src/world/ion/tests.rs) reject unpaid launches, bad ages,
+[Save tests](src/world/projectile/tests.rs) reject unpaid launches, bad ages,
 unknown source IDs and noncanonical order. A surviving source must
 match the weapon and reload. A destroyed source leaves its launched
 shot in flight. Fog hides projectile samples and suppresses trail

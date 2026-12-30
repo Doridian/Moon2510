@@ -9,8 +9,8 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 29 December 2026
 
-About **67%** of the full port is playable and tested, with a rough range
-of **55–72%**. This estimate weighs shared systems, campaign coverage and
+About **68%** of the full port is playable and tested, with a rough range
+of **56–73%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
@@ -62,8 +62,24 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 91, world snapshot 91, save format 3 and TCP protocol 9 are in use.
+Rules 92, world snapshot 92, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Ground plasma at rules 92
+
+- [Ground plasma](DRIFT.md#ground-plasma-at-rules-92) uses the same
+  projectile queue as ion shots. The movement replay saves a twin
+  volley at tick 10. It hits at 15. The view filters both trail
+  endpoints through fog on the selected layer.
+- All six installed campaign tests, 59 script checks and 50 installed
+  recovery tests passed. The LC4 script comparison now covers capture with and without
+  fog and HQ loss with and without a paid replacement. Fogged victories
+  on seed 12 came at LC4 tick 3,799, UCS2 tick 60,077, UCS9 tick 40,506
+  and UCS10 tick 56,459.
+- Strict Clippy and 642 library tests passed on Mac and Linux. The Mac
+  passed 107 graphics tests. All 246 generated files matched. Mixed
+  playback passed 52 replay cases and two recoveries. Live tests passed
+  the 200-tick flight handoff and three-player ED6.
 
 ### Original and updated ion ammunition at rules 91
 
