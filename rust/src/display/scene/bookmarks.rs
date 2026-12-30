@@ -157,6 +157,8 @@ impl App {
                 let mut game = Session::restore(state.game.world().land().clone(), &b.bytes)?;
                 game.capture_frames();
                 state.game = game;
+                #[cfg(feature = "sound")]
+                self.sound_gate.reset(state.game.world().tick());
                 self.results_hidden = false;
                 state.remaining = b.remaining;
                 self.camera = b.camera;

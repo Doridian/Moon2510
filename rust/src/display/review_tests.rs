@@ -369,6 +369,40 @@ fn enter_replays_verified_ticks_before_advancing_the_reader() -> Result<()> {
 }
 
 #[test]
+#[cfg(feature = "sound")]
+fn paused_and_reviewed_ticks_never_rearm_live_effects() -> Result<()> {
+    playback("sound", |mut app, saves| {
+        for _ in 1..=10 {
+            app.present(app.next)?;
+            assert!(app.take_sound_tick(true));
+        }
+        app.key(Enter)?;
+        app.key(BracketRight)?;
+        assert!(!app.take_sound_tick(true));
+        app.key(Enter)?;
+        assert!(!app.take_sound_tick(true));
+
+        app.key(PageUp)?;
+        check(&app, saves, 2, 5, 1);
+        assert!(!app.take_sound_tick(true));
+        app.key(Enter)?;
+        for tick in 6..=10 {
+            app.present(app.next)?;
+            check(&app, saves, 2, tick, 0);
+            assert!(!app.take_sound_tick(true));
+        }
+        app.present(app.next)?;
+        check(&app, saves, 3, 11, 0);
+        // The pending sound belonged to the previous viewer.
+        app.key(BracketRight)?;
+        assert!(!app.take_sound_tick(true));
+        app.present(app.next)?;
+        assert!(app.take_sound_tick(true));
+        Ok(())
+    })
+}
+
+#[test]
 fn enter_pauses_and_resumes_the_last_turn_of_a_replay_range() -> Result<()> {
     for (case, hidden) in [("pause-hud", false), ("pause-clean", true)] {
         playback(case, |mut app, saves| {

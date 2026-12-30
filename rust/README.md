@@ -37,6 +37,31 @@ Changing the player count resets
 custom teams to alternating sides. Basin caps the count at four. Direct
 `play` and `demo` launches skip this menu.
 
+### Combat sounds in the window
+
+For shots, beams, impacts and explosions, enable the optional `sound`
+feature and pass the directory containing your installed `Sounds.wd`.
+The feature includes graphics. On Linux, install ALSA development
+headers and pkg-config first, for example `libasound2-dev` and
+`pkg-config` on Debian or Ubuntu.
+
+```sh
+cargo run --locked --features sound -- skirmish --sound "$WD"
+cargo run --locked --features sound -- demo --window --arena --sound "$WD"
+cargo run --locked --features sound -- replay match.rec --window --arena --sound "$WD"
+```
+
+Use the same option on windowed hosts and guests. Each player chooses
+independently. No sound data travels over the network. If the packs
+or output device fail to open, play continues silently. Omit `--sound`
+to leave the device closed.
+
+Only newly displayed combat in your view can trigger effects. A shot
+requires sight of both endpoints. Reviewing earlier ticks stays silent
+until you pass the furthest tick already viewed. During fast playback
+a skipped frame can also skip a sound. To export every tick to WAV,
+use [replay clip export](#export-a-replay-clip) with `--effects`.
+
 ### Installed skirmish maps
 
 Set `WD` to your local WDFiles directory. Use the Map arrows to cycle

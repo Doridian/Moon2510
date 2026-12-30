@@ -286,8 +286,12 @@ fn disconnected_host_exports_only_confirmed_orders_and_rejoins_as_guest() -> Res
     app.running = true;
     app.queue(&[buy(ours)])?;
     app.submit()?;
+    #[cfg(feature = "sound")]
+    assert!(!app.take_sound_tick(true));
     let first = guest.advance(&mut remote, &[buy(theirs)])?;
     app.finish_exchange()?;
+    #[cfg(feature = "sound")]
+    assert!(app.take_sound_tick(true));
     tape.record(guest.last_turn().unwrap(), &first)?;
     let confirmed = remote.save();
     assert_eq!(app.state.as_ref().unwrap().game.save(), confirmed);
@@ -310,6 +314,8 @@ fn disconnected_host_exports_only_confirmed_orders_and_rejoins_as_guest() -> Res
     app.finish_exchange()?;
     assert!(app.error.is_some() && app.rescue.is_some());
     assert!(app.state.is_none() && app.exchange.is_none());
+    #[cfg(feature = "sound")]
+    assert!(!app.take_sound_tick(true));
     assert!(!app.running && !app.save_after_exchange);
     assert!(app.inputs.is_empty() && app.undo.is_empty());
     app.queue(&[cancel])?;

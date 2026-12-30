@@ -20,7 +20,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 | Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 128 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52855433364) at `e0da83ed` including comparison. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
-| Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain. | Complete menus, more production choices, rendering and audio. |
+| Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain and optional live combat sounds. | Complete menus, more production choices, rendering and audio. |
 
 See [current work](#current-work) for the rules version and recent checks.
 Run `campaigns "$WD"` to inspect the registered maps. Each main campaign
@@ -74,6 +74,31 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Optional live effects at rules 131
+
+- Use `--features sound` and `--sound "$WD"` as in the
+  [client guide](README.md#combat-sounds-in-the-window). No archive
+  or device is required on a peer that leaves sound off. The
+  [presentation gate](src/display/effects/presentation.rs) runs only
+  for a newly displayed tick. Keep queue writes nonblocking.
+- Mac passed strict Clippy, 1,205 headless tests, 600 graphical tests
+  with sound disabled and 609 with sound enabled, 21 Metal checks,
+  nine screenshot checks and the installed effects decoder.
+  [Linux CI](../.github/workflows/rust.yml) sets ALSA to a null
+  device for the callback test. That test and the 22 focused audio
+  checks passed locally in Linux ARM64 Docker.
+- Mac speaker playback remains unverified. CoreAudio opened a 48 kHz
+  stereo stream here without requesting samples. The built-in player
+  timed out on a silent file too. Try `cargo test --locked --features sound --bin moon2510 silent_output_device_consumes_cues -- --ignored`
+  on a Mac with working audio. It uses digital silence.
+- All 411 native Windows and Linux files from [4fa561b0](https://github.com/Doridian/Moon2510/actions/runs/52861553520)
+  matched the local Mac set at rules 130. The hosted Mac job was
+  superseded on that run.
+- [C++ rank boundary report](https://github.com/Doridian/Moon2510/issues/266#issuecomment-8238270780)
+  covers the 1,020th hostile kill. Keep ranks within 0 through 8
+  when implementing promotions. The issue was verified by inspecting
+  the C++ loop and installed thresholds, without a full match.
 
 ### Chasing a moving target at rules 131
 

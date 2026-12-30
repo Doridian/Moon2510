@@ -1094,6 +1094,8 @@ fn play(opts: options::Options) -> Result<Option<Match>> {
 struct Prepared {
     state: Match,
     #[cfg(feature = "graphics")]
+    sound: Option<String>,
+    #[cfg(feature = "graphics")]
     wd_dir: Option<PathBuf>,
     #[cfg(feature = "graphics")]
     mission: Option<Mission>,
@@ -1527,6 +1529,8 @@ fn prepare_observed(
     }
     Ok(Prepared {
         state,
+        #[cfg(feature = "graphics")]
+        sound: opts.sound,
         #[cfg(feature = "graphics")]
         wd_dir,
         #[cfg(feature = "graphics")]

@@ -184,6 +184,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --autosave FILE               Update a fresh network recovery file each turn
   --recover FILE                Reconnect at the latest shared turn on new sockets
   --window                      Open the tactical view (graphics feature)
+  --sound WDFILES               Play sound effects from the installed WDFiles directory.
+                                Use with skirmish or --window. Build with --features sound.
   --trace                       Print tick, world hash and order hash
 
 Outside skirmish setup and --from-host the default map is a flat 32 x 16 grid.
@@ -341,6 +343,7 @@ pub(super) struct Options {
     pub(super) recover: Option<PathBuf>,
     pub(super) trace: bool,
     pub(super) window: bool,
+    pub(super) sound: Option<String>,
 }
 
 #[cfg(feature = "graphics")]
@@ -425,13 +428,14 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         recover: None,
         trace: false,
         window: setup,
+        sound: None,
     };
     while let Some(flag) = args.next() {
         let require_value = setup
             || matches!(opts.mode, Mode::Join(_) | Mode::Replay(_))
             || matches!(
                 flag.as_str(),
-                "--factory-design" | "--factory-slots" | "--browse" | "--placements"
+                "--factory-design" | "--factory-slots" | "--browse" | "--placements" | "--sound"
             );
         let mut value = || {
             args.next()
@@ -566,6 +570,16 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--recover" => opts.recover = Some(value()?.into()),
             "--trace" => opts.trace = true,
             "--window" => opts.window = true,
+            "--sound" => {
+                if opts.sound.is_some() {
+                    return Err("duplicate --sound".into());
+                }
+                let dir = value()?;
+                if dir.trim().is_empty() {
+                    return Err("--sound requires a WDFiles directory".into());
+                }
+                opts.sound = Some(dir);
+            }
             "--fog" => opts.fog = true,
             _ if opts.setup => return Err(format!("skirmish setup does not accept {flag}").into()),
             "--from-host"
@@ -734,6 +748,11 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         return Err("--from-tick must not exceed --to-tick".into());
     }
     let exporting = opts.screenshot.is_some() || opts.frames.is_some();
+    if opts.sound.is_some() && (!opts.window || exporting) {
+        return Err(
+            "--sound requires skirmish or --window without --screenshot or --frames".into(),
+        );
+    }
     if opts.no_hud && opts.window == exporting {
         return Err("--no-hud requires a replay window or an offscreen export".into());
     }
@@ -960,6 +979,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     if opts.builders && opts.players.is_some_and(|n| !(2..=4).contains(&n)) {
         return Err("builder skirmishes need 2 to 4 players".into());
     }
+    if opts.sound.is_some() && !cfg!(feature = "sound") {
+        return Err("--sound needs a build with --features sound (includes graphics)".into());
+    }
     if opts.window && !cfg!(feature = "graphics") {
         let option = if opts.setup { "skirmish" } else { "--window" };
         return Err(format!("{option} needs a build with --features graphics").into());
@@ -1026,6 +1048,67 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sound_uses_a_local_directory_for_interactive_windows() {
+        assert!(
+            parse("play".into(), std::iter::empty())
+                .unwrap()
+                .sound
+                .is_none()
+        );
+        for launch in [
+            "skirmish",
+            "skirmish --browse maps",
+            "demo --window",
+            "play --window --browse maps",
+            "host addr --window",
+            "join addr --window --from-host",
+            "replay rec --window --from-tick 5",
+        ] {
+            let mut args = launch.split_whitespace().chain(["--sound", "World Data"]);
+            let result = parse(args.next().unwrap().into(), args.map(str::to_owned));
+            if cfg!(feature = "sound") {
+                let opts = result.unwrap();
+                assert!(opts.window);
+                assert_eq!(opts.sound.as_deref(), Some("World Data"));
+                assert!(opts.effects.is_none());
+            } else {
+                let error = result.err().unwrap().to_string();
+                assert!(error.contains("--features sound"), "{launch} {error}");
+            }
+        }
+    }
+
+    #[test]
+    fn sound_rejects_headless_exports_and_invalid_paths_before_feature_checks() {
+        for launch in [
+            "demo --sound data",
+            "play --sound data",
+            "host addr --sound data",
+            "join addr --sound data",
+            "replay rec --sound data",
+            "replay rec --screenshot 5 out.png --sound data",
+            "replay rec --sound data --frames 0 5 --effects data out.wav",
+            "replay rec --window --sound data --frames 0 5",
+            "replay rec --screenshot 5 out.png --sound data --window",
+            "skirmish --sound",
+            "demo --sound --window",
+            "play --window --sound data --sound other",
+        ] {
+            let mut args = launch.split_whitespace().map(str::to_owned);
+            let error = parse(args.next().unwrap(), args).err().unwrap().to_string();
+            assert!(
+                error.contains("--sound") && !error.contains("--features"),
+                "{launch} {error}"
+            );
+        }
+        for dir in ["", "   "] {
+            let args = ["--window", "--sound", dir].into_iter().map(str::to_owned);
+            let error = parse("play".into(), args).err().unwrap().to_string();
+            assert!(error.contains("--sound") && !error.contains("--features"));
+        }
+    }
 
     #[test]
     fn replay_frame_effects_keep_separate_archive_and_output_paths() {

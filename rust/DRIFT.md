@@ -10,6 +10,23 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Live effects at rules 131
+
+The interactive window can use the same five installed effects as
+[replay export](#combat-sound-export-at-rules-117). The [presentation
+gate](src/display/effects/presentation.rs) considers the displayed tick,
+viewer and layer. Hidden views, retained replay history and failed GPU
+presentations cannot replay old cues. A local bookmark load starts a
+new timeline. A skipped tick can lose its cue.
+
+[Device output](src/display/effects/live.rs) offers one pending batch.
+A busy device can drop a batch or discard it after 150 milliseconds.
+[Mixing](src/display/effects/mix.rs) uses integer sample positions at
+the output rate. Replay exports keep their 44.1 kHz stereo PCM and
+all selected ticks. The local device, camera and sound archive stay
+outside turn processing. Music, speech, distance falloff and weapon
+variants from [C++](../src/sound.cpp) remain outside this pass.
+
 ## Brief retreats at rules 131
 
 [C++ checks the timer before range](../src/weapon.cpp#L1692-L1726).
@@ -820,8 +837,7 @@ in sight on consecutive ticks. This is a Rust presentation fix.
 
 ## Combat sound export at rules 117
 
-Rust can write a WAV alongside replay frames. Window playback is
-still silent. Each shot uses the first sample in SHT_SC, SHT_HE or
+Rust can write a WAV alongside replay frames. Window playback arrived later at rules 131. Each shot uses the first sample in SHT_SC, SHT_HE or
 SHT_HL for conventional, electric or thermal fire respectively.
 Visible projectile hits and deaths use EXP_FS_G and EXP_FM_G.
 These choices do not model C++ per-weapon variation, distances or WPK

@@ -175,6 +175,10 @@ struct App {
     symbols_only: bool,
     replay_hud_hidden: bool,
     factory_keys: BTreeMap<scene::FactoryLabel, String>,
+    #[cfg(feature = "sound")]
+    sound: Option<effects::Live>,
+    #[cfg(feature = "sound")]
+    sound_gate: effects::presentation::Gate,
     headings: facing::Headings,
     review_seed: review::Seed,
     phase: f32,
@@ -261,6 +265,10 @@ impl App {
             symbols_only: false,
             replay_hud_hidden: false,
             factory_keys: BTreeMap::new(),
+            #[cfg(feature = "sound")]
+            sound: None,
+            #[cfg(feature = "sound")]
+            sound_gate: effects::presentation::Gate::new(world.tick()),
             headings,
             review_seed: review::Seed::default(),
             phase: 1.,
@@ -1345,6 +1353,8 @@ impl App {
                 self.running = false;
             }
         }
+        #[cfg(feature = "sound")]
+        self.observe_sound_tick();
         self.finish_bookmark();
     }
 
@@ -1594,7 +1604,11 @@ impl App {
             return Ok(());
         }
         if let Some(gpu) = &mut self.gpu {
-            gpu.draw(&c)?;
+            let presented = gpu.draw(&c)?;
+            #[cfg(feature = "sound")]
+            self.play_presented_sounds(&c, presented);
+            #[cfg(not(feature = "sound"))]
+            let _ = presented;
         }
         Ok(())
     }
@@ -1641,6 +1655,11 @@ impl ApplicationHandler for App {
                 if let Some(gpu) = &mut self.gpu {
                     gpu.resize(size);
                 }
+                Ok(())
+            }
+            #[cfg(feature = "sound")]
+            WindowEvent::Occluded(hidden) => {
+                self.sound_gate.occluded(hidden);
                 Ok(())
             }
             WindowEvent::RedrawRequested => {
@@ -1842,8 +1861,23 @@ pub(super) fn run(ready: crate::Prepared, view: ReplayView) -> Result<Match> {
     result(app)
 }
 
-fn with_assets(ready: crate::Prepared) -> App {
-    load_assets(ready, App::new)
+fn with_assets(mut ready: crate::Prepared) -> App {
+    let dir = ready.sound.take();
+    let app = load_assets(ready, App::new);
+    #[cfg(feature = "sound")]
+    let app = {
+        let mut app = app;
+        if let Some(dir) = dir {
+            match effects::Live::open(std::path::Path::new(&dir)) {
+                Ok(sound) => app.sound = Some(sound),
+                Err(e) => eprintln!("Continuing without sound effects: {e}"),
+            }
+        }
+        app
+    };
+    #[cfg(not(feature = "sound"))]
+    let _ = dir;
+    app
 }
 
 fn load_assets(ready: crate::Prepared, create: fn(Match) -> App) -> App {

@@ -998,7 +998,7 @@ impl<P: Picker> Browser<P> {
                 let mut c = canvas();
                 gpu.set_menu_model(self.menu.model())?;
                 self.menu.draw(&mut c);
-                return gpu.draw(&c);
+                return gpu.draw(&c).map(|_| ());
             }
             WindowEvent::ScaleFactorChanged { .. } => None,
             WindowEvent::MouseInput {

@@ -363,20 +363,21 @@ impl Gpu {
         self.renderer.capture(canvas, target)
     }
 
-    pub(super) fn draw(&mut self, canvas: &Canvas) -> Result<()> {
+    // A skipped surface frame must not trigger its sound effects.
+    pub(super) fn draw(&mut self, canvas: &Canvas) -> Result<bool> {
         self.renderer.check()?;
         if self.config.width == 0 || self.config.height == 0 {
-            return Ok(());
+            return Ok(false);
         }
         let surface = self.surface.as_ref().ok_or("missing GPU surface")?;
         let (frame, suboptimal) = match surface.get_current_texture() {
             Frame::Success(frame) => (frame, false),
             Frame::Suboptimal(frame) => (frame, true),
-            Frame::Timeout | Frame::Occluded => return Ok(()),
+            Frame::Timeout | Frame::Occluded => return Ok(false),
             Frame::Outdated => {
                 self.resize(self.window.inner_size());
                 self.window.request_redraw();
-                return self.renderer.check();
+                return self.renderer.check().map(|()| false);
             }
             Frame::Lost => {
                 // Release the old swapchain before attaching to this window again.
@@ -387,7 +388,7 @@ impl Gpu {
                     self.model.clone(),
                 )?;
                 self.window.request_redraw();
-                return Ok(());
+                return Ok(false);
             }
             Frame::Validation => return Err("invalid GPU surface configuration".into()),
         };
@@ -398,7 +399,7 @@ impl Gpu {
         if suboptimal {
             self.resize(self.window.inner_size());
         }
-        self.renderer.check()
+        self.renderer.check().map(|()| true)
     }
 }
 

@@ -1,8 +1,10 @@
-//! Replay audio uses the simulation clock. One tick is 2,205 stereo
-//! frames, so the next tick can start between two mono input samples.
+//! Live effects and replay export share a mono-to-stereo resampler.
+//! Replay uses 2,205 frames per tick, so a tick can begin halfway
+//! between two source samples.
 use moon2510::world::TICKS_PER_SECOND;
 use std::io::{self, Write};
 
+const SOURCE_RATE: u32 = 22_050;
 const RATE: u32 = 44_100;
 const FRAMES: usize = (RATE / TICKS_PER_SECOND) as usize;
 const BLOCK: u16 = 4;
@@ -38,8 +40,19 @@ pub(super) fn header(out: &mut impl Write, ticks: u64) -> io::Result<()> {
 
 struct Voice {
     sound: usize,
-    frame: usize,
+    // Source position is index + phase / output rate. Each cue starts
+    // at phase zero regardless of other voices or callback boundaries.
+    index: usize,
+    phase: u32,
     gain: [i32; 2],
+}
+
+// Keep interpolation and pan at full precision until all voices have
+// contributed. At 44.1 kHz the weights are whole or half samples, exactly
+// reproducing the replay mix. Even 32 voices at 192 kHz fit in i64.
+fn pcm(sample: i64, hz: u32) -> i16 {
+    let divisor = i64::from(hz) * i64::from(4 * CENTER);
+    (sample / divisor).clamp(i16::MIN.into(), i16::MAX.into()) as i16
 }
 
 pub(super) struct Mixer {
@@ -62,42 +75,52 @@ impl Mixer {
         let pan = (pan.clamp(-1., 1.) * CENTER as f32).round() as i32;
         self.voices.push(Voice {
             sound,
-            frame: 0,
+            index: 0,
+            phase: 0,
             gain: [CENTER - pan, CENTER + pan],
         });
     }
 
-    pub(super) fn tick(&mut self, out: &mut impl Write) -> io::Result<()> {
-        let mut mix = [[0i32; 2]; FRAMES];
+    fn mix(&mut self, hz: u32, frames: &mut [[i64; 2]]) {
         self.voices.retain_mut(|voice| {
             let mono = &self.sounds[voice.sound];
-            for frame in &mut mix {
-                let i = voice.frame / 2;
-                let Some(&sample) = mono.get(i) else {
+            for frame in &mut *frames {
+                // Fade the last sample toward silence over its full period.
+                let a = i64::from(mono[voice.index]);
+                let b = i64::from(mono.get(voice.index + 1).copied().unwrap_or_default());
+                let value = a * i64::from(hz) + (b - a) * i64::from(voice.phase);
+                frame[0] += value * i64::from(voice.gain[0]);
+                frame[1] += value * i64::from(voice.gain[1]);
+                voice.phase += SOURCE_RATE;
+                voice.index += (voice.phase / hz) as usize;
+                voice.phase %= hz;
+                if voice.index >= mono.len() {
                     return false;
-                };
-                // Keep twice the amplitude until the final division. The
-                // last half-step interpolates toward silence.
-                let next = if voice.frame.is_multiple_of(2) {
-                    sample
-                } else {
-                    mono.get(i + 1).copied().unwrap_or_default()
-                };
-                let value = i32::from(sample) + i32::from(next);
-                frame[0] += value * voice.gain[0];
-                frame[1] += value * voice.gain[1];
-                voice.frame += 1;
+                }
             }
-            voice.frame / 2 < mono.len()
+            true
         });
-        // Even 32 full-scale voices at maximum pan fit in i32. Leave 6 dB
-        // of headroom per voice and saturate only after summing all voices.
-        let mut pcm = [0u8; BYTES];
-        for (sample, dst) in mix.iter().flatten().zip(pcm.as_chunks_mut::<2>().0) {
-            let sample = (sample / (8 * CENTER)).clamp(i16::MIN.into(), i16::MAX.into());
-            dst.copy_from_slice(&(sample as i16).to_le_bytes());
+    }
+
+    /// Use a dedicated mixer at one device rate for the life of the stream.
+    #[cfg(feature = "sound")]
+    pub(super) fn next_frame(&mut self, hz: u32) -> [i16; 2] {
+        if !(8_000..=192_000).contains(&hz) || self.voices.is_empty() {
+            return [0; 2];
         }
-        out.write_all(&pcm)
+        let mut frame = [0; 2];
+        self.mix(hz, std::slice::from_mut(&mut frame));
+        frame.map(|sample| pcm(sample, hz))
+    }
+
+    pub(super) fn tick(&mut self, out: &mut impl Write) -> io::Result<()> {
+        let mut mix = [[0i64; 2]; FRAMES];
+        self.mix(RATE, &mut mix);
+        let mut bytes = [0u8; BYTES];
+        for (&sample, dst) in mix.iter().flatten().zip(bytes.as_chunks_mut::<2>().0) {
+            *dst = pcm(sample, RATE).to_le_bytes();
+        }
+        out.write_all(&bytes)
     }
 }
 
@@ -198,5 +221,92 @@ mod tests {
         mixer.tick(&mut out)?;
         assert_eq!(frame(&out, 2), [1500, 4500]);
         Ok(())
+    }
+
+    #[cfg(feature = "sound")]
+    #[test]
+    fn live_frames_match_replay_bytes_across_staggered_starts() -> io::Result<()> {
+        let mut sounds: [Vec<i16>; 5] = Default::default();
+        sounds[0] = [i16::MAX, i16::MIN, 127, -9].repeat(600);
+        sounds[1] = vec![-9001, 8500, -2401];
+        let mut export = Mixer::new(sounds.clone());
+        let mut live = Mixer::new(sounds);
+        let mut out = Vec::new();
+        for (sound, pan) in [(0, -0.25), (1, 1.), (1, 0.)] {
+            out.clear();
+            export.play(sound, pan);
+            live.play(sound, pan);
+            export.tick(&mut out)?;
+            for i in 0..FRAMES {
+                assert_eq!(live.next_frame(RATE), frame(&out, i));
+            }
+            if sound == 0 {
+                // Original half-sample PCM rounds signed sums toward zero.
+                let expected = [
+                    [10239, 6143],
+                    [0, 0],
+                    [-10240, -6144],
+                    [-5100, -3060],
+                    [39, 23],
+                    [18, 11],
+                    [-2, -1],
+                    [5118, 3071],
+                ];
+                for (i, sample) in expected.into_iter().enumerate() {
+                    assert_eq!(frame(&out, i), sample);
+                }
+            }
+        }
+        assert!(live.voices.is_empty() && export.voices.is_empty());
+        Ok(())
+    }
+
+    #[cfg(feature = "sound")]
+    #[test]
+    fn live_48k_interpolates_to_silence_at_the_exact_end() {
+        // 147 mono samples span exactly 320 device frames.
+        let mut sounds: [Vec<i16>; 5] = Default::default();
+        sounds[0] = vec![16_000; 147];
+        sounds[0][0] = 0;
+        let mut mixer = Mixer::new(sounds);
+        mixer.play(0, 1.);
+        for n in 0..320 {
+            let right = match n {
+                0 => 0,
+                1 | 319 => 3675,
+                2 | 318 => 7350,
+                _ => 8000,
+            };
+            assert_eq!(mixer.voices.len(), 1);
+            assert_eq!(mixer.next_frame(48_000), [0, right]);
+        }
+        assert!(mixer.voices.is_empty());
+        assert_eq!(mixer.next_frame(48_000), [0, 0]);
+    }
+
+    #[cfg(feature = "sound")]
+    #[test]
+    fn live_mixer_reuses_bounded_slots_at_low_and_high_rates() {
+        for hz in [8_000, 22_050, 44_101, 192_000] {
+            let mut sounds: [Vec<i16>; 5] = Default::default();
+            sounds[0] = vec![i16::MIN; 7];
+            sounds[1] = vec![12_000];
+            let mut mixer = Mixer::new(sounds);
+            let storage = mixer.voices.as_ptr();
+            for _ in 0..LIMIT {
+                mixer.play(0, -1.);
+            }
+            mixer.play(1, 1.);
+            assert_eq!(mixer.voices.len(), LIMIT);
+            assert_eq!(mixer.next_frame(hz), [i16::MIN, 0]);
+            for _ in 1..(7 * hz).div_ceil(SOURCE_RATE) {
+                assert_eq!(mixer.voices.len(), LIMIT);
+                assert_eq!(mixer.next_frame(hz)[1], 0);
+            }
+            assert!(mixer.voices.is_empty());
+            mixer.play(1, 0.5);
+            assert_eq!(mixer.next_frame(hz), [1500, 4500]);
+            assert_eq!(mixer.voices.as_ptr(), storage);
+        }
     }
 }

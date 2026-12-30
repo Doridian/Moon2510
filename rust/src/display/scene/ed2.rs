@@ -261,6 +261,7 @@ mod tests {
         let target = goal.point(1).unwrap();
         let mut app = crate::display::with_assets(crate::Prepared {
             state,
+            sound: None,
             wd_dir: Some(wd),
             mission: Some(mission),
             stock_member: None,

@@ -1,7 +1,13 @@
-//! Replay effects are local. Use the settled frame's camera and fog.
+//! Combat effects are local. Use the settled frame's camera and fog.
 //! No sound source is opened by path outside the WD archive reader.
 mod bank;
+#[cfg(feature = "sound")]
+mod live;
 mod mix;
+#[cfg(feature = "sound")]
+pub(super) mod presentation;
+#[cfg(feature = "sound")]
+pub(super) use live::Live;
 
 use super::{App, Canvas};
 use crate::Result;
@@ -16,6 +22,16 @@ use std::{
 };
 
 const PACKS: [&str; 5] = ["SHT_SC", "SHT_HE", "SHT_HL", "EXP_FS_G", "EXP_FM_G"];
+
+fn load_mixer(dir: &Path) -> Result<mix::Mixer> {
+    let archive = Archive::open(dir)?;
+    let mut sounds = std::array::from_fn(|_| Vec::new());
+    for (clip, stem) in sounds.iter_mut().zip(PACKS) {
+        *clip =
+            bank::load(&archive, stem).map_err(|e| format!("cannot load effect {stem}: {e}"))?;
+    }
+    Ok(mix::Mixer::new(sounds))
+}
 
 pub(super) struct Track {
     mixer: mix::Mixer,
@@ -32,14 +48,9 @@ impl Track {
             .ok_or("invalid effects range")?;
         let mut header = Vec::new();
         mix::header(&mut header, remaining)?;
-        let archive = Archive::open(dir)?;
-        let mut sounds = std::array::from_fn(|_| Vec::new());
-        for (clip, stem) in sounds.iter_mut().zip(PACKS) {
-            *clip = bank::load(&archive, stem)
-                .map_err(|e| format!("cannot load effect {stem}: {e}"))?;
-        }
+        let mixer = load_mixer(dir)?;
         let mut track = Self {
-            mixer: mix::Mixer::new(sounds),
+            mixer,
             path: path.to_owned(),
             writer: Some(BufWriter::new(File::create_new(path)?)),
             remaining,
@@ -111,7 +122,7 @@ impl Cues {
 }
 
 fn gather(cues: &mut Cues, app: &App, c: &Canvas) {
-    let state = app.state.as_ref().expect("offline replay");
+    let state = app.state.as_ref().expect("presented match");
     let world = app.visible_world(state);
     let layer = app.camera.layer;
     let player = state.player;
