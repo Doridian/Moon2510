@@ -62,8 +62,28 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 82, world snapshot 82, save format 3 and TCP protocol 9 are in use.
+Rules 83, world snapshot 83, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### ED refinery unloading at rules 83
+
+- [Dock timing](DRIFT.md#ed-refinery-unloading-at-rules-83) applies to all
+  nine ED missions with mining. The client shows unloading and payment
+  separately. Saves reject impossible overlaps between dock work and
+  payments. ED setup rejects leftover skirmish deposit orders and the
+  other seats cannot command ED harvesting.
+- The ED6 replay saves both docks seven ticks into unloading. The ED10
+  recovery test changes hosts before the first load enters the queue
+  and again during simultaneous payments. ED8 changes hosts at 32,065,
+  two ticks before the first command center changes hands.
+- Twelve installed script checks, the ED campaign, 21 TCP recoveries,
+  45 installed library checks and six client tests passed. ED7 won
+  with fog at 72,287 and without it at 72,186. ED8 won at 32,370 and
+  21,361 respectively. The pad test now waits through ED10’s briefing.
+- Strict Clippy and 545 library tests passed on Mac and Linux. The Mac
+  passed 101 graphics tests. All 246 files matched, along with 51
+  mixed replay checks and two TCP recovery checks. The live flight
+  session matched for 200 ticks across both host changes.
 
 ### Multiple mines and refineries at rules 82
 

@@ -208,7 +208,7 @@ mod tests {
             };
             eprintln!("ED8 fog={fog} result at {:?}", m.result_tick());
             assert_eq!(m.outcome(), Some(true));
-            assert_eq!(m.result_tick(), Some(if fog { 47_621 } else { 20_452 }));
+            assert_eq!(m.result_tick(), Some(if fog { 32_370 } else { 21_361 }));
         }
         Ok(())
     }

@@ -59,6 +59,11 @@ impl World {
         if self.recipe.is_some() || !recipe.valid() {
             return Err(Error::InvalidProfile);
         }
+        // A skirmish Harvest names a deposit. ED orders must name a mine
+        // and belong to a carrier, whose role is assigned during setup.
+        if self.units().any(|u| matches!(u.order(), Order::Harvest(_))) {
+            return Err(Error::WrongUnitType);
+        }
         // Initial soldiers all precede the constructor, so later vehicles
         // can be reconciled with production ledgers after the builder dies.
         let unit = self.units.get_mut(&builder).ok_or(Error::UnknownUnit)?;

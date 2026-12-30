@@ -501,7 +501,7 @@ fn installed_ed2_home_ore_recovery() {
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed10_parallel_sales_recovery() {
-    recover_ed_ore(10, &[EdEvent::ParallelSales]);
+    recover_ed_ore(10, &[EdEvent::Unloading, EdEvent::ParallelSales]);
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -509,6 +509,7 @@ enum EdEvent {
     Extraction,
     Pickup,
     Sale,
+    Unloading,
     ParallelSales,
 }
 
@@ -527,6 +528,13 @@ impl EdEvent {
             // second cycle the carrier returns before the mine is ready.
             Self::Pickup => w.income(Player(1)) > 0 && due(World::ED_MINE_TICKS),
             Self::Sale => matches!(w.ed_refining(), Some((_, 31..=34))),
+            // Resume at elapsed 28–31 with no earlier load in the queue.
+            // The rollback includes both staging and the first payment.
+            Self::Unloading => w.units().any(|u| {
+                matches!(w.ed_unloading_at(u.id()), Some(13..=16))
+                    && w.ed_refining_at(u.id()).is_none()
+                    && w.powered(u.id())
+            }),
             // Leave both sales at least twenty installments before closing.
             Self::ParallelSales => {
                 w.units()
@@ -651,14 +659,18 @@ fn check_ed_ore(
         }
         match event {
             EdEvent::Sale => check_refinery(&w, &game),
-            EdEvent::ParallelSales => check_parallel_sales(&w, &game),
+            EdEvent::Unloading | EdEvent::ParallelSales => check_ed10_refineries(&w, &game, event),
             EdEvent::Extraction | EdEvent::Pickup => check_mine(&w, &game, event),
         }
         assert!(game.save() == after);
     }
 }
 
-fn check_parallel_sales(before: &moon2510::world::World, game: &moon2510::session::Session) {
+fn check_ed10_refineries(
+    before: &moon2510::world::World,
+    game: &moon2510::session::Session,
+    event: EdEvent,
+) {
     use moon2510::world::{Building, Player};
     let ed = Player(1);
     let sites: Vec<_> = before
@@ -667,28 +679,57 @@ fn check_parallel_sales(before: &moon2510::world::World, game: &moon2510::sessio
         .map(|u| u.id())
         .collect();
     assert_eq!(sites.len(), 4);
+    if matches!(event, EdEvent::Unloading) {
+        let (site, elapsed) = sites
+            .iter()
+            .find_map(|&site| {
+                let elapsed = before.ed_unloading_at(site)?;
+                ((28..=31).contains(&elapsed)
+                    && before.ed_refining_at(site).is_none()
+                    && before.powered(site))
+                .then_some((site, elapsed))
+            })
+            .unwrap();
+        let staged = usize::from(31 - elapsed);
+        assert_eq!(game.frame(staged).ed_refining_at(site), Some((1, 0)));
+        assert_eq!(game.frame(staged + 1).ed_refining_at(site), Some((1, 1)));
+    }
     let mut previous = before;
     for frame in 0..5 {
         let current = game.frame(frame);
         let mut paying = 0;
         for &site in &sites {
-            // New deliveries may join a queue during this turn. Only a
-            // load already present at the start of the tick can pay.
-            let paid = match previous.ed_refining_at(site) {
-                Some((1.., paid)) if previous.powered(site) && paid < 50 => {
+            let (mut queued, mut paid) = previous.ed_refining_at(site).unwrap_or_default();
+            let elapsed = previous.ed_unloading_at(site);
+            if !previous.powered(site) {
+                assert_eq!(current.ed_unloading_at(site), elapsed);
+            } else {
+                // Sell first. A load staged on D+32 starts paying on D+33.
+                if paid == 50 {
+                    queued -= 1;
+                    paid = 0;
+                } else if queued != 0 {
                     paying += 1;
-                    paid + 1
+                    paid += 1;
                 }
-                Some((_, paid)) if !previous.powered(site) => paid,
-                _ => 0,
-            };
+                match elapsed {
+                    Some(n @ 0..=30) => assert_eq!(current.ed_unloading_at(site), Some(n + 1)),
+                    _ => {
+                        queued += u32::from(elapsed == Some(31));
+                        // A waiting carrier may claim the vacated dock immediately.
+                        assert!(matches!(current.ed_unloading_at(site), None | Some(0)));
+                    }
+                }
+            }
             assert_eq!(
-                current.ed_refining_at(site).map_or(0, |(_, n)| n),
-                paid,
+                current.ed_refining_at(site),
+                (queued != 0).then_some((queued, paid)),
                 "{site:?}"
             );
         }
-        assert!(paying >= 2);
+        if matches!(event, EdEvent::ParallelSales) {
+            assert!(paying >= 2);
+        }
         assert_eq!(current.income(ed), previous.income(ed) + 5 * paying);
         previous = current;
     }
@@ -980,7 +1021,7 @@ fn check_delivery(wd: &Path, dir: &Path, mission: u8, frontier: u32, last_peer: 
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed8_capture_recovery() {
     // Restore just before the first command center changes hands.
-    recover_mission::<3>("--ed8", 47_315);
+    recover_mission::<3>("--ed8", 32_065);
 }
 
 #[test]

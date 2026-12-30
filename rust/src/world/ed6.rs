@@ -640,7 +640,9 @@ mod tests {
         )
         .unwrap();
         advance(&mut w, 33);
-        assert_eq!(w.ed_refining_at(first), Some((1, 0)));
+        assert_eq!(w.ed_unloading_at(first), Some(0));
+        assert_eq!(w.ed_unloading_at(last), None);
+        assert_eq!(w.ed_refining_at(first), None);
         assert_eq!(w.ed_refining_at(last), None);
         assert_eq!(w.ed_mining_at(east), Some((192, 3)));
         advance(&mut w, 6);
@@ -652,8 +654,52 @@ mod tests {
             },
         )
         .unwrap();
-        advance(&mut w, 2);
+        w.step().unwrap();
+        assert_eq!(w.unit(b).unwrap().cargo(), 3);
+        // Lose power between the two handoffs. The last dock still
+        // accepts the partial load, but neither can move its ore.
+        let mut dark = w.clone();
+        for plant in dark.units.values_mut().filter(|u| u.is_power_plant()) {
+            plant.hp = 0;
+        }
+        dark.step().unwrap();
+        assert_eq!(dark.unit(b).unwrap().cargo(), 0);
+        dark = restore(&dark);
+        advance(&mut dark, u16::from(World::ED_UNLOAD_TICKS) + 1);
+        assert_eq!(dark.ed_unloading_at(first), Some(7));
+        assert_eq!(dark.ed_unloading_at(last), Some(0));
+        assert_eq!(dark.income(HUMAN), 0);
+
+        w.step().unwrap();
+        assert_eq!(w.ed_unloading_at(first), Some(8));
+        assert_eq!(w.ed_unloading_at(last), Some(0));
+        assert_eq!(w.income(HUMAN), 0);
+        w = restore(&w);
+        advance(&mut w, 23);
+        assert_eq!(w.ed_unloading_at(first), Some(31));
+        assert_eq!(w.ed_unloading_at(last), Some(23));
+
+        // Losing the dock on its final unloading tick abandons only
+        // that pending load. The other refinery still sells its partial.
+        let mut lost = restore(&w);
+        lost.units.get_mut(&first).unwrap().hp = 0;
+        lost.step().unwrap();
+        assert_eq!(lost.ed_unloading_at(first), None);
+        assert_eq!(lost.ed_unloading_at(last), Some(24));
+        lost = restore(&lost);
+        advance(&mut lost, 8 + 51);
+        assert_eq!(restore(&lost).income(HUMAN), 250);
+
+        w.step().unwrap();
+        assert_eq!(w.ed_unloading_at(first), None);
+        assert_eq!(w.ed_refining_at(first), Some((1, 0)));
+        assert_eq!(w.ed_unloading_at(last), Some(24));
+        assert_eq!(w.ed_refining_at(last), None);
+        assert_eq!(w.income(HUMAN), 0);
+        w = restore(&w);
+        advance(&mut w, 8);
         assert_eq!(w.ed_refining_at(first), Some((1, 8)));
+        assert_eq!(w.ed_unloading_at(last), None);
         assert_eq!(w.ed_refining_at(last), Some((1, 0)));
         assert_eq!(w.income(HUMAN), 40);
         w = restore(&w);
@@ -663,7 +709,7 @@ mod tests {
         assert_eq!(w.income(HUMAN), 140);
         // The four refineries have 72 payment ticks between them, but
         // none has had the 51 powered ticks needed to close a load.
-        assert_eq!(w.tick(), 211);
+        assert_eq!(w.tick(), 243);
         let mut early = w.clone();
         early.ed_sales.remove(&first).unwrap();
         early.income[1] += 160;
@@ -924,14 +970,25 @@ mod tests {
                 200 => {
                     assert_eq!(goal(&game).timers(), [20, 0, 13064, 0]);
                     assert!(!goal(&game).controls());
-                    // Pickup on 192, unload on 193, then seven payments
-                    // per refinery, including the final three-unit load.
+                    // Pickup on 192 and dock on 193. The shared save
+                    // resumes both full and partial loads in transit.
                     for id in refineries {
-                        assert_eq!(game.world().ed_refining_at(id), Some((1, 7)));
+                        assert_eq!(game.world().ed_unloading_at(id), Some(7));
+                        assert_eq!(game.world().ed_refining_at(id), None);
                     }
-                    assert_eq!(game.world().income(HUMAN), 70);
+                    assert_eq!(game.world().income(HUMAN), 0);
                     mid = game.save();
                     game = restore(&game);
+                }
+                225 | 230 | 275 => {
+                    game = restore(&game);
+                    let w = game.world();
+                    let paid = u8::try_from(w.tick() - 225).unwrap();
+                    for id in refineries {
+                        assert_eq!(w.ed_unloading_at(id), None);
+                        assert_eq!(w.ed_refining_at(id), Some((1, paid)));
+                    }
+                    assert_eq!(w.income(HUMAN), 2 * 5 * u32::from(paid));
                 }
                 _ => (),
             }

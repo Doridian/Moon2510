@@ -444,11 +444,28 @@ mod tests {
         let mut forged = g.encode();
         forged[4..8].copy_from_slice(&824u32.to_le_bytes());
         assert!(Objective::decode(&forged, &w).is_err());
+        let refinery = w
+            .units()
+            .find(|u| u.building() == Some(Building::Refinery))
+            .unwrap()
+            .id();
         for _ in 0..60 {
             step(&mut w, &mut g);
-            if w.income(HUMAN) == 25 {
+            if w.ed_unloading_at(refinery).is_some() {
                 break;
             }
+        }
+        assert_eq!(w.ed_unloading_at(refinery), Some(0));
+        assert_eq!(w.ed_refining(), None);
+        resume(&mut w, &mut g);
+        for _ in 0..World::ED_UNLOAD_TICKS {
+            step(&mut w, &mut g);
+        }
+        assert_eq!(w.ed_unloading_at(refinery), None);
+        assert_eq!(w.ed_refining(), Some((1, 0)));
+        assert_eq!(w.income(HUMAN), 0);
+        for _ in 0..5 {
+            step(&mut w, &mut g);
         }
         assert_eq!(w.ed_refining(), Some((1, 5)));
         assert_eq!(w.income(HUMAN), 25);

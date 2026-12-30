@@ -970,6 +970,10 @@ fn installed_ed_pads_use_paid_ids_and_need_the_registered_constructor() -> std::
                 w.ed9_builder();
             }
         }
+        if n == 10 {
+            // ED10 rejects even valid construction during the briefing.
+            advance(&mut w, 1324);
+        }
         let unit = w.constructor_id.unwrap();
         let p = w.unit(unit).unwrap().pos();
         let at = (p.y.saturating_sub(1)..=p.y + 1)

@@ -118,6 +118,7 @@ pub(super) fn site_panel(
         if sites.peek().is_some() {
             let mut count = 0;
             let mut total = 0u64;
+            let mut unloading = 0;
             for u in std::iter::once(first).chain(sites) {
                 count += 1;
                 total += match kind {
@@ -126,20 +127,23 @@ pub(super) fn site_panel(
                             .ed_mining_at(u.id())
                             .is_some_and(|(ticks, _)| ticks == World::ED_MINE_TICKS),
                     ),
-                    Building::Refinery => world
-                        .ed_refining_at(u.id())
-                        .map_or(0, |(loads, _)| u64::from(loads)),
+                    Building::Refinery => {
+                        unloading += usize::from(world.ed_unloading_at(u.id()).is_some());
+                        world
+                            .ed_refining_at(u.id())
+                            .map_or(0, |(loads, _)| u64::from(loads))
+                    }
                     _ => return None,
                 };
             }
             return Some(if kind == Building::Mine {
                 format!("{count} MINES  {total} READY   SELECT FOR DETAILS")
             } else {
-                let noun = if total == 1 { "LOAD" } else { "LOADS" };
-                format!("{count} REFINERIES  {total} {noun}   SELECT FOR DETAILS")
+                format!("{count} REFINERIES  {unloading} UNLOADING  {total} IN SALE QUEUES")
             });
         }
         if kind == Building::Refinery
+            && world.ed_unloading_at(first.id()).is_none()
             && world
                 .ed_refining_at(first.id())
                 .is_none_or(|(loads, _)| loads == 0)
@@ -167,9 +171,9 @@ pub(super) fn economy_help(selected: Option<&Unit>) -> Option<&'static str> {
         Building::Mine => {
             Some("DIG 160 + LIFT 32 POWERED TICKS   READY LOADS CAN BE COLLECTED WITHOUT POWER")
         }
-        Building::Refinery => {
-            Some("EACH LOAD PAYS 5 CR PER POWERED TICK FOR 50 TICKS   THEN 1 TICK TO CLOSE")
-        }
+        Building::Refinery => Some(
+            "UNLOAD 1 AT A TIME IN 32 POWERED TICKS   SELL 5 CR PER POWERED TICK X 50 + 1T CLOSE",
+        ),
         _ => None,
     }
 }
@@ -216,7 +220,10 @@ mod tests {
         let w = game.world();
         for (kind, summary) in [
             (Building::Mine, "8 MINES  0 READY"),
-            (Building::Refinery, "4 REFINERIES  0 LOADS"),
+            (
+                Building::Refinery,
+                "4 REFINERIES  0 UNLOADING  0 IN SALE QUEUES",
+            ),
         ] {
             assert!(site_panel(w, HUMAN, None, kind).is_some_and(|s| s.starts_with(summary)));
             assert!(site_panel(w, Player(0), None, kind).is_none());
@@ -349,7 +356,11 @@ mod tests {
             .ok_or("missing refinery")?;
         let refinery_id = refinery.id();
         assert!(economy_help(Some(site)).is_some_and(|s| s.contains("DIG 160 + LIFT 32")));
-        assert!(economy_help(Some(refinery)).is_some_and(|s| s.contains("5 CR PER POWERED TICK")));
+        assert!(
+            economy_help(Some(refinery)).is_some_and(
+                |s| s.contains("32 POWERED TICKS") && s.contains("5 CR PER POWERED TICK")
+            )
+        );
         assert!(economy_help(w.unit(carrier)).is_none());
         let guide = app.mission_guide(state).unwrap();
         assert_eq!(guide.target, Some(mine));
@@ -372,15 +383,29 @@ mod tests {
                 at: mine
             })
         );
-        // One full mine cycle, twenty timed steps for hauling, then a sale tick.
-        let limit = usize::from(World::ED_MINE_TICKS) + 20 * step_ticks + 1;
+        // One mine cycle, twenty timed steps, the unload, and a sale tick.
+        let limit = usize::from(World::ED_MINE_TICKS)
+            + 20 * step_ticks
+            + usize::from(World::ED_UNLOAD_TICKS)
+            + 1;
+        let mut saw_unload = false;
         for _ in (0..limit).step_by(crate::display::TICKS_PER_TURN) {
             app.submit()?;
             app.show_frame(crate::display::TICKS_PER_TURN);
             let state = app.state.as_ref().unwrap();
-            let earned = state.game.world().income(HUMAN);
+            let world = state.game.world();
+            let earned = world.income(HUMAN);
+            if let Some(elapsed) = world.ed_unloading_at(refinery_id) {
+                let panel = site_panel(world, HUMAN, None, Building::Refinery)
+                    .ok_or("missing unload progress")?;
+                assert!(panel.contains(&format!("UNLOAD {elapsed}/32")));
+                assert!(site_panel(world, Player(0), None, Building::Refinery).is_none());
+                assert!(!panel.contains("SELL"));
+                assert_eq!(earned, before);
+                saw_unload = true;
+            }
             if earned > before {
-                let world = state.game.world();
+                assert!(saw_unload);
                 let (loads, paid) = world
                     .ed_refining_at(refinery_id)
                     .ok_or("missing active sale")?;
@@ -390,7 +415,7 @@ mod tests {
                 let status = site_panel(world, HUMAN, None, Building::Refinery)
                     .ok_or("missing refinery status")?;
                 assert!(status.contains(&format!("REFINERY  {loads} LOAD")));
-                assert!(status.contains(&format!("  {paid}/50 TICKS  +5 CR/T")));
+                assert!(status.contains(&format!("SELL {paid}/50  +5 CR/T")));
                 assert!(site_panel(world, Player(0), None, Building::Refinery).is_none());
                 assert!(
                     app.mission_guide(state)

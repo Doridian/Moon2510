@@ -1227,20 +1227,22 @@ impl Parameters {
     }
 
     pub(crate) fn timed_ed_recipe(&self) -> io::Result<Recipe> {
-        // Building::tick_mine only puts a load on the dock when one of
-        // the two carrier bits in VALUE_DOCKS is set (src/unitvalues.h).
+        // CarrierVehicle checks VALUE_DOCKS on both ends of the route.
+        // Building::tick_mine and receive_loads use the same bits.
         let mine = self.ed_building(Building::Mine)?;
         if mine.docks & 0x11 == 0 {
             return Err(invalid("ED mine has no carrier dock"));
+        }
+        let refinery = self.ed_building(Building::Refinery)?;
+        if refinery.docks & 0x11 == 0 {
+            return Err(invalid("ED refinery has no carrier dock"));
         }
         // Only missions that simulate extraction and sale ticks require
         // these durations to match their fixed simulation constants.
         if mine.loading_ticks != u32::from(crate::world::World::ED_EXTRACTION_TICKS) {
             return Err(invalid("unsupported ED mine extraction duration"));
         }
-        if self.ed_building(Building::Refinery)?.sale_ticks
-            != u32::from(crate::world::World::ED_SALE_TICKS)
-        {
+        if refinery.sale_ticks != u32::from(crate::world::World::ED_SALE_TICKS) {
             return Err(invalid("unsupported ED refinery sale duration"));
         }
         self.ed_recipe()
@@ -2002,7 +2004,11 @@ pub(crate) mod tests {
         building[53] = 1;
         for (kind, name) in [(5, "base"), (9, "mine"), (10, "refinery")] {
             building[31] = kind;
-            building[61] = u32::from(kind == 9);
+            building[61] = match kind {
+                9 => 0x01,
+                10 => 0x10,
+                _ => 0,
+            };
             building[62] = if kind == 9 { 160 } else { 0 };
             building[65] = if kind == 10 { 50 } else { 0 };
             add(2, 4, name.as_bytes(), &building, None, false);
@@ -2085,17 +2091,27 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn timed_ed_recipe_requires_a_carrier_dock_and_the_installed_mine_duration() {
+    fn timed_ed_recipe_requires_carrier_docks_at_both_ends() {
+        for name in ["mine", "refinery"] {
+            let mut p = Parameters::parse(&ed_fixture()).unwrap();
+            let site = p.ed.iter().position(|d| d.name == name).unwrap();
+            for docks in [0, 0x20] {
+                p.ed[site].docks = docks;
+                assert!(p.timed_ed_recipe().is_err());
+                assert!(p.ed_recipe().is_ok());
+            }
+            for docks in [0x01, 0x10, 0x11, 0x30] {
+                p.ed[site].docks = docks;
+                assert!(p.timed_ed_recipe().is_ok());
+            }
+        }
+    }
+
+    #[test]
+    fn timed_ed_recipe_requires_the_installed_mine_duration() {
         let mut p = Parameters::parse(&ed_fixture()).unwrap();
         assert!(p.timed_ed_recipe().is_ok());
         let mine = p.ed.iter().position(|d| d.name == "mine").unwrap();
-        for docks in [0, 0x20] {
-            p.ed[mine].docks = docks;
-            assert!(p.timed_ed_recipe().is_err());
-            assert!(p.ed_recipe().is_ok());
-        }
-        p.ed[mine].docks = 0x10;
-        assert!(p.timed_ed_recipe().is_ok());
         for ticks in [0, 159, 161, 65_536 + 160] {
             p.ed[mine].loading_ticks = ticks;
             assert!(p.timed_ed_recipe().is_err());

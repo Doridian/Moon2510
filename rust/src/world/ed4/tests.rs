@@ -496,16 +496,30 @@ fn imported_carrier_can_sell_ore_without_a_paid_vehicle() {
     let harvest = Command::Harvest { unit: id, at: mine };
     assert!(crate::skirmish::ed4_orders(&w, ED, goal).contains(&harvest));
     w.issue(ED, harvest).unwrap();
+    let refinery = w
+        .units()
+        .find(|u| u.building() == Some(Building::Refinery))
+        .unwrap()
+        .id();
     let mut loaded = false;
     for _ in 0..25 {
         w.step().unwrap();
         w = restore(&w);
         loaded |= w.unit(id).unwrap().cargo() != 0;
-        if w.ed_refining().is_some() {
+        if w.ed_unloading_at(refinery).is_some() {
             break;
         }
     }
     assert!(loaded);
+    assert_eq!(w.unit(id).unwrap().cargo(), 0);
+    for elapsed in 0..World::ED_UNLOAD_TICKS {
+        assert_eq!(w.ed_unloading_at(refinery), Some(elapsed));
+        assert_eq!(w.ed_refining(), None);
+        assert_eq!(w.income(ED), 0);
+        w.step().unwrap();
+        w = restore(&w);
+    }
+    assert_eq!(w.ed_unloading_at(refinery), None);
     assert_eq!(w.ed_refining(), Some((1, 0)));
     assert_eq!(w.income(ED), 0);
     for tick in 1..=World::ED_SALE_TICKS {

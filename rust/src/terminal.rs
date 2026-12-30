@@ -110,16 +110,29 @@ pub(crate) fn mine_status(world: &World, mine: &Unit, viewer: Player) -> Option<
     Some(mine_line(ticks, stored, world.powered(mine.id())))
 }
 
-fn refinery_line(loads: u32, paid: u8, powered: bool) -> String {
-    let noun = if loads == 1 { "LOAD" } else { "LOADS" };
-    let phase = if !powered {
-        "PAUSED - NO POWER"
-    } else if paid == 50 {
-        "CLOSING 1T"
-    } else {
-        "+5 CR/T  THEN 1T CLOSE"
-    };
-    format!("REFINERY  {loads} {noun}  {paid}/50 TICKS  {phase}")
+fn refinery_line(unloading: Option<u8>, sale: Option<(u32, u8)>, powered: bool) -> String {
+    let mut line = "REFINERY".to_owned();
+    if let Some(elapsed) = unloading {
+        line.push_str(&format!("  UNLOAD {elapsed}/{}", World::ED_UNLOAD_TICKS));
+    }
+    if let Some((loads, paid)) = sale {
+        // The load on the dock is not part of the sale queue yet.
+        let noun = if loads == 1 { "LOAD" } else { "LOADS" };
+        line.push_str(&format!("  {loads} {noun}  SELL {paid}/50"));
+        if powered {
+            line.push_str(if paid == 50 {
+                "  CLOSING 1T"
+            } else {
+                "  +5 CR/T"
+            });
+        }
+    }
+    if unloading.is_none() && sale.is_none() {
+        line.push_str(if powered { "  IDLE" } else { "  NO POWER" });
+    } else if !powered {
+        line.push_str("  PAUSED - NO POWER");
+    }
+    line
 }
 
 pub(crate) fn refinery_status(world: &World, site: &Unit, viewer: Player) -> Option<String> {
@@ -130,12 +143,12 @@ pub(crate) fn refinery_status(world: &World, site: &Unit, viewer: Player) -> Opt
     {
         return None;
     }
-    let powered = world.powered(site.id());
-    Some(match world.ed_refining_at(site.id()) {
-        Some((loads, paid)) if loads > 0 => refinery_line(loads, paid, powered),
-        _ if powered => "REFINERY  IDLE".into(),
-        _ => "REFINERY  NO POWER".into(),
-    })
+    let id = site.id();
+    Some(refinery_line(
+        world.ed_unloading_at(id),
+        world.ed_refining_at(id),
+        world.powered(id),
+    ))
 }
 
 pub(crate) fn supply_status(world: &World, u: &Unit, viewer: Player) -> Option<String> {
@@ -1107,6 +1120,11 @@ fn read_at(
                 )?;
                 writeln!(
                     out,
+                    "A refinery unloads one carrier at a time over {} powered ticks. It can sell earlier loads while unloading.",
+                    World::ED_UNLOAD_TICKS
+                )?;
+                writeln!(
+                    out,
                     "Each load pays 5 credits per powered tick for 50 ticks, then takes one tick to close."
                 )?;
             }
@@ -1872,18 +1890,37 @@ mod tests {
     #[test]
     fn refinery_progress_counts_active_load_and_distinguishes_closing_from_payment() {
         assert_eq!(
-            refinery_line(2, 0, true),
-            "REFINERY  2 LOADS  0/50 TICKS  +5 CR/T  THEN 1T CLOSE"
+            refinery_line(None, Some((2, 0)), true),
+            "REFINERY  2 LOADS  SELL 0/50  +5 CR/T"
         );
         assert_eq!(
-            refinery_line(1, 49, false),
-            "REFINERY  1 LOAD  49/50 TICKS  PAUSED - NO POWER"
+            refinery_line(None, Some((1, 49)), false),
+            "REFINERY  1 LOAD  SELL 49/50  PAUSED - NO POWER"
         );
         assert_eq!(
-            refinery_line(1, 50, true),
-            "REFINERY  1 LOAD  50/50 TICKS  CLOSING 1T"
+            refinery_line(None, Some((1, 50)), true),
+            "REFINERY  1 LOAD  SELL 50/50  CLOSING 1T"
         );
-        assert!(refinery_line(1, 50, false).contains("PAUSED"));
+        assert!(refinery_line(None, Some((1, 50)), false).contains("PAUSED"));
+    }
+
+    #[test]
+    fn unloading_is_separate_from_sales_and_both_pause_without_power() {
+        assert_eq!(refinery_line(None, None, true), "REFINERY  IDLE");
+        assert_eq!(refinery_line(None, None, false), "REFINERY  NO POWER");
+        assert_eq!(refinery_line(Some(0), None, true), "REFINERY  UNLOAD 0/32");
+        assert_eq!(
+            refinery_line(Some(31), None, false),
+            "REFINERY  UNLOAD 31/32  PAUSED - NO POWER"
+        );
+        assert_eq!(
+            refinery_line(Some(31), Some((1, 15)), true),
+            "REFINERY  UNLOAD 31/32  1 LOAD  SELL 15/50  +5 CR/T"
+        );
+        assert_eq!(
+            refinery_line(Some(31), Some((1, 15)), false),
+            "REFINERY  UNLOAD 31/32  1 LOAD  SELL 15/50  PAUSED - NO POWER"
+        );
     }
 
     #[test]
@@ -2252,6 +2289,10 @@ mod tests {
                     matches!(map, Ed2 | Ed5 | Ed6 | Ed8 | Ed9 | Ed10) && side == Player(1);
                 assert_eq!(text.contains("within 3 tiles of ore"), side == Player(1));
                 assert_eq!(text.contains("160 powered ticks"), side == Player(1));
+                assert_eq!(
+                    text.contains("one carrier at a time over 32 powered ticks"),
+                    side == Player(1)
+                );
                 assert_eq!(
                     text.contains("5 credits per powered tick"),
                     side == Player(1)

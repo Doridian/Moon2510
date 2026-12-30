@@ -8,33 +8,87 @@ pub(super) const STEP: u32 = SALE / World::ED_SALE_TICKS as u32;
 pub(in crate::world) struct Refinery {
     pub(super) queued: u32,
     pub(super) paid: u8,
+    // One load can travel inward while earlier loads sell.
+    pub(super) unloading: Option<u8>,
 }
 
 impl Refinery {
-    pub(in crate::world) fn unload(&mut self) {
-        self.queued += 1;
+    pub(in crate::world) fn unload(&mut self) -> bool {
+        if self.unloading.is_some() {
+            return false;
+        }
+        self.unloading = Some(0);
+        true
     }
+
+    pub(super) fn loads(self) -> u32 {
+        self.queued + u32::from(self.unloading.is_some())
+    }
+
+    // Building::tick_refinery sells before moving the new load. The
+    // carrier can use the empty dock again on the last frame.
+    fn advance(&mut self) -> u32 {
+        let mut income = 0;
+        if self.queued != 0 {
+            if self.paid == World::ED_SALE_TICKS {
+                self.queued -= 1;
+                self.paid = 0;
+            } else {
+                self.paid += 1;
+                income = STEP;
+            }
+        }
+        if let Some(ticks) = &mut self.unloading {
+            *ticks += 1;
+            if *ticks == World::ED_UNLOAD_TICKS {
+                self.queued += 1;
+                self.unloading = None;
+            }
+        }
+        income
+    }
+
     pub(super) fn write(self, out: &mut Vec<u8>) {
         out.extend(self.queued.to_le_bytes());
         out.push(self.paid);
+        out.push(self.unloading.map_or(0, |elapsed| elapsed + 1));
     }
     pub(super) fn read(r: &mut snapshot::Reader<'_>) -> Result<Self, Error> {
         let queued = u32::from_le_bytes(r.take()?);
         let paid = r.take::<1>()?[0];
-        if paid > World::ED_SALE_TICKS || queued == 0 && paid != 0 {
+        let unloading = r.take::<1>()?[0].checked_sub(1);
+        if paid > World::ED_SALE_TICKS
+            || queued == 0 && paid != 0
+            || unloading.is_some_and(|n| n >= World::ED_UNLOAD_TICKS || queued == u32::MAX)
+        {
             return Err(Error::InvalidSnapshot);
         }
-        Ok(Self { queued, paid })
+        Ok(Self {
+            queued,
+            paid,
+            unloading,
+        })
     }
 }
 
 impl World {
     pub(crate) const ED_SALE_TICKS: u8 = 50;
 
-    /// Loads at this refinery, including the current sale, and the
+    // Installed EDBRE mesh, animation 1. Keep replacement art cosmetic.
+    pub const ED_UNLOAD_TICKS: u8 = 32;
+
+    /// Elapsed powered ticks since the carrier released the load.
+    pub fn ed_unloading_at(&self, id: UnitId) -> Option<u8> {
+        self.ed_sales.get(&id)?.unloading
+    }
+
+    /// Loads past the dock, including the current sale, and the
     /// installments already credited. Powered tick 51 closes a sale.
     pub fn ed_refining_at(&self, id: UnitId) -> Option<(u32, u8)> {
-        self.ed_sales.get(&id).map(|r| (r.queued, r.paid))
+        self.ed_sales
+            .get(&id)
+            .filter(|r| r.queued != 0)
+            .map(|r| (r.queued, r.paid))
     }
 
     pub fn ed_refining(&self) -> Option<(u32, u8)> {
@@ -48,16 +102,11 @@ impl World {
     pub(super) fn sell_ed_ore(&mut self, powered: &BTreeSet<UnitId>) {
         self.ed_sales.retain(|id, r| {
             if powered.contains(id) {
-                if r.paid == Self::ED_SALE_TICKS {
-                    r.queued -= 1;
-                    r.paid = 0;
-                } else {
-                    r.paid += 1;
-                    self.income[1] += STEP;
-                    self.credits[1] += STEP;
-                }
+                let amount = r.advance();
+                self.income[1] += amount;
+                self.credits[1] += amount;
             }
-            r.queued != 0
+            r.loads() != 0
         });
     }
 
@@ -87,7 +136,7 @@ impl World {
             .ed_sales
             .values()
             .try_fold(closed.checked_add(r.queued).ok_or(bad)?, |sum, q| {
-                sum.checked_add(q.queued).ok_or(bad)
+                sum.checked_add(q.loads()).ok_or(bad)
             })?;
         let supplied = self.ed_initial_carriers();
         let elapsed = if supplied != 0 {
@@ -103,25 +152,41 @@ impl World {
             .filter(|u| u.player == HUMAN && u.cargo() != 0)
             .count() as u64;
         let parallel = if supplied != 0 { built } else { 1 };
-        let selling = elapsed.saturating_sub(2);
+        let handling = elapsed.saturating_sub(2);
+        let unload = u64::from(Self::ED_UNLOAD_TICKS);
+        let selling = handling.saturating_sub(unload);
         // Work in different queues cannot be combined to finish one
         // load. Each active installment also uses a tick at its own site.
         let cycle = u64::from(Self::ED_SALE_TICKS) + 1;
         let active_sites = self.ed_sales.len() as u64;
         let idle_sites = u64::from(parallel).checked_sub(active_sites).ok_or(bad)?;
-        let closures = self
-            .ed_sales
-            .values()
-            .fold(idle_sites.saturating_mul(selling / cycle), |sum, s| {
-                sum.saturating_add(selling.saturating_sub(u64::from(s.paid)) / cycle)
-            });
+        let mut closures = idle_sites.saturating_mul(selling / cycle);
+        let mut required = 0;
+        for site in self.ed_sales.values() {
+            let paid = u64::from(site.paid);
+            let pending = u64::from(site.unloading.unwrap_or_default());
+            let queued = u64::from(site.queued);
+            let free = handling.checked_sub(queued * unload + pending).ok_or(bad)?;
+            let possible = (free / unload).min(selling.saturating_sub(paid) / cycle);
+            closures = closures.saturating_add(possible);
+            if queued != 0 {
+                // After the first load, the dock only gets ahead of the
+                // cashier by 51 - 32 ticks per completed sale. A backlog
+                // therefore implies a minimum number of past sales.
+                let extra = (queued - 1) * unload + pending;
+                let needed = extra.saturating_sub(paid).div_ceil(cycle - unload);
+                if needed > possible || paid > selling {
+                    return Err(bad);
+                }
+                required += needed;
+            }
+        }
         // Combat and evacuation remove a site before it can pay that tick.
         let interrupted = u64::from(r.queued.min(lost));
         if !completed.is_multiple_of(SALE)
-            || u64::from(closed) > closures
+            || !(required..=closures).contains(&u64::from(closed))
             || u64::from(r.retained / STEP) > interrupted.saturating_mul(selling.saturating_sub(1))
             || work > selling.saturating_mul(u64::from(parallel))
-            || self.ed_sales.values().any(|s| u64::from(s.paid) > selling)
             || delivered > 0 && elapsed < 2
             || 2 * u64::from(delivered) + cargo > elapsed.saturating_mul(carriers)
         {

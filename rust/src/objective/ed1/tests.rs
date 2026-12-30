@@ -205,7 +205,19 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
         tape.record(&orders, &report).unwrap();
         ticks.extend(report);
         let w = game.world();
-        if checkpoint.is_none()
+        if w.tick() == 18_480 {
+            // The carrier has left the first load at the refinery, but
+            // none of it can be sold until unloading finishes.
+            let refinery = w
+                .units()
+                .find(|u| u.building() == Some(Building::Refinery))
+                .unwrap()
+                .id();
+            assert!(matches!(w.ed_unloading_at(refinery), Some(1..=19)));
+            assert_eq!(w.ed_refining(), None);
+            assert_eq!(w.income(HUMAN), 0);
+            game = resume(&game);
+        } else if checkpoint.is_none()
             && w.income(HUMAN) >= 64 * 250
             && let Some((loads, paid @ 20..=24)) = w.ed_refining()
         {

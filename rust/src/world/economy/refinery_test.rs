@@ -144,7 +144,8 @@ fn unload(w: &mut World, unit: UnitId, load: u8) {
     for _ in 0..20 {
         w.step().unwrap();
         if w.unit(unit).unwrap().cargo() == 0 {
-            assert_eq!(w.ed_refining(), Some((1, 0)));
+            assert_eq!(w.ed_unloading_at(site(w, Building::Refinery)), Some(0));
+            assert_eq!(w.ed_refining(), None);
             assert_eq!(w.income(HUMAN), income);
             assert_eq!(w.credits(HUMAN), credits);
             return;
@@ -161,6 +162,36 @@ fn first_delivery() -> (World, UnitId) {
     advance(&mut w, 192 - 4);
     assert_eq!(w.income(HUMAN), 0);
     unload(&mut w, unit, 8);
+    (w, unit)
+}
+
+fn stage(w: &mut World) {
+    let id = site(w, Building::Refinery);
+    let credits = w.credits(HUMAN);
+    let income = w.income(HUMAN);
+    let mut restored = resume(w);
+    for tick in 1..=World::ED_UNLOAD_TICKS {
+        w.step().unwrap();
+        restored.step().unwrap();
+        assert_eq!(w.snapshot(), restored.snapshot());
+        assert_eq!(w.credits(HUMAN), credits);
+        assert_eq!(w.income(HUMAN), income);
+        if tick < World::ED_UNLOAD_TICKS {
+            assert_eq!(w.ed_unloading_at(id), Some(tick));
+            assert_eq!(w.ed_refining_at(id), None);
+        } else {
+            assert_eq!(w.ed_unloading_at(id), None);
+            assert_eq!(w.ed_refining_at(id), Some((1, 0)));
+        }
+        if tick == 31 {
+            restored = resume(w);
+        }
+    }
+}
+
+fn first_sale() -> (World, UnitId) {
+    let (mut w, unit) = first_delivery();
+    stage(&mut w);
     (w, unit)
 }
 
@@ -184,7 +215,7 @@ fn sell(w: &mut World) {
 
 #[test]
 fn full_and_partial_loads_each_pay_fifty_installments_then_close() {
-    let (mut w, carrier) = first_delivery();
+    let (mut w, carrier) = first_sale();
     sell(&mut w);
     let (progress, stored) = w.ed_mining().unwrap();
     assert_eq!(stored, 0);
@@ -199,6 +230,7 @@ fn full_and_partial_loads_each_pay_fifty_installments_then_close() {
     assert_eq!(w.ed_mining(), Some((0, 0)));
     let mut w = resume(&w);
     unload(&mut w, carrier, 3);
+    stage(&mut w);
     sell(&mut w);
     assert_eq!(w.income(HUMAN), 500);
     assert_eq!(w.unit(carrier).unwrap().command(), None);
@@ -206,7 +238,7 @@ fn full_and_partial_loads_each_pay_fifty_installments_then_close() {
 
 #[test]
 fn unpowered_mine_releases_ready_final_load_even_after_vein_is_empty() {
-    let (mut w, unit) = first_delivery();
+    let (mut w, unit) = first_sale();
     w.issue(HUMAN, Command::Stop { unit }).unwrap();
     advance(&mut w, 192);
     assert_eq!(w.ed_mining(), Some((192, 3)));
@@ -219,23 +251,29 @@ fn unpowered_mine_releases_ready_final_load_even_after_vein_is_empty() {
     let mut w = resume(&w);
     advance(&mut w, 20);
     assert_eq!(w.ed_mining(), Some((0, 0)));
-    assert_eq!(w.unit(unit).unwrap().cargo(), 3);
+    // An idle dock can accept the cargo in a blackout, but no staging
+    // time elapses until the replacement power plant starts working.
+    let id = site(&w, Building::Refinery);
+    assert_eq!(w.unit(unit).unwrap().cargo(), 0);
+    assert_eq!(w.ed_unloading_at(id), Some(0));
     assert_eq!(w.ed_refining(), None);
     assert_eq!(w.income(HUMAN), 250);
+    let mut w = resume(&w);
     build(&mut w, Building::PowerPlant, PLANT);
-    unload(&mut w, unit, 3);
+    assert_eq!(w.ed_unloading_at(id), Some(0));
+    stage(&mut w);
     sell(&mut w);
     assert_eq!(w.income(HUMAN), 500);
 }
 
 #[test]
 fn restore_rejects_extra_load_and_unearned_installment() {
-    let (mut w, _) = first_delivery();
+    let (mut w, _) = first_sale();
     let mut extra = w.clone();
-    extra.ed_sales.values_mut().next().unwrap().unload();
+    assert!(extra.ed_sales.values_mut().next().unwrap().unload());
     assert!(World::restore(w.land().clone(), &extra.snapshot()).is_err());
 
-    // Keep the spending ledger balanced, but claim a payment on unload.
+    // Keep the spending ledger balanced, but claim an early installment.
     w.credits[1] += 5;
     w.income[1] += 5;
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
@@ -243,7 +281,7 @@ fn restore_rejects_extra_load_and_unearned_installment() {
 
 #[test]
 fn restore_rejects_installments_that_would_predate_construction() {
-    let (mut w, _) = first_delivery();
+    let (mut w, _) = first_sale();
     let credits = w.credits(HUMAN);
     // Advance the sale and both balances without advancing the world.
     for _ in 0..10 {
@@ -256,7 +294,7 @@ fn restore_rejects_installments_that_would_predate_construction() {
 }
 
 fn destroy_during_sale(kind: Building) -> World {
-    let (mut w, _) = first_delivery();
+    let (mut w, _) = first_sale();
     advance(&mut w, 10);
     assert_eq!(w.ed_refining(), Some((1, 10)));
     let credits = w.credits(HUMAN);
@@ -301,4 +339,113 @@ fn destroyed_refinery_keeps_earned_credits_and_abandons_unpaid_ore() {
     assert_eq!(w.ed_refining(), None);
     assert_eq!(w.income(HUMAN), 50);
     assert_eq!(w.credits(HUMAN), credits);
+}
+
+#[test]
+fn restore_rejects_invalid_and_premature_unloading_progress() {
+    let (w, _) = first_delivery();
+    for elapsed in [20, World::ED_UNLOAD_TICKS] {
+        let mut early = w.clone();
+        early.ed_sales.values_mut().next().unwrap().unloading = Some(elapsed);
+        assert!(World::restore(w.land().clone(), &early.snapshot()).is_err());
+    }
+    let mut early = w.clone();
+    let dock = early.ed_sales.values_mut().next().unwrap();
+    dock.unloading = None;
+    dock.queued = 1;
+    assert!(World::restore(w.land().clone(), &early.snapshot()).is_err());
+}
+
+#[test]
+fn blackout_on_last_staging_tick_preserves_unpaid_cargo() {
+    let (mut w, _) = first_delivery();
+    let id = site(&w, Building::Refinery);
+    advance(&mut w, 31);
+    destroy(&mut w, Building::PowerPlant);
+    advance(&mut w, 60);
+    let mut w = resume(&w);
+    assert_eq!(w.ed_unloading_at(id), Some(31));
+    assert_eq!(w.ed_refining_at(id), None);
+    build(&mut w, Building::PowerPlant, PLANT);
+    w.step().unwrap();
+    assert_eq!(w.ed_unloading_at(id), None);
+    assert_eq!(w.ed_refining_at(id), Some((1, 0)));
+    assert_eq!(w.income(HUMAN), 0);
+    sell(&mut w);
+}
+
+// Hold both carriers between the mine and refinery until both have cargo.
+// Issue their orders in reverse ID order so dock priority is observable.
+fn competing_carriers() -> (World, UnitId) {
+    let mut w = completed_mine();
+    build(&mut w, Building::Refinery, REFINERY);
+    let units = [11, 12].map(|y| {
+        let unit = launch(&mut w);
+        let to = Pos { x: 14, y };
+        w.issue(HUMAN, Command::Move { unit, to }).unwrap();
+        advance(&mut w, 20);
+        assert_eq!(w.unit(unit).unwrap().pos(), to);
+        unit
+    });
+    for (unit, cargo) in units.into_iter().zip([8, 3]) {
+        let ticks = World::ED_MINE_TICKS - w.ed_mining().unwrap().0;
+        w.issue(HUMAN, Command::Harvest { unit, at: MINE }).unwrap();
+        advance(&mut w, u32::from(ticks));
+        assert_eq!(w.unit(unit).unwrap().cargo(), cargo);
+        w.issue(HUMAN, Command::Stop { unit }).unwrap();
+    }
+    for unit in units.into_iter().rev() {
+        w.issue(HUMAN, Command::Harvest { unit, at: MINE }).unwrap();
+    }
+    let mut w = resume(&w);
+    w.step().unwrap();
+    let [first, second] = units;
+    assert_eq!(w.unit(first).unwrap().cargo(), 0);
+    assert_eq!(w.unit(second).unwrap().cargo(), 3);
+    assert_eq!(w.ed_unloading_at(site(&w, Building::Refinery)), Some(0));
+    (w, second)
+}
+
+#[test]
+fn waiting_carrier_unloads_on_the_tick_the_slot_reopens() {
+    let (mut w, second) = competing_carriers();
+    let id = site(&w, Building::Refinery);
+    advance(&mut w, 31);
+    assert_eq!(w.unit(second).unwrap().cargo(), 3);
+    assert_eq!(w.ed_unloading_at(id), Some(31));
+    assert_eq!(w.ed_refining_at(id), None);
+    let mut w = resume(&w);
+    w.step().unwrap();
+    assert_eq!(w.unit(second).unwrap().cargo(), 0);
+    assert_eq!(w.ed_unloading_at(id), Some(0));
+    assert_eq!(w.ed_refining_at(id), Some((1, 0)));
+    assert_eq!(w.income(HUMAN), 0);
+    let mut w = resume(&w);
+    advance(&mut w, 32);
+    assert_eq!(w.ed_unloading_at(id), None);
+    assert_eq!(w.ed_refining_at(id), Some((2, 32)));
+    assert_eq!(w.income(HUMAN), 160);
+    advance(&mut w, 19);
+    assert_eq!(w.ed_refining_at(id), Some((1, 0)));
+    assert_eq!(w.income(HUMAN), 250);
+    sell(&mut w);
+    assert_eq!(w.income(HUMAN), 500);
+}
+
+#[test]
+fn loss_discards_both_the_staged_load_and_the_one_being_sold() {
+    let (mut w, _) = competing_carriers();
+    let id = site(&w, Building::Refinery);
+    advance(&mut w, 42);
+    assert_eq!(w.ed_unloading_at(id), Some(10));
+    assert_eq!(w.ed_refining_at(id), Some((1, 10)));
+    let mut w = resume(&w);
+    destroy(&mut w, Building::Refinery);
+    assert_eq!(w.ed_unloading_at(id), None);
+    assert_eq!(w.ed_refining_at(id), None);
+    assert_eq!(w.income(HUMAN), 50);
+    let mut w = resume(&w);
+    build(&mut w, Building::Refinery, REFINERY);
+    advance(&mut w, 150);
+    assert_eq!(resume(&w).income(HUMAN), 50);
 }

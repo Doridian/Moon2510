@@ -600,10 +600,14 @@ but both digging and lifting pause. The guide shows progress and the
 current balance toward the goal.
 
 Reach 50,000 credits to evacuate. Each trip delivers up to eight ore
-for 250 credits, including the final partial load. The refinery pays
-five credits per powered tick for 50 ticks, then takes one tick to close
-the sale. The displayed load count includes the active sale. Blackouts
-pause the queue. Losing the refinery costs you the unpaid balance of
+for 250 credits, including the final partial load. A refinery takes
+one load at a time at its dock. **UNLOAD** takes 32 powered ticks
+before that load joins the sale queue. Another carrier can use
+the dock on the last tick. **SELL** pays five credits per powered
+tick for 50 ticks, then takes one tick to close the sale. A refinery
+can sell one load while unloading the next. An empty dock can take
+a load during a blackout, but both timers wait for power.
+Losing the refinery costs you the unpaid balance of
 every load already unloaded there. Reinforcements attack
 if you take too long. Losing the whole army while LC buildings remain
 ends in defeat. The installed script can stall in this case. The campaign

@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 82. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 83. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,23 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## ED refinery unloading at rules 83
+
+A refinery has one incoming slot. The first eligible carrier by ID
+uses it. The next waits with its cargo. As in [receive_loads](../src/building.cpp#L1337)
+and [tick_refinery](../src/buildingticks.cpp#L472-L490), the dock
+moves its load inward while earlier sales continue. The installed
+EDBRE mesh has 32 frames in animation 1. Rust fixes that duration
+regardless of replacement art and checks the carrier bits in field 61.
+After 32 powered ticks the load enters the queue and the dock reopens.
+The first payment is possible on the following tick.
+
+The nearest powered refinery still wins. When none has power the
+carrier can leave a load at an idle dock. Both clocks then wait.
+Losing a site destroys the incoming load as well as the sale queue.
+These rules replace the simultaneous unloads described below. At
+rules 83 the transfer from an adjacent carrier is still immediate.
 
 ## ED6, ED7, ED8 and ED10 mining at rules 82
 

@@ -176,7 +176,7 @@ fn siege_replays_wave_and_base_defeat() {
                     .unwrap()
                     .id(),
             }),
-            // Start the sale just before the wave and the native checkpoint.
+            // Start unloading just before the wave and the native checkpoint.
             6665 => {
                 assert_eq!(w.ed_mining(), Some((World::ED_MINE_TICKS, 8)));
                 assert_eq!(w.resources(vein), 3);
@@ -207,15 +207,20 @@ fn siege_replays_wave_and_base_defeat() {
             }
             6685 => {
                 assert_eq!(w.random_state(), 12);
-                let (loads, paid) = w.ed_refining().unwrap();
-                assert_eq!(loads, 1);
-                assert!((1..20).contains(&paid));
-                assert_eq!(w.income(HUMAN), u32::from(paid) * 5);
+                let refinery = w
+                    .units()
+                    .find(|u| u.building() == Some(Building::Refinery))
+                    .unwrap()
+                    .id();
+                let elapsed = w.ed_unloading_at(refinery).unwrap();
+                assert!((1..20).contains(&elapsed));
+                assert_eq!(w.ed_refining(), None);
+                assert_eq!(w.income(HUMAN), 0);
                 assert!(matches!(w.ed_mining(), Some((1..=19, 0))));
                 let bytes = game.save();
                 game = Session::restore(land.clone(), &bytes).unwrap();
                 assert_eq!(game.save(), bytes);
-                checkpoint = Some(bytes);
+                checkpoint = Some((bytes, elapsed));
             }
             6690 => {
                 assert_eq!(w.conquest_counts(ENEMY), (7, 8));
@@ -237,10 +242,15 @@ fn siege_replays_wave_and_base_defeat() {
                     );
                 }
                 let bytes = game.save();
-                assert_eq!(
-                    Session::restore(land.clone(), &bytes).unwrap().save(),
-                    bytes
-                );
+                game = Session::restore(land.clone(), &bytes).unwrap();
+                assert_eq!(game.save(), bytes);
+            }
+            6720 => {
+                // The wave and both restores preserve the remaining unload time.
+                let elapsed = checkpoint.as_ref().unwrap().1;
+                let paid = elapsed + 35 - World::ED_UNLOAD_TICKS;
+                assert_eq!(w.ed_refining(), Some((1, paid)));
+                assert_eq!(w.income(HUMAN), u32::from(paid) * 5);
             }
             6750 => {
                 assert_eq!(e.wave_period(), 0);
@@ -261,7 +271,7 @@ fn siege_replays_wave_and_base_defeat() {
         Session::restore(land.clone(), &game.save()).unwrap().save(),
         game.save()
     );
-    let checkpoint = checkpoint.unwrap();
+    let (checkpoint, _) = checkpoint.unwrap();
     let recording = tape.finish().unwrap();
     let mut trace = Vec::new();
     let end = replay::play(land, &recording[..], |tick| trace.push(tick)).unwrap();

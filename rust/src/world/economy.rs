@@ -33,7 +33,7 @@ impl Losses {
     }
     pub(super) fn refinery(&mut self, sale: Option<Refinery>) {
         if let Some(r) = sale {
-            self.queued += r.queued;
+            self.queued += r.loads();
             self.retained += u32::from(r.paid) * refinery::STEP;
         }
     }
@@ -128,7 +128,7 @@ impl World {
                 }
             } else {
                 let sale = Refinery::read(input)?;
-                if sale.queued != 0 {
+                if sale.loads() != 0 {
                     self.ed_sales.insert(id, sale);
                 }
             }

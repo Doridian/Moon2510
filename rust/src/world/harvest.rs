@@ -5,7 +5,7 @@ use super::{Building, CARGO_CAPACITY, Error, Order, Player, Pos, Role, Unit, Wor
 
 pub(super) const MINE_REACH: u16 = 4;
 
-// Carriers transfer ore on tiles adjacent to powered docks.
+// Carriers transfer ore on tiles adjacent to docks.
 #[derive(Clone, Copy)]
 pub(super) struct Dock {
     id: super::UnitId,
@@ -107,7 +107,7 @@ impl World {
                     refinery: Dock::new(refinery),
                     loading: self.ed_mines.get(&mine.id).is_some_and(|m| m.ready())
                         || supplied(mine.id),
-                    unloading,
+                    unloading: self.timed_ed_economy() || unloading,
                 })
             })
             .collect()
@@ -251,14 +251,20 @@ impl World {
             };
             if deliver {
                 unit.travel_progress = 0;
-                let load = std::mem::take(cargo);
                 if timed {
-                    self.ed_sales
+                    // A later carrier must keep its cargo if the dock
+                    // was taken earlier in this same tick.
+                    if self
+                        .ed_sales
                         .entry(site.expect("ED refinery"))
                         .or_default()
-                        .unload();
+                        .unload()
+                    {
+                        *cargo = 0;
+                    }
                     continue;
                 }
+                let load = std::mem::take(cargo);
                 let delivered = if per_load {
                     super::economy::SALE
                 } else {

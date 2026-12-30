@@ -574,6 +574,14 @@ pub(super) mod tests {
     }
 
     pub(super) fn start_on(land: Land, capacity: u16) -> Session {
+        start_with(land, capacity, |_| {}).unwrap()
+    }
+
+    fn start_with(
+        land: Land,
+        capacity: u16,
+        prepare: impl FnOnce(&mut World),
+    ) -> std::io::Result<Session> {
         let mut w = World::new(land, 33);
         let mut recipe = crate::world::tests::builder_recipe();
         recipe.capacity = capacity;
@@ -644,6 +652,7 @@ pub(super) mod tests {
             }),
             ..flight
         }; 5];
+        prepare(&mut w);
         Session::start_ed7(
             w,
             recipe,
@@ -652,10 +661,46 @@ pub(super) mod tests {
             aa,
             carriers,
             [65, 82, 83].map(|n| UnitId::new(n).unwrap()),
-        )
-        .unwrap()
+        )?
         .with_fog()
-        .unwrap()
+    }
+
+    #[test]
+    fn conversion_rejects_a_skirmish_harvest_on_a_defender() {
+        let at = Pos { x: 1, y: 10 };
+        let land = Land::flat(32, 32).unwrap().with_deposit(at.x, at.y, 8);
+        let result = start_with(land, 500, |w| {
+            let unit = w.unit_at(at).unwrap().id();
+            w.issue(HUMAN, Command::Harvest { unit, at }).unwrap();
+        });
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn raider_cannot_harvest_visible_ore() {
+        let at = Pos { x: 15, y: 24 };
+        let game = start_on(Land::flat(32, 32).unwrap().with_deposit(at.x, at.y, 8), 500);
+        let mut w = game.world().clone();
+        let mut objective = game.objective();
+        while w.tick() < 878 {
+            let before = objective.before_battle(&mut w);
+            w.advance_clock().unwrap();
+            objective.after_battle(&w, before);
+        }
+        let unit = w.unit_at(at).unwrap().id();
+        assert!(w.visible(ED, at));
+        let saved = w.snapshot();
+        assert_eq!(
+            w.issue(ED, Command::Harvest { unit, at }),
+            Err(Error::WrongUnitType)
+        );
+        assert_eq!(w.snapshot(), saved);
+        World::restore(w.land().clone(), &saved).unwrap();
+        let Role::Vehicle { order, .. } = &mut w.units.get_mut(&unit).unwrap().role else {
+            panic!()
+        };
+        *order = Order::Harvest(at);
+        assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
     }
 
     fn checkpoint(g: &Session) -> Session {

@@ -1178,7 +1178,8 @@ impl World {
             }
             Order::Harvest(_)
                 if unit.layer == Layer::Tunnel
-                    || self.tutorial_ucs() && unit.player != Player(1)
+                    || (self.tutorial_ucs() || self.timed_ed_economy())
+                        && unit.player != Player(1)
                     || unit.is_ship()
                     || unit.is_aircraft()
                     || unit.is_builder()
