@@ -75,6 +75,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Terrain inspection at rules 121
+
+- [Alt or Option](src/display/scene/commands.rs) shows straight and
+  diagonal departure times for one armed skirmish vehicle. The
+  [terrain query](src/world/tile_travel.rs) checks ownership and all
+  four explored corners. It ignores traffic. Dragging, panning and
+  the minimap suppress the readout.
+- The [fog test](src/world/path/timing_test.rs) compares an unseen
+  guard with clear terrain through tick 13. The guard stops the
+  third step at tick 14. A visible guard changes the very first step.
+
 ### Skirmish route costs at rules 121
 
 - Passed strict Clippy, 1,091 headless tests, 536 client tests,

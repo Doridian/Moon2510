@@ -2,7 +2,7 @@
 //! at every display scale. The top of the panel remains reserved for unit data.
 use super::{
     ATTACK_MOVE, Advance, BOTTOM, Canvas, GOLD, INK, KeyCode, MAX_WAYPOINTS, MOVE, MUTED,
-    Objective, PAPER, PATROL,
+    Objective, PAPER, PATROL, Pos,
 };
 use crate::{Match, display::App};
 
@@ -72,7 +72,6 @@ impl App {
             && state.game.objective() == Objective::None
             && !self.bookmarks.open
             && !self.help_open
-            && !self.help_open
             && self.placing.is_none()
             && self.orbital.is_none()
             && self.can_attack_move(self.visible_world(state), state.player)
@@ -92,7 +91,12 @@ impl App {
         (self.command_bar_visible(state) && self.command_enabled(button.key)).then_some(button.key)
     }
 
-    fn command_hint(&self, hover: Option<KeyCode>) -> (String, u32) {
+    fn command_hint(
+        &self,
+        hover: Option<KeyCode>,
+        state: &Match,
+        surface_tile: Option<Pos>,
+    ) -> (String, u32) {
         if let Some(notice) = &self.notice {
             return (notice.clone(), GOLD);
         }
@@ -120,6 +124,26 @@ impl App {
                 "ALT   SELECT ONE VEHICLE TO SEE WEAPON REACH"
             }
             _ if self.show_range => {
+                if let (Some(at), Some(unit)) = (surface_tile, self.single())
+                    && let Some(info) =
+                        self.visible_world(state)
+                            .known_travel(state.player, unit, at)
+                {
+                    let terrain = info.terrain.label();
+                    let cost = match info.ticks {
+                        Some([straight, diagonal]) => {
+                            format!("LEAVE {straight}T STRAIGHT  {diagonal}T DIAGONAL")
+                        }
+                        None => "BLOCKED".into(),
+                    };
+                    return (
+                        format!(
+                            "{terrain} {},{}   {cost}   RANGE  GOLD GROUND  CYAN AA",
+                            at.x, at.y
+                        ),
+                        PAPER,
+                    );
+                }
                 "WEAPON REACH   GOLD GROUND   CYAN ANTI-AIR   RELEASE ALT TO HIDE THE OUTLINE"
             }
             _ if self.shift => {
@@ -150,8 +174,13 @@ impl App {
         (hint.into(), PAPER)
     }
 
-    pub(super) fn draw_command_bar(&self, c: &mut Canvas, state: &Match) -> bool {
-        if !self.command_bar_visible(state) {
+    pub(super) fn draw_command_bar(
+        &self,
+        c: &mut Canvas,
+        state: &Match,
+        surface_tile: Option<Pos>,
+    ) -> bool {
+        if c.no_hud || !self.command_bar_visible(state) {
             return false;
         }
         let y = c.h - BOTTOM + TOP;
@@ -223,7 +252,7 @@ impl App {
             c.text(x, top, &line, scale, color);
             x += 9. * scale * line.len() as f32 + 22.;
         }
-        let (hint, color) = self.command_hint(hover);
+        let (hint, color) = self.command_hint(hover, state, surface_tile);
         let scale = ((RIGHT - x) / (9. * hint.chars().count().max(1) as f32)).min(1.5);
         c.text(x, top, &hint, scale, color);
         true
@@ -237,9 +266,95 @@ mod tests {
     use moon2510::world::Building;
 
     #[test]
+    fn alt_reports_the_cost_to_leave_known_ground_without_overriding_commands() -> crate::Result<()>
+    {
+        let mut state = client().state.unwrap();
+        state.game = crate::terminal::ship_fixture()?.with_fog()?;
+        let mut app = App::new(state);
+        let state = app.state.as_ref().unwrap();
+        let water = Pos { x: 12, y: 7 };
+        let shore = Pos { x: 12, y: 3 };
+        let unknown = Pos { x: 30, y: 7 };
+        let before = state.game.save();
+        assert!(
+            !app.command_hint(None, state, Some(water))
+                .0
+                .contains("LEAVE")
+        );
+        app.show_range = true;
+        let hint = |app: &App, tile| app.command_hint(None, state, tile).0;
+        assert!(hint(&app, Some(water)).starts_with("DEEP 12,7   LEAVE 8T STRAIGHT  11T DIAGONAL"));
+        assert!(hint(&app, Some(shore)).starts_with("GROUND 12,3   BLOCKED"));
+        assert_eq!(hint(&app, Some(unknown)), hint(&app, None));
+        assert!(
+            app.command_hint(Some(KeyCode::KeyS), state, Some(water))
+                .0
+                .starts_with("STOP")
+        );
+        app.advance = Some(Advance::Patrol);
+        assert!(hint(&app, Some(water)).starts_with("RMB ENDPOINT"));
+        app.notice = Some("WAIT".into());
+        assert_eq!(hint(&app, Some(water)), "WAIT");
+        assert_eq!(state.game.save(), before);
+        assert!(app.inputs.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn alt_uses_the_board_pick_and_ignores_drags_and_the_minimap() {
+        let mut app = client();
+        app.show_range = true;
+        app.camera.zoom = 2.;
+        let state = app.state.as_ref().unwrap();
+        let c = Canvas::new(2400, 1480);
+        let world = app.visible_world(state);
+        let view = app.board_view(&c, world);
+        let at = world.unit(app.single().unwrap()).unwrap().pos();
+        let check = |app: &App, tile| {
+            let mut expected = Canvas::new(2400, 1480);
+            assert!(app.draw_command_bar(&mut expected, state, tile));
+            let mut actual = Canvas::new(2400, 1480);
+            app.match_frame(&mut actual, state);
+            let suffix = &actual.vertices[actual.vertices.len() - expected.vertices.len()..];
+            assert!(
+                suffix
+                    .iter()
+                    .zip(expected.vertices)
+                    .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+            );
+        };
+        app.cursor = view.center(at).map(|v| v * c.scale);
+        assert!(
+            app.command_hint(None, state, Some(at))
+                .0
+                .contains("LEAVE 1T STRAIGHT  1T DIAGONAL")
+        );
+        check(&app, Some(at));
+        app.drag_start = Some(app.cursor);
+        check(&app, None);
+        app.drag_start = None;
+        app.grab = Some((view.layer, app.cursor));
+        check(&app, None);
+        app.grab = None;
+        app.panning_map = true;
+        check(&app, None);
+        app.panning_map = false;
+        app.cursor = view
+            .minimap
+            .as_ref()
+            .unwrap()
+            .center(at)
+            .map(|v| v * c.scale);
+        check(&app, None);
+        let mut clean = Canvas::new(2400, 1480);
+        clean.no_hud = true;
+        assert!(!app.draw_command_bar(&mut clean, state, Some(at)));
+        assert!(clean.vertices.is_empty());
+    }
+
+    #[test]
     fn vehicle_buttons_issue_the_same_orders_as_keys() -> crate::Result<()> {
         use crate::display::{ElementState, MouseButton, PhysicalSize};
-        use moon2510::world::Pos;
 
         let mut pointer = client();
         let mut keyboard = client();
@@ -299,7 +414,7 @@ mod tests {
                     app.command_bar_hit(&c, state, [1050., top + 50.]),
                     mode.map(|_| KeyCode::Backspace)
                 );
-                assert!(app.draw_command_bar(&mut c, state));
+                assert!(app.draw_command_bar(&mut c, state, None));
             }
             app.advance = None;
             app.shift = false;
@@ -320,7 +435,7 @@ mod tests {
         let check = |app: &App, enabled: bool| {
             let state = app.state.as_ref().unwrap();
             let mut c = Canvas::new(1200, 740);
-            assert_eq!(app.draw_command_bar(&mut c, state), enabled);
+            assert_eq!(app.draw_command_bar(&mut c, state, None), enabled);
             assert_eq!(
                 app.command_bar_hit(&c, state, [50., 700.]),
                 enabled.then_some(KeyCode::KeyA)

@@ -179,7 +179,7 @@ display effects and stay out of saves and tick checksums.
 | Arrow keys or middle drag | Pan the board |
 | Wheel or pinch | Zoom toward the pointer up to 5×. While following a unit, keep it centered. |
 | +/- | Zoom around the camera focus |
-| Hold Alt or Option | Show weapon range for one selected vehicle |
+| Hold Alt or Option | Show weapon range and inspect explored skirmish terrain |
 | Escape | Close the window |
 
 A group holds either mobile units or one building. If members split
@@ -2136,6 +2136,12 @@ simulation position. A solid gold line marks ground reach. Short cyan
 dashes mark anti-air reach. The outline includes the same diagonal
 tolerance used for shooting. It does not check ammo, cooldown, vision or
 whether a target is present.
+
+With one armed surface vehicle selected in a skirmish, keep holding Alt
+and point at an explored tile. The command bar shows the terrain and
+how many ticks it takes that vehicle to **leave** the tile, straight or
+diagonally. **Blocked** means the vehicle cannot stand there. The readout
+ignores traffic and appears only after you explore all four corners.
 
 F2 follows a selected vehicle through movement and zoom. If it is lost,
 the camera stays at its last known position. F3 centers on the impact

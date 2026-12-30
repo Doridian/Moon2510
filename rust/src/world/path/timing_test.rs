@@ -5,7 +5,7 @@ use crate::world::{Combat, Command, Travel};
 const FROM: Pos = Pos { x: 6, y: 7 };
 const TO: Pos = Pos { x: 8, y: 7 };
 
-fn crossing(rough: u16, block_north: bool) -> Vec<(u64, Pos)> {
+fn crossing_world(rough: u16, sight: u8, obstacle: Pos) -> (World, UnitId) {
     // Four rows of paired rough corners paint exactly three rough
     // cells at (7, 6..=8). Kind 2 wins the ties on the surrounding rim.
     const TERRAIN: usize = 32 + 3 * 256;
@@ -19,17 +19,23 @@ fn crossing(rough: u16, block_north: bool) -> Vec<(u64, Pos)> {
     }
     let mut w = World::new(Land::parse(&bytes, None).unwrap(), 12);
     let profile = Combat {
+        sight,
         travel: Travel::Vehicle { straight: 4, rough },
         ..Combat::STOCK
     };
-    let owner = Player(0);
-    let unit = w.spawn_profile(owner, FROM, profile, 100).unwrap();
+    let unit = w.spawn_profile(Player(0), FROM, profile, 100).unwrap();
+    w.spawn(Player(1), obstacle).unwrap();
+    (w, unit)
+}
+
+fn crossing(rough: u16, block_north: bool) -> Vec<(u64, Pos)> {
     let obstacle = if block_north {
         Pos { x: 7, y: 6 }
     } else {
         Pos { x: 13, y: 13 }
     };
-    w.spawn(Player(1), obstacle).unwrap();
+    let owner = Player(0);
+    let (mut w, unit) = crossing_world(rough, Combat::STOCK.sight, obstacle);
     w.issue(owner, Command::Move { unit, to: TO }).unwrap();
     let occupied = w.known_obstacles(owner, Layer::Surface, false, |_| false);
     let plan = w.travel_search(w.unit(unit).unwrap(), &occupied, |at| at == TO);
@@ -77,4 +83,32 @@ fn occupied_corner_rules_out_the_preferred_northern_detour() {
             (18, TO),
         ]
     );
+}
+
+#[test]
+fn hidden_guard_affects_the_weighted_detour_only_at_collision() {
+    // The third step crosses into a new sight cell. A zero-sight hull
+    // cannot see its occupant from either of the first two steps.
+    let guard = Pos { x: 8, y: 6 };
+    let owner = Player(0);
+    let trace = |sight, obstacle| {
+        let (mut w, unit) = crossing_world(15, sight, obstacle);
+        w.enable_fog().unwrap();
+        w.issue(owner, Command::Move { unit, to: TO }).unwrap();
+        let mut positions = [FROM; 15];
+        for at in &mut positions[1..] {
+            assert_eq!(w.visible(owner, guard), sight != 0);
+            w.step().unwrap();
+            *at = w.unit(unit).unwrap().pos();
+        }
+        positions
+    };
+    let clear = trace(0, Pos { x: 13, y: 13 });
+    let hidden = trace(0, guard);
+    let visible = trace(1, guard);
+    assert_eq!(hidden[4], Pos { x: 6, y: 6 });
+    assert_eq!(visible[4], Pos { x: 6, y: 8 });
+    assert_eq!(hidden[..14], clear[..14]);
+    assert_eq!(clear[14], guard);
+    assert_eq!(hidden[14], Pos { x: 7, y: 5 });
 }

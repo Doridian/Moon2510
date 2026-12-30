@@ -1,0 +1,114 @@
+use super::*;
+use crate::mission::Bridge;
+
+const OWNER: Player = Player(0);
+
+fn p(x: u16, y: u16) -> Pos {
+    Pos { x, y }
+}
+
+fn check(w: &World, id: UnitId, at: Pos, label: &str, ticks: Option<[u16; 2]>) {
+    let info = w.known_travel(OWNER, id, at).unwrap();
+    assert_eq!((info.terrain.label(), info.ticks), (label, ticks), "{at:?}");
+}
+
+#[test]
+fn costs_follow_the_selected_hull_and_ignore_traffic() {
+    let land = Land::arena().with_bridges(&[Bridge {
+        entry: "deck".into(),
+        x: 11,
+        y: 4,
+        facing: 0,
+        height: 0x800,
+        kind: 0,
+    }]);
+    let mut w = World::new(land, 12);
+    let profile = Combat {
+        travel: Travel::Amphibious {
+            straight: 6,
+            rough: 9,
+            shallow: 8,
+            deep: 13,
+        },
+        ..Combat::STOCK
+    };
+    let hover = w.spawn_profile(OWNER, p(16, 2), profile, 100).unwrap();
+    let tank = w.spawn(OWNER, p(2, 2)).unwrap();
+    check(&w, hover, p(16, 2), "GROUND", Some([6, 8]));
+    check(&w, hover, p(15, 3), "ROUGH", Some([9, 12]));
+    w.spawn(Player(1), p(15, 3)).unwrap();
+    check(&w, hover, p(15, 3), "ROUGH", Some([9, 12]));
+    check(&w, hover, p(8, 4), "SHORE", Some([8, 11]));
+    check(&w, hover, p(9, 4), "SHALLOW", Some([8, 11]));
+    check(&w, hover, p(10, 4), "DEEP", Some([13, 17]));
+    check(&w, tank, p(10, 4), "DEEP", None);
+    check(&w, hover, p(11, 4), "BRIDGE", Some([6, 8]));
+
+    let mut lava = World::new(Land::arena().with_lava(true), 12);
+    let hover = lava.spawn_profile(OWNER, p(16, 2), profile, 100).unwrap();
+    check(&lava, hover, p(9, 4), "LAVA", None);
+}
+
+#[test]
+fn cliff_requires_all_four_explored_corners_even_across_sight_cells() {
+    // The only high point is in a fourth 4x4 sight cell.
+    let mut bytes = vec![0; 32 + 7 * 256 + 4];
+    bytes[0] = 16;
+    bytes[4] = 16;
+    bytes[32 + 2 * (4 * 16 + 4)] = 180;
+    let mut w = World::new(Land::parse(&bytes, None).unwrap(), 12);
+    let profile = Combat {
+        sight: 0,
+        ..Combat::STOCK
+    };
+    let tank = w.spawn_profile(OWNER, p(2, 3), profile, 100).unwrap();
+    let scout = w.spawn_profile(OWNER, p(5, 3), profile, 100).unwrap();
+    w.spawn_profile(OWNER, p(2, 4), profile, 100).unwrap();
+    w.spawn(Player(1), p(12, 12)).unwrap();
+    w.enable_fog().unwrap();
+    for at in [p(3, 3), p(4, 3), p(3, 4)] {
+        assert!(w.explored(OWNER, at));
+    }
+    assert!(!w.explored(OWNER, p(4, 4)));
+    assert!(w.known_travel(OWNER, tank, p(3, 3)).is_none());
+    w.issue(
+        OWNER,
+        Command::Move {
+            unit: scout,
+            to: p(5, 4),
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    assert!(!w.visible(OWNER, p(4, 3)));
+    check(&w, tank, p(3, 3), "CLIFF", None);
+}
+
+#[test]
+fn only_the_owner_can_inspect_a_surface_vehicle_even_with_shared_sight() {
+    let mut w = World::new(Land::flat(16, 16).unwrap().with_tunnel(5, 5), 12);
+    w.setup_tunnels(&[p(5, 5)]).unwrap();
+    let underground = w.spawn_tunnel(OWNER, p(5, 5)).unwrap();
+    let factory = w.spawn_factory(OWNER, p(7, 2)).unwrap();
+    let profile = Combat {
+        travel: Travel::vehicle(2),
+        ..Combat::STOCK
+    };
+    let plane = w.spawn_profile(OWNER, p(2, 3), profile, 100).unwrap();
+    w.configure_aviation(plane, Some(true), AirWeapon::None)
+        .unwrap();
+    let at = p(2, 2);
+    let tank = w.spawn(OWNER, at).unwrap();
+    w.spawn(Player(1), p(1, 1)).unwrap();
+    w.spawn(Player(2), p(12, 12)).unwrap();
+    w.set_teams(&[0, 1, 0]).unwrap();
+    w.enable_fog().unwrap();
+    check(&w, tank, at, "GROUND", Some([1, 1]));
+    for viewer in [Player(1), Player(2)] {
+        assert!(w.visible(viewer, at));
+        assert!(w.known_travel(viewer, tank, at).is_none());
+    }
+    for id in [underground, factory, plane] {
+        assert!(w.known_travel(OWNER, id, at).is_none());
+    }
+}

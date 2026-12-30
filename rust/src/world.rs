@@ -90,6 +90,10 @@ mod screen_test;
 mod siege;
 mod sites;
 mod snapshot;
+mod tile_travel;
+#[cfg(test)]
+mod tile_travel_test;
+pub use tile_travel::{TileTerrain, TileTravel};
 mod travel;
 pub(crate) use travel::{Domain, Travel};
 mod tunnels;

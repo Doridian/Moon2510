@@ -1881,18 +1881,19 @@ impl super::App {
             && !self.bookmarks.open
             && self.placing.is_none()
             && self.orbital.is_none();
-        let hovered = if hovering && self.advance.is_none() {
-            view.pick(c, world, cursor).and_then(|pos| {
-                let tile = self.hover_unit(world, player, pos, cursor[1] < view.center(pos)[1]);
-                view.hit(world, cursor, tile).filter(|unit| {
-                    !self.selected.contains(&unit.id())
-                        && (unit.building().is_none()
-                            || structure_visible(world, player, unit.player(), view.layer, pos))
-                })
-            })
+        let hover_tile = if hovering && self.advance.is_none() {
+            view.pick(c, world, cursor)
         } else {
             None
         };
+        let hovered = hover_tile.and_then(|pos| {
+            let tile = self.hover_unit(world, player, pos, cursor[1] < view.center(pos)[1]);
+            view.hit(world, cursor, tile).filter(|unit| {
+                !self.selected.contains(&unit.id())
+                    && (unit.building().is_none()
+                        || structure_visible(world, player, unit.player(), view.layer, pos))
+            })
+        });
         c.placements.split = c.vertices.len();
         for unit in world.units().filter(|u| u.layer() == view.layer) {
             let modeled_site =
@@ -2578,7 +2579,8 @@ impl super::App {
             self.producer_panel(c, world, producer, state.peer.is_none(), sale.as_ref());
             return;
         }
-        if self.draw_watch(c, state, &view) || self.draw_command_bar(c, state) {
+        let surface_tile = hover_tile.filter(|_| view.layer == Layer::Surface);
+        if self.draw_watch(c, state, &view) || self.draw_command_bar(c, state, surface_tile) {
             return;
         }
         if self.selected.is_empty() && state.game.objective() == Objective::None && !state.auto {
