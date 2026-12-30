@@ -58,7 +58,8 @@ impl Terrain {
             for x in 0..width - 1 {
                 let i = y * width + x;
                 let mut key = 0;
-                for corner in [i, i + 1, i + width + 1, i + width] {
+                let points = [i, i + 1, i + width + 1, i + width];
+                for corner in points {
                     key = key << 3 | u16::from(land.points()[corner].terrain & 7);
                 }
                 let (key, transform) = canonical(key);
@@ -66,7 +67,11 @@ impl Terrain {
                 // The editor retries without the flag if no variant exists.
                 if let Some(options) = tiles.get(&(key | flag)).or_else(|| tiles.get(&key)) {
                     let (index, own) = options[(x * 7 + y * 13) % options.len()];
-                    cells[i] = Some(corners(index, own, transform));
+                    let mut uv = corners(index, own, transform);
+                    if key == 0o1111 {
+                        uv.rotate_right(ridge_turn(points.map(|p| land.points()[p].height)));
+                    }
+                    cells[i] = Some(uv);
                 }
             }
         }
@@ -99,6 +104,24 @@ impl Terrain {
 
     fn cell(&self, x: u16, y: u16) -> Option<Corners> {
         self.cells[usize::from(y) * self.width + usize::from(x)]
+    }
+}
+
+// groundtiles.cpp find_candidates aligns uniform kind 1 with the higher
+// edge beside the first peak, in clockwise order starting at northwest.
+// Leave the fog palette unrotated until all four heights are known.
+fn ridge_turn(height: [u16; 4]) -> usize {
+    let mut peak = 0;
+    for i in 1..4 {
+        if height[i] > height[peak] {
+            peak = i;
+        }
+    }
+    let previous = (peak + 3) % 4;
+    if height[previous] > height[(peak + 1) % 4] {
+        previous
+    } else {
+        peak
     }
 }
 
@@ -315,6 +338,86 @@ mod tests {
         assert!(atlas(&sheet).is_err());
         sheet[20..24].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(atlas(&sheet).is_err());
+    }
+
+    // Place a single uniform cell on the east edge of a sight cell. Heights
+    // are in the NW, NE, SE, SW order used by groundtiles.cpp.
+    const EDGE: Pos = Pos { x: 11, y: 4 };
+
+    fn ridge(heights: [u16; 4], kind: u8, key: u16) -> (Land, Terrain) {
+        const AREA: usize = 32 * 16;
+        let mut bytes = vec![0; 32 + 7 * AREA + 4];
+        bytes[0] = 32;
+        bytes[4] = 16;
+        let nw = usize::from(EDGE.y * 32 + EDGE.x);
+        for (i, height) in [nw, nw + 1, nw + 33, nw + 32].into_iter().zip(heights) {
+            let start = 32 + 2 * i;
+            bytes[start..start + 2].copy_from_slice(&height.to_le_bytes());
+            bytes[32 + 3 * AREA + i] = kind;
+        }
+        let land = Land::parse(&bytes, None).unwrap();
+        let mut sheet = Vec::new();
+        for value in [0x00584554_u32, 1, 0x03000002, 0x8888, 64, 64] {
+            sheet.extend(value.to_le_bytes());
+        }
+        sheet.extend(vec![255; SIDE * SIDE * 4]);
+        let atlas = Terrain::build(&land, &[key], &sheet).unwrap();
+        (land, atlas)
+    }
+
+    #[test]
+    fn uniform_rock_points_along_the_high_edge() {
+        let [a, b, c, d] = corners(0, 0, 0);
+        for (heights, expected) in [
+            ([200, 0, 0, 0], [a, b, c, d]),
+            ([0, 200, 0, 0], [d, a, b, c]),
+            ([0, 0, 200, 0], [c, d, a, b]),
+            ([0, 0, 0, 200], [b, c, d, a]),
+            // The first maximum wins. Only a strictly higher predecessor
+            // turns the image back one step, including across NW to SW.
+            ([0, 200, 0, 200], [d, a, b, c]),
+            ([200, 20, 0, 80], [b, c, d, a]),
+            ([0, 80, 200, 20], [d, a, b, c]),
+            ([80; 4], [a, b, c, d]),
+        ] {
+            let (_, atlas) = ridge(heights, 1, 0o1111);
+            assert_eq!(atlas.cell(EDGE.x, EDGE.y), Some(expected), "{heights:?}");
+        }
+        // The flagged art and its plain fallback turn alike. Other
+        // uniform materials keep their original texture orientation.
+        for key in [0o1111 | 0x1000, 0o1111] {
+            let (_, atlas) = ridge([0, 0, 200, 0], 9, key);
+            assert_eq!(atlas.cell(EDGE.x, EDGE.y), Some([c, d, a, b]));
+        }
+        let (_, grass) = ridge([0, 0, 200, 0], 3, 0o3333);
+        assert_eq!(grass.cell(EDGE.x, EDGE.y), Some([a, b, c, d]));
+    }
+
+    #[test]
+    fn rock_orientation_waits_for_scouting_and_survives_withdrawal() {
+        use moon2510::world::Command;
+        let player = Player(0);
+        let start = Pos { x: 1, y: 4 };
+        let east = Pos { x: 12, y: 4 };
+        let [a, b, c, d] = corners(0, 0, 0);
+        for (height, known) in [(0, [a, b, c, d]), (200, [d, a, b, c])] {
+            let (land, atlas) = ridge([0, height, 0, 0], 1, 0o1111);
+            let mut world = World::new(land, 12);
+            let unit = world.spawn(player, start).unwrap();
+            world.spawn(Player(1), Pos { x: 29, y: 4 }).unwrap();
+            world.enable_fog().unwrap();
+            assert!(world.visible(player, EDGE) && !world.explored(player, east));
+            assert_eq!(atlas.known_cell(&world, player, EDGE), Some([a, b, c, d]));
+            for to in [Pos { x: 6, y: 4 }, start] {
+                world.issue(player, Command::Move { unit, to }).unwrap();
+                for _ in 0..6 {
+                    world.step().unwrap();
+                }
+                assert_eq!(world.visible(player, east), to != start);
+                assert!(world.explored_corners(player, EDGE));
+                assert_eq!(atlas.known_cell(&world, player, EDGE), Some(known));
+            }
+        }
     }
 
     #[test]

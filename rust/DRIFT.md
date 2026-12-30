@@ -10,6 +10,17 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Ridge textures at rules 124
+
+[C++](../src/groundtiles.cpp#L685-L720) turns a uniform kind 1 tile
+toward the high edge. Rust previously faced every such tile the same
+way. [Terrain selection](src/display/terrain.rs) now uses the first
+highest corner clockwise from northwest, stepping back one corner
+when that neighbor is higher than the next. The same rule applies
+when falling back to an unflagged tile. A partly explored cell keeps
+its neutral orientation so hidden heights cannot affect the picture.
+Variant selection still uses tile coordinates in Rust.
+
 ## Fogged placement and targeting at rules 124
 
 Previously a client could tell a target would die or leave sight

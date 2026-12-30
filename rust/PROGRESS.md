@@ -75,6 +75,13 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Orienting ridge textures
+
+- Uniform rock tiles turn with the high edge in installed terrain.
+  [Tests](src/display/terrain.rs) cover peak ties, clockwise wraparound,
+  flagged variants and fallback, and a hidden peak before and after
+  scouting. This changes presentation only.
+
 ### Local control after a multiplayer save
 
 - Use `play --load FILE --slot N` with the original terrain flags to
