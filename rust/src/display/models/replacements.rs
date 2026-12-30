@@ -61,7 +61,7 @@ impl Artwork {
         Self::open(Path::new(SOURCE)).unwrap_or_default()
     }
 
-    fn open(dir: &Path) -> Result<Self> {
+    pub(super) fn open(dir: &Path) -> Result<Self> {
         Ok(Self {
             meshes: files(&dir.join("meshes"), "msh")?,
             images: files(&dir.join("Textures"), "png")?,

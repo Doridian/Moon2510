@@ -75,6 +75,19 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Repository model check on Vulkan
+
+- [HQ placement test](src/display/models/preview_test.rs) pairs the
+  repository ED headquarters mesh and PNGs with the synthetic Basin
+  skirmish. It checks the preview pixels, confirms the save stayed
+  unchanged while hovering, then issues a real construction order and
+  checks the finished base at the same transform. No installed archives
+  are required. Run the ignored `offscreen_triangle` suite from a checkout
+  with `art/models` present. This fixture bypasses the installed header
+  comparison only in the test.
+- Linux passed strict Clippy, 484 graphics tests, twelve Vulkan checks
+  and eight CLI checks. A separate render of both stages was inspected.
+
 ### Building placement preview
 
 - [Site drawing](src/display/scene/sites.rs) looks up the owner's

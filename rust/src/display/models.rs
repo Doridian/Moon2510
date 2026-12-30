@@ -65,6 +65,8 @@ pub(super) struct Placements {
 }
 
 mod builders;
+#[cfg(test)]
+mod preview_test;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Product {

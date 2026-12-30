@@ -224,7 +224,7 @@ fn checked_replacement(original: &[u8], candidate: &[u8]) -> Result<Geometry> {
     Ok(geometry)
 }
 
-fn parse(bytes: &[u8]) -> Result<Geometry> {
+pub(crate) fn parse(bytes: &[u8]) -> Result<Geometry> {
     decode(bytes, |_| Ok(()))
 }
 
