@@ -1139,10 +1139,12 @@ fn installed_conquest_offscreen() -> Result<()> {
         app.frame(&mut c, state);
         let drawn: usize = c.placements.instances.values().map(Vec::len).sum();
         assert!(drawn < w.units().count());
+        let stacks = view.stacks(w, state.player);
         assert_eq!(
             drawn,
             w.units()
-                .filter(|u| view.symbol_visible(&c, view.unit_symbol(u)))
+                .map(|u| view.placement(u, &stacks))
+                .filter(|&symbol| symbol.1 >= 16. && view.symbol_visible(&c, symbol))
                 .count()
         );
         batched |= drawn > c.placements.instances.len();

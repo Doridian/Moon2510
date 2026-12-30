@@ -2650,9 +2650,11 @@ mod tests {
         let [x, y] = view.center(command.pos());
         app.frame(&mut canvas, state);
         assert!(canvas.placements.instances.len() > 1);
+        let stacks = view.stacks(world, state.player);
         let visible = world
             .visible_units(state.player)
-            .filter(|u| view.symbol_visible(&canvas, view.unit_symbol(u)))
+            .map(|u| view.placement(u, &stacks))
+            .filter(|&symbol| symbol.1 >= 16. && view.symbol_visible(&canvas, symbol))
             .count();
         assert_eq!(
             canvas.placements.instances.values().flatten().count(),
@@ -2673,7 +2675,13 @@ mod tests {
             let mut canvas = Canvas::new(1200, 740);
             app.frame(&mut canvas, state);
             if zoom < 1. {
-                assert!(canvas.placements.instances.is_empty());
+                let view = app.camera.view(&canvas, world);
+                let (_, size) = view.unit_symbol(command);
+                assert!(size < 16.);
+                assert!(!canvas.placements.instances.contains_key(&index));
+                for item in canvas.placements.instances.values().flatten() {
+                    assert!(item.rect[2] * canvas.w * 0.5 >= 16. - 0.001);
+                }
             } else {
                 assert!(
                     (canvas.placements.instances[&index][0].rect[2] - 3. * rect[2]).abs() < 1.0e-5

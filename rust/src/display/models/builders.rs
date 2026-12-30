@@ -146,13 +146,29 @@ impl Models {
 mod tests {
     use super::super::Model;
     use super::*;
+    use crate::display::{App, Canvas, KeyCode, tests::client};
+    use moon2510::world::Command;
     use moon2510::{land::Land, skirmish, world::Pos};
+    use std::sync::Arc;
+
+    fn catalog(game: &Session, designs: &[(Kind, Appearance)]) -> Arc<Models> {
+        Arc::new(Models::catalog(
+            Vec::new(),
+            products(game, designs),
+            |_, _| {
+                Ok(Model {
+                    vertices: Vec::new(),
+                    bounds: [0., 0., 0., 1.],
+                    muzzles: Vec::new(),
+                    batches: Vec::new(),
+                })
+            },
+            |_, _| None,
+        ))
+    }
 
     #[test]
     fn tactical_toggle_keeps_orders_selection_and_uploaded_catalog() -> Result<()> {
-        use crate::display::{App, Canvas, KeyCode, tests::client};
-        use moon2510::world::Command;
-        use std::sync::Arc;
         let mut app = client();
         let unit = app.single().unwrap();
         app.queue(&[Command::Stop { unit }])?;
@@ -164,19 +180,7 @@ mod tests {
         let state = app.state.as_ref().unwrap();
         let saved = state.game.save();
         let designs = [(Kind::Vehicle, design("tank", Some("gun")))];
-        let models = Arc::new(Models::catalog(
-            Vec::new(),
-            products(&state.game, &designs),
-            |_, _| {
-                Ok(Model {
-                    vertices: Vec::new(),
-                    bounds: [0., 0., 0., 1.],
-                    muzzles: Vec::new(),
-                    batches: Vec::new(),
-                })
-            },
-            |_, _| None,
-        ));
+        let models = catalog(&state.game, &designs);
         app.key(KeyCode::F10)?;
         assert!(!app.symbols_only);
         app.model = Some(models.clone());
@@ -190,6 +194,99 @@ mod tests {
         assert_eq!(app.single(), Some(unit));
         assert_eq!(app.inputs, [Command::Stop { unit }]);
         assert_eq!(app.state.as_ref().unwrap().game.save(), saved);
+        Ok(())
+    }
+
+    fn factory_and_tank() -> Result<Session> {
+        use moon2510::session::TICKS_PER_TURN;
+        use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
+
+        // Give the synthetic factory a solid 2x2 footprint. The plan ends
+        // in its price, duration, power demand and original one-tile mask.
+        let mut bytes = skirmish::builders(2, 12)?.world().snapshot();
+        let plan = [200, 0, 0, 0, 30, 0, 40, 0, 0, 128, 0, 0];
+        let offset = bytes.windows(plan.len()).position(|v| v == plan).unwrap() + 8;
+        bytes[offset..offset + 4].copy_from_slice(&0xcc00u32.to_le_bytes());
+        let world = World::restore(Land::flat(64, 64)?, &bytes)?;
+        let unit = world
+            .units()
+            .find(|u| u.player() == Player(0))
+            .unwrap()
+            .id();
+        let mut game = Session::new(world, 2)?;
+        let mut host = Host::new(2)?;
+        let mut source = OrderSource::new(MachineId(0), OrderNo(0))?;
+        for (building, at) in [
+            (Building::PowerPlant, Pos { x: 9, y: 8 }),
+            (Building::Factory, Pos { x: 10, y: 9 }),
+        ] {
+            host.submit(source.issue(Command::Construct { unit, building, at })?)?;
+            let ticks = game.world().construction_ticks(building).unwrap();
+            for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+                game.advance(host.seal()?)?;
+            }
+        }
+        let factory = game.world().units().find(|u| u.is_factory()).unwrap();
+        assert_eq!(factory.tiles().count(), 4);
+        host.submit(source.issue(Command::Produce { unit: factory.id() })?)?;
+        let ticks = game.world().vehicle_ticks(factory.id());
+        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+            game.advance(host.seal()?)?;
+        }
+        Ok(game)
+    }
+
+    #[test]
+    fn projected_size_selects_mesh_or_tactical_symbol_per_unit() -> Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = factory_and_tank()?;
+        let factory = Kind::Structure(Building::Factory);
+        let models = catalog(
+            &state.game,
+            &[
+                (factory, design("factory", None)),
+                (Kind::Vehicle, design("tank", Some("gun"))),
+            ],
+        );
+        let world = state.game.world();
+        let find = |kind| world.units().find(|u| Kind::for_unit(u) == kind).unwrap();
+        let building = models.resolve(find(factory), world).unwrap();
+        let tank = models.resolve(find(Kind::Vehicle), world).unwrap();
+        let at = find(Kind::Vehicle).pos();
+        assert_ne!(building, tank);
+        let mut app = App::new(state);
+        app.model = Some(models);
+        let draw = |app: &App| {
+            let state = app.state.as_ref().unwrap();
+            let mut c = Canvas::new(1200, 740);
+            c.no_hud = true;
+            app.frame(&mut c, state);
+            // Without HUD bars, team color inside the tank's tile comes
+            // from the tactical hull. Mesh instances live in a separate pass.
+            let [x, y] = app.board_view(&c, state.game.world()).center(at);
+            let symbol = c.vertices.iter().any(|v| {
+                v.color == [72. / 255., 230. / 255., 244. / 255., 1.]
+                    && ((v.pos[0] + 1.) * c.w * 0.5 - x).abs() < 5.
+                    && ((1. - v.pos[1]) * c.h * 0.5 - y).abs() < 5.
+            });
+            let meshes = &c.placements.instances;
+            (
+                meshes.contains_key(&building),
+                meshes.contains_key(&tank),
+                symbol,
+            )
+        };
+        // At 64x64 the fitted camera clamps to 22 pixels per tile.
+        app.camera.zoom = 16. / 22.;
+        assert_eq!(draw(&app), (true, true, false));
+        app.camera.zoom = 15.99 / 22.;
+        assert_eq!(draw(&app), (true, false, true));
+        app.camera.zoom = 13. / 22.;
+        assert_eq!(draw(&app), (true, false, true));
+        app.key(KeyCode::F10)?;
+        assert_eq!(draw(&app), (false, false, true));
+        app.key(KeyCode::F10)?;
+        assert_eq!(draw(&app), (true, false, true));
         Ok(())
     }
 

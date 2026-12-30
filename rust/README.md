@@ -1956,8 +1956,10 @@ its fullscreen setting when a match starts.
 
 Press **F10** to compare the installed models with tactical symbols
 without changing the camera or selection. Press it again to use models
-where available. Terrain stays the same. At distant zoom, or with no
-models loaded, the game always draws symbols.
+where available. Terrain stays the same. Anything smaller than 16
+logical pixels uses a symbol. A large factory can keep its model
+as nearby vehicles switch to symbols. Two units sharing a tile
+switch sooner because each gets half the space.
 
 At close zoom, a factory drawn as a symbol raises its shutter during
 the second half of production. The owner sees green lamps for work in

@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Model detail at rules 117
+
+The 16-pixel threshold now uses each object's projected size. This
+includes the solid part of a building footprint, an aircraft's change
+in scale with altitude, and the two halves of a shared tile. The
+choice remains local and has no effect on hit tests or simulation.
+
 ## Terrain flashes at rules 117
 
 A visible explosion, projectile impact or beam hit briefly tints nearby

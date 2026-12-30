@@ -1769,65 +1769,39 @@ impl super::App {
             }
             view.placement(unit, &stacks)
         };
-        // Keep uploaded meshes resident. Placements, contact shadows
-        // and muzzle positions all use the same presentation choice.
-        let models = self
-            .model
-            .as_deref()
-            .filter(|_| !self.symbols_only && view.size >= 16.);
-        let visual = |u: &moon2510::world::Unit| {
-            let models = models?;
-            if partial_contact(world, player, u).is_some() {
-                return None;
-            }
-            models.resolve(u, world)
-        };
+        // Use the final on-screen size. A stack can halve a vehicle's
+        // width while a large building can span several map tiles.
+        let models = self.model.as_deref().filter(|_| !self.symbols_only);
+        let mut meshes = BTreeMap::new();
         // Draw the silhouette at ground level before the model pass. A
         // second occupant already provides a reference for a stacked plane.
         let shared =
             |unit: &Unit| stacks.contains(&unit.pos()) || view.survivors.contains_key(&unit.id());
-        if view.layer == Layer::Surface {
-            for unit in world.visible_units_on(player, view.layer) {
-                if unit.building().is_some() || unit.is_ship() {
-                    continue;
-                }
-                if shared(unit) || visual(unit).is_some() {
-                    continue;
-                }
-                let (at, size) = placement(unit);
-                let heading = || self.headings.sample(unit.id(), self.phase).hull;
-                if unit.airborne() {
-                    view.air_shadow(c, at, unit.altitude(), heading());
-                } else if !unit.is_aircraft() && view.symbol_visible(c, (at, size)) {
-                    ground_shadow::draw(c, at, size, heading(), unit.is_carrier());
-                }
+        for unit in world.visible_units_on(player, view.layer) {
+            let fallback_shadow = view.layer == Layer::Surface
+                && unit.building().is_none()
+                && !unit.is_ship()
+                && !shared(unit);
+            if models.is_none() && !fallback_shadow {
+                continue;
             }
-        }
-        if let Some(models) = models {
-            for unit in world.visible_units_on(player, view.layer) {
-                let (at, size) = view.placement(unit, &stacks);
-                let hull_visible = view.symbol_visible(c, (at, size));
-                let ground = if unit.airborne() && !shared(unit) {
-                    view.air_ground(c, at, unit.altitude())
-                } else {
-                    None
-                };
-                if !hull_visible && ground.is_none() {
-                    continue;
-                }
-                let Some(index) = visual(unit) else { continue };
-                if hull_visible
-                    && !c.no_hud
-                    && self.selected.contains(&unit.id())
-                    && unit.player() == player
-                    && unit.building().is_none()
-                {
-                    hover::underlay(c, at, size, team);
-                }
-                let mut instance = models.meshes[index].instance(
-                    c.model_rect(at, size),
-                    self.headings.sample(unit.id(), self.phase),
-                );
+            let (at, size) = placement(unit);
+            let hull_visible = view.symbol_visible(c, (at, size));
+            let ground = if unit.airborne() && !shared(unit) {
+                view.air_ground(c, at, unit.altitude())
+            } else {
+                None
+            };
+            if !hull_visible && ground.is_none() {
+                continue;
+            }
+            let facing = || self.headings.sample(unit.id(), self.phase);
+            if size >= 16.
+                && let Some(models) = models
+                && partial_contact(world, player, unit).is_none()
+                && let Some(index) = models.resolve(unit, world)
+            {
+                let mut instance = models.meshes[index].instance(c.model_rect(at, size), facing());
                 if unit.airborne() {
                     let shadow = ground.map_or([0.; 4], |p| c.model_rect(p, view.size));
                     instance = instance.with_shadow(shadow);
@@ -1837,9 +1811,30 @@ impl super::App {
                     .entry(index)
                     .or_default()
                     .push(instance);
+                meshes.insert(unit.id(), index);
+            } else if fallback_shadow {
+                if unit.airborne() {
+                    view.air_shadow(c, at, unit.altitude(), facing().hull);
+                } else if !unit.is_aircraft() {
+                    ground_shadow::draw(c, at, size, facing().hull, unit.is_carrier());
+                }
             }
-            c.placements.split = c.vertices.len();
         }
+        // Paint selection beneath the mesh but above all tactical shadows.
+        if !c.no_hud && !meshes.is_empty() {
+            for &id in &self.selected {
+                if meshes.contains_key(&id)
+                    && let Some(unit) = world.unit(id)
+                    && unit.player() == player
+                    && unit.building().is_none()
+                    && let (at, size) = placement(unit)
+                    && view.symbol_visible(c, (at, size))
+                {
+                    hover::underlay(c, at, size, team);
+                }
+            }
+        }
+        c.placements.split = c.vertices.len();
         for unit in world.units().filter(|u| u.layer() == view.layer) {
             if unit.construction().is_some() {
                 view.reservation(
@@ -1870,7 +1865,7 @@ impl super::App {
             if !view.symbol_visible(c, (at, size)) {
                 continue;
             }
-            let modeled = visual(unit).is_some();
+            let modeled = meshes.contains_key(&unit.id());
             art::unit(
                 c,
                 world,
@@ -1985,7 +1980,7 @@ impl super::App {
                     && view.symbol_visible(c, (center, size))
                 {
                     let facing = self.headings.sample(unit.id(), self.phase);
-                    if let Some(index) = visual(unit)
+                    if let Some(&index) = meshes.get(&unit.id())
                         && let Some(models) = models
                     {
                         let ordinal = volley.entry(unit.id()).or_insert(0);

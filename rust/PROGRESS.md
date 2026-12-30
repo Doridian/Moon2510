@@ -75,6 +75,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Model selection by screen size
+
+- [Scene drawing](src/display/scene.rs) resolves each eligible mesh once
+  after viewport culling. The shadow, underlay, tactical symbol and muzzle
+  all use the same choice. Partial building contacts never draw a mesh.
+- A synthetic 2×2 factory and its tank both use models at 16 pixels per
+  tile. Only the factory keeps its model at 13. F10 restores the mixed
+  view after forcing symbols. Installed checks cover half-tile stacks.
+- Linux passed strict Clippy, 483 graphics tests, ten Vulkan checks and
+  eight export tests. Installed data checks remain separate.
+
 ### Local combat lighting
 
 - [Terrain flashes](src/display/scene/flash.rs) follow the visible

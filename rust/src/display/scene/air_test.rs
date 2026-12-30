@@ -23,6 +23,55 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
     let w = state.game.world();
     let at = w.unit(tank).unwrap().pos();
     app.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+    // At normal zoom a full tile qualifies for a mesh but neither half
+    // of the stack does. Cap the tile size for smaller map revisions.
+    let mut far = Canvas::new(1200, 740);
+    app.camera.zoom = 1.;
+    app.camera.zoom = (24. / app.camera.view(&far, w).size).min(1.);
+    let view = app.camera.view(&far, w);
+    assert!(view.size >= 16.);
+    let stacks = view.stacks(w, state.player);
+    app.frame(&mut far, state);
+    for id in [plane, tank] {
+        let u = w.unit(id).unwrap();
+        let (center, size) = view.placement(u, &stacks);
+        assert!(size < 16.);
+        let rect = far.model_rect(center, size);
+        assert!(
+            far.placements
+                .instances
+                .values()
+                .flatten()
+                .all(|item| item.rect != rect)
+        );
+
+        // Check the sprite body itself, so a missing unit with just a
+        // status bar would fail even if the mesh was correctly culled.
+        let mut sprite = Canvas::new(1200, 740);
+        sprite.no_hud = true;
+        art::unit(
+            &mut sprite,
+            w,
+            u,
+            state.player,
+            (center, size),
+            art::UnitStyle {
+                facing: Some(app.headings.sample(id, app.phase)),
+                ..Default::default()
+            },
+        );
+        assert!(!sprite.vertices.is_empty());
+        assert!(
+            far.vertices[far.placements.split..]
+                .windows(sprite.vertices.len())
+                .any(|window| {
+                    window
+                        .iter()
+                        .zip(&sprite.vertices)
+                        .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+                })
+        );
+    }
     app.camera.zoom = 2.;
     let mut canvas = Canvas::new(1200, 740);
     let view = app.camera.view(&canvas, w);
@@ -54,6 +103,7 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
     let [top, bottom] = [plane, tank].map(|id| {
         let u = w.unit(id).unwrap();
         let (center, size) = view.placement(u, &stacks);
+        assert!(size >= 16.);
         let index = app.model.as_ref().unwrap().resolve(u, w).unwrap();
         // The mesh and click target must move together at any zoom.
         let rect = canvas.model_rect(center, size);
