@@ -1743,6 +1743,35 @@ and GPU filtering can change the appearance between machines.
 With this option, `--trace` covers the whole recording and `--save`
 writes its final state. Use `--window` and turn ranges separately.
 
+### Export a replay clip
+
+Use `--frames FIRST LAST` with a graphics build to stream a range
+of absolute ticks, including both endpoints. For example, this Bash
+pipeline produces six seconds of a 12-player Arena match. FFmpeg
+encodes the video separately. Pick fresh output names.
+
+```sh
+set -o pipefail
+cargo build --locked --features graphics
+target/debug/moon2510 demo --arena --players 12 --seed 12 --turns 24 --record arena.rec
+target/debug/moon2510 replay arena.rec --arena --camera 5 7 1.5 --frames 1 120 |
+  ffmpeg -n -f rawvideo -pixel_format rgba -video_size 1280x768 -framerate 60 -i - \
+    -c:v libx264 -pix_fmt yuv420p -movflags +faststart arena.mp4
+```
+
+The stream contains tightly packed RGBA8 pixels from top to bottom.
+There are three frames per tick. The third matches a still at that
+tick with the same camera, perspective and renderer. The opening
+checkpoint has no incoming movement. Select it explicitly to include
+it. Pipe the output directly to an encoder to avoid storing about
+225 MiB of raw data per second.
+
+The client verifies the whole recording before emitting pixels, then
+replays it while rendering. A failed write stops the export.
+`--save` writes the final replay state on success even if the clip
+ends earlier. Use `--trace`, `--screenshot`, `--window` and turn
+ranges in a separate run. Use `--perspective` for skirmish fog.
+
 ### Replay a turn range
 
 Use absolute ticks at five-tick boundaries. For example, in the opening
@@ -2252,7 +2281,8 @@ MOON_ARCHIVES=/path/to/WDFiles/Levels.wd MOON_PARAMETERS=/path/to/WDFiles/Parame
 On Linux, run `cargo build --locked --features graphics` and
 `bash tests/window.sh` to check the window shortcut during a live
 match. It starts its own virtual display and needs Xvfb, xauth and
-xdotool. The host listens only on the loopback interface.
+xdotool. Install the X11 keyboard runtime as well (on Ubuntu,
+`libxkbcommon-x11-0`). The host listens only on the loopback interface.
 
 The offscreen checks need a GPU or software Vulkan. Linux CI uses Mesa
 Lavapipe with generated test textures. It also renders a Basin match

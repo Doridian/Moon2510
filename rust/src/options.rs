@@ -160,10 +160,16 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 turns (graphics feature). Verifies the full recording.
                                 --trace and --save cover the full replay. Incompatible
                                 with --window, --from-tick and --to-tick.
+  --frames FIRST LAST           Verify the full replay before writing raw 1280x768
+                                RGBA8 frames to stdout at 60 fps (graphics feature).
+                                Includes both absolute ticks, even between turns,
+                                with 3 frames per tick. --save writes the final state.
+                                Cannot combine with --trace, --window, --screenshot,
+                                --from-tick or --to-tick.
   --perspective N               View a skirmish replay from player N (0 to 15).
-                                Requires --window or --screenshot.
+                                Requires --window, --screenshot or --frames.
   --camera X Y ZOOM             Start a replay centered on zero-based tile X Y.
-                                Use zoom 0.4 to 5.0 with --window or --screenshot.
+                                Use zoom 0.4 to 5.0 with --window, --screenshot or --frames.
   --record FILE                 Write a new recording
   --save FILE                   Write a new checkpoint on exit
   --load FILE                   Resume a checkpoint using the same terrain
@@ -264,7 +270,7 @@ fn replay_tick(flag: &str, value: &str) -> Result<u64> {
         .ok()
         .filter(|&n| n <= max && value.bytes().all(|b| b.is_ascii_digit()))
         .ok_or_else(|| format!("{flag} requires a tick from 0 to {max}"))?;
-    if flag != "--screenshot" && !tick.is_multiple_of(step) {
+    if matches!(flag, "--from-tick" | "--to-tick") && !tick.is_multiple_of(step) {
         return Err(format!("{flag} requires a multiple of {step} from 0 to {max}").into());
     }
     Ok(tick)
@@ -292,6 +298,7 @@ pub(super) struct Options {
     pub(super) from_tick: Option<u64>,
     pub(super) to_tick: Option<u64>,
     pub(super) screenshot: Option<(u64, String)>,
+    pub(super) frames: Option<(u64, u64)>,
     pub(super) perspective: Option<u8>,
     pub(super) camera: Option<(u16, u16, f32)>,
     pub(super) players: Option<u8>,
@@ -372,6 +379,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         from_tick: None,
         to_tick: None,
         screenshot: None,
+        frames: None,
         perspective: None,
         camera: None,
         players: None,
@@ -473,9 +481,21 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                         .ok_or("--perspective requires a player ID from 0 to 15")?,
                 );
             }
-            "--from-tick" | "--to-tick" | "--screenshot" => {
+            "--from-tick" | "--to-tick" | "--screenshot" | "--frames" => {
                 if !matches!(opts.mode, Mode::Replay(_)) {
                     return Err(format!("{flag} only applies to replay").into());
+                }
+                if flag == "--frames" {
+                    if opts.frames.is_some() {
+                        return Err("duplicate --frames".into());
+                    }
+                    let first = replay_tick(&flag, &value()?)?;
+                    let last = replay_tick(&flag, &value()?)?;
+                    if first > last {
+                        return Err("--frames FIRST must not exceed LAST".into());
+                    }
+                    opts.frames = Some((first, last));
+                    continue;
                 }
                 if flag == "--screenshot" {
                     if opts.screenshot.is_some() {
@@ -672,12 +692,21 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--from-tick must not exceed --to-tick".into());
     }
-    if !opts.window && opts.screenshot.is_none() {
+    if opts.frames.is_some()
+        && (opts.trace
+            || opts.window
+            || opts.screenshot.is_some()
+            || opts.from_tick.is_some()
+            || opts.to_tick.is_some())
+    {
+        return Err("--frames cannot be used with --trace, --window, --screenshot, --from-tick or --to-tick".into());
+    }
+    if !opts.window && opts.screenshot.is_none() && opts.frames.is_none() {
         if opts.camera.is_some() {
-            return Err("--camera requires --window or --screenshot".into());
+            return Err("--camera requires --window, --screenshot or --frames".into());
         }
         if opts.perspective.is_some() {
-            return Err("--perspective requires --window or --screenshot".into());
+            return Err("--perspective requires --window, --screenshot or --frames".into());
         }
     }
     if let Some((_, output)) = &opts.screenshot {
@@ -920,6 +949,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     if opts.screenshot.is_some() && !cfg!(feature = "graphics") {
         return Err("--screenshot needs a build with --features graphics".into());
     }
+    if opts.frames.is_some() && !cfg!(feature = "graphics") {
+        return Err("--frames needs a build with --features graphics".into());
+    }
     Ok(opts)
 }
 
@@ -928,7 +960,76 @@ mod tests {
     use super::*;
 
     #[test]
-    fn replay_camera_accepts_zoom_limits_and_both_graphical_outputs() {
+    fn replay_frames_are_inclusive_and_keep_graphical_options_and_final_save() {
+        let replay =
+            |args: &str| parse("replay".into(), args.split_whitespace().map(str::to_owned));
+        assert_eq!(replay("rec").unwrap().frames, None);
+        for (first, last) in [(0, 0), (3, 3), (1, 14), (0, 21_474_836_475)] {
+            let result = replay(&format!(
+                "rec --perspective 2 --frames {first} {last} --camera 8 4 2.5 --save final.save"
+            ));
+            if cfg!(feature = "graphics") {
+                let opts = result.unwrap();
+                assert_eq!(opts.frames, Some((first, last)));
+                assert_eq!(opts.perspective, Some(2));
+                assert_eq!(opts.camera, Some((8, 4, 2.5)));
+                assert_eq!(opts.save.as_deref(), Some("final.save"));
+                assert_eq!((opts.from_tick, opts.to_tick), (None, None));
+                assert!(!opts.window && !opts.trace && opts.screenshot.is_none());
+            } else {
+                let error = result.err().unwrap().to_string();
+                assert!(error.contains("--frames") && error.contains("--features graphics"));
+            }
+        }
+    }
+
+    #[test]
+    fn frames_rejects_invalid_ticks_and_conflicting_output_before_graphics_check() {
+        let reject = |args: &str| {
+            let mut words = args.split_whitespace().map(str::to_owned);
+            let error = parse(words.next().unwrap(), words)
+                .err()
+                .unwrap()
+                .to_string();
+            assert!(
+                error.contains("--frames") && !error.contains("--features graphics"),
+                "{args} {error}"
+            );
+        };
+        for tick in [
+            "-1",
+            "+1",
+            "1.0",
+            "１２",
+            "21474836476",
+            "18446744073709551616",
+        ] {
+            reject(&format!("replay rec --frames {tick} 21474836475"));
+            reject(&format!("replay rec --frames 0 {tick}"));
+        }
+        for args in [
+            "replay rec --frames",
+            "replay rec --frames 4",
+            "replay rec --frames 1 --save final.save",
+            "replay rec --frames 7 6",
+            "replay rec --frames 0 1 --frames 0 1",
+            "replay rec --frames 0 1 --trace",
+            "replay rec --window --frames 0 1",
+            "replay rec --frames 0 1 --screenshot 1 image.png",
+            "replay rec --from-tick 0 --frames 0 1",
+            "replay rec --frames 0 1 --to-tick 5",
+            "play --frames 0 1",
+            "demo --frames 0 1",
+            "skirmish --frames 0 1",
+            "host addr --frames 0 1",
+            "join addr --frames 0 1",
+        ] {
+            reject(args);
+        }
+    }
+
+    #[test]
+    fn replay_camera_accepts_zoom_limits_and_graphical_outputs() {
         let replay =
             |args: &str| parse("replay".into(), args.split_whitespace().map(str::to_owned));
         assert_eq!(replay("rec").unwrap().camera, None);

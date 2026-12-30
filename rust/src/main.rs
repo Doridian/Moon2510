@@ -972,7 +972,7 @@ fn run() -> Result<()> {
 
 fn play(opts: options::Options) -> Result<Option<Match>> {
     #[cfg(feature = "graphics")]
-    if opts.window || opts.screenshot.is_some() {
+    if opts.window || opts.screenshot.is_some() || opts.frames.is_some() {
         if matches!(opts.mode, Mode::Host(_) | Mode::Join(_))
             || opts.setup
             || (matches!(opts.map, Map::Browse(_))
@@ -984,7 +984,8 @@ fn play(opts: options::Options) -> Result<Option<Match>> {
         }
         let camera = opts.camera;
         let screenshot = opts.screenshot.clone();
-        return display::run(prepare(opts)?, camera, screenshot).map(Some);
+        let frames = opts.frames;
+        return display::run(prepare(opts)?, camera, screenshot, frames).map(Some);
     }
     prepare(opts)?.state.terminal().map(Some)
 }

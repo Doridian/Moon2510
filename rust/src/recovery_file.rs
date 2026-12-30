@@ -48,6 +48,7 @@ fn output_key(path: &Path) -> io::Result<PathBuf> {
 pub(super) fn preflight(opts: &crate::options::Options) -> crate::Result<()> {
     // Setup chooses host or join later. Check its output paths now.
     if opts.screenshot.is_none()
+        && opts.frames.is_none()
         && !opts.setup
         && !matches!(opts.mode, crate::Mode::Host(_) | crate::Mode::Join(_))
     {

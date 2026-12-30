@@ -3,15 +3,19 @@
 set -euo pipefail
 if [[ ${1-} != --inside-xvfb ]]; then
     unset WAYLAND_DISPLAY
-    exec timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' bash "$0" --inside-xvfb
+    exec timeout --kill-after=5s 90s xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' bash "$0" --inside-xvfb
 fi
 
 bin=$(realpath "${CARGO_TARGET_DIR:-target}/debug/moon2510")
 work=$(mktemp -d)
 cd "$work"
+stage='waiting for host'
 cleanup() {
     if [[ $? != 0 ]]; then
+        echo "Window test failed while $stage" >&2
         cat ./*.err >&2 || true
+        tail -n 2 ./*.trace >&2 || true
+        ls -l ./*.png >&2 || true
     fi
     for job in $(jobs -pr); do kill "$job" 2>/dev/null || true; done
     wait
@@ -29,6 +33,7 @@ until grep -q 'Open guest slots' host.err; do
 done
 addr=$(awk '/^Waiting for 1 peer/ {print $NF; exit}' host.err)
 [[ $addr == 127.0.0.1:* ]]
+stage='opening guest window'
 "$bin" join "$addr" --slot 1 "${opts[@]}" --window --save guest.save >guest.trace 2>guest.err &
 guest=$!
 until win=$(xdotool search --onlyvisible --name Moon2510); do
@@ -40,17 +45,22 @@ xdotool windowsize --sync "$win" 1253 787
 
 # A key can land on the lobby or during a pending network turn. Require a
 # guest PNG from a nonzero tick and allow the match to finish normally.
+stage='capturing a running game with F12'
 until compgen -G 'moon-p1-t[1-9]*.png' >/dev/null; do
     kill -0 "$guest"
     xdotool key F12
     sleep .4
 done
+stage='finishing network play'
 wait "$guest"
 wait "$server"
+stage='checking the guest PNG'
 frames=(moon-p1-t[1-9]*.png)
 # PNG signature and big-endian IHDR dimensions, including an unaligned row.
 [[ $(od -An -tx1 -N8 "${frames[0]}" | tr -d ' \n') == 89504e470d0a1a0a ]]
 [[ $(od -An -tx1 -j16 -N8 "${frames[0]}" | tr -d ' \n') == 000004e500000313 ]]
+[[ $(tail -c 12 "${frames[0]}" | od -An -tx1 | tr -d ' \n') == 0000000049454e44ae426082 ]]
+stage='comparing host, guest and replay'
 "$bin" replay host.rec --arena --trace --save replay.save >replay.trace
 test "$(wc -l <host.trace)" -eq 160
 for peer in guest replay; do

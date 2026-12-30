@@ -5,7 +5,7 @@ use crate::session::{SaveHeader, Session, TICKS_PER_TURN, Tick, invalid};
 use crate::turns::Turn;
 use crate::wire;
 use crate::world::Command;
-use std::io::{self, Read, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 
 const FORMAT: &[u8; 6] = b"M25R\x01\0";
 pub const MAX_SAVE: usize = 4 * 1024 * 1024;
@@ -155,10 +155,15 @@ impl<R: Read> Replay<R> {
 
     /// Verify all remaining turns and the recording terminator while
     /// preserving the caller's current checkpoint.
-    pub fn verify_tail(mut self, session: &Session) -> io::Result<()> {
+    pub fn verify_tail(self, session: &Session) -> io::Result<()> {
+        self.scan_end(session)?;
+        Ok(())
+    }
+
+    fn scan_end(mut self, session: &Session) -> io::Result<u64> {
         let mut tail = session.fork();
         while self.advance(&mut tail)?.is_some() {}
-        Ok(())
+        Ok(tail.world().tick())
     }
 
     pub fn advance(&mut self, session: &mut Session) -> io::Result<Option<[Tick; TICKS_PER_TURN]>> {
@@ -194,6 +199,31 @@ impl<R: Read> Replay<R> {
     }
 }
 
+impl<R: Read + Seek> Replay<R> {
+    /// Verify the remaining turns and terminator, then rewind to this
+    /// checkpoint for a second pass. Any read, verification or seek
+    /// failure stops playback. The returned tick is absolute.
+    pub fn verified_end_tick(&mut self, session: &Session) -> io::Result<u64> {
+        let mut reader = self
+            .reader
+            .take()
+            .ok_or_else(|| invalid("replay has stopped"))?;
+        // A buffered reader may have fetched later turns already. Use its
+        // logical position and lend it to the same verifier used for playback.
+        let start = reader.stream_position()?;
+        let scan = Replay {
+            reader: Some(&mut reader),
+            checkpoint: self.checkpoint.clone(),
+        };
+        let end = scan.scan_end(session)?;
+        if reader.seek(SeekFrom::Start(start))? != start {
+            return Err(invalid("could not return to replay checkpoint"));
+        }
+        self.reader = Some(reader);
+        Ok(end)
+    }
+}
+
 pub fn play(land: Land, input: impl Read, mut trace: impl FnMut(Tick)) -> io::Result<Session> {
     let (mut session, mut playback) = Replay::open(land, input)?;
     while let Some(ticks) = playback.advance(&mut session)? {
@@ -207,6 +237,7 @@ mod tests {
     use super::*;
     use crate::turns::{Host, MACHINES, MachineId, ORDERS_PER_MACHINE, OrderNo, OrderSource};
     use crate::world::{Player, Pos, World};
+    use std::io::{BufReader, Cursor};
 
     // Begin recording one turn into a paid queue. The three checkpoints
     // are independently captured at the opening, midpoint and end.
@@ -265,6 +296,50 @@ mod tests {
     }
 
     #[test]
+    fn verified_end_rewinds_the_buffered_reader_at_each_checkpoint() -> io::Result<()> {
+        let (tape, checkpoints) = recorded_segment()?;
+        // Read ahead through the terminator while opening the recording.
+        let reader = BufReader::with_capacity(tape.len(), Cursor::new(&tape));
+        let (mut game, mut replay) = Replay::open(Land::arena(), reader)?;
+        game.capture_frames();
+        let step = TICKS_PER_TURN as u64;
+        for (turn, checkpoint) in checkpoints.iter().enumerate() {
+            let frame = game.frame(0).tick();
+            assert_eq!(replay.verified_end_tick(&game)?, 3 * step);
+            assert_eq!(&game.save(), checkpoint);
+            assert_eq!(game.frame(0).tick(), frame);
+            assert_eq!(replay.advance(&mut game)?.is_some(), turn < 2);
+        }
+        assert!(replay.verified_end_tick(&game).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn failed_rewind_stops_playback_without_advancing_the_game() -> io::Result<()> {
+        struct NoRewind(Cursor<Vec<u8>>);
+        impl Read for NoRewind {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                self.0.read(buf)
+            }
+        }
+        impl Seek for NoRewind {
+            fn seek(&mut self, at: SeekFrom) -> io::Result<u64> {
+                if matches!(at, SeekFrom::Start(_)) {
+                    return Err(io::Error::other("simulated rewind failure"));
+                }
+                self.0.seek(at)
+            }
+        }
+        let (tape, [first, _, _]) = recorded_segment()?;
+        let (mut game, mut replay) = Replay::open(Land::arena(), NoRewind(Cursor::new(tape)))?;
+        let err = replay.verified_end_tick(&game).unwrap_err();
+        assert_eq!(err.to_string(), "simulated rewind failure");
+        assert_eq!(game.save(), first);
+        assert!(replay.advance(&mut game).is_err());
+        Ok(())
+    }
+
+    #[test]
     fn seek_commits_only_good_turns_and_tail_checks_the_terminator() -> io::Result<()> {
         let (tape, [_, middle, _]) = recorded_segment()?;
         let step = TICKS_PER_TURN as u64;
@@ -284,14 +359,18 @@ mod tests {
             replay.advance_to(&mut game, 2 * step)?;
             assert!(replay.verify_tail(&game).is_err());
             assert_eq!(game.save(), middle);
+
+            let (mut game, mut replay) = Replay::open(Land::arena(), Cursor::new(bad))?;
+            replay.advance_to(&mut game, 2 * step)?;
+            assert!(replay.verified_end_tick(&game).is_err());
+            assert_eq!(game.save(), middle);
+            assert!(replay.advance(&mut game).is_err());
         }
         Ok(())
     }
 
     #[test]
     fn header_leaves_the_first_turn_unread_and_requires_separate_verification() -> io::Result<()> {
-        use std::io::{Cursor, Seek};
-
         let land = Land::arena();
         let mut game = crate::skirmish::start(land.clone(), None, 12)?;
         let save = game.save();
@@ -389,6 +468,10 @@ mod tests {
         let (mut branch, _) = make(4);
         assert_eq!(branch.fork().advance(turn).unwrap(), ticks);
         let open = || Replay::open(land.clone(), &bytes[..]).unwrap();
+        let (mut original, mut replay) = Replay::open(land.clone(), Cursor::new(&bytes)).unwrap();
+        assert!(replay.verified_end_tick(&branch).is_err());
+        assert!(replay.advance(&mut original).is_err());
+
         let (mut initial, mut replay) = open();
         assert!(replay.advance_to(&mut branch, 0).is_err());
         assert!(replay.advance(&mut initial).is_err());

@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Offline video frames at rules 116
+
+`--frames` uses a fixed cadence of three samples for each verified
+tick, including idle periods. The window may skip intermediate
+samples on a slow display or at high playback speeds. Frames reflect
+the local renderer, installed art and chosen viewpoint. They are
+excluded from simulation hashes and network traffic.
+
 ## Direct hits at rules 116
 
 After the initial tracer, a warm glow fades over three ticks on the

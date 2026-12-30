@@ -31,14 +31,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Select Mesa Lavapipe
+      - name: Install X11 runtime and select Mesa Lavapipe
         timeout-minutes: 4
         run: |
-          if ! compgen -G '/usr/share/vulkan/icd.d/lvp_icd*.json' > /dev/null ||
-              ! command -v Xvfb >/dev/null || ! command -v xauth >/dev/null || ! command -v xdotool >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool
-          fi
+          # winit loads X11 keyboard and cursor libraries at runtime.
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool \
+            libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxi6 libxrandr2
           drivers=(/usr/share/vulkan/icd.d/lvp_icd*.json)
           test -f "${drivers[0]}"
           echo "VK_DRIVER_FILES=${drivers[0]}" >> "$GITHUB_ENV"
@@ -52,7 +52,7 @@ jobs:
         timeout-minutes: 3
         run: cargo test --locked --features graphics --bin moon2510 offscreen_triangle -- --ignored --test-threads=1 --nocapture
 
-      - name: Export a verified mid-turn replay PNG without a window
+      - name: Check verified mid-turn PNG and RGBA frame exports
         timeout-minutes: 3
         run: cargo test --locked --features graphics --test screenshot -- --include-ignored --test-threads=1
       - name: Capture a running network game under Xvfb and compare all ticks

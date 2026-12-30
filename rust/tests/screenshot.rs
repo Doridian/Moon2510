@@ -5,6 +5,20 @@ use std::io::Cursor;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
+const ROW: usize = 1280 * 4;
+const FRAME: usize = ROW * 768;
+
+fn image(bytes: &[u8]) -> Vec<u8> {
+    let mut png = png::Decoder::new(Cursor::new(bytes)).read_info().unwrap();
+    let mut pixels = vec![0; FRAME];
+    let frame = png.next_frame(&mut pixels).unwrap();
+    png.finish().unwrap();
+    assert_eq!((frame.width, frame.height), (1280, 768));
+    assert_eq!(frame.color_type, png::ColorType::Rgba);
+    assert_eq!(frame.bit_depth, png::BitDepth::Eight);
+    pixels
+}
+
 struct Run(PathBuf);
 
 impl Drop for Run {
@@ -21,7 +35,12 @@ impl Run {
             .arg("--builders")
             .output()
             .unwrap();
-        assert_eq!(output.status.code(), Some(code), "{args:?}: {output:?}");
+        assert_eq!(
+            output.status.code(),
+            Some(code),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
         output
     }
 
@@ -145,22 +164,12 @@ fn screenshot_at_a_mid_turn_tick_preserves_the_full_trace_and_save() {
     assert!(read("replayed") == read("end"));
 
     let bytes = read("frame.png");
-    let image = |bytes: &[u8]| {
-        let mut png = png::Decoder::new(Cursor::new(bytes)).read_info().unwrap();
-        let mut pixels = vec![0; 1280 * 768 * 4];
-        let frame = png.next_frame(&mut pixels).unwrap();
-        png.finish().unwrap();
-        assert_eq!((frame.width, frame.height), (1280, 768));
-        assert_eq!(frame.color_type, png::ColorType::Rgba);
-        assert_eq!(frame.bit_depth, png::BitDepth::Eight);
-        pixels
-    };
     let cyan = [0x48, 0xe6, 0xf4];
     let coral = [0xff, 0x79, 0x64];
     // Exclude the HUD, portrait buttons and tactical minimap.
     let count = |pixels: &[u8], color: [u8; 3]| {
         pixels
-            .as_chunks::<{ 1280 * 4 }>()
+            .as_chunks::<ROW>()
             .0
             .iter()
             .skip(90)
@@ -232,4 +241,122 @@ fn screenshot_at_a_mid_turn_tick_preserves_the_full_trace_and_save() {
         0,
     );
     assert!(read("start.png") != bytes);
+}
+
+#[test]
+fn frames_reject_invalid_ranges_and_damaged_tails_before_streaming() {
+    let (run, _) = Run::demo("frames-invalid");
+    let reject = |file, first, last| {
+        let out = run.invoke(
+            &[
+                "replay",
+                file,
+                "--frames",
+                first,
+                last,
+                "--save",
+                "invalid.save",
+            ],
+            1,
+        );
+        assert!(out.stdout.is_empty(), "emitted {} bytes", out.stdout.len());
+        assert!(!run.0.join("invalid.save").exists());
+        String::from_utf8_lossy(&out.stderr).into_owned()
+    };
+    assert!(reject("game.rec", "9", "15").contains("before replay checkpoint"));
+    assert!(reject("game.rec", "15", "31").contains("before requested tick"));
+
+    let mut tape = fs::read(run.0.join("game.rec")).unwrap();
+    let bad = run.0.join("broken.rec");
+    let end = tape.len() - 4;
+    fs::write(&bad, &tape[..end]).unwrap();
+    reject("broken.rec", "15", "16");
+    tape[end - 1] ^= 1;
+    fs::write(bad, tape).unwrap();
+    assert!(reject("broken.rec", "15", "16").contains("tick 30 orders diverged"));
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn frames_cross_a_turn_boundary_and_match_the_settled_screenshots() {
+    let (run, _) = Run::demo("frames-gpu");
+    let replay = |args: &[&str]| {
+        let mut command = vec![
+            "replay",
+            "game.rec",
+            "--perspective",
+            "1",
+            "--camera",
+            "54",
+            "54",
+            "3",
+        ];
+        command.extend_from_slice(args);
+        run.invoke(&command, 0).stdout
+    };
+    let bytes = replay(&["--frames", "15", "16", "--save", "frames.save"]);
+    assert_eq!(bytes.len(), 6 * FRAME);
+    let read = |name| fs::read(run.0.join(name)).unwrap();
+    assert!(read("frames.save") == read("end"));
+
+    // The tick counter in the header stays fixed for all three samples.
+    // The third sample renders the same settled board as a standalone PNG.
+    const HEADER: usize = 48 * ROW;
+    let samples = bytes.as_chunks::<FRAME>().0;
+    assert!(samples[2][..HEADER] != samples[5][..HEADER]);
+    for (group, (tick, file)) in samples
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .zip([("15", "15.png"), ("16", "16.png")])
+    {
+        assert!(replay(&["--screenshot", tick, file]).is_empty());
+        let png = image(&read(file));
+        assert!(
+            group.iter().all(|s| s[..HEADER] == png[..HEADER]),
+            "tick {tick} header"
+        );
+        assert!(
+            group[2].as_slice() == png.as_slice(),
+            "tick {tick} settled frame"
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn frames_accept_a_single_checkpoint_and_stop_on_a_closed_encoder() {
+    let (run, _) = Run::demo("opening-frames");
+    let export = ["replay", "game.rec", "--frames", "10", "10"];
+    let bytes = run.invoke(&export, 0).stdout;
+    assert_eq!(bytes.len(), 3 * FRAME);
+    run.invoke(
+        &["replay", "game.rec", "--screenshot", "10", "checkpoint.png"],
+        0,
+    );
+    let checkpoint = image(&fs::read(run.0.join("checkpoint.png")).unwrap());
+    assert!(
+        bytes
+            .as_chunks::<FRAME>()
+            .0
+            .iter()
+            .all(|s| s.as_slice() == checkpoint.as_slice())
+    );
+
+    let (read, write) = std::io::pipe().unwrap();
+    drop(read);
+    let output = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+        .current_dir(&run.0)
+        .args(export)
+        .args(["--builders", "--save", "lost.save"])
+        .stdout(write)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let message = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        message.contains("moon2510:") && !message.contains("panicked"),
+        "{message}"
+    );
+    assert!(!run.0.join("lost.save").exists());
 }

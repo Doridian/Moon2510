@@ -3,6 +3,7 @@
 mod art;
 mod browser;
 mod capture;
+mod export;
 pub(super) use browser::browse;
 mod facing;
 mod gpu;
@@ -1580,58 +1581,11 @@ impl ApplicationHandler for App {
     }
 }
 
-/// Capture a single presented tick without opening a window. Walk all
-/// preceding frames so headings, fog history and transient hits match play.
-fn screenshot(mut app: App, wanted: u64, path: &std::path::Path) -> Result<Match> {
-    let start = app
-        .state
-        .as_ref()
-        .expect("offline replay")
-        .game
-        .world()
-        .tick();
-    if wanted < start {
-        return Err(
-            format!("requested tick {wanted} is before replay checkpoint at tick {start}").into(),
-        );
-    }
-    let mut tick = start;
-    while tick < wanted {
-        let state = app.state.as_mut().expect("offline replay");
-        state.advance(Vec::new())?;
-        if state.game.world().tick() == tick {
-            return Err(
-                format!("replay stopped at tick {tick} before requested tick {wanted}").into(),
-            );
-        }
-        for index in 0..TICKS_PER_TURN {
-            app.show_frame(index);
-            tick = app
-                .state
-                .as_ref()
-                .expect("offline replay")
-                .game
-                .frame(index)
-                .tick();
-            if tick == wanted {
-                break;
-            }
-        }
-    }
-    let mut canvas = gpu::board_canvas();
-    app.frame(&mut canvas, app.state.as_ref().expect("offline replay"));
-    // Keep only the CPU draw list while checking all remaining commands,
-    // checksums and the recording terminator. No GPU or PNG on a bad tail.
-    let state = app.state.take().expect("offline replay").terminal()?;
-    let bytes = gpu::board_png(&app, &canvas)?;
-    crate::recovery_file::write_new(path, &bytes)?;
-    Ok(state)
-}
-
 pub(super) fn run(
     ready: crate::Prepared,
     camera: Option<(u16, u16, f32)>,
     capture: Option<(u64, String)>,
+    frames: Option<(u64, u64)>,
 ) -> Result<Match> {
     let mut app = with_assets(ready);
     if let Some((x, y, zoom)) = camera {
@@ -1644,7 +1598,10 @@ pub(super) fn run(
         app.selected.clear();
     }
     if let Some((tick, path)) = capture {
-        return screenshot(app, tick, std::path::Path::new(&path));
+        return export::screenshot(app, tick, std::path::Path::new(&path));
+    }
+    if let Some((first, last)) = frames {
+        return export::frames(app, first, last);
     }
     EventLoop::new()?.run_app(&mut app)?;
     result(app)

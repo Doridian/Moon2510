@@ -75,11 +75,31 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Exporting a replay at rules 116
+
+- [Frame export](src/display/export.rs) verifies the entire tape on
+  a fork and rewinds the same open file before streaming RGBA. Use
+  the [FFmpeg example](README.md#export-a-replay-clip) for 60 fps.
+  Captures include both endpoints, three samples per tick. A closed
+  pipe must stop the export before publishing a final save.
+- On Linux, 428 graphics tests, 102 headless binary tests, eight
+  replay unit tests, six Vulkan checks, five export tests and strict
+  Clippy passed. Samples three and six of a two-tick capture matched
+  separate PNGs at ticks 15 and 16. Exporting Arena ticks 9–128
+  yielded 360 frames and the same tick 185 victory save as the demo.
+- The [970d5494 run](https://github.com/Doridian/Moon2510/actions/runs/52752639144)
+  lacked the X11 keyboard library in the Ubuntu graphics job. CI now
+  installs it explicitly. The updated [window test](tests/window.sh)
+  passed on Linux Xvfb, including the PNG end marker and tick 160
+  trace and save comparisons.
+
 ### Native evidence at rules 116
 
 The [ca207440 run](https://github.com/Doridian/Moon2510/actions/runs/52750110962)
 passed on Linux and Windows MSVC. All 348 files per platform compared
-byte for byte. GitHub cancelled the queued Apple silicon job after it
+byte for byte. All 81 mixed Linux and Windows interchange checks passed
+on Linux, including replay, recovery and TCP stream tests. GitHub
+cancelled the queued Apple silicon job after it
 could not allocate a runner. The three-platform comparison still needs
 a macOS build at these rules.
 

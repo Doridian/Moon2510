@@ -547,7 +547,6 @@ fn check_error(error: &OnceLock<String>) -> Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
 fn read_frame(renderer: &Renderer, target: &wgpu::Texture) -> Result<Vec<u8>> {
     capture::readback(&renderer.device, &renderer.queue, &renderer.error, target)
 }
@@ -816,6 +815,26 @@ pub(super) fn board_canvas() -> Canvas {
     Canvas::new(BOARD_WIDTH, BOARD_HEIGHT)
 }
 
+/// Keep the app's uploaded terrain, models and offscreen texture resident
+/// for a sequence of board frames. Each read finishes before the next draw.
+pub(super) struct BoardRenderer {
+    renderer: Renderer,
+    target: wgpu::Texture,
+}
+
+impl BoardRenderer {
+    pub(super) fn new(app: &super::App) -> Result<Self> {
+        let (renderer, target) = board_target(app)?;
+        Ok(Self { renderer, target })
+    }
+
+    pub(super) fn rgba(&mut self, canvas: &Canvas) -> Result<Vec<u8>> {
+        self.renderer
+            .draw(&self.target, &canvas.vertices, Some(&canvas.placements))?;
+        read_frame(&self.renderer, &self.target)
+    }
+}
+
 pub(super) fn board_png(app: &super::App, canvas: &Canvas) -> Result<Vec<u8>> {
     let (mut renderer, target) = board_target(app)?;
     renderer.capture(canvas, target)?.png()
@@ -833,6 +852,23 @@ fn board_target(app: &super::App) -> Result<(Renderer, wgpu::Texture)> {
     )?;
     let target = renderer.capture_target(BOARD_WIDTH, BOARD_HEIGHT, format)?;
     Ok((renderer, target))
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn offscreen_triangle_board_frames_are_independent() -> Result<()> {
+    let mut board = BoardRenderer::new(&super::tests::client())?;
+    let mut canvas = board_canvas();
+    canvas.rect(0., 0., canvas.w, canvas.h, 0xff0000);
+    let red = board.rgba(&canvas)?;
+    canvas.vertices.clear();
+    canvas.rect(0., 0., canvas.w, canvas.h, 0x0000ff);
+    let blue = board.rgba(&canvas)?;
+    for (frame, pixel) in [(red, [255, 0, 0, 255]), (blue, [0, 0, 255, 255])] {
+        assert_eq!(frame.len(), 1280 * 768 * 4);
+        assert!(frame.as_chunks::<4>().0.iter().all(|p| *p == pixel));
+    }
+    Ok(())
 }
 
 #[test]
