@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 87. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 88. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,6 +105,31 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## Climate and cooling at rules 88
+
+The [level tile reference](src/land.rs) selects one of eight climate
+classes. The same stock tile set has one identity whether the level
+uses a binary ID or the corresponding teren1 through teren8 name.
+Peers compare that class with the other terrain inputs. Installing
+different textures leaves the simulation unchanged. Unknown tile sets
+and synthetic maps without a climate use a zero floor.
+
+The [integer daylight calculation](src/world/vision.rs) takes its
+phase from the simulation tick. It refreshes every 256 ticks, using
+the clear-sky table and the hull limit. Units spawn at ambient.
+As in [the C++ tick loop](../src/level.cpp#L325-L357), a shot or
+factory launch on a weather tick sees the previous floor. The new
+floor applies at the end of the tick, including in the padded portion
+of a finished turn. Padding leaves cooling countdowns paused.
+
+A rising floor immediately warms cold hulls. Hotter units cool toward
+a falling floor, keeping an existing countdown. Residual warmth can
+therefore coexist with intact shields. Save checks use the daytime
+maximum to distinguish definite heat damage from passive warmth.
+This model omits storms and local weather effects. The ED7 pilot uses
+the visible climate and hull limit to estimate damage without reading
+current enemy temperatures.
+
 ## Thermal beams at rules 87
 
 Fifteen installed ED mounts select kind 1 shots with firing kind 1,
@@ -118,9 +143,7 @@ See [the shot setup](../src/groundobjects.cpp#L473-L493),
 [CActive damage](../src/unitbase.cpp#L633-L656) and the
 [thermal tests](src/world/thermal/tests.rs).
 
-Rust uses zero ambient temperature. C++ scales the floor by daylight,
-climate and hull limit. A future climate implementation must bind
-simulation inputs to the session independently of replacement artwork.
+Rules 87 used a zero floor. Rules 88 add terrain and daylight.
 The supported installed profiles have positive limits. Zero identifies
 a synthetic or unprofiled target, where unshielded heat still costs HP.
 The Rust sum uses a wider intermediate, so a hit cannot wrap a hot hull

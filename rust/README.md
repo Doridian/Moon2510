@@ -77,7 +77,11 @@ Orders stay queued. Some vehicles cannot recover from 1,024 damage.
 ED thermal beams deliver five pulses over 20 ticks. Damage that gets
 through a shield heats the target. **HEAT** shows your current
 temperature and the highest safe value. Crossing that limit destroys
-the unit even at full HP. Cooling removes one point every ten ticks.
+the unit even at full HP. **FLOOR** shows how far it can cool in the
+current light. Hotter maps leave less room for another hit. At dusk
+a warm unit cools one point every ten ticks. At dawn a cold hull warms
+to the rising floor. The terrain and time determine this value even in
+a headless match.
 
 **DUAL** means a single gun shares its reload across ground and air
 targets. **SEPARATE AA** has its own reload and magazine. **AIM HOLD**

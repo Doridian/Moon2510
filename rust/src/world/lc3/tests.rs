@@ -229,8 +229,41 @@ fn check_thermal(game: &Session, unit: UnitId, target: UnitId) {
     }
 }
 
+// At this scale the hull cools more slowly than the falling ambient
+// temperature, spanning several weather updates and the overnight save.
+const DAYLIGHT_LIMIT: u16 = 3450;
+
+fn check_daylight(w: &World, id: UnitId) {
+    let (floor, heat, timer) = match w.tick() {
+        5 | 5630 => (1450, 1450, 0),
+        // Dusk arms the timer at the end of tick 5632. The next drop
+        // at 5888 must leave the running countdown alone.
+        5635 => (1390, 1450, 7),
+        5885 => (1390, 1425, 7),
+        5890 => (1340, 1425, 2),
+        // Restore at 6335 and 6340. The next point is due at 6342.
+        6335 => (1290, 1380, 7),
+        6340 => (1290, 1380, 2),
+        6345 => (1290, 1379, 7),
+        9630 => (1050, 1051, 2),
+        9635 | 14845 => (1050, 1050, 0),
+        // Morning raises the hull to the new floor without a cooldown.
+        14850 => (1080, 1080, 0),
+        15420 | 15425 => (1210, 1210, 0),
+        _ => return,
+    };
+    let hull = w.unit(id).unwrap();
+    assert_eq!(w.ambient_temperature(DAYLIGHT_LIMIT), floor);
+    assert_eq!(hull.temperature(), Some((heat, DAYLIGHT_LIMIT)));
+    assert_eq!(hull.cooling, timer);
+}
+
 fn play_artillery(overnight: bool) {
-    let mut w = plain();
+    let mut w = if overnight {
+        World::new(Land::flat(32, 32).unwrap().with_climate(6), 12)
+    } else {
+        plain()
+    };
     let land = w.land().clone();
     let anchors = std::array::from_fn(|i| Pos {
         x: 16 + (i % 4) as u16,
@@ -262,6 +295,7 @@ fn play_artillery(overnight: bool) {
     let duel = (!overnight).then(|| beam_duel(&mut w));
     let thermal = (!overnight).then(|| thermal_duel(&mut w));
     let armed = Combat {
+        max_temperature: if overnight { DAYLIGHT_LIMIT } else { 0 },
         weapon: Some(Weapon {
             rounds: 1,
             damage: 500,
@@ -361,6 +395,9 @@ fn play_artillery(overnight: bool) {
         }
         if let Some((unit, target)) = thermal {
             check_thermal(&game, unit, target);
+        }
+        if overnight {
+            check_daylight(game.world(), unit);
         }
         if overnight && [6335, 6340, 15420, 15425].contains(&game.world().tick()) {
             let w = game.world();

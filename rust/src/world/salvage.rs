@@ -180,9 +180,9 @@ impl World {
             || self.units().any(|u| {
                 u.layer != Layer::Surface
                     || u.hp != u.max_hp()
-                    // Ion practice uses the scripted disabled mask. This
-                    // tutorial never runs the combat pass.
-                    || u.temperature != 0
+                    // Ion practice uses the scripted disabled mask. Only
+                    // the weather can warm a hull, including before dusk.
+                    || u.temperature > self.peak_temperature(u.combat.max_temperature)
                     || u.electronic_damage != 0
                     || u.check.is_some()
                     || u.is_outpost() != building(u.id.get())
@@ -267,7 +267,11 @@ mod tests {
     use std::io::Write;
 
     fn opening() -> Session {
-        let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+        opening_on(Land::flat(32, 32).unwrap(), 0)
+    }
+
+    fn opening_on(land: Land, max_temperature: u16) -> Session {
+        let mut w = World::new(land, 12);
         for (i, (x, y)) in [
             (2, 4),
             (5, 4),
@@ -296,6 +300,7 @@ mod tests {
                     .unwrap();
             } else {
                 let c = Combat {
+                    max_temperature,
                     weapon: (n == 10).then(Weapon::test_gun),
                     ..Combat::STOCK
                 };
@@ -303,6 +308,26 @@ mod tests {
             }
         }
         Session::start_salvage(w).unwrap()
+    }
+
+    #[test]
+    fn salvage_allows_residual_warmth_but_rejects_heat_above_the_daytime_peak() {
+        let land = Land::flat(32, 32).unwrap().with_climate(6);
+        let mut w = opening_on(land, 345).world().clone();
+        let gun = UnitId::new(10).unwrap();
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        assert_eq!(w.units[&gun].temperature(), Some((145, 345)));
+        w.tick = (184 - 96) * 64 - 1;
+        // The weather refresh starts cooling after combat on the first tick.
+        for _ in 0..11 {
+            w.step().unwrap();
+        }
+        let mut w = restore(&w).unwrap();
+        assert_eq!(w.ambient_temperature(345), 139);
+        assert_eq!(w.units[&gun].temperature(), Some((144, 345)));
+        w.units.get_mut(&gun).unwrap().temperature = 146;
+        assert!(w.validate_salvage().is_err());
+        assert!(matches!(restore(&w), Err(Error::InvalidSnapshot)));
     }
 
     #[test]

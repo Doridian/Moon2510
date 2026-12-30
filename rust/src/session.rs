@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 87;
+pub const RULES: u32 = 88;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -39,10 +39,13 @@ pub fn terrain_id(land: &Land) -> u64 {
         bytes.extend(b.x.to_le_bytes());
         bytes.extend(b.y.to_le_bytes());
     }
-    // A single-byte suffix cannot alias a four-byte bridge location.
-    // Preserve the terrain IDs of standalone levels and water missions.
+    // These suffixes total at most three bytes, distinct from a four-byte
+    // bridge location. Bind climate without including tile names or artwork.
     if land.is_lava() {
         bytes.push(1);
+    }
+    if let Some(climate) = land.climate() {
+        bytes.extend([2, climate]);
     }
     checksum(&bytes)
 }

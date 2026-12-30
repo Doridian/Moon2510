@@ -74,8 +74,8 @@ pub fn ed8_orders(w: &World, player: Player, m: Ed8) -> Vec<Command> {
         if m.enabled()[2] {
             capture(w, &mut commands, (10..14).filter_map(|i| w.ed8_point(i)));
         } else {
-            // A single factory tank needs over 100 volleys to overheat
-            // a large building. Keep all available factories supplied.
+            // Large buildings take many volleys to overheat even at
+            // midday. Keep all available factories supplied.
             super::ed6::economy(w, &mut commands, 75);
         }
     }
@@ -98,6 +98,9 @@ pub fn ed8_orders(w: &World, player: Player, m: Ed8) -> Vec<Command> {
     } else {
         None
     };
+    // With only local sightings, keep the outer tanks close to their
+    // scouts. On an open map they can intercept a raid farther out.
+    let intercept = if w.fog_enabled() { 24 } else { 32 };
     for u in w
         .units()
         .filter(|u| u.player() == player && u.weapon_damage().is_some())
@@ -113,7 +116,8 @@ pub fn ed8_orders(w: &World, player: Player, m: Ed8) -> Vec<Command> {
         let target = enemies
             .iter()
             .filter(|e| {
-                u.can_attack(e) && (player != ED || e.building().is_some() || u.firing_gap(e) <= 32)
+                u.can_attack(e)
+                    && (player != ED || e.building().is_some() || u.firing_gap(e) <= intercept)
             })
             .min_by_key(|e| {
                 if player != ED {
@@ -266,7 +270,7 @@ mod tests {
             assert_eq!(m.outcome(), Some(true));
             results.push(m.result_tick());
         }
-        assert_eq!(results, [Some(73_780), Some(66_710)]);
+        assert_eq!(results, [Some(52_570), Some(67_518)]);
         Ok(())
     }
 }

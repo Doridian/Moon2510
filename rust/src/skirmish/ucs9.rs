@@ -27,9 +27,10 @@ pub(super) fn coalition_orders(w: &World, player: Player) -> Vec<Command> {
         .collect::<Vec<_>>();
     let assault = w.ucs9() && player != Player(0);
     let screen = assault && w.fog_enabled();
-    // Lasers overheat vehicles quickly. Keep them on the northern
-    // approach during the first two waves while guns reduce buildings.
-    let hold_north = screen && player != HUMAN && w.tick() < 4 * WAVE;
+    // Cover ED for two waves, then advance the lasers together to the
+    // northern edge of the assault. Isolated tanks cannot strip a shield
+    // quickly enough to overheat the vehicle behind it.
+    let hold_north = screen && player != HUMAN && w.tick() < 5 * WAVE;
     let plan_scouts = hold_north
         && contacts.is_empty()
         && own().any(|u| u.weapon_damage().is_some() && !u.thermal_weapon() && !en_route(w, u));
@@ -127,7 +128,7 @@ pub(super) fn coalition_orders(w: &World, player: Player) -> Vec<Command> {
             }
             let to = Pos {
                 x: 132 + slot % 3,
-                y: 120 + slot / 3,
+                y: if w.tick() < 4 * WAVE { 120 } else { 185 } + slot / 3,
             };
             if !w.standable(to) || u.pos().distance(to) <= 3 {
                 continue;

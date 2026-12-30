@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52669953469) passed at rules 85. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52674853023) passed at rules 86. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -62,8 +62,39 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 87, world snapshot 87, save format 3 and TCP protocol 9 are in use.
+Rules 88, world snapshot 88, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Climate and cooling at rules 88
+
+- [Climate](DRIFT.md#climate-and-cooling-at-rules-88) now contributes
+  to the terrain fingerprint. The owner sees the ambient floor beside
+  the heat limit. A weather tick updates temperatures after combat.
+- The [daylight replay](src/world/lc3/tests.rs) carries a cooling hull
+  across two restores at 6,335 and 6,340. The next point falls at
+  6,342. The hull reaches the night floor at 9,632 and warms at dawn.
+  [Weather tests](src/world/thermal/weather_test.rs) cover construction
+  and shots on the refresh tick, forged timers and terminal padding.
+- ED7 lost all defensive buildings by 100,466 before its pilot accounted
+  for ambient heat. The script now confirms victory at 77,034. ED8
+  missed its deadline by six buildings. Limiting diversions under fog
+  cleared the district at 49,203 and won at 52,570. ED10 won at 40,211
+  and LC3 at 28,486. All four runs used the installed scripts.
+- Three recovery checkpoints now cross ED7 deliveries from 2,994 and
+  the subsequent top-ups, the first ED8 capture at 52,267 and consecutive
+  ED10 deliveries on 5,832 and 5,833.
+
+- The UCS9 pilot advances the allied laser tanks together for one wave.
+  The script matched victory at 40,304. All six campaign checks passed.
+  ED7, ED8 and ED10 also won without fog at 72,186, 67,518 and 34,252.
+- Apple silicon and x86-64 Linux passed strict Clippy and 615 library
+  tests. All 246 files matched. Mixed playback passed 52 replay cases
+  and both recoveries. Live ED6 handoff and the 200-tick flight passed
+  Mac to Linux to Mac. Mac passed 106 graphics client tests.
+- Windows and Linux output from [the thermal build](https://github.com/Doridian/Moon2510/actions/runs/52680060638)
+  also matched the local Mac on all 246 files at rules 87. The Mac
+  consumed all three platforms’ recordings in 52 replays and two
+  recovery tests.
 
 ### Thermal beams at rules 87
 

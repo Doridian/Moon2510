@@ -658,7 +658,7 @@ mod tests {
             cost: 1,
             period: 2,
         });
-        w.units.get_mut(&laser).unwrap().equip(c);
+        w.units.get_mut(&laser).unwrap().equip(c, 0);
         advance(&mut w, &mut goal, 1324);
         restore(&mut w, &mut goal);
         assert_eq!(w.supply_depots(), [west, east]);

@@ -26,24 +26,26 @@ impl Unit {
         self.shield_ticks
     }
 
-    pub(super) fn valid_charge(&self, tick: u64) -> bool {
+    pub(super) fn valid_charge(&self, tick: u64, peak_temperature: u16) -> bool {
         let Some(s) = self.combat.shield else {
             return self.charge == 0 && self.shield_ticks == 0;
         };
-        // Heat and electronic damage require a breach. Even if a hit
-        // drained the shield on tick one, each restored point needs
-        // one full period. Later hits need not reset the timer.
-        if (self.temperature > 0 || self.electronic_damage > 0)
-            && tick <= u64::from(self.charge) * u64::from(s.period)
-        {
-            return false;
-        }
-        if self.charge == s.capacity {
-            self.shield_ticks == 0
+        // A hull can remain warmer than its surroundings after dusk.
+        // Only heat above the climate's peak proves a shield breach.
+        let breached = self.temperature > peak_temperature || self.electronic_damage > 0;
+        let restored = if breached {
+            u64::from(self.charge) * u64::from(s.period)
         } else {
+            0
+        };
+        if self.charge == s.capacity {
+            self.shield_ticks == 0 && (!breached || tick > restored)
+        } else {
+            // The first possible hit is on tick one. Each point restored
+            // after a breach and the unfinished recharge share this budget.
             self.charge < s.capacity
                 && (1..=s.period).contains(&self.shield_ticks)
-                && tick > u64::from(s.period - self.shield_ticks)
+                && tick > restored + u64::from(s.period - self.shield_ticks)
         }
     }
 
@@ -122,7 +124,7 @@ impl Unit {
 mod tests {
     use super::*;
     use crate::land::Land;
-    use crate::world::{Command, Player, Pos, UnitId, Weapon, World};
+    use crate::world::{Combat, Command, Player, Pos, UnitId, Weapon, World};
 
     fn duel() -> (World, UnitId, UnitId) {
         let mut world = World::new(Land::flat(16, 16).unwrap(), 0);
@@ -164,7 +166,7 @@ mod tests {
         let (world, _, target) = duel();
         let mut unit = world.unit(target).unwrap().clone();
         unit.take_volley(0, 4, 1); // quake fringe
-        assert!(unit.valid_charge(1));
+        assert!(unit.valid_charge(1, 0));
         unit.take_hit(7, 0); // neither pass nor absorb
         unit.take_hit(7, 1);
         assert_eq!(unit.hp(), 100);
@@ -286,6 +288,52 @@ mod tests {
             assert_eq!(victim.shield(), Some((n / 3, 3)));
             assert_eq!(victim.shield_timer() == 0, n >= 9);
         }
+    }
+
+    #[test]
+    fn residual_daylight_heat_does_not_imply_a_shield_breach() {
+        let mut w = World::new(Land::flat(16, 16).unwrap().with_climate(6), 0);
+        let profile = Combat {
+            max_temperature: 345,
+            shield: Some(Shield {
+                capacity: 2000,
+                period: 3,
+            }),
+            ..Combat::STOCK
+        };
+        let id = w
+            .spawn_profile(Player(0), Pos { x: 2, y: 1 }, profile, 100)
+            .unwrap();
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        let mut w = restore(&w).unwrap();
+        w.tick = (184 - 96) * 64 - 1;
+        w.step().unwrap();
+        assert_eq!(w.ambient_temperature(345), 139);
+        assert_eq!(w.units[&id].temperature(), Some((145, 345)));
+        assert_eq!(w.units[&id].shield(), Some((2000, 2000)));
+        let mut w = restore(&w).unwrap();
+        // Even the first possible breach could not restore 2000 points yet.
+        let mut forged = w.clone();
+        forged.units.get_mut(&id).unwrap().temperature += 1;
+        assert!(restore(&forged).is_err());
+        w.units.get_mut(&id).unwrap().take_hit(1, 5);
+        assert!(restore(&w).is_ok());
+    }
+
+    #[test]
+    fn breach_budget_includes_the_current_recharge_period() {
+        let (mut w, _, target) = duel();
+        let u = w.units.get_mut(&target).unwrap();
+        u.temperature = 145;
+        u.electronic_damage = 1;
+        u.charge = 1;
+        u.shield_ticks = 2;
+        // One point needs three ticks, then one more has elapsed.
+        assert!(!u.valid_charge(4, 145));
+        assert!(u.valid_charge(5, 145));
+        u.electronic_damage = 0;
+        assert!(u.valid_charge(4, 145));
+        assert!(!u.valid_charge(4, 144));
     }
 
     #[test]

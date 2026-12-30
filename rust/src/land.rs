@@ -35,7 +35,7 @@ pub struct Land {
     bridges: BTreeMap<(u16, u16), Bridge>,
 }
 
-// Appearance is independent of simulation terrain identity.
+// Only a recognized climate affects simulation. Artwork stays local.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Tiles {
     Generated,
@@ -312,6 +312,38 @@ impl Land {
         }
     }
 
+    /// Climate from the level's stock tile reference. Resolve it without
+    /// opening local graphics archives so headless peers get the same value.
+    /// Custom and generated terrain has no ambient heat.
+    pub fn climate(&self) -> Option<u8> {
+        const PREFIX: [u8; 15] = [
+            0xea, 0xea, 0xea, 0xea, 0x50, 0x21, 0x50, 0x21, 0, 1, 0, 0, 0, 0, 0,
+        ];
+        match &self.tiles {
+            Tiles::Id(id) if id[..15] == PREFIX && id[15] < 8 => Some(id[15]),
+            Tiles::Name(name) => {
+                let (prefix, rest) = name.as_bytes().split_at_checked(5)?;
+                let (&digit, suffix) = rest.split_first()?;
+                if prefix.eq_ignore_ascii_case(b"teren")
+                    && (b'1'..=b'8').contains(&digit)
+                    && (suffix.is_empty() || suffix.eq_ignore_ascii_case(b".dat"))
+                {
+                    Some(digit - b'1')
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn with_climate(mut self, class: u8) -> Self {
+        assert!(class < 8);
+        self.tiles = Tiles::Name(format!("teren{}", class + 1));
+        self
+    }
+
     /// The mission supplies the liquid type. Standalone levels default to water.
     pub fn is_lava(&self) -> bool {
         self.lava
@@ -415,6 +447,62 @@ mod tests {
         assert_eq!(land.point(32, 0), None);
         assert_eq!(land.point(0, 16), None);
         assert_eq!(land.point(u16::MAX, u16::MAX), None);
+    }
+
+    #[test]
+    fn stock_climate_identity_is_shared_by_name_and_id() {
+        use crate::session::terrain_id;
+        let flat = Land::flat(16, 16).unwrap();
+        let mut ids = std::collections::BTreeSet::from([terrain_id(&flat)]);
+        for class in 0..8 {
+            let mut land = flat.clone();
+            land.tiles = Tiles::Id([
+                0xea, 0xea, 0xea, 0xea, 0x50, 0x21, 0x50, 0x21, 0, 1, 0, 0, 0, 0, 0, class,
+            ]);
+            assert_eq!(land.climate(), Some(class));
+            let identity = terrain_id(&land);
+            assert!(ids.insert(identity));
+            assert_eq!(terrain_id(&flat.clone().with_climate(class)), identity);
+            land.tiles = Tiles::Name(format!("TeReN{}.DaT", class + 1));
+            assert_eq!(terrain_id(&land), identity);
+            assert!(ids.insert(terrain_id(&land.with_lava(true))));
+        }
+    }
+
+    #[test]
+    fn unknown_tile_references_do_not_change_simulation() {
+        let mut land = Land::flat(16, 16).unwrap();
+        let same = crate::session::terrain_id(&land);
+        assert_eq!(land.climate(), None);
+        for key in [
+            "",
+            "teren",
+            "teren0",
+            "teren9",
+            "teren01",
+            "teren11.dat",
+            "xteren1",
+            "teren3.dat.bak",
+            "teren4 ",
+            "éren1",
+        ] {
+            land.tiles = Tiles::Name(key.into());
+            assert_eq!(land.climate(), None, "{key}");
+            assert_eq!(crate::session::terrain_id(&land), same);
+        }
+        let mut id = [
+            0xea, 0xea, 0xea, 0xea, 0x50, 0x21, 0x50, 0x21, 0, 1, 0, 0, 0, 0, 0, 8,
+        ];
+        land.tiles = Tiles::Id(id);
+        assert_eq!(land.climate(), None);
+        id[15] = 0;
+        for i in 0..15 {
+            let mut other = id;
+            other[i] ^= 1;
+            land.tiles = Tiles::Id(other);
+            assert_eq!(land.climate(), None);
+            assert_eq!(crate::session::terrain_id(&land), same);
+        }
     }
 
     #[test]

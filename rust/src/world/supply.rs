@@ -501,7 +501,7 @@ mod tests {
         let u = w.units.get_mut(&tank).unwrap();
         let mut combat = u.combat;
         combat.weapon.as_mut().unwrap().magazine = Some(AUTONOMOUS);
-        u.equip(combat);
+        u.equip(combat, 0);
         u.spend_ammo();
         let s = w.supply.as_mut().unwrap();
         s.debit(u, false);

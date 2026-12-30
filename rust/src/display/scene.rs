@@ -150,6 +150,18 @@ impl Visibility {
 }
 
 impl Canvas {
+    fn turn_prompt(&mut self, y: f32, heat: Option<&str>) {
+        // Keep the same right margin as the turn shortcut, including for
+        // hulls with five-digit heat, maximum and ambient values.
+        let x = self.w - 256.;
+        let turn_y = if heat.is_some() { y + 8. } else { y + 19. };
+        self.text(x, turn_y, "SPACE  NEXT TURN", 1.6, GOLD);
+        if let Some(status) = heat {
+            let scale = (232. / (9. * status.len() as f32)).min(1.5);
+            self.text(x, y + 25., status, scale, 0xff9061);
+        }
+    }
+
     /// A straight step spends fewer ticks than a diagonal. Mark both
     /// thresholds without predicting the pathfinder's next free cell.
     fn travel(&mut self, y: f32, world: &World, unit: &Unit, player: Player) {
@@ -1404,12 +1416,9 @@ impl super::App {
             }
         }
         // This column stays clear of electronics, supply and build panels.
-        let heat = selected.and_then(|id| crate::terminal::thermal_status(world.unit(id)?, player));
-        let turn_y = if heat.is_some() { y + 8. } else { y + 19. };
-        c.text(c.w - 256., turn_y, "SPACE  NEXT TURN", 1.6, GOLD);
-        if let Some(status) = heat {
-            c.text(c.w - 256., y + 25., &status, 1.5, 0xff9061);
-        }
+        let heat =
+            selected.and_then(|id| crate::terminal::thermal_status(world, world.unit(id)?, player));
+        c.turn_prompt(y, heat.as_deref());
         if self.orbital_menu(state) {
             self.orbital_panel(c, world);
             return;
@@ -2107,6 +2116,28 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    fn full_heat_readout_fits_between_speed_buttons_and_right_margin() {
+        for (width, height) in [(800, 500), (1200, 740), (1920, 1080)] {
+            let mut c = Canvas::new(width, height);
+            let top = c.h - BOTTOM;
+            c.turn_prompt(top, Some("HEAT 65535/65535  FLOOR 27543"));
+            let right = 2. * (c.w - 24.) / c.w - 1.;
+            let left = 2. * (c.w - 256.) / c.w - 1.;
+            let bottom = 1. - 2. * (top + 40.) / c.h;
+            assert!(
+                c.vertices
+                    .iter()
+                    .any(|v| v.pos[1] < 1. - 2. * (top + 25.) / c.h)
+            );
+            assert!(
+                c.vertices
+                    .iter()
+                    .all(|v| (left..=right).contains(&v.pos[0]) && v.pos[1] >= bottom)
+            );
+        }
+    }
 
     #[test]
     fn build_buttons_share_shortcuts_and_exclude_gaps_at_all_scales() {

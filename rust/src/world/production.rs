@@ -204,9 +204,9 @@ impl World {
                     let ticks = self.vehicle_ticks(id);
                     if courier {
                         let profile = self.courier_profile().expect("queued supply helicopter");
-                        self.apply_profile(vehicle, profile);
+                        self.apply_production_profile(vehicle, profile);
                     } else if let Some(product) = self.production_plan(id) {
-                        self.apply_profile(vehicle, product.combat);
+                        self.apply_production_profile(vehicle, product.combat);
                     }
                     // One primary shares rounds and cooldown. Only default
                     // ED tanks carry an independent launcher.

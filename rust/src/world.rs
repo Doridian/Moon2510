@@ -367,7 +367,7 @@ pub struct Unit {
 }
 
 impl Unit {
-    fn equip(&mut self, combat: Combat) {
+    fn equip(&mut self, combat: Combat, floor: u16) {
         if let Role::Vehicle { kind, .. } = &mut self.role
             && *kind == VehicleKind::Arena
         {
@@ -377,15 +377,15 @@ impl Unit {
         self.hp = combat.max_hp;
         self.charge = combat.shield.map_or(0, |s| s.capacity);
         self.shield_ticks = 0;
-        self.temperature = 0;
+        self.temperature = floor;
         self.cooling = 0;
         self.electronic_damage = 0;
         self.rounds = combat.magazine().map_or(0, |m| m.capacity);
         self.ammo_ticks = 0;
     }
 
-    fn equip_initial(&mut self, combat: Combat, percent: u8) {
-        self.equip(combat);
+    fn equip_initial(&mut self, combat: Combat, percent: u8, floor: u16) {
+        self.equip(combat, floor);
         // A live placement with a low percentage still has one hit point.
         self.hp = ((u32::from(combat.max_hp) * u32::from(percent) / 100) as u16).max(1);
     }
@@ -1014,10 +1014,11 @@ impl World {
             order: Order::Idle,
         };
         let id = self.place_with_travel(player, at, role, Layer::Surface, combat.travel)?;
+        let floor = self.ambient_temperature(combat.max_temperature);
         self.units
             .get_mut(&id)
             .expect("new vehicle")
-            .equip_initial(combat, percent);
+            .equip_initial(combat, percent, floor);
         self.refresh_vision();
         Ok(id)
     }
@@ -1162,6 +1163,7 @@ impl World {
         {
             return Err(Error::InvalidInitialHp);
         }
+        let floor = self.ambient_temperature(combat.max_temperature);
         let placed = self.units.get_mut(&unit).ok_or(Error::UnknownUnit)?;
         if !combat.valid(!matches!(placed.role, Role::Vehicle { .. } | Role::Lc(..)))
             || placed.building().is_some() && combat.travel != Travel::Instant
@@ -1172,7 +1174,7 @@ impl World {
         if placed.is_ship() {
             return Err(Error::InvalidProfile);
         }
-        placed.equip_initial(combat, percent);
+        placed.equip_initial(combat, percent, floor);
         self.refresh_vision();
         Ok(())
     }
@@ -1492,6 +1494,12 @@ impl World {
     /// A terminal mission event may occur in the middle of a network turn.
     /// Pad the turn without moving a vehicle away from the mission exit.
     pub(crate) fn advance_clock(&mut self) -> Result<(), Error> {
+        self.increment_clock()?;
+        self.refresh_temperature();
+        Ok(())
+    }
+
+    fn increment_clock(&mut self) -> Result<(), Error> {
         let night = self.night();
         self.tick = self.tick.checked_add(1).ok_or(Error::TicksExhausted)?;
         // Update before pathfinding. This also covers mission turn padding
@@ -1538,7 +1546,9 @@ impl World {
 
     /// Keep consuming ticks after victory so peers can finish the same turn.
     pub fn step(&mut self) -> Result<(), Error> {
-        self.advance_clock()?;
+        // Weather changes after the last shot, including on a phase boundary.
+        let light = self.ambient_temperature(345);
+        self.increment_clock()?;
         if !self.finished() {
             if self.lc5() {
                 self.tick_lc5();
@@ -1551,7 +1561,7 @@ impl World {
                 }
             });
             for unit in self.units.values_mut() {
-                unit.cool();
+                unit.cool(light);
                 unit.recover_electronics();
             }
             self.move_units();
@@ -1592,6 +1602,7 @@ impl World {
         } else if self.shipment.is_some() {
             self.tick_pad_cargo()?;
         }
+        self.refresh_temperature();
         self.refresh_vision();
         Ok(())
     }

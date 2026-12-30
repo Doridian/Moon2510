@@ -997,7 +997,7 @@ fn installed_ed7_defense_recovery() {
     recover_mission::<3>("--ed7", 6875);
 }
 
-const ED7_SUPPLY_FRONTIER: u32 = 3_020;
+const ED7_SUPPLY_FRONTIER: u32 = 2_990;
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
@@ -1005,7 +1005,7 @@ fn installed_ed7_supply_recovery() {
     recover_mission::<3>("--ed7", ED7_SUPPLY_FRONTIER);
 }
 
-const ED10_SUPPLY_FRONTIER: u32 = 5_520;
+const ED10_SUPPLY_FRONTIER: u32 = 5_830;
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
@@ -1115,9 +1115,9 @@ fn check_delivery(wd: &Path, dir: &Path, mission: u8, frontier: u32, last_peer: 
         .unwrap();
     let before = fs::read(dir.join("before-0.save")).unwrap();
     let after = fs::read(dir.join("after-0.save")).unwrap();
-    let (courier, tank, other, missing) = match mission {
-        7 => (26, 121, 124, 100),
-        10 => (53, 44, 46, 20),
+    let (courier, tank, other, [first, second]) = match mission {
+        7 => (26, 127, 106, [98, 96]),
+        10 => (53, 38, 43, [24, 24]),
         _ => unreachable!(),
     };
     let courier = UnitId::new(courier).unwrap();
@@ -1137,36 +1137,43 @@ fn check_delivery(wd: &Path, dir: &Path, mission: u8, frontier: u32, last_peer: 
             Replay::open(land.clone(), fs::File::open(dir.join(path)).unwrap()).unwrap();
         assert!(game.save() == before);
         assert!(game.world().fog_enabled());
-        check(game.world(), u64::from(frontier), 500, missing, missing);
+        check(game.world(), u64::from(frontier), 500, first, second);
         game.capture_frames();
         assert!(replay.advance(&mut game).unwrap().is_some());
         if mission == 7 {
-            // One helicopter restocks two empty tanks in ID order.
-            check(game.frame(0), 3021, 400, 0, 100);
-            check(game.frame(1), 3022, 300, 0, 0);
-            check(game.world(), 3025, 300, 0, 0);
+            // The larger deficit takes priority over the lower tank ID.
+            check(game.frame(2), 2993, 500, 98, 96);
+            check(game.frame(3), 2994, 402, 0, 96);
+            check(game.world(), 2995, 306, 0, 0);
         } else {
             // The same helicopter supplies two different pairs in consecutive ticks.
-            check(game.frame(1), 5522, 500, 20, 20);
-            check(game.frame(2), 5523, 480, 0, 20);
-            check(game.frame(3), 5524, 460, 0, 0);
-            check(game.world(), 5525, 460, 0, 0);
+            check(game.frame(0), 5831, 500, 24, 24);
+            check(game.frame(1), 5832, 476, 0, 24);
+            check(game.frame(2), 5833, 452, 0, 0);
+            check(game.world(), 5835, 452, 0, 0);
         }
         assert!(game.save() == after);
         if mission == 7 && path == finish {
-            // Tank 121 fires again while the courier services two empty
-            // tanks. Its two-round top-up precedes the final 98-round load.
+            // Both tanks fire again at 3008. The helicopter tops them
+            // up separately while also servicing other tanks.
             assert!(replay.advance(&mut game).unwrap().is_some());
-            check(game.frame(0), 3026, 200, 2, 0);
-            check(game.frame(1), 3027, 100, 2, 0);
-            check(game.frame(2), 3028, 98, 0, 0);
-            check(game.frame(3), 3029, 0, 0, 0);
-            check(game.world(), 3030, 0, 0, 0);
+            check(game.world(), 3000, 306, 0, 0);
+            assert!(replay.advance(&mut game).unwrap().is_some());
+            check(game.world(), 3005, 274, 0, 0);
+            assert!(replay.advance(&mut game).unwrap().is_some());
+            check(game.frame(1), 3007, 274, 0, 0);
+            check(game.frame(2), 3008, 274, 2, 2);
+            check(game.frame(3), 3009, 272, 2, 0);
+            check(game.world(), 3010, 172, 2, 0);
+            assert!(replay.advance(&mut game).unwrap().is_some());
+            check(game.frame(1), 3012, 168, 2, 0);
+            check(game.frame(2), 3013, 166, 0, 0);
+            check(game.world(), 3015, 166, 0, 0);
         }
     }
 }
 
-const ED8_CAPTURE_FRONTIER: u32 = 73_475;
+const ED8_CAPTURE_FRONTIER: u32 = 52_265;
 
 fn check_ed8_capture(wd: &Path, dir: &Path, last_peer: usize) {
     use moon2510::{
@@ -1193,9 +1200,9 @@ fn check_ed8_capture(wd: &Path, dir: &Path, last_peer: usize) {
         assert_eq!(owners(game.world()), neutral);
         game.capture_frames();
         assert!(replay.advance(&mut game).unwrap().is_some());
-        assert_eq!(game.frame(0).tick(), 73_476);
+        assert_eq!(game.frame(0).tick(), 52_266);
         assert_eq!(owners(game.frame(0)), neutral);
-        assert_eq!(game.frame(1).tick(), 73_477);
+        assert_eq!(game.frame(1).tick(), 52_267);
         let captured = owners(game.frame(1));
         assert_eq!(captured.iter().filter(|&&p| p == Player(1)).count(), 1);
         assert_eq!(captured.iter().filter(|&&p| p == Player(2)).count(), 3);

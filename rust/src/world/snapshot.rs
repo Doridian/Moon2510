@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x57";
+const VERSION: &[u8; 4] = b"M25\x58";
 // The low three bits of the damage byte are ammunition effects.
 const HARM: u8 = 0b111;
 const ELECTRIC_BEAM: u8 = 1 << 3;
@@ -611,7 +611,7 @@ impl World {
                     .combat
                     .valid_placed(!matches!(unit.role, Role::Vehicle { .. } | Role::Lc(..)))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
-                || !unit.valid_charge(world.tick)
+                || !unit.valid_charge(world.tick, world.peak_temperature(unit.combat.max_temperature))
                 || unit.arena_gun() && unit.combat != Combat::STOCK
                 // Both mounts must be validated before checking fire timers.
                 || !unit.valid_air(world.tick)
@@ -684,7 +684,7 @@ impl World {
         }
         for unit in world.units() {
             if !unit.valid_electronics(world.tick)
-                || !unit.valid_temperature(world.tick)
+                || !unit.valid_temperature(&world)
                 || unit.electronic_damage != 0 && world.quake_gun(unit.id)
                 || !world.valid_fire_check(unit)
                 || !world.valid_flight(unit)

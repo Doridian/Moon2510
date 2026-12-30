@@ -245,13 +245,21 @@ pub(crate) fn electronics_status(unit: &Unit, viewer: Player) -> Option<String> 
     )
 }
 
-fn thermal_line(owner: Player, viewer: Player, temperature: Option<(u16, u16)>) -> Option<String> {
+fn thermal_line(
+    world: &World,
+    owner: Player,
+    viewer: Player,
+    temperature: Option<(u16, u16)>,
+) -> Option<String> {
     let (heat, limit) = temperature?;
-    (viewer == owner && heat > 0).then(|| format!("HEAT {heat}/{limit}"))
+    (viewer == owner && heat > 0).then(|| {
+        let floor = world.ambient_temperature(limit);
+        format!("HEAT {heat}/{limit}  FLOOR {floor}")
+    })
 }
 
-pub(crate) fn thermal_status(unit: &Unit, viewer: Player) -> Option<String> {
-    thermal_line(unit.player(), viewer, unit.temperature())
+pub(crate) fn thermal_status(world: &World, unit: &Unit, viewer: Player) -> Option<String> {
+    thermal_line(world, unit.player(), viewer, unit.temperature())
 }
 
 /// A secondary launcher may have its own magazine and reload clock.
@@ -1697,7 +1705,7 @@ fn draw_on(
         if let Some(status) = electronics_status(u, player) {
             write!(out, "{status}  ")?;
         }
-        if let Some(status) = thermal_status(u, player) {
+        if let Some(status) = thermal_status(world, u, player) {
             write!(out, "{status}  ")?;
         }
         if let Some(supply) = supply_status(world, u, player) {
@@ -1977,18 +1985,48 @@ mod tests {
 
     #[test]
     fn heat_is_private_and_hidden_until_the_unit_heats_up() {
+        let world = World::new(Land::arena(), 12);
         let owner = Player(1);
-        assert_eq!(thermal_line(owner, owner, None), None);
-        assert_eq!(thermal_line(owner, owner, Some((0, 500))), None);
-        assert_eq!(thermal_line(owner, Player(0), Some((500, 500))), None);
+        assert_eq!(thermal_line(&world, owner, owner, None), None);
+        assert_eq!(thermal_line(&world, owner, owner, Some((0, 500))), None);
         assert_eq!(
-            thermal_line(owner, owner, Some((1, 500))).as_deref(),
-            Some("HEAT 1/500")
+            thermal_line(&world, owner, Player(0), Some((500, 500))),
+            None
         );
         assert_eq!(
-            thermal_line(owner, owner, Some((500, 500))).as_deref(),
-            Some("HEAT 500/500")
+            thermal_line(&world, owner, owner, Some((1, 500))).as_deref(),
+            Some("HEAT 1/500  FLOOR 0")
         );
+        assert_eq!(
+            thermal_line(&world, owner, owner, Some((500, 500))).as_deref(),
+            Some("HEAT 500/500  FLOOR 0")
+        );
+    }
+
+    #[test]
+    fn heat_floor_tracks_the_current_weather_and_hull_limit() {
+        // Flat LND3 with the seventh stock terrain set.
+        let mut bytes = b"LD\0\x03".to_vec();
+        for n in [16u32, 16, 0, 0, 6] {
+            bytes.extend(n.to_le_bytes());
+        }
+        bytes.extend(b"teren7");
+        bytes.resize(bytes.len() + 7 * 16 * 16 + 4, 0);
+        let mut world = World::new(Land::parse(&bytes, None).unwrap(), 12);
+        let owner = Player(1);
+        let reading = |w: &World, limit| thermal_line(w, owner, owner, Some((145, limit))).unwrap();
+        assert_eq!(reading(&world, 345), "HEAT 145/345  FLOOR 145");
+        assert_eq!(reading(&world, 200), "HEAT 145/200  FLOOR 84");
+        assert_eq!(
+            thermal_line(&world, owner, Player(0), Some((145, 345))),
+            None
+        );
+        world.spawn(owner, Pos { x: 1, y: 1 }).unwrap();
+        world.spawn(Player(0), Pos { x: 12, y: 12 }).unwrap();
+        for _ in 0..(184 - 96) * 64 {
+            world.step().unwrap();
+        }
+        assert_eq!(reading(&world, 345), "HEAT 145/345  FLOOR 139");
     }
 
     #[test]

@@ -122,8 +122,9 @@ impl World {
         if let Some(at) = self.shore_tiles(d.points[3], 1).into_iter().next()
             && let Ok(id) = self.place_vehicle(HUMAN, at, false)
         {
+            let floor = self.ambient_temperature(d.profiles[1].max_temperature);
             let u = self.units.get_mut(&id).expect("new transporter");
-            u.equip_initial(d.profiles[1], 100);
+            u.equip_initial(d.profiles[1], 100, floor);
             u.flight = Some(Flight::cruising());
         }
     }
@@ -156,7 +157,12 @@ impl World {
             let mut u = craft.clone();
             u.id = id;
             u.flight = None;
-            u.equip_initial(self.passage.expect("passage").profiles[0], 100);
+            let combat = self.passage.expect("passage").profiles[0];
+            u.equip_initial(
+                combat,
+                100,
+                self.temperature_before_refresh(combat.max_temperature),
+            );
             self.units.insert(id, u);
         } else if self
             .gruz()

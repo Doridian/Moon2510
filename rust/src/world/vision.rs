@@ -59,6 +59,50 @@ impl World {
         }
     }
 
+    /// Hull heat floor from Level::daylight_now and CActive::own_set_up.
+    /// Weather refreshes daylight once per four phases (256 ticks).
+    pub fn ambient_temperature(&self, limit: u16) -> u16 {
+        self.temperature_at(self.day_phase(), limit)
+    }
+
+    // The clock already advanced when a factory finishes or a transporter
+    // unloads. The previous weather still applies until all objects tick.
+    pub(super) fn temperature_before_refresh(&self, limit: u16) -> u16 {
+        let phase = ((self.tick.saturating_sub(1) >> 6) as u8).wrapping_add(96);
+        self.temperature_at(phase, limit)
+    }
+
+    pub(super) fn peak_temperature(&self, limit: u16) -> u16 {
+        self.temperature_at(96, limit)
+    }
+
+    fn temperature_at(&self, phase: u8, limit: u16) -> u16 {
+        // Night and day values in terrain type order, from g_light_of_tile_sets.
+        const LIGHT: [(i32, i32); 8] = [
+            (-45, -27),
+            (-5, 5),
+            (5, 12),
+            (15, 30),
+            (30, 55),
+            (55, 75),
+            (60, 100),
+            (-45, 0),
+        ];
+        let Some(climate) = self.land().climate() else {
+            return 0;
+        };
+        let (night, day) = LIGHT[usize::from(climate)];
+        // Interpolate the temperature directly. Scaling solar_percent
+        // would round twice on the ramps.
+        let light = match i32::from(phase & !3) {
+            h @ 71..=95 => night + (day - night) * (h - 70) / 25,
+            96..=180 => day,
+            h @ 181..=210 => night + (day - night) * (210 - h) / 30,
+            _ => night,
+        };
+        ((light + 45) * i32::from(limit) / 345) as u16
+    }
+
     pub fn fog_enabled(&self) -> bool {
         self.vision.fog
     }
@@ -324,6 +368,67 @@ mod tests {
         }
         w.tick = u64::MAX;
         assert_eq!(w.day_phase(), 95);
+    }
+
+    #[test]
+    fn ambient_temperature_uses_night_and_day_limits_for_each_climate() {
+        let flat = Land::flat(16, 16).unwrap();
+        assert_eq!(
+            World::new(flat.clone(), 12).ambient_temperature(u16::MAX),
+            0
+        );
+        for (class, (night, day)) in [
+            (0, 18),
+            (40, 50),
+            (50, 57),
+            (60, 75),
+            (75, 100),
+            (100, 120),
+            (105, 145),
+            (0, 45),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut w = World::new(flat.clone().with_climate(class as u8), 12);
+            assert_eq!(w.ambient_temperature(345), day);
+            assert_eq!(w.ambient_temperature(0), 0);
+            w.tick = 8192;
+            assert_eq!(w.ambient_temperature(345), night);
+        }
+    }
+
+    #[test]
+    fn ambient_temperature_changes_only_at_weather_steps_and_wraps() {
+        let mut w = World::new(Land::flat(16, 16).unwrap().with_climate(6), 12);
+        for (phase, heat) in [
+            (68, 105),
+            (72, 108),
+            (76, 114),
+            (92, 140),
+            (96, 145),
+            (180, 145),
+            (184, 139),
+            (188, 134),
+            (208, 107),
+            (212, 105),
+        ] {
+            let start = u64::from(u8::wrapping_sub(phase, 96)) * 64;
+            for offset in [0, 255, 16384] {
+                w.tick = start + offset;
+                assert_eq!(w.ambient_temperature(345), heat, "tick {}", w.tick);
+            }
+        }
+        w.tick = u64::MAX;
+        assert_eq!(w.ambient_temperature(u16::MAX), 26_593);
+        w.tick = 0;
+        assert_eq!(w.ambient_temperature(u16::MAX), 27_543);
+        // Summer at this step gains 15 * 26 / 30 = 13 degrees over
+        // the night minimum. Using the rounded 86% solar value gives 12.
+        let mut summer = World::new(Land::flat(16, 16).unwrap().with_climate(3), 12);
+        summer.tick = (184 - 96) * 64;
+        assert_eq!(summer.solar_percent(), 86);
+        assert_eq!(summer.ambient_temperature(345), 73);
     }
 
     #[test]

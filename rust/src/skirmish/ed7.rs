@@ -23,7 +23,7 @@ impl Assigned {
         let charge = u32::from(shield).saturating_sub(self.thermal);
         let excess = self.thermal.saturating_sub(u32::from(shield));
         if let Some(limit) = limit {
-            // Only the owner sees current heat. Budget for a cold hull.
+            // Only the owner sees current heat. Assume the hull has cooled.
             let heat = u32::from(limit) + 1;
             if excess >= heat {
                 return 0;
@@ -66,7 +66,7 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
     let pursuit = if w.fog_enabled() {
         if split { 48 } else { u32::MAX }
     } else {
-        56
+        40
     };
     // Estimate the damage already committed by ready guns this turn.
     // Prefer finishing a contact over piling more shots onto a lethal volley.
@@ -117,7 +117,8 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
                     laser && !e.airborne(),
                     e.hp(),
                     e.shield().map_or(0, |s| s.0),
-                    e.temperature().map(|(_, limit)| limit),
+                    e.temperature()
+                        .map(|(_, limit)| limit - w.ambient_temperature(limit)),
                 );
                 (
                     gap,

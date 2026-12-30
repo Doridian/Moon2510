@@ -574,16 +574,25 @@ impl World {
                 _ => Role::Building(kind, footprint),
             };
             let id = self.place(player, at, role).expect("reserved site and ID");
-            self.apply_profile(id, self.plan(kind).expect("validated site").combat);
+            self.apply_production_profile(id, self.plan(kind).expect("validated site").combat);
             if let Some(t) = &mut self.freight {
                 t.built = self.tick;
             }
         }
     }
 
+    pub(super) fn apply_production_profile(&mut self, id: UnitId, combat: Combat) {
+        let floor = self.temperature_before_refresh(combat.max_temperature);
+        self.equip_at(id, combat, floor);
+    }
+
     pub(super) fn apply_profile(&mut self, id: UnitId, combat: Combat) {
+        self.equip_at(id, combat, self.ambient_temperature(combat.max_temperature));
+    }
+
+    fn equip_at(&mut self, id: UnitId, combat: Combat, floor: u16) {
         let unit = self.units.get_mut(&id).expect("newly placed unit");
-        unit.equip(combat);
+        unit.equip(combat, floor);
     }
 
     // Without armed vehicles, a builder or carrier alone cannot win.

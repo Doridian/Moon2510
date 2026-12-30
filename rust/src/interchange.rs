@@ -161,7 +161,7 @@ fn interchange_native_recordings() {
                 "assault",
             ),
             (Land::flat(32, 32).unwrap(), "artillery"),
-            (Land::flat(32, 32).unwrap(), "daylight"),
+            (Land::flat(32, 32).unwrap().with_climate(6), "daylight"),
             (tunnel_land(), "tunnel"),
             (quake_land(), "quake"),
             (quake_land(), "bombers"),
