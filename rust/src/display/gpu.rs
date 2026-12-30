@@ -7,6 +7,8 @@ mod atlas_test;
 mod board_test;
 mod capture;
 #[cfg(test)]
+mod factory_test;
+#[cfg(test)]
 mod flash_test;
 mod mip;
 mod model;
@@ -60,6 +62,12 @@ fn project(p: vec2f, z: f32, bounds: vec4f) -> vec3f {
     return (projected - bounds.xyz) * bounds.w + vec3f(0.0, 0.09, 0.5);
 }
 
+// Rolling door slats retract under the lintel. Both passes use the
+// same displacement. The fixed roof still sets the instance bounds.
+fn model_height(z: f32, part: f32, opening: f32) -> f32 {
+    return select(z, min(z + 0.48 * opening, 0.64), part == -1.0);
+}
+
 struct Shadow {
     @builtin(position) position: vec4f,
     @location(0) local: vec3f,
@@ -68,11 +76,12 @@ struct Shadow {
 @vertex fn shadow_vertex(@location(0) hull: vec3f, @location(3) gun: vec3f,
                          @location(11) rect: vec4f, @location(5) angles: vec4f,
                          @location(6) bounds: vec4f, @location(7) direction: vec3f,
-                         @location(10) ground: vec2f) -> Shadow {
+                         @location(10) ground: vec2f, @location(13) bay: vec4f) -> Shadow {
     // Cast away from the light onto the mesh's lowest plane. At the
     // horizon limit travel to twice the vertex's height above that plane.
     let slope = direction.xy / max(direction.z, 0.5);
-    let xy = orient(hull, gun, angles) - slope * (hull.z - ground.x);
+    let height = model_height(hull.z, gun.z, bay.x);
+    let xy = orient(hull, gun, angles) - slope * (height - ground.x);
     let local = project(xy, ground.x, bounds).xy;
     // Equal depth and a strict Less test blend the entire silhouette once.
     // Opaque geometry fits in 0.01..0.99 and always wins over the shadow.
@@ -94,12 +103,18 @@ struct Shadow {
                         @location(4) rect: vec4f, @location(5) angles: vec4f,
                         @location(6) bounds: vec4f, @location(7) direction: vec3f,
                         @location(8) ambient: vec3f, @location(9) sunlight: vec3f,
-                        @location(10) ground: vec2f, @location(12) stage: vec3f) -> Varyings {
-    let pos = project(orient(hull, gun, angles), hull.z, bounds);
+                        @location(10) ground: vec2f, @location(12) stage: vec3f,
+                        @location(13) bay: vec4f) -> Varyings {
+    let height = model_height(hull.z, gun.z, bay.x);
+    let pos = project(orient(hull, gun, angles), height, bounds);
     let heading = select(angles.xy, angles.zw, gun.z > 0.0);
     let n = vec3f(rotate(normal.xy, heading), normal.z);
     let light = ambient + sunlight * clamp(dot(n, direction), 0.0, 1.0);
     let point = rect.xy + pos.xy * rect.zw;
+    if gun.z == -2.0 && any(bay.yzw > vec3f(0.0)) {
+        // Signal lamps emit the same color by day and night.
+        return Varyings(vec4f(point, pos.z, 1.0), vec4f(bay.yzw, 1.0), vec3f(uv, 0.5), uv);
+    }
     // Measure roof height in model coordinates. The cut follows the
     // actual geometry as the camera moves, including sloping faces.
     let below_cut = stage.y - (hull.z - ground.x) / stage.z;
@@ -206,6 +221,9 @@ fn paint(v: Varyings) -> vec4f {
             return vec4f(v.color.rgb, v.color.a * fade * fade);
         }
         return vec4f(v.color.rgb * terrain_color(v.uv.xy, v.tile_uv, dx, dy), 1.0);
+    }
+    if v.uv.z < 0.75 {
+        return v.color;
     }
     let texel = textureSampleGrad(atlas, filtering, v.uv.xy, dx, dy);
     let lit = v.color.rgb * texel.rgb;

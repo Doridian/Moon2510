@@ -6,8 +6,8 @@ use std::ops::Range;
 use wgpu::TextureFormat;
 
 pub(super) const DEPTH: TextureFormat = TextureFormat::Depth24Plus;
-// Hull, angles, bounds, shadow, three light vectors, ground parameters and build stage.
-const INSTANCE_STRIDE: u64 = (16 + 9 + 2 + 3) * 4;
+// Hull, angles, bounds, shadow, three light vectors, ground, build stage and bay signal.
+const INSTANCE_STRIDE: u64 = (16 + 9 + 2 + 3 + 4) * 4;
 
 struct Batch {
     ground: f32,
@@ -49,7 +49,8 @@ impl Pass {
                 step_mode: wgpu::VertexStepMode::Instance,
                 attributes: &wgpu::vertex_attr_array![
                     4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 11 => Float32x4,
-                    7 => Float32x3, 8 => Float32x3, 9 => Float32x3, 10 => Float32x2, 12 => Float32x3
+                    7 => Float32x3, 8 => Float32x3, 9 => Float32x3, 10 => Float32x2, 12 => Float32x3,
+                    13 => Float32x4
                 ],
             }),
         ];
@@ -199,6 +200,7 @@ impl Pass {
                         .chain(&instance.shadow)
                         .chain(sky.as_flattened())
                         .chain(&[batch.ground, opacity, tag, progress, batch.height])
+                        .chain(&instance.signal)
                         .flat_map(|n| n.to_ne_bytes()),
                 );
             }

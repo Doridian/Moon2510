@@ -2,6 +2,7 @@
 mod ammo;
 mod beams;
 mod factory;
+pub(super) use factory::factory_signal;
 mod mine;
 mod naval;
 #[cfg(test)]
@@ -761,7 +762,7 @@ pub(super) fn unit(
             Some(Building::Mine) => icon.headframe(color),
             Some(Building::PowerPlant) => icon.generator(color),
             Some(Building::Refinery) => icon.storage(color),
-            Some(Building::Factory) => icon.hangar(color, own.then_some((world, unit))),
+            Some(Building::Factory) => icon.hangar(color, world, unit, viewer),
             _ => icon.body(unit, size, details && unit.cargo() > 0, facing),
         }
     }
@@ -984,10 +985,28 @@ mod tests {
             .world()
             .clone();
         let draw = |w: &World, p| picture(w, site, p, 96., false);
-        let private = |w: &World| [Player(1), Player(2)].map(|p| draw(w, p));
+        let signal = |w: &World, p| factory_signal(w, w.unit(site).unwrap(), p);
+        let private = |w: &World| {
+            [Player(1), Player(2)].map(|p| {
+                assert_eq!(signal(w, p), [0.; 4]);
+                draw(w, p)
+            })
+        };
+        let check = |w: &World, raised: f32, rgb: [u8; 3]| {
+            let [r, g, b] = rgb.map(|v| f32::from(v) / 255.);
+            assert_eq!(signal(w, OWNER), [raised, r, g, b]);
+            assert!(
+                draw(w, OWNER)
+                    .iter()
+                    .any(|&(_, color)| color == [r, g, b, 1.])
+            );
+        };
+        let green = [0x76, 0xe9, 0xac];
         let closed = private(&w);
         let idle = draw(&w, OWNER);
+        assert_eq!(signal(&w, OWNER), [0.; 4]);
         w.issue(OWNER, Command::Produce { unit: site })?;
+        check(&w, 0., green);
         let building = draw(&w, OWNER);
         assert_ne!(idle, building);
         let time = w.vehicle_ticks(site);
@@ -996,22 +1015,44 @@ mod tests {
             assert_eq!(private(&w), closed);
         }
         let opening = draw(&w, OWNER);
+        check(&w, 7. / 8., green);
         assert_ne!(building, opening);
         w.issue(OWNER, Command::PauseProduction { paused: true })?;
         let paused = draw(&w, OWNER);
+        check(&w, 7. / 8., [0xff, 0xc3, 0x5c]);
         assert_ne!(paused, opening);
         w.step()?;
         assert_eq!(paused, draw(&w, OWNER));
         assert_eq!(private(&w), closed);
         w.issue(OWNER, Command::PauseProduction { paused: false })?;
+        check(&w, 7. / 8., green);
         w.step()?;
         assert_eq!(w.unit(site).unwrap().production(), Some((1, 0)));
         assert_eq!(private(&w), closed);
         let blocked = draw(&w, OWNER);
+        check(&w, 1., [0xff, 0x65, 0x45]);
         assert_ne!(blocked, opening);
         assert!(blocked.len() < 650);
-        let resumed = World::restore(w.land().clone(), &w.snapshot())?;
+        let mut resumed = World::restore(w.land().clone(), &w.snapshot())?;
         assert_eq!(blocked, draw(&resumed, OWNER));
+        assert_eq!(signal(&w, OWNER), signal(&resumed, OWNER));
+        // Clear an exit with a second paid vehicle in the queue. The
+        // shutter must reset on the exact tick the first vehicle launches.
+        let blocker = resumed.unit_at(Pos { x: 1, y: 1 }).unwrap().id();
+        resumed.issue(OWNER, Command::Produce { unit: site })?;
+        resumed.issue(
+            OWNER,
+            Command::Move {
+                unit: blocker,
+                to: Pos { x: 2, y: 1 },
+            },
+        )?;
+        resumed.step()?;
+        assert_eq!(resumed.unit(site).unwrap().production(), Some((1, time)));
+        check(&resumed, 0., green);
+        assert_eq!(private(&resumed), closed);
+        resumed.issue(OWNER, Command::CancelProduction { unit: site })?;
+        assert_eq!(signal(&resumed, OWNER), [0.; 4]);
         Ok(())
     }
 
@@ -1566,6 +1607,10 @@ mod tests {
         let mut producing = online.clone();
         producing.issue(OWNER, Command::Produce { unit: base })?;
         producing.step()?;
+        assert_eq!(
+            factory_signal(&producing, producing.unit(base).unwrap(), OWNER),
+            [0.; 4]
+        );
         let mut outage = online.clone();
         outage.issue(
             OWNER,

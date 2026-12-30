@@ -207,15 +207,26 @@ fn model(player: Player, kind: Kind) -> Result<Model> {
     if mobile {
         r.chassis();
     }
+    let mut bay = None;
     match kind {
         Kind::Constructor => constructor::build(&mut r),
         Kind::Vehicle | Kind::LoadedVehicle => tank::build(&mut r, kind == Kind::LoadedVehicle),
         Kind::Carrier | Kind::LoadedCarrier => carrier::build(&mut r, kind == Kind::LoadedCarrier),
-        Kind::Structure(Building::Factory) => factory::build(&mut r),
+        Kind::Structure(Building::Factory) => bay = Some(factory::build(&mut r)),
         Kind::Structure(Building::Mine) => mine::build(&mut r),
         Kind::Structure(_) => return Err("no procedural mesh for this building".into()),
     }
-    Model::build(&r.parts, mobile, |_| Ok(palette(player)))
+    let mut mesh = Model::build(&r.parts, mobile, |_| Ok(palette(player)))?;
+    if let Some([shutter, lamps]) = bay {
+        // Negative tags share the turret flag slot without changing the
+        // texture coordinates, bounds, batch count or mobile gun flags.
+        for (range, tag) in [(shutter, -1.), (lamps, -2.)] {
+            for vertex in &mut mesh.vertices[range] {
+                vertex[10] = tag;
+            }
+        }
+    }
+    Ok(mesh)
 }
 
 impl Models {
@@ -273,6 +284,60 @@ mod tests {
             assert_eq!(models.meshes[index].muzzles.is_empty(), u.is_factory());
         }
         assert_eq!(seen.len(), 32);
+        Ok(())
+    }
+
+    #[test]
+    fn only_factory_shutter_and_signal_faces_use_negative_tags() -> Result<()> {
+        let owner = Player(0);
+        for kind in [
+            Kind::Constructor,
+            Kind::Vehicle,
+            Kind::LoadedVehicle,
+            Kind::Carrier,
+            Kind::LoadedCarrier,
+            Kind::Structure(Building::Mine),
+        ] {
+            assert!(model(owner, kind)?.vertices.iter().all(|v| v[10] >= 0.));
+        }
+
+        let factory = model(owner, Kind::Structure(Building::Factory))?;
+        assert_eq!(factory.batches.len(), 1);
+        let mut door = [0usize; 16];
+        let mut signals = [false; 2];
+        let mut headlights = [false; 2];
+        for face in factory.vertices.as_chunks::<3>().0 {
+            let tag = face[0][10];
+            assert!(face.iter().all(|v| v[10] == tag));
+            let paint = (face[0][6] * 16.) as usize;
+            let side = usize::from(face[0][1] > 0.08);
+            if tag == -1. {
+                door[paint] += 1;
+                assert!(face.iter().all(|v| v[2] + 0.48 >= 0.6399));
+            } else if tag == -2. {
+                assert_eq!(paint, Paint::Lamp as usize);
+                assert!(face.iter().all(|v| v[2] > 0.64));
+                signals[side] = true;
+            } else {
+                assert_eq!(tag, 0.);
+                if paint == Paint::Lamp as usize {
+                    assert!(face.iter().all(|v| v[0] < 0.735 && v[2] < 0.4));
+                    headlights[side] = true;
+                }
+            }
+        }
+        // Five slats, one window strip, two dividers and one backing.
+        for (paint, boxes) in [
+            (Paint::Steel, 5),
+            (Paint::Glass, 1),
+            (Paint::Iron, 2),
+            (Paint::Soot, 1),
+        ] {
+            assert_eq!(door[paint as usize], 12 * boxes);
+        }
+        assert_eq!(door.iter().sum::<usize>(), 12 * 9);
+        assert_eq!(signals, [true; 2]);
+        assert_eq!(headlights, [true; 2]);
         Ok(())
     }
 

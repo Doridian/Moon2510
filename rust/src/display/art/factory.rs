@@ -1,6 +1,8 @@
 //! Large fallback factory. Only the owner sees the rolling shutter and
 //! launch signals. Derive both from the presented frame, including on seek.
-use super::{INK, Sprite, Unit, World, shade};
+use super::{INK, Player, Sprite, Unit, World, shade};
+
+const OPEN_SLATS: i32 = 8;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 struct Door {
@@ -9,21 +11,20 @@ struct Door {
 }
 
 impl Door {
-    fn at(world: &World, unit: &Unit) -> Self {
+    fn at(world: &World, unit: &Unit, viewer: Player) -> Self {
+        if unit.player() != viewer || !unit.is_factory() {
+            return Self::default();
+        }
         let Some((1.., left)) = unit.production() else {
             return Self::default();
         };
-        let total = if world.courier_queued(unit.id()) {
-            world.courier_ticks().unwrap_or_default()
-        } else {
-            world.vehicle_ticks(unit.id())
-        };
+        let total = world.vehicle_ticks(unit.id());
         let Some(elapsed) = total.checked_sub(left).filter(|_| total > 0) else {
             return Self::default();
         };
         // Only open in the second half of the build. Keep the last slat
         // down until launch so a blocked exit is unambiguous.
-        let raised = (16 * i32::from(elapsed) / i32::from(total) - 8).max(0);
+        let raised = (2 * OPEN_SLATS * i32::from(elapsed) / i32::from(total) - OPEN_SLATS).max(0);
         let lamps = if world.production_paused(unit.player()) || !world.powered(unit.id()) {
             0xffc35c
         } else if left == 0 {
@@ -38,9 +39,20 @@ impl Door {
     }
 }
 
+/// Mesh shutter travel and lamp RGB, in the same eight steps as the sprite.
+pub(in crate::display) fn factory_signal(world: &World, unit: &Unit, viewer: Player) -> [f32; 4] {
+    let door = Door::at(world, unit, viewer);
+    let Some(lamps) = door.lamps else {
+        return [0.; 4];
+    };
+    let [_, r, g, b] = lamps.to_be_bytes();
+    let [r, g, b] = [r, g, b].map(|v| f32::from(v) / 255.);
+    [door.raised as f32 / OPEN_SLATS as f32, r, g, b]
+}
+
 impl Sprite<'_> {
-    pub(super) fn hangar(&mut self, color: u32, owner: Option<(&World, &Unit)>) {
-        let door = owner.map_or_else(Door::default, |(w, u)| Door::at(w, u));
+    pub(super) fn hangar(&mut self, color: u32, world: &World, unit: &Unit, viewer: Player) {
+        let door = Door::at(world, unit, viewer);
         // Back wall and sloping, ribbed roof.
         self.box_at(2, 6, 28, 21, INK);
         self.box_at(3, 6, 26, 8, 0x475e6c);
@@ -78,7 +90,7 @@ impl Sprite<'_> {
                 self.box_at(x, 21, 2, 1, 0xffecaf);
             }
         }
-        let height = 9 - door.raised;
+        let height = 1 + OPEN_SLATS - door.raised;
         self.box_at(9, 15, 14, height, 0x546c78);
         for y in (15..15 + height).step_by(2) {
             self.box_at(9, y, 14, 1, 0x243743);

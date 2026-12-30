@@ -34,6 +34,15 @@ was read. The play control now follows the displayed tick, so Enter
 pauses anywhere in that turn. Playback still stops at the requested
 boundary and verifies the unread tail.
 
+## Factory animation at rules 117
+
+The Arena and Basin rolling shutter and launch signals are a Rust
+presentation choice. The tactical symbol and 3D model read production
+from the displayed tick for the owner only. Allies and enemies receive
+the idle pose even without fog. Construction, previews and installed
+models retain their own geometry. The door does not determine the
+actual launch tile. Exit selection still follows the simulation rules.
+
 ## Procedural skirmish models
 
 Rust draws original tracked vehicles and industrial buildings on its

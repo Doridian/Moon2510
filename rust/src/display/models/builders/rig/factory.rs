@@ -1,30 +1,72 @@
 //! Basin assembly hall. Glazed roof teeth run across the production line.
 use super::{Paint::*, Rig};
+use std::ops::Range;
 
-pub(super) fn build(r: &mut Rig) {
+pub(super) fn build(r: &mut Rig) -> [Range<usize>; 2] {
     r.plate([0., 0., 0.06], [1.68, 1.66, 0.12], 0.11, Iron);
     r.plate([-0.01, 0.08, 0.39], [1.36, 1.28, 0.58], 0.08, Bronze);
     r.plate([-0.01, 0.08, 0.17], [1.42, 1.34, 0.12], 0.09, Soot);
-    shutter(r);
+    bay(r);
     roof(r);
     machine_room(r);
+
+    // One node and one palette preserve face order when Model::build
+    // expands each triangle into three vertices.
+    debug_assert_eq!(r.parts.len(), 1);
+    let end = |r: &Rig| 3 * r.parts[0].faces.len();
+    let door = end(r);
+    shutter(r);
+    let lamps = end(r);
+    for s in [-1., 1.] {
+        r.plate(
+            [0.81, 0.08 + s * 0.56, 0.69],
+            [0.07, 0.12, 0.07],
+            0.015,
+            Lamp,
+        );
+    }
+    [door..lamps, lamps..end(r)]
 }
 
 fn shutter(r: &mut Rig) {
-    // An inset rolling door with a row of inspection windows.
-    r.plate([0.69, 0.08, 0.39], [0.09, 1.02, 0.54], 0.02, Soot);
-    r.plate([0.76, 0.08, 0.13], [0.18, 1.01, 0.06], 0.03, Steel);
+    // The backing travels with the slats and seals their narrow gaps.
+    r.plate([0.74, 0.08, 0.39], [0.01, 0.976, 0.46], 0., Soot);
     for z in [0.20, 0.28, 0.36, 0.44, 0.52] {
         r.plate([0.74, 0.08, z], [0.04, 0.90, 0.061], 0., Steel);
     }
     r.plate([0.74, 0.08, 0.59], [0.03, 0.89, 0.06], 0., Glass);
     for s in [-1., 1.] {
-        let y = 0.08 + s * 0.56;
         r.plate([0.75, 0.08 + s * 0.15, 0.59], [0.03, 0.04, 0.076], 0., Iron);
+    }
+}
+
+fn bay(r: &mut Rig) {
+    // The front of a vehicle waits inside the dark bay. Keep even its
+    // headlamps behind the moving backing and below the lintel.
+    r.plate([0.68, 0.08, 0.39], [0.05, 1.02, 0.54], 0.02, Rubber);
+    r.plate([0.704, 0.08, 0.31], [0.024, 0.55, 0.16], 0.008, Iron);
+    r.plate([0.71, 0.08, 0.42], [0.018, 0.38, 0.09], 0.006, Glass);
+    r.plate([0.719, 0.08, 0.275], [0.013, 0.36, 0.038], 0., Steel);
+    for s in [-1., 1.] {
+        r.plate(
+            [0.71, 0.08 + s * 0.29, 0.25],
+            [0.028, 0.11, 0.19],
+            0.01,
+            Soot,
+        );
+        r.plate(
+            [0.722, 0.08 + s * 0.19, 0.34],
+            [0.017, 0.1, 0.063],
+            0.,
+            Lamp,
+        );
+    }
+    r.plate([0.76, 0.08, 0.13], [0.18, 1.01, 0.06], 0.03, Steel);
+    for s in [-1., 1.] {
+        let y = 0.08 + s * 0.56;
         r.plate([0.71, y, 0.40], [0.18, 0.16, 0.56], 0.03, Sand);
         r.plate([0.72, y, 0.22], [0.22, 0.19, 0.19], 0.04, Iron);
         r.plate([0.80, y, 0.47], [0.03, 0.10, 0.27], 0., Team);
-        r.plate([0.81, y, 0.69], [0.07, 0.12, 0.07], 0.015, Lamp);
     }
 
     // The lintel sits proud of the shutter and carries the warning band.

@@ -75,6 +75,22 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Animated built-in factories
+
+- [The procedural mesh](src/display/models/builders/rig/factory.rs)
+  groups slats and lamps separately inside one draw batch. The model
+  and shadow passes lift the same vertices. The owner sees eight
+  shutter steps and the same production signals as the tactical view.
+- Linux passed strict Clippy, 518 graphical client tests, 16 model
+  and Vulkan checks and nine export tests. The factory test renders
+  two framebuffer formats and checks shutter travel, lamp colors
+  and an exact reset. The two-player Arena run matched all 80 trace
+  lines and the original save after capturing tick 19.
+- To compare the two sides, record `demo --arena --players 2 --seed 12 --turns 16 --record door.rec`.
+  Replay with `--arena --no-hud --camera 0 8 5 --frames 8 23` and
+  `--perspective 0` or `--perspective 1` using the frame export command
+  in the guide. Both views produced identical final saves.
+
 ### Fog boundaries, replay controls and archive names
 
 - Terminal and graphical clients share one rule for drawing partial

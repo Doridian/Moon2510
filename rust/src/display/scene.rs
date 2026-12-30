@@ -1809,6 +1809,9 @@ impl super::App {
                 && let Some(index) = models.visible_index(unit, world, player)
             {
                 let mut instance = models.meshes[index].instance(c.model_rect(at, size), facing());
+                if unit.is_factory() {
+                    instance.signal = art::factory_signal(world, unit, player);
+                }
                 if unit.airborne() {
                     let shadow = ground.map_or([0.; 4], |p| c.model_rect(p, view.size));
                     instance = instance.with_shadow(shadow);

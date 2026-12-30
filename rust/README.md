@@ -2017,9 +2017,11 @@ Range is in tiles. Volley is total damage before armor, across all shots.
 Delay is the weapon's base firing interval in ticks. A second is 20 ticks
 at normal speed. The figures also work with symbols and restored saves.
 
-At close zoom, a factory drawn as a symbol raises its shutter during
-the second half of production. The owner sees green lamps for work in
-progress, amber for a pause or outage and red for a blocked launch.
+At close zoom, the Arena and Basin factory models and the tactical
+symbol raise their shutters during the second half of production.
+Only the owner sees the door move. Green lamps indicate work in
+progress, amber a pause or outage and red a blocked launch.
+Allies and opponents see a closed bay with inactive lamps.
 The radar sweep on a base is decorative. It does not indicate sight range.
 
 Select an armed vehicle in a skirmish to open its command bar.

@@ -20,7 +20,8 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 
 pub(super) struct Model {
-    // Hull coordinates, normal, UV, turret offset XY and gun flag.
+    // Hull coordinates, normal, UV, turret offset XY and part tag.
+    // 0 hull, 1 gun, -1 factory shutter, -2 factory signal lamp.
     pub vertices: Vec<[f32; 11]>,
     pub bounds: [f32; 4],
     pub muzzles: Vec<[f32; 5]>,
@@ -48,12 +49,15 @@ pub(super) struct Instance {
     pub bounds: [f32; 4],
     pub shadow: [f32; 4],
     pub stage: Stage,
+    // Normalized shutter travel and lamp RGB. Zero for a closed idle bay.
+    pub signal: [f32; 4],
 }
 
 impl Instance {
     pub fn preview(self) -> Self {
         Self {
             stage: Stage::Preview,
+            signal: [0.; 4],
             shadow: [0.; 4],
             ..self
         }
@@ -62,6 +66,7 @@ impl Instance {
     pub fn constructing(self, progress: f32) -> Self {
         Self {
             stage: Stage::Constructing(progress.clamp(0., 1.)),
+            signal: [0.; 4],
             shadow: [0.; 4],
             ..self
         }
@@ -1100,6 +1105,7 @@ impl Model {
             bounds: self.bounds,
             shadow: rect,
             stage: Stage::Complete,
+            signal: [0.; 4],
         }
     }
 
