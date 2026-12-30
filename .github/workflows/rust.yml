@@ -34,9 +34,10 @@ jobs:
       - name: Select Mesa Lavapipe
         timeout-minutes: 4
         run: |
-          if ! compgen -G '/usr/share/vulkan/icd.d/lvp_icd*.json' > /dev/null; then
+          if ! compgen -G '/usr/share/vulkan/icd.d/lvp_icd*.json' > /dev/null ||
+              ! command -v Xvfb >/dev/null || ! command -v xauth >/dev/null || ! command -v xdotool >/dev/null; then
             sudo apt-get update
-            sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers
+            sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool
           fi
           drivers=(/usr/share/vulkan/icd.d/lvp_icd*.json)
           test -f "${drivers[0]}"
@@ -54,6 +55,9 @@ jobs:
       - name: Export a verified mid-turn replay PNG without a window
         timeout-minutes: 3
         run: cargo test --locked --features graphics --test screenshot -- --include-ignored --test-threads=1
+      - name: Capture a running network game under Xvfb and compare all ticks
+        timeout-minutes: 3
+        run: bash tests/window.sh
 
   native:
     # A capacity queue on one platform must not hold up the other builds.

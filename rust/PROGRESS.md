@@ -82,8 +82,13 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   image. Files use the presented tick and the active player's slot.
   A failed capture must never discard a confirmed turn on exit.
   Linux passed 421 graphics tests, five offscreen Vulkan checks,
-  both CLI screenshot tests and strict Clippy. A physical window
-  capture with the OS handling F12 still needs a manual check.
+  both CLI screenshot tests and strict Clippy. In a Linux X11 window
+  on Xvfb, F12 saved ticks 0 and 5 at 1253×787 and a second tick 5
+  image without overwriting the first. The [live check](tests/window.sh)
+  resizes a graphical guest, presses F12 during network play and
+  compares all 160 ticks and final saves with the host and replay.
+  Linux passed on Lavapipe. Desktop shortcuts on macOS and Windows
+  still need a manual check.
 - [GPU tests](src/display/gpu/capture.rs) cover RGBA, BGRA, sRGB and
   row padding. The 65-pixel readback test draws over the source buffer
   and drops the renderer before decoding the first capture.

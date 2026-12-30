@@ -2245,6 +2245,11 @@ MOON_WD=/path/to/WDFiles cargo test --locked --release --test campaign_cli -- --
 MOON_ARCHIVES=/path/to/WDFiles/Levels.wd MOON_PARAMETERS=/path/to/WDFiles/Parameters.wd cargo test --release --locked --test installed -- --ignored --nocapture
 ```
 
+On Linux, run `cargo build --locked --features graphics` and
+`bash tests/window.sh` to check the window shortcut during a live
+match. It starts its own virtual display and needs Xvfb, xauth and
+xdotool. The host listens only on the loopback interface.
+
 The offscreen checks need a GPU or software Vulkan. Linux CI uses Mesa
 Lavapipe with generated test textures. It also renders a Basin match
 with two construction sites, checks the scaffold and completed plant

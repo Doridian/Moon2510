@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Linux. Run from rust/ after building with --features graphics.
+set -euo pipefail
+if [[ ${1-} != --inside-xvfb ]]; then
+    unset WAYLAND_DISPLAY
+    exec timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' bash "$0" --inside-xvfb
+fi
+
+bin=$(realpath "${CARGO_TARGET_DIR:-target}/debug/moon2510")
+work=$(mktemp -d)
+cd "$work"
+cleanup() {
+    if [[ $? != 0 ]]; then
+        cat ./*.err >&2 || true
+    fi
+    for job in $(jobs -pr); do kill "$job" 2>/dev/null || true; done
+    wait
+    rm -rf -- "$work"
+}
+trap cleanup EXIT
+trap 'exit 1' TERM
+
+opts=(--arena --players 2 --fog --seed 12 --turns 32 --auto --trace)
+"$bin" host 127.0.0.1:0 "${opts[@]}" --record host.rec --save host.save >host.trace 2>host.err &
+server=$!
+until grep -q 'Open guest slots' host.err; do
+    kill -0 "$server"
+    sleep .1
+done
+addr=$(awk '/^Waiting for 1 peer/ {print $NF; exit}' host.err)
+[[ $addr == 127.0.0.1:* ]]
+"$bin" join "$addr" --slot 1 "${opts[@]}" --window --save guest.save >guest.trace 2>guest.err &
+guest=$!
+until win=$(xdotool search --onlyvisible --name Moon2510); do
+    kill -0 "$guest"
+    sleep .1
+done
+xdotool windowfocus --sync "$win"
+xdotool windowsize --sync "$win" 1253 787
+
+# A key can land on the lobby or during a pending network turn. Require a
+# guest PNG from a nonzero tick and allow the match to finish normally.
+until compgen -G 'moon-p1-t[1-9]*.png' >/dev/null; do
+    kill -0 "$guest"
+    xdotool key F12
+    sleep .4
+done
+wait "$guest"
+wait "$server"
+frames=(moon-p1-t[1-9]*.png)
+# PNG signature and big-endian IHDR dimensions, including an unaligned row.
+[[ $(od -An -tx1 -N8 "${frames[0]}" | tr -d ' \n') == 89504e470d0a1a0a ]]
+[[ $(od -An -tx1 -j16 -N8 "${frames[0]}" | tr -d ' \n') == 000004e500000313 ]]
+"$bin" replay host.rec --arena --trace --save replay.save >replay.trace
+test "$(wc -l <host.trace)" -eq 160
+for peer in guest replay; do
+    cmp host.trace "$peer.trace"
+    cmp host.save "$peer.save"
+done
+echo "Captured ${frames[0]}. Host, graphical guest and replay matched through tick 160."
