@@ -2629,6 +2629,14 @@ Use `--autosave` for protection if the entire process closes.
 Press Escape and restart with `--recover`. A failed order batch is
 discarded. Check the agreed tick and reissue any orders that rolled back.
 
+A recovery guest keeps its original machine number. If the host reports
+a bot reservation or duplicate seat, check the slot and the host’s bot
+list. A checkpoint conflict means the saved states or intervening
+commands disagree. If there is no common checkpoint within one turn,
+choose matching recovery files or restart together from a shared save.
+Earlier builds and a socket that closes before the reply can still give
+a generic disconnect error.
+
 For an Arena or Flat recovery, each player can reopen the network form with
 `skirmish --recover p0.resume --autosave p0-next.resume`, substituting
 their own filenames. Both `skirmish --recover` and `skirmish --load` recognize

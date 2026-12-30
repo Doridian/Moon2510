@@ -10,6 +10,21 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Recovery replies for invalid seats and conflicting histories
+
+Previously a recovering guest could see different socket errors across
+systems when the host refused a bot slot, duplicate or incompatible
+checkpoint. The [Rust lobby](src/peer/lobby.rs) now waits for the whole
+bounded recovery offer before replying. An incomplete request still
+expires on the original deadline and holds no seat.
+
+A refusal can carry a single 37-byte block. Its invalid prior flag
+prevents confusion with any successful recovery. The guest verifies
+both challenges, its slot, the reason and the padding. Older peers
+reject it as an incomplete offer list. Success bytes and the network
+version stay unchanged. A closed or stalled socket can still lose
+the explanation. No peer changes seats automatically on recovery.
+
 ## Live effects at rules 131
 
 The interactive window can use the same five installed effects as

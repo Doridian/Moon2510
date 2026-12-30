@@ -75,6 +75,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Recovery refusal details at rules 131
+
+- [Recovery](src/peer/recovery.rs) reports a reserved or duplicate
+  slot, incompatible history or missing common checkpoint. Successful
+  handshakes have the same wire format.
+- Mac passed 64 peer tests, 20 integration checks and strict Clippy.
+  [Lobby tests](src/peer/tests/recovery_lobby.rs) include a fragmented
+  request, a legitimate retry and identical playback of a host bot’s
+  turn after rollback.
+
 ### Optional live effects at rules 131
 
 - Use `--features sound` and `--sound "$WD"` as in the

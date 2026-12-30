@@ -128,6 +128,74 @@ fn connect(
     thread::spawn(move || Peer::rejoin(client, slot, OWNER, recovery))
 }
 
+fn rejected(result: io::Result<(Peer, Session)>, reason: &str) {
+    let Err(error) = result else {
+        panic!("guest admitted despite {reason}");
+    };
+    assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    assert_eq!(error.to_string(), reason);
+}
+
+fn refuse(lobby: &mut Lobby<'_>, now: Instant, slot: MachineId, recovery: Recovery, reason: &str) {
+    let guest = connect(lobby, now, slot, recovery);
+    let host = admission(lobby, now).unwrap_err();
+    assert_eq!(host.kind(), io::ErrorKind::InvalidData);
+    assert_eq!(host.to_string(), reason);
+    rejected(guest.join().unwrap(), reason);
+    assert!(lobby.remove_disconnected().is_empty());
+}
+
+#[test]
+fn reserved_recovery_slots_explain_the_refusal_and_allow_a_corrected_retry() {
+    let mut lobby = Lobby::recovery(OWNER, opening())
+        .unwrap()
+        .with_bots(&[LAST])
+        .unwrap();
+    let now = epoch();
+    // A host ID is invalid locally, before the guest sends a hello.
+    let (_server, guest) = sockets();
+    rejected(
+        Peer::rejoin(guest, OWNER, OWNER, opening()),
+        "invalid recovery guest or host slot",
+    );
+
+    // Even an unavailable slot needs the whole offer drained. Closing
+    // with unread input can turn the reason into a connection reset.
+    let (server, mut client) = sockets();
+    lobby.enqueue(server, now).unwrap();
+    let mut bytes = request(20, 20);
+    let last = bytes.pop().unwrap();
+    client.write_all(&bytes).unwrap();
+    assert!(lobby.poll(now).is_empty());
+    assert!(lobby.poll(now).is_empty());
+    assert!(lobby.open_slots().eq([FIRST]));
+    client.write_all(&[last]).unwrap();
+    let reason = "slot 0 is reserved for a bot";
+    assert_eq!(admission(&mut lobby, now).unwrap_err().to_string(), reason);
+    refuse(&mut lobby, now, LAST, ahead(8), reason);
+    assert!(lobby.open_slots().eq([FIRST]));
+
+    // Retry the same advanced bundle in the open seat. The host and
+    // guest roll back together, then only the host supplies bot inputs.
+    let guest = connect(&mut lobby, now, FIRST, ahead(8));
+    assert_eq!(admission(&mut lobby, now).unwrap(), FIRST);
+    assert!(lobby.open_slots().next().is_none());
+    let host = lobby.resume().unwrap();
+    let play = |(mut peer, mut game): (Peer, Session)| {
+        assert_eq!(game.save(), match_for(3).save());
+        let ticks = peer.advance(&mut game, &[]).unwrap();
+        let turn = peer.last_turn().unwrap();
+        assert!(!turn.orders.is_empty());
+        assert!(turn.orders.iter().all(|order| order.key.machine == LAST));
+        let bundle = peer.encode_recovery(&game).unwrap();
+        let replayed = Recovery::decode(game.world().land().clone(), &bundle).unwrap();
+        assert_eq!(replayed.latest().save(), game.save());
+        (ticks, bundle)
+    };
+    let replay = thread::spawn(move || play(guest.join().unwrap().unwrap()));
+    assert_eq!(play(host), replay.join().unwrap());
+}
+
 #[test]
 fn rejected_offers_preserve_the_first_guest_and_everyone_replays_the_common_turn() {
     let mut lobby = Lobby::recovery(OWNER, opening()).unwrap();
@@ -151,11 +219,20 @@ fn rejected_offers_preserve_the_first_guest_and_everyone_replays_the_common_turn
 
     // Both tips share the host's base. The conflicting one must fail
     // admission against the first guest, before the host calls resume.
-    for (slot, recovery) in [(LAST, ahead(9)), (FIRST, ahead(8))] {
-        let refused = connect(&mut lobby, now, slot, recovery);
-        assert!(admission(&mut lobby, now).is_err());
-        assert!(refused.join().unwrap().is_err());
-        assert!(lobby.remove_disconnected().is_empty());
+    for (slot, recovery, reason) in [
+        (
+            LAST,
+            ahead(9),
+            "conflicting recovery checkpoints or commands",
+        ),
+        (FIRST, ahead(8), "duplicate recovery slot 2"),
+        (
+            LAST,
+            Recovery::new(ahead(8).latest()),
+            "no shared checkpoint within one turn",
+        ),
+    ] {
+        refuse(&mut lobby, now, slot, recovery, reason);
         assert!(lobby.open_slots().eq([LAST]));
     }
 

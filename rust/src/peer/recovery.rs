@@ -166,6 +166,70 @@ const READY: u8 = 2;
 pub(super) const OFFER: usize = 8 + 4 + 8 + 1 + 8 + 8;
 pub(super) type Offer = [u8; OFFER];
 
+#[derive(Clone, Copy, Debug)]
+enum Rejection {
+    Bot(MachineId),
+    Duplicate(MachineId),
+    NoCheckpoint,
+    Conflict,
+    Invalid,
+    Stale,
+}
+
+impl From<Rejection> for io::Error {
+    fn from(reason: Rejection) -> Self {
+        match reason {
+            Rejection::Bot(slot) => invalid(format!("slot {} is reserved for a bot", slot.0)),
+            Rejection::Duplicate(slot) => invalid(format!("duplicate recovery slot {}", slot.0)),
+            Rejection::NoCheckpoint => invalid("no shared checkpoint within one turn"),
+            Rejection::Conflict => invalid("conflicting recovery checkpoints or commands"),
+            Rejection::Invalid => invalid("invalid recovery offer"),
+            Rejection::Stale => invalid("stale recovery offer"),
+        }
+    }
+}
+
+impl Rejection {
+    // A single impossible offer (prior flag 255). Older guests see a short
+    // list. Never send this alongside a successful slot-ordered broadcast.
+    fn marker(self, slot: MachineId, host: u64, guest: u64) -> Offer {
+        let mut bytes = [0; OFFER];
+        bytes[..4].copy_from_slice(b"M25X");
+        bytes[4..12].copy_from_slice(&host.to_le_bytes());
+        bytes[12..20].copy_from_slice(&guest.to_le_bytes());
+        bytes[20] = 0xff;
+        bytes[21] = slot.0;
+        bytes[22] = match self {
+            Self::Bot(_) => 1,
+            Self::Duplicate(_) => 2,
+            Self::NoCheckpoint => 3,
+            Self::Conflict => 4,
+            Self::Invalid => 5,
+            Self::Stale => 6,
+        };
+        bytes
+    }
+
+    fn check(first: &Offer, slot: MachineId, host: u64, guest: u64) -> io::Result<()> {
+        if first[20] > 1 {
+            for reason in [
+                Self::Bot(slot),
+                Self::Duplicate(slot),
+                Self::NoCheckpoint,
+                Self::Conflict,
+                Self::Invalid,
+                Self::Stale,
+            ] {
+                if *first == reason.marker(slot, host, guest) {
+                    return Err(reason.into());
+                }
+            }
+            return Err(Self::Invalid.into());
+        }
+        Ok(())
+    }
+}
+
 // Fresh even after a process restart. This only distinguishes attempts on
 // trusted links and never enters the simulation, save, or recording.
 fn challenge() -> u64 {
@@ -214,23 +278,27 @@ fn tip(bytes: &Offer) -> io::Result<Tip> {
 }
 
 // Never hide a desync by falling back when two equal-height tips differ.
-fn common(offers: &[Offer]) -> io::Result<u32> {
-    let tips = offers.iter().map(tip).collect::<io::Result<Vec<_>>>()?;
+fn common(offers: &[Offer]) -> Result<u32, Rejection> {
+    let tips = offers
+        .iter()
+        .map(tip)
+        .collect::<io::Result<Vec<_>>>()
+        .map_err(|_| Rejection::Invalid)?;
     let first = tips
         .iter()
         .min_by_key(|t| t.next)
-        .ok_or_else(|| invalid("no recovery offers"))?;
+        .ok_or(Rejection::Invalid)?;
     for t in &tips {
         if t.next != first.next
             && (t.next - first.next != 1 || t.prior.map(|p| p.0) != Some(first.state))
         {
-            return Err(invalid("no shared checkpoint within one turn"));
+            return Err(Rejection::NoCheckpoint);
         }
         for other in &tips {
             if t.next == other.next
                 && (t.state != other.state || t.prior.zip(other.prior).is_some_and(|(a, b)| a != b))
             {
-                return Err(invalid("conflicting recovery checkpoints or commands"));
+                return Err(Rejection::Conflict);
             }
         }
     }
@@ -325,22 +393,30 @@ impl Negotiation {
         Ok(())
     }
 
-    pub(super) fn accept(
+    pub(super) fn admit(
         &mut self,
+        stream: &mut TcpStream,
         slot: MachineId,
         challenge: u64,
         remote: Offer,
     ) -> io::Result<()> {
+        self.accept(slot, challenge, remote).map_err(|reason| {
+            let _ = stream.write_all(&reason.marker(slot, self.attempt, challenge));
+            reason.into()
+        })
+    }
+
+    fn accept(&mut self, slot: MachineId, challenge: u64, remote: Offer) -> Result<(), Rejection> {
         let index = usize::from(slot.0);
-        let existing = self
-            .offers
-            .get(index)
-            .ok_or_else(|| invalid("invalid recovery slot"))?;
+        let existing = self.offers.get(index).ok_or(Rejection::Invalid)?;
+        if self.bots.contains(&slot) {
+            return Err(Rejection::Bot(slot));
+        }
         if existing.is_some() {
-            return Err(invalid("duplicate recovery slot"));
+            return Err(Rejection::Duplicate(slot));
         }
         if remote[..8] != challenge.to_le_bytes() {
-            return Err(invalid("stale recovery offer"));
+            return Err(Rejection::Stale);
         }
         // common parses every tip. Two guests may each agree with the
         // host's earlier checkpoint but disagree about their next turn.
@@ -424,12 +500,9 @@ impl Peer {
                 MAGIC,
                 negotiation.attempt(),
             )?;
-            if guests.contains_key(&slot) {
-                return Err(invalid("duplicate recovery slot"));
-            }
             let mut remote = [0; OFFER];
             stream.read_exact(&mut remote)?;
-            negotiation.accept(slot, challenge, remote)?;
+            negotiation.admit(&mut stream, slot, challenge, remote)?;
             guests.insert(slot, stream);
         }
         negotiation.finish(guests)
@@ -455,7 +528,9 @@ impl Peer {
         }
         stream.write_all(&own)?;
         let mut offers = vec![[0; OFFER]; count];
-        stream.read_exact(offers.as_flattened_mut())?;
+        stream.read_exact(&mut offers[0])?;
+        Rejection::check(&offers[0], slot, challenge, attempt)?;
+        stream.read_exact(offers[1..].as_flattened_mut())?;
         if offers[usize::from(slot.0)] != own
             || offers[usize::from(host.0)][..8] != challenge.to_le_bytes()
         {
@@ -475,6 +550,29 @@ mod tests {
     use crate::turns::{OrderNo, OrderSource};
     use crate::world::{Pos, UnitId};
     use std::thread;
+
+    #[test]
+    fn rejection_requires_the_exact_marker_for_this_guest_and_attempt() {
+        let slot = MachineId(2);
+        let marker = Rejection::Duplicate(slot).marker(slot, 11, 22);
+        let diagnostic = |bytes: &Offer| {
+            Rejection::check(bytes, slot, 11, 22)
+                .unwrap_err()
+                .to_string()
+        };
+        assert_eq!(diagnostic(&marker), "duplicate recovery slot 2");
+        assert!(tip(&marker).is_err());
+        for i in 0..OFFER {
+            let mut broken = marker;
+            broken[i] ^= 0x80;
+            assert_eq!(diagnostic(&broken), "invalid recovery offer");
+        }
+        // The random challenge of a genuine first offer can begin with M25X.
+        let mut real = [0; OFFER];
+        real[..4].copy_from_slice(b"M25X");
+        assert!(tip(&real).is_ok());
+        Rejection::check(&real, slot, 11, 22).unwrap();
+    }
 
     fn extend(base: Session, commands: &[Command]) -> Recovery {
         let mut source = OrderSource::new(MachineId(0), base.next_sequences()[0]).unwrap();

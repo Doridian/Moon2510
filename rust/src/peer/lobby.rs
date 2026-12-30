@@ -282,9 +282,9 @@ impl<'a> Lobby<'a> {
         {
             return Ok(Progress::Pending);
         }
-        check_guest(&self.bots, slot, &mut pending.stream)?;
         match &mut self.opening {
             Opening::Fresh(_, state) => {
+                check_guest(&self.bots, slot, &mut pending.stream)?;
                 if other != *state {
                     return Err(invalid("different starting state or map"));
                 }
@@ -307,8 +307,13 @@ impl<'a> Lobby<'a> {
                 )? {
                     return Ok(Progress::Pending);
                 }
-                pending.stream.set_nonblocking(false)?;
-                offers.accept(slot, other, pending.offer)?;
+                // Drain even a bot or duplicate seat's offer before replying.
+                // A failed diagnostic write must not block other guests.
+                offers.admit(&mut pending.stream, slot, other, pending.offer)?;
+                pending
+                    .stream
+                    .set_nonblocking(false)
+                    .inspect_err(|_| offers.remove(slot))?;
             }
         }
         Ok(Progress::Admit(slot))
@@ -1176,7 +1181,7 @@ mod tests {
 
     #[test]
     #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
-    fn polling_rejects_bot_headers_before_waiting_for_an_offer() {
+    fn bot_headers_never_reserve_a_seat_or_hold_up_another_guest() {
         let game = match_for(3);
         let host = MachineId(1);
         let bot = MachineId(2);
@@ -1195,9 +1200,16 @@ mod tests {
             client
                 .write_all(&header(bot, host, 3, magic, state_checksum(&game)))
                 .unwrap();
-            let error = admission(&mut lobby, now).unwrap_err();
-            assert!(error.to_string().contains("bot"));
-            assert!(lobby.pending.is_empty());
+            if magic == recovery::MAGIC {
+                // A recovering guest sends its offer after the header.
+                // Leave this one incomplete while a real guest joins.
+                assert!(lobby.poll(now).is_empty());
+                assert_eq!(lobby.pending.len(), 1);
+            } else {
+                let error = admission(&mut lobby, now).unwrap_err();
+                assert!(error.to_string().contains("bot"));
+                assert!(lobby.pending.is_empty());
+            }
             assert!(lobby.guests.is_empty());
             assert!(lobby.open_slots().eq([guest]));
             if magic == recovery::MAGIC {
