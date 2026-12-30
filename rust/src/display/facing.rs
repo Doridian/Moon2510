@@ -44,12 +44,48 @@ struct Pose {
 // Capture the symbol layout on the hit frame. Subsequent movement, loss
 // of altitude or a change in stack occupancy must not move the spark.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Impact {
+pub(super) struct Flash<K> {
     pub tile: Pos,
-    pub kind: ProjectileKind,
+    pub kind: K,
     pub age: u8,
     pub offset: f32,
     pub scale: f32,
+}
+
+pub(super) type Impact = Flash<ProjectileKind>;
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Casualty {
+    pub survivor: Option<UnitId>,
+}
+
+pub(super) type Burst = Flash<Casualty>;
+
+impl Burst {
+    fn casualty(world: &World, viewer: Player, layer: Layer, tile: Pos) -> Self {
+        // Only a survivor visible on this layer can put a destruction
+        // effect in the other half of the tile. Freeze that layout now.
+        let survivor = (layer == Layer::Surface)
+            .then(|| {
+                world
+                    .visible_aircraft_at(viewer, tile)
+                    .or_else(|| world.visible_unit_at_on(viewer, layer, tile))
+            })
+            .flatten();
+        let (offset, scale) = match survivor {
+            Some(u) if u.airborne() => (0.25, 0.5),
+            Some(_) => (-0.25, 0.5),
+            None => (0., 1.),
+        };
+        Self {
+            tile,
+            kind: Casualty {
+                survivor: survivor.map(Unit::id),
+            },
+            age: 0,
+            offset,
+            scale,
+        }
+    }
 }
 
 impl Impact {
@@ -57,19 +93,24 @@ impl Impact {
         world: &World,
         viewer: Player,
         layer: Layer,
-        stacks: &BTreeSet<Pos>,
         hit: &ProjectileImpact,
     ) -> Option<Self> {
         if hit.layer != layer || !world.visible_on(viewer, layer, hit.tile) {
             return None;
         }
-        // Match View::placement, using only occupants the viewer can see.
-        let (offset, scale) = if stacks.contains(&hit.tile) {
+        // The hit identifies the struck slot even on a lethal tick, when
+        // only the opposite occupant is left in the presented world.
+        let air = world
+            .visible_aircraft_at(viewer, hit.tile)
+            .filter(|unit| unit.layer() == layer);
+        let opposite = if hit.airborne {
+            world.visible_unit_at_on(viewer, layer, hit.tile).is_some()
+        } else {
+            air.is_some()
+        };
+        let (offset, scale) = if opposite {
             (if hit.airborne { -0.25 } else { 0.25 }, 0.5)
-        } else if hit.airborne
-            && let Some(unit) = world.visible_aircraft_at(viewer, hit.tile)
-            && unit.layer() == layer
-        {
+        } else if let Some(unit) = air {
             let lift = f32::from(unit.altitude()) / 64.;
             (-lift, 1. - 2. * lift)
         } else {
@@ -90,7 +131,7 @@ pub(super) struct Headings {
     last: Option<(Player, u64, Layer)>,
     units: BTreeMap<UnitId, Pose>,
     moving: bool,
-    bursts: Vec<(Pos, u8)>,
+    bursts: Vec<Burst>,
     impacts: Vec<Impact>,
     combat: Option<(Pos, u64)>,
 }
@@ -113,7 +154,10 @@ fn turn(from: f32, to: f32, rate: f32) -> f32 {
 }
 
 pub(super) fn seen(world: &World, player: Player, layer: Layer, pos: Pos) -> bool {
-    world.visible_on(player, layer, pos) || world.visible_unit_at_on(player, layer, pos).is_some()
+    world.visible_on(player, layer, pos)
+        || world
+            .visible_unit_at_on(player, layer, pos)
+            .is_some_and(|u| super::scene::structure_visible(world, player, u.player(), layer, pos))
 }
 
 // A hidden occupant must not affect a visible unit's size, aim or movement.
@@ -174,7 +218,7 @@ impl Headings {
         (age < 60 && w.visible_on(player, layer, at)).then_some((at, age))
     }
 
-    pub fn bursts(&self) -> &[(Pos, u8)] {
+    pub fn bursts(&self) -> &[Burst] {
         &self.bursts
     }
 
@@ -238,13 +282,22 @@ impl Headings {
         // A missing unit could have entered fog, changed layers or been
         // sold. Require both a combat event and a visible previous pose.
         // A burst that leaves sight cannot return when the tile reopens.
-        self.bursts.retain_mut(|(at, age)| {
-            *age += 1;
-            *age < 10 && world.visible_on(viewer, layer, *at)
+        self.bursts.retain_mut(|burst| {
+            burst.age += 1;
+            // A unit leaving the shared cell frees its half permanently.
+            // A replacement or returning unit uses ordinary placement.
+            burst.kind.survivor = burst.kind.survivor.filter(|&id| {
+                world.unit(id).is_some_and(|u| {
+                    u.layer() == layer
+                        && u.occupies(burst.tile)
+                        && u.airborne() == (burst.offset > 0.)
+                })
+            });
+            burst.age < 10 && world.visible_on(viewer, layer, burst.tile)
         });
         for &(id, z, at) in world.destructions() {
             if z == layer && self.units.contains_key(&id) && world.visible_on(viewer, layer, at) {
-                self.bursts.push((at, 0));
+                self.bursts.push(Burst::casualty(world, viewer, layer, at));
             }
         }
         // An incoming shot may have crossed fog. Keep only the visible
@@ -259,7 +312,7 @@ impl Headings {
                 world
                     .projectile_impacts()
                     .iter()
-                    .filter_map(|hit| Impact::observed(world, viewer, layer, &stacks, hit)),
+                    .filter_map(|hit| Impact::observed(world, viewer, layer, hit)),
             );
         }
         self.last = Some(now);
@@ -326,7 +379,10 @@ impl Headings {
                 world
                     .unit(target)
                     .filter(|v| v.layer() == layer && world.visible_unit(viewer, v))
-                    .map(|v| v.closest_tile(pos))
+                    .map(|v| {
+                        super::scene::partial_contact(world, viewer, v)
+                            .unwrap_or_else(|| v.closest_tile(pos))
+                    })
                     .filter(|&at| at != pos)
                     .map(|at| bearing(pos, at))
             } else {
@@ -417,38 +473,45 @@ mod tests {
         let viewer = Player(0);
         let layer = Layer::Surface;
         let tile = at(4, 4);
-        w.spawn(viewer, tile)?;
+        let unit = w.spawn(viewer, tile)?;
         w.spawn(Player(1), at(24, 24))?;
         w.enable_fog()?;
         let mut poses = Headings::default();
         poses.observe(&w, viewer, layer);
-        // Supply the observed stack for the hit frame. Only the tank
-        // remains when the next frame is presented.
-        let stacked = BTreeSet::from([tile]);
-        for (airborne, offset) in [(true, -0.25), (false, 0.25)] {
-            let hit = ProjectileImpact {
-                layer,
-                tile,
-                kind: ProjectileKind::Rocket,
-                airborne,
-            };
-            let spark = Impact::observed(&w, viewer, layer, &stacked, &hit).unwrap();
-            assert_eq!((spark.offset, spark.scale), (offset, 0.5));
-            poses.impacts.push(spark);
-            // Neither the airborne flag alone nor the presence of a
-            // solitary ground unit should reveal another occupant.
-            let center = Impact::observed(&w, viewer, layer, &BTreeSet::new(), &hit).unwrap();
-            assert_eq!((center.offset, center.scale), (0., 1.));
-            assert!(Impact::observed(&w, Player(1), layer, &stacked, &hit).is_none());
-            assert!(Impact::observed(&w, viewer, Layer::Tunnel, &stacked, &hit).is_none());
-        }
+        let hit = ProjectileImpact {
+            layer,
+            tile,
+            kind: ProjectileKind::Rocket,
+            airborne: true,
+        };
+        let spark = Impact::observed(&w, viewer, layer, &hit).unwrap();
+        assert_eq!((spark.offset, spark.scale), (-0.25, 0.5));
+        poses.impacts.push(spark);
+        poses.bursts.push(Burst::casualty(&w, viewer, layer, tile));
+        assert_eq!(poses.bursts()[0].kind.survivor, Some(unit));
+        let ground = ProjectileImpact {
+            airborne: false,
+            ..hit
+        };
+        let center = Impact::observed(&w, viewer, layer, &ground).unwrap();
+        assert_eq!((center.offset, center.scale), (0., 1.));
+        assert!(Impact::observed(&w, Player(1), layer, &hit).is_none());
+        assert!(Impact::observed(&w, viewer, Layer::Tunnel, &hit).is_none());
         w.step()?;
         poses.observe(&w, viewer, layer);
-        let [air, ground] = poses.impacts() else {
-            panic!("expected both sparks")
+        let [air] = poses.impacts() else {
+            panic!("expected one spark")
         };
         assert_eq!((air.age, air.offset, air.scale), (1, -0.25, 0.5));
-        assert_eq!((ground.age, ground.offset, ground.scale), (1, 0.25, 0.5));
+        for to in [at(5, 4), tile] {
+            w.issue(viewer, Command::Move { unit, to })?;
+            w.step()?;
+            poses.observe(&w, viewer, layer);
+            assert_eq!(w.unit(unit).unwrap().pos(), to);
+            let burst = poses.bursts()[0];
+            assert_eq!((burst.tile, burst.offset, burst.scale), (tile, -0.25, 0.5));
+            assert_eq!(burst.kind.survivor, None);
+        }
         Ok(())
     }
 
@@ -574,7 +637,13 @@ mod tests {
         for age in 0..10 {
             for _ in 0..2 {
                 local.observe(&w, viewer, Layer::Surface);
-                assert_eq!(local.bursts(), &[(at(1, 1), age), (at(2, 2), age)]);
+                assert!(
+                    local
+                        .bursts()
+                        .iter()
+                        .map(|b| (b.tile, b.age, b.offset, b.scale))
+                        .eq([(at(1, 1), age, 0., 1.), (at(2, 2), age, 0., 1.)])
+                );
             }
             w.step()?;
         }
@@ -653,14 +722,11 @@ mod tests {
             kind: ProjectileKind::Rocket,
             airborne: true,
         };
-        let layout = |stacks: &BTreeSet<Pos>| {
-            Impact::observed(world, Player(1), Layer::Surface, stacks, &hit).unwrap()
-        };
-        let stacked = layout(&stacks(world, Player(1), Layer::Surface));
-        assert_eq!((stacked.offset, stacked.scale), (-0.25, 0.5));
-        let solo = layout(&BTreeSet::new());
-        let lift = f32::from(aircraft.altitude()) / 64.;
-        assert_eq!((solo.offset, solo.scale), (-lift, 1. - 2. * lift));
+        for (airborne, offset) in [(true, -0.25), (false, 0.25)] {
+            let event = ProjectileImpact { airborne, ..hit };
+            let spark = Impact::observed(world, Player(1), Layer::Surface, &event).unwrap();
+            assert_eq!((spark.offset, spark.scale), (offset, 0.5));
+        }
         for id in [plane, tank] {
             let unit = world.unit(id).unwrap();
             assert_eq!(poses.units[&id].motion, None);

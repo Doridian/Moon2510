@@ -75,6 +75,25 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Fog, minimap and stacked casualties at rules 114
+
+- The [rules 114 matrix](https://github.com/Doridian/Moon2510/actions/runs/52737218733)
+  produced 336 matching files on Apple silicon and native Windows
+  before the lethal replay was added. Compare Linux when available.
+- [Partial building test](src/display/scene/foundations.rs) places an
+  enemy plant across the sight limit. Clicking the hidden tile must
+  give no target. Only the visible tip may identify the plant.
+- [Minimap](src/display/scene/minimap.rs) keeps narrow channels visible
+  inside known cells and marks selected vehicles on the current layer.
+  Check differently scaled windows, hidden banks and checkerboard water.
+- The guided replay commands below generate both `guided` and
+  `guidedkill`. The latter destroys a plane over a tank and leaves a
+  distant friendly gun alive to prevent a draw. Check the spark and
+  destruction burst against the upper slot even after the aircraft
+  leaves the world. The tank stays in the lower slot for ten ticks or
+  until it moves away. The additional recording, tick trace and two saves
+  join the native comparison. No changes to rules or wire format.
+
 ### Map selection and vehicle symbols at rules 114
 
 - [Map List](src/display/browser/setup/maps.rs) opens with M in installed
@@ -85,7 +104,9 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
 - [Tracked symbols](src/display/art.rs) turn the hull and weapon separately.
   The gun, twin launcher and unarmed cab use different silhouettes.
   [Motion tests](src/display/motion_tests.rs) check tracer origins at two
-  zoom levels. These changes leave the simulation and save format alone.
+  zoom levels. Builders and haulers follow their visible heading too.
+  The load in a hauler's bed follows the same privacy rule as the cargo
+  bar. These changes leave the simulation and save format alone.
 
 ### Guided anti-air rockets at rules 114
 

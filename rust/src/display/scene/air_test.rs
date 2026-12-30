@@ -29,6 +29,28 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
     let stacks = view.stacks(w, state.player);
     assert!(stacks.contains(&at));
     app.frame(&mut canvas, state);
+    let map = Minimap::new(&canvas, w.land());
+    let [x, y] = map.center(at);
+    for (id, above) in [(plane, true), (tank, false)] {
+        let mut mini = Canvas::new(1200, 740);
+        map.draw(&mut mini, w, state.player, &view, &stacks, &[id].into());
+        let paper = [16, 8, 0].map(|shift| ((PAPER >> shift) & 255u32) as f32 / 255.);
+        let accent = mini
+            .vertices
+            .as_chunks::<6>()
+            .0
+            .iter()
+            .rfind(|q| q[0].color[..3] == paper)
+            .unwrap();
+        let left = (1. + accent[0].pos[0]) * mini.w * 0.5;
+        let right = (1. + accent[2].pos[0]) * mini.w * 0.5;
+        let top = (1. - accent[0].pos[1]) * mini.h * 0.5;
+        let bottom = (1. - accent[2].pos[1]) * mini.h * 0.5;
+        assert!(((left + right) / 2. - x).abs() < 0.001);
+        assert!(((right - left) / 2. - (bottom - top)).abs() < 0.001);
+        let seam = if above { bottom } else { top };
+        assert!((seam - y).abs() < 0.001);
+    }
     let [top, bottom] = [plane, tank].map(|id| {
         let u = w.unit(id).unwrap();
         let (center, _) = view.placement(u, &stacks);
@@ -234,7 +256,7 @@ fn installed_ucs7_bomber_over_building_cells() -> Result<()> {
     assert!(!view.stacks(w, Player(2)).contains(&at));
     // Both friendly markers must survive the minimap projection.
     let map = view.minimap.as_ref().unwrap();
-    map.draw(&mut c, w, human, &view, &stacks);
+    map.draw(&mut c, w, human, &view, &stacks, &[plane, building].into());
     let [x, y] = map.center(at);
     for (id, above) in [(plane, true), (building, false)] {
         let rgb = art::unit_color(w.unit(id).unwrap());

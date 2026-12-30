@@ -514,6 +514,7 @@ impl Camera {
             size,
             minimap,
             offsets: BTreeMap::new(),
+            survivors: BTreeMap::new(),
         }
     }
 }
@@ -527,6 +528,9 @@ pub(super) struct View {
     // Only currently visible one-tile steps. Board picking and drawing
     // share these offsets. Terrain commands always use the original grid.
     offsets: BTreeMap<UnitId, [f32; 2]>,
+    // Reserve the opposite half for a visible explosion on the board.
+    // Logical occupancy, the minimap and input hints use live units only.
+    survivors: BTreeMap<UnitId, Pos>,
 }
 
 fn symbol(unit: &Unit) -> ([f32; 2], f32) {
@@ -617,6 +621,7 @@ fn large_meshes_stay_visible_at_the_edge_and_under_minimap_corners() {
         size: 32.,
         minimap: Some(map),
         offsets: BTreeMap::new(),
+        survivors: BTreeMap::new(),
         layer: Layer::Surface,
     };
     for at in [
@@ -646,7 +651,13 @@ fn stack_tile(unit: &Unit, stacks: &BTreeSet<Pos>) -> Option<Pos> {
 
 // One sighted cell identifies a structure. Draw its footprint only where
 // the player can see it. LC3 remembers scouted emplacements.
-fn structure_visible(world: &World, player: Player, owner: Player, layer: Layer, at: Pos) -> bool {
+pub(super) fn structure_visible(
+    world: &World,
+    player: Player,
+    owner: Player,
+    layer: Layer,
+    at: Pos,
+) -> bool {
     owner == player
         || world.visible_on(player, layer, at)
         || world.lc3() && player == Player(1) && world.explored_on(player, layer, at)
@@ -654,7 +665,7 @@ fn structure_visible(world: &World, player: Player, owner: Player, layer: Layer,
 
 // Called only for visible units. A partial structure gets a one-tile
 // contact on a known cell until the entire model and shadow fit in sight.
-fn partial_contact(world: &World, player: Player, unit: &Unit) -> Option<Pos> {
+pub(super) fn partial_contact(world: &World, player: Player, unit: &Unit) -> Option<Pos> {
     if !world.fog_enabled() || unit.player() == player || unit.footprint() == Footprint::SINGLE {
         return None;
     }
@@ -702,7 +713,9 @@ impl View {
     }
 
     pub(super) fn placement(&self, unit: &Unit, stacks: &BTreeSet<Pos>) -> ([f32; 2], f32) {
-        if let Some(at) = stack_tile(unit, stacks) {
+        if let Some(at) =
+            stack_tile(unit, stacks).or_else(|| self.survivors.get(&unit.id()).copied())
+        {
             let [x, y] = self.center(at);
             let offset = if unit.airborne() { -0.25 } else { 0.25 };
             return ([x, y + offset * self.size], self.size * 0.5);
@@ -796,7 +809,7 @@ impl View {
         x + r >= 0. && x - r < c.w && y + r >= TOP && y - r < c.h - BOTTOM
     }
 
-    pub(super) fn impact_symbol(&self, hit: &super::facing::Impact) -> ([f32; 2], f32) {
+    pub(super) fn impact_symbol<K>(&self, hit: &super::facing::Flash<K>) -> ([f32; 2], f32) {
         let [x, y] = self.center(hit.tile);
         ([x, y + hit.offset * self.size], self.size * hit.scale)
     }
@@ -1561,10 +1574,20 @@ impl super::App {
     }
 
     pub(super) fn board_view(&self, c: &Canvas, world: &World) -> View {
-        if self.phase >= 1. || !self.headings.moving() {
-            return self.camera.view(c, world);
+        let animating = self.phase < 1. && self.headings.moving();
+        let mut view = if animating {
+            self.camera.focused(c, world, self.board_focus(world))
+        } else {
+            self.camera.view(c, world)
+        };
+        for burst in self.headings.bursts() {
+            if let Some(id) = burst.kind.survivor {
+                view.survivors.insert(id, burst.tile);
+            }
         }
-        let mut view = self.camera.focused(c, world, self.board_focus(world));
+        if !animating {
+            return view;
+        }
         if let Some(state) = &self.state {
             for u in world.visible_units_on(state.player, view.layer) {
                 let delta = self.headings.offset(u.id(), self.phase);
@@ -1652,7 +1675,10 @@ impl super::App {
             for unit in world.units().filter(|u| {
                 u.airborne() && u.layer() == view.layer && world.visible_unit(player, u)
             }) {
-                if stacks.contains(&unit.pos()) || visual(unit).is_some() {
+                if stacks.contains(&unit.pos())
+                    || view.survivors.contains_key(&unit.id())
+                    || visual(unit).is_some()
+                {
                     continue;
                 }
                 let (at, size) = placement(unit);
@@ -1728,7 +1754,11 @@ impl super::App {
                 continue;
             }
             let modeled = visual(unit).is_some();
-            if modeled && unit.airborne() && !stacks.contains(&unit.pos()) {
+            if modeled
+                && unit.airborne()
+                && !stacks.contains(&unit.pos())
+                && !view.survivors.contains_key(&unit.id())
+            {
                 let [x, y] = at;
                 let y = y + f32::from(unit.altitude()) / 64. * view.size;
                 c.rect(
@@ -1873,10 +1903,10 @@ impl super::App {
                 damage::impact(c, center, size, hit.kind, f32::from(hit.age) + self.phase);
             }
         }
-        for &(at, age) in self.headings.bursts() {
-            let center = view.center(at);
-            if view.intersects(c, center) && world.visible_on(player, view.layer, at) {
-                damage::burst(c, center, view.size, age);
+        for burst in self.headings.bursts() {
+            let (center, size) = view.impact_symbol(burst);
+            if view.intersects(c, center) && world.visible_on(player, view.layer, burst.tile) {
+                damage::burst(c, center, size, burst.age);
             }
         }
         let done = state.game.frame_finished(self.frame_index);
@@ -1941,7 +1971,7 @@ impl super::App {
             }
         }
         if let Some(map) = &view.minimap {
-            map.draw(c, world, player, &view, &stacks);
+            map.draw(c, world, player, &view, &stacks, &self.selected);
             if state.game.objective() == crate::Objective::None {
                 map.orders(c, world, player, view.layer, &orders);
                 if let Some((at, age)) = self.headings.combat(world, player, view.layer) {
@@ -3304,7 +3334,7 @@ mod tests {
         }
         c.vertices.clear();
         let minimap = Minimap::new(&c, w.land());
-        minimap.draw(&mut c, w, p, &view, &view.stacks(w, p));
+        minimap.draw(&mut c, w, p, &view, &view.stacks(w, p), &BTreeSet::new());
         assert_eq!(c.vertices.iter().filter(|v| v.color == ally).count(), 6);
         Ok(())
     }

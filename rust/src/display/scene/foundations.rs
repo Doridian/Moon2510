@@ -132,8 +132,64 @@ fn pad(c: &mut Canvas, [cx, cy]: [f32; 2], size: f32, tile: Pos, edges: [bool; 4
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::display::{light::Light, scene::Camera};
-    use moon2510::{land::Land, mission::Layer};
+    use crate::display::{App, MouseButton, facing, light::Light, scene::Camera, tests::client};
+    use moon2510::{
+        land::Land,
+        mission::Layer,
+        skirmish,
+        world::{Building, Command},
+    };
+
+    fn check_contact(app: &App, w: &World, viewer: Player, hidden: Pos, tip: Pos) {
+        let plant = w.unit_at(hidden).unwrap();
+        assert!(plant.occupies(tip));
+        assert!(w.visible_unit(viewer, plant));
+        assert!(!w.visible(viewer, hidden));
+        for (at, known) in [(hidden, false), (tip, true)] {
+            assert_eq!(facing::seen(w, viewer, Layer::Surface, at), known);
+            for upper in [false, true] {
+                let pick = |p| {
+                    app.click_unit(w, p, at, upper, MouseButton::Right)
+                        .map(|u| u.id())
+                };
+                assert_eq!(pick(viewer), known.then_some(plant.id()));
+                assert_eq!(pick(plant.player()), Some(plant.id()));
+                assert_eq!(
+                    app.hover_unit(w, viewer, at, upper).map(|u| u.id()),
+                    known.then_some(plant.id())
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn hidden_half_of_a_sighted_plant_accepts_no_target_or_shot_marker() -> crate::Result<()> {
+        // Give the synthetic plant a two-cell footprint extending north,
+        // then use normal construction so the test runs without WDFiles.
+        let mut bytes = skirmish::builders(2, 12)?.world().snapshot();
+        // Power plant plan ends in price, duration, demand and footprint.
+        let plan = [100, 0, 0, 0, 20, 0, 0, 0, 0, 128, 0, 0];
+        let offset = bytes.windows(plan.len()).position(|v| v == plan).unwrap() + 8;
+        bytes[offset..offset + 4].copy_from_slice(&0x3000_0088u32.to_le_bytes());
+        let mut w = World::restore(Land::flat(64, 64)?, &bytes)?;
+        w.enable_fog()?;
+        let owner = Player(1);
+        let unit = w.units().find(|u| u.player() == owner).unwrap().id();
+        let to = Pos { x: 9, y: 21 };
+        w.issue(owner, Command::Move { unit, to })?;
+        for _ in 0..64 {
+            w.step()?;
+        }
+        assert_eq!(w.unit(unit).unwrap().pos(), to);
+        let at = Pos { x: 9, y: 20 };
+        let building = Building::PowerPlant;
+        w.issue(owner, Command::Construct { unit, at, building })?;
+        for _ in 0..w.construction_ticks(building).unwrap() {
+            w.step()?;
+        }
+        check_contact(&client(), &w, Player(0), at, Pos { x: 9, y: 19 });
+        Ok(())
+    }
 
     #[test]
     fn curbs_follow_the_walkable_corner_without_crossing_tile_boundaries() -> crate::Result<()> {
@@ -166,13 +222,11 @@ mod tests {
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_partial_plant_shows_a_contact_without_mesh_or_shadow() -> crate::Result<()> {
-        use crate::display::{App, models::Models, tests::client};
+        use crate::display::models::Models;
         use moon2510::{
             mission::Mission,
             session::TICKS_PER_TURN,
-            skirmish,
             turns::{Host, MachineId, OrderNo, OrderSource},
-            world::{Building, Command},
         };
 
         // Two dry starts with ore. P0 sees through row 19. The ED plant's
@@ -228,7 +282,7 @@ mod tests {
             super::super::partial_contact(w, state.player, plant),
             Some(tip)
         );
-        assert!(!w.visible(state.player, at));
+        check_contact(&app, w, state.player, at, tip);
 
         let mut c = Canvas::new(1200, 740);
         let view = app.camera.view(&c, w);

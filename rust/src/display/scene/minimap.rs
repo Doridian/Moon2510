@@ -1,7 +1,7 @@
 //! A second projection of the same visible tick as the board.
 use super::{
     ATTACK_MOVE, BOTTOM, Canvas, Command, GOLD, INK, MOVE, MUTED, OrderMarker, PAPER, PATROL,
-    Player, TOP, UNSEEN, UnitId, View, Visibility, World, art, structure_visible,
+    Player, TOP, UNSEEN, Unit, UnitId, View, Visibility, World, art, structure_visible,
 };
 use moon2510::{land::Land, mission::Layer, world::Pos};
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,6 +11,7 @@ const EXTENT: f32 = 168.;
 const DECK: u32 = 0xe1c993;
 const ORE: u32 = 0xffb53f;
 const LAVA: u32 = 0xd74712;
+const MAX_SHORE_RUNS: usize = 4096;
 const MAX_ORDER_MARKERS: usize = 24;
 const STRUCTURE_SIZE: f32 = 6.6;
 
@@ -35,6 +36,67 @@ fn ground_color(land: &Land, x: u16, y: u16) -> u32 {
         0x394944, 0x586064, 0x474f52, 0x34433e, 0x405b43, 0x675e44, 0x554f42, 0x2c5042,
     ];
     base[usize::from(p.terrain & 7)] + u32::from(p.height / 512) * 0x030303
+}
+
+// Split a mixed surface sample into a dry background and wet scanlines.
+// The sample fits inside a single known vision cell. Never sample across
+// its boundary, even for the last tile in a one-tile channel.
+fn shore(
+    land: &Land,
+    [x, y]: [u16; 2],
+    step: u16,
+    shade: &impl Fn(u16, u16) -> u32,
+    runs: &mut Vec<(u16, u16, u16, u32)>,
+) -> u32 {
+    let color = shade(x, y);
+    if step == 1 || color == UNSEEN {
+        return color;
+    }
+    let b = land.border();
+    let mut dry = None;
+    let mut wet = None;
+    let mut count = 0;
+    let start = runs.len();
+    for row in y..y + step {
+        let mut left = None;
+        for col in x..=x + step {
+            let flooded = col < x + step
+                && col >= b
+                && row >= b
+                && col < land.width() - b
+                && row < land.height() - b
+                && land.point(col, row).is_some_and(|p| p.water > p.height);
+            if flooded {
+                wet.get_or_insert_with(|| shade(col, row));
+                left.get_or_insert(col);
+                count += 1;
+                continue;
+            }
+            if col < x + step {
+                dry.get_or_insert_with(|| shade(col, row));
+            }
+            if let (Some(u), Some(rgb)) = (left.take(), wet) {
+                runs.push((u, row, col - u, rgb));
+            }
+        }
+    }
+    let (Some(dry), Some(wet)) = (dry, wet) else {
+        runs.truncate(start);
+        return color;
+    };
+    if runs.len() <= MAX_SHORE_RUNS {
+        return dry;
+    }
+    // Pathological coastlines (e.g. a checkerboard) get the coverage
+    // average rather than allocating a rectangle for every wet tile.
+    runs.truncate(start);
+    let area = u32::from(step * step);
+    let mut mixed = 0;
+    for shift in [0, 8, 16] {
+        let channel = |rgb: u32| (rgb >> shift) & 255u32;
+        mixed |= ((channel(wet) * count + channel(dry) * (area - count)) / area) << shift;
+    }
+    mixed
 }
 
 pub(in crate::display) fn preview(c: &mut Canvas, land: &Land, [x, y]: [f32; 2], extent: f32) {
@@ -229,23 +291,45 @@ impl Minimap {
                 .div_ceil(96)
                 .next_power_of_two()
         };
+        let mut runs = Vec::new();
         for y in (0..land.height()).step_by(usize::from(step)) {
-            let mut x = 0;
-            while x < land.width() {
-                let color = shade(x, y);
-                let start = x;
-                x += step;
-                while x < land.width() && shade(x, y) == color {
-                    x += step;
+            let mut start = 0;
+            let mut color = shore(land, [0, y], step, &shade, &mut runs);
+            for x in (step..=land.width()).step_by(usize::from(step)) {
+                let next = if x == land.width() {
+                    u32::MAX
+                } else {
+                    shore(land, [x, y], step, &shade, &mut runs)
+                };
+                if next == color {
+                    continue;
                 }
                 c.rect(
                     self.x + f32::from(start) * self.scale,
                     self.y + f32::from(y) * self.scale,
-                    f32::from(x.min(land.width()) - start) * self.scale,
-                    f32::from(step.min(land.height() - y)) * self.scale,
+                    f32::from(x - start) * self.scale,
+                    f32::from(step) * self.scale,
                     color,
                 );
+                start = x;
+                color = next;
             }
+        }
+        // Avoid losing a whole channel between pixel centers. Limit any
+        // widening to the same sample, never into a neighbouring fog cell.
+        let pixel = 1. / c.scale;
+        let span = |at: u16, len: u16| {
+            let offset = f32::from(at % step) * self.scale;
+            let size = f32::from(len) * self.scale;
+            let block = f32::from(step) * self.scale;
+            let width = size.max(pixel).min(block);
+            let left = (offset - (width - size) * 0.5).clamp(0., block - width);
+            (f32::from(at - at % step) * self.scale + left, width)
+        };
+        for (x, y, width, color) in runs {
+            let (u, w) = span(x, width);
+            let (v, h) = span(y, 1);
+            c.rect(self.x + u, self.y + v, w, h, color);
         }
     }
 
@@ -383,6 +467,27 @@ impl Minimap {
         }
     }
 
+    fn marker(
+        &self,
+        c: &mut Canvas,
+        unit: &Unit,
+        stack: Option<Pos>,
+        radius: f32,
+        gap: f32,
+        color: u32,
+    ) {
+        // Use confirmed positions even while the board is animating a move.
+        let [x, y] = self.center(stack.unwrap_or_else(|| unit.pos()));
+        let (top, height) = if stack.is_none() {
+            (y - radius, 2. * radius)
+        } else if unit.airborne() {
+            (y - radius - gap, radius)
+        } else {
+            (y + gap, radius)
+        };
+        c.rect(x - radius, top, 2. * radius, height, color);
+    }
+
     pub(super) fn draw(
         &self,
         c: &mut Canvas,
@@ -390,6 +495,7 @@ impl Minimap {
         player: Player,
         view: &View,
         stacks: &BTreeSet<Pos>,
+        selected: &BTreeSet<UnitId>,
     ) {
         for (pad, color) in [(PAD, MUTED), (PAD - 1.5, INK)] {
             c.rect(
@@ -415,6 +521,20 @@ impl Minimap {
         for x in [left, right] {
             c.line([x, top], [x, bottom], 1.6, PAPER);
         }
+        // Back every selected vehicle before painting any team dots. Even
+        // on a corner tile the outer square fits in the frame's padding.
+        for (radius, color) in [(PAD, INK), (PAD - 1., PAPER)] {
+            for &id in selected {
+                let Some(unit) = world.unit(id) else { continue };
+                if unit.player() == player
+                    && unit.layer() == view.layer
+                    && unit.building().is_none()
+                    && !world.lc10_scripted(id)
+                {
+                    self.marker(c, unit, super::stack_tile(unit, stacks), radius, 0., color);
+                }
+            }
+        }
         // Draw outlines first so one vehicle never erases a neighbour.
         for outline in [true, false] {
             for unit in world.visible_units_on(player, view.layer) {
@@ -438,21 +558,10 @@ impl Minimap {
                     self.structure(c, tiles, color, outline);
                     continue;
                 }
-                let [x, y] = self.center(stack.unwrap_or_else(|| unit.pos()));
                 let size = if building { STRUCTURE_SIZE * 0.5 } else { 2.3 };
                 let r = size + if outline { 1.2 } else { 0. };
                 // Separate the halves even when both units share a team color.
-                if stack.is_some() {
-                    let gap = if outline { 0. } else { 0.5 };
-                    let top = if unit.airborne() {
-                        y - r - gap
-                    } else {
-                        y + gap
-                    };
-                    c.rect(x - r, top, 2. * r, r, color);
-                    continue;
-                }
-                c.rect(x - r, y - r, 2. * r, 2. * r, color);
+                self.marker(c, unit, stack, r, if outline { 0. } else { 0.5 }, color);
             }
         }
     }
@@ -564,14 +673,15 @@ mod tests {
         let mut w = World::new(Land::flat(256, 256)?, 12);
         let player = Player(0);
         let factory = Pos { x: 5, y: 5 };
-        w.spawn_factory(player, factory)?;
+        let id = w.spawn_factory(player, factory)?;
         w.spawn(player, Pos { x: 22, y: 22 })?;
         w.spawn_factory(Player(1), Pos { x: 200, y: 200 })?;
         w.enable_fog()?;
         let mut c = Canvas::new(1200, 740);
         let map = Minimap::new(&c, w.land());
         let view = Camera::new(&w, player).view(&c, &w);
-        map.draw(&mut c, &w, player, &view, &BTreeSet::new());
+        map.draw(&mut c, &w, player, &view, &BTreeSet::new(), &[id].into());
+        assert_eq!(squares(&c, PAPER).len(), 4); // viewport only
         let markers = squares(&c, art::team(player));
         assert_eq!(markers.len(), 2);
         assert!((markers[0][2] - STRUCTURE_SIZE).abs() < 0.001);
@@ -780,6 +890,92 @@ mod tests {
         Ok(())
     }
 
+    fn flooded_map(height: u32, wet: impl Fn(usize, usize) -> bool) -> crate::Result<Land> {
+        let n = 256 * height as usize;
+        let mut bytes = vec![0; 32 + 7 * n + 4];
+        bytes[..4].copy_from_slice(&256u32.to_le_bytes());
+        bytes[4..8].copy_from_slice(&height.to_le_bytes());
+        for i in 0..n {
+            if wet(i % 256, i / 256) {
+                bytes[32 + 5 * n + 4 + 2 * i] = 64;
+            }
+        }
+        Ok(Land::parse(&bytes, None)?)
+    }
+
+    #[test]
+    fn narrow_channels_keep_their_banks_and_follow_fog() -> crate::Result<()> {
+        // Neither channel touches the top-left sample of its vision cell.
+        let land = flooded_map(32, |x, y| {
+            (4..8).contains(&y) && matches!(x, 5 | 6 | 221 | 222)
+        })?;
+        let mut world = World::new(land, 4);
+        let player = Player(0);
+        let unit = world.spawn(player, Pos { x: 4, y: 10 })?;
+        world.spawn(Player(1), Pos { x: 220, y: 10 })?;
+        world.enable_fog()?;
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, world.land());
+        let water = 0x23618c;
+        map.terrain(&mut c, &world, player, Layer::Surface);
+        let rows = squares(&c, water);
+        assert_eq!(rows.len(), 4);
+        for [x, y, width] in rows {
+            assert!((x - width / 2. - 1009.28125).abs() < 0.001);
+            assert!((width - 1.3125).abs() < 0.001);
+            let [col, row] = map.focus([x, y]).unwrap();
+            assert!((col - 6.).abs() < 0.001 && (4. ..8.).contains(&row));
+        }
+        world.issue(
+            player,
+            Command::Move {
+                unit,
+                to: Pos { x: 44, y: 10 },
+            },
+        )?;
+        for _ in 0..40 {
+            world.step()?;
+        }
+        c.vertices.clear();
+        map.terrain(&mut c, &world, player, Layer::Surface);
+        assert!(squares(&c, water).is_empty());
+        assert_eq!(squares(&c, (water & 0xfefefe) >> 1).len(), 4);
+        Ok(())
+    }
+
+    #[test]
+    fn single_tile_channels_stay_inside_their_cells_at_every_scale() -> crate::Result<()> {
+        let land = flooded_map(32, |x, y| matches!((x, y), (4, 4) | (7, 7)))?;
+        for (width, height) in [(800, 500), (1200, 740), (2400, 1480)] {
+            let mut c = Canvas::new(width, height);
+            let map = Minimap::new(&c, &land);
+            map.draw_ground(&mut c, &land, Layer::Surface, |x, y| {
+                ground_color(&land, x, y)
+            });
+            let water = squares(&c, 0x23618c);
+            assert_eq!(water.len(), 2);
+            for [x, y, size] in water {
+                assert!((size - map.scale.max(1. / c.scale)).abs() < 0.001);
+                for (center, start) in [(x, map.x), (y, map.y)] {
+                    assert!(center - size / 2. >= start + 4. * map.scale - 0.001);
+                    assert!(center + size / 2. <= start + 8. * map.scale + 0.001);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn fragmented_coastline_has_a_bounded_detail_budget() -> crate::Result<()> {
+        let land = flooded_map(256, |x, y| (x + y).is_multiple_of(2))?;
+        let mut c = Canvas::new(1200, 740);
+        preview(&mut c, &land, [600., 370.], EXTENT);
+        assert!(c.vertices.len() <= 6 * (64 * 64 + MAX_SHORE_RUNS));
+        // Half water, half dry. A top-left point sample would show only blue.
+        assert!(!squares(&c, 0x2e5568).is_empty());
+        Ok(())
+    }
+
     #[test]
     fn isolated_deposits_survive_subsampling_without_painting_the_cell() -> crate::Result<()> {
         // Two deposits in the same 4x4 sample and one outside our vision.
@@ -903,12 +1099,83 @@ mod tests {
     }
 
     #[test]
+    fn selection_marks_only_our_confirmed_positions_below_the_team_dots() -> crate::Result<()> {
+        let game = crate::terminal::team_fixture()?;
+        let world = game.world();
+        let player = Player(0);
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, world.land());
+        let mut view = Camera::new(world, player).view(&c, world);
+        // Include allies and both sighted and hidden enemies. Movement on
+        // the board is still halfway between two confirmed positions.
+        let selected = world.units().map(Unit::id).collect();
+        for unit in world.units() {
+            view.offsets.insert(unit.id(), [0.5, -0.5]);
+        }
+        let stacks = view.stacks(world, player);
+        map.draw(&mut c, world, player, &view, &stacks, &BTreeSet::new());
+        let original = c.vertices.len();
+        let dots = squares(&c, art::team(player));
+        c.vertices.clear();
+        map.draw(&mut c, world, player, &view, &stacks, &selected);
+        assert_eq!(c.vertices.len(), original + 2 * 2 * 6);
+        assert_eq!(squares(&c, art::team(player)), dots);
+        let paper = squares(&c, PAPER);
+        assert_eq!(paper.len(), 6); // viewport and two vehicles
+        for (y, &[x, v, width]) in [3, 4].into_iter().zip(&paper[4..]) {
+            let [u, row] = map.center(Pos { x: 3, y });
+            assert!((x - u).abs() < 0.001 && (v - row).abs() < 0.001);
+            assert!((width - 10.).abs() < 0.001);
+        }
+        let rgb = |value: u32| [16, 8, 0].map(|s| ((value >> s) & 255u32) as f32 / 255.);
+        let last = c
+            .vertices
+            .iter()
+            .rposition(|v| v.color[..3] == rgb(PAPER))
+            .unwrap();
+        let first = c
+            .vertices
+            .iter()
+            .position(|v| v.color[..3] == rgb(art::team(player)))
+            .unwrap();
+        assert!(last < first);
+        Ok(())
+    }
+
+    #[test]
+    fn selection_stays_on_the_selected_units_layer() {
+        let world = crate::terminal::tunnel_fixture();
+        let player = Player(0);
+        let selected = world
+            .visible_units_on(player, Layer::Tunnel)
+            .map(Unit::id)
+            .collect();
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, world.land());
+        let mut camera = Camera::new(&world, player);
+        for (layer, count) in [(Layer::Tunnel, 5), (Layer::Surface, 4)] {
+            c.vertices.clear();
+            camera.layer = layer;
+            let view = camera.view(&c, &world);
+            map.draw(
+                &mut c,
+                &world,
+                player,
+                &view,
+                &view.stacks(&world, player),
+                &selected,
+            );
+            assert_eq!(squares(&c, PAPER).len(), count);
+        }
+    }
+
+    #[test]
     fn minimum_window_clips_the_viewport_and_keeps_corners_reachable() {
         let mut c = Canvas::new(800, 500);
         for (width, height) in [(96, 96), (16, 256), (256, 16), (256, 256)] {
             let mut world = World::new(Land::flat(width, height).unwrap(), 0);
             let corner = Pos { x: width - 1, y: 0 };
-            world.spawn(Player(0), corner).unwrap();
+            let unit = world.spawn(Player(0), corner).unwrap();
             world
                 .spawn(
                     Player(1),
@@ -934,10 +1201,15 @@ mod tests {
                     Player(0),
                     &view,
                     &view.stacks(&world, Player(0)),
+                    &[unit].into(),
                 );
+                assert_eq!(squares(&c, PAPER).len(), 5);
                 assert!(c.vertices.iter().all(|v| {
+                    let x = (1. + v.pos[0]) * c.w * 0.5;
                     let y = (1. - v.pos[1]) * c.h * 0.5;
-                    (-1. ..=1.).contains(&v.pos[0]) && (TOP..c.h - BOTTOM).contains(&y)
+                    (map.x - PAD - 0.001..=map.x + map.w + PAD + 0.001).contains(&x)
+                        && (map.y - PAD - 0.001..=map.y + map.h + PAD + 0.001).contains(&y)
+                        && (TOP..c.h - BOTTOM).contains(&y)
                 }));
             }
         }
@@ -961,6 +1233,7 @@ mod tests {
             Player(0),
             &view,
             &view.stacks(&world, Player(0)),
+            &BTreeSet::new(),
         );
         for rgb in [0x23618c, art::team(Player(0)), art::team(Player(1))] {
             let color = [16, 8, 0].map(|shift| ((rgb >> shift) & 255u32) as f32 / 255.);

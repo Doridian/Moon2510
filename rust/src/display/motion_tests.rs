@@ -250,12 +250,17 @@ fn stationary_ships_keep_animating_rockets_inside_one_tile() -> Result<()> {
 #[test]
 #[ignore = "generate guided_interchange in MOON_TEST_OUTPUT first"]
 fn guided_recording_keeps_the_air_hit_above_the_ground_unit() -> Result<()> {
+    check_guided("guided", true)?;
+    check_guided("guidedkill", false)
+}
+
+fn check_guided(name: &str, survives: bool) -> Result<()> {
     use moon2510::{land::Land, replay::Replay};
     use std::{fs, path::PathBuf};
 
     let dir =
         PathBuf::from(std::env::var_os("MOON_TEST_OUTPUT").ok_or("missing interchange directory")?);
-    let tape = fs::File::open(dir.join("guided.rec"))?;
+    let tape = fs::File::open(dir.join(format!("{name}.rec")))?;
     let (game, mut replay) = Replay::open(Land::flat(32, 32)?, tape)?;
     let mut state = client().state.unwrap();
     state.game = game;
@@ -265,6 +270,7 @@ fn guided_recording_keeps_the_air_hit_above_the_ground_unit() -> Result<()> {
     app.camera.zoom = 4.25;
     let mut launches = 0;
     let mut hits = 0;
+    let mut burst_ticks = 0;
     let mut checked_mid = false;
     while replay
         .advance(&mut app.state.as_mut().unwrap().game)?
@@ -282,11 +288,41 @@ fn guided_recording_keeps_the_air_hit_above_the_ground_unit() -> Result<()> {
                 let c = Canvas::new(1280, 768);
                 let view = app.board_view(&c, w);
                 let stacks = view.stacks(w, state.player);
-                let plane = w.visible_aircraft_at(state.player, tile).unwrap();
+                let plane = w.visible_aircraft_at(state.player, tile);
                 let ground = w.visible_unit_at(state.player, tile).unwrap();
                 let spark = view.impact_symbol(hit);
-                assert_eq!(spark, view.placement(plane, &stacks));
-                assert_ne!(spark, view.placement(ground, &stacks));
+                assert_eq!(plane.is_some(), survives);
+                assert_eq!((hit.offset, hit.scale), (-0.25, 0.5));
+                if let Some(plane) = plane {
+                    assert_eq!(spark, view.placement(plane, &stacks));
+                    assert!(app.headings.bursts().is_empty());
+                } else {
+                    let [burst] = app.headings.bursts() else {
+                        panic!("expected one airborne destruction")
+                    };
+                    assert_eq!(view.impact_symbol(burst), spark);
+                    assert!(stacks.is_empty());
+                    assert_eq!(burst.kind.survivor, Some(ground.id()));
+                }
+                let ([_, top], upper) = spark;
+                let ([_, bottom], lower) = view.placement(ground, &stacks);
+                assert!((bottom - top - (upper + lower) * 0.5).abs() < 0.001);
+            }
+            if !survives && hits == 1 {
+                let c = Canvas::new(1280, 768);
+                let view = app.board_view(&c, w);
+                let tile = Pos { x: 12, y: 14 };
+                let tank = w.visible_unit_at(state.player, tile).unwrap();
+                let placement = view.placement(tank, &view.stacks(w, state.player));
+                if let [burst] = app.headings.bursts() {
+                    assert_eq!(burst.age, burst_ticks);
+                    burst_ticks += 1;
+                    let ([_, y], size) = view.impact_symbol(burst);
+                    assert_eq!(placement.1, size);
+                    assert!((placement.0[1] - y - size).abs() < 0.001);
+                } else {
+                    assert_eq!(placement, view.unit_symbol(tank));
+                }
             }
             for phase in [1. / 3., 2. / 3., 1.] {
                 app.phase = phase;
@@ -295,13 +331,14 @@ fn guided_recording_keeps_the_air_hit_above_the_ground_unit() -> Result<()> {
         }
         let confirmed = &app.state.as_ref().unwrap().game;
         if confirmed.world().tick() == 35 {
-            assert!(confirmed.save() == fs::read(dir.join("guided-mid.save"))?);
+            assert!(confirmed.save() == fs::read(dir.join(format!("{name}-mid.save")))?);
             checked_mid = true;
         }
     }
     assert!(checked_mid);
     assert_eq!((launches, hits), (1, 1));
-    assert!(app.state.as_ref().unwrap().game.save() == fs::read(dir.join("guided.save"))?);
+    assert_eq!(burst_ticks, if survives { 0 } else { 10 });
+    assert!(app.state.as_ref().unwrap().game.save() == fs::read(dir.join(format!("{name}.save")))?);
     Ok(())
 }
 

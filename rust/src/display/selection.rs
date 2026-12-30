@@ -97,8 +97,14 @@ impl App {
         at: Pos,
         upper: bool,
     ) -> [Option<&'a Unit>; 2] {
-        let ground = world.visible_unit_at_on(player, self.camera.layer, at);
-        let air = if self.camera.layer == Layer::Surface {
+        // A visible corner identifies the building, but only its drawn
+        // cells are targets. Keep remembered LC3 emplacements clickable.
+        let layer = self.camera.layer;
+        let ground = world.visible_unit_at_on(player, layer, at).filter(|u| {
+            u.building().is_none()
+                || super::scene::structure_visible(world, player, u.player(), layer, at)
+        });
+        let air = if layer == Layer::Surface {
             world.visible_aircraft_at(player, at)
         } else {
             None

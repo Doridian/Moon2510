@@ -50,7 +50,6 @@ pub(super) fn border(canvas: &mut Canvas, origin: [f32; 2], size: f32) {
             canvas,
             origin,
             scale: size / 32.,
-            flip: false,
         };
         tile.stroke([10, 22], [22, 10], 0x213139);
     }
@@ -61,7 +60,6 @@ struct Sprite<'a> {
     canvas: &'a mut Canvas,
     origin: [f32; 2],
     scale: f32,
-    flip: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,7 +139,6 @@ impl<'a> OrientedPart<'a> {
 
 impl Sprite<'_> {
     fn at(&self, [x, y]: [i32; 2]) -> [f32; 2] {
-        let x = if self.flip { 32 - x } else { x };
         [
             self.origin[0] + x as f32 * self.scale,
             self.origin[1] + y as f32 * self.scale,
@@ -149,7 +146,7 @@ impl Sprite<'_> {
     }
 
     fn box_at(&mut self, x: i32, y: i32, w: i32, h: i32, rgb: u32) {
-        let [x, y] = self.at([if self.flip { x + w } else { x }, y]);
+        let [x, y] = self.at([x, y]);
         self.canvas
             .rect(x, y, w as f32 * self.scale, h as f32 * self.scale, rgb);
     }
@@ -165,37 +162,23 @@ impl Sprite<'_> {
 
     fn body(&mut self, unit: &Unit, size: f32, loaded: bool, facing: Option<Facing>) {
         let color = unit_color(unit);
+        let facing = facing.unwrap_or_default();
         if unit.is_aircraft() {
-            self.aircraft(color, facing.unwrap_or_default().hull);
+            self.aircraft(color, facing.hull);
         } else if unit.is_ship() {
-            self.ship(
-                color,
-                !crate::terminal::unarmed(unit),
-                facing.unwrap_or_default(),
-            );
-        } else if unit.building().is_none() && !unit.is_builder() && !unit.is_carrier() {
-            self.vehicle(
-                color,
-                VehicleArmament::of(unit),
-                facing.unwrap_or_default(),
-                loaded,
-            );
-        } else if size < 16.0 {
-            self.box_at(2, 3, 28, 26, INK);
-            self.box_at(5, 6, 22, 20, color);
-            if let Some(building) = unit.building() {
+            self.ship(color, !crate::terminal::unarmed(unit), facing);
+        } else if unit.is_builder() {
+            self.builder(color, facing.hull);
+        } else if unit.is_carrier() {
+            self.carrier(color, facing.hull, loaded);
+        } else if let Some(building) = unit.building() {
+            if size < 16.0 {
+                self.box_at(2, 3, 28, 26, INK);
+                self.box_at(5, 6, 22, 20, color);
                 self.box_at(9, 6, 14, 20, INK);
                 self.symbol(building);
-            } else if unit.is_builder() {
-                self.box_at(12, 6, 15, 10, INK);
-                self.stroke([13, 17], [26, 6], 0xffd551);
-            } else if unit.is_carrier() {
-                self.box_at(7, 9, 12, 14, INK);
-                if loaded {
-                    self.box_at(9, 11, 8, 10, 0xffc33d);
-                }
+                return;
             }
-        } else if let Some(building) = unit.building() {
             match building {
                 Building::PowerPlant => self.power_plant(color),
                 Building::LandingZone => {
@@ -223,12 +206,8 @@ impl Sprite<'_> {
                 Building::Mine => self.mine(color),
                 Building::Refinery => self.refinery(color),
             }
-        } else if unit.is_builder() {
-            self.builder(color);
         } else {
-            self.flip = unit.player().0 % 2 == 1;
-            self.carrier(color, loaded);
-            self.flip = false;
+            self.vehicle(color, VehicleArmament::of(unit), facing, loaded);
         }
     }
 
@@ -356,44 +335,63 @@ impl Sprite<'_> {
         }
     }
 
-    fn builder(&mut self, color: u32) {
-        // Tracked crane with a diagonal boom and a hanging bucket.
-        self.box_at(2, 19, 21, 9, INK);
-        self.box_at(4, 21, 17, 4, 0x83949a);
-        for x in [6, 11, 16] {
-            self.box_at(x, 21, 3, 4, 0x263943);
-        }
-        self.box_at(3, 9, 13, 12, INK);
-        self.box_at(4, 10, 10, 10, color);
-        self.box_at(6, 11, 8, 5, 0x234654);
-        self.face([12, 20], [23, 4], [29, 4], INK);
-        self.face([12, 20], [29, 4], [19, 20], INK);
-        self.face([14, 19], [24, 5], [28, 5], 0xffd551);
-        self.face([14, 19], [28, 5], [18, 19], 0xd89022);
-        self.box_at(26, 6, 2, 10, INK);
-        self.box_at(24, 15, 6, 5, 0xffce46);
-    }
-
-    fn carrier(&mut self, color: u32, loaded: bool) {
-        // Low, open ore bed with an offset cab and three axles.
-        self.box_at(2, 10, 28, 14, INK);
-        for x in [4, 12, 22] {
-            for y in [6, 21] {
-                self.box_at(x, y, 6, 6, INK);
-                self.box_at(x + 1, y + 1, 4, 3, 0x74858c);
+    fn builder(&mut self, color: u32, bearing: f32) {
+        // Keep the raised boom and bucket clear of the cab at every zoom.
+        let center = self.at([16, 16]);
+        let mut crane = OrientedPart::new(self.canvas, center, self.scale, bearing);
+        crane.box_at(6, 18, 16, 6, INK);
+        crane.box_at(5, 9, 12, 12, INK);
+        crane.box_at(6, 10, 10, 10, color);
+        if self.scale >= 0.625 {
+            crane.box_at(7, 11, 7, 4, 0x234654);
+            crane.box_at(11, 11, 3, 3, 0x8edaff);
+            crane.box_at(7, 21, 14, 2, 0x83949a);
+            for x in [10, 14, 18] {
+                crane.box_at(x, 21, 2, 2, 0x263943);
             }
         }
-        self.box_at(3, 9, 16, 13, color);
-        self.box_at(4, 10, 14, 10, INK);
-        self.box_at(5, 12, 12, 7, 0x46515b);
-        if loaded {
-            self.face([4, 18], [10, 8], [18, 18], 0xe58529);
-            self.face([4, 18], [10, 8], [9, 18], 0xffdc66);
+        crane.face([10, 19], [19, 6], [25, 6], INK);
+        crane.face([10, 19], [25, 6], [18, 20], INK);
+        crane.face([12, 18], [20, 7], [24, 7], 0xffd551);
+        crane.face([12, 18], [24, 7], [17, 19], 0xd89022);
+        crane.box_at(23, 7, 2, 8, INK);
+        crane.box_at(21, 13, 7, 7, INK);
+        crane.box_at(22, 14, 5, 5, 0xffce46);
+        if self.scale >= 0.625 {
+            crane.box_at(22, 17, 5, 2, 0xd89022);
         }
-        self.box_at(20, 9, 9, 13, color);
-        self.box_at(22, 11, 5, 7, 0x16303f);
-        self.box_at(25, 11, 2, 7, 0x8edaff);
-        self.box_at(28, 12, 2, 5, 0xffea68);
+    }
+
+    fn carrier(&mut self, color: u32, bearing: f32, loaded: bool) {
+        let center = self.at([16, 16]);
+        let mut truck = OrientedPart::new(self.canvas, center, self.scale, bearing);
+        truck.box_at(4, 10, 24, 12, INK);
+        if self.scale >= 0.5 {
+            for x in [6, 12, 21] {
+                for y in [8, 20] {
+                    truck.box_at(x, y, 5, 4, INK);
+                    truck.box_at(x + 1, y + 1, 3, 2, 0x74858c);
+                }
+            }
+        }
+        // Only the bed contents vary with the viewer's knowledge of the load.
+        truck.box_at(5, 10, 13, 12, color);
+        truck.box_at(7, 12, 9, 8, INK);
+        if self.scale >= 0.625 {
+            truck.box_at(8, 13, 7, 6, 0x46515b);
+        }
+        if loaded {
+            truck.face([7, 19], [11, 10], [16, 19], 0xe58529);
+            truck.face([7, 19], [11, 10], [12, 19], 0xffdc66);
+        }
+        truck.box_at(19, 11, 8, 10, color);
+        truck.box_at(22, 13, 4, 6, 0x16303f);
+        if self.scale >= 0.625 {
+            truck.box_at(24, 13, 2, 6, 0x8edaff);
+            for y in [12, 18] {
+                truck.box_at(26, y, 2, 2, 0xffea68);
+            }
+        }
     }
 
     fn bolt(&mut self) {
@@ -409,7 +407,6 @@ impl Sprite<'_> {
             canvas: self.canvas,
             origin: center.map(|v| v - 16. * scale),
             scale,
-            flip: false,
         };
         if switched_off {
             badge.power_switch_off();
@@ -647,7 +644,6 @@ pub(super) fn site(
         canvas,
         origin: center.map(|v| v - size / 2.0),
         scale: size / 32.0,
-        flip: false,
     };
     site.box_at(2, 3, 28, 25, INK);
     site.box_at(3, 2, 26, 3, team(player));
@@ -685,7 +681,6 @@ pub(super) fn unit(
         canvas,
         origin,
         scale: size / 32.0,
-        flip: false,
     };
     // The load is also painted directly on the fallback sprite. Apply
     // the same visibility rules as its bar, even at distant zoom.
@@ -882,7 +877,6 @@ mod tests {
                     canvas: &mut c,
                     origin: center.map(|x| x - size / 2.),
                     scale: size / 32.,
-                    flip: false,
                 }
                 .vehicle(team(OWNER), armament, facing, false);
                 c.vertices
@@ -976,7 +970,6 @@ mod tests {
             canvas: &mut canvas,
             origin: [600. - size / 2., 370. - size / 2.],
             scale: size / 32.,
-            flip: false,
         }
         .aircraft(team(OWNER), bearing);
         canvas
@@ -1068,7 +1061,6 @@ mod tests {
                         canvas: &mut canvas,
                         origin: [600., 370.],
                         scale: size / 32.,
-                        flip: false,
                     }
                     .ship(
                         team(OWNER),
@@ -1235,7 +1227,6 @@ mod tests {
                 canvas: &mut c,
                 origin: [120., 120.],
                 scale: size / 32.,
-                flip: false,
             };
             sprite.strip(1, 0.001, 0xff6545, Some(team(Player(1))));
             sprite.shield(50, 100, true);
@@ -1329,7 +1320,64 @@ mod tests {
     }
 
     #[test]
+    fn builder_bucket_and_carrier_bed_turn_but_selection_stays_upright() -> crate::Result<()> {
+        let (mut w, _, base) = buildings(false)?;
+        w.issue(OWNER, Command::Produce { unit: base })?;
+        for _ in 0..w.vehicle_ticks(base) {
+            w.step()?;
+        }
+        let builder = w
+            .units()
+            .find(|u| u.player() == OWNER && u.is_builder())
+            .unwrap();
+        let carrier = w.units().find(|u| u.is_carrier()).unwrap();
+        let [paint, bucket, bed, selection, health] =
+            [team(OWNER), 0xffce46, INK, 0xf5ffff, 0x76e9ac].map(|rgb| {
+                let mut c = Canvas::new(1200, 740);
+                c.rect(0., 0., 1., 1., rgb);
+                c.vertices[0].color
+            });
+        for (u, color, x, y) in [(builder, bucket, 11., -2.), (carrier, bed, -9., -4.)] {
+            for size in [9., 16., 22., 32., 64.] {
+                let render = |hull, [dx, dy]: [f32; 2]| {
+                    let mut c = Canvas::new(1200, 740);
+                    unit(
+                        &mut c,
+                        &w,
+                        u,
+                        OWNER,
+                        ([600., 370.], size),
+                        UnitStyle {
+                            selected: true,
+                            modeled: false,
+                            facing: Some(Facing { hull, turret: 0. }),
+                        },
+                    );
+                    assert!(c.vertices.iter().any(|v| v.color == paint));
+                    assert!(c.vertices.iter().any(|v| {
+                        v.color == color
+                            && (v.pos[0] * 600. * 32. / size - (x * dx - y * dy)).abs() < 0.001
+                            && (-v.pos[1] * 370. * 32. / size - (x * dy + y * dx)).abs() < 0.001
+                    }));
+                    c.vertices
+                        .into_iter()
+                        .filter(|v| v.color == selection || v.color == health)
+                        .map(|v| v.pos)
+                        .collect::<Vec<_>>()
+                };
+                let east = render(FRAC_PI_2, [1., 0.]);
+                assert!(!east.is_empty());
+                assert_eq!(east, render(-FRAC_PI_2, [-1., 0.]));
+                assert_eq!(east, render(SIN.atan2(-1.), [1. / SQRT_2; 2]));
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn cargo_in_sprites_and_bars_has_the_same_fog_privacy() -> crate::Result<()> {
+        let mut ore = Canvas::new(1200, 740);
+        ore.rect(0., 0., 1., 1., 0xffdc66);
         for fog in [false, true] {
             let (mut w, _, base) = buildings(fog)?;
             w.issue(OWNER, Command::Produce { unit: base })?;
@@ -1347,9 +1395,15 @@ mod tests {
             }
             assert!(w.unit(unit).unwrap().cargo() > 0);
             for viewer in [OWNER, Player(1), Player(2)] {
-                for (size, modeled) in [(12., false), (32., false), (64., true)] {
+                for (size, modeled) in [(9., false), (16., false), (32., false), (64., true)] {
                     let view = |w: &World| picture(w, unit, viewer, size, modeled);
-                    assert_eq!(view(&empty) != view(&w), !fog || viewer == OWNER);
+                    let loaded = view(&w);
+                    let can_see = !fog || viewer == OWNER;
+                    assert_eq!(view(&empty) != loaded, can_see);
+                    assert_eq!(
+                        loaded.iter().any(|v| v.1 == ore.vertices[0].color),
+                        can_see && !modeled
+                    );
                 }
             }
         }
@@ -1365,7 +1419,6 @@ mod tests {
                     canvas: &mut canvas,
                     origin: [120., 120.],
                     scale,
-                    flip: false,
                 };
                 sprite.bar(1, 1., 0x76e9ac);
                 sprite.shield(charge, 100, false);

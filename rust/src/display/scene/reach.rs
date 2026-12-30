@@ -93,6 +93,7 @@ mod tests {
             size: 20.,
             minimap: None,
             offsets: Default::default(),
+            survivors: Default::default(),
             layer: Layer::Surface,
         };
         view.weapon_reach(&mut c, &w, Player(1), u);

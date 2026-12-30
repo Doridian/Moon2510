@@ -424,7 +424,7 @@ Players in the same match can use different art.
 
 Textures and rendered geometry never affect the match checksum. For
 stationary outposts the rotated collision mask is gameplay data. Click
-any occupied tile to attack the building, including tiles over water.
+any visible occupied tile to attack the building, including tiles over water.
 Installed construction uses each design's fixed-facing footprint. Select a
 builder, choose a design and move the cursor to preview the occupied tiles.
 Every tile must be dry and clear. Put the builder next to any edge of the
@@ -1807,7 +1807,9 @@ At normal speed the view draws up to three positions per confirmed
 step. Click or drag over the vehicle where you see it. Shift and right
 click still targets the terrain beneath it. Fast playback skips the
 intermediate positions. At close zoom, smoke indicates a unit below
-33% hull. Visible combat deaths give a brief flash and sparks.
+33% hull. Visible combat deaths give a brief flash and sparks. If a
+rocket destroys an aircraft above a tank, both effects stay in the
+upper half of the tile.
 
 Hover brackets mark visible units. For a stack, point at the upper half
 for the aircraft or the lower half for the ground unit. With a selection,
@@ -1825,13 +1827,15 @@ whether a target is present.
 F2 follows a selected vehicle through movement and zoom. If it is lost,
 the camera stays at its last known position. F3 centers on the impact
 tile of a recent visible shot. The minimap alert lasts up to 60 ticks
-(three seconds at normal speed). You must see both ends of the shot.
-The alert disappears if the impact tile leaves sight.
+(three seconds at normal speed). For direct fire you must see both
+ends of the shot. A projectile impact only requires sight of the hit
+tile. The alert disappears if the impact tile leaves sight.
 
 The minimap draws the visible parts of buildings or a hollow square
-when the footprint is too small. It shows ore deposits in gold and
-lava in orange. Orders for
-your selection appear as destination markers. Nearby markers share space
+when the footprint is too small. With fog enabled, aim at a visible
+part of a building to attack it. Ore deposits appear in gold and lava
+in orange. White outlines mark your selected vehicles at their last
+confirmed positions. Orders appear as destination markers. Nearby markers share space
 and the map shows up to 24, prioritizing pending orders. Use the main
 view to target a unit, harvest ore or place buildings.
 

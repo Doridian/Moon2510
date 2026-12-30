@@ -16,6 +16,11 @@ fn land() -> Land {
 
 #[test]
 fn guided_interchange() {
+    chase("guided", 200);
+    chase("guidedkill", 100);
+}
+
+fn chase(name: &str, hp: u16) {
     let red = Player(0);
     let blue = Player(1);
     let mut w = World::new(land(), 12);
@@ -37,7 +42,7 @@ fn guided_interchange() {
     // Occupied ground slots prevent landing at either end of the maneuver.
     let ground = [AIM, DODGE].map(|at| w.spawn_profile(blue, at, Combat::STOCK, 100).unwrap());
     let hull = Combat {
-        max_hp: 200,
+        max_hp: hp,
         travel: Travel::Vehicle { straight: 2 },
         ..Combat::STOCK
     };
@@ -46,8 +51,13 @@ fn guided_interchange() {
         .unwrap();
     w.configure_aviation(plane, Some(false), AirWeapon::None)
         .unwrap();
+    if hp == 100 {
+        // Keep the ground battle viable after the last aircraft falls.
+        // Without a ground gun the match would end immediately in a draw.
+        w.spawn(red, Pos { x: 2, y: 28 }).unwrap();
+    }
     let game = Session::new(w, 2).unwrap();
-    let end = crate::interchange::mission_with_orders(game, "guided", MID, |g| {
+    let end = crate::interchange::mission_with_orders(game, name, MID, |g| {
         let w = g.world();
         let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
         let mut submit = |player: Player, command| {
@@ -55,7 +65,6 @@ fn guided_interchange() {
             let mut source = OrderSource::new(MachineId(player.0), next).unwrap();
             assert!(host.submit(source.issue(command).unwrap()).unwrap());
         };
-        let target = w.unit(plane).unwrap();
         match w.tick() {
             0 => submit(
                 blue,
@@ -65,6 +74,7 @@ fn guided_interchange() {
                 },
             ),
             10 => {
+                let target = w.unit(plane).unwrap();
                 assert!(target.in_flight());
                 assert_eq!(target.pos(), AIM);
                 submit(
@@ -76,6 +86,7 @@ fn guided_interchange() {
                 );
             }
             15 => {
+                let target = w.unit(plane).unwrap();
                 assert!(
                     w.projectile_trails()
                         .map(|t| t.3)
@@ -92,10 +103,11 @@ fn guided_interchange() {
                 );
             }
             MID => {
+                let target = w.unit(plane).unwrap();
                 assert_eq!(w.unit(launcher).unwrap().command(), None);
                 assert!(target.in_flight());
                 assert_eq!(target.pos(), DODGE);
-                assert_eq!(target.hp(), 200);
+                assert_eq!(target.hp(), hp);
                 assert!(
                     w.projectile_trails()
                         .map(|t| t.3)
@@ -109,10 +121,14 @@ fn guided_interchange() {
     let w = end.world();
     assert!(!w.finished());
     assert!(w.projectile_trails().next().is_none());
-    let target = w.unit(plane).unwrap();
-    assert!(target.in_flight());
-    assert_eq!(target.pos(), DODGE);
-    assert_eq!(target.hp(), 100);
+    if hp == 100 {
+        assert!(w.unit(plane).is_none());
+    } else {
+        let target = w.unit(plane).unwrap();
+        assert!(target.in_flight());
+        assert_eq!(target.pos(), DODGE);
+        assert_eq!(target.hp(), 100);
+    }
     for id in ground {
         assert_eq!(w.unit(id).unwrap().hp(), Combat::STOCK.max_hp);
     }
@@ -123,30 +139,35 @@ fn guided_interchange_native_recordings() {
     let Some(mut builds) = crate::interchange::native_outputs() else {
         return;
     };
-    for _ in 0..builds.len() {
-        let tape = fs::File::open(builds[0].join("guided.rec")).unwrap();
-        let checkpoint = fs::read(builds[1].join("guided-mid.save")).unwrap();
-        let reference = builds.last().unwrap();
-        let (mut game, mut replay) = Replay::open(land(), tape).unwrap();
-        let mut trace = Vec::new();
-        let mut resumed = false;
-        while let Some(ticks) = replay.advance(&mut game).unwrap() {
-            for tick in ticks {
-                writeln!(trace, "{tick}").unwrap();
+    for name in ["guided", "guidedkill"] {
+        for _ in 0..builds.len() {
+            let tape = fs::File::open(builds[0].join(format!("{name}.rec"))).unwrap();
+            let checkpoint = fs::read(builds[1].join(format!("{name}-mid.save"))).unwrap();
+            let reference = builds.last().unwrap();
+            let (mut game, mut replay) = Replay::open(land(), tape).unwrap();
+            let mut trace = Vec::new();
+            let mut resumed = false;
+            while let Some(ticks) = replay.advance(&mut game).unwrap() {
+                for tick in ticks {
+                    writeln!(trace, "{tick}").unwrap();
+                }
+                if game.world().tick() == MID {
+                    assert_eq!(game.save(), checkpoint);
+                    game = Session::restore(land(), &checkpoint).unwrap();
+                    assert_eq!(game.world().projectile_trails().count(), 1);
+                    resumed = true;
+                }
             }
-            if game.world().tick() == MID {
-                assert_eq!(game.save(), checkpoint);
-                game = Session::restore(land(), &checkpoint).unwrap();
-                assert_eq!(game.world().projectile_trails().count(), 1);
-                resumed = true;
-            }
+            assert!(resumed);
+            assert_eq!(
+                game.save(),
+                fs::read(reference.join(format!("{name}.save"))).unwrap()
+            );
+            assert_eq!(
+                trace,
+                fs::read(reference.join(format!("{name}.txt"))).unwrap()
+            );
+            builds.rotate_left(1);
         }
-        assert!(resumed);
-        assert_eq!(
-            game.save(),
-            fs::read(reference.join("guided.save")).unwrap()
-        );
-        assert_eq!(trace, fs::read(reference.join("guided.txt")).unwrap());
-        builds.rotate_left(1);
     }
 }
