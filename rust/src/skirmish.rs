@@ -68,7 +68,7 @@ mod resume;
 mod targeting;
 pub use conquest::conquest_orders;
 pub use defense::defense_orders;
-pub use formation::formation;
+pub use formation::{formation, planned_formation};
 pub use lc::{lc_orders, lc2_orders, lc3_orders};
 
 use crate::land::Land;

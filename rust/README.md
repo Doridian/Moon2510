@@ -1955,6 +1955,14 @@ estimate covers the outbound leg only. Combat, movement in progress,
 unseen traffic and newly explored shortcuts can change the trip.
 If the vehicle has no known route, you can still try the order.
 
+In a fogged skirmish you can aim into unexplored terrain. The client
+lets you queue ground moves, attack-moves, patrols, waypoints and
+factory rally points without revealing an unseen cliff. Groups also
+spread across unknown terrain. When the turn starts, the simulation
+checks each order separately. If the destination is impossible, the
+unit keeps its previous order. Once explored, unsuitable destinations
+are flagged immediately.
+
 On placement maps, press the top-row **0** to cycle through your ships.
 An assigned control group takes priority. The terminal distinguishes armed
 and unarmed ships. The tactical view shows a pointed bow and a square stern

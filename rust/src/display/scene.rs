@@ -4,6 +4,8 @@ mod advance_test;
 mod air_shadow;
 #[cfg(test)]
 mod air_test;
+#[cfg(test)]
+mod blind_test;
 pub(super) mod bookmarks;
 mod bridge;
 mod builders;

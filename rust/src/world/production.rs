@@ -145,7 +145,14 @@ impl World {
     // Never consult current occupants. Even a hidden building at the target
     // must not change the result, and units may move onto it before launch.
     pub(super) fn valid_rally(&self, site: &Unit, to: Pos) -> bool {
-        self.can_rally(site.id) && self.standable(to) && !site.footprint().contains(site.pos, to)
+        self.rally_destination(site, to, None)
+    }
+
+    fn rally_destination(&self, site: &Unit, to: Pos, sight: Option<&World>) -> bool {
+        self.can_rally(site.id)
+            && !site.footprint().contains(site.pos, to)
+            && (sight.is_some_and(|shown| shown.unknown_ground(site.player, to))
+                || self.standable(to))
     }
 
     pub(super) fn set_rally(
@@ -153,9 +160,10 @@ impl World {
         player: Player,
         id: UnitId,
         to: Option<Pos>,
+        sight: Option<&World>,
     ) -> Result<(), Error> {
         let site = self.owned_producer(player, id)?;
-        if to.is_some_and(|p| !self.valid_rally(site, p)) {
+        if to.is_some_and(|p| !self.rally_destination(site, p, sight)) {
             return Err(Error::Blocked);
         }
         let (_, q) = self

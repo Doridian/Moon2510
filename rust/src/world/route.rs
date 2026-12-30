@@ -93,13 +93,16 @@ impl World {
             && !unit.is_carrier()
     }
 
-    pub(super) fn validate_route(&self, unit: &Unit, route: Route) -> Result<(), Error> {
+    pub(super) fn validate_route(
+        &self,
+        unit: &Unit,
+        route: Route,
+        destination: impl Fn(Pos) -> bool,
+    ) -> Result<(), Error> {
         if !self.route_capable(unit) {
             return Err(Error::WrongUnitType);
         }
-        if route.destination() == unit.pos
-            || route.points().iter().any(|&p| !self.can_stand(unit, p))
-        {
+        if route.destination() == unit.pos || route.points().iter().any(|&p| !destination(p)) {
             return Err(Error::Blocked);
         }
         Ok(())

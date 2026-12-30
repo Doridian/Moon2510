@@ -10,6 +10,19 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Destination checks in fog at rules 122
+
+Rust previously checked unseen terrain while assembling local orders.
+A click could disclose a hidden cliff through an error message or a
+change to a formation's destinations. Both clients now defer the
+surface destination check for unexplored skirmish cells. The window
+uses the displayed frame's knowledge even if the confirmed turn has
+advanced further. Public map bounds, ownership, eligibility, queue
+limits and duplicate stops remain checked. Bots and the simulation
+still use the real map. At confirmation an invalid individual order
+has no effect. This protects planning feedback. Terrain can still be
+inferred from local map files or the outcome of a confirmed command.
+
 ## Terminal terrain at rules 122
 
 The terminal exposed a hidden corner by marking a cliff as soon as

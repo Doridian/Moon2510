@@ -67,7 +67,9 @@ pub(crate) use lc9::Golan;
 pub(crate) use lc10::Relief;
 mod outpost;
 mod path;
+mod planning;
 pub use path::RoutePreview;
+pub use planning::OrderPreview;
 mod range;
 pub(crate) use range::WeaponRange;
 mod production;
@@ -1483,6 +1485,16 @@ impl World {
     }
 
     fn validate_order(&self, unit: &Unit, order: Order) -> Result<(), Error> {
+        self.validate_with_sight(unit, order, None)
+    }
+
+    fn validate_with_sight(
+        &self,
+        unit: &Unit,
+        order: Order,
+        sight: Option<&World>,
+    ) -> Result<(), Error> {
+        let destination = |to| planning::provisional(sight, unit, to) || self.can_stand(unit, to);
         if self.tutorial_ed2()
             && order != Order::Idle
             && (unit.player != Player(1) || !matches!(order, Order::Move(_) | Order::Attack(_)))
@@ -1623,17 +1635,15 @@ impl World {
             Order::Patrol { to, back }
                 if to == back
                     || to == unit.pos
-                    || !self.can_stand(unit, to)
+                    || !destination(to)
                     || !self.can_stand(unit, back) =>
             {
                 Err(Error::Blocked)
             }
-            Order::Move(to) | Order::Rally(to) | Order::AttackMove(to)
-                if !self.can_stand(unit, to) =>
-            {
+            Order::Move(to) | Order::Rally(to) | Order::AttackMove(to) if !destination(to) => {
                 Err(Error::Blocked)
             }
-            Order::Route(route) => self.validate_route(unit, route),
+            Order::Route(route) => self.validate_route(unit, route, destination),
             Order::Harvest(at) => self.validate_harvest(unit, at),
             Order::Attack(target) => {
                 let enemy = self.unit(target).ok_or(Error::UnknownUnit)?;
@@ -1660,6 +1670,15 @@ impl World {
 
     /// Rejecting a command leaves the previous one in effect.
     pub fn issue(&mut self, player: Player, command: Command) -> Result<(), Error> {
+        self.issue_with_sight(player, command, None)
+    }
+
+    fn issue_with_sight(
+        &mut self,
+        player: Player,
+        command: Command,
+        sight: Option<&World>,
+    ) -> Result<(), Error> {
         if self.finished() {
             return Err(Error::Finished);
         }
@@ -1696,7 +1715,7 @@ impl World {
             }
             Command::CancelProduction { unit } => return self.cancel_production(player, unit),
             Command::CancelConstruction { unit } => return self.cancel_construction(player, unit),
-            Command::Rally { unit, to } => return self.set_rally(player, unit, to),
+            Command::Rally { unit, to } => return self.set_rally(player, unit, to, sight),
             Command::PauseProduction { paused } => {
                 return self.set_production_paused(player, paused);
             }
@@ -1744,7 +1763,7 @@ impl World {
         if unit.building().is_some() {
             return Err(Error::WrongUnitType);
         }
-        self.validate_order(unit, order)?;
+        self.validate_with_sight(unit, order, sight)?;
         if unit.order() != order {
             self.redirect_transfer(id);
         }

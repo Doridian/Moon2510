@@ -357,9 +357,9 @@ impl App {
             return Err("too many orders".into());
         }
         let w = state.game.world();
-        let mut preview = w.clone();
+        let mut preview = w.preview_orders(state.player, self.visible_world(state));
         for &input in self.inputs.iter().chain(commands) {
-            preview.issue(state.player, input)?;
+            preview.push(input)?;
         }
         Ok(())
     }

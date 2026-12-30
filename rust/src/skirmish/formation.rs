@@ -8,6 +8,27 @@ use std::collections::{BTreeMap, BTreeSet};
 /// Use the lowest eligible IDs if the selection exceeds the turn budget.
 /// A move to a unit's own tile replaces any previous order too.
 pub fn formation(world: &World, player: Player, selected: &[UnitId], target: Pos) -> Vec<Command> {
+    arrange(world, player, selected, target, None)
+}
+
+/// Local formations can aim into unexplored terrain. The simulation
+/// checks each destination against the real terrain at the turn boundary.
+pub fn planned_formation(
+    world: &World,
+    player: Player,
+    selected: &[UnitId],
+    target: Pos,
+) -> Vec<Command> {
+    arrange(world, player, selected, target, world.planning_sight())
+}
+
+fn arrange(
+    world: &World,
+    player: Player,
+    selected: &[UnitId],
+    target: Pos,
+    sight: Option<&World>,
+) -> Vec<Command> {
     if world.finished() || target.x >= world.land().width() || target.y >= world.land().height() {
         return Vec::new();
     }
@@ -32,7 +53,7 @@ pub fn formation(world: &World, player: Player, selected: &[UnitId], target: Pos
         let taken = claimed
             .entry((domain.layer(), domain == Domain::Air))
             .or_default();
-        let planned = formation_on(world, player, domain, &units, target, taken);
+        let planned = formation_on(world, player, domain, &units, target, taken, sight);
         taken.extend(planned.values().copied());
         orders.extend(planned);
     }
@@ -49,9 +70,10 @@ fn formation_on(
     units: &BTreeMap<Pos, UnitId>,
     target: Pos,
     claimed: &BTreeSet<Pos>,
+    sight: Option<&World>,
 ) -> BTreeMap<UnitId, Pos> {
     let mut orders = BTreeMap::new();
-    for mut region in world.movement_regions_for(domain, player, units) {
+    for mut region in world.formation_regions(domain, player, units, sight) {
         let mut movers: Vec<_> = region
             .iter()
             .copied()

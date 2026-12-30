@@ -1,26 +1,26 @@
 use super::*;
 use moon2510::{land::Land, skirmish};
 
+const VIEWER: Player = Player(0);
+const START: Pos = Pos { x: 1, y: 4 };
+const EDGE: Pos = Pos { x: 11, y: 4 };
+const PEAK: Pos = Pos { x: 12, y: 4 };
+
+fn terrain(height: u16) -> crate::Result<World> {
+    let mut bytes = vec![0; 32 + 7 * 32 * 16 + 4];
+    bytes[0] = 32;
+    bytes[4] = 16;
+    let offset = 32 + 2 * usize::from(PEAK.y * 32 + PEAK.x);
+    bytes[offset..offset + 2].copy_from_slice(&height.to_le_bytes());
+    let mut w = World::new(Land::parse(&bytes, None)?, 12);
+    w.spawn(VIEWER, START)?;
+    w.spawn(Player(1), Pos { x: 29, y: 4 })?;
+    w.enable_fog()?;
+    Ok(w)
+}
+
 #[test]
 fn hidden_peak_changes_the_terminal_map_only_after_scouting() -> crate::Result<()> {
-    const VIEWER: Player = Player(0);
-    const START: Pos = Pos { x: 1, y: 4 };
-    const EDGE: Pos = Pos { x: 11, y: 4 };
-    const PEAK: Pos = Pos { x: 12, y: 4 };
-
-    fn terrain(height: u16) -> crate::Result<World> {
-        let mut bytes = vec![0; 32 + 7 * 32 * 16 + 4];
-        bytes[0] = 32;
-        bytes[4] = 16;
-        let offset = 32 + 2 * usize::from(PEAK.y * 32 + PEAK.x);
-        bytes[offset..offset + 2].copy_from_slice(&height.to_le_bytes());
-        let mut w = World::new(Land::parse(&bytes, None)?, 12);
-        w.spawn(VIEWER, START)?;
-        w.spawn(Player(1), Pos { x: 29, y: 4 })?;
-        w.enable_fog()?;
-        Ok(w)
-    }
-
     fn screen(w: &World) -> crate::Result<Vec<u8>> {
         let mut out = Vec::new();
         draw_on(w, VIEWER, Layer::Surface, Some(EDGE), &mut out)?;
@@ -117,6 +117,52 @@ fn partial_plant_reports_only_the_sighted_cell_on_map_and_roster() -> crate::Res
             roster.lines().any(|line| line.starts_with(&row)),
             "{roster}"
         );
+    }
+    Ok(())
+}
+
+#[test]
+fn pending_routes_do_not_probe_the_unseen_corner_of_a_visible_tile() -> crate::Result<()> {
+    let flat = terrain(0)?;
+    let cliff = terrain(180)?;
+    let unit = flat.unit_at(START).unwrap().id();
+    assert!(flat.standable(EDGE) && !cliff.standable(EDGE));
+    for w in [&flat, &cliff] {
+        assert!(w.visible(VIEWER, EDGE) && !w.explored(VIEWER, PEAK));
+        let queue = |line| commands_on(w, VIEWER, Layer::Surface, line);
+        let to = EDGE;
+        for (line, order) in [
+            ("move 1 11 4", Command::Move { unit, to }),
+            ("waypoint 1 11 4", Command::Waypoint { unit, to }),
+            ("advance 1 11 4", Command::AttackMove { unit, to }),
+            ("patrol 1 11 4", Command::Patrol { unit, to }),
+        ] {
+            assert_eq!(queue(line).unwrap(), [order], "{line}");
+        }
+        let route = "move 1 5 4, waypoint 1 11 4, waypoint 1 6 4";
+        assert_eq!(queue(route).unwrap().len(), 3);
+        assert_eq!(w.unit(unit).unwrap().command(), None);
+    }
+    Ok(())
+}
+
+#[test]
+fn pending_routes_still_reject_duplicate_stops_and_zero_length_patrols() -> crate::Result<()> {
+    let flat = terrain(0)?;
+    let cliff = terrain(180)?;
+    for (line, index) in [
+        ("move 1 11 4, waypoint 1 11 4", 2),
+        ("move 1 5 4, waypoint 1 11 4, waypoint 1 11 4", 3),
+        ("waypoint 1 1 4", 1),
+        ("patrol 1 1 4", 1),
+    ] {
+        let error = |w| commands_on(w, VIEWER, Layer::Surface, line).unwrap_err();
+        let expected = error(&flat);
+        assert!(
+            expected.starts_with(&format!("Command {index}, ")),
+            "{line}"
+        );
+        assert_eq!(error(&cliff), expected, "{line}");
     }
     Ok(())
 }

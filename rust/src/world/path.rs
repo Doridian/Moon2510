@@ -66,10 +66,24 @@ impl World {
         player: Player,
         movers: &BTreeMap<Pos, T>,
     ) -> Vec<Vec<Pos>> {
-        let mut blocked =
-            self.known_obstacles(player, domain.layer(), domain == Domain::Air, |at| {
-                movers.contains_key(&at)
-            });
+        self.formation_regions(domain, player, movers, None)
+    }
+
+    pub(crate) fn formation_regions<T>(
+        &self,
+        domain: Domain,
+        player: Player,
+        movers: &BTreeMap<Pos, T>,
+        sight: Option<&World>,
+    ) -> Vec<Vec<Pos>> {
+        let mut blocked = self.obstacle_cells(
+            player,
+            domain.layer(),
+            domain == Domain::Air,
+            |at| movers.contains_key(&at),
+            sight,
+        );
+        let blind = sight.filter(|_| domain.layer() == Layer::Surface && domain != Domain::Air);
         let mut regions = Vec::new();
         for &at in movers.keys() {
             if blocked[self.index(at)] {
@@ -88,7 +102,10 @@ impl World {
                         continue;
                     };
                     let next = Pos { x, y };
-                    if self.free(domain, next, &blocked) {
+                    if (blind.is_some_and(|w| w.unknown_ground(player, next))
+                        || self.traversable(domain, next))
+                        && !blocked[self.index(next)]
+                    {
                         blocked[self.index(next)] = true;
                         region.push(next);
                     }
@@ -142,6 +159,17 @@ impl World {
         air: bool,
         vacating: impl Fn(Pos) -> bool,
     ) -> Vec<bool> {
+        self.obstacle_cells(player, layer, air, vacating, None)
+    }
+
+    fn obstacle_cells(
+        &self,
+        player: Player,
+        layer: Layer,
+        air: bool,
+        vacating: impl Fn(Pos) -> bool,
+        sight: Option<&World>,
+    ) -> Vec<bool> {
         let mut occupied = vec![false; self.land.points().len()];
         if !air {
             self.mark_shaft(&mut occupied, layer, Some(player));
@@ -152,6 +180,12 @@ impl World {
         {
             let leaving = vacating(unit.pos);
             for at in self.known_reservations(player, unit) {
+                // A visible corner identifies the building, but planning
+                // must not outline the rest of its footprint in fog.
+                if unit.player != player && sight.is_some_and(|w| !w.visible_on(player, layer, at))
+                {
+                    continue;
+                }
                 if !leaving || !unit.occupies(at) {
                     occupied[self.index(at)] = true;
                 }

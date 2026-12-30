@@ -1746,7 +1746,7 @@ fn commands_on(
     };
     // Try the entire batch on a private copy. Two build requests can each
     // be affordable alone while the pair would overdraw the same account.
-    let mut preview = world.clone();
+    let mut preview = world.preview_orders(player, world);
     let mut orders = Vec::new();
     for (i, text) in line.split(',').enumerate() {
         let n = i + 1;
@@ -1767,7 +1767,7 @@ fn commands_on(
             }
             order => order,
         };
-        if preview.fog_enabled() || world.tunnels_enabled() {
+        if world.fog_enabled() || world.tunnels_enabled() {
             // Do not reveal hidden IDs through distinct owner/lookup errors.
             let unit = match order {
                 Command::Move { unit, .. }
@@ -1803,7 +1803,7 @@ fn commands_on(
             if let Command::Attack { target, .. } = order
                 && preview
                     .unit(target)
-                    .is_none_or(|u| u.layer() != layer || !preview.visible_unit(player, u))
+                    .is_none_or(|u| u.layer() != layer || !world.visible_unit(player, u))
             {
                 return Err(format!("Command {n}, target not visible"));
             }
@@ -1811,14 +1811,14 @@ fn commands_on(
             // Check knowledge on the departure layer before probing the tile.
             if let Command::Enter { to, .. } = order
                 && world.tunnels_enabled()
-                && !preview.visible_on(player, layer, to)
-                && !preview.explored_on(player, layer, to)
+                && !world.visible_on(player, layer, to)
+                && !world.explored_on(player, layer, to)
             {
                 return Err(format!("Command {n}, scout this tile on this layer first"));
             }
         }
-        if let Err(e) = preview.issue(player, order) {
-            if e == moon2510::world::Error::Busy && preview.builder_skirmish() {
+        if let Err(e) = preview.push(order) {
+            if e == moon2510::world::Error::Busy && world.builder_skirmish() {
                 match order {
                     Command::Sell {
                         unit,
@@ -1885,8 +1885,8 @@ fn commands_on(
                 && let Command::Attack { unit, target } = order
                 && let (Some(shooter), Some(victim)) = (preview.unit(unit), preview.unit(target))
                 && shooter.player() == player
-                && preview.hostile(player, victim.player())
-                && preview.visible_unit(player, victim)
+                && world.hostile(player, victim.player())
+                && world.visible_unit(player, victim)
                 && !shooter.can_attack(victim)
             {
                 if victim.airborne() {

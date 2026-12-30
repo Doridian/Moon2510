@@ -31,7 +31,7 @@ fn destinations(
     if let [unit] = units {
         return Ok(vec![command(*unit, to)]);
     }
-    let mut formation = skirmish::formation(world, player, units, to);
+    let mut formation = skirmish::planned_formation(world, player, units, to);
     for order in &mut formation {
         let Command::Move { unit, to } = *order else {
             return Err("Unexpected formation order".into());
@@ -330,7 +330,7 @@ impl App {
                 .into_iter()
                 .map(|unit| Command::Attack { unit, target })
                 .collect(),
-            GroupOrder::Move(at) => skirmish::formation(world, state.player, &units, at),
+            GroupOrder::Move(at) => skirmish::planned_formation(world, state.player, &units, at),
             GroupOrder::Waypoint(to) => {
                 destinations(world, state.player, &units, to, |unit, to| {
                     Command::Waypoint { unit, to }

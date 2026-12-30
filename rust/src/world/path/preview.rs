@@ -27,17 +27,7 @@ impl World {
 
         // A sighted corner identifies a structure for the simulation.
         // Only individual cells actually drawn may affect this preview.
-        let mut blocked = vec![false; self.land.points().len()];
-        for other in self
-            .units()
-            .filter(|u| u.layer == Layer::Surface && !u.airborne())
-        {
-            for at in self.known_reservations(viewer, other) {
-                if other.player == viewer || self.visible(viewer, at) {
-                    blocked[self.index(at)] = true;
-                }
-            }
-        }
+        let mut blocked = self.obstacle_cells(viewer, Layer::Surface, false, |_| false, Some(self));
         if blocked[self.index(to)] {
             return None;
         }

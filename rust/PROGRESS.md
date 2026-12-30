@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 117 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52829764603) at `1c9b2578` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 121 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52839780479) at `a66ed314` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -74,6 +74,22 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Planning orders into fog
+
+- Strict Clippy, 1,108 headless tests, 549 client tests and 19 Metal
+  checks passed. The order planner changes local feedback only.
+- [OrderPreview](src/world/planning.rs) checks a private copy against
+  the displayed sight boundary. Unexplored ground can receive a
+  tentative move, attack-move, waypoint, patrol or rally point.
+  The [formation planner](src/skirmish/formation.rs) keeps visible
+  traffic and avoids disclosing the rest of a partially seen building.
+- [Window tests](src/display/scene/blind_test.rs) compare a hidden peak
+  with flat ground for one and two units. The clicks produce identical
+  commands. After confirmation the invalid commands consume their
+  sequence numbers and preserve the previous orders. A restored game
+  matches the saved bytes. [Terminal tests](src/terminal/fog_tests.rs)
+  also cover validation of duplicate stops and zero-length patrols.
 
 ### Fog at a cliff edge
 
