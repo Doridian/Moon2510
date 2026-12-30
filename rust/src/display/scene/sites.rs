@@ -14,8 +14,13 @@ impl App {
         crate::terminal::build_sites(self.visible_world(state), unit, building)
     }
 
-    pub(super) fn placement(&self, c: &mut Canvas, view: &View, state: &Match) {
-        let Some(building) = self.placing else { return };
+    pub(super) fn placement(
+        &self,
+        c: &mut Canvas,
+        view: &View,
+        state: &Match,
+    ) -> Option<(String, u32)> {
+        let building = self.placing?;
         let world = self.visible_world(state);
         let player = state.player;
         let sites = self.sites(state);
@@ -37,12 +42,8 @@ impl App {
         }
 
         let cursor = self.cursor.map(|v| v / c.scale);
-        let Some(anchor) = view.pick(c, world, cursor) else {
-            return;
-        };
-        let Some(shape) = world.construction_footprint(building) else {
-            return;
-        };
+        let anchor = view.pick(c, world, cursor)?;
+        let shape = world.construction_footprint(building)?;
         let valid = sites.contains(&anchor);
         let paint = if valid { VALID } else { BLOCKED };
         let [x, y] = view.center(anchor);
@@ -62,10 +63,57 @@ impl App {
                 c.line([x - r, y + r], [x + r, y - r], stroke, color);
             }
         }
+        if !valid || world.unit(self.single()?)?.player() != player {
+            return None;
+        }
+        view.site_power(c, world, player, building, anchor)
     }
 }
 
 impl View {
+    // Report the grid on the presented tick. A placement does not reserve
+    // capacity. Construction may finish after other sites have come online.
+    fn site_power(
+        &self,
+        c: &mut Canvas,
+        world: &moon2510::world::World,
+        player: Player,
+        building: Building,
+        at: Pos,
+    ) -> Option<(String, u32)> {
+        let grid = world.builder_power(player)?;
+        if building == Building::PowerPlant {
+            super::grid::outline(c, self, world, &grid, at);
+            return Some((
+                format!("OUTPUT {}   REACH {}", grid.capacity, grid.reach),
+                ORE_IN_RANGE,
+            ));
+        }
+        let demand = world.construction_demand(building)?;
+        if demand == 0 {
+            return None;
+        }
+        if let Some(id) = grid.supply_at(at, demand) {
+            let from = self.center(world.unit(id)?.pos());
+            let to = self.center(at);
+            // Short dashes distinguish the preview from confirmed links.
+            let steps = ((from[0] - to[0]).hypot(from[1] - to[1]) / 12.).clamp(2., 128.) as u32;
+            let point =
+                |i: f32| std::array::from_fn(|j| from[j] + (to[j] - from[j]) * i / steps as f32);
+            for i in 1..steps {
+                c.line(point(i as f32), point(i as f32 + 0.5), 2., VALID);
+            }
+            Some((format!("NOW  {demand} POWER VIA #{}", id.get()), VALID))
+        } else {
+            let reason = if grid.plants.iter().any(|plant| grid.covers(plant.at, at)) {
+                "GRID FULL"
+            } else {
+                "NO PLANT IN RANGE"
+            };
+            Some((format!("{demand} POWER  {reason}"), GOLD))
+        }
+    }
+
     pub(super) fn site_cell(&self, c: &mut Canvas, [x, y]: [f32; 2], color: u32) {
         let r = self.size * 0.46;
         let start = c.vertices.len();
@@ -135,6 +183,66 @@ mod tests {
                 .unwrap()
             })
             .collect()
+    }
+
+    #[test]
+    fn site_power_follows_the_presented_grid_without_reserving_supply() -> Result<()> {
+        use moon2510::world::Command;
+        let mut state = client().state.unwrap();
+        state.game = moon2510::skirmish::builders(2, 12)?.with_fog()?;
+        let mut app = App::new(state);
+        let builder = app.single().unwrap();
+        let select = |app: &mut App, kind| -> Result<_> {
+            app.placing = None;
+            app.choose_building(kind)?;
+            let state = app.state.as_ref().unwrap();
+            let before = state.game.save();
+            let mut c = Canvas::new(1200, 740);
+            let world = app.visible_world(state);
+            let view = app.board_view(&c, world);
+            let at = app.sites(state)[0];
+            app.cursor = view.center(at).map(|v| v * c.scale);
+            let (text, color) = app.placement(&mut c, &view, state).unwrap();
+            assert!(state.game.save() == before);
+            Ok((at, text, color))
+        };
+        let (_, text, color) = select(&mut app, Building::Factory)?;
+        assert_eq!(color, GOLD);
+        assert!(text.contains("NO PLANT"));
+        let building = Building::PowerPlant;
+        let (at, text, _) = select(&mut app, building)?;
+        assert!(text.contains("REACH"));
+        let ticks = app
+            .state
+            .as_ref()
+            .unwrap()
+            .game
+            .world()
+            .construction_ticks(building)
+            .unwrap();
+        app.queue(&[Command::Construct {
+            unit: builder,
+            building,
+            at,
+        }])?;
+        app.placing = None;
+        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        app.show_frame(TICKS_PER_TURN);
+        let (at, text, color) = select(&mut app, Building::Factory)?;
+        let state = app.state.as_ref().unwrap();
+        let world = app.visible_world(state);
+        let demand = world.construction_demand(Building::Factory).unwrap();
+        let grid = world.builder_power(state.player).unwrap();
+        let source = grid.supply_at(at, demand).unwrap();
+        assert_eq!(text, format!("NOW  {demand} POWER VIA #{}", source.get()));
+        assert_eq!(color, VALID);
+        app.cursor = [-1.; 2];
+        let mut c = Canvas::new(1200, 740);
+        let view = app.board_view(&c, world);
+        assert_eq!(app.placement(&mut c, &view, state), None);
+        Ok(())
     }
 
     #[test]

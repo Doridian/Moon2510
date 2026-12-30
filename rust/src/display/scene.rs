@@ -20,6 +20,7 @@ mod ed7;
 mod fog;
 mod foundations;
 pub(super) mod gifts;
+mod grid;
 mod ground;
 mod ground_shadow;
 mod help;
@@ -1437,6 +1438,7 @@ impl super::App {
         world: &World,
         state: &crate::Match,
         action: Option<Command>,
+        site_power: Option<(String, u32)>,
     ) {
         let player = state.player;
         let current = match action {
@@ -1522,6 +1524,8 @@ impl super::App {
             "HOVER GOLD ANCHORS"
         } else if current.is_some() {
             "BUILDER BUSY"
+        } else if world.builder_skirmish() {
+            "HOLD ALT FOR POWER GRID"
         } else if world.ed4() {
             ed4::build_hint(world)
         } else if world.ed_campaign() {
@@ -1538,13 +1542,19 @@ impl super::App {
         } else {
             "ENTER RUN/PAUSE   TAB 8X"
         };
-        let text = self.notice.as_deref().unwrap_or(primary);
+        let (text, color) = if let Some(notice) = &self.notice {
+            (notice.as_str(), GOLD)
+        } else if let Some((hint, color)) = &site_power {
+            (hint.as_str(), *color)
+        } else {
+            (primary, GOLD)
+        };
         c.text(
             880.,
             c.h - 42.,
             text,
             (295. / (9. * text.len() as f32)).min(1.32),
-            GOLD,
+            color,
         );
         c.text(
             880.,
@@ -1662,6 +1672,11 @@ impl super::App {
             view.concrete_foundations(c, world, player);
         } else {
             view.foundations(c, world, player);
+        }
+        if self.show_range
+            && let Some(unit) = selected.and_then(|id| world.unit(id))
+        {
+            grid::draw(c, &view, world, player, unit);
         }
         let stacks = view.stacks(world, player);
         let placement = |unit: &Unit| {
@@ -1809,6 +1824,7 @@ impl super::App {
             }
         }
         let supply = ed7::marks(world, player, selected);
+        let mut site_power = None;
         if !c.no_hud {
             for mark in &supply {
                 let [x, y] = view.center(mark.at);
@@ -1827,7 +1843,7 @@ impl super::App {
             {
                 view.advance_marker(c, to, mode);
             }
-            self.placement(c, &view, state);
+            site_power = self.placement(c, &view, state);
             self.orbital_sites(c, &view, state);
             if lc::research_defense(world) && player == Player(1) {
                 view.mark_labs(c, world);
@@ -2426,7 +2442,7 @@ impl super::App {
         if !state.auto
             && selected.is_some_and(|u| u.is_builder() && world.shaft_builder() != Some(u.id()))
         {
-            self.build_panel(c, world, state, action);
+            self.build_panel(c, world, state, action, site_power);
             return;
         }
         if (world.builder_skirmish()

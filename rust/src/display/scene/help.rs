@@ -44,7 +44,7 @@ const CARDS: [Card; 6] = [
             ("A THEN RMB", "Attack-move"),
             ("Q THEN RMB", "Patrol"),
             ("W / S", "Hold / stop"),
-            ("HOLD ALT", "Weapon range"),
+            ("HOLD ALT", "Range / grid"),
         ],
     },
     Card {

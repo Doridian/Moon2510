@@ -5,7 +5,7 @@ use moon2510::peer::Peer;
 use moon2510::replay::{Recorder, Replay};
 use moon2510::session::{Session, TICKS_PER_TURN, Tick};
 use moon2510::skirmish;
-use moon2510::turns::MachineId;
+use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
 use moon2510::world::{Building, Command, Error, Player, Pos, UnitId, World};
 use std::fs;
 use std::net::{TcpListener, TcpStream};
@@ -65,6 +65,82 @@ fn orders(w: &World, slot: MachineId) -> Vec<Command> {
         (1, 75) => vec![power(FACTORY, true)],
         (1, 80) => vec![power(PLANT, true)],
         _ => vec![],
+    }
+}
+
+#[test]
+fn power_report_tracks_each_players_supply_across_switches_and_restore() {
+    let mut game = skirmish::builders(2, 12).unwrap().with_fog().unwrap();
+    let mut host = Host::new(2).unwrap();
+    let [mut owner, mut other] =
+        [0, 1].map(|slot| OrderSource::new(MachineId(slot), OrderNo(0)).unwrap());
+    let other_builder = id(game.world(), Pos { x: 54, y: 54 });
+    let other_plant = Pos { x: 54, y: 55 };
+    let other_factory = Pos { x: 53, y: 54 };
+    // Mirror the initial build, but leave the second player's grid running.
+    while game.world().tick() < 95 {
+        let w = game.world();
+        for command in orders(w, MachineId(0)) {
+            assert!(host.submit(owner.issue(command).unwrap()).unwrap());
+        }
+        let plan = match w.tick() {
+            0 => Some((Building::PowerPlant, other_plant)),
+            20 => Some((Building::Factory, other_factory)),
+            _ => None,
+        };
+        if let Some((building, at)) = plan {
+            let command = Command::Construct {
+                unit: other_builder,
+                building,
+                at,
+            };
+            assert!(host.submit(other.issue(command).unwrap()).unwrap());
+        }
+        game.advance(host.seal().unwrap()).unwrap();
+        let w = game.world();
+        if w.tick() < 70 {
+            continue;
+        }
+        check(w);
+        let save = game.save();
+        let grid = w.builder_power(OWNER).unwrap();
+        let rival = w.builder_power(Player(1)).unwrap();
+        assert!(w.builder_power(Player(2)).is_none());
+        assert_eq!((grid.capacity, grid.reach), (100, 8));
+        assert_eq!(w.construction_demand(Building::Factory), Some(40));
+        assert_eq!(w.construction_demand(Building::Base), Some(20));
+        assert_eq!(rival.plants.len(), 1);
+        let load = &rival.plants[0];
+        assert_eq!((load.id, load.spare), (id(w, other_plant), 60));
+        assert_eq!(load.consumers, [id(w, other_factory)]);
+
+        let [plant, factory, base] = [PLANT, FACTORY, BASE].map(|at| id(w, at));
+        let edge = Pos { x: 17, y: 8 };
+        let outside = Pos { x: 17, y: 10 };
+        assert!(grid.covers(PLANT, edge));
+        assert!(!grid.covers(PLANT, outside));
+        assert_eq!(grid.supply_at(outside, 1), None);
+        if w.powered(plant) {
+            assert_eq!(grid.plants.len(), 1);
+            let load = &grid.plants[0];
+            assert_eq!((load.id, load.at), (plant, PLANT));
+            if w.powered(factory) {
+                assert_eq!(load.consumers, [factory, base]);
+            } else {
+                assert_eq!(load.consumers, [base]);
+            }
+            let spare = w.spare_power(OWNER).unwrap();
+            assert_eq!(load.spare, spare);
+            assert_eq!(grid.supply_at(edge, spare), Some(plant));
+            assert_eq!(grid.supply_at(edge, spare + 1), None);
+        } else {
+            assert!(grid.plants.is_empty());
+            assert_eq!(grid.supply_at(edge, 1), None);
+        }
+        assert_eq!(game.save(), save);
+        game = Session::restore(Land::basin(), &save).unwrap();
+        assert_eq!(game.world().builder_power(OWNER), Some(grid));
+        assert_eq!(game.world().builder_power(Player(1)), Some(rival));
     }
 }
 

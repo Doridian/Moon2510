@@ -60,7 +60,7 @@ impl View {
     }
 }
 
-fn edge(c: &mut Canvas, [x, y]: [f32; 2], s: f32, [dx, dy]: [f32; 2], color: u32) {
+pub(super) fn edge(c: &mut Canvas, [x, y]: [f32; 2], s: f32, [dx, dy]: [f32; 2], color: u32) {
     // Leave the solid ground contour readable under a shared AA mount.
     let air = color == MOVE;
     let stroke = (s * 0.06).clamp(1., 2.);

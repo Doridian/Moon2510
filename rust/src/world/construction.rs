@@ -2,6 +2,39 @@
 //! A site reserves its footprint and one future ID until completion or builder loss.
 use super::*;
 
+/// Current allocations for one player in a builder skirmish.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PowerGrid {
+    pub reach: u16,
+    /// Output of each enabled plant.
+    pub capacity: u16,
+    pub plants: Vec<PlantLoad>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlantLoad {
+    pub id: UnitId,
+    pub at: Pos,
+    pub spare: u16,
+    /// Powered consumers in allocation order.
+    pub consumers: Vec<UnitId>,
+}
+
+impl PowerGrid {
+    pub fn covers(&self, from: Pos, to: Pos) -> bool {
+        checked_power_distance(from, to).is_some_and(|distance| distance <= self.reach)
+    }
+
+    /// Predict the source for one additional consumer after existing loads.
+    pub fn supply_at(&self, at: Pos, demand: u16) -> Option<UnitId> {
+        self.plants
+            .iter()
+            .filter(|plant| plant.spare >= demand && self.covers(plant.at, at))
+            .min_by_key(|plant| (power_distance(plant.at, at), plant.id))
+            .map(|plant| plant.id)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Building {
     PowerPlant = 0,
@@ -336,6 +369,10 @@ impl World {
         Some(self.plan(building)?.ticks)
     }
 
+    pub fn construction_demand(&self, kind: Building) -> Option<u16> {
+        Some(self.plan(kind)?.demand)
+    }
+
     // ED lesson validation is always relative to the human player.
     pub(crate) fn ordered_building(&self, kind: Building) -> bool {
         self.completed_buildings(Player(1), kind)
@@ -489,7 +526,7 @@ impl World {
             return true;
         }
         let mut powered = false;
-        self.power_grid(unit.player, |u| powered |= u.id == id);
+        self.power_grid(unit.player, |u, _, _| powered |= u.id == id);
         powered
     }
 
@@ -497,7 +534,7 @@ impl World {
     // and depots. Collect only the sites needed by the harvest tick.
     pub(super) fn powered_economy_sites(&self, player: Player) -> BTreeSet<UnitId> {
         let mut sites = BTreeSet::new();
-        self.power_grid(player, |u| {
+        self.power_grid(player, |u, _, _| {
             if matches!(u.building(), Some(Building::Mine | Building::Refinery)) {
                 sites.insert(u.id);
             }
@@ -513,7 +550,41 @@ impl World {
             return (player == Player(1)).then(|| self.lc_power().1);
         }
         self.has_account(player)
-            .then(|| self.power_grid(player, |_| {}))
+            .then(|| self.power_grid(player, |_, _, _| {}))
+    }
+
+    /// Only enabled plants belonging to this player supply buildings.
+    /// An empty grid still describes the player's construction plans.
+    pub fn builder_power(&self, player: Player) -> Option<PowerGrid> {
+        if !self.builder_skirmish() {
+            return None;
+        }
+        let recipe = self.recipe_for(player)?;
+        let mut plants: Vec<_> = self
+            .units()
+            .filter(|u| u.player == player && !u.power_off && u.is_power_plant())
+            .map(|u| PlantLoad {
+                id: u.id,
+                at: u.pos,
+                spare: recipe.capacity,
+                consumers: Vec::new(),
+            })
+            .collect();
+        self.power_grid(player, |unit, source, spare| {
+            if !unit.is_power_plant() {
+                let load = plants
+                    .iter_mut()
+                    .find(|p| p.id == source)
+                    .expect("enabled plant supplying this player");
+                load.spare = spare;
+                load.consumers.push(unit.id);
+            }
+        });
+        Some(PowerGrid {
+            reach: recipe.reach,
+            capacity: recipe.capacity,
+            plants,
+        })
     }
 
     // EDBAB is a supplied outpost, not a buildable base. Both installed
@@ -543,8 +614,8 @@ impl World {
     }
 
     // Consumers draw from the nearest plant with room in ascending unit ID order.
-    // Visit powered consumers and return the remaining supply.
-    fn power_grid(&self, player: Player, mut visit: impl FnMut(&Unit)) -> u16 {
+    // Visit each powered unit with its source and that plant's remaining supply.
+    fn power_grid(&self, player: Player, mut visit: impl FnMut(&Unit, UnitId, u16)) -> u16 {
         let (capacity, reach) = if let Some(kit) = self.kit {
             (kit.capacity, kit.reach)
         } else if let Some(recipe) = self.recipe_for(player) {
@@ -565,7 +636,7 @@ impl World {
             let Some(demand) = self.power_demand(unit) else {
                 continue;
             };
-            if let Some((_, spare)) = std::iter::once(&mut first)
+            if let Some((plant, spare)) = std::iter::once(&mut first)
                 .chain(&mut others)
                 .filter(|(plant, spare)| {
                     demand <= *spare && power_distance(plant.pos, unit.pos) <= reach
@@ -573,7 +644,7 @@ impl World {
                 .min_by_key(|(plant, _)| (power_distance(plant.pos, unit.pos), plant.id))
             {
                 *spare -= demand;
-                visit(unit);
+                visit(unit, plant.id, *spare);
             }
         }
         others
@@ -1204,9 +1275,14 @@ fn base_work_fits(
 
 // Building power distance in src/building.cpp.
 fn power_distance(a: Pos, b: Pos) -> u16 {
+    checked_power_distance(a, b).expect("power distance fits on a map")
+}
+
+// UI queries can pass coordinates outside the bounded simulation map.
+fn checked_power_distance(a: Pos, b: Pos) -> Option<u16> {
     let dx = a.x.abs_diff(b.x);
     let dy = a.y.abs_diff(b.y);
-    dx.max(dy) + dx.min(dy) / 2
+    dx.max(dy).checked_add(dx.min(dy) / 2)
 }
 
 // Both EDBLZ and UCSBLZ have this profile in the supported campaign data.
@@ -1306,6 +1382,92 @@ mod tests {
 
     fn power(unit: UnitId, enabled: bool) -> Command {
         Command::Power { unit, enabled }
+    }
+
+    #[test]
+    fn builder_power_reports_only_the_owners_enabled_sites() {
+        use Building::*;
+        let land = Land::flat(16, 16).unwrap();
+        assert_eq!(World::new(land.clone(), 7).builder_power(RED), None);
+        let mut w = allied_miners(land, 450);
+        let saved = w.snapshot();
+        let [plant, base, factory] = [PowerPlant, Base, Factory].map(|kind| {
+            w.units()
+                .find(|u| u.player == RED && u.building() == Some(kind))
+                .unwrap()
+                .id()
+        });
+        let grid = w.builder_power(RED).unwrap();
+        assert_eq!((grid.reach, grid.capacity), (4, 80));
+        assert_eq!(
+            grid.plants,
+            [PlantLoad {
+                id: plant,
+                at: Pos { x: 10, y: 4 },
+                spare: 40,
+                consumers: vec![base, factory],
+            }]
+        );
+        assert!(w.builder_power(Player(1)).unwrap().plants.is_empty());
+        assert_eq!(w.snapshot(), saved);
+        w.issue(RED, power(base, false)).unwrap();
+        let grid = w.builder_power(RED).unwrap();
+        assert_eq!(grid.plants[0].consumers, [factory]);
+        assert_eq!(grid.plants[0].spare, 50);
+        w.issue(RED, power(plant, false)).unwrap();
+        assert!(w.builder_power(RED).unwrap().plants.is_empty());
+        assert!(!w.powered(factory));
+        assert_eq!(w.builder_power(GOLD).unwrap().plants.len(), 1);
+    }
+
+    #[test]
+    fn placement_predicts_nearest_available_supply_and_id_ties() {
+        use Building::*;
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        w.spawn(RED, Pos { x: 4, y: 4 }).unwrap();
+        w.spawn(Player(1), Pos { x: 12, y: 12 }).unwrap();
+        let mut recipe = crate::world::tests::builder_recipe();
+        recipe.capacity = 30;
+        w.set_builders(recipe).unwrap();
+        assert_eq!(w.builder_power(GOLD), None);
+        assert_eq!(w.construction_demand(PowerPlant), Some(0));
+        assert_eq!(w.construction_demand(Harbor), None);
+        let demand = w.construction_demand(Factory).unwrap();
+        let at = |x, y| Pos { x, y };
+        build(&mut w, RED, PowerPlant, 3, 4);
+        let first = w.unit_at(at(3, 4)).unwrap().id();
+        // The normal builder limit is one plant. Exercise the shared
+        // allocator with a second source without changing that limit.
+        let second = w
+            .place(RED, at(5, 4), Role::Building(PowerPlant, Footprint::SINGLE))
+            .unwrap();
+        let grid = w.builder_power(RED).unwrap();
+        assert!(grid.covers(at(3, 4), at(6, 6)));
+        assert!(!grid.covers(at(3, 4), at(6, 8)));
+        assert_eq!(grid.supply_at(at(u16::MAX, u16::MAX), demand), None);
+        assert_eq!(grid.supply_at(at(5, 3), demand), Some(second));
+        assert_eq!(
+            grid.supply_at(at(4, 3), w.construction_demand(Base).unwrap()),
+            Some(first)
+        );
+        build(&mut w, RED, Base, 4, 3);
+        assert_eq!(
+            w.builder_power(RED).unwrap().supply_at(at(3, 3), demand),
+            Some(second)
+        );
+        build(&mut w, RED, Factory, 3, 3);
+        let grid = w.builder_power(RED).unwrap();
+        assert_eq!(
+            grid.plants[0].consumers,
+            [w.unit_at(at(4, 3)).unwrap().id()]
+        );
+        assert_eq!(
+            grid.plants[1].consumers,
+            [w.unit_at(at(3, 3)).unwrap().id()]
+        );
+        assert_eq!(grid.plants[0].spare, 20);
+        assert_eq!(grid.plants[1].spare, 0);
+        assert_eq!(grid.supply_at(at(5, 3), demand), None);
     }
 
     #[test]

@@ -10,7 +10,7 @@ pub(crate) use ammo::Magazine;
 mod conquest;
 pub(crate) use conquest::ConquestKit;
 mod construction;
-pub use construction::Building;
+pub use construction::{Building, PlantLoad, PowerGrid};
 pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
 mod defense_air;

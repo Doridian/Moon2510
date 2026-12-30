@@ -75,6 +75,19 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Inspecting power at rules 116
+
+- [Construction](src/world/construction.rs) reports actual allocations
+  to the [Alt overlay](src/display/scene/grid.rs). The builder sees the
+  whole personal grid. A plant or consumer filters the links. The
+  placement tool draws a proposed connection using spare capacity on
+  the displayed tick. It leaves legality and the command stream alone.
+- Linux passed strict Clippy, 439 graphics tests, seven Vulkan checks,
+  six CLI export tests and 1,026 headless tests. Checks include
+  teammate privacy, manual cuts, save restoration, supply ties, capacity,
+  overlapping contours and construction forecasts. The two-plant case
+  uses a fixture because normal skirmishes allow one plant.
+
 ### Water shading at rules 116
 
 - [The shader](src/display/gpu.rs) uses both negative UV coordinates

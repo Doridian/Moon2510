@@ -2011,6 +2011,19 @@ A blackout preserves paid work and the repeat setting. Use **U** to
 pause production across your factories and bases while keeping power
 available to the rest of your economy.
 
+Hold **Alt** with your builder selected to see the power grid. Green
+outlines show geometric coverage, including plants that have no spare
+power. Gold lines connect each powered building to its actual supplier.
+Select a plant to isolate its customers, or a consumer to see just
+its supply. Teammates sharing vision still have separate grids.
+
+Hover over a valid construction anchor to check supply before placing
+a building. A dashed cyan link and plant ID show which plant could
+supply it **now**. An amber warning distinguishes insufficient capacity
+from being out of range. A new plant shows its output and reach.
+The preview uses the currently displayed tick. It reserves no power.
+Other buildings may take capacity before construction finishes.
+
 ## Skirmish production
 
 Press **U** or click the production indicator to pause or resume all

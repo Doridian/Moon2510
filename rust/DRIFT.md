@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Builder power inspection at rules 116
+
+The Alt overlay uses the same allocation pass that powers buildings.
+The preview of a new consumer uses its proposed anchor and the power
+left after supplying existing consumers. It takes the nearest active
+plant with enough room, breaking distance ties by lower unit ID.
+Pending switches and unfinished sites can change that forecast.
+Neither inspecting the grid nor hovering over an anchor issues a
+command. A teammate's power network remains private.
+
 ## Surface water at rules 116
 
 The Rust water shader shades ripples in map coordinates. The
