@@ -3,6 +3,8 @@
 use super::*;
 
 #[cfg(test)]
+mod builder_test;
+#[cfg(test)]
 mod plasma_test;
 #[cfg(test)]
 mod rocket_air_test;
@@ -194,6 +196,15 @@ impl Shot {
         })
     }
 
+    // In installed builder matches only factory vehicles fire. Even after
+    // a casualty, the slot's fixed design identifies its sole ground gun.
+    fn builder_gun(self, w: &World) -> Option<Weapon> {
+        if w.scenario != Scenario::InstalledBuilders || self.payload.anti_air() {
+            return None;
+        }
+        w.recipe_for(self.owner)?.vehicle.combat.weapon
+    }
+
     fn valid(self, w: &World) -> bool {
         let on_map = |p: Pos| w.land().point(p.x, p.y).is_some();
         let Some(launch) = w.tick.checked_sub(u64::from(self.age)) else {
@@ -223,7 +234,13 @@ impl Shot {
         // Retargeting, loss of vision and even a dead launcher leave
         // the path unchanged. A surviving launcher must match the gun.
         let Some(unit) = w.unit(self.source) else {
-            return true;
+            return w.scenario != Scenario::InstalledBuilders
+                || self.builder_gun(w).is_some_and(|gun| {
+                    gun.effect == self.payload.effect()
+                        && gun.rounds == self.payload.rounds()
+                        && gun.range == self.range
+                        && gun.damage == self.damage
+                });
         };
         let Some(gun) = self.payload.mount(unit) else {
             return false;
@@ -415,6 +432,7 @@ impl World {
                 let delay = self
                     .unit(shot.source)
                     .and_then(|u| shot.payload.mount(u))
+                    .or_else(|| shot.builder_gun(self))
                     .map_or(1, |gun| gun.delay);
                 if older.age - shot.age < u16::from(delay)
                     || older.owner != shot.owner

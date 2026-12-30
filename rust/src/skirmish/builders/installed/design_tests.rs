@@ -1,4 +1,4 @@
-//! A single launch choice supplies every player's ED factory.
+//! Shared and per-slot opening designs survive refunds, launch and replay.
 use super::{Parameters, Player, Session, installed_builders, invalid, io};
 use crate::archive::Archive;
 use crate::land::Land;
@@ -46,7 +46,11 @@ fn advance(
     tape.record(&turn, &ticks)
 }
 
-fn production(mut game: Session, params: &Parameters, design: GroundDesign<'_>) -> io::Result<()> {
+fn production(
+    mut game: Session,
+    params: &Parameters,
+    designs: [GroundDesign<'_>; 2],
+) -> io::Result<()> {
     let land = game.world().land().clone();
     let mut tape = Recorder::start(Vec::new(), &game)?;
     // Build without ore traffic so credits change only on orders and refunds.
@@ -72,6 +76,7 @@ fn production(mut game: Session, params: &Parameters, design: GroundDesign<'_>) 
     }
     let w = game.world();
     let factories = PLAYERS.map(|p| {
+        let design = designs[usize::from(p.0)];
         let id = w
             .units()
             .find(|u| u.player() == p && u.is_factory())
@@ -89,6 +94,7 @@ fn production(mut game: Session, params: &Parameters, design: GroundDesign<'_>) 
     game = Session::restore(land.clone(), &prepaid)?;
     assert_eq!(game.save(), prepaid);
     for (i, id) in factories.into_iter().enumerate() {
+        let design = designs[i];
         assert_eq!(
             game.world().credits(PLAYERS[i]),
             balances[i] - design.price()
@@ -106,17 +112,31 @@ fn production(mut game: Session, params: &Parameters, design: GroundDesign<'_>) 
     }
 
     advance(&mut game, &mut tape, Some(buy))?;
-    for _ in 1..usize::from(design.ticks()).div_ceil(TICKS_PER_TURN) {
-        advance(&mut game, &mut tape, None)?;
+    let turns = designs.map(|d| usize::from(d.ticks()).div_ceil(TICKS_PER_TURN));
+    for step in 1..=turns[0].max(turns[1]) {
+        if step > 1 {
+            advance(&mut game, &mut tape, None)?;
+        }
+        if turns.contains(&step) {
+            for (i, id) in factories.into_iter().enumerate() {
+                let left = usize::from(designs[i].ticks()).saturating_sub(step * TICKS_PER_TURN);
+                assert_eq!(
+                    game.world().unit(id).unwrap().production(),
+                    Some((u8::from(left > 0), left as u16))
+                );
+            }
+            game = Session::restore(land.clone(), &game.save())?;
+        }
     }
     let replayed = replay::play(land.clone(), tape.finish()?.as_slice(), |_| {})?;
     assert_eq!(replayed.save(), game.save());
     let loaded = Session::restore(land, &game.save())?;
     assert_eq!(loaded.save(), game.save());
     let w = loaded.world();
-    assert!(w.matches_factory_design(&design));
+    assert!(w.matches_factory_design(&designs[1]));
     assert!(w.matches_factory_economy(params)?);
     for (i, player) in PLAYERS.into_iter().enumerate() {
+        let design = designs[i];
         assert_eq!(w.credits(player), balances[i] - design.price());
         assert_eq!(w.unit(factories[i]).unwrap().production(), Some((0, 0)));
         let mut vehicles = w
@@ -135,7 +155,7 @@ fn production(mut game: Session, params: &Parameters, design: GroundDesign<'_>) 
 
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
-fn installed_builder_design_is_shared_by_both_factories() -> io::Result<()> {
+fn installed_builder_design_shared_and_per_slot_production() -> io::Result<()> {
     let dir = std::env::var_os("MOON_WD").expect("set MOON_WD");
     let data = Archive::open(Path::new(&dir))?;
     let params = data.parameters()?;
@@ -192,9 +212,19 @@ fn installed_builder_design_is_shared_by_both_factories() -> io::Result<()> {
         orders: vec![],
     })?;
     assert!(late.with_builder_design(&params, custom.ids).is_err());
+    let original = designs
+        .iter()
+        .find(|d| params.is_builder_default(d).unwrap())
+        .unwrap();
+    production(
+        game.fork()
+            .with_builder_design_slots(&params, custom.ids, 2)?,
+        &params,
+        [*original, custom],
+    )?;
     production(
         game.with_builder_design(&params, custom.ids)?,
         &params,
-        custom,
+        [custom, custom],
     )
 }

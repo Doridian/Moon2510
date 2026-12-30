@@ -54,6 +54,14 @@ pub(super) fn inspect(addr: &str) -> Result<()> {
     writeln!(out, "Fog      {}", if info.fog { "on" } else { "off" })?;
     if let Some([hull, gun]) = info.design {
         writeln!(out, "Factory  {hull:08x} + {gun:08x}")?;
+        if info.factory_slots != 0 {
+            let slots = (0..info.count)
+                .filter(|&s| u16::from(info.factory_slots) & (1 << s) != 0)
+                .map(|s| format!("P{s}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            writeln!(out, "Used by  {slots} (other slots use the default)")?;
+        }
     }
     writeln!(out, "Slot  Team  Role")?;
     for slot in 0..info.count {
@@ -137,6 +145,7 @@ pub(super) fn apply(opts: &mut Options, settings: &HostSettings) -> Result<()> {
         }
         _ => return Err("Unexpected factory design from host.".into()),
     };
+    opts.factory_slots = settings.factory_slots;
 
     Ok(())
 }

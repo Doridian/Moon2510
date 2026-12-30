@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 111, world snapshot 111, save format 3 and TCP protocol 9 are in use.
+Rules 112, world snapshot 112, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,33 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Per-player skirmish factories at rules 112
+
+- [Choose designs](README.md#skirmish-factory-choice) with D and 0–3 or
+  `--factory-design HULL GUN --factory-slots 0,3`. Setup, lobby previews,
+  models, factory panels, bots, refunds and restored queues now resolve
+  vehicles by owner. The two installed choices cost 600 credits and take
+  700 or 1,200 powered ticks. Uniform games keep a single product.
+- A mixed opening uses snapshot recipe tag 6. The high four bits of
+  lobby preview flags carry the chosen player numbers. Test invalid
+  subsets using `world::snapshot::split_tests`. The loader now checks an
+  in-flight projectile against its owner's gun after a launcher dies.
+- In `skirmish_factory_design_interchange`, the three players buy two
+  vehicles each at tick 800 and cancel one each at 805. Their queues
+  have 16, 16 and 5 ticks left at the 1,105 checkpoint. Check both
+  launch times against tick 1,130 after restoring on another platform.
+- Mac passed strict Clippy, 822 library, 92 terminal and 319 graphical
+  tests. The installed factory test checked both products through refunds,
+  production, restore and replay. A two-player lobby rejected an inverted
+  assignment before accepting the guest and transferring hosting to P1.
+  The four-player Every Army game at seed 2510 matched all 4,200
+  ticks after replay and after resuming at tick 3,000. A separate live
+  Mac-to-Linux sale handoff at tick 205 matched through tick 250.
+- All 328 rules 112 files matched between Apple silicon and x86-64
+  Linux, including the three-player builder recording. Linux passed
+  strict Clippy, 319 graphics tests and two Vulkan tests. Recheck
+  native Windows on this revision before calling the matrix complete.
 
 ### Fog and shorelines at rules 111
 

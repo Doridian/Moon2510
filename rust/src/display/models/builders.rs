@@ -1,9 +1,10 @@
-//! Stock and builder matches use shared art per unit type. No unit comes
-//! from the source mission's roster, even when loading a late checkpoint.
+//! Skirmish art follows the owner and unit type. No unit comes from the
+//! source mission's roster, even when loading a late checkpoint.
 use super::{
-    Appearance, Archive, Artwork, Building, ED_BUILDER, Models, Product, Result, Session, Unit,
-    design, ed_product,
+    Appearance, Archive, Artwork, Building, ED_BUILDER, Models, Parameters, Player, Product,
+    Result, Session, Unit, design, ed_product,
 };
+use moon2510::world::World;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum Kind {
@@ -62,18 +63,35 @@ impl Models {
         )
     }
 
+    // Keep the HUD and the catalog on the same saved design. In a mixed
+    // game a slot without an override uses the installed ED default.
+    pub(in crate::display) fn builder_vehicle(
+        params: &Parameters,
+        world: &World,
+        owner: Player,
+    ) -> std::io::Result<Appearance> {
+        let (hull, gun) = match world.factory_design_for(owner) {
+            Some(ids) => params.ground_names(ids)?,
+            None => params.ed_vehicle_design(false)?,
+        };
+        Ok(design(hull, Some(gun)))
+    }
+
     pub fn builders(data: &Archive, game: &Session) -> Result<Self> {
         let world = game.world();
         if !world.builder_skirmish() || world.factory_race() != Some(2) {
             return Err("expected an installed builder skirmish".into());
         }
         let params = data.parameters()?;
+        let mut catalog = products(game, &[(Kind::Constructor, design(ED_BUILDER, None))]);
+        for owner in world.players() {
+            catalog.push((
+                Product::Skirmish(owner, Kind::Vehicle),
+                Self::builder_vehicle(&params, world, owner)?,
+            ));
+        }
         let (hull, arm) = params.ed_vehicle_design(true)?;
-        let mut shared = vec![
-            (Kind::Constructor, design(ED_BUILDER, None)),
-            (Kind::Vehicle, ed_product(&params, world)?),
-            (Kind::Carrier, design(hull, Some(arm))),
-        ];
+        let mut shared = vec![(Kind::Carrier, design(hull, Some(arm)))];
         for kind in [
             Building::PowerPlant,
             Building::Factory,
@@ -86,13 +104,8 @@ impl Models {
                 design(params.ed_building_design(kind)?, None),
             ));
         }
-        Self::load_catalog(
-            data,
-            params,
-            Vec::new(),
-            products(game, &shared),
-            &Artwork::discover(),
-        )
+        catalog.extend(products(game, &shared));
+        Self::load_catalog(data, params, Vec::new(), catalog, &Artwork::discover())
     }
 }
 
@@ -100,11 +113,7 @@ impl Models {
 mod tests {
     use super::super::Model;
     use super::*;
-    use moon2510::{
-        land::Land,
-        skirmish,
-        world::{Player, Pos, World},
-    };
+    use moon2510::{land::Land, skirmish, world::Pos};
 
     #[test]
     fn slots_resolve_shared_designs_by_owner_and_kind_even_with_reused_ids() -> Result<()> {

@@ -105,7 +105,7 @@ fn builder_designs(data: &Archive, mut out: impl Write) -> Result<()> {
     writeln!(out, "Default factory   {hull} + {gun}")?;
     writeln!(
         out,
-        "Shared skirmish choices for --factory-design HULL WEAPON"
+        "Skirmish choices for --factory-design HULL WEAPON [--factory-slots 0,2]"
     )?;
     for d in params.ground_designs(&Queue::new(2, Mode::Skirmish)?)? {
         writeln!(
@@ -1137,7 +1137,7 @@ fn prepare_observed(
                         use moon2510::research::{Mode, Queue};
                         let design =
                             params.ground_design(&Queue::new(2, Mode::Skirmish)?, hull, gun)?;
-                        s.with_builder_design(&params, design.ids)?
+                        s.with_builder_design_slots(&params, design.ids, opts.factory_slots)?
                     } else {
                         s
                     }

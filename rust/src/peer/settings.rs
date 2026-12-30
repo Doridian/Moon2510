@@ -34,14 +34,30 @@ pub struct HostSettings {
     pub teams: Option<Vec<u8>>,
     pub fog: bool,
     pub design: Option<[u32; 2]>,
+    /// Zero applies the same design to all slots. Otherwise only these
+    /// installed builder slots use the alternate design.
+    pub factory_slots: u8,
     pub terrain: u64,
     pub checksum: u64,
 }
 
 impl HostSettings {
+    pub(super) fn valid_factory_slots(&self) -> bool {
+        // Builder slots are contiguous from zero. The all-slots mask
+        // would encode a uniform design a second way.
+        self.factory_slots == 0
+            || self.map == SkirmishMap::Builders
+                && self.design.is_some()
+                && (2..=4).contains(&self.count)
+                && self.factory_slots < (1u8 << self.count) - 1
+    }
+
     /// Compare the locally constructed game before attempting admission.
     pub fn matches(&self, session: &Session) -> bool {
         usize::from(self.count) == session.next_sequences().len()
+            && self.valid_factory_slots()
+            && self.factory_slots == session.world().factory_slots()
+            && self.design == session.world().factory_design()
             && self.terrain == terrain_id(session.world().land())
             && self.checksum == state_checksum(session)
     }
@@ -57,13 +73,17 @@ pub(super) const REQUEST: [u8; HELLO_BYTES] = {
 const FOG: u8 = 1;
 const TEAMS: u8 = 2;
 const DESIGN: u8 = 4;
+const FACTORY_SLOTS: u8 = 0xf0;
 pub(super) const REPLY_BYTES: usize = 66;
 
 pub(super) fn encode(settings: &HostSettings) -> [u8; REPLY_BYTES] {
     let mut bytes = [0; REPLY_BYTES];
+    if !settings.valid_factory_slots() {
+        return bytes;
+    }
     bytes[..6].copy_from_slice(&FORMAT);
     bytes[6] = settings.map as u8;
-    bytes[7] = u8::from(settings.fog);
+    bytes[7] = u8::from(settings.fog) | (settings.factory_slots << 4);
     bytes[8] = settings.count;
     bytes[9] = settings.host;
     bytes[10..12].copy_from_slice(&settings.bots.to_le_bytes());
@@ -130,7 +150,7 @@ fn decode(reply: &[u8; REPLY_BYTES], hello: (u8, u8, u64)) -> io::Result<HostSet
     if (count, host, checksum) != hello {
         return Err(invalid("settings disagree with the host greeting"));
     }
-    if flags & !(FOG | TEAMS | DESIGN) != 0
+    if flags & !(FOG | TEAMS | DESIGN | FACTORY_SLOTS) != 0
         || matches!(map, SkirmishMap::Basin | SkirmishMap::Builders) && count > 4
     {
         return Err(invalid("invalid skirmish flags or builder count"));
@@ -166,7 +186,7 @@ fn decode(reply: &[u8; REPLY_BYTES], hello: (u8, u8, u64)) -> io::Result<HostSet
     {
         return Err(invalid("invalid skirmish teams in preview"));
     }
-    Ok(HostSettings {
+    let settings = HostSettings {
         map,
         seed,
         turns,
@@ -177,9 +197,14 @@ fn decode(reply: &[u8; REPLY_BYTES], hello: (u8, u8, u64)) -> io::Result<HostSet
         teams: (used != 0).then(|| ids.to_vec()),
         fog: flags & FOG != 0,
         design,
+        factory_slots: flags >> 4,
         terrain,
         checksum,
-    })
+    };
+    if !settings.valid_factory_slots() {
+        return Err(invalid("invalid factory slot mask in preview"));
+    }
+    Ok(settings)
 }
 
 fn unsupported() -> io::Error {
@@ -276,6 +301,7 @@ mod tests {
             teams: Some(vec![15, 0, 15, 2]),
             fog: true,
             design: Some([0x1234_0000, 0x5678_0001]),
+            factory_slots: 0,
             terrain: 0x4532_1234_5678_9abc,
             checksum: 0xfedc_ba98_7654_3210,
         }
@@ -330,6 +356,59 @@ mod tests {
         );
         s.map = SkirmishMap::Basin;
         assert!(decode(&encode(&s), greeting(&hello(&s)).unwrap()).is_err());
+    }
+
+    #[test]
+    fn factory_slot_nibble_accepts_only_canonical_builder_assignments() {
+        for count in 2..=4 {
+            let base = HostSettings {
+                count,
+                host: 0,
+                bots: 0,
+                open: 2,
+                teams: None,
+                ..sample()
+            };
+            let expected = greeting(&hello(&base)).unwrap();
+            let uniform = encode(&base);
+            for mask in 0u8..16 {
+                let mut bytes = uniform;
+                bytes[7] |= mask << 4;
+                let mut settings = base.clone();
+                settings.factory_slots = mask;
+                let decoded = decode(&bytes, expected);
+                let participants = (1u8 << count) - 1;
+                if mask & !participants != 0 || mask == participants {
+                    assert!(decoded.is_err(), "{count} players, mask {mask}");
+                    assert_eq!(encode(&settings), [0; REPLY_BYTES]);
+                } else {
+                    assert_eq!(decoded.unwrap(), settings);
+                    assert_eq!(encode(&settings), bytes);
+                }
+            }
+        }
+
+        let mut settings = sample();
+        let expected = greeting(&hello(&settings)).unwrap();
+        settings.factory_slots = 0x10;
+        assert_eq!(encode(&settings), [0; REPLY_BYTES]);
+        settings.factory_slots = 0b1010;
+        let mut bytes = encode(&settings);
+        assert_eq!(bytes[7], 0xa7);
+        assert_eq!(decode(&bytes, expected).unwrap(), settings);
+        bytes[7] |= 8;
+        assert!(decode(&bytes, expected).is_err());
+        for map in [
+            SkirmishMap::Builders,
+            SkirmishMap::Basin,
+            SkirmishMap::Mission,
+        ] {
+            let mut bytes = encode(&sample());
+            bytes[6] = map as u8;
+            bytes[7] = FOG | TEAMS | 0x10;
+            bytes[42..50].fill(0);
+            assert!(decode(&bytes, expected).is_err());
+        }
     }
 
     #[test]

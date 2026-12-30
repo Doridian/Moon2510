@@ -450,6 +450,7 @@ impl Menu {
         self.selected = index;
         if changed || !self.can_design() {
             self.options.factory_design = None;
+            self.options.factory_slots = 0;
             self.factory_targets = None;
         }
         self.error = None;
@@ -484,6 +485,7 @@ impl Menu {
         let mut options = self.launch_options(skirmish);
         if skirmish || !self.can_design() {
             options.factory_design = None;
+            options.factory_slots = 0;
         }
         let row = &self.rows[self.selected];
         if skirmish && !self.alternative()

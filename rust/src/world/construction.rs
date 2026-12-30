@@ -359,13 +359,8 @@ impl World {
     }
 
     pub(crate) fn recipe_for(&self, player: Player) -> Option<&Recipe> {
-        self.recipe.as_ref().filter(|_| {
-            if self.builder_skirmish() {
-                player.bit().is_ok_and(|bit| self.participants & bit != 0)
-            } else {
-                player == Player(1)
-            }
-        })
+        let owner = self.factory_owner_bit(player)?;
+        self.original_recipe_for(owner).or(self.recipe.as_ref())
     }
 
     pub(super) fn production_plan(&self, id: UnitId) -> Option<Product> {

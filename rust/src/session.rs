@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 111;
+pub const RULES: u32 = 112;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -261,14 +261,25 @@ impl Session {
     /// Choose one opening ED ground product for all players in an installed
     /// builder skirmish. Each factory uses the same price and build time.
     pub fn with_builder_design(
+        self,
+        params: &crate::parameters::Parameters,
+        ids: [u32; 2],
+    ) -> io::Result<Self> {
+        self.with_builder_design_slots(params, ids, 0)
+    }
+
+    /// Assign an opening ED vehicle to the indicated player slots. A zero
+    /// mask selects every player. Other slots keep the installed default.
+    pub fn with_builder_design_slots(
         mut self,
         params: &crate::parameters::Parameters,
         ids: [u32; 2],
+        slots: u8,
     ) -> io::Result<Self> {
         if self.objective != Objective::None {
             return Err(invalid("expected a builder skirmish"));
         }
-        self.world.select_builder_design(params, ids)?;
+        self.world.select_builder_design(params, ids, slots)?;
         Ok(self)
     }
 

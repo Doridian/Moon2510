@@ -2497,7 +2497,12 @@ pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option
     let (hull, gun) = match race {
         1 => super::models::ucs_product(&params, world),
         2 => {
-            let design = super::models::ed_product(&params, world).ok()?;
+            let design = if world.builder_skirmish() {
+                super::models::Models::builder_vehicle(&params, world, state.player)
+            } else {
+                super::models::ed_product(&params, world)
+            }
+            .ok()?;
             let mut key = design.hull;
             for part in design.parts.into_iter().flatten() {
                 key.push_str(" + ");
@@ -2522,8 +2527,11 @@ fn factory_line(world: &World, viewer: Player, id: UnitId, key: &str) -> Option<
         return None;
     }
     let (queued, left) = unit.production()?;
-    let ticks = world.vehicle_ticks(id);
-    let cost = world.vehicle_cost(id);
+    let (cost, ticks) = if world.builder_skirmish() {
+        world.factory_terms_for(viewer)?
+    } else {
+        (world.vehicle_cost(id), world.vehicle_ticks(id))
+    };
     Some(if queued == 0 {
         format!("{key}   {cost} CR   {ticks} TICKS")
     } else {
@@ -2812,6 +2820,127 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_builder_meshes_and_factory_labels_follow_each_slot_on_restore() -> crate::Result<()>
+    {
+        use crate::display::models::Models;
+        use moon2510::research::{Mode, Queue};
+        use moon2510::session::TICKS_PER_TURN;
+        use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
+
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let params = data.parameters()?;
+        let (mission, land) = data.mission("Every Army")?;
+        let opening = moon2510::skirmish::installed_builders(land, &mission, &params, 2, 12)?;
+        let default = params.ed_vehicle_design(false)?;
+        let terms = opening.world().factory_terms_for(Player(1)).unwrap();
+        let queue = Queue::new(2, Mode::Skirmish)?;
+        let chosen = params
+            .ground_designs(&queue)?
+            .filter(|d| (d.hull, d.weapon) != default)
+            .min_by_key(|d| {
+                (
+                    (d.price(), d.ticks()) == terms,
+                    d.hull == default.0,
+                    d.price(),
+                )
+            })
+            .expect("alternative ED design");
+        let expected = [
+            (
+                (chosen.hull, chosen.weapon),
+                (chosen.price(), chosen.ticks()),
+            ),
+            (default, terms),
+        ];
+
+        // Load the catalog before any vehicle exists. Only P0 gets the override.
+        let mut state = crate::display::tests::client().state.unwrap();
+        state.game = opening.with_builder_design_slots(&params, chosen.ids, 0b01)?;
+        let initial = Models::builders(&data, &state.game)?;
+        let mut host = Host::new(2)?;
+        let mut sources = [0, 1].map(|slot| OrderSource::new(MachineId(slot), OrderNo(0)).unwrap());
+        for building in [Building::PowerPlant, Building::Factory] {
+            let w = state.game.world();
+            for (slot, source) in sources.iter_mut().enumerate() {
+                let unit = w
+                    .units()
+                    .find(|u| u.player() == Player(slot as u8) && u.is_builder())
+                    .unwrap()
+                    .id();
+                let at = crate::terminal::build_sites(w, unit, building)[0];
+                host.submit(source.issue(Command::Construct { unit, at, building })?)?;
+            }
+            let ticks = w.construction_ticks(building).unwrap();
+            for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+                state.game.advance(host.seal()?)?;
+            }
+        }
+        let factories = [Player(0), Player(1)].map(|player| {
+            state
+                .game
+                .world()
+                .units()
+                .find(|u| u.player() == player && u.is_factory())
+                .unwrap()
+                .id()
+        });
+        let labels = |state: &mut crate::Match| {
+            for (slot, &((hull, gun), (cost, ticks))) in expected.iter().enumerate() {
+                state.player = Player(slot as u8);
+                let key = factory_key(&data, state).unwrap();
+                assert_eq!(key, format!("{hull} + {gun}"));
+                let world = state.game.world();
+                assert_eq!(
+                    factory_line(world, state.player, factories[slot], &key),
+                    Some(format!("{key}   {cost} CR   {ticks} TICKS"))
+                );
+                assert!(factory_line(world, state.player, factories[1 - slot], &key).is_none());
+            }
+        };
+        labels(&mut state);
+        for (source, unit) in sources.iter_mut().zip(factories) {
+            host.submit(source.issue(Command::Produce { unit })?)?;
+        }
+        for _ in (0..chosen.ticks().max(terms.1)).step_by(TICKS_PER_TURN) {
+            state.game.advance(host.seal()?)?;
+        }
+
+        // Rebuild from the checkpoint, including the product already on the map.
+        let world = state.game.world();
+        state.game = crate::Session::restore(world.land().clone(), &state.game.save())?;
+        labels(&mut state);
+        let mut app = crate::display::App::new(state);
+        let state = app.state.as_ref().unwrap();
+        app.model = Some(std::sync::Arc::new(Models::builders(&data, &state.game)?));
+        let restored = app.model.as_ref().unwrap();
+        let world = state.game.world();
+        for (slot, &((hull, gun), _)) in expected.iter().enumerate() {
+            let player = Player(slot as u8);
+            let vehicle = world
+                .units()
+                .find(|u| u.player() == player && u.weapon_damage().is_some())
+                .unwrap();
+            let look = Models::builder_vehicle(&params, world, player)?;
+            assert_eq!(
+                (look.hull.as_str(), look.parts[0].as_deref()),
+                (hull, Some(gun))
+            );
+            let before = initial.resolve(vehicle, world).unwrap();
+            let after = restored.resolve(vehicle, world).unwrap();
+            assert!(!restored.meshes[after].vertices.is_empty());
+            assert!(initial.meshes[before].vertices == restored.meshes[after].vertices);
+            let p = vehicle.pos();
+            app.camera.focus = [f32::from(p.x) + 0.5, f32::from(p.y) + 0.5];
+            let mut canvas = Canvas::new(1280, 768);
+            app.frame(&mut canvas, state);
+            assert!(canvas.placements.instances.contains_key(&after));
+        }
+        Ok(())
+    }
 
     #[test]
     fn team_victory_includes_players_other_than_the_representative() -> crate::Result<()> {

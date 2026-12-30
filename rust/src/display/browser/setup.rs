@@ -37,6 +37,7 @@ pub(super) enum Action {
     Focus(bool),
     Change(usize, bool),
     Design,
+    FactorySlot(u8),
     Start,
     Network,
     Team(teams::Edit),
@@ -126,6 +127,7 @@ impl Setup {
         if game.world().factory_design().is_none() {
             opts.factory_design = None;
         }
+        opts.factory_slots = game.world().factory_slots();
         Ok(Self {
             designs: design::choices(&opts)?,
             terrain: terrain_id(game.world().land()),
@@ -277,6 +279,8 @@ impl Setup {
             }
             0 => {
                 opts.builders = !opts.builders;
+                opts.factory_design = None;
+                opts.factory_slots = 0;
                 opts.map = if opts.builders { Map::Flat } else { Map::Arena };
                 if opts.builders && count > 4 {
                     resize(&mut opts, 4);
@@ -345,6 +349,10 @@ fn alternating(ids: &[u8]) -> bool {
 
 fn resize(opts: &mut Options, count: u8) {
     opts.players = Some(count);
+    // A seat may disappear, or a partial assignment may now cover everyone.
+    if count > 4 || opts.factory_slots >= (1u8 << count) - 1 {
+        opts.factory_slots = 0;
+    }
     if opts.teams.is_some() {
         opts.teams = Some(sides(count));
     }
@@ -369,6 +377,9 @@ impl Picker for Setup {
         }
         if self.draft.is_some() {
             return teams::key(key).map(Action::Team);
+        }
+        if let Some(slot) = self.design_key(key) {
+            return Some(Action::FactorySlot(slot));
         }
         Some(match key {
             KeyCode::KeyD if !self.designs.is_empty() => Action::Design,
@@ -408,7 +419,10 @@ impl Picker for Setup {
         if self.draft.is_some() {
             return teams::click([x, y]).map(Action::Team);
         }
-        if !self.designs.is_empty() && hit(design::BUTTON) {
+        if let Some(slot) = (0..self.design_slots()).find(|&s| hit(design::slot_button(s))) {
+            return Some(Action::FactorySlot(slot));
+        }
+        if !self.designs.is_empty() && hit(self.design_button()) {
             return Some(Action::Design);
         }
         if hit(START) {
@@ -445,6 +459,7 @@ impl Picker for Setup {
                 self.change(index, next).map(|()| None)
             }
             Action::Design => self.cycle_design().map(|()| None),
+            Action::FactorySlot(slot) => self.toggle_design(slot).map(|()| None),
             Action::Team(edit) => self.edit_teams(edit).map(|()| None),
             Action::Start | Action::Network if self.game.finished() && self.opts.load.is_some() => {
                 Err("This saved match has ended.".into())

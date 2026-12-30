@@ -1,6 +1,6 @@
 //! Ground factory choice. Research is resolved at launch. Checkpoints keep
 //! the same production terms even when replayed without the PAR file.
-use super::{AirWeapon, Error, Product, Scenario, Travel, World};
+use super::{AirWeapon, Error, Player, Product, Recipe, Scenario, Split, Travel, World};
 use crate::parameters::{GroundDesign, Parameters};
 use crate::research::{Mode, Queue};
 use crate::session::invalid;
@@ -15,7 +15,7 @@ fn builder_design(params: &Parameters, ids: [u32; 2]) -> io::Result<GroundDesign
 
 impl World {
     /// Faction supplying the configurable ground factory product.
-    /// Installed builder skirmishes share the same ED product across slots.
+    /// Installed builder skirmishes use the opening ED catalog for every slot.
     /// UCS2 uses its original factories. ED3 has no vehicle production.
     pub fn factory_race(&self) -> Option<u8> {
         match self.scenario {
@@ -51,6 +51,46 @@ impl World {
     /// Price and powered ticks for one vehicle of the selected or default design.
     pub fn factory_terms(&self) -> Option<(u32, u16)> {
         self.factory_product().map(|p| (p.price, p.ticks))
+    }
+
+    pub(super) fn factory_owner_bit(&self, player: Player) -> Option<u16> {
+        let bit = player.bit().ok()?;
+        if self.builder_skirmish() {
+            (self.participants & bit != 0).then_some(bit)
+        } else {
+            (player == Player(1)).then_some(bit)
+        }
+    }
+
+    pub(super) fn original_recipe_for(&self, owner_bit: u16) -> Option<&Recipe> {
+        let split = self.split.as_ref()?;
+        (u16::from(split.slots) & owner_bit == 0).then_some(&split.original)
+    }
+
+    /// Slots using the chosen vehicle. Zero means a uniform setup.
+    pub fn factory_slots(&self) -> u8 {
+        self.split.as_ref().map_or(0, |split| split.slots)
+    }
+
+    /// The explicit hull and weapon for this owner, if different from the default.
+    pub fn factory_design_for(&self, player: Player) -> Option<[u32; 2]> {
+        if self
+            .original_recipe_for(self.factory_owner_bit(player)?)
+            .is_some()
+        {
+            return None;
+        }
+        self.factory_design
+    }
+
+    /// Price and powered build time for this owner's ground factory.
+    pub fn factory_terms_for(&self, player: Player) -> Option<(u32, u16)> {
+        if self.scenario == Scenario::InstalledBuilders {
+            let p = self.recipe_for(player)?.vehicle;
+            return Some((p.price, p.ticks));
+        }
+        self.factory_owner_bit(player)?;
+        self.factory_terms()
     }
 
     // A pad or a scripted flight alone does not imply air combat.
@@ -106,6 +146,14 @@ impl World {
     pub fn matches_factory_economy(&self, params: &Parameters) -> io::Result<bool> {
         if self.scenario == Scenario::InstalledBuilders {
             let mut expected = params.ed_recipe()?;
+            if self
+                .split
+                .as_ref()
+                .is_some_and(|split| split.original != expected)
+                || self.validate_factory_design().is_err()
+            {
+                return Ok(false);
+            }
             if let Some(ids) = self.factory_design {
                 let design = builder_design(params, ids)?;
                 if !self.matches_factory_design(&design) || params.is_builder_default(&design)? {
@@ -233,18 +281,31 @@ impl World {
         &mut self,
         params: &Parameters,
         ids: [u32; 2],
+        slots: u8,
     ) -> io::Result<()> {
         if self.scenario != Scenario::InstalledBuilders
             || !self.matches_default_factory_design(params)?
         {
             return Err(invalid("expected the original installed builder recipe"));
         }
+        if u16::from(slots) & !self.participants != 0 {
+            return Err(invalid("factory slot is outside the match"));
+        }
+        let original = self
+            .recipe
+            .ok_or_else(|| invalid("missing builder recipe"))?;
         let design = builder_design(params, ids)?;
         let default = params.is_builder_default(&design)?;
+        let split = !default && slots != 0 && u16::from(slots) != self.participants;
+        if split && !ground_product(original.vehicle) {
+            return Err(invalid("invalid original builder vehicle"));
+        }
         self.select_factory_design(design.ids, design.product, design.can_attack_air())?;
         if default {
             // Preserve one canonical opening save for the default vehicle.
             self.factory_design = None;
+        } else if split {
+            self.split = Some(Box::new(Split { slots, original }));
         }
         Ok(())
     }
@@ -300,6 +361,25 @@ impl World {
     }
 
     pub(super) fn validate_factory_design(&self) -> Result<(), Error> {
+        if let Some(split) = &self.split {
+            let slots = u16::from(split.slots);
+            let original = split.original;
+            let selected = self.recipe.ok_or(Error::InvalidSnapshot)?;
+            if self.scenario != Scenario::InstalledBuilders
+                || self.factory_design.is_none()
+                || slots == 0
+                || slots == self.participants
+                || slots & !self.participants != 0
+                || !original.valid()
+                || !ground_product(original.vehicle)
+                || (Recipe {
+                    vehicle: selected.vehicle,
+                    ..original
+                }) != selected
+            {
+                return Err(Error::InvalidSnapshot);
+            }
+        }
         if self.factory_aa && (self.factory_design.is_none() || !self.supports_factory_aa()) {
             return Err(Error::InvalidSnapshot);
         }
@@ -323,8 +403,11 @@ impl World {
 // cannot be levels of the same group. Each contributes a positive
 // price and build time. Recipe::valid checks bounds and the required gun.
 fn ground([hull, gun]: [u32; 2], product: Product) -> bool {
-    hull >> 16 != gun >> 16
-        && product.price >= 2
+    hull >> 16 != gun >> 16 && ground_product(product)
+}
+
+fn ground_product(product: Product) -> bool {
+    product.price >= 2
         && product.ticks >= 2
         && product.combat.weapon.is_some()
         && product.combat.shield.is_none()
@@ -335,23 +418,24 @@ fn ground([hull, gun]: [u32; 2], product: Product) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::land::Land;
     use crate::mesh::Footprint;
-    use crate::world::{Building, Command, Player, Pos, UnitId};
+    use crate::world::{Building, Command, Pos, UnitId};
 
     const HUMAN: Player = Player(1);
     const IDS: [u32; 2] = [9 << 16, (13 << 16) + 1];
 
     fn builder_params(lock_second: bool) -> Parameters {
         let mut bytes = crate::parameters::tests::ed_fixture();
-        // Make the fixture's first gun fit, so the second gun is a
-        // distinct, cheaper choice. The 37 tags precede the field words.
+        // Make the fixture's first gun fit. Its product costs more but
+        // launches sooner. The 37 tags precede the field words.
         let first = b"wrong_mask";
         let end = bytes.windows(first.len()).position(|s| s == first).unwrap() + first.len();
         let fields = end + 8 + 37;
         bytes[fields + 4 * 4] = 44;
+        bytes[fields + 5 * 4] = 109;
         bytes[fields + 15 * 4] = 4;
         if lock_second {
             // Require research item zero without changing the gun's ID or stats.
@@ -378,6 +462,16 @@ mod tests {
         w
     }
 
+    pub(crate) fn split_builder_opening(slots: u8) -> crate::session::Session {
+        let params = builder_params(false);
+        let queue = Queue::new(2, Mode::Skirmish).unwrap();
+        let selected = params.ground_design(&queue, "hull", "gun").unwrap();
+        crate::session::Session::new(installed_opening(&params), 3)
+            .unwrap()
+            .with_builder_design_slots(&params, selected.ids, slots)
+            .unwrap()
+    }
+
     #[test]
     fn installed_builders_share_only_an_opening_design() -> io::Result<()> {
         use crate::session::Session;
@@ -386,7 +480,7 @@ mod tests {
         let selected = params.ground_design(&queue, "hull", "gun")?;
         let ids = selected.ids;
         let opening = Session::new(installed_opening(&params), 3)?.with_teams(&[0, 1, 0])?;
-        assert_eq!(opening.world().factory_terms(), Some((95, 321)));
+        assert_eq!(opening.world().factory_terms(), Some((95, 310)));
         assert!(
             opening
                 .fork()
@@ -430,8 +524,71 @@ mod tests {
         Ok(())
     }
 
-    // Three independently paid queues, including two allies. Freeze with
-    // 16 ticks left on every vehicle and compare all launches after restore.
+    #[test]
+    fn builder_slots_are_canonical_and_both_products_are_checked() -> io::Result<()> {
+        use crate::session::Session;
+        let params = builder_params(false);
+        let queue = Queue::new(2, Mode::Skirmish).unwrap();
+        let default = params.ground_design(&queue, "hull", "wrong_mask")?;
+        let selected = params.ground_design(&queue, "hull", "gun")?;
+        let opening = Session::new(installed_opening(&params), 3)?;
+        let select = |ids, slots| {
+            opening
+                .fork()
+                .with_builder_design_slots(&params, ids, slots)
+        };
+        assert_eq!(select(default.ids, 1)?.save(), opening.save());
+        assert_eq!(
+            select(selected.ids, 7)?.save(),
+            select(selected.ids, 0)?.save()
+        );
+        assert!(select(selected.ids, 9).is_err());
+        assert!(select(default.ids, 8).is_err());
+
+        let mixed = select(selected.ids, 0b010)?;
+        let w = mixed.world();
+        assert_eq!(w.factory_slots(), 0b010);
+        assert!(w.matches_factory_economy(&params)?);
+        assert!(w.matches_factory_economy(&builder_params(true)).is_err());
+        for p in w.players() {
+            let use_selected = p == Player(1);
+            let product = if use_selected { selected } else { default };
+            assert_eq!(
+                w.factory_design_for(p),
+                use_selected.then_some(selected.ids)
+            );
+            assert_eq!(
+                w.factory_terms_for(p),
+                Some((product.price(), product.ticks()))
+            );
+            assert_eq!(
+                w.recipe_for(p).unwrap().carrier,
+                params.ed_recipe()?.carrier
+            );
+        }
+        for p in [Player(3), Player(255)] {
+            assert_eq!(w.factory_design_for(p), None);
+            assert_eq!(w.factory_terms_for(p), None);
+        }
+        for slots in [0, 7, 8, 255] {
+            let mut bad = w.clone();
+            bad.split.as_mut().unwrap().slots = slots;
+            assert!(bad.validate_factory_design().is_err());
+        }
+        let mut bad = w.clone();
+        bad.scenario = Scenario::Builders;
+        assert!(bad.validate_factory_design().is_err());
+        let mut bad = w.clone();
+        bad.split.as_mut().unwrap().original.vehicle.price += 1;
+        assert!(!bad.matches_factory_economy(&params)?);
+        let mut bad = w.clone();
+        bad.recipe.as_mut().unwrap().vehicle.ticks += 1;
+        assert!(!bad.matches_factory_economy(&params)?);
+        Ok(())
+    }
+
+    // The two allies choose different vehicles. Cancel one tail per
+    // queue and resume with 5 or 16 ticks left on the paid heads.
     #[test]
     fn skirmish_factory_design_interchange() -> io::Result<()> {
         use crate::session::Session;
@@ -439,10 +596,18 @@ mod tests {
         let params = builder_params(false);
         let queue = Queue::new(2, Mode::Skirmish).unwrap();
         let selected = params.ground_design(&queue, "hull", "gun")?;
+        let default = params.ground_design(&queue, "hull", "wrong_mask")?;
+        let product = |p| if p == Player(2) { default } else { selected };
         let game = Session::new(installed_opening(&params), 3)?
-            .with_builder_design(&params, selected.ids)?
+            .with_builder_design_slots(&params, selected.ids, 0b011)?
             .with_teams(&[0, 1, 0])?
             .with_fog()?;
+        let balance = game.world().credits(Player(0))
+            - game
+                .world()
+                .construction_cost(Building::PowerPlant)
+                .unwrap()
+            - game.world().construction_cost(Building::Factory).unwrap();
         let end = crate::interchange::mission_with_orders(game, "builderchoice", 1105, |game| {
             let w = game.world();
             let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
@@ -475,11 +640,27 @@ mod tests {
                             },
                         }
                     }
-                    800 => Command::Produce {
-                        unit: unit(true).id(),
-                    },
+                    800 => {
+                        assert_eq!(w.credits(p), balance);
+                        Command::Produce {
+                            unit: unit(true).id(),
+                        }
+                    }
+                    805 => {
+                        assert_eq!(w.credits(p), balance - 2 * product(p).price());
+                        assert_eq!(unit(true).production(), Some((2, product(p).ticks() - 5)));
+                        Command::CancelProduction {
+                            unit: unit(true).id(),
+                        }
+                    }
                     1105 => {
-                        assert_eq!(unit(true).production(), Some((1, 16)));
+                        assert_eq!(w.credits(p), balance - product(p).price());
+                        assert_eq!(unit(true).production(), Some((1, product(p).ticks() - 305)));
+                        continue;
+                    }
+                    1110 => {
+                        let expected = if p == Player(2) { (0, 0) } else { (1, 11) };
+                        assert_eq!(unit(true).production(), Some(expected));
                         continue;
                     }
                     _ => continue,
@@ -487,19 +668,24 @@ mod tests {
                 let mut source =
                     OrderSource::new(MachineId(p.0), game.next_sequences()[usize::from(p.0)])
                         .unwrap();
+                if w.tick() == 800 {
+                    host.submit(source.issue(command).unwrap()).unwrap();
+                }
                 host.submit(source.issue(command).unwrap()).unwrap();
             }
             host.seal().unwrap()
         });
         assert!(end.world().matches_factory_design(&selected));
+        assert!(end.world().matches_factory_economy(&params)?);
         for p in end.world().players() {
             let vehicle = end
                 .world()
                 .units()
                 .find(|u| u.player() == p && u.building().is_none() && !u.is_builder())
                 .unwrap();
-            assert_eq!(vehicle.max_hp(), selected.max_hp());
-            assert_eq!(vehicle.weapon_damage(), Some(selected.damage()));
+            assert_eq!(vehicle.max_hp(), product(p).max_hp());
+            assert_eq!(vehicle.weapon_damage(), Some(product(p).damage()));
+            assert_eq!(end.world().credits(p), balance - product(p).price());
         }
         Ok(())
     }

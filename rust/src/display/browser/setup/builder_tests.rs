@@ -141,6 +141,7 @@ fn installed_builder_design_cycle_matches_cli_and_locks_on_resume() -> Result<()
     designs.retain(|d| !params.is_builder_default(d).unwrap());
     assert!(!designs.is_empty());
     let canvas = Canvas::new(1200, 740);
+    assert_eq!(menu.key(KeyCode::Digit0), None);
     let next = |menu: &mut Setup| {
         assert_eq!(menu.key(KeyCode::KeyD), Some(Action::Design));
         assert_eq!(menu.click(&canvas, [800., 42.]), Some(Action::Design));
@@ -165,6 +166,63 @@ fn installed_builder_design_cycle_matches_cli_and_locks_on_resume() -> Result<()
     assert!(menu.game.world().fog_enabled());
     let selected = designs[0];
     assert!(menu.game.world().matches_factory_design(&selected));
+    let uniform = menu.game.save();
+    assert_eq!(menu.key(KeyCode::Digit2), None);
+    assert_eq!(menu.click(&canvas, [1060., 54.]), None);
+    let p0 = menu.key(KeyCode::Numpad0).unwrap();
+    assert_eq!(p0, Action::FactorySlot(0));
+    assert_eq!(menu.click(&canvas, [945., 54.]), Some(p0));
+    menu.apply(p0);
+    assert!(menu.error.is_none(), "{:?}", menu.error);
+    let world = menu.game.world();
+    assert_eq!(menu.opts.factory_slots, 0b10);
+    assert_eq!(world.factory_slots(), 0b10);
+    assert_eq!(world.factory_design_for(Player(0)), None);
+    assert_eq!(world.factory_design_for(Player(1)), Some(selected.ids));
+    assert_eq!(
+        world.factory_terms_for(Player(0)),
+        explicit.game.world().factory_terms()
+    );
+    assert_eq!(
+        world.factory_terms_for(Player(1)),
+        Some((selected.price(), selected.ticks()))
+    );
+    let mixed = options(
+        "play",
+        &[
+            "--mission",
+            &dir,
+            &member,
+            "--window",
+            "--factory-design",
+            selected.hull,
+            selected.weapon,
+            "--factory-slots",
+            "1",
+        ],
+    )?;
+    let expected = crate::prepare(mixed)?.state.game.save();
+    assert_eq!(menu.game.save(), expected);
+    assert_eq!(
+        menu.apply(Action::Start).unwrap().state.game.save(),
+        expected
+    );
+    menu.draw(&mut Canvas::new(1200, 740));
+
+    // Adding the last missing slot uses the uniform encoding. Removing
+    // the last custom slot restores the default product for everyone.
+    menu.apply(p0);
+    assert_eq!(menu.opts.factory_slots, 0);
+    assert_eq!(menu.game.save(), uniform);
+    menu.apply(p0);
+    let p1 = menu.click(&canvas, [1005., 54.]).unwrap();
+    assert_eq!(menu.key(KeyCode::Digit1), Some(p1));
+    menu.apply(p1);
+    assert!(menu.opts.factory_design.is_none());
+    assert_eq!(menu.opts.factory_slots, 0);
+    assert_eq!(menu.game.world().factory_design(), None);
+    next(&mut menu);
+    assert_eq!(menu.game.save(), uniform);
     let direct = |hull: &str, gun: &str| {
         options(
             "play",
@@ -218,6 +276,8 @@ fn installed_builder_design_cycle_matches_cli_and_locks_on_resume() -> Result<()
     std::fs::remove_file(file)?;
     let mut loaded = loaded?;
     assert_eq!(loaded.key(KeyCode::KeyD), None);
+    assert_eq!(loaded.key(KeyCode::Digit1), None);
+    assert_eq!(loaded.click(&canvas, [1005., 54.]), None);
     assert_eq!(loaded.click(&canvas, [800., 42.]), None);
     assert!(loaded.game.world().matches_factory_design(&selected));
     let resumed = loaded

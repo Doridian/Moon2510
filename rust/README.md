@@ -70,19 +70,27 @@ cargo run --locked --release --features graphics -- skirmish --builders --browse
 ### Skirmish factory choice
 
 In fresh construction games on installed maps, press **D** or click
-**Factory** before launch to cycle vehicles. The preview shows the
-cost and build time. Everyone uses the same design, including bots.
-The built-in Basin keeps its own fixed vehicle.
+**Factory** to cycle through opening designs. By default the choice
+applies to everyone. To change individual players, click **P0–P3** or
+press the corresponding number keys. Gold buttons mark players using
+the alternate design. Other players keep the default. The preview shows
+both prices and build times. Clearing the last gold button restores
+the default for everyone. The built-in Basin keeps its fixed vehicle.
 
-List the eligible hull and weapon pairs from your installation with
-`builder-designs`. Pick the same pair on every peer. To load, recover
-or replay, use the original map and `--builders` again. Omit
-`--factory-design` because the checkpoint already specifies it.
+Use `builder-designs` to list eligible hulls and weapons. For example,
+give players 0 and 3 the alternate vehicle in a four-player game.
 
 ```sh
 cargo run --locked --release -- builder-designs "$WD"
-cargo run --locked --release -- demo --builders --mission "$WD" '!TutorialED' --factory-design EDUOH1 EDWCH1 --fog
+cargo run --locked --release -- demo --builders --mission "$WD" 'Every Army' \
+  --players 4 --teams 0,1,0,1 --factory-design EDUOH1 EDWCH1 --factory-slots 0,3 --fog
 ```
+
+Assignments follow player numbers, including bots, regardless of team
+or host. Omit `--factory-slots` to apply the choice to everyone. Use
+matching settings on every peer or fetch them from the host. On load,
+recovery or replay, use the original map with `--builders` and omit
+both factory options. The checkpoint carries the assignments.
 
 ### Mission browser
 

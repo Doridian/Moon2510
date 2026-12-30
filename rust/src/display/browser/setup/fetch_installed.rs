@@ -57,6 +57,8 @@ fn installed_guest_adopts_only_a_verified_builder_opening() -> Result<()> {
         "--factory-design",
         hull,
         gun,
+        "--factory-slots",
+        "0,2",
     ])?;
     // Host on P2. P1 and P3 are bots, leaving only P0 for this guest.
     edit(
@@ -80,11 +82,14 @@ fn installed_guest_adopts_only_a_verified_builder_opening() -> Result<()> {
         teams: opts.teams,
         fog: opts.fog,
         design: host.game.world().factory_design(),
+        factory_slots: host.game.world().factory_slots(),
         terrain: terrain_id(host.game.world().land()),
         checksum: checksum(body),
     };
     assert_eq!(settings.checksum, u64::from_le_bytes(*trailer));
     assert!(settings.design.is_some());
+    assert_eq!(settings.factory_slots, 0b0101);
+    assert_eq!(opts.factory_slots, settings.factory_slots);
 
     let mut guest = setup(&[
         "--mission",
@@ -118,6 +123,7 @@ fn installed_guest_adopts_only_a_verified_builder_opening() -> Result<()> {
         assert_eq!(opts.players, Some(2));
         assert_eq!((opts.seed, opts.turns), (Some(711), Some(29)));
         assert!(opts.teams.is_none() && !opts.fog && opts.factory_design.is_none());
+        assert_eq!(opts.factory_slots, 0);
         assert_eq!(guest.terrain, host.terrain);
         assert_eq!(guest.game.save(), original);
         Ok(())
@@ -137,6 +143,11 @@ fn installed_guest_adopts_only_a_verified_builder_opening() -> Result<()> {
     assert!(guest.adopt_settings(&settings).is_err());
     unchanged(&guest)?;
     settings.design = design;
+    // A valid product assigned to the opposite side is still a different game.
+    settings.factory_slots = 0b1010;
+    assert!(guest.adopt_settings(&settings).is_err());
+    unchanged(&guest)?;
+    settings.factory_slots = 0b0101;
 
     guest.adopt_settings(&settings)?;
     let opts = guest_options(&guest, &dir, name)?;
@@ -147,6 +158,8 @@ fn installed_guest_adopts_only_a_verified_builder_opening() -> Result<()> {
     assert!(opts.fog && guest.game.world().fog_enabled());
     assert_eq!(opts.factory_design, Some([hull.clone(), gun.clone()]));
     assert_eq!(guest.game.world().factory_design(), settings.design);
+    assert_eq!(opts.factory_slots, settings.factory_slots);
+    assert_eq!(guest.game.world().factory_slots(), settings.factory_slots);
     assert_eq!(guest.game.save(), expected);
     assert_eq!(guest.launch_data()?.unwrap().game().save(), expected);
     Ok(())
@@ -198,6 +211,7 @@ fn browse_guest_finds_another_installed_map_and_navigates_from_the_verified_matc
         turns: host.opts.turns.unwrap(),
         fog: host.opts.fog,
         design: None,
+        factory_slots: 0,
         terrain: host.terrain,
         checksum: u64::from_le_bytes(*expected.last_chunk::<8>().unwrap()),
     };

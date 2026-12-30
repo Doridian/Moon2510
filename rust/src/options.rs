@@ -103,6 +103,9 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 skirmish --builders --browse WDFILES.
                                 Also available with --campaign for ED1-2, ED4-10,
                                 UCS2-10, LC1-2 or LC7-10.
+  --factory-slots 0,2           Apply --factory-design only to these builder skirmish
+                                slots (0 to 3). Others keep the default vehicle.
+                                Omit to give the design to all players.
   --tutorial WDFILES                    ED construction, scouting and combat
   --tutorial-ed1 WDFILES                ED bridge, tunnels and airlift lesson
   --tutorial-ed2 WDFILES                ED recycle and capture lesson
@@ -228,6 +231,23 @@ fn bot_slots(value: &str) -> Result<Vec<u8>> {
     Ok(slots)
 }
 
+fn factory_slots(value: &str) -> Result<u8> {
+    let mut mask = 0;
+    for part in value.split(',') {
+        let slot = part
+            .parse::<u8>()
+            .ok()
+            .filter(|&slot| slot < 4 && part.len() == 1)
+            .ok_or("--factory-slots requires comma-separated slot IDs from 0 to 3")?;
+        let bit = 1 << slot;
+        if mask & bit != 0 {
+            return Err(format!("--factory-slots repeats slot {slot}").into());
+        }
+        mask |= bit;
+    }
+    Ok(mask)
+}
+
 fn replay_tick(flag: &str, value: &str) -> Result<u64> {
     let step = moon2510::session::TICKS_PER_TURN as u64;
     let max = u64::from(u32::MAX) * step;
@@ -278,6 +298,7 @@ pub(super) struct Options {
     pub(super) pad_cargo: Option<u32>,
     pub(super) pad_carriers: u8,
     pub(super) factory_design: Option<[String; 2]>,
+    pub(super) factory_slots: u8,
     pub(super) builders: bool,
     pub(super) auto: bool,
     pub(super) detour: bool,
@@ -354,6 +375,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         pad_cargo: None,
         pad_carriers: 0,
         factory_design: None,
+        factory_slots: 0,
         builders: false,
         auto: false,
         detour: false,
@@ -369,7 +391,10 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     while let Some(flag) = args.next() {
         let require_value = setup
             || matches!(opts.mode, Mode::Join(_) | Mode::Replay(_))
-            || matches!(flag.as_str(), "--factory-design" | "--browse");
+            || matches!(
+                flag.as_str(),
+                "--factory-design" | "--factory-slots" | "--browse"
+            );
         let mut value = || {
             args.next()
                 .filter(|v| !(require_value && (v.is_empty() || v.starts_with("--"))))
@@ -380,6 +405,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--builders" if !opts.builders => opts.builders = true,
             "--factory-design" if opts.factory_design.is_none() => {
                 opts.factory_design = Some([value()?, value()?]);
+            }
+            "--factory-slots" if opts.factory_slots == 0 => {
+                opts.factory_slots = factory_slots(&value()?)?;
             }
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
             "--browse" if matches!(opts.map, Map::Flat) => opts.map = Map::Browse(value()?.into()),
@@ -604,6 +632,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             || opts.turns.is_some()
             || opts.fog
             || opts.factory_design.is_some()
+            || opts.factory_slots != 0
             || !opts.bots.is_empty()
             || opts.detour
         {
@@ -678,6 +707,20 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         && opts.builders
         && (matches!(opts.map, Map::Mission(..))
             || opts.setup && matches!(opts.map, Map::Browse(_)));
+    if opts.factory_slots != 0 {
+        if !fresh_builders || opts.factory_design.is_none() {
+            return Err(
+                "--factory-slots requires --factory-design in a new installed builder skirmish"
+                    .into(),
+            );
+        }
+        if opts
+            .players
+            .is_some_and(|n| n < 4 && opts.factory_slots >> n != 0)
+        {
+            return Err("--factory-slots includes a slot outside the player roster".into());
+        }
+    }
     if opts.factory_design.is_some() && !fresh_campaign && !fresh_builders {
         return Err("--factory-design requires a fresh campaign mission or a new --builders match with --mission or skirmish --browse".into());
     }
@@ -1710,10 +1753,72 @@ mod tests {
             let opts = result.unwrap();
             assert!(opts.builders);
             assert_eq!(opts.setup, setup);
+            assert_eq!(opts.factory_slots, 0);
             assert_eq!(
                 opts.factory_design,
                 Some(["EDUHT1".into(), "EDWART".into()])
             );
+            let mut words = args.split_whitespace().map(str::to_owned);
+            let mode = words.next().unwrap();
+            let slots = ["--factory-slots", "1"].map(String::from);
+            let selected = parse(mode, words.chain(slots)).unwrap();
+            assert_eq!(selected.factory_design, opts.factory_design);
+            assert_eq!(selected.factory_slots, 0b10);
+        }
+    }
+
+    #[test]
+    fn factory_slots_are_independent_of_teams_bots_and_flag_order() {
+        let parse_host = |args: &str| {
+            let args = format!("addr --builders --mission data map {args}");
+            parse("host".into(), args.split_whitespace().map(str::to_owned))
+        };
+        let opts =
+            parse_host("--factory-slots 2,0 --factory-design a b --teams 0,1,1 --bots 2").unwrap();
+        assert_eq!(opts.factory_slots, 0b0101);
+        assert_eq!(opts.players, Some(3));
+        assert_eq!(opts.bots, [2]);
+        let all = parse_host("--players 4 --factory-design a b --factory-slots 0,1,2,3").unwrap();
+        assert_eq!(all.factory_slots, 0b1111);
+    }
+
+    #[test]
+    fn factory_slots_require_distinct_in_roster_ids_and_an_installed_builder_design() {
+        let check = |args: &str| {
+            let mut words = args.split_whitespace().map(str::to_owned);
+            parse(words.next().unwrap(), words)
+        };
+        let prefix = "demo --builders --mission data map --factory-design a b --factory-slots";
+        for tail in [
+            "",
+            "4",
+            "255",
+            "-1",
+            "+1",
+            ",0",
+            "0,",
+            "0,,1",
+            "0,a",
+            "2,2",
+            "0 --factory-slots 1",
+            "0,2 --players 2",
+            "3 --teams 0,1,0",
+        ] {
+            assert!(check(&format!("{prefix} {tail}")).is_err(), "{tail}");
+        }
+        for args in [
+            "demo --builders --mission data map",
+            "play --campaign data name --factory-design a b",
+            "demo --builders --factory-design a b",
+            "demo --mission data map --factory-design a b",
+            "play --builders --mission data map --load old --factory-design a b",
+            "host addr --builders --mission data map --recover old --factory-design a b",
+            "join addr --from-host --builders --mission data map",
+            "replay file --builders --mission data map --factory-design a b",
+            "skirmish --builders --browse data",
+        ] {
+            let error = check(&format!("{args} --factory-slots 0")).err().unwrap();
+            assert!(!error.to_string().contains("--features graphics"), "{args}");
         }
     }
 

@@ -9,12 +9,13 @@ use super::{
 };
 use super::{
     Building, CARGO_CAPACITY, Combat, Error, MAX_WAYPOINTS, Magazine, Order, Plan, Player, Pos,
-    Product, Recipe, Role, Route, Scenario, Shield, Unit, UnitId, Weapon, World,
+    Product, Recipe, Role, Route, Scenario, Shield, Split, Unit, UnitId, Weapon, World,
 };
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x6f";
+const VERSION: &[u8; 4] = b"M25\x70";
+const SPLIT_RECIPE: u8 = 6;
 const POWER_OFF: u8 = 0x80;
 const SELLING: u8 = 0x80;
 const HAS_SALES: u8 = 0x80;
@@ -282,6 +283,7 @@ impl World {
         ) {
             (false, false, _) => 0,
             (true, false, false) => 1,
+            (true, true, false) if self.split.is_some() => SPLIT_RECIPE,
             (true, true, false) => 2,
             (false, true, _) => 3,
             (true, false, true) => 4,
@@ -306,12 +308,16 @@ impl World {
                 bytes.extend(plan.footprint.raw().to_le_bytes());
             }
             for product in [r.vehicle, r.carrier] {
-                write_combat(&mut bytes, product.combat);
-                bytes.extend(product.price.to_le_bytes());
-                bytes.extend(product.ticks.to_le_bytes());
+                write_product(&mut bytes, product);
             }
             for n in [r.capacity, r.reach] {
                 bytes.extend(n.to_le_bytes());
+            }
+            // Marked slots use the selected design above. All other slots
+            // keep the original vehicle and share every other recipe field.
+            if let Some(split) = &self.split {
+                bytes.push(split.slots);
+                write_product(&mut bytes, split.original.vehicle);
             }
         }
         bytes.push(match self.scenario {
@@ -563,9 +569,7 @@ impl World {
             bytes.extend(kit.mines.to_le_bytes());
         }
         if let Some(product) = self.defender {
-            write_combat(&mut bytes, product.combat);
-            bytes.extend(product.price.to_le_bytes());
-            bytes.extend(product.ticks.to_le_bytes());
+            write_product(&mut bytes, product);
         }
         if let Some(k) = self.kit {
             for p in [k.plant, k.factory].into_iter().chain(self.landing) {
@@ -578,9 +582,7 @@ impl World {
             bytes.extend(k.capacity.to_le_bytes());
             bytes.extend(k.reach.to_le_bytes());
             write_combat(&mut bytes, k.builder);
-            write_combat(&mut bytes, k.vehicle.combat);
-            bytes.extend(k.vehicle.price.to_le_bytes());
-            bytes.extend(k.vehicle.ticks.to_le_bytes());
+            write_product(&mut bytes, k.vehicle);
         }
         if self.conquest() || self.ed1() || self.ed2() || self.ed4() || self.ed5() {
             bytes.extend(self.constructor_id.map_or(0, UnitId::get).to_le_bytes());
@@ -591,8 +593,8 @@ impl World {
         if let Some(load) = self.shipment {
             load.write(&mut bytes);
         }
-        // One shared recipe. Even eliminated players retain individual
-        // histories so a destroyed unit cannot be spent a second time.
+        // Even eliminated players retain individual histories so a
+        // destroyed unit cannot be spent a second time.
         for player in self.players().filter(|&p| self.has_account(p)) {
             let account = &self.accounts[usize::from(player.0)];
             for count in account.building_orders.into_iter().take(self.order_slots()) {
@@ -835,7 +837,10 @@ impl World {
         let [flags] = input.take()?;
         self.factory_aa = flags & 0x40 != 0;
         let tag = flags & 0x3f;
-        if matches!(tag, 2 | 3 | 5) {
+        if tag == SPLIT_RECIPE && flags != tag {
+            return Err(Error::InvalidSnapshot);
+        }
+        if matches!(tag, 2 | 3 | 5 | SPLIT_RECIPE) {
             self.factory_design = Some([
                 u32::from_le_bytes(input.take()?),
                 u32::from_le_bytes(input.take()?),
@@ -843,7 +848,7 @@ impl World {
         }
         match tag {
             0 | 3 => (),
-            1 | 2 | 4 | 5 => {
+            1 | 2 | 4 | 5 | SPLIT_RECIPE => {
                 let buildings = [
                     input.plan()?,
                     input.plan()?,
@@ -864,11 +869,25 @@ impl World {
                 if !recipe.valid() {
                     return Err(Error::InvalidSnapshot);
                 }
+                if tag == SPLIT_RECIPE {
+                    let [slots] = input.take()?;
+                    let original = Recipe {
+                        vehicle: input.product()?,
+                        ..recipe
+                    };
+                    // validate_factory_design checks the product and mask
+                    // after the scenario and participant roster are known.
+                    self.split = Some(Box::new(Split { slots, original }));
+                }
                 self.recipe = Some(recipe);
             }
             _ => return Err(Error::InvalidSnapshot),
         }
-        self.scenario = match input.take()? {
+        let scenario = input.take()?;
+        if tag == SPLIT_RECIPE && scenario != [4] {
+            return Err(Error::InvalidSnapshot);
+        }
+        self.scenario = match scenario {
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [39] if self.participants == 7 && self.recipe.is_none() => {
                 self.read_salvage(input)?;
@@ -2032,6 +2051,12 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
     }
 }
 
+fn write_product(bytes: &mut Vec<u8>, product: Product) {
+    write_combat(bytes, product.combat);
+    bytes.extend(product.price.to_le_bytes());
+    bytes.extend(product.ticks.to_le_bytes());
+}
+
 pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     bytes.extend(combat.max_hp.to_le_bytes());
     bytes.extend(combat.max_temperature.to_le_bytes());
@@ -2093,6 +2118,9 @@ mod power_tests;
 
 #[cfg(test)]
 mod sell_tests;
+
+#[cfg(test)]
+mod split_tests;
 
 #[cfg(test)]
 mod tests {

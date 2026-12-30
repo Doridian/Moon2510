@@ -494,6 +494,32 @@ fn summary_with_turns(
         let scale = (width / (9. * cells)).min(1.54);
         c.text(x + 411. - 9. * scale * cells, top, &value, scale, PAPER);
     }
+    // Installed construction has at most one team row. The remaining
+    // space identifies the guest's locally resolved factory loadout.
+    if opts.builders
+        && opts.players.is_some_and(|n| n <= 4)
+        && let Some([hull, weapon]) = &opts.factory_design
+    {
+        let product = format!("Factory   {hull} + {weapon}");
+        let scale = (394. / (9. * product.chars().count() as f32)).min(1.5);
+        c.text(x + 18., y + 346., &product, scale, PAPER);
+        let slots = if opts.factory_slots == 0 {
+            "All players".to_owned()
+        } else {
+            (0..4)
+                .filter(|&slot| opts.factory_slots & (1u8 << slot) != 0)
+                .map(|slot| format!("P{slot}"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        c.text(
+            x + 18.,
+            y + 378.,
+            &format!("Custom slots   {slots}"),
+            1.5,
+            GOLD,
+        );
+    }
     let Some(teams) = &opts.teams else {
         c.text(x + 18., y + 265., "FREE FOR ALL", 1.6, CYAN);
         return;
@@ -586,6 +612,7 @@ mod tests {
             teams: None,
             fog: true,
             design: None,
+            factory_slots: 0,
             terrain: 42,
             checksum: 71,
         };

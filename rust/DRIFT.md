@@ -2,7 +2,7 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 111. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 112. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -140,17 +140,20 @@ It does not infer kills from casualties or assign a score. An eliminated
 player on the winning team still wins. Only a completed skirmish reveals
 other players' balances, including in replay output.
 
-## Installed skirmish factories at rules 104
+## Installed skirmish factories at rules 112
 
 C++ [filters fitting parts](../src/production.cpp#L653) and
 [adds component costs](../src/production.cpp#L1025). Rust offers one
-ground vehicle with one weapon from the opening ED skirmish catalogue.
-All players share it. No mid-match research, player-specific products,
-secondary guns or changes to carriers. The [design checks](src/world/design.rs)
+alternate vehicle from the opening ED skirmish catalogue. Each player
+uses either that pair or the default throughout the match. This models
+owner-specific costs, production time and weapons. There is no mid-match
+research, per-order selection, secondary gun or change to carriers. The [design checks](src/world/design.rs)
 require the same opening equipment, price, build time, ammunition and
 construction recipe on load. The default and its explicit equivalent
 share one starting state. A campaign research grant cannot unlock a
-skirmish vehicle.
+skirmish vehicle. A rocket already in flight after its launcher dies
+must still match the vehicle assigned to its owner. The earlier loader
+could accept a different weapon after a casualty. This was a Rust bug.
 
 [Artwork](src/display/models/builders.rs) comes from the builder
 recipe and each player's slot. Constructors use EDUBU1 for display
@@ -451,13 +454,14 @@ The setup menu supports alternating teams and a local editor for 2 to
 browser prefers a playable map on first open, then allows manual selection
 of isolated starts so players can change teams. There is no faction selection. By default installed
 skirmishes use standard factories and vehicles without mission scripts.
-The builder option uses the installed ED recipe for all players. Start
+The builder option shares ED construction plans. Each player has a fixed
+opening vehicle. Start
 markers guide placement. The browser can skip maps that lack a connected
 set of construction sites near ore. This can change with the roster. Terrain ID
 covers the shared terrain. It does not check starting positions. Fresh
 launches compare the whole initial save to the preview before opening a
 connection, then pass the checked session to the match. Peers still
-validate the initial state. Rules and snapshots remain at version 101.
+validate the initial state, including the per-player vehicle choices.
 
 ## Campaign journal regression
 

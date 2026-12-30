@@ -106,7 +106,7 @@ impl<'a> Lobby<'a> {
         if !matches {
             return Err(invalid("map differs from opening skirmish"));
         }
-        self.settings = Some(HostSettings {
+        let settings = HostSettings {
             map,
             seed,
             turns,
@@ -118,9 +118,14 @@ impl<'a> Lobby<'a> {
             teams: (0..self.count).map(|id| world.team(Player(id))).collect(),
             fog: world.fog_enabled(),
             design: world.factory_design(),
+            factory_slots: world.factory_slots(),
             terrain: terrain_id(land),
             checksum,
-        });
+        };
+        if !settings.valid_factory_slots() {
+            return Err(invalid("invalid factory slot mask for skirmish"));
+        }
+        self.settings = Some(settings);
         Ok(self)
     }
 
@@ -532,6 +537,60 @@ mod tests {
 
     #[test]
     #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn builder_preview_keeps_assignments_across_bot_and_guest_admission() {
+        let game = crate::world::split_builder_opening(0b101);
+        let other = crate::world::split_builder_opening(0b011);
+        let host = MachineId(2);
+        let guest = MachineId(1);
+        let now = Instant::now();
+        let mut lobby = Lobby::new(host, &game)
+            .unwrap()
+            .with_settings(SkirmishMap::Builders, 12, 123)
+            .unwrap()
+            .with_bots(&[MachineId(0)])
+            .unwrap();
+        let (server, query) = sockets();
+        lobby.enqueue(server, now).unwrap();
+        let response = std::thread::spawn(move || settings::query_settings(query));
+        finish_query(&mut lobby, now);
+        let mut preview = response.join().unwrap().unwrap();
+        assert_eq!((preview.bots, preview.open), (0b001, 0b010));
+        assert_eq!(preview.factory_slots, 0b101);
+        assert_eq!(preview.design, game.world().factory_design());
+        assert!(preview.matches(&game));
+        assert!(!preview.matches(&other));
+        preview.design.as_mut().unwrap()[1] ^= 1;
+        assert!(!preview.matches(&game));
+        preview.design = game.world().factory_design();
+        preview.factory_slots = 0b011;
+        assert!(!preview.matches(&game));
+        assert!(!preview.matches(&other));
+
+        // A guest using the same vehicle IDs for different seats cannot
+        // claim the last slot. The correct opening can still join.
+        assert_eq!(
+            game.world().factory_design(),
+            other.world().factory_design()
+        );
+        for (opening, accepted) in [(&other, false), (&game, true)] {
+            let (server, mut client) = sockets();
+            lobby.enqueue(server, now).unwrap();
+            let mut request = header(guest, host, 3, *b"M25J", state_checksum(opening)).to_vec();
+            request.extend(preview.turns.to_le_bytes());
+            client.write_all(&request).unwrap();
+            let result = admission(&mut lobby, now);
+            if accepted {
+                assert_eq!(result.unwrap(), guest);
+                assert_eq!(lobby.settings_reply().unwrap()[7] >> 4, 0b101);
+            } else {
+                assert!(result.unwrap_err().to_string().contains("starting state"));
+                assert!(lobby.open_slots().eq([guest]));
+            }
+        }
+    }
+
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
     fn fragmented_query_samples_open_slots_after_a_real_guest_joins() {
         let now = Instant::now();
         let host = MachineId(3);
@@ -581,6 +640,7 @@ mod tests {
                 teams: Some(vec![15, 2, 15, 2]),
                 fog: true,
                 design: None,
+                factory_slots: 0,
                 terrain: terrain_id(game.world().land()),
                 checksum,
             })

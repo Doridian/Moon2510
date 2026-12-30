@@ -129,13 +129,31 @@ fn installed_builders_require_matching_factory_design_and_keep_it_on_host_handof
         .ground_designs(&queue)?
         .find(|d| !params.is_builder_default(d).unwrap())
         .expect("nondefault opening ED design");
-    let game = game.with_builder_design(&params, design.ids)?;
-    assert!(game.world().matches_factory_design(&design));
-    exercise(&dir, &name, game, Some([design.hull, design.weapon]))
+    let pair = Some([design.hull, design.weapon]);
+    let shared = Session::restore(game.world().land().clone(), &game.save())?
+        .with_builder_design(&params, design.ids)?;
+    assert!(shared.world().matches_factory_design(&design));
+    exercise(&dir, &name, shared, pair)?;
+    // P1 is initially a guest. The custom product follows the player
+    // through the host change, even with non-contiguous team IDs.
+    let mixed = game.with_builder_design_slots(&params, design.ids, 2)?;
+    assert_eq!(mixed.world().factory_design_for(Player(0)), None);
+    assert_eq!(
+        mixed.world().factory_design_for(Player(1)),
+        Some(design.ids)
+    );
+    exercise(&dir, &name, mixed, pair)
 }
 
 fn exercise(dir: &str, name: &str, mut game: Session, design: Option<[&str; 2]>) -> Result<()> {
-    let case = if design.is_some() { "design" } else { "form" };
+    let split = game.world().factory_slots() != 0;
+    let case = if split {
+        "split"
+    } else if design.is_some() {
+        "design"
+    } else {
+        "form"
+    };
     let path = std::env::temp_dir().join(format!("moon-builder-{case}-{}", std::process::id()));
     fs::create_dir(&path)?;
     let saves = Saves(path);
@@ -159,6 +177,9 @@ fn exercise(dir: &str, name: &str, mut game: Session, design: Option<[&str; 2]>)
             } else {
                 if let Some([hull, weapon]) = design {
                     flags.extend(["--factory-design", hull, weapon]);
+                    if split {
+                        flags.extend(["--factory-slots", "1"]);
+                    }
                 }
                 flags.extend([
                     "--seed",
@@ -183,11 +204,15 @@ fn exercise(dir: &str, name: &str, mut game: Session, design: Option<[&str; 2]>)
         if opts.factory_design.is_some() {
             // The same map, seed, teams and fog must not admit a different recipe.
             let mut wrong = opts.clone();
-            wrong.factory_design = None;
+            if split {
+                wrong.factory_slots = 1;
+            } else {
+                wrong.factory_design = None;
+            }
             wrong.autosave = None;
             let mut guest = join(Setup::new(wrong)?, false, &address, host_slot);
             let error = until(|| match guest.advance() {
-                Ok(Some(_)) => panic!("default factory joined a custom match"),
+                Ok(Some(_)) => panic!("mismatched factory assignments joined a custom match"),
                 Ok(None) => None,
                 Err(e) => Some(e),
             });

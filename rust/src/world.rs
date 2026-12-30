@@ -16,6 +16,8 @@ mod defense;
 mod defense_air;
 mod design;
 #[cfg(test)]
+pub(crate) use design::tests::split_builder_opening;
+#[cfg(test)]
 mod destruction_tests;
 mod economy;
 mod electronics;
@@ -736,6 +738,14 @@ enum Scenario {
     Lc6,
 }
 
+/// Installed builders outside the selected slots retain the original vehicle.
+/// Both recipes share building plans, power limits and the carrier.
+#[derive(Clone, Debug)]
+struct Split {
+    slots: u8,
+    original: Recipe,
+}
+
 #[derive(Clone, Debug)]
 pub struct World {
     land: Arc<Land>,
@@ -783,6 +793,7 @@ pub struct World {
     shipment: Option<relay::Shipment>,
     constructor_id: Option<UnitId>,
     recipe: Option<Recipe>,
+    split: Option<Box<Split>>,
     factory_design: Option<[u32; 2]>,
     factory_aa: bool,
     accounts: [construction::Account; 4],
@@ -854,6 +865,7 @@ impl World {
             shipment: None,
             constructor_id: None,
             recipe: None,
+            split: None,
             factory_design: None,
             factory_aa: false,
             accounts: [construction::Account::default(); 4],
