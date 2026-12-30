@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52690705092) passed at rules 97. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52692371824) passed at rules 100. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, local and network setup, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -74,6 +74,21 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Installed skirmish maps
+
+- [Map setup](README.md#installed-skirmish-maps) supports local play, hosting,
+  joining and recovery. All 36 eligible installed previews matched direct
+  launches. Set `MOON_WD` to the WDFiles directory and run
+  `cargo test --locked --features graphics --bin moon2510 installed_skirmish_maps -- --ignored`.
+  The [loose terrain test](src/display/browser/waiting/loose.rs) replaces
+  the file before joining, restores it and retries through turn one.
+- Mac and Linux passed strict Clippy, 704 library tests, 59 terminal tests
+  and 174 graphical tests. All 36 interchange files were byte-identical
+  across systems and to the original rules 101 run. A live fogged 2v2
+  switched from a Mac host to Linux after tick 10. A guest reclaimed its
+  slot while a partial connection stayed open. All ticks, recordings,
+  saves and recovery files matched across peers to victory at tick 225.
 
 ### Recovery from skirmish setup and bot takeover
 

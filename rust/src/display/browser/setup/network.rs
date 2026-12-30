@@ -3,7 +3,7 @@ mod config;
 
 use super::{
     ACTIVE, BACK, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Options, PANEL, PAPER, Result, START,
-    row,
+    map_label, row,
 };
 use config::Config;
 
@@ -169,7 +169,13 @@ impl Network {
         });
     }
 
-    pub(super) fn draw(&self, c: &mut Canvas, opts: &Options, error: Option<&str>) {
+    pub(super) fn draw(
+        &self,
+        c: &mut Canvas,
+        opts: &Options,
+        terrain_id: u64,
+        error: Option<&str>,
+    ) {
         let x = (c.w - 1200.) * 0.5;
         let y = (c.h - 740.) * 0.5;
         let cfg = &self.config;
@@ -270,11 +276,11 @@ impl Network {
                 );
             }
         }
-        summary(c, opts, x + 730., y + 112.);
+        summary(c, opts, terrain_id, x + 730., y + 112.);
         c.text(
             x + 40.,
             y + 565.,
-            "Play with trusted peers only. Match settings and the host slot must agree.",
+            "Play with trusted peers only. Match the terrain ID, settings and host slot.",
             1.4,
             PAPER,
         );
@@ -328,17 +334,13 @@ impl Network {
     }
 }
 
-fn summary(c: &mut Canvas, opts: &Options, x: f32, y: f32) {
+fn summary(c: &mut Canvas, opts: &Options, terrain_id: u64, x: f32, y: f32) {
     c.rect(x, y, 430., 427., PANEL);
     c.text(x + 18., y + 19., "MATCH SETTINGS", 1.65, CYAN);
-    let map = if opts.builders {
-        "Basin / Builders"
-    } else {
-        "Arena"
-    };
     let turns = opts.turns.unwrap_or(if opts.builders { 4000 } else { 200 });
     let rows = [
-        ("Map", map.to_owned()),
+        ("Map", map_label(opts)),
+        ("Terrain ID", format!("{terrain_id:016x}")),
         ("Players", opts.players.unwrap_or(2).to_string()),
         ("Fog", if opts.fog { "On" } else { "Off" }.into()),
         if opts.recover.is_some() {
@@ -349,16 +351,12 @@ fn summary(c: &mut Canvas, opts: &Options, x: f32, y: f32) {
         ("Turns", turns.to_string()),
     ];
     for (i, (name, value)) in rows.into_iter().enumerate() {
-        let top = y + 63. + 39. * i as f32;
+        let top = y + 50. + 34. * i as f32;
         c.text(x + 18., top, name, 1.5, MUTED);
-        let scale = (267. / (9. * value.len() as f32)).min(1.54);
-        c.text(
-            x + 411. - 9. * scale * value.len() as f32,
-            top,
-            &value,
-            scale,
-            PAPER,
-        );
+        let cells = value.chars().count().max(1) as f32;
+        let width = 411. - 18. - 16. - 9. * 1.5 * name.len() as f32;
+        let scale = (width / (9. * cells)).min(1.54);
+        c.text(x + 411. - 9. * scale * cells, top, &value, scale, PAPER);
     }
     let Some(teams) = &opts.teams else {
         c.text(x + 18., y + 265., "FREE FOR ALL", 1.6, CYAN);
@@ -378,7 +376,7 @@ fn summary(c: &mut Canvas, opts: &Options, x: f32, y: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::options::{Mode, parse};
+    use crate::options::{Map, Mode, parse};
 
     fn setup() -> Options {
         let args =
@@ -440,8 +438,33 @@ mod tests {
     }
 
     #[test]
+    fn long_mission_and_land_names_fit_the_full_team_summary() {
+        let mut opts = setup();
+        opts.turns = Some(u32::MAX);
+        let id = moon2510::session::terrain_id(&moon2510::land::Land::arena());
+        for map in [
+            Map::Mission(
+                "Games/Maps.wd".into(),
+                "Levels/Śnieżna przełęcz 123456789012345".into(),
+            ),
+            Map::Loose("Worlds/東京 valley with a very long file name.lnd".into()),
+        ] {
+            opts.map = map;
+            let mut c = Canvas::new(1200, 740);
+            summary(&mut c, &opts, id, 0., 0.);
+            assert!(!c.vertices.is_empty());
+            assert!(c.vertices.iter().all(|v| {
+                let x = (v.pos[0] + 1.) * c.w * 0.5;
+                let y = (1. - v.pos[1]) * c.h * 0.5;
+                (-0.001..=430.001).contains(&x) && (-0.001..=427.001).contains(&y)
+            }));
+        }
+    }
+
+    #[test]
     fn recovery_preview_shows_file_source_turn_budget_and_autosave() {
         let mut opts = setup();
+        opts.map = Map::Mission("Maps.wd".into(), "Two Hills".into());
         opts.recover = Some("last.state".into());
         opts.autosave = Some("next.state".into());
         opts.turns = Some(75);
@@ -449,7 +472,7 @@ mod tests {
         let form = Network::new(&opts);
         assert_eq!(form.key(KeyCode::Escape), Some(Input::Back));
         let mut c = Canvas::new(1200, 740);
-        form.draw(&mut c, &opts, None);
+        form.draw(&mut c, &opts, 0xabc123, None);
         let label = |x, y, text: &str, size, color| {
             let mut expected = Canvas::new(1200, 740);
             expected.text(x, y, text, size, color);
@@ -461,19 +484,35 @@ mod tests {
         };
         assert!(label(40., 78., "NETWORK RECOVERY", 1.5, CYAN));
         assert!(label(730., 78., "ROTATING AUTOSAVE ON", 1.5, GOLD));
-        assert!(label(748., 292., "Recovery", 1.5, MUTED));
+        let map = map_label(&opts);
+        assert!(label(
+            1141. - 9. * 1.54 * map.chars().count() as f32,
+            162.,
+            &map,
+            1.54,
+            PAPER
+        ));
+        assert!(label(748., 196., "Terrain ID", 1.5, MUTED));
+        assert!(label(
+            1141. - 9. * 1.54 * 16.,
+            196.,
+            "0000000000abc123",
+            1.54,
+            PAPER
+        ));
+        assert!(label(748., 298., "Recovery", 1.5, MUTED));
         assert!(label(
             1141. - 9. * 1.54 * 9.,
-            292.,
+            298.,
             "From file",
             1.54,
             PAPER
         ));
-        assert!(label(1141. - 9. * 1.54 * 2., 331., "75", 1.54, PAPER));
+        assert!(label(1141. - 9. * 1.54 * 2., 332., "75", 1.54, PAPER));
         assert!(label(66.5, 661., "ESC  EXIT", 2., PAPER));
         for (w, h) in [(800, 1200), (3100, 1350)] {
             let mut c = Canvas::new(w, h);
-            form.draw(&mut c, &opts, None);
+            form.draw(&mut c, &opts, u64::MAX, None);
             assert!(
                 c.vertices
                     .iter()
@@ -494,7 +533,7 @@ mod tests {
         assert_eq!(form.key(KeyCode::Tab), Some(Input::Focus(CONTROL)));
         for (w, h) in [(1200, 740), (800, 1200), (3100, 1350)] {
             let mut c = Canvas::new(w, h);
-            form.draw(&mut c, &opts, Some(&"x".repeat(200)));
+            form.draw(&mut c, &opts, u64::MAX, Some(&"x".repeat(200)));
             assert!(
                 c.vertices
                     .iter()

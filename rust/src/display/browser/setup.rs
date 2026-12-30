@@ -1,5 +1,11 @@
 //! Configure a skirmish before creating its recording or opening the match.
+mod catalog;
+#[cfg(test)]
+mod map_tests;
 mod network;
+use crate::{LaunchData, Progress};
+use catalog::{Catalog, map_label};
+use moon2510::session::terrain_id;
 mod preview;
 use super::{ActiveEventLoop, ControlFlow, Window, waiting::Waiting};
 use crate::{Land, MAX_RECOVERY, Objective, Player, Recovery, read_file};
@@ -35,6 +41,8 @@ fn row(i: usize) -> [f32; 4] {
 pub(super) struct Setup {
     opts: Options,
     game: Session,
+    catalog: Catalog,
+    terrain: u64,
     focus: usize,
     error: Option<String>,
     network: Option<Network>,
@@ -46,12 +54,13 @@ pub(super) struct Setup {
 
 impl Setup {
     pub(super) fn new(mut opts: Options) -> Result<Self> {
+        let catalog = Catalog::open(&mut opts)?;
         if let Some(path) = &opts.recover {
             let bytes = read_file(path, MAX_RECOVERY)?;
             let land = if opts.builders {
                 Land::basin()
             } else {
-                Land::arena()
+                crate::terrain(opts.map.clone())?.0
             };
             let game = Recovery::decode(land, &bytes)?.into_latest();
             let count = game.next_sequences().len() as u8;
@@ -68,6 +77,8 @@ impl Setup {
             opts.fog = game.world().fog_enabled();
             return Ok(Self {
                 network: Some(Network::new(&opts)),
+                catalog,
+                terrain: terrain_id(game.world().land()),
                 opts,
                 game,
                 focus: 0,
@@ -78,8 +89,11 @@ impl Setup {
         }
         opts.players.get_or_insert(2);
         opts.seed.get_or_insert(2510);
+        let game = Self::preview(&opts)?;
         Ok(Self {
-            game: Self::preview(&opts)?,
+            terrain: terrain_id(game.world().land()),
+            game,
+            catalog,
             opts,
             focus: 0,
             error: None,
@@ -92,6 +106,46 @@ impl Setup {
     #[cfg(test)]
     pub(super) fn into_waiting(self) -> Option<Waiting> {
         self.waiting
+    }
+
+    #[cfg(test)]
+    pub(super) fn preview_save(&self) -> Vec<u8> {
+        self.game.save()
+    }
+
+    fn external(&self) -> bool {
+        matches!(self.opts.map, Map::Mission(..) | Map::Loose(_))
+    }
+
+    fn launch_data(&self) -> Result<LaunchData> {
+        let mut data = LaunchData {
+            recovery: self.recovery.clone(),
+            ..LaunchData::default()
+        };
+        if self.external() {
+            let pair = crate::terrain(self.opts.map.clone())?;
+            // The starts and their order matter just as much as the land.
+            // Hand off the checked input so the worker never reopens it.
+            if self.recovery.is_some() {
+                if terrain_id(&pair.0) != self.terrain {
+                    return Err("Terrain changed since recovery preview".into());
+                }
+            } else {
+                let mut local = self.opts.clone();
+                local.record = None;
+                local.autosave = None;
+                let input = LaunchData {
+                    terrain: Some(pair.clone()),
+                    ..LaunchData::default()
+                };
+                let current = crate::prepare_observed(local, None, &Progress::default(), input)?;
+                if current.state.game.save() != self.game.save() {
+                    return Err("Map changed since preview. Check the selected terrain.".into());
+                }
+            }
+            data.terrain = Some(pair);
+        }
+        Ok(data)
     }
 
     fn preview(opts: &Options) -> Result<Session> {
@@ -122,8 +176,7 @@ impl Setup {
     fn value(&self, index: usize) -> String {
         let opts = &self.opts;
         match index {
-            0 if opts.builders => "Basin / Builders".into(),
-            0 => "Arena".into(),
+            0 => map_label(opts),
             1 => self.game.next_sequences().len().to_string(),
             2 => match &opts.teams {
                 None => "Free for all".into(),
@@ -141,7 +194,14 @@ impl Setup {
     fn change(&mut self, index: usize, next: bool) -> Result<()> {
         let mut opts = self.opts.clone();
         let count = opts.players.unwrap_or(2);
+        let mut selection = None;
         match index {
+            0 if self.external() => {
+                selection = self.catalog.next(&mut opts, next);
+                if selection.is_none() {
+                    return Ok(());
+                }
+            }
             0 => {
                 opts.builders = !opts.builders;
                 opts.map = if opts.builders { Map::Flat } else { Map::Arena };
@@ -150,7 +210,11 @@ impl Setup {
                 }
             }
             1 => {
-                let max = if opts.builders { 4 } else { 16 };
+                let max = if opts.builders {
+                    4
+                } else {
+                    self.catalog.capacity()
+                };
                 let n = if next {
                     if count == max { 2 } else { count + 1 }
                 } else if count == 2 {
@@ -185,6 +249,10 @@ impl Setup {
             }
         }
         let game = Self::preview(&opts)?;
+        if let Some(index) = selection {
+            self.catalog.select(index);
+        }
+        self.terrain = terrain_id(game.world().land());
         self.game = game;
         self.opts = opts;
         Ok(())
@@ -278,9 +346,9 @@ impl Picker for Setup {
             }
             Action::Edit(network::Input::Start) => {
                 let opts = self.network.as_ref()?.options(&self.opts);
-                opts.map(|options| {
-                    self.waiting = Some(Waiting::from_setup(options, self.recovery.clone()));
-                    None
+                opts.and_then(|options| {
+                    self.waiting = Some(Waiting::from_setup(options, self.launch_data()?));
+                    Ok(None)
                 })
             }
             Action::Edit(input) => {
@@ -293,7 +361,10 @@ impl Picker for Setup {
                 self.waiting = None;
                 Ok(None)
             }
-            Action::Start => crate::prepare(self.opts.clone()).map(Some),
+            Action::Start => self.launch_data().and_then(|data| {
+                crate::prepare_observed(self.opts.clone(), None, &Progress::default(), data)
+                    .map(Some)
+            }),
             Action::Quit => return None,
         };
         match result {
@@ -321,7 +392,7 @@ impl Picker for Setup {
             return waiting.draw(c);
         }
         if let Some(network) = &self.network {
-            return network.draw(c, &self.opts, self.error.as_deref());
+            return network.draw(c, &self.opts, self.terrain, self.error.as_deref());
         }
         let x = (c.w - 1200.) * 0.5;
         let y = (c.h - 740.) * 0.5;
@@ -329,6 +400,7 @@ impl Picker for Setup {
         c.text(x + 40., y + 35., "SKIRMISH", 3.4, PAPER);
         c.text(x + 40., y + 78., "UP/DOWN SELECT    < > CHANGE", 1.5, CYAN);
         preview::draw(c, &self.game, [x + 730., y + 86.]);
+        let can_cycle = self.catalog.can_cycle(self.opts.players.unwrap_or(2));
         for (i, label) in LABELS.into_iter().enumerate() {
             let [l, t, w, h] = row(i);
             let focus = i == self.focus;
@@ -344,9 +416,11 @@ impl Picker for Setup {
                 1.8,
                 if focus { PAPER } else { MUTED },
             );
-            for (at, sign) in [(235., "<"), (630., ">")] {
-                c.rect(x + at, y + t + 7., 54., h - 14., INK);
-                c.text(x + at + 17., y + t + 22., sign, 2.2, highlight);
+            if i != 0 || !self.external() || can_cycle {
+                for (at, sign) in [(235., "<"), (630., ">")] {
+                    c.rect(x + at, y + t + 7., 54., h - 14., INK);
+                    c.text(x + at + 17., y + t + 22., sign, 2.2, highlight);
+                }
             }
             let value = self.value(i);
             let scale = (320. / (9. * value.len() as f32)).min(2.);
@@ -358,7 +432,13 @@ impl Picker for Setup {
                 PAPER,
             );
         }
-        let hint = if self.opts.builders {
+        let hint = if can_cycle {
+            "Map arrows skip levels with too few starts."
+        } else if matches!(self.opts.map, Map::Loose(_)) {
+            "Player starts are generated on this terrain."
+        } else if self.external() {
+            "Only this map is available for this roster."
+        } else if self.opts.builders {
             "Start with a builder. Power a base and train a force."
         } else {
             "Start with a factory, a vehicle and 500 credits."
@@ -373,23 +453,31 @@ impl Picker for Setup {
                 GOLD,
             );
         } else {
-            let note = if self
+            let note = if matches!(self.opts.map, Map::Loose(_)) {
+                format!("Terrain {:016x}    Up to 16 players", self.terrain)
+            } else if self.external() {
+                format!(
+                    "Terrain {:016x}    {} starts",
+                    self.terrain,
+                    self.catalog.capacity()
+                )
+            } else if self
                 .opts
                 .teams
                 .as_ref()
                 .is_some_and(|ids| !alternating(ids))
             {
-                "Changing player count resets custom teams."
+                "Changing player count resets custom teams.".to_owned()
             } else if self.opts.teams.is_some() {
                 if self.opts.players == Some(2) {
-                    "Increase Players to 3 or more for allies."
+                    "Increase Players to 3 or more for allies.".to_owned()
                 } else {
-                    "Allies share sight and can send credits."
+                    "Allies share sight and can send credits.".to_owned()
                 }
             } else {
-                "Select Teams for two alternating sides."
+                "Select Teams for two alternating sides.".to_owned()
             };
-            c.text(x + 40., y + 596., note, 1.35, MUTED);
+            c.text(x + 40., y + 596., &note, 1.35, MUTED);
         }
         let start = if self.opts.autosave.is_some() {
             "ENTER  NETWORK"

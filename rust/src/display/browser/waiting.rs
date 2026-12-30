@@ -1,16 +1,18 @@
 //! Show connection progress without moving the event loop onto a socket.
+#[cfg(test)]
+mod loose;
 mod panel;
 #[cfg(test)]
 mod reconnect;
 use super::*;
-use crate::{NetworkStatus, Prepared, Progress, network_status::Monitor};
+use crate::{LaunchData, NetworkStatus, Prepared, Progress, network_status::Monitor};
 use std::sync::Mutex;
 
 type Job = JoinHandle<std::result::Result<Prepared, String>>;
 
 pub(super) struct Waiting {
     options: Option<Options>,
-    recovery: Option<Arc<[u8]>>,
+    input: LaunchData,
     job: Option<Job>,
     monitor: Arc<Mutex<Monitor>>,
     shown: NetworkStatus,
@@ -19,10 +21,10 @@ pub(super) struct Waiting {
 
 impl Waiting {
     pub(super) fn new(options: Options) -> Self {
-        Self::from_setup(options, None)
+        Self::from_setup(options, LaunchData::default())
     }
 
-    pub(super) fn from_setup(options: Options, recovery: Option<Arc<[u8]>>) -> Self {
+    pub(super) fn from_setup(options: Options, input: LaunchData) -> Self {
         let address = match &options.mode {
             Mode::Host(a) | Mode::Join(a) => a.clone(),
             _ => unreachable!("network mode"),
@@ -37,7 +39,7 @@ impl Waiting {
         monitor.status = shown.clone();
         Self {
             options: Some(options),
-            recovery,
+            input,
             job: None,
             monitor: Arc::new(Mutex::new(monitor)),
             shown,
@@ -49,13 +51,13 @@ impl Waiting {
     // must not open a listener or claim a place on a remote host.
     fn advance(&mut self) -> Result<Option<Prepared>> {
         if let Some(options) = self.options.take() {
-            let recovery = self.recovery.take();
+            let input = std::mem::take(&mut self.input);
             let progress = Progress(Some(Arc::downgrade(&self.monitor)));
             self.job = Some(
                 std::thread::Builder::new()
                     .name("lobby".into())
                     .spawn(move || {
-                        crate::prepare_observed(options, None, &progress, recovery.as_deref())
+                        crate::prepare_observed(options, None, &progress, input)
                             .map_err(|e| e.to_string())
                     })?,
             );

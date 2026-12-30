@@ -4,7 +4,9 @@ use super::{PathBuf, Result, Surface};
 pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 skirmish             Set up local or network play (requires graphics)
                                 Defaults to --arena. Use --builders for the basin.
+                                Choose terrain with --browse, --mission or --land.
                                 Use --autosave or --recover to open network setup.
+                                For recovery, specify the original terrain without --browse.
   moon2510 demo                 Run bots to victory or the turn limit
   moon2510 play                 Command your side against bots
   moon2510 host IP:PORT         Accept trusted peers
@@ -64,7 +66,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --arena                       Synthetic map with water and deposits
   --builders                    Basin or --mission WDFILES NAME (2 to 4 builders)
   --fog                         Limit visibility to friendly sight on a new map
-  --browse WDFILES              Choose a standalone mission in play/demo --window
+  --browse WDFILES              Choose a map in skirmish or play/demo --window
   --campaign WDFILES SCRIPT     Start the active mission or choose in a local window
   --select SLOT                 Choose an offered campaign mission directly
   --pad-cargo N     Reserve 1-5000 credits for delivery to a constructed pad
@@ -283,12 +285,18 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     while let Some(flag) = args.next() {
         let mut value = || {
             args.next()
+                .filter(|v| !(setup && (v.is_empty() || v.starts_with("--"))))
                 .ok_or_else(|| format!("missing value for {flag}"))
         };
         match flag.as_str() {
             // Skirmish setup shares these options with direct launches.
             "--builders" if !opts.builders => opts.builders = true,
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
+            "--browse" if matches!(opts.map, Map::Flat) => opts.map = Map::Browse(value()?.into()),
+            "--mission" if matches!(opts.map, Map::Flat) => {
+                opts.map = Map::Mission(value()?, value()?)
+            }
+            "--land" if matches!(opts.map, Map::Flat) => opts.map = Map::Loose(value()?),
             "--players" => opts.players = Some(value()?.parse()?),
             "--teams" if opts.teams.is_none() => opts.teams = Some(team_ids(&value()?)?),
             "--seed" => opts.seed = Some(value()?.parse()?),
@@ -416,14 +424,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 opts.map = Map::Surface(value()?.into(), Surface::Tutorial)
             }
             "--select" if opts.selected.is_none() => opts.selected = Some(value()?.parse()?),
-            "--browse" if matches!(opts.map, Map::Flat) => opts.map = Map::Browse(value()?.into()),
             "--campaign" if matches!(opts.map, Map::Flat) => {
                 opts.map = Map::Campaign(value()?, value()?)
             }
-            "--mission" if matches!(opts.map, Map::Flat) => {
-                opts.map = Map::Mission(value()?, value()?)
-            }
-            "--land" if matches!(opts.map, Map::Flat) => opts.map = Map::Loose(value()?),
             "--pad-carriers" if opts.pad_carriers == 0 => {
                 opts.pad_carriers = value()?.parse()?;
                 if !(1..=2).contains(&opts.pad_carriers) {
@@ -464,14 +467,23 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
         }
     }
-    if opts.setup && !opts.builders {
-        opts.map = Map::Arena;
+    if opts.setup {
+        if opts.builders && !matches!(opts.map, Map::Flat) {
+            return Err("skirmish --builders requires the built-in basin".into());
+        }
+        if opts.recover.is_some() && matches!(opts.map, Map::Browse(_)) {
+            return Err("--browse conflicts with --recover. Specify --mission or --land.".into());
+        }
+        if !opts.builders && matches!(opts.map, Map::Flat) {
+            opts.map = Map::Arena;
+        }
     }
+    // The skirmish browser allows the same roster options as a pinned map.
+    let restricted_roster = matches!(opts.map, Map::Campaign(..) | Map::Surface(..))
+        || !opts.setup && matches!(opts.map, Map::Browse(_));
     if let Some(teams) = &opts.teams {
-        if matches!(
-            opts.map,
-            Map::Campaign(..) | Map::Surface(..) | Map::Browse(_)
-        ) || matches!(opts.mode, Mode::Replay(_))
+        if restricted_roster
+            || matches!(opts.mode, Mode::Replay(_))
             || opts.load.is_some()
             || opts.recover.is_some()
         {
@@ -553,13 +565,12 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             || !matches!(opts.mode, Mode::Play | Mode::Demo)
             || opts.load.is_some())
     {
-        return Err("--browse WDFILES requires play or demo with --window and a new game".into());
+        return Err(
+            "--browse WDFILES requires skirmish or a new play/demo game with --window".into(),
+        );
     }
     if !opts.builders
-        && matches!(
-            opts.map,
-            Map::Surface(..) | Map::Campaign(..) | Map::Browse(_)
-        )
+        && restricted_roster
         && opts.players.is_some_and(|n| match opts.map {
             Map::Surface(_, surface) => n != surface.players(),
             Map::Campaign(..) => !(2..=4).contains(&n),
@@ -654,9 +665,14 @@ mod tests {
     #[test]
     fn local_skirmish_setup_rejects_other_modes_and_invalid_presets() {
         for args in [
-            "--mission data map",
-            "--land map",
-            "--browse data",
+            "--mission data",
+            "--mission data --arena",
+            "--land",
+            "--browse",
+            "--browse data --recover old",
+            "--recover old --browse data",
+            "--mission data map --placements params",
+            "--browse data --teams 0,1 --players 3",
             "--campaign data name",
             "--ed1 data",
             "--load file",
@@ -675,6 +691,67 @@ mod tests {
                 args.split_whitespace().map(str::to_owned),
             );
             assert!(result.is_err(), "{args}");
+        }
+    }
+
+    #[test]
+    fn skirmish_setup_accepts_only_one_terrain_source() {
+        let sources = [
+            "--arena",
+            "--builders",
+            "--browse data",
+            "--mission data map",
+            "--land map.lnd",
+        ];
+        for first in sources {
+            for second in sources {
+                let args = format!("{first} {second}");
+                let result = parse(
+                    "skirmish".into(),
+                    args.split_whitespace().map(str::to_owned),
+                );
+                let error = result.err().unwrap().to_string();
+                assert!(!error.contains("--features graphics"), "{args} {error}");
+            }
+        }
+    }
+
+    #[cfg(feature = "graphics")]
+    #[test]
+    fn skirmish_setup_preserves_selected_map_and_match_options() {
+        for source in ["--browse data", "--mission data map", "--land map.lnd"] {
+            let args = format!("{source} --teams 0,1,0 --players 3 --fog --autosave next");
+            let opts = parse(
+                "skirmish".into(),
+                args.split_whitespace().map(str::to_owned),
+            )
+            .unwrap();
+            assert!(opts.setup && opts.window && opts.fog && !opts.builders);
+            assert_eq!(opts.players, Some(3));
+            assert_eq!(opts.teams, Some(vec![0, 1, 0]));
+            assert_eq!(opts.autosave, Some("next".into()));
+            match opts.map {
+                Map::Browse(dir) => assert_eq!(format!("--browse {}", dir.display()), source),
+                Map::Mission(path, name) => assert_eq!(format!("--mission {path} {name}"), source),
+                Map::Loose(path) => assert_eq!(format!("--land {path}"), source),
+                _ => panic!("wrong terrain for {source}"),
+            }
+        }
+    }
+
+    #[cfg(feature = "graphics")]
+    #[test]
+    fn skirmish_recovery_retains_pinned_terrain() {
+        for source in ["--mission data map", "--land map.lnd"] {
+            let args = format!("--recover old {source}");
+            let opts = parse(
+                "skirmish".into(),
+                args.split_whitespace().map(str::to_owned),
+            )
+            .unwrap();
+            assert_eq!(opts.recover, Some("old".into()));
+            assert!(opts.setup && opts.players.is_none() && opts.seed.is_none());
+            assert!(matches!(opts.map, Map::Mission(..) | Map::Loose(_)));
         }
     }
 

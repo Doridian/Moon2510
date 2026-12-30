@@ -866,14 +866,22 @@ fn prepare(opts: options::Options) -> Result<Prepared> {
 // The picker can already have an active surface (e.g. UCS5). Preserve
 // the campaign identity for production and never select the slot twice.
 fn prepare_with_active(opts: options::Options, active: Option<Map>) -> Result<Prepared> {
-    prepare_observed(opts, active, &Progress::default(), None)
+    prepare_observed(opts, active, &Progress::default(), LaunchData::default())
+}
+
+// A file-backed setup hands the worker exactly the inputs validated
+// against the preview. Direct launches read their files in the worker.
+#[derive(Default)]
+struct LaunchData {
+    recovery: Option<std::sync::Arc<[u8]>>,
+    terrain: Option<(Land, Option<Mission>)>,
 }
 
 fn prepare_observed(
     mut opts: options::Options,
     active: Option<Map>,
     progress: &Progress,
-    previewed_recovery: Option<&[u8]>,
+    input: LaunchData,
 ) -> Result<Prepared> {
     let campaign = if let Map::Campaign(dir, name) = opts.map {
         opts.map = match active {
@@ -899,27 +907,31 @@ fn prepare_observed(
     #[cfg(feature = "graphics")]
     let want_visuals = surface.is_some() || opts.placements.is_some();
     let mut library = None;
-    let (land, mission) = match opts.map {
-        Map::Flat if builders => (Land::basin(), None),
-        Map::Surface(dir, kind) => {
-            let data = Archive::open(&dir)?;
-            let (m, land) = data.mission(kind.name())?;
-            library = Some(data);
-            (land, Some(m))
+    let (land, mission) = if let Some(pair) = input.terrain {
+        pair
+    } else {
+        match opts.map {
+            Map::Flat if builders => (Land::basin(), None),
+            Map::Surface(dir, kind) => {
+                let data = Archive::open(&dir)?;
+                let (m, land) = data.mission(kind.name())?;
+                library = Some(data);
+                (land, Some(m))
+            }
+            Map::Mission(dir, name) if builders => {
+                let data = Archive::open(Path::new(&dir))?;
+                let (m, land) = data.mission(&name)?;
+                library = Some(data);
+                (land, Some(m))
+            }
+            other => terrain(other)?,
         }
-        Map::Mission(dir, name) if builders => {
-            let data = Archive::open(Path::new(&dir))?;
-            let (m, land) = data.mission(&name)?;
-            library = Some(data);
-            (land, Some(m))
-        }
-        other => terrain(other)?,
     };
     let restoring =
         opts.recover.is_some() || opts.load.is_some() || matches!(opts.mode, Mode::Replay(_));
     let (start, playback) = if let Some(path) = opts.recover {
         let loaded;
-        let bytes = if let Some(preview) = previewed_recovery {
+        let bytes = if let Some(preview) = input.recovery.as_deref() {
             preview
         } else {
             loaded = read_file(path, MAX_RECOVERY)?;

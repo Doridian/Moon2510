@@ -190,11 +190,21 @@ route is obstructed. Some unreachable deposits may still delay a draw.
 
 ## Starting skirmishes
 
-Rust's [local setup screen](src/display/browser/setup.rs) previews the
-two built-in maps including player starts. The preset teams alternate
-by slot. The command line also accepts custom teams. The screen does
-not implement the C++ network lobby, map catalog or faction choices.
-This client-only change keeps rules and snapshots at version 96.
+Rust's [skirmish screen](src/display/browser/setup.rs) previews both
+built-in maps, installed multiplayer maps and loose terrain. The local
+[catalog](src/display/browser/setup/catalog.rs) follows this installation's
+naming convention. It excludes files beginning with `!` and requires
+at least two player starts. A short display name can lose accents or be
+truncated. The original name selects the file. Archive order and display
+names are local to each client.
+
+The setup menu uses alternating teams and accepts custom teams from
+the command line. There is no faction selection. Installed skirmishes
+use standard factories and vehicles without mission scripts. Terrain ID
+covers the shared terrain. It does not check starting positions. Fresh
+launches compare the whole initial save to the preview before opening a
+connection, then pass the checked terrain to the match. Peers still
+validate the initial state. Rules and snapshots remain at version 101.
 
 ## Assembly points and team draws at rules 96
 

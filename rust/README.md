@@ -31,6 +31,27 @@ to start with a custom team layout. Changing the player count resets
 custom teams to alternating sides. Basin caps the count at four. Direct
 `play` and `demo` launches skip this menu.
 
+### Installed skirmish maps
+
+Set `WD` to your local WDFiles directory. Use the Map arrows to cycle
+through the installed multiplayer maps. The list skips maps with too
+few starts for the chosen roster. Changing the map keeps your teams.
+You can also pin a map by name or load loose terrain with generated starts.
+
+```sh
+cargo run --locked --release --features graphics -- skirmish --browse "$WD" --fog
+cargo run --locked --release --features graphics -- skirmish --mission "$WD" Duel
+cargo run --locked --release --features graphics -- skirmish --land my-map.lnd
+```
+
+These games start with a factory and a vehicle per player. They use
+standard skirmish rules without scripted placements or objectives.
+The preview shows the actual starting positions, including any
+adjustments to reach dry land. The setup screen verifies the map again
+before starting. Reopen setup if you replace the files.
+
+### Mission browser
+
 Set `WD` to your local WDFiles directory for the mission browser. Click a
 mission or use arrows or number keys to select it. Press Enter to launch
 or Escape to cancel. Use `demo` in place of `play` to watch the bots.
@@ -1598,8 +1619,9 @@ Left and Right move within the text. Backspace removes a digit or dot
 and Delete clears the whole field. The host waits for all slots.
 For rotating checkpoints, start the setup screen with
 `skirmish --autosave p0.resume`. Enter then opens Network. Pick a
-fresh filename on each machine. Use direct launches for installed
-maps and IPv6.
+fresh filename on each machine. For [installed skirmish maps](#installed-skirmish-maps)
+compare the terrain ID as well as the settings. Each peer needs a local
+copy of the map. Paths may differ. Use direct launches for IPv6.
 
 ### Direct launches
 
@@ -1654,7 +1676,9 @@ reach only some players. Use recovery files when a common save is unavailable.
 
 For an Arena recovery, each player can reopen the network form with
 `skirmish --recover p0.resume --autosave p0-next.resume`, substituting
-their own filenames. For Basin add `--builders`. Select your old slot
+their own filenames. For Basin add `--builders`. For external maps supply
+the original `--mission "$WD" NAME` or `--land FILE` even if you used
+`--browse` to start the game. Select your old slot
 and the agreed new host slot. The form reads the roster and fog setting
 from the checkpoint. A retry uses the same checkpoint even if the file
 has changed. Exit and reopen to select newer data.
