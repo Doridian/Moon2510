@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 340 rules 114 files at `9b1df389` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52742955677). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 348 rules 116 files at `970d5494` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52752639144). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -75,6 +75,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Factory comparisons at rules 116
+
+- L or List opens the [vehicle comparison](src/display/browser/setup/products_view.rs)
+  for a fresh builder skirmish on installed terrain. It shares paging,
+  hit testing and footer controls with the map picker. Enter or a row
+  click applies the preview. Choosing a different alternate keeps the
+  existing player assignment. The default clears it. D still cycles.
+- Strict Clippy and 432 Linux graphics tests passed. Synthetic fixtures
+  cover a 4097-entry list, the final partial page, narrow windows,
+  cancellation and stale preview handling. A Vulkan readback checked
+  the comparison with six sample designs. Run the ignored
+  `installed_builder_products_confirm_or_discard_a_slot_assignment`
+  and `installed_products_match_factory_listing_and_archive_order`
+  with MOON_WD when the archives are available.
+
 ### Fullscreen at rules 116
 
 F11 toggles borderless fullscreen in the picker, play, replay and
@@ -110,8 +125,11 @@ passed on Linux and Windows MSVC. All 348 files per platform compared
 byte for byte. All 81 mixed Linux and Windows interchange checks passed
 on Linux, including replay, recovery and TCP stream tests. GitHub
 cancelled the queued Apple silicon job after it
-could not allocate a runner. The three-platform comparison still needs
-a macOS build at these rules.
+could not allocate a runner. The next run at `970d5494` passed all
+three native jobs. Downloading each platform's artifact and running
+`diff -rq` confirmed all 348 files were identical. That run's
+independent X11 graphics job failed before opening the window as
+described above.
 
 ### Direct hits at rules 116
 

@@ -6,7 +6,7 @@ use super::{
 };
 
 pub(super) const OPEN: [f32; 4] = [53., 119., 174., 48.];
-const ROWS: usize = 10;
+pub(super) const ROWS: usize = 10;
 const BACK: [f32; 4] = [40., 637., 204., 64.];
 const PREV: [f32; 4] = [268., 637., 236., 64.];
 const NEXT: [f32; 4] = [515., 637., 236., 64.];
@@ -23,7 +23,7 @@ pub(in crate::display::browser) enum Input {
     Cancel,
 }
 
-fn row(n: usize) -> [f32; 4] {
+pub(super) fn row(n: usize) -> [f32; 4] {
     [40., 112. + 47. * n as f32, 1120., 43.]
 }
 
@@ -42,9 +42,9 @@ pub(super) fn key(key: KeyCode) -> Option<Input> {
     })
 }
 
-pub(super) struct List {
-    entries: Vec<Choice>,
-    cursor: usize,
+pub(super) struct List<T = Choice> {
+    pub(super) entries: Vec<T>,
+    pub(super) cursor: usize,
 }
 
 impl Setup {
@@ -56,49 +56,58 @@ impl Setup {
             }
             return Ok(());
         }
-        let Some(list) = &mut self.maps else {
-            return Ok(());
-        };
-        let count = list.entries.len();
-        match input {
-            Input::Open => {}
-            Input::Cancel => self.maps = None,
-            Input::Step(next) => {
-                list.cursor = (list.cursor + if next { 1 } else { count - 1 }) % count
-            }
-            Input::End(last) => list.cursor = if last { count - 1 } else { 0 },
-            Input::Page(next) => {
-                if next && list.start() + ROWS < count {
-                    list.cursor = (list.cursor + ROWS).min(count - 1);
-                } else if !next && list.start() > 0 {
-                    list.cursor -= ROWS;
-                }
-            }
-            Input::Select(_) | Input::Accept => {
-                if let Input::Select(n) = input {
-                    if !list.page().any(|(i, _)| i == n) {
-                        return Ok(());
-                    }
-                    list.cursor = n;
-                }
-                let choice = &list.entries[list.cursor];
-                let game = self.catalog.choose(&mut self.opts, choice.index)?;
-                self.terrain = terrain_id(game.world().land());
-                self.game = game;
-                self.focus = 0;
-                self.maps = None;
-            }
+        if input == Input::Cancel {
+            self.maps = None;
+        } else if let Some(list) = &mut self.maps
+            && let Some(index) = list.navigate(input)
+        {
+            let game = self
+                .catalog
+                .choose(&mut self.opts, list.entries[index].index)?;
+            self.terrain = terrain_id(game.world().land());
+            self.game = game;
+            self.focus = 0;
+            self.maps = None;
         }
         Ok(())
     }
 }
 
-impl List {
+impl<T> List<T> {
+    // Row clicks carry an absolute index. Ignore a stale click if its page
+    // has changed. Keep the cursor on a chosen entry if applying it fails.
+    pub(super) fn navigate(&mut self, input: Input) -> Option<usize> {
+        let count = self.entries.len();
+        match input {
+            Input::Open | Input::Cancel => {}
+            Input::Step(next) => {
+                self.cursor = (self.cursor + if next { 1 } else { count - 1 }) % count
+            }
+            Input::End(last) => self.cursor = if last { count - 1 } else { 0 },
+            Input::Page(next) => {
+                if next && self.start() + ROWS < count {
+                    self.cursor = (self.cursor + ROWS).min(count - 1);
+                } else if !next && self.start() > 0 {
+                    self.cursor -= ROWS;
+                }
+            }
+            Input::Select(n) => {
+                if !self.page().any(|(i, _)| i == n) {
+                    return None;
+                }
+                self.cursor = n;
+                return Some(n);
+            }
+            Input::Accept => return (self.cursor < count).then_some(self.cursor),
+        }
+        None
+    }
+
     fn start(&self) -> usize {
         self.cursor / ROWS * ROWS
     }
 
-    fn page(&self) -> impl Iterator<Item = (usize, &Choice)> {
+    pub(super) fn page(&self) -> impl Iterator<Item = (usize, &T)> {
         self.entries
             .iter()
             .enumerate()
@@ -106,17 +115,16 @@ impl List {
             .take(ROWS)
     }
 
-    fn buttons(&self) -> [([f32; 4], &'static str, Input, bool); 4] {
+    fn buttons(&self) -> [([f32; 4], Input, bool); 4] {
         [
-            (BACK, "ESC  BACK", Input::Cancel, true),
-            (PREV, "PGUP  PREV", Input::Page(false), self.start() > 0),
+            (BACK, Input::Cancel, true),
+            (PREV, Input::Page(false), self.start() > 0),
             (
                 NEXT,
-                "PGDN  NEXT",
                 Input::Page(true),
                 self.start() + ROWS < self.entries.len(),
             ),
-            (ACCEPT, "ENTER  USE MAP", Input::Accept, true),
+            (ACCEPT, Input::Accept, true),
         ]
     }
 
@@ -127,10 +135,60 @@ impl List {
             .or_else(|| {
                 self.buttons()
                     .into_iter()
-                    .find_map(|(area, _, action, active)| (active && hit(area)).then_some(action))
+                    .find_map(|(area, action, active)| (active && hit(area)).then_some(action))
             })
     }
 
+    pub(super) fn footer(
+        &self,
+        c: &mut Canvas,
+        [x, y]: [f32; 2],
+        accept: &str,
+        hint: &str,
+        error: Option<&str>,
+    ) {
+        let message = error.unwrap_or(hint);
+        c.text(
+            x + 40.,
+            y + 597.,
+            &message.chars().take(80).collect::<String>(),
+            1.5,
+            if error.is_some() { GOLD } else { CYAN },
+        );
+        let labels = ["ESC  BACK", "PGUP  PREV", "PGDN  NEXT", accept];
+        for (([l, t, w, h], input, active), label) in self.buttons().into_iter().zip(labels) {
+            let accept = input == Input::Accept;
+            c.rect(
+                x + l,
+                y + t,
+                w,
+                h,
+                if accept {
+                    GOLD
+                } else if active {
+                    ACTIVE
+                } else {
+                    PANEL
+                },
+            );
+            c.text(
+                x + l + (w - 9. * 1.7 * label.len() as f32) * 0.5,
+                y + t + 25.,
+                label,
+                1.7,
+                if accept {
+                    INK
+                } else if active {
+                    PAPER
+                } else {
+                    MUTED
+                },
+            );
+        }
+    }
+}
+
+impl List<Choice> {
     pub(super) fn draw(&self, c: &mut Canvas, [x, y]: [f32; 2], players: u8, error: Option<&str>) {
         c.text(x + 40., y + 30., "SKIRMISH MAPS", 3.4, PAPER);
         let total = self.entries.len();
@@ -190,44 +248,13 @@ impl List {
             }
             c.text(x + 1069., mid, &format!("{:2}", entry.capacity), 1.65, ink);
         }
-        let message = error
-            .unwrap_or("UP/DOWN SELECT   HOME/END FIRST/LAST   CLICK A MAP TO PREVIEW IT IN SETUP");
-        c.text(
-            x + 40.,
-            y + 597.,
-            &message.chars().take(80).collect::<String>(),
-            1.5,
-            if error.is_some() { GOLD } else { CYAN },
+        self.footer(
+            c,
+            [x, y],
+            "ENTER  USE MAP",
+            "UP/DOWN SELECT   HOME/END FIRST/LAST   CLICK A MAP TO PREVIEW IT IN SETUP",
+            error,
         );
-        for ([l, t, w, h], label, input, active) in self.buttons() {
-            let accept = input == Input::Accept;
-            c.rect(
-                x + l,
-                y + t,
-                w,
-                h,
-                if accept {
-                    GOLD
-                } else if active {
-                    ACTIVE
-                } else {
-                    PANEL
-                },
-            );
-            c.text(
-                x + l + (w - 9. * 1.7 * label.len() as f32) * 0.5,
-                y + t + 25.,
-                label,
-                1.7,
-                if accept {
-                    INK
-                } else if active {
-                    PAPER
-                } else {
-                    MUTED
-                },
-            );
-        }
     }
 }
 
@@ -259,6 +286,31 @@ mod tests {
     fn press(setup: &mut Setup, k: KeyCode) {
         let action = setup.key(k).unwrap();
         assert!(setup.apply(action).is_none());
+    }
+
+    #[test]
+    fn generic_picker_confirms_indices_only_on_the_visible_page() {
+        let mut list = List::<usize> {
+            entries: (100..100 + ROWS + 2).collect(),
+            cursor: ROWS - 1,
+        };
+        let [x, y, ..] = row(0);
+        let stale = list.click([x, y]).unwrap();
+        assert_eq!(list.navigate(Input::Page(true)), None);
+        assert_eq!(list.cursor, ROWS + 1);
+        assert!(
+            list.page()
+                .map(|(i, &v)| (i, v))
+                .eq([(ROWS, 100 + ROWS), (ROWS + 1, 101 + ROWS)])
+        );
+        assert_eq!(list.navigate(stale), None);
+        assert_eq!(list.navigate(Input::Select(ROWS + 2)), None);
+        assert_eq!(list.navigate(Input::Accept), Some(ROWS + 1));
+        let current = list.click([x, y]).unwrap();
+        assert_eq!(list.navigate(current), Some(ROWS));
+        assert_eq!(list.cursor, ROWS);
+        assert_eq!(list.navigate(Input::Cancel), None);
+        assert_eq!(list.navigate(Input::Accept), Some(ROWS));
     }
 
     #[test]

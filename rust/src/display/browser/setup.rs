@@ -21,6 +21,8 @@ use crate::{Progress, Start};
 use catalog::{Catalog, map_label};
 use moon2510::session::terrain_id;
 mod preview;
+mod products;
+mod products_view;
 mod saved;
 #[cfg(test)]
 mod team_tests;
@@ -39,6 +41,7 @@ use moon2510::session::Session;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Action {
     Maps(maps::Input),
+    Products(maps::Input),
     Focus(bool),
     Change(usize, bool),
     Design,
@@ -72,6 +75,7 @@ pub(super) struct Setup {
     network: Option<Network>,
     draft: Option<teams::Draft>,
     maps: Option<maps::List>,
+    products: Option<maps::List<products::Product>>,
     waiting: Option<Waiting>,
     fetch: Option<fetch::Query>,
     // A rolling checkpoint may change while editing the address or retrying.
@@ -115,6 +119,7 @@ impl Setup {
             return Ok(Self {
                 draft: None,
                 maps: None,
+                products: None,
                 network: recovery.as_ref().map(|_| Network::new(&opts)),
                 catalog,
                 designs: Vec::new(),
@@ -145,6 +150,7 @@ impl Setup {
             error: None,
             draft: None,
             maps: None,
+            products: None,
             network: None,
             recovery: None,
             waiting: None,
@@ -389,6 +395,13 @@ impl Picker for Setup {
         if self.maps.is_some() {
             return maps::key(key).map(Action::Maps);
         }
+        if self.products.is_some() {
+            return match key {
+                KeyCode::KeyL => Some(Action::Products(maps::Input::Cancel)),
+                KeyCode::KeyM => None,
+                _ => maps::key(key).map(Action::Products),
+            };
+        }
         if let Some(slot) = self.design_key(key) {
             return Some(Action::FactorySlot(slot));
         }
@@ -396,6 +409,7 @@ impl Picker for Setup {
             KeyCode::KeyM if self.catalog.can_cycle(self.opts.players.unwrap_or(2)) => {
                 Action::Maps(maps::Input::Open)
             }
+            KeyCode::KeyL if !self.designs.is_empty() => Action::Products(maps::Input::Open),
             KeyCode::KeyD if !self.designs.is_empty() => Action::Design,
             KeyCode::KeyT => Action::Team(teams::Edit::Player(0)),
             KeyCode::KeyN => Action::Network,
@@ -427,6 +441,9 @@ impl Picker for Setup {
         if let Some(list) = &self.maps {
             return list.click([x, y]).map(Action::Maps);
         }
+        if let Some(list) = &self.products {
+            return list.click([x, y]).map(Action::Products);
+        }
         let hit = |[l, t, w, h]: [f32; 4]| (l..l + w).contains(&x) && (t..t + h).contains(&y);
         if self.opts.load.is_none()
             && let Some(slot) = preview::hit(self.game.next_sequences().len(), [x, y])
@@ -438,6 +455,9 @@ impl Picker for Setup {
         }
         if let Some(slot) = (0..self.design_slots()).find(|&s| hit(design::slot_button(s))) {
             return Some(Action::FactorySlot(slot));
+        }
+        if !self.designs.is_empty() && hit(design::OPEN) {
+            return Some(Action::Products(maps::Input::Open));
         }
         if !self.designs.is_empty() && hit(self.design_button()) {
             return Some(Action::Design);
@@ -465,6 +485,7 @@ impl Picker for Setup {
 
     fn apply(&mut self, action: Action) -> Option<Prepared> {
         let result = match action {
+            Action::Products(input) => self.edit_products(input).map(|()| None),
             Action::Maps(input) => self.edit_maps(input).map(|()| None),
             Action::Focus(next) => {
                 let n = LABELS.len();
@@ -590,6 +611,15 @@ impl Picker for Setup {
                 [x, y],
                 self.opts.players.unwrap_or(2),
                 self.error.as_deref(),
+            );
+        }
+        if let Some(list) = &self.products {
+            return products_view::draw(
+                c,
+                [x, y],
+                list,
+                self.error.as_deref(),
+                self.opts.factory_design.as_ref(),
             );
         }
         let draft = self.draft.as_ref().map(|d| (d.ids.as_slice(), d.slot));

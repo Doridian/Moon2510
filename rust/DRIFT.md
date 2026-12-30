@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Comparing opening skirmish designs at rules 116
+
+The Rust setup window lists the same eligible hull and weapon pairs
+as `builder-designs`. The numbers come from the installed parameters
+and the initial skirmish research state. The list omits the default row
+if no complete recipe matches the default product in a modified archive.
+Switching the alternate design preserves the selected player slots.
+Picking the default resets all slots. The selection still applies at
+match creation. Changing a production line during a match remains open.
+
 ## Fullscreen at rules 116
 
 F11 requests a borderless window on the current monitor. It does

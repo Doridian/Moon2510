@@ -99,6 +99,86 @@ fn installed_builder_maps_cycle_between_playable_sites_and_launch_the_preview() 
 
 #[test]
 #[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
+fn installed_builder_products_confirm_or_discard_a_slot_assignment() -> Result<()> {
+    use KeyCode::{ArrowDown, Enter, Escape, Home, KeyL};
+    use moon2510::research::{Mode as ResearchMode, Queue};
+
+    let dir = std::env::var("MOON_WD")?;
+    let mut menu = Setup::new(options("skirmish", &["--browse", &dir])?)?;
+    let opening = menu.game.save();
+    let params = crate::Archive::open(Path::new(&dir))?.parameters()?;
+    let queue = Queue::new(2, ResearchMode::Skirmish)?;
+    let alternatives: Vec<_> = params
+        .ground_designs(&queue)?
+        .filter(|d| !params.is_builder_default(d).unwrap())
+        .collect();
+    let first = alternatives[0];
+    let canvas = Canvas::new(1200, 740);
+    let press = |menu: &mut Setup, key| {
+        let action = menu.key(key).unwrap();
+        assert!(menu.apply(action).is_none(), "unexpected launch on {key:?}");
+        assert!(menu.error.is_none(), "{:?}", menu.error);
+    };
+    let open_list = |menu: &mut Setup| {
+        let open = Some(Action::Products(maps::Input::Open));
+        assert_eq!(menu.key(KeyL), open);
+        assert_eq!(menu.click(&canvas, [875., 42.]), open);
+        press(menu, KeyL);
+        let list = menu.products.as_ref().unwrap();
+        assert_eq!(list.entries.len(), alternatives.len() + 1);
+        let current = &list.entries[list.cursor];
+        assert_eq!(
+            (!current.default).then_some(&current.name),
+            menu.opts.factory_design.as_ref()
+        );
+    };
+
+    open_list(&mut menu);
+    press(&mut menu, ArrowDown);
+    assert_eq!(menu.products.as_ref().unwrap().cursor, 1);
+    assert_eq!(menu.game.save(), opening);
+    menu.draw(&mut Canvas::new(1200, 740));
+    for key in [KeyCode::KeyM, KeyCode::KeyD, KeyCode::KeyT, KeyCode::KeyN] {
+        assert_eq!(menu.key(key), None);
+    }
+    press(&mut menu, Escape);
+    assert!(menu.products.is_none());
+    assert_eq!(menu.game.save(), opening);
+
+    open_list(&mut menu);
+    press(&mut menu, ArrowDown);
+    press(&mut menu, Enter);
+    assert!(menu.products.is_none());
+    assert!(menu.game.world().matches_factory_design(&first));
+    press(&mut menu, KeyCode::Digit0);
+    assert_eq!(menu.opts.factory_slots, 0b10);
+    // Some archives have only one alternate to reconfirm.
+    open_list(&mut menu);
+    let second = if let Some(&other) = alternatives.get(1) {
+        press(&mut menu, ArrowDown);
+        other
+    } else {
+        first
+    };
+    assert_eq!(menu.key(KeyCode::Digit1), None);
+    press(&mut menu, Enter);
+    let w = menu.game.world();
+    assert_eq!(menu.opts.factory_slots, 0b10);
+    assert_eq!(w.factory_slots(), 0b10);
+    assert_eq!(w.factory_design_for(Player(0)), None);
+    assert_eq!(w.factory_design_for(Player(1)), Some(second.ids));
+
+    open_list(&mut menu);
+    press(&mut menu, Home);
+    press(&mut menu, Enter);
+    assert!(menu.products.is_none() && menu.opts.factory_design.is_none());
+    assert_eq!(menu.opts.factory_slots, 0);
+    assert_eq!(menu.game.save(), opening);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
 fn installed_builder_design_cycle_matches_cli_and_locks_on_resume() -> Result<()> {
     use moon2510::research::{Mode as ResearchMode, Queue};
 
@@ -276,6 +356,8 @@ fn installed_builder_design_cycle_matches_cli_and_locks_on_resume() -> Result<()
     std::fs::remove_file(file)?;
     let mut loaded = loaded?;
     assert_eq!(loaded.key(KeyCode::KeyD), None);
+    assert_eq!(loaded.key(KeyCode::KeyL), None);
+    assert_eq!(loaded.click(&canvas, [875., 42.]), None);
     assert_eq!(loaded.key(KeyCode::Digit1), None);
     assert_eq!(loaded.click(&canvas, [1005., 54.]), None);
     assert_eq!(loaded.click(&canvas, [800., 42.]), None);

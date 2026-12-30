@@ -1,9 +1,9 @@
 //! Installed builders can assign an alternate factory product to selected slots.
 use super::{
-    ACTIVE, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Map, Options, PANEL, PAPER, Player, Result,
-    Setup, terrain_id,
+    ACTIVE, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Options, PANEL, PAPER, Player, Result, Setup,
+    maps, products, terrain_id,
 };
-use moon2510::research::{Mode, Queue};
+pub(super) const OPEN: [f32; 4] = [815., 16., 95., 60.];
 
 pub(super) fn slot_button(slot: u8) -> [f32; 4] {
     [920. + 61. * f32::from(slot), 40., 56., 36.]
@@ -11,26 +11,11 @@ pub(super) fn slot_button(slot: u8) -> [f32; 4] {
 
 // Keep the archive order. Map changes within this catalogue use the same PAR.
 pub(super) fn choices(opts: &Options) -> Result<Vec<[String; 2]>> {
-    let Map::Mission(dir, _) = &opts.map else {
-        return Ok(Vec::new());
-    };
-    if !opts.builders {
-        return Ok(Vec::new());
-    }
-    let params = crate::archive(dir)?.parameters()?;
-    let queue = Queue::new(2, Mode::Skirmish)?;
-    let mut choices = Vec::new();
-    for design in params.ground_designs(&queue)? {
-        if params.is_builder_default(&design)? {
-            continue;
-        }
-        // Match the campaign selector's bound on installed hull/gun pairs.
-        if choices.len() == 4096 {
-            return Err("too many vehicle designs".into());
-        }
-        choices.push([design.hull.to_owned(), design.weapon.to_owned()]);
-    }
-    Ok(choices)
+    Ok(products::catalog(opts)?
+        .into_iter()
+        .filter(|d| !d.default)
+        .map(|d| d.name)
+        .collect())
 }
 
 fn next(choices: &[[String; 2]], current: Option<&[String; 2]>) -> Option<[String; 2]> {
@@ -44,6 +29,51 @@ fn next(choices: &[[String; 2]], current: Option<&[String; 2]>) -> Option<[Strin
 }
 
 impl Setup {
+    pub(super) fn edit_products(&mut self, input: maps::Input) -> Result<()> {
+        if input == maps::Input::Open {
+            if self.designs.is_empty() {
+                return Ok(());
+            }
+            let entries = products::catalog(&self.opts)?;
+            if !entries
+                .iter()
+                .filter(|d| !d.default)
+                .map(|d| &d.name)
+                .eq(&self.designs)
+            {
+                return Err("Factory choices changed. Reopen setup.".into());
+            }
+            let cursor = entries
+                .iter()
+                .position(|entry| match &self.opts.factory_design {
+                    None => entry.default,
+                    Some([hull, weapon]) => {
+                        entry.name[0].eq_ignore_ascii_case(hull)
+                            && entry.name[1].eq_ignore_ascii_case(weapon)
+                    }
+                })
+                .unwrap_or(0);
+            self.products = Some(maps::List { entries, cursor });
+            return Ok(());
+        }
+        if input == maps::Input::Cancel {
+            self.products = None;
+        } else if let Some(list) = &mut self.products
+            && let Some(index) = list.navigate(input)
+        {
+            let entry = &list.entries[index];
+            let mut opts = self.opts.clone();
+            opts.factory_design = (!entry.default).then(|| entry.name.clone());
+            if entry.default {
+                opts.factory_slots = 0;
+            }
+            // Keep both the list and the previous game if preview fails.
+            self.preview_design(opts)?;
+            self.products = None;
+        }
+        Ok(())
+    }
+
     pub(super) fn design_slots(&self) -> u8 {
         if self.designs.is_empty() || self.opts.factory_design.is_none() {
             return 0;
@@ -55,7 +85,7 @@ impl Setup {
     }
 
     pub(super) fn design_button(&self) -> [f32; 4] {
-        let width = if self.design_slots() > 0 { 460. } else { 710. };
+        let width = if self.designs.is_empty() { 710. } else { 357. };
         [450., 16., width, 60.]
     }
 
@@ -141,6 +171,11 @@ impl Setup {
                 c.text(x + l + 12., y + t + 11., &format!("P{slot}"), 1.8, fg);
             }
         }
+        if !self.designs.is_empty() {
+            let [l, t, w, h] = OPEN;
+            c.rect(x + l, y + t, w, h, ACTIVE);
+            c.text(x + l + 10., y + t + 23., "L LIST", 1.4, CYAN);
+        }
         let [l, t, w, h] = self.design_button();
         let (x, y) = (x + l, y + t);
         let (bg, label, accent) = if self.designs.is_empty() {
@@ -201,12 +236,67 @@ mod tests {
     }
 
     #[test]
+    fn product_list_owns_its_keys_and_rejects_stale_terrain_without_losing_setup() -> Result<()> {
+        use super::super::{Action, Picker};
+        use maps::Input;
+        let opts = crate::options::parse("skirmish".into(), std::iter::once("--builders".into()))?;
+        let mut setup = Setup::new(opts)?;
+        let opening = setup.game.save();
+        let standard = products::Product {
+            name: ["HULL".into(), "GUN".into()],
+            default: true,
+            price: 200,
+            ticks: 40,
+            hp: 100,
+            armor: 10,
+            range: 5,
+            damage: 12,
+        };
+        let alternate = products::Product {
+            name: ["OTHER".into(), "GUN".into()],
+            default: false,
+            ..standard.clone()
+        };
+        setup.designs.push(alternate.name.clone());
+        let canvas = Canvas::new(1200, 740);
+        let open = Some(Action::Products(Input::Open));
+        assert_eq!(setup.key(KeyCode::KeyL), open);
+        assert_eq!(setup.click(&canvas, [875., 42.]), open);
+        assert_eq!(setup.click(&canvas, [800., 42.]), Some(Action::Design));
+        setup.products = Some(maps::List {
+            entries: vec![standard, alternate],
+            cursor: 0,
+        });
+        for key in [KeyCode::KeyM, KeyCode::KeyN, KeyCode::KeyD, KeyCode::Digit1] {
+            assert_eq!(setup.key(key), None);
+        }
+        let step = setup.key(KeyCode::ArrowDown).unwrap();
+        setup.apply(step);
+        assert_eq!(setup.products.as_ref().unwrap().cursor, 1);
+        assert!(setup.game.save() == opening);
+        setup.terrain ^= 1;
+        let pick = setup.click(&canvas, [200., 130.]).unwrap();
+        assert_eq!(pick, Action::Products(Input::Select(0)));
+        setup.apply(pick);
+        assert!(setup.error.as_ref().unwrap().contains("Terrain changed"));
+        assert!(setup.products.is_some());
+        assert!(setup.game.save() == opening);
+        setup.terrain ^= 1;
+        setup.apply(setup.key(KeyCode::Enter).unwrap());
+        assert!(setup.error.is_none() && setup.products.is_none());
+        assert!(setup.game.save() == opening);
+        Ok(())
+    }
+
+    #[test]
     fn built_in_maps_have_no_installed_design_control() -> Result<()> {
         use super::super::Picker;
         for flags in ["--arena", "--builders"] {
             let opts = crate::options::parse("skirmish".into(), std::iter::once(flags.into()))?;
             let setup = Setup::new(opts)?;
             assert_eq!(setup.key(KeyCode::KeyD), None);
+            assert_eq!(setup.key(KeyCode::KeyL), None);
+            assert_eq!(setup.click(&Canvas::new(1200, 740), [875., 42.]), None);
             assert_eq!(setup.key(KeyCode::Digit0), None);
             assert_eq!(setup.click(&Canvas::new(1200, 740), [800., 42.]), None);
         }

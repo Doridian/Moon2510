@@ -77,9 +77,16 @@ cargo run --locked --release --features graphics -- skirmish --builders --browse
 
 ### Skirmish factory choice
 
-In fresh construction games on installed maps, press **D** or click
-**Factory** to cycle through opening designs. By default the choice
-applies to everyone. To change individual players, click **P0–P3** or
+In fresh construction games on installed maps, press **L** or click
+**List** beside **Factory** to compare the opening vehicles. The table
+shows the hull, weapon, cost, build time in ticks, HP, armor, range and
+damage. Use the arrows or Page Up and Page Down to browse. Home and End
+jump to the first and last designs. Click a row or press Enter to apply
+the choice to the setup preview. Escape leaves the preview unchanged.
+The match starts separately.
+
+Press **D** or click **Factory** to cycle through the same choices.
+By default the choice applies to everyone. To change individual players, click **P0–P3** or
 press the corresponding number keys. Gold buttons mark players using
 the alternate design. Other players keep the default. The preview shows
 both prices and build times. Clearing the last gold button restores
