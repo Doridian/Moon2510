@@ -27,7 +27,7 @@ use moon2510::session::TICKS_PER_TURN;
 use moon2510::turns::ORDERS_PER_MACHINE;
 use moon2510::world::{Building, Command, Orbital, TICKS_PER_SECOND, UnitId, World};
 use selection::GroupOrder;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -105,7 +105,7 @@ struct App {
     terrain: Option<Arc<terrain::Terrain>>,
     model: Option<Arc<models::Models>>,
     symbols_only: bool,
-    factory_key: Option<String>,
+    factory_keys: BTreeMap<u8, String>,
     headings: facing::Headings,
     phase: f32,
     camera: scene::Camera,
@@ -170,7 +170,7 @@ impl App {
             terrain: None,
             model: None,
             symbols_only: false,
-            factory_key: None,
+            factory_keys: BTreeMap::new(),
             headings,
             phase: 1.,
             camera,
@@ -725,6 +725,10 @@ impl App {
             self.orbital = None;
         }
         Ok(())
+    }
+
+    fn factory_label(&self, state: &Match) -> Option<&str> {
+        self.factory_keys.get(&state.player.0).map(String::as_str)
     }
 
     fn zoom(&mut self, factor: f32) {
@@ -1682,12 +1686,13 @@ fn with_assets(ready: crate::Prepared) -> App {
             }
         }
     });
-    let factory_key = data
+    let factory_keys = data
         .as_ref()
-        .and_then(|data| scene::factory_key(data, &state));
+        .and_then(|data| scene::factory_keys(data, &state))
+        .unwrap_or_default();
     drop(data);
     let mut app = App::new(state);
-    app.factory_key = factory_key;
+    app.factory_keys = factory_keys;
     app.terrain = terrain;
     app.model = model;
     app

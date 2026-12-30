@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Per-player replay labels at rules 115
+
+Switching viewer could show the original player's hull and weapon
+next to the new player's cost and production time. The Rust HUD now
+uses the selected player's saved design for both. No orders or prices
+changed.
+
 ## Close-up buildings at rules 115
 
 At 48 pixels or larger, visible buildings without a local mesh can use

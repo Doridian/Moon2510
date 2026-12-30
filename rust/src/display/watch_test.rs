@@ -44,6 +44,8 @@ fn replay_switches_camera_and_fog_on_the_presented_tick() -> Result<()> {
     state.playback = Some(playback);
     state.auto = true;
     let mut app = App::new(state);
+    // Simulate two installed product labels and a missing local design.
+    app.factory_keys = BTreeMap::from([(0, "Scout + gun".into()), (1, "Tank + rockets".into())]);
     let initial = app.single().unwrap();
     // No verified frame history exists before the first turn.
     app.key(KeyCode::Period)?;
@@ -68,6 +70,10 @@ fn replay_switches_camera_and_fog_on_the_presented_tick() -> Result<()> {
         app.key(key)?;
         let state = app.state.as_ref().unwrap();
         assert_eq!(state.player, Player(slot));
+        assert_eq!(
+            app.factory_label(state),
+            [Some("Scout + gun"), Some("Tank + rockets"), None][usize::from(slot)]
+        );
         assert_eq!(state.game.save(), saves[0]);
         let world = app.visible_world(state);
         assert_eq!(world.tick(), 1);

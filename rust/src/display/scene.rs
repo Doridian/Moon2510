@@ -2220,8 +2220,7 @@ impl super::App {
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
         if let Some(line) = self
-            .factory_key
-            .as_deref()
+            .factory_label(state)
             .and_then(|key| {
                 let id = selected?;
                 let mut line = factory_line(world, player, id, key)?;
@@ -2775,36 +2774,52 @@ fn building_name(building: Building) -> &'static str {
     }
 }
 
-// Resolve the installed keys once, even when artwork falls back to symbols.
-// On restore, use the product IDs saved when the mission launched.
-pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option<String> {
+// A replay can change viewer without re-opening the archive. Read the
+// parameter table once and keep each participant's own saved design.
+pub(super) fn factory_keys(
+    data: &crate::Archive,
+    state: &crate::Match,
+) -> Option<BTreeMap<u8, String>> {
     let world = state.game.world();
-    if state.player != Player(1) && !world.builder_skirmish() {
-        return None;
-    }
     let race = world.factory_race()?;
     let params = data.parameters().ok()?;
-    let (hull, gun) = match race {
-        1 => super::models::ucs_product(&params, world),
-        2 => {
-            let design = if world.builder_skirmish() {
-                super::models::Models::builder_vehicle(&params, world, state.player)
-            } else {
-                super::models::ed_product(&params, world)
+    let label = |player: Player| {
+        let (hull, gun) = match race {
+            1 => super::models::ucs_product(&params, world),
+            2 => {
+                let design = if world.builder_skirmish() {
+                    super::models::Models::builder_vehicle(&params, world, player)
+                } else {
+                    super::models::ed_product(&params, world)
+                }
+                .ok()?;
+                let mut key = design.hull;
+                for part in design.parts.into_iter().flatten() {
+                    key.push_str(" + ");
+                    key.push_str(&part);
+                }
+                return Some(key);
             }
-            .ok()?;
-            let mut key = design.hull;
-            for part in design.parts.into_iter().flatten() {
-                key.push_str(" + ");
-                key.push_str(&part);
-            }
-            return Some(key);
+            3 => super::models::lc_product(&params, world),
+            _ => return None,
         }
-        3 => super::models::lc_product(&params, world),
-        _ => return None,
+        .ok()?;
+        Some(format!("{hull} + {gun}"))
+    };
+    if !world.builder_skirmish() {
+        return Some(BTreeMap::from([(1, label(Player(1))?)]));
     }
-    .ok()?;
-    Some(format!("{hull} + {gun}"))
+    Some(
+        world
+            .players()
+            .filter_map(|p| Some((p.0, label(p)?)))
+            .collect(),
+    )
+}
+
+#[cfg(test)]
+pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option<String> {
+    factory_keys(data, state)?.remove(&state.player.0)
 }
 
 fn factory_line(world: &World, viewer: Player, id: UnitId, key: &str) -> Option<String> {
@@ -3234,9 +3249,10 @@ mod tests {
                 .id()
         });
         let labels = |state: &mut crate::Match| {
+            let keys = factory_keys(&data, state).unwrap();
             for (slot, &((hull, gun), (cost, ticks))) in expected.iter().enumerate() {
                 state.player = Player(slot as u8);
-                let key = factory_key(&data, state).unwrap();
+                let key = keys[&state.player.0].clone();
                 assert_eq!(key, format!("{hull} + {gun}"));
                 let world = state.game.world();
                 assert_eq!(

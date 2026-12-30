@@ -288,7 +288,10 @@ fn installed_builder_design_cycle_matches_cli_and_locks_on_resume() -> Result<()
     // recipe and the owner, including slot zero and the opposing slot.
     let app = crate::display::with_assets(resumed);
     let key = format!("{} + {}", selected.hull, selected.weapon);
-    assert_eq!(app.factory_key.as_deref(), Some(key.as_str()));
+    assert_eq!(
+        app.factory_label(app.state.as_ref().unwrap()),
+        Some(key.as_str())
+    );
     let models = app.model.as_ref().expect("installed skirmish models");
     let world = app.state.as_ref().unwrap().game.world();
     let constructors: std::collections::BTreeSet<_> = world

@@ -266,7 +266,10 @@ mod tests {
             stock_member: None,
         });
         let key = format!("{hull} + {gun}");
-        assert_eq!(app.factory_key.as_deref(), Some(key.as_str()));
+        assert_eq!(
+            app.factory_label(app.state.as_ref().unwrap()),
+            Some(key.as_str())
+        );
         app.key(KeyCode::Digit2)?;
         assert_eq!(app.selected.len(), 6);
         app.key(KeyCode::Digit5)?;

@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Factory labels when changing viewer at rules 115
+
+- The [factory HUD](src/display/scene.rs) resolves all player labels
+  from one parameter table. A design missing on this machine leaves
+  the corresponding slot blank. [Playback](src/display/watch_test.rs)
+  checks the two bracket keys and a slot with no label.
+- Linux passed 414 graphics tests, strict Clippy and four Vulkan tests.
+  The installed mixed-design regression awaits local data.
+- The [earlier perspective run](https://github.com/Doridian/Moon2510/actions/runs/52744562039)
+  at `49aa22c5` lost its queued Apple job when the rules 115 push
+  arrived. All 340 Windows and Linux artifacts matched.
+
 ### Tactical display switch at rules 115
 
 - F10 toggles the [draw list](src/display/scene.rs) between the normal
