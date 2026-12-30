@@ -1476,6 +1476,28 @@ when loading or replaying. Omit `--placements` because the starting units are
 already in the file. Rules and formats are versioned independently of C++.
 The Rust client cannot join C++ peers or read their saves and recordings.
 
+## Team skirmishes
+
+Use `--teams` on a new skirmish to assign a team to each player in
+slot order. The following match puts slots 0 and 2 on team 0 against
+slots 1 and 3 on team 1. Replace `demo` with `play` to command slot 0.
+
+```sh
+target/release/moon2510 demo --arena --teams 0,1,0,1 --seed 12 --fog --trace
+```
+
+Use team IDs from 0 to 15 and at least two different IDs. The list sets
+the player count. If you also specify `--players`, the count must match.
+Builder skirmishes still allow at most four players. Leave out `--teams`
+for a free-for-all. Every peer needs the same list on a fresh launch.
+Omit it when loading, recovering or replaying. Those files already
+contain the team assignments.
+
+Teammates share sight and exploration on both layers. Each player
+controls their own units, production and credits. The terminal marks
+allies with `&`. The tactical view uses green ally markers. Team victory
+waits for incoming lethal enemy shots, even after the last launcher dies.
+
 ## Play between machines
 
 This direct TCP transport is for trusted peers only. It has no authentication

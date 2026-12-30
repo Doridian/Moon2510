@@ -182,7 +182,7 @@ impl World {
             if (u.can_attack_ground() && !u.ion_weapon()) || u.production().is_some() {
                 return false;
             }
-            let owner = 1u16 << u.player.0;
+            let owner = 1u16 << self.team(u.player).unwrap_or(u.player.0);
             if u.is_aircraft() {
                 aircraft |= owner;
             }

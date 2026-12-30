@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 93, world snapshot 93, save format 3 and TCP protocol 9 are in use.
+Rules 94, world snapshot 94, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,22 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Skirmish teams at rules 94
+
+- Start a [team match](README.md#team-skirmishes) with
+  `--arena --teams 0,1,0,1 --seed 12 --fog`. Host migration, saves
+  and replays keep the assignments. Allies share vision, including in
+  tunnels. Bots ignore friendly targets. A forged history revealing a
+  tile to only one ally fails restore.
+- In a live four-process run, Mac slots 0 and 2 played against Linux
+  slots 1 and 3. Slot 0 hosted ten ticks, then slot 3 took over by TCP
+  recovery. Team 1 won on tick 225. Both legs produced identical
+  saves, recovery bundles, recordings and traces at all four peers.
+  The offline run and both replays matched.
+- Mac and Linux passed strict Clippy and 657 library tests. The Mac
+  passed 118 graphics tests. The native workflow now includes 12 TCP
+  streams and four team match artifacts in its 262 files.
 
 ### Multiplayer checks at rules 93, protocol 9
 

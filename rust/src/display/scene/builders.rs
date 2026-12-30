@@ -14,6 +14,44 @@ pub(super) fn shortcut_box(i: usize) -> [f32; 4] {
     [640. + i as f32 * 136., 35., 130., 23.]
 }
 
+/// Fit all sixteen skirmish slots, or four beside builder income and
+/// shortcuts. Player colors stay consistent with the map.
+pub(super) fn team_roster(c: &mut Canvas, world: &World, viewer: Player) {
+    let width = if world.builder_skirmish() {
+        288.
+    } else {
+        c.w - 48.
+    };
+    let step = (width / world.players().count() as f32).min(112.);
+    for (i, p) in world.players().enumerate() {
+        let Some(team) = world.team(p) else { continue };
+        let x = 24. + i as f32 * step;
+        let color = art::team(p);
+        let label = format!("P{} T{team}", p.0);
+        c.rect(
+            x,
+            35.,
+            step - 4.,
+            23.,
+            if p == viewer { color } else { 0x172833 },
+        );
+        let offset = if crate::terminal::teammate(world, viewer, p) {
+            art::ally_mark(c, [x + 8., 46.], 4.);
+            16.
+        } else {
+            5.
+        };
+        let scale = ((step - 6. - offset) / (9. * label.len() as f32)).min(1.4);
+        c.text(
+            x + offset,
+            46. - 4. * scale,
+            &label,
+            scale,
+            if p == viewer { INK } else { color },
+        );
+    }
+}
+
 fn producer_box(c: &Canvas, i: usize) -> [f32; 4] {
     [24. + i as f32 * 222., c.h - 50., 214., 42.]
 }
@@ -401,28 +439,34 @@ impl App {
     }
 
     pub(super) fn builder_header(&self, c: &mut Canvas, world: &World, player: Player) {
-        for (i, p) in world.players().enumerate() {
-            let x = 24. + i as f32 * 52.;
-            let team = art::team(p);
-            c.rect(x, 35., 46., 23., if p == player { team } else { 0x172833 });
-            c.text(
-                x + 11.,
-                41.,
-                &format!("P{}", p.0),
-                1.4,
-                if p == player { INK } else { team },
-            );
-        }
+        let (start, stride) = if world.team(player).is_some() {
+            team_roster(c, world, player);
+            (320., 160.)
+        } else {
+            for (i, p) in world.players().enumerate() {
+                let x = 24. + i as f32 * 52.;
+                let team = art::team(p);
+                c.rect(x, 35., 46., 23., if p == player { team } else { 0x172833 });
+                c.text(
+                    x + 11.,
+                    41.,
+                    &format!("P{}", p.0),
+                    1.4,
+                    if p == player { INK } else { team },
+                );
+            }
+            (244., 198.)
+        };
         let labels = [
             (format!("{} CR EARNED", world.income(player)), 0x76e9ac),
             (format!("{} CR PLANNED", self.planned_cost(world)), GOLD),
         ];
         for (i, (text, color)) in labels.iter().enumerate() {
             c.text(
-                244. + i as f32 * 198.,
+                start + i as f32 * stride,
                 41.,
                 text,
-                (186. / (9. * text.len() as f32)).min(1.36),
+                ((stride - 12.) / (9. * text.len() as f32)).min(1.36),
                 *color,
             );
         }
@@ -765,6 +809,28 @@ mod tests {
         app.cursor = [(x + w / 2.) * canvas.scale, (y + h / 2.) * canvas.scale];
         app.click(PhysicalSize::new(800, 500), MouseButton::Left)
             .unwrap();
+    }
+
+    #[test]
+    fn team_rosters_fit_above_the_map_and_clear_builder_income() -> crate::Result<()> {
+        let land = moon2510::land::Land::flat(64, 64)?;
+        let mut teams = [15; 16];
+        teams[0] = 0;
+        for (game, right) in [
+            (
+                skirmish::start_match(land, 16, None, 12)?.with_teams(&teams)?,
+                1176.,
+            ),
+            (skirmish::builders(4, 12)?.with_teams(&teams[..4])?, 312.),
+        ] {
+            let mut c = Canvas::new(800, 500);
+            team_roster(&mut c, game.world(), Player(1));
+            assert!(!c.vertices.is_empty());
+            assert!(c.vertices.iter().all(|v| {
+                v.pos[0] <= 2. * right / c.w - 1. && v.pos[1] >= 1. - 2. * super::super::TOP / c.h
+            }));
+        }
+        Ok(())
     }
 
     #[test]

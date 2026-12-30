@@ -51,6 +51,46 @@ const BOAT: Travel = Travel::Ship {
 };
 
 #[test]
+fn allied_spotter_reveals_targets_without_becoming_one() {
+    let ally = Player(2);
+    let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+    let unit = w.spawn(US, pos(4, 4)).unwrap();
+    let spotter = w.spawn(ally, pos(16, 4)).unwrap();
+    let enemy = pos(24, 4);
+    let target = w.spawn(THEM, enemy).unwrap();
+    w.enable_fog().unwrap();
+    assert!(!w.visible(US, enemy));
+    w.set_teams(&[0, 1, 1]).unwrap();
+    for (player, unit) in [(US, unit), (ally, spotter)] {
+        let attack = Command::Attack { unit, target };
+        assert_eq!(bot(&w, player), [attack]);
+        w.issue(player, attack).unwrap();
+    }
+}
+
+#[test]
+fn scouts_search_beyond_allied_sight_without_tracking_hidden_enemies() {
+    let orders = |enemy| {
+        let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+        let unit = w.spawn(US, pos(4, 4)).unwrap();
+        w.spawn(Player(2), pos(8, 4)).unwrap();
+        w.spawn(THEM, enemy).unwrap();
+        w.set_teams(&[0, 1, 1]).unwrap();
+        w.enable_fog().unwrap();
+        let commands = bot(&w, US);
+        let [Command::Move { unit: scout, to }] = commands.as_slice() else {
+            panic!("expected a scouting order");
+        };
+        assert_eq!(*scout, unit);
+        assert!(!w.explored(US, *to));
+        assert!(!w.explored(Player(2), *to));
+        w.issue(US, commands[0]).unwrap();
+        commands
+    };
+    assert_eq!(orders(pos(24, 4)), orders(pos(30, 25)));
+}
+
+#[test]
 fn islands_have_separate_ground_routes_but_hovercraft_cross() {
     let mut w = channel(14);
     let tank = w.spawn(US, pos(9, 5)).unwrap();

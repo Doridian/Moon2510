@@ -221,8 +221,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib cargo_interchange
       - name: Resume construction of a multi-tile factory
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib construction_interchange
-      - name: Capture TCP traffic through two host changes
-        run: MOON_TEST_OUTPUT=verified cargo test --locked --test crossplay
+      - name: Capture TCP streams and team checkpoints across host changes
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --test crossplay --test teams
       - name: Reconnect three participants on a different host after a disconnect
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test recovery_cli
       - name: Exchange scouting knowledge through a checkpoint
@@ -309,4 +309,4 @@ jobs:
         working-directory: rust
         env:
           MOON_INTERCHANGE: ${{ github.workspace }}
-        run: cargo +stable test --locked --lib --test crossplay --test recovery_cli interchange -- --include-ignored
+        run: cargo +stable test --locked --lib --test crossplay --test teams --test recovery_cli interchange -- --include-ignored

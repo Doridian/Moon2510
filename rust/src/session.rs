@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 93;
+pub const RULES: u32 = 94;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -89,7 +89,8 @@ impl Session {
     fn opening(world: World, machines: u8, players: u8) -> io::Result<Self> {
         if world.tick() != 0
             || world.players().any(|p| p.0 >= players)
-            || world.builder_skirmish() && world.players().count() != usize::from(machines)
+            || (world.builder_skirmish() || world.has_teams())
+                && world.players().count() != usize::from(machines)
             || world.ed_campaign()
             || world.lc()
             || world.is_ucs()
@@ -132,6 +133,7 @@ impl Session {
     pub fn with_ed_tutorial(mut self, slots: &[u8]) -> io::Result<Self> {
         if self.next_sequences().len() != 2
             || self.objective != Objective::None
+            || self.world.has_teams()
             || self.world.tunnels_enabled()
         {
             return Err(invalid("the ED tutorial requires two slots"));
@@ -233,6 +235,18 @@ impl Session {
         self
     }
 
+    /// Assign fixed skirmish teams in player slot order. Machine slots
+    /// remain independent for commands, credits and recovery.
+    pub fn with_teams(mut self, teams: &[u8]) -> io::Result<Self> {
+        if self.objective != Objective::None || teams.len() != self.next_sequences().len() {
+            return Err(invalid("expected one team per skirmish slot"));
+        }
+        self.world
+            .set_teams(teams)
+            .map_err(|e| invalid(e.to_string()))?;
+        Ok(self)
+    }
+
     pub fn with_fog(mut self) -> io::Result<Self> {
         self.world
             .enable_fog()
@@ -241,7 +255,10 @@ impl Session {
     }
 
     pub fn with_ucs(mut self, tracked: UnitId, first: Pos, exit: Pos) -> io::Result<Self> {
-        if self.next_sequences().len() != 2 || self.objective != Objective::None {
+        if self.next_sequences().len() != 2
+            || self.objective != Objective::None
+            || self.world.has_teams()
+        {
             return Err(invalid(
                 "UCS mission 1 requires a new two-player deployment",
             ));
@@ -1052,12 +1069,14 @@ impl Session {
                     && !((world.ucs6() || world.ucs8()) && p == Player(3)
                         || (world.lc_scripted_side() || world.lc7()) && p == Player(2))
             })
-            || world.builder_skirmish() && world.players().count() != usize::from(machines)
+            || (world.builder_skirmish() || world.has_teams())
+                && world.players().count() != usize::from(machines)
         {
             return Err(invalid("inconsistent world and turn state"));
         }
         let objective = Objective::decode(state, &world)?;
-        if world.missed_pad_unload() && !objective.finished(&world)
+        if world.has_teams() && objective != Objective::None
+            || world.missed_pad_unload() && !objective.finished(&world)
             || matches!(objective, Objective::TutorialUcs(_)) != world.tutorial_ucs()
             || matches!(objective, Objective::TutorialEd3(_)) != world.tutorial_ed3()
             || objective.is_ed() != world.tutorial_credits()

@@ -54,6 +54,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 verify-ucs10 WDFILES         Check the Golan finale
 
   --players N                   Participants, 2 to 16 (scripted missions set their own count)
+  --teams 0,1,0,1               New skirmish team IDs (0 to 15) in player slot order
+                                Sets --players if omitted. Use at least two teams.
   --slot N                      Guest player ID (required to join with 3+ players)
   --host-slot N                 Host player ID on all peers (default 0, scripted games 1)
   --arena                       Synthetic map with water and deposits
@@ -152,6 +154,25 @@ pub(super) fn join_slot(slot: Option<u8>, host: u8, count: usize) -> Result<u8> 
     }
 }
 
+fn team_ids(value: &str) -> Result<Vec<u8>> {
+    let mut teams = Vec::new();
+    for part in value.split(',') {
+        let id = part
+            .parse::<u8>()
+            .ok()
+            .filter(|&id| id < 16)
+            .ok_or("--teams requires comma-separated IDs from 0 to 15")?;
+        teams.push(id);
+    }
+    if !(2..=16).contains(&teams.len()) {
+        return Err("--teams requires 2 to 16 player slots".into());
+    }
+    if teams.iter().all(|&id| id == teams[0]) {
+        return Err("--teams requires at least two distinct teams".into());
+    }
+    Ok(teams)
+}
+
 #[derive(Clone)]
 pub(super) enum Map {
     Flat,
@@ -170,6 +191,7 @@ pub(super) struct Options {
     pub(super) seed: Option<u64>,
     pub(super) turns: Option<u32>,
     pub(super) players: Option<u8>,
+    pub(super) teams: Option<Vec<u8>>,
     pub(super) slot: Option<u8>,
     pub(super) host_slot: Option<u8>,
     pub(super) placements: Option<String>,
@@ -224,6 +246,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         seed: None,
         turns: None,
         players: None,
+        teams: None,
         slot: None,
         host_slot: None,
         placements: None,
@@ -414,6 +437,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 opts.factory_design = Some([value()?, value()?]);
             }
             "--players" => opts.players = Some(value()?.parse()?),
+            "--teams" if opts.teams.is_none() => opts.teams = Some(team_ids(&value()?)?),
             "--slot" => opts.slot = Some(value()?.parse()?),
             "--placements" => opts.placements = Some(value()?),
             "--seed" => opts.seed = Some(value()?.parse()?),
@@ -430,6 +454,22 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--fog" => opts.fog = true,
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
         }
+    }
+    if let Some(teams) = &opts.teams {
+        if matches!(
+            opts.map,
+            Map::Campaign(..) | Map::Surface(..) | Map::Browse(_)
+        ) || matches!(opts.mode, Mode::Replay(_))
+            || opts.load.is_some()
+            || opts.recover.is_some()
+        {
+            return Err("--teams only applies to new skirmishes".into());
+        }
+        let count = teams.len() as u8;
+        if opts.players.is_some_and(|n| n != count) {
+            return Err("--teams must specify one team ID per player in --players".into());
+        }
+        opts.players = Some(count);
     }
     if opts.detour
         && (matches!(opts.mode, Mode::Replay(_)) || !(opts.auto || matches!(opts.mode, Mode::Demo)))
@@ -564,6 +604,47 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn skirmish_teams_follow_player_slot_order() {
+        for args in [
+            "demo --teams 15,1,15,1 --fog",
+            "play --arena --players 4 --teams 15,1,15,1",
+            "host addr --teams 15,1,15,1 --builders --players 4",
+            "join addr --slot 3 --mission data map --builders --teams 15,1,15,1",
+        ] {
+            let mut parts = args.split_whitespace().map(str::to_owned);
+            let opts = parse(parts.next().unwrap(), parts).unwrap();
+            assert_eq!(opts.players, Some(4));
+            assert_eq!(opts.teams, Some(vec![15, 1, 15, 1]));
+        }
+    }
+
+    #[test]
+    fn teams_require_a_valid_roster_for_a_new_skirmish() {
+        for args in [
+            "demo --teams 0",
+            "demo --teams 0,0,0",
+            "demo --teams 0,16",
+            "demo --teams 0,-1",
+            "demo --teams 0,,1",
+            "demo --teams 0,1,",
+            "demo --teams 0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0",
+            "demo --teams 0,1 --teams 1,0",
+            "demo --teams 0,1 --players 3",
+            "demo --players 2 --teams 0,1,0",
+            "demo --builders --teams 0,1,0,1,0",
+            "demo --teams 0,1 --campaign data name --builders",
+            "demo --teams 0,1 --ed1 data",
+            "play --teams 0,1 --window --browse data",
+            "play --teams 0,1 --load save",
+            "host addr --teams 0,1 --recover state",
+            "replay file --teams 0,1",
+        ] {
+            let mut parts = args.split_whitespace().map(str::to_owned);
+            assert!(parse(parts.next().unwrap(), parts).is_err(), "{args}");
+        }
+    }
 
     #[test]
     fn only_two_player_joins_have_a_default_slot() {

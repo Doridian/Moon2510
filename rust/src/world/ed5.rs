@@ -124,6 +124,9 @@ impl World {
     }
 
     pub fn hostile(&self, a: Player, b: Player) -> bool {
+        if self.has_teams() {
+            return self.team_mask(a) & self.team_mask(b) == 0;
+        }
         if self.ucs10() {
             return matches!((a.0, b.0), (0, 1..=3) | (1..=3, 0));
         }

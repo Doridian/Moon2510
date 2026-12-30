@@ -73,6 +73,9 @@ impl Light {
 pub(super) fn resources(world: &World, player: Player) -> String {
     let time = if world.night() { "NIGHT" } else { "DAY" };
     let mut line = format!("{time}  P{}  {}CR", player.0, world.credits(player));
+    if let Some(team) = world.team(player) {
+        line.push_str(&format!("  TEAM {team}  + ALLY"));
+    }
     if world.fog_enabled() {
         line.push_str("  FOG");
     }

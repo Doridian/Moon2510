@@ -8,6 +8,7 @@ use moon2510::{
 const INK: u32 = 0x09171e;
 pub(super) const SHIELD: u32 = 0x55bbff;
 pub(super) const TRAVEL: u32 = 0x61f2d5;
+pub(super) const ALLY: u32 = 0x74ff92;
 const SHIELD_TRACK: u32 = 0x1b4567;
 
 pub(super) fn team(player: Player) -> u32 {
@@ -24,6 +25,13 @@ pub(super) fn unit_color(unit: &Unit) -> u32 {
     } else {
         team(unit.player())
     }
+}
+
+pub(super) fn ally_mark(c: &mut Canvas, [x, y]: [f32; 2], r: f32) {
+    c.rect(x - r - 1., y - r - 1., 2. * r + 2., 2. * r + 2., INK);
+    let arm = r * 0.3;
+    c.rect(x - r, y - arm, 2. * r, 2. * arm, ALLY);
+    c.rect(x - arm, y - r, 2. * arm, 2. * r, ALLY);
 }
 
 fn shade(rgb: u32, delta: i32) -> u32 {
@@ -506,6 +514,14 @@ pub(super) fn unit(
         if let Some((charge, max)) = unit.shield() {
             icon.shield(charge, max);
         }
+    }
+    if crate::terminal::teammate(world, viewer, unit.player()) {
+        let offset = size * 0.28;
+        ally_mark(
+            icon.canvas,
+            [center[0] + offset, center[1] - size * 0.13],
+            (size * 0.15).clamp(2., 6.),
+        );
     }
     // Depot power remains private even in clear-vision games.
     if unit.player() != viewer

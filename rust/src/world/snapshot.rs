@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x5d";
+const VERSION: &[u8; 4] = b"M25\x5e";
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
@@ -40,14 +40,19 @@ impl World {
         // the shaft table and a layer tag on each subsequent unit. Bit
         // 30 puts mutable passage terrain before the occupancy checks.
         // Bit 29 introduces a nonempty table of projectiles.
+        // Bit 28 adds one team ID per player before the unit data.
         let layered = self.tunnels_enabled();
         bytes.extend(
             (self.units.len() as u32
+                | (u32::from(self.has_teams()) << 28)
                 | (u32::from(!self.projectiles.is_empty()) << 29)
                 | (u32::from(self.tutorial_ed1()) << 30)
                 | (u32::from(layered) << 31))
                 .to_le_bytes(),
         );
+        if let Some(teams) = &self.teams {
+            teams.write(&mut bytes, self.participants);
+        }
         self.write_passage(&mut bytes);
         if layered {
             bytes.extend((self.gates.len() as u32).to_le_bytes());
@@ -579,11 +584,22 @@ impl World {
         world.last_id = u32::from_le_bytes(input.take()?);
         world.participants = u16::from_le_bytes(input.take()?);
         let tagged = u32::from_le_bytes(input.take()?);
+        if tagged & (1 << 28) != 0 {
+            let mut ids = [0; 16];
+            let used = &mut ids[..world.participants.count_ones() as usize];
+            for id in &mut *used {
+                *id = input.take::<1>()?[0];
+            }
+            world.teams = Some(
+                super::teams::Teams::new(world.participants, used)
+                    .map_err(|_| Error::InvalidSnapshot)?,
+            );
+        }
         let layered = tagged >> 31 != 0;
         if tagged & (1 << 30) != 0 {
             world.read_passage(&mut input)?;
         }
-        let count = tagged & 0x1fff_ffff;
+        let count = tagged & 0x0fff_ffff;
         if layered {
             let n = u32::from_le_bytes(input.take()?) as usize;
             if n > world.land.points().len() {
@@ -648,7 +664,8 @@ impl World {
         }
         let deaths = world.last_id - count;
         world.restore_economy(&mut input, pending, deaths)?;
-        if layered != world.tunnels_enabled()
+        if world.has_teams() && !(world.generic_skirmish() || world.builder_skirmish())
+            || layered != world.tunnels_enabled()
             || layered
                 && (!matches!(world.scenario, Scenario::Skirmish | Scenario::Ucs)
                     && world.shaft.is_none()

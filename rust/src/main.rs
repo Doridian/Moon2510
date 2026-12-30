@@ -713,13 +713,17 @@ fn run() -> Result<()> {
         File::create_new(path)?.write_all(&game.save())?;
     }
     let world = game.world();
-    let result = game
-        .objective_text()
-        .unwrap_or_else(|| match world.winner() {
-            _ if !game.finished() => "in progress".into(),
-            Some(p) => format!("player {} won", p.0),
-            None => "draw".into(),
-        });
+    let result = game.objective_text().unwrap_or_else(|| {
+        if !game.finished() {
+            "in progress".into()
+        } else if let Some(team) = world.winning_team() {
+            format!("team {team} won")
+        } else if let Some(p) = world.winner() {
+            format!("player {} won", p.0)
+        } else {
+            "draw".into()
+        }
+    });
     let _ = writeln!(
         io::stderr(),
         "Tick {}, {} surviving units, {result}",
@@ -877,6 +881,11 @@ fn prepare_with_active(mut opts: options::Options, active: Option<Map>) -> Resul
                     .collect::<Vec<_>>()
             });
             skirmish::start_match(land, players, starts.as_deref(), seed)?
+        };
+        let session = if let Some(teams) = opts.teams {
+            session.with_teams(&teams)?
+        } else {
+            session
         };
         (
             Start::new(if opts.fog {

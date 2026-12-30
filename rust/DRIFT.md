@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 93. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 94. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,21 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Skirmish teams at rules 94
+
+C++ [diplomacy](../src/diplomacy.cpp) can change allies, enemies and
+neutral players during play. It also supports [lent views](../src/player.cpp#L254-L283).
+Rust [skirmish teams](src/world/teams.rs) stay fixed from launch to
+the final tick. Each player belongs to exactly one side. Members share
+both current and historical sight, including after elimination. Unit
+ownership, commands and accounts remain per slot. There are no
+negotiated alliances or transfers at this checkpoint.
+
+A team can win with multiple surviving players. The legacy `winner()`
+accessor returns its lowest surviving slot. Use `winning_team()` for
+the result shown to the player. Scripted alliances retain their own
+rules and cannot be overridden by a team list.
 
 ## Anti-air plasma and UFO pairs at rules 93
 

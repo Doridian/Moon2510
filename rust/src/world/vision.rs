@@ -1,5 +1,5 @@
-//! Surface vision on the original 4 by 4 tile grid. A bit denotes one side,
-//! independent of unit order. Only permanent exploration needs to be saved.
+//! Each vision cell spans 4 by 4 tiles on one layer. A sighting sets every
+//! allied player's bit in the cell. Only permanent exploration needs saving.
 use super::{Error, Layer, Order, Player, Pos, Role, Unit, World};
 
 #[derive(Clone, Debug, Default)]
@@ -11,7 +11,7 @@ pub(super) struct Vision {
 
 const CELL: u16 = 4;
 
-fn reveal(cells: &mut [u16], width: u16, height: u16, unit: &Unit, night: bool) {
+fn reveal(cells: &mut [u16], width: u16, height: u16, unit: &Unit, night: bool, mask: u16) {
     if unit.is_dormant() {
         return;
     }
@@ -25,7 +25,6 @@ fn reveal(cells: &mut [u16], width: u16, height: u16, unit: &Unit, night: bool) 
     if night && r > 1 {
         r -= 1;
     }
-    let mask = 1u16 << unit.player.0;
     // Radius one includes the diagonals. Larger radii use the closed disk.
     for row in y.saturating_sub(r)..=(y + r).min(height - 1) {
         let dy = row.abs_diff(y);
@@ -189,6 +188,7 @@ impl World {
     }
 
     pub(crate) fn show_player_area(&mut self, at: Pos, radius: u16) {
+        let mask = self.team_mask(Player(1));
         let width = self.land.width().div_ceil(CELL);
         let x = at.x / CELL;
         let y = at.y / CELL;
@@ -199,7 +199,7 @@ impl World {
                 let dx = x.abs_diff(col);
                 let dy = y.abs_diff(row);
                 if dx.max(dy) + dx.min(dy) / 2 <= reach {
-                    self.vision.seen[usize::from(row * width + col)] |= 1 << 1;
+                    self.vision.seen[usize::from(row * width + col)] |= mask;
                 }
             }
         }
@@ -218,7 +218,15 @@ impl World {
             } else {
                 0
             };
-            reveal(&mut self.vision.now[offset..], width, height, unit, night);
+            let mask = self.team_mask(unit.player);
+            reveal(
+                &mut self.vision.now[offset..],
+                width,
+                height,
+                unit,
+                night,
+                mask,
+            );
         }
     }
 
@@ -307,11 +315,22 @@ impl World {
             .ok_or(Error::InvalidSnapshot)?;
         *input = rest;
         self.current_vision();
+        // An ally can lose sight of a cell, but never its shared history.
+        let mut teams = Vec::new();
+        for player in self.players() {
+            let team = self.team_mask(player);
+            if team.count_ones() > 1 && !teams.contains(&team) {
+                teams.push(team);
+            }
+        }
         for (&bytes, &visible) in masks.as_chunks::<2>().0.iter().zip(&self.vision.now) {
             let mask = u16::from_le_bytes(bytes);
             if mask & !self.participants != 0
                 || mask & visible != visible
                 || self.tick == 0 && mask != visible
+                || teams
+                    .iter()
+                    .any(|&team| mask & team != 0 && mask & team != team)
             {
                 return Err(Error::InvalidSnapshot);
             }
@@ -495,6 +514,81 @@ mod tests {
             assert!(World::restore(w.land().clone(), &forged).is_err());
         }
         assert!(World::restore(w.land().clone(), &bytes[..bytes.len() - 1]).is_err());
+    }
+
+    #[test]
+    fn team_exploration_survives_crossing_and_restore_on_each_layer() {
+        let mut w = World::new(crate::interchange::tunnel_land(), 12);
+        let gate = Pos { x: 24, y: 14 };
+        let home = Pos { x: 4, ..gate };
+        let ally = Player(1);
+        let enemy = Player(2);
+        w.setup_tunnels(&[gate]).unwrap();
+        w.spawn(A, home).unwrap();
+        let unit = w.spawn_tunnel(ally, gate).unwrap();
+        w.spawn(enemy, Pos { x: 31, y: 31 }).unwrap();
+        w.enable_fog().unwrap();
+        assert!(!w.explored_on(A, Layer::Tunnel, gate));
+        assert!(!w.visible(ally, home));
+        w.set_teams(&[0, 0, 1]).unwrap();
+        assert!(w.visible(ally, home));
+        assert!(w.visible_on(A, Layer::Tunnel, gate));
+        assert!(!w.explored(A, gate));
+
+        for (from, to, offset) in [
+            (Layer::Tunnel, Layer::Surface, w.plane_size()),
+            (Layer::Surface, Layer::Tunnel, 0),
+        ] {
+            w.issue(ally, Command::Enter { unit, to: gate }).unwrap();
+            w.step().unwrap();
+            let bytes = w.snapshot();
+            w = World::restore(w.land().clone(), &bytes).unwrap();
+            assert_eq!(w.snapshot(), bytes);
+            for viewer in [A, ally] {
+                assert!(w.visible_on(viewer, to, gate));
+                assert!(!w.visible_on(viewer, from, gate));
+                assert!(w.explored_on(viewer, from, gate));
+            }
+            assert!(!w.explored_on(enemy, from, gate));
+            assert!(!w.explored_on(enemy, to, gate));
+
+            // The old layer is out of sight. Only allied history can
+            // distinguish a missing exploration bit from an unvisited tile.
+            let cell = gate.y / CELL * w.land.width().div_ceil(CELL) + gate.x / CELL;
+            let index = bytes.len() - w.cell_count() * 2 + (offset + usize::from(cell)) * 2;
+            for bit in [1, 2] {
+                let mut forged = bytes.clone();
+                forged[index] ^= bit;
+                assert!(World::restore(w.land().clone(), &forged).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn allied_spotter_enables_attack_only_while_target_is_visible() {
+        let mut w = World::new(Land::flat(32, 32).unwrap(), 19);
+        let enemy = Player(1);
+        let at = Pos { x: 27, y: 8 };
+        let unit = w.spawn(A, Pos { x: 0, ..at }).unwrap();
+        let target = w.spawn(enemy, at).unwrap();
+        w.spawn(Player(2), Pos { x: 16, ..at }).unwrap();
+        w.set_teams(&[0, 1, 0]).unwrap();
+        w.enable_fog().unwrap();
+        let attack = Command::Attack { unit, target };
+        w.issue(A, attack).unwrap();
+        w.issue(
+            enemy,
+            Command::Move {
+                unit: target,
+                to: Pos { x: 28, ..at },
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        assert_eq!(w.unit(unit).unwrap().command(), None);
+        assert_eq!(w.issue(A, attack), Err(Error::UnknownUnit));
+        assert!(w.explored(A, at));
+        assert!(!w.explored(A, w.unit(target).unwrap().pos()));
     }
 
     #[test]

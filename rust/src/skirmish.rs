@@ -490,6 +490,7 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
         } else if let Some(enemy) = world
             .visible_units(player)
             .filter(|u| u.player() != player && actor.can_attack(u))
+            .filter(|u| !world.has_teams() || world.hostile(player, u.player()))
             .filter(|target| {
                 !check_routes
                     || (actor.layer() == target.layer()

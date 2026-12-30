@@ -120,8 +120,8 @@ impl Shot {
         !matches!(self.payload, Payload::Ion(_))
     }
 
-    pub(super) fn threatens(&self, player: Player) -> bool {
-        self.lethal() && self.owner != player
+    pub(super) fn threatens(&self, side: u16) -> bool {
+        self.lethal() && self.owner.bit().is_ok_and(|owner| side & owner == 0)
     }
 
     fn lifetime(self) -> u32 {

@@ -235,7 +235,12 @@ impl Minimap {
                     && unit.building().is_some();
                 let size = if building { 3.3 } else { 2.3 };
                 let (r, color) = if outline {
-                    (size + 1.2, INK)
+                    let edge = if crate::terminal::teammate(world, player, unit.player()) {
+                        art::ALLY
+                    } else {
+                        INK
+                    };
+                    (size + 1.2, edge)
                 } else {
                     let color = if unit.player() == player {
                         super::ed3::highlight(world, unit).unwrap_or_else(|| art::unit_color(unit))

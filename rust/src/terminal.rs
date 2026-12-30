@@ -7,6 +7,41 @@ use std::io::{self, BufRead, Write};
 
 pub(crate) const ION_GUN: &str = "ION GUN  ELECTRONICS ONLY";
 
+pub(crate) fn teammate(world: &World, viewer: Player, other: Player) -> bool {
+    viewer != other && world.team(viewer).is_some() && !world.hostile(viewer, other)
+}
+
+fn team_roster(world: &World, viewer: Player, out: &mut impl Write) -> io::Result<()> {
+    if world.team(viewer).is_none() {
+        return Ok(());
+    }
+    // List configured slots, including eliminated players. No hidden unit
+    // counts or locations enter the roster.
+    for (i, p) in world.players().enumerate() {
+        if i > 0 {
+            if i.is_multiple_of(4) {
+                writeln!(out)?;
+            } else {
+                write!(out, "   ")?;
+            }
+        }
+        let role = if p == viewer {
+            "YOU"
+        } else if teammate(world, viewer, p) {
+            "ALLY"
+        } else {
+            "ENEMY"
+        };
+        if let Some(team) = world.team(p) {
+            write!(out, "P{} T{team} {role}", p.0)?;
+        }
+    }
+    writeln!(
+        out,
+        "\nT = team    & = ally    Shared sight, separate orders and credits"
+    )
+}
+
 /// Shared with the graphical selection panel. Touching down changes which
 /// weapons can hit the aircraft, even if its tile stays the same.
 pub(crate) fn flight_status(unit: &Unit) -> Option<String> {
@@ -1579,7 +1614,12 @@ fn draw_on(
         };
         let letter = char::from(base + unit.player().0);
         aircraft |= unit.is_aircraft();
-        let label = format!("{letter}{}", unit.id().get());
+        let ally = if teammate(world, player, unit.player()) {
+            "&"
+        } else {
+            ""
+        };
+        let label = format!("{ally}{letter}{}", unit.id().get());
         for at in unit.tiles() {
             // Keep both visible IDs, always ground first, regardless of
             // which was spawned first.
@@ -1607,6 +1647,7 @@ fn draw_on(
         map.width(),
         map.height()
     )?;
+    team_roster(world, player, out)?;
     writeln!(
         out,
         "a/A P0, b/B P1, ...    Uppercase buildings    ~ water  # border  + ore"
@@ -1920,6 +1961,17 @@ fn draw_on(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+pub(crate) fn team_fixture() -> crate::Result<crate::Session> {
+    let mut world = World::new(moon2510::land::Land::flat(32, 16)?, 12);
+    for (slot, x, y) in [(0, 3, 3), (0, 3, 4), (1, 10, 3), (2, 14, 3), (2, 28, 3)] {
+        world.spawn(Player(slot), Pos { x, y })?;
+    }
+    Ok(crate::Session::new(world, 3)?
+        .with_teams(&[15, 15, 0])?
+        .with_fog()?)
 }
 
 #[cfg(test)]
@@ -2338,6 +2390,27 @@ mod tests {
         w.spawn_factory(Player(0), Pos { x: 2, y: 4 }).unwrap();
         w.spawn(Player(1), Pos { x: 8, y: 4 }).unwrap();
         w
+    }
+
+    #[test]
+    fn team_roster_shares_sight_without_sharing_control() -> crate::Result<()> {
+        let game = team_fixture()?;
+        let w = game.world();
+        let p = Player(0);
+        let mut out = Vec::new();
+        draw(w, p, &mut out)?;
+        let view = String::from_utf8(out)?;
+        assert!(view.contains("P0 T15 YOU   P1 T15 ALLY   P2 T0 ENEMY"));
+        assert!(view.contains("&b3") && view.contains("c4") && !view.contains("c5"));
+        assert!(commands(w, p, "attack 1 4").is_ok());
+        assert!(
+            commands(w, p, "attack 1 3")
+                .unwrap_err()
+                .contains("friendly")
+        );
+        assert!(commands(w, p, "move 3 11 3").is_err());
+        assert!(commands(w, p, "attack 1 5").is_err());
+        Ok(())
     }
 
     #[test]

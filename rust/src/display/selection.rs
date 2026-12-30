@@ -31,6 +31,9 @@ pub(super) fn ground_weapon(world: &World, u: &Unit) -> bool {
 }
 
 pub(super) fn can_fire(world: &World, u: &Unit, target: &Unit) -> bool {
+    if !world.hostile(u.player(), target.player()) {
+        return false;
+    }
     if world.lc9_is_ion(u.id()) {
         return world.lc9_hq() == Some(target.id());
     }
@@ -264,6 +267,41 @@ mod tests {
         app.select_button(SIZE, ElementState::Released).unwrap();
         assert_eq!(app.selected, BTreeSet::from([a, b]));
         (app, [a, b], enemy)
+    }
+
+    #[test]
+    fn teammates_are_visible_but_cannot_be_selected_or_attacked() -> crate::Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = crate::terminal::team_fixture()?;
+        let mut app = App::new(state);
+        left_click(&mut app, 10, 3);
+        assert!(app.selected.is_empty());
+        left_click(&mut app, 3, 3);
+        for count in 1..=2 {
+            assert_eq!(app.selected.len(), count);
+            point(&mut app, 10, 3);
+            assert!(
+                app.click(SIZE, MouseButton::Right)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("allied")
+            );
+            assert!(app.inputs.is_empty());
+            if count == 1 {
+                app.shift = true;
+                left_click(&mut app, 3, 4);
+                app.shift = false;
+            }
+        }
+        point(&mut app, 14, 3);
+        app.click(SIZE, MouseButton::Right)?;
+        assert_eq!(app.inputs.len(), 2);
+        assert!(
+            app.inputs
+                .iter()
+                .all(|cmd| matches!(cmd, Command::Attack { target, .. } if target.get() == 4))
+        );
+        Ok(())
     }
 
     #[test]

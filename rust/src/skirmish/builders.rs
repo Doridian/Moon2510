@@ -92,6 +92,37 @@ mod tests {
     use crate::world::Command;
 
     #[test]
+    fn allied_builders_supply_their_own_bases_and_attack_the_opposing_team() {
+        let teams = [0, 1, 0];
+        let mut game = builders(3, 12).unwrap().with_teams(&teams).unwrap();
+        let mut host = Host::new(3).unwrap();
+        let mut sources: Vec<_> = (0..3)
+            .map(|i| OrderSource::new(MachineId(i), OrderNo(0)).unwrap())
+            .collect();
+        let mut attacked = [false; 3];
+        for _ in 0..30 {
+            let world = game.world();
+            for (slot, source) in sources.iter_mut().enumerate() {
+                let player = Player(slot as u8);
+                for cmd in bot(world, player) {
+                    if let Command::Attack { unit, target } = cmd {
+                        assert_eq!(world.unit(unit).unwrap().player(), player);
+                        let other = world.unit(target).unwrap().player();
+                        assert_ne!(teams[slot], teams[usize::from(other.0)]);
+                        attacked[slot] = true;
+                    }
+                    host.submit(source.issue(cmd).unwrap()).unwrap();
+                }
+            }
+            game.advance(host.seal().unwrap()).unwrap();
+        }
+        assert_eq!(attacked, [true; 3]);
+        for player in game.world().players() {
+            assert!(game.world().income(player) > 0);
+        }
+    }
+
+    #[test]
     fn every_player_has_independent_construction_income_and_fog() {
         for count in [1, 5, 16] {
             assert!(builders(count, 0).is_err());

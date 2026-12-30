@@ -1237,6 +1237,9 @@ impl super::App {
         } else if world.builder_skirmish() {
             self.builder_header(c, world, player);
             12.
+        } else if world.team(player).is_some() {
+            builders::team_roster(c, world, player);
+            12.
         } else if let Some(guide) = &guide {
             self.mission_header(c, world, guide, player);
             12.
@@ -1339,6 +1342,8 @@ impl super::App {
             }
         } else if world.finished() && !done {
             "AWAITING GOAL".into()
+        } else if done && let Some(result) = team_result(world, player) {
+            result
         } else if let Some(p) = world.winner() {
             if p == state.player {
                 "VICTORY".into()
@@ -1932,6 +1937,15 @@ fn supply_or_sales(world: &World, viewer: Player, selected: Option<&Unit>) -> Op
         .or_else(|| ed1::site_panel(world, viewer, selected, Building::Refinery))
 }
 
+fn team_result(world: &World, viewer: Player) -> Option<String> {
+    let winner = world.winning_team()?;
+    Some(if world.team(viewer) == Some(winner) {
+        format!("TEAM {winner} VICTORY")
+    } else {
+        format!("DEFEAT  TEAM {winner} WON")
+    })
+}
+
 fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) -> String {
     let Some(u) = selected.and_then(|id| w.unit(id)) else {
         return "NO SELECTION".into();
@@ -2162,6 +2176,54 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    fn team_victory_includes_players_other_than_the_representative() -> crate::Result<()> {
+        let mut world = World::new(Land::flat(16, 16)?, 12);
+        world.spawn(Player(0), Pos { x: 1, y: 3 })?;
+        let unit = world.spawn(Player(1), Pos { x: 8, y: 3 })?;
+        let target = world.spawn(Player(2), Pos { x: 9, y: 3 })?;
+        let game = crate::Session::new(world, 3)?.with_teams(&[15, 15, 0])?;
+        let mut w = game.world().clone();
+        assert!(team_result(&w, Player(0)).is_none());
+        w.issue(Player(1), Command::Attack { unit, target })?;
+        for _ in 0..32 {
+            w.step()?;
+        }
+        for viewer in [Player(0), Player(1)] {
+            assert_eq!(team_result(&w, viewer).as_deref(), Some("TEAM 15 VICTORY"));
+        }
+        assert_eq!(
+            team_result(&w, Player(2)).as_deref(),
+            Some("DEFEAT  TEAM 15 WON")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn team_status_and_markers_follow_the_viewer() -> crate::Result<()> {
+        let game = crate::terminal::team_fixture()?;
+        let w = game.world();
+        let p = Player(0);
+        assert!(crate::display::light::resources(w, p).contains("TEAM 15  + ALLY"));
+        let mut c = Canvas::new(800, 500);
+        let view = Camera::new(w, p).view(&c, w);
+        c.rect(0., 0., 1., 1., art::ALLY);
+        let ally = c.vertices[0].color;
+        for u in w.visible_units(p) {
+            c.vertices.clear();
+            art::unit(&mut c, w, u, p, view.unit_symbol(u), false, false);
+            assert_eq!(
+                c.vertices.iter().any(|v| v.color == ally),
+                u.player() == Player(1)
+            );
+        }
+        c.vertices.clear();
+        let minimap = Minimap::new(&c, w.land());
+        minimap.draw(&mut c, w, p, &view, &view.stacks(w, p));
+        assert_eq!(c.vertices.iter().filter(|v| v.color == ally).count(), 6);
+        Ok(())
+    }
 
     #[test]
     fn projectile_trails_only_connect_visible_cells_on_the_current_layer() {

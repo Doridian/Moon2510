@@ -16,6 +16,7 @@ mod economy;
 mod electronics;
 mod projectile;
 pub use projectile::ProjectileKind;
+mod teams;
 mod thermal;
 pub(crate) use electronics::Electronics;
 mod ed1;
@@ -529,6 +530,7 @@ pub enum Error {
     InvalidPlayer,
     InvalidInitialHp,
     InvalidProfile,
+    InvalidTeams,
     InvalidVisionSetup,
     InvalidTutorialCredits,
     Blocked,
@@ -556,6 +558,9 @@ impl fmt::Display for Error {
         f.write_str(match self {
             Self::InvalidInitialHp => "initial health must be 1 to 100 percent at tick zero",
             Self::InvalidProfile => "invalid combat profile",
+            Self::InvalidTeams => {
+                "expected one team ID from 0 to 15 per skirmish slot and at least two sides"
+            }
             Self::InvalidVisionSetup => "fog must be initialized at the start of the match",
             Self::InvalidTutorialCredits => {
                 "tutorial credits require untouched starting wallets for players 0 and 1"
@@ -670,6 +675,7 @@ pub struct World {
     ed_losses: economy::Losses,
     income: [u32; 16],
     remaining: BTreeMap<Pos, u8>,
+    teams: Option<teams::Teams>,
     participants: u16, // includes eliminated players, even after a save
     units: BTreeMap<UnitId, Unit>,
     projectiles: Vec<projectile::Shot>,
@@ -737,6 +743,7 @@ impl World {
             ed_losses: economy::Losses::default(),
             income: [0; 16],
             remaining: BTreeMap::new(),
+            teams: None,
             participants: 0,
             units: BTreeMap::new(),
             projectiles: Vec::new(),
@@ -1108,7 +1115,7 @@ impl World {
         travel: Travel,
     ) -> Result<UnitId, Error> {
         let bit = player.bit()?;
-        if self.builder_skirmish() && self.participants & bit == 0
+        if (self.builder_skirmish() || self.has_teams()) && self.participants & bit == 0
             || matches!(
                 self.scenario,
                 Scenario::TutorialEd
@@ -1531,13 +1538,27 @@ impl World {
         })
     }
 
+    /// In a team game return the lowest surviving slot on the winning
+    /// side. Use winning_team() for the team number.
     pub fn winner(&self) -> Option<Player> {
         if self.lc() || self.is_ucs() || self.ed_campaign() || self.participants.count_ones() < 2 {
             return None;
         }
         let player = self.units().next()?.player;
-        if self.projectiles.iter().any(|s| s.threatens(player)) {
+        let side = self.team_mask(player);
+        if self.projectiles.iter().any(|s| s.threatens(side)) {
             return None;
+        }
+        if self.has_teams() {
+            return self
+                .units()
+                .map(Unit::player)
+                .try_fold(player, |lowest, slot| {
+                    if side & slot.bit().ok()? == 0 {
+                        return None;
+                    }
+                    Some(Player(lowest.0.min(slot.0)))
+                });
         }
         self.units()
             .all(|unit| unit.player == player)
