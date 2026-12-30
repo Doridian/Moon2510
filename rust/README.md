@@ -400,7 +400,8 @@ Placed units get hull strength, armor and self-repair from the parameter
 table. Every 16 ticks, damaged vehicles and factories with that ability
 recover hull points up to full health. Repair pauses while moving,
 taking off or landing and while disabled. A stationary guard can repair
-before firing. Vehicles
+before firing. On your own units, `REPAIR +3/16T` means the hull
+can restore three HP on each 16-tick pulse. Vehicles
 use their first supported ground weapon, with range, damage and reload time
 resolved from the mount and ammunition. The displayed damage is the raw
 total for one volley. Its rounds arrive together. Shields absorb damage

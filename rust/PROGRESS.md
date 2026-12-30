@@ -75,6 +75,13 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Repair rate in unit details
+
+- Only the owner sees `REPAIR +N/16T` in the terminal and skirmish
+  window. This indicates the hull's ability even at full HP. It does
+  not predict the next pulse. The three-side ship fixture checks
+  owner, ally and opponent with fog disabled.
+
 ### Stationary repairs at rules 126
 
 - The installed placement survey found self-repair on 80 of 225

@@ -1,7 +1,7 @@
 //! An armed and an unarmed ship per side through the normal placement loader.
 use moon2510::parameters::Parameters;
 
-fn parameters() -> crate::Result<Parameters> {
+fn parameters(repair: u32) -> crate::Result<Parameters> {
     let mut bytes = b"PAR\0".to_vec();
     for n in [0u32, 1, u32::MAX, 0, 1, 3] {
         bytes.extend(n.to_le_bytes());
@@ -24,6 +24,7 @@ fn parameters() -> crate::Result<Parameters> {
     let mut boat = [0; 49];
     boat[0] = 0x00c0_0101;
     boat[14] = 100;
+    boat[15] = repair;
     boat[21] = 2;
     boat[35..39].copy_from_slice(&[7, 8, 4, 16]);
     entry(b"boat", &boat, false);
@@ -44,7 +45,15 @@ fn parameters() -> crate::Result<Parameters> {
 }
 
 pub(crate) fn ship_fixture() -> crate::Result<crate::Session> {
-    let params = parameters()?;
+    fleet(0, &[(12, 11), (19, 20)])
+}
+
+pub(crate) fn repair_fleet() -> crate::Result<crate::Session> {
+    Ok(fleet(3, &[(12, 11), (19, 20), (25, 26)])?.with_teams(&[0, 0, 1])?)
+}
+
+fn fleet(repair: u32, starts: &[(u8, u8)]) -> crate::Result<crate::Session> {
+    let params = parameters(repair)?;
     let mut sea = vec![0; 32 + 5 * 32 * 16 + 4];
     sea[0] = 32;
     sea[4] = 16;
@@ -70,12 +79,12 @@ pub(crate) fn ship_fixture() -> crate::Result<crate::Session> {
     map.extend(32u16.to_le_bytes());
     map.extend(16u16.to_le_bytes());
     map.extend(0u32.to_le_bytes());
-    for x in [12, 19] {
+    for &(x, _) in starts {
         map.extend(1u32.to_le_bytes());
         map.extend([x, 7]);
     }
-    map.extend([0; 14 * 6 + 4]); // inactive slots, no grid edits or script points
-    for (slot, x, escort) in [(0, 12, 11), (1, 19, 20)] {
+    map.extend(vec![0; (16 - starts.len()) * 6 + 4]); // inactive slots, no grid edits or script points
+    for (slot, &(x, escort)) in starts.iter().enumerate() {
         for (at, y, gun) in [(x, 7, " # gun"), (escort, 9, "")] {
             let line = format!("{at},{y},0,0,{slot},100,0,0,-1 boat{gun}");
             map.extend((line.len() as u32).to_le_bytes());
@@ -84,5 +93,5 @@ pub(crate) fn ship_fixture() -> crate::Result<crate::Session> {
     }
     map.extend(0u32.to_le_bytes());
     let mission = moon2510::mission::Mission::parse(&map, None)?;
-    Ok(crate::Deployment::read(land, &mission, &params, 12)?.start(2)?)
+    Ok(crate::Deployment::read(land, &mission, &params, 12)?.start(starts.len() as u8)?)
 }

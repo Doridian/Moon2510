@@ -346,6 +346,12 @@ pub(crate) fn thermal_status(world: &World, unit: &Unit, viewer: Player) -> Opti
     thermal_line(world, unit.player(), viewer, unit.temperature())
 }
 
+// This is the hull's capability. A pulse can be skipped, e.g. during movement.
+pub(crate) fn repair_status(unit: &Unit, viewer: Player) -> Option<String> {
+    let rate = unit.self_repair();
+    (unit.player() == viewer && rate != 0).then(|| format!("REPAIR +{rate}/16T"))
+}
+
 /// A secondary launcher may have its own magazine and reload clock.
 /// A zero mechanical cooldown alone cannot guarantee a shot next tick.
 pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
@@ -2112,6 +2118,9 @@ fn draw_on(
         if let Some(status) = thermal_status(world, u, player) {
             write!(out, "{status}  ")?;
         }
+        if let Some(status) = repair_status(u, player) {
+            write!(out, "{status}  ")?;
+        }
         if let Some(supply) = supply_status(world, u, player) {
             write!(out, "{supply}  ")?;
         }
@@ -2439,7 +2448,7 @@ pub(crate) fn tunnel_fixture() -> World {
 #[cfg(test)]
 mod fleet;
 #[cfg(test)]
-pub(crate) use fleet::ship_fixture;
+pub(crate) use fleet::{repair_fleet, ship_fixture};
 
 /// Move a landed aircraft over a friendly dual-purpose tank using ordinary
 /// lockstep turns. The two front ends can inspect the very same stack.
@@ -2888,6 +2897,28 @@ mod tests {
         assert_eq!(rows.matches("Armed ship").count(), 2);
         assert_eq!(rows.matches("Unarmed ship").count(), 2);
         assert!(!rows.contains("cargo"));
+        assert!(!rows.contains("REPAIR"));
+        Ok(())
+    }
+
+    #[test]
+    fn self_repair_rate_is_private_even_with_all_ships_visible() -> crate::Result<()> {
+        let game = repair_fleet()?;
+        let world = game.world();
+        assert!(teammate(world, Player(0), Player(1)));
+        assert!(world.hostile(Player(0), Player(2)));
+        for viewer in [Player(0), Player(1), Player(2)] {
+            let mut out = Vec::new();
+            draw(world, viewer, &mut out)?;
+            let text = String::from_utf8(out)?;
+            let rows: Vec<_> = text.lines().filter(|s| s.contains(" ship")).collect();
+            assert_eq!(rows.len(), 6);
+            let side = format!("P{}", viewer.0);
+            for row in rows {
+                let own = row.split_whitespace().nth(1) == Some(side.as_str());
+                assert_eq!(row.contains("REPAIR +3/16T"), own, "{row}");
+            }
+        }
         Ok(())
     }
 

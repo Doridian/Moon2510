@@ -2419,6 +2419,12 @@ impl super::App {
             group
         } else {
             let mut details = selected_text(world, selected, action);
+            if let Some(repair) =
+                selected.and_then(|id| crate::terminal::repair_status(world.unit(id)?, player))
+            {
+                details.push_str("  ");
+                details.push_str(&repair);
+            }
             if let Some(m) = marker {
                 m.describe(&mut details);
             }
@@ -3349,6 +3355,47 @@ mod tests {
         assert_eq!(max, "AUTO AA 65534/65535 R255T G255T AIM255T STEP65535T");
         assert_eq!(max.len(), TRAVEL_COLUMNS);
         assert!(max.len() * 9 <= 455);
+    }
+
+    #[test]
+    fn only_the_owner_sees_self_repair_in_selected_hull_stats() -> crate::Result<()> {
+        let mut state = crate::display::tests::client().state.unwrap();
+        state.game = crate::terminal::repair_fleet()?;
+        state.player = Player(0);
+        let id = state
+            .game
+            .world()
+            .unit_at(Pos { x: 12, y: 7 })
+            .unwrap()
+            .id();
+        let mut app = crate::display::App::new(state);
+        app.selected = [id].into();
+        // Keep the same selection while changing between owner, ally and enemy.
+        for viewer in [Player(0), Player(1), Player(2)] {
+            app.state.as_mut().unwrap().player = viewer;
+            let state = app.state.as_ref().unwrap();
+            let world = app.visible_world(state);
+            let mut frame = Canvas::new(1200, 740);
+            app.frame(&mut frame, state);
+            let (text, offset) = if viewer == Player(0) {
+                let stats = selected_text(world, Some(id), None);
+                (format!("{stats}  REPAIR +3/16T"), 8.)
+            } else {
+                ("NO SELECTION".into(), 19.)
+            };
+            let mut expected = Canvas::new(1200, 740);
+            let scale = (600. / (9. * text.len() as f32)).min(1.65);
+            expected.text(24., frame.h - BOTTOM + offset, &text, scale, PAPER);
+            assert!(
+                frame.vertices.windows(expected.vertices.len()).any(|row| {
+                    row.iter()
+                        .zip(&expected.vertices)
+                        .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+                }),
+                "{viewer:?} expected {text}"
+            );
+        }
+        Ok(())
     }
 
     #[test]
