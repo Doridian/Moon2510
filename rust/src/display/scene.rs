@@ -1873,6 +1873,8 @@ impl super::App {
             {
                 let mesh = &models.meshes[index];
                 let mut instance = mesh.instance(c.model_rect(at, size), facing());
+                instance.heat_glow =
+                    super::light::heat_glow(unit.player(), player, unit.temperature());
                 if !mesh.damage.is_empty() {
                     instance = instance.with_health(unit.hp(), unit.max_hp());
                 }

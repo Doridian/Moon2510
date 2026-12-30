@@ -323,7 +323,9 @@ Golan to let the technician approach.
 ED thermal beams deliver five pulses over 20 ticks. Damage that gets
 through a shield heats the target. **HEAT** shows your current
 temperature and the highest safe value. Crossing that limit destroys
-the unit even at full HP. **FLOOR** shows how far it can cool in the
+the unit even at full HP. In the final quarter of the temperature
+range, your completed 3D models glow progressively redder. Other
+players cannot see this warning. **FLOOR** shows how far it can cool in the
 current light. Hotter maps leave less room for another hit. At dusk
 a warm unit cools one point every ten ticks. At dawn a cold hull warms
 to the rising floor. The terrain and time determine this value even in

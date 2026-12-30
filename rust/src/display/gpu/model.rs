@@ -208,7 +208,6 @@ impl Pass {
         placements: &Placements,
     ) -> Result<()> {
         let light = placements.light;
-        let sky = [light.direction, light.ambient, light.sun];
         // The warm component falls from 0.65 in daylight to 0.25 at night.
         // Compensate for blending in linear space on sRGB attachments.
         let mut opacity = light.sun[0] * 0.5;
@@ -224,11 +223,16 @@ impl Pass {
             draws.push((batch, first..end, instances));
             first = end;
             for instance in instances {
+                let mut ambient = light.ambient;
                 let (tag, progress) = match instance.stage {
-                    Stage::Complete => (1., 1.),
+                    Stage::Complete => {
+                        ambient[0] += instance.heat_glow;
+                        (1., 1.)
+                    }
                     Stage::Preview => (2., 0.),
                     Stage::Constructing(fraction) => (3., fraction),
                 };
+                let sky = [light.direction, ambient, light.sun];
                 bytes.extend(
                     instance
                         .rect

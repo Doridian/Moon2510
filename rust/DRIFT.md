@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Local heat warning at rules 125
+
+[C++ model lighting](../src/scenemeshes.cpp#L275-L296) adds red ambient
+light in the last integer quarter of the safe temperature range.
+The [Rust renderer](src/display/light.rs) applies the same threshold
+to the owner's finished models on the displayed tick. Rust deliberately
+keeps temperature private even with shared sight or fog disabled.
+Previews, worksites and tactical symbols receive no heat tint.
+
 ## Skirmish guard targets at rules 125
 
 The [C++ nearest search](../src/unitsearch.cpp#L303-L310) measures

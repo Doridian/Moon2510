@@ -54,6 +54,7 @@ pub(super) struct Instance {
     pub shadow: [f32; 4],
     pub stage: Stage,
     pub damage: u8,
+    pub heat_glow: f32,
     // Normalized shutter travel and lamp RGB. Zero for a closed idle bay.
     pub signal: [f32; 4],
 }
@@ -70,6 +71,7 @@ impl Instance {
         Self {
             stage: Stage::Preview,
             damage: 0,
+            heat_glow: 0.,
             signal: [0.; 4],
             shadow: [0.; 4],
             ..self
@@ -80,6 +82,7 @@ impl Instance {
         Self {
             stage: Stage::Constructing(progress.clamp(0., 1.)),
             damage: 0,
+            heat_glow: 0.,
             signal: [0.; 4],
             shadow: [0.; 4],
             ..self
@@ -1178,6 +1181,7 @@ impl Model {
             shadow: rect,
             stage: Stage::Complete,
             damage: 0,
+            heat_glow: 0.,
             signal: [0.; 4],
         }
     }

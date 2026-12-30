@@ -12,6 +12,8 @@ mod damage_test;
 mod factory_test;
 #[cfg(test)]
 mod flash_test;
+#[cfg(test)]
+mod heat_test;
 mod mip;
 mod model;
 mod msaa;

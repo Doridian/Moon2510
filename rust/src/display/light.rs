@@ -70,6 +70,19 @@ impl Light {
     }
 }
 
+// set_looks in scenemeshes.cpp adds red ambient in the last quarter.
+// Like the thermal readout, heat is private even when fog is disabled.
+pub(super) fn heat_glow(owner: Player, viewer: Player, temperature: Option<(u16, u16)>) -> f32 {
+    let Some((heat, limit)) = temperature else {
+        return 0.;
+    };
+    let quarter = limit >> 2;
+    if owner != viewer || quarter == 0 || heat > limit || limit - heat >= quarter {
+        return 0.;
+    }
+    f32::from(heat - 3 * quarter) / f32::from(quarter)
+}
+
 pub(super) fn resources(world: &World, player: Player) -> String {
     let (mut line, detail) = resource_rows(world, player);
     line.push_str(&detail);
@@ -136,6 +149,20 @@ impl Canvas {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn heat_glow_is_private_and_uses_the_last_integer_quarter() {
+        let owner = Player(0);
+        let glow = |heat, limit| heat_glow(owner, owner, Some((heat, limit)));
+        assert_eq!(heat_glow(owner, owner, None), 0.);
+        assert_eq!(heat_glow(owner, Player(1), Some((100, 100))), 0.);
+        assert_eq!(glow(0, 0), 0.);
+        assert_eq!(glow(3, 3), 0.);
+        assert_eq!(glow(76, 101), 0.);
+        assert_eq!(glow(77, 101), 2. / 25.);
+        assert_eq!(glow(100, 100), 1.);
+        assert_eq!(glow(101, 100), 0.);
+    }
 
     #[test]
     fn sun_and_ground_wrap_smoothly_and_keep_night_legible() {

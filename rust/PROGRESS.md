@@ -75,6 +75,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Heat on visible models
+
+- Finished models turn redder near the thermal limit for their owner.
+  The [offscreen test](src/display/gpu/heat_test.rs) draws two instances
+  of the same mesh under linear and sRGB output. It checks that heat
+  changes only red on the correct hull, clears on the next cool frame
+  and stays off previews and construction sites.
+
 ### Guard, attack-move and patrol targeting at rules 125
 
 - [Target selection](src/world/firing.rs) now measures targets in half
@@ -84,6 +92,9 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   ties and a diagonal that looks nearer in grid steps. The [interchange
   test](tests/advance.rs) records `guard.rec`, `guard-mid.save` and
   `guard.save` for replay and recovery across native platforms.
+- At `ed0aa994`, [the four-peer test](tests/live_docker.py) passed on
+  Apple silicon and Linux ARM64 through tick 225. All three host legs,
+  traces, replays, saves and recovery files matched.
 
 ### Orienting ridge textures
 
