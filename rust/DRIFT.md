@@ -1574,9 +1574,13 @@ frame and player side color, and caps each side at 1024. Missing PNGs can
 use installed TEX data. An unusable replacement leaves the original model
 in place. The 64 MiB catalog reserves all resolved installed designs first.
 
-Rust uses `MOON_MODELS` for an explicit directory or opt-out. It lacks the
-C++ mod and CustomWDFiles precedence rules, damage variants and full mip
-chain. Test `installed_buildings`, `installed_catalog_keeps_original_when_texture_fails`
+Rust uses `MOON_MODELS` for an explicit directory or opt-out. The
+renderer generates a full mip chain per model texture from the chosen
+base image. It averages display-encoded channels, including odd outer
+rows and columns, then filters between levels on the GPU. These extra
+GPU levels are separate from the 64 MiB source catalog. The terrain
+atlas stays at one level so neighboring tiles cannot bleed together.
+C++ mod and CustomWDFiles precedence rules and damage variants are open. Test `installed_buildings`, `installed_catalog_keeps_original_when_texture_fails`
 and `installed_artwork_is_local_to_each_peer` with the installed archives.
 
 [Windows startup #270](https://github.com/Doridian/Moon2510/pull/270)

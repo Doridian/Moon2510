@@ -102,8 +102,14 @@ impl Pass {
         for model in models {
             let mut parts = Vec::new();
             for (range, picture) in &model.batches {
-                let texture =
-                    Renderer::upload(device, queue, &pipeline, picture.size, &picture.pixels);
+                let texture = Renderer::upload(
+                    device,
+                    queue,
+                    &pipeline,
+                    picture.size,
+                    &picture.pixels,
+                    true,
+                );
                 parts.push((offset + range.start..offset + range.end, texture));
             }
             let ground = model

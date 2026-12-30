@@ -1,6 +1,7 @@
 //! Draw the display's triangles in submission order. The simulation never
 //! reads GPU state or depends on whether the window can present a frame.
 
+mod mip;
 mod model;
 
 use super::{Canvas, Vertex, models, terrain};
@@ -86,10 +87,12 @@ struct Shadow {
 }
 
 fn paint(v: Varyings) -> vec4f {
+    let dx = dpdx(v.uv.xy);
+    let dy = dpdy(v.uv.xy);
     if v.uv.z < 0.0 {
         return v.color;
     }
-    let texel = textureSampleLevel(atlas, filtering, v.uv.xy, 0.0);
+    let texel = textureSampleGrad(atlas, filtering, v.uv.xy, dx, dy);
     return vec4f(v.color.rgb * texel.rgb, 1.0);
 }
 
@@ -291,7 +294,7 @@ impl Renderer {
             Some(data) => ([terrain::WIDTH as u32, terrain::HEIGHT as u32], data),
             None => ([1, 1], &[255; 4][..]),
         };
-        let atlas = Self::upload(&device, &queue, &pipeline, size, pixels);
+        let atlas = Self::upload(&device, &queue, &pipeline, size, pixels, false);
         let model = model
             .map(|m| model::Pass::new(&device, &queue, format, &shader, m))
             .transpose()?;
@@ -316,6 +319,7 @@ impl Renderer {
         pipeline: &wgpu::RenderPipeline,
         [width, height]: [u32; 2],
         pixels: &[u8],
+        model: bool,
     ) -> wgpu::BindGroup {
         let size = wgpu::Extent3d {
             width,
@@ -325,7 +329,11 @@ impl Renderer {
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("local texture"),
             size,
-            mip_level_count: 1,
+            mip_level_count: if model {
+                width.max(height).ilog2() + 1
+            } else {
+                1
+            },
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             texture_binding_view_dimension: None,
@@ -333,20 +341,13 @@ impl Renderer {
             usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         });
-        queue.write_texture(
-            texture.as_image_copy(),
-            pixels,
-            wgpu::TexelCopyBufferLayout {
-                bytes_per_row: Some(width * 4),
-                ..Default::default()
-            },
-            size,
-        );
+        mip::upload(queue, &texture, pixels);
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             address_mode_u: wgpu::AddressMode::Repeat,
             address_mode_v: wgpu::AddressMode::Repeat,
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Linear,
             ..Default::default()
         });
         device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -517,7 +518,9 @@ fn offscreen_triangle() -> Result<()> {
                 0.,
                 0.,
                 1.,
-                -0.5,
+                // One texture repeat per screen pixel, centered on a
+                // dark blue stripe if the sampler ignores mip levels.
+                8. * x + 0.5 / 32.,
                 0.5,
                 0.,
                 0.,
@@ -529,14 +532,15 @@ fn offscreen_triangle() -> Result<()> {
         size: [1, 1],
         pixels,
     };
+    let stripes = models::Picture {
+        size: [32, 8],
+        pixels: [255, 0, 0, 255, 255, 0, 255, 255].repeat(128),
+    };
     let model = models::Model {
         vertices: faces,
         bounds: [0., 0., 0., 1.],
         muzzles: vec![],
-        batches: vec![
-            (0..3, tint(vec![255, 0, 0, 255])),
-            (3..6, tint(vec![0, 255, 0, 255])),
-        ],
+        batches: vec![(0..3, stripes), (3..6, tint(vec![0, 255, 0, 255]))],
     };
     let instance = wgpu::Instance::default();
     for (format, textured) in [
@@ -618,13 +622,19 @@ fn offscreen_triangle() -> Result<()> {
         renderer.draw(&target, &vertices, placement)?;
         let frame = read_frame(&renderer, &target)?;
         assert!(frame[at] > 230);
-        assert_eq!(&frame[at + 1..at + 4], [0, 0, 255]);
+        assert_eq!([frame[at + 1], frame[at + 3]], [0, 255]);
+        assert!(
+            (110..155).contains(&frame[at + 2]),
+            "minified blue channel {}",
+            frame[at + 2]
+        );
         draws.light = super::light::Light::phase(0);
         let placement = Some(&draws);
         renderer.draw(&target, &vertices, placement)?;
         let night = read_frame(&renderer, &target)?;
         assert!((100..180).contains(&night[at]));
-        assert_eq!(&night[at + 1..at + 4], [0, 0, 255]);
+        assert_eq!([night[at + 1], night[at + 3]], [0, 255]);
+        assert!((60..125).contains(&night[at + 2]));
         // A tactical symbol at the same pixel must cover the model.
         for v in &mut vertices[3..] {
             v.color = [0., 0., 1., 1.];

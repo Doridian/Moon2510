@@ -388,6 +388,8 @@ Terrain lighting follows the slopes and time of day. Water and lava show
 depth, and ripples stop when a tile leaves sight. Ore clusters shrink as
 deposits run out. Visible 3D models cast shadows within their footprints.
 Concrete pads on textured maps leave walkable corners open.
+The renderer filters between smaller copies of model textures at a
+distance to reduce shimmer. The terrain atlas uses one level.
 
 The ED tutorial and all ten numbered missions of each campaign rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production

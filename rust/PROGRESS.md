@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 328 rules 112 files matched on local Apple silicon and [native Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52722234638). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 328 rules 112 files matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52724172109). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -75,6 +75,22 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Model texture filtering at rules 112
+
+- Each model texture now gets mip levels down to 1×1. The graphics
+  client generates each from the previous level during upload. Rectangular
+  and odd textures retain the outside pixels. The terrain atlas stays
+  at one level. This changes only local GPU textures and sampling.
+- `display::gpu::offscreen_triangle` uses a repeating 32×8 striped
+  texture at one repeat per pixel. The blue channel must average both
+  stripes while the red and green channels still check depth. Test
+  linear and sRGB attachments and both day and night lighting.
+- Mac passed strict Clippy, formatting, 348 graphics tests, 16 installed
+  and GPU checks and the explicit Metal stripe readback. Linux passed
+  the same graphics suite and strict Clippy plus two Vulkan readbacks.
+  The new Mac release replayed Every Army to tick 290 and matched the
+  final pre-filtering save.
+
 ### Skirmish camera and visibility at rules 112
 
 - F2 follows one vehicle at the displayed position. F3 targets the
@@ -115,6 +131,8 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
 ### Camera and faction artwork at rules 112
 
+- The [native matrix at be4bc08a](https://github.com/Doridian/Moon2510/actions/runs/52724172109)
+  passed on macOS, Windows and Linux, including the comparison job.
 - Wheel and pinch zoom toward the pointer up to 5×. Middle drag pans.
   The minimap reticle and right click share the selection checks in
   `display/scene/map_orders.rs`. Hover brackets respect sight and
