@@ -62,6 +62,7 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
             Command::Move { unit, to }
             | Command::AttackMove { unit, to }
             | Command::Patrol { unit, to }
+            | Command::Waypoint { unit, to }
             | Command::Rally { unit, to: Some(to) }
             | Command::Enter { unit, to }
             | Command::Shaft { unit, at: to }
@@ -71,6 +72,7 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                     Command::Move { .. } => 1,
                     Command::AttackMove { .. } => 23,
                     Command::Patrol { .. } => 24,
+                    Command::Waypoint { .. } => 25,
                     Command::Rally { .. } => 18,
                     Command::Enter { .. } => 10,
                     Command::Shaft { .. } => 11,
@@ -144,7 +146,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                 0 => Command::Stop { unit },
                 13 => Command::Dispatch { unit },
                 19 => Command::Rally { unit, to: None },
-                1 | 4..=11 | 14 | 15 | 18 | 23 | 24 => {
+                1 | 4..=11 | 14 | 15 | 18 | 23..=25 => {
                     let at = Pos {
                         x: u16::from_le_bytes(take(&mut data)?),
                         y: u16::from_le_bytes(take(&mut data)?),
@@ -153,6 +155,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                         1 => Command::Move { unit, to: at },
                         23 => Command::AttackMove { unit, to: at },
                         24 => Command::Patrol { unit, to: at },
+                        25 => Command::Waypoint { unit, to: at },
                         4 => Command::Harvest { unit, at },
                         11 => Command::Shaft { unit, at },
                         10 => Command::Enter { unit, to: at },
@@ -357,14 +360,14 @@ mod tests {
         }
         let mut unknown = bytes.clone();
         let tag = unknown.len() - 9;
-        unknown[tag] = 25;
+        unknown[tag] = 26;
         assert!(decode(&unknown).is_err());
         bytes.push(0);
         assert!(decode(&bytes).is_err());
     }
 
     #[test]
-    fn attack_move_and_patrol_preserve_full_coordinates_and_require_a_unit() {
+    fn attack_move_patrol_and_waypoint_preserve_full_coordinates_and_require_a_unit() {
         let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
         let unit = UnitId::new(0x1234_5678).unwrap();
         let to = Pos {
@@ -374,6 +377,7 @@ mod tests {
         for (tag, command) in [
             (23, Command::AttackMove { unit, to }),
             (24, Command::Patrol { unit, to }),
+            (25, Command::Waypoint { unit, to }),
         ] {
             let turn = Turn {
                 number: TurnNo(0),
@@ -579,6 +583,7 @@ mod tests {
                         Command::Rally { unit, to: Some(to) },
                         Command::AttackMove { unit, to },
                         Command::Patrol { unit, to },
+                        Command::Waypoint { unit, to },
                         Command::Move { unit, to },
                     ];
                     for cmd in commands

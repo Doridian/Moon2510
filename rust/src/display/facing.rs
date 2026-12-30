@@ -244,6 +244,33 @@ mod tests {
     }
 
     #[test]
+    fn only_the_owner_can_see_the_current_waypoint_bearing() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(32, 32)?, 17);
+        let owner = Player(0);
+        let unit = w.spawn(owner, at(3, 8))?;
+        w.spawn(Player(1), at(24, 24))?;
+        let first = at(4, 8);
+        for to in [first, at(4, 5)] {
+            w.issue(owner, Command::Waypoint { unit, to })?;
+        }
+        let mut poses = Headings::default();
+        poses.observe(&w, owner, Layer::Surface);
+        assert_eq!(poses.get(unit).hull, FRAC_PI_2);
+        poses.observe(&w, Player(1), Layer::Surface);
+        assert!(poses.units.contains_key(&unit));
+        assert_eq!(poses.get(unit), Facing::default());
+        for _ in 0..16 {
+            w.step()?;
+            if w.unit(unit).unwrap().pos() == first {
+                break;
+            }
+        }
+        poses.observe(&w, owner, Layer::Surface);
+        assert_eq!(poses.get(unit).hull, 0.);
+        Ok(())
+    }
+
+    #[test]
     fn hidden_enemy_and_unseen_destination_do_not_affect_pose() {
         let mut w = World::new(Land::flat(32, 32).unwrap(), 1);
         let (me, other) = (Player(0), Player(1));

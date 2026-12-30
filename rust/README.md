@@ -105,6 +105,7 @@ display effects and stay out of saves and tick checksums.
 | Shift and left click or drag | Toggle a vehicle or add vehicles to the selection |
 | Left click on the minimap | Pan to that part of the map without changing selection or issuing an order |
 | Right click | Move a formation, attack an enemy or harvest an orange deposit with one vehicle |
+| Ctrl and right click | Append a skirmish movement waypoint. Command also works on macOS. |
 | Shift and right click | Move over a tile without issuing an attack, even when an enemy is there |
 | Right click with a skirmish factory or base selected | Set a rally point. Right click the building itself to clear it. |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |
@@ -1626,6 +1627,22 @@ Ore is the income you earned. Net gifts are credits received minus
 credits sent. Spending includes paid work lost when a factory was
 destroyed and excludes refunds. Winning teammates share victory even
 if they lost their last unit. An incomplete game keeps balances private.
+
+## Skirmish waypoints
+
+Select a surface vehicle, ship or builder and hold **Ctrl** while
+right-clicking stops in sequence. Start from idle or extend an ordinary
+move. A formation gets separate destinations around each click.
+Cyan numbers show confirmed stops and gold shows pending ones.
+Backspace undoes one unsent gesture for the whole group.
+
+In the terminal, separate commands with commas. For example, on clear
+ground you can enter `waypoint 1 8 3, waypoint 1 8 7, waypoint 1 12 7`.
+A unit can have up to eight stops including its current destination.
+As it reaches each stop, you can add another. Use **S** or `stop UNIT`
+to clear the route. Replacing it with an ordinary move also clears
+the remaining stops. End a patrol, attack or harvest before appending.
+Aircraft and ore carriers have separate movement rules.
 
 ## Skirmish patrols
 

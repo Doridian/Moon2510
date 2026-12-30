@@ -69,7 +69,10 @@ mod production;
 mod quake;
 mod relay;
 mod report;
+mod route;
 pub use report::SkirmishResult;
+pub use route::MAX_WAYPOINTS;
+use route::Route;
 mod scout;
 mod shaft;
 mod shield;
@@ -186,6 +189,11 @@ pub enum Command {
         unit: UnitId,
         to: Pos,
     },
+    /// Append a movement destination without interrupting the active leg.
+    Waypoint {
+        unit: UnitId,
+        to: Pos,
+    },
     /// Advance, engage visible hostiles in range and guard the destination.
     AttackMove {
         unit: UnitId,
@@ -235,6 +243,7 @@ enum Order {
     Enter(Pos),
     Idle,
     Move(Pos),
+    Route(Route),
     AttackMove(Pos),
     Patrol { to: Pos, back: Pos },
     // Scripted reinforcements can approach a blocked destination.
@@ -542,6 +551,10 @@ impl Unit {
             Order::Idle => None,
             Order::Enter(to) => Some(Command::Enter { unit, to }),
             Order::Move(to) | Order::Rally(to) => Some(Command::Move { unit, to }),
+            Order::Route(route) => Some(Command::Move {
+                unit,
+                to: route.destination(),
+            }),
             Order::AttackMove(to) => Some(Command::AttackMove { unit, to }),
             Order::Patrol { to, .. } => Some(Command::Patrol { unit, to }),
             Order::Attack(target) => Some(Command::Attack { unit, target }),
@@ -618,7 +631,7 @@ impl fmt::Display for Error {
             Self::WrongOwner => "player does not own this unit",
             Self::FriendlyTarget => "cannot attack a friendly unit",
             Self::QueueEmpty => "production queue is empty",
-            Self::QueueFull => "production queue is full",
+            Self::QueueFull => "order queue is full",
             Self::NoPower => "production requires power",
             Self::Busy => "builder is busy or building already exists",
             Self::NoRefinery => "a friendly refinery is required",
@@ -1452,6 +1465,7 @@ impl World {
             {
                 Err(Error::Blocked)
             }
+            Order::Route(route) => self.validate_route(unit, route),
             Order::Harvest(at) => self.validate_harvest(unit, at),
             Order::Attack(target) => {
                 let enemy = self.unit(target).ok_or(Error::UnknownUnit)?;
@@ -1531,6 +1545,7 @@ impl World {
             Command::Stop { unit } => (unit, Order::Idle),
             Command::Enter { unit, to } => (unit, Order::Enter(to)),
             Command::Move { unit, to } => (unit, Order::Move(to)),
+            Command::Waypoint { unit, to } => (unit, self.waypoint_order(player, unit, to)?),
             Command::AttackMove { unit, to } => (unit, Order::AttackMove(to)),
             Command::Patrol { unit, to } => {
                 let back = self.unit(unit).ok_or(Error::UnknownUnit)?.pos;
@@ -2073,3 +2088,5 @@ mod advance_fire_tests;
 mod advance_tests;
 #[cfg(test)]
 mod patrol_tests;
+#[cfg(test)]
+mod waypoint_tests;

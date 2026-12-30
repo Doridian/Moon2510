@@ -422,6 +422,17 @@ impl App {
             self.orbital = None;
             return Ok(());
         }
+        // Ctrl (also Command on macOS) appends terrain points even over
+        // deposits and targets. Shift retains its ordinary forced move.
+        if button == MouseButton::Right
+            && self.assign_group
+            && !self.shift
+            && self.placing.is_none()
+            && !self.selected.is_empty()
+            && state.game.objective() == crate::Objective::None
+        {
+            return self.group_order(GroupOrder::Waypoint(pos));
+        }
         // A rally point targets terrain, even when a unit stands there.
         if button == MouseButton::Right
             && let Some(unit) = self.single()

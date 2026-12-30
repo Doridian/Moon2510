@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 105, world snapshot 105, save format 3 and TCP protocol 9 are in use.
+Rules 106, world snapshot 106, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,20 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Skirmish waypoints at rules 106
+
+- [Ctrl and right click](README.md#skirmish-waypoints) or `waypoint`
+  appends a stop to a move. Formation members receive separate stops.
+  Tests cover ships, construction, busy units, clearing pending orders,
+  partial progress and oncoming traffic in a one-tile lane.
+- Mac and Linux passed strict Clippy, 759 library, 72 terminal and
+  235 graphical tests. All 58 comparison files matched, including
+  [waypoint interchange](tests/waypoint.rs) across a host change.
+- In a live match each OS loaded the other's tick 5 save containing
+  eight stops. The Mac guest appended a ninth after two arrivals.
+  Both recordings, the last 25 ticks and final save matched the
+  uninterrupted reference. Four-peer recovery also matched all 225 ticks.
 
 ### Joining a previewed skirmish
 

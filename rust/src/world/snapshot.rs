@@ -5,13 +5,13 @@ use super::quake::{Gun, Quake};
 use super::shaft::{Shaft, ShaftState};
 use super::{AirDefense, AirWeapon, Beam, Effect, Flight, IonSpeed, Layer, Travel, VehicleKind};
 use super::{
-    Building, CARGO_CAPACITY, Combat, Error, Magazine, Order, Plan, Player, Pos, Product, Recipe,
-    Role, Scenario, Shield, Unit, UnitId, Weapon, World,
+    Building, CARGO_CAPACITY, Combat, Error, MAX_WAYPOINTS, Magazine, Order, Plan, Player, Pos,
+    Product, Recipe, Role, Route, Scenario, Shield, Unit, UnitId, Weapon, World,
 };
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x69";
+const VERSION: &[u8; 4] = b"M25\x6a";
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
@@ -29,7 +29,7 @@ const ELECTRONICS: u8 = 128;
 
 impl World {
     /// Little endian, ascending unit ID. Order tags are local to the snapshot
-    /// format. Attack move and patrol share tags 23 and 24 with the turn codec.
+    /// format. Tag 25 stores a whole route here and one waypoint in a turn.
     pub fn snapshot(&self) -> Vec<u8> {
         let mut bytes =
             Vec::with_capacity(32 + 16 * 8 + self.units.len() * 24 + 5 * self.remaining.len());
@@ -217,6 +217,14 @@ impl World {
                 Order::Patrol { to, back } => {
                     bytes.push(24);
                     for point in [to, back] {
+                        bytes.extend(point.x.to_le_bytes());
+                        bytes.extend(point.y.to_le_bytes());
+                    }
+                }
+                Order::Route(route) => {
+                    let points = route.points();
+                    bytes.extend([25, points.len() as u8]);
+                    for point in points {
                         bytes.extend(point.x.to_le_bytes());
                         bytes.extend(point.y.to_le_bytes());
                     }
@@ -1695,6 +1703,17 @@ impl Reader<'_> {
                 to: self.pos()?,
                 back: self.pos()?,
             },
+            [25] => {
+                let [count] = self.take()?;
+                let mut buffer = [Pos { x: 0, y: 0 }; MAX_WAYPOINTS];
+                let points = buffer
+                    .get_mut(..usize::from(count))
+                    .ok_or(Error::InvalidSnapshot)?;
+                for point in points.iter_mut() {
+                    *point = self.pos()?;
+                }
+                Order::Route(Route::new(points).map_err(|_| Error::InvalidSnapshot)?)
+            }
             [10] => Order::Enter(self.pos()?),
             [9] => Order::Rally(self.pos()?),
             [8] => Order::Attack(self.id()?),
@@ -1994,6 +2013,78 @@ mod tests {
     use crate::world::Command;
 
     #[test]
+    fn waypoints_restore_in_order_from_a_single_move_to_a_full_route() {
+        let land = Land::flat(16, 16).unwrap();
+        let mut world = World::new(land.clone(), 12);
+        let unit = world.spawn(Player(0), Pos { x: 2, y: 3 }).unwrap();
+        world.spawn(Player(1), Pos { x: 15, y: 15 }).unwrap();
+        let points = [4, 5, 4, 7, 8, 9, 10, 11].map(|x| Pos { x, y: 3 });
+        for (i, &to) in points.iter().enumerate() {
+            let (command, expected) = if i == 0 {
+                (Command::Move { unit, to }, Order::Move(to))
+            } else {
+                (
+                    Command::Waypoint { unit, to },
+                    Order::Route(Route::new(&points[..=i]).unwrap()),
+                )
+            };
+            world.issue(Player(0), command).unwrap();
+            let bytes = world.snapshot();
+            world = World::restore(land.clone(), &bytes).unwrap();
+            assert_eq!(world.unit(unit).unwrap().order(), expected);
+            assert_eq!(world.snapshot(), bytes);
+        }
+    }
+
+    #[test]
+    fn route_rejects_truncation_invalid_counts_and_adjacent_duplicates() {
+        let payload = [25, 2, 4, 0, 3, 0, 5, 0, 3, 0];
+        let reject = |bytes: &[u8]| {
+            assert!(matches!(Reader(bytes).order(), Err(Error::InvalidSnapshot)));
+        };
+        for end in 0..payload.len() {
+            reject(&payload[..end]);
+        }
+        for count in [0, 1, 9, 255] {
+            let mut bytes = vec![25, count];
+            for x in 0..count {
+                bytes.extend([x, 0, 3, 0]);
+            }
+            reject(&bytes);
+        }
+        let mut duplicate = payload;
+        duplicate[6] = 4;
+        reject(&duplicate);
+
+        let land = Land::flat(16, 16).unwrap();
+        let mut world = World::new(land.clone(), 12);
+        let unit = world.spawn(Player(0), Pos { x: 2, y: 3 }).unwrap();
+        world.spawn(Player(1), Pos { x: 15, y: 15 }).unwrap();
+        let to = Pos { x: 4, y: 3 };
+        world.issue(Player(0), Command::Move { unit, to }).unwrap();
+        world
+            .issue(
+                Player(0),
+                Command::Waypoint {
+                    unit,
+                    to: Pos { x: 5, ..to },
+                },
+            )
+            .unwrap();
+        let mut bytes = world.snapshot();
+        let tag = bytes
+            .windows(payload.len())
+            .position(|b| b == payload)
+            .unwrap();
+        // Domain checks must extend to the queued destination.
+        bytes[tag + 6] = 16;
+        assert!(matches!(
+            World::restore(land, &bytes),
+            Err(Error::InvalidSnapshot)
+        ));
+    }
+
+    #[test]
     fn patrol_preserves_both_endpoints_and_reverses_on_the_arrival_tick() {
         let land = Land::flat(16, 16).unwrap();
         let mut w = World::new(land.clone(), 12);
@@ -2083,7 +2174,7 @@ mod tests {
             .windows(5)
             .position(|bytes| bytes == [23, 3, 0, 4, 0])
             .unwrap();
-        for (offset, value) in [(tag, 25), (tag + 1, 16), (tag + 3, 16)] {
+        for (offset, value) in [(tag, 26), (tag + 1, 16), (tag + 3, 16)] {
             let mut bad = moving.clone();
             bad[offset] = value;
             assert!(matches!(

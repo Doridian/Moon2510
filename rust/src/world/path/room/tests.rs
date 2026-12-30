@@ -145,3 +145,39 @@ fn a_hidden_enemy_in_an_unseen_bay_changes_no_orders() {
     assert_eq!(observed[0], observed[1]);
     assert_eq!(observed[0][1], (lane(5), None));
 }
+
+#[test]
+fn opposing_waypoints_use_the_bay_and_keep_both_remaining_legs() {
+    for bay in [4, 5] {
+        let mut w = corridor(Some(bay));
+        let a = mover(&mut w, 3, 1);
+        let b = mover(&mut w, 6, 1);
+        go(&mut w, a, 8);
+        go(&mut w, b, 2);
+        for (unit, end) in [(a, 9), (b, 1)] {
+            w.issue(
+                US,
+                Command::Waypoint {
+                    unit,
+                    to: lane(end),
+                },
+            )
+            .unwrap();
+        }
+        let mut yielded = false;
+        for _ in 0..30 {
+            let before = [a, b].map(|u| w.unit(u).unwrap().pos());
+            w.step().unwrap();
+            let after = [a, b].map(|u| w.unit(u).unwrap().pos());
+            assert_ne!(after[0], before[1]);
+            assert_ne!(after[1], before[0]);
+            if after.contains(&Pos { x: bay, y: 3 }) {
+                yielded = true;
+                w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+            }
+        }
+        assert!(yielded);
+        assert_eq!(w.unit(a).unwrap().pos(), lane(9));
+        assert_eq!(w.unit(b).unwrap().pos(), lane(1));
+    }
+}

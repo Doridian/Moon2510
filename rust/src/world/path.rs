@@ -330,6 +330,10 @@ impl World {
                 requests,
             } = &mut lanes[usize::from(unit.airborne())];
             let known = views.get(&unit.player.0).unwrap_or(occupied);
+            let mut movement = |to| {
+                self.next_step(unit.domain(), unit.pos, &[to], 0, known)
+                    .or_else(|| self.make_room(unit, to, known, requests))
+            };
             let step = match order {
                 Order::Idle => continue,
                 Order::Harvest(at) if unit.is_carrier() && !self.tutorial_ucs() => docks
@@ -370,9 +374,8 @@ impl World {
                 Order::Move(to)
                 | Order::AttackMove(to)
                 | Order::Patrol { to, .. }
-                | Order::Enter(to) => self
-                    .next_step(unit.domain(), unit.pos, &[to], 0, known)
-                    .or_else(|| self.make_room(unit, to, known, requests)),
+                | Order::Enter(to) => movement(to),
+                Order::Route(route) => movement(route.destination()),
                 Order::Harvest(to) => self.next_step(unit.domain(), unit.pos, &[to], 0, known),
                 Order::Attack(target) => {
                     let enemy = &self.units[&target];
@@ -418,6 +421,7 @@ impl World {
         let route = self.ucs5_route();
         for unit in self.units.values_mut().filter(|u| active(u)) {
             let arrived = match unit.order() {
+                Order::Route(route) => unit.pos == route.destination(),
                 Order::Move(to) | Order::Patrol { to, .. } => unit.pos == to,
                 Order::Rally(to) => {
                     let Lane {
@@ -441,6 +445,7 @@ impl World {
                 // Reverse patrols on arrival, before this tick can be saved.
                 // A replacement order, including Stop, cancels the route.
                 *order = match (unit.player, *order, route) {
+                    (_, Order::Route(route), _) => route.arrived(),
                     (_, Order::Patrol { to, back }, _) => Order::Patrol { to: back, back: to },
                     (Player(0), Order::Rally(p), Some((via, to))) if p == via => Order::Rally(to),
                     _ => Order::Idle,

@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 105. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 106. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -131,6 +131,23 @@ recipe and each player's slot. Constructors use EDUBU1 for display
 and retain their existing skirmish stats. Missing models fall back
 to symbols. Neither the original mission placements nor the installed
 textures participate in the match checksum.
+
+## Queued skirmish movement at rules 106
+
+[C++ CommandMove](../src/natives_command.cpp#L134-L144) issues a
+point command. Rust adds a separate [waypoint order](src/world/route.rs)
+for surface skirmish movers, excluding aircraft and ore carriers. The
+eight-stop limit includes the active destination. Each stop must be
+legal terrain. Adjacent duplicates are rejected. Returning to an
+earlier tile is allowed. A blocked leg waits for normal movement to
+become possible. Opposing movers can [use a passing bay](src/world/path/room/tests.rs)
+without losing the rest of either route.
+
+Appending preserves accumulated travel time. Arrival consumes the
+destination on that tick. A single remaining leg becomes a plain
+move. Snapshots record destinations in order with no path cache.
+[Interchange](tests/waypoint.rs) checks a full queue across host
+change, then appends another stop after two arrivals.
 
 ## Skirmish patrols at rules 103
 

@@ -1,7 +1,9 @@
 //! A turn at a time. Only the commands leave this terminal.
 use moon2510::mission::Layer;
 use moon2510::turns::ORDERS_PER_MACHINE;
-use moon2510::world::{Building, Command, FlightPhase, Orbital, Player, Pos, Unit, UnitId, World};
+use moon2510::world::{
+    Building, Command, FlightPhase, MAX_WAYPOINTS, Orbital, Player, Pos, Unit, UnitId, World,
+};
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 
@@ -1384,6 +1386,23 @@ fn read_at(
     }
     if world
         .units()
+        .any(|u| u.player() == player && world.can_waypoint(u.id()))
+    {
+        writeln!(
+            out,
+            "waypoint UNIT X Y starts an idle unit moving or adds a stop to a move."
+        )?;
+        writeln!(
+            out,
+            "Queue up to {MAX_WAYPOINTS} stops including the current destination."
+        )?;
+        writeln!(
+            out,
+            "Use move UNIT X Y to replace the route or stop UNIT to clear it."
+        )?;
+    }
+    if world
+        .units()
         .any(|u| u.player() == player && world.can_attack_move(u.id()))
     {
         writeln!(
@@ -1398,10 +1417,7 @@ fn read_at(
             out,
             "Both orders pause to fire at visible enemies in range, then resume."
         )?;
-        writeln!(
-            out,
-            "Use stop UNIT or give another order to end either route."
-        )?;
+        writeln!(out, "Use stop UNIT or move UNIT X Y to end either route.")?;
     }
     if world
         .units()
@@ -1579,6 +1595,14 @@ fn command(input: &str) -> Result<Command, &'static str> {
                 },
             },
             ["patrol", ..] => return Err("expected patrol UNIT X Y"),
+            ["waypoint", unit, x, y] => Command::Waypoint {
+                unit: id(unit)?,
+                to: Pos {
+                    x: coord(x)?,
+                    y: coord(y)?,
+                },
+            },
+            ["waypoint", ..] => return Err("expected waypoint UNIT X Y"),
             ["move", unit, x, y] => Command::Move {
                 unit: id(unit)?,
                 to: Pos {
@@ -1652,6 +1676,7 @@ fn commands_on(
             // Do not reveal hidden IDs through distinct owner/lookup errors.
             let unit = match order {
                 Command::Move { unit, .. }
+                | Command::Waypoint { unit, .. }
                 | Command::AttackMove { unit, .. }
                 | Command::Patrol { unit, .. }
                 | Command::Shaft { unit, .. }
@@ -1684,6 +1709,27 @@ fn commands_on(
             }
         }
         if let Err(e) = preview.issue(player, order) {
+            if let Command::Waypoint { unit, .. } = order {
+                match e {
+                    moon2510::world::Error::QueueFull => {
+                        return Err(format!(
+                            "Command {n}, the route already has {MAX_WAYPOINTS} stops"
+                        ));
+                    }
+                    moon2510::world::Error::Busy => {
+                        return Err(format!(
+                            "Command {n}, unit {} is busy. Add waypoints only while idle or following a move",
+                            unit.get()
+                        ));
+                    }
+                    moon2510::world::Error::Blocked => {
+                        return Err(format!(
+                            "Command {n}, choose a different stop on terrain this unit can cross"
+                        ));
+                    }
+                    _ => {}
+                }
+            }
             if e == moon2510::world::Error::WrongUnitType
                 && let Command::Attack { unit, target } = order
                 && let (Some(shooter), Some(victim)) = (preview.unit(unit), preview.unit(target))
@@ -1895,6 +1941,17 @@ fn draw_on(
         }
         if u.player() == player {
             match u.command() {
+                Some(Command::Move { to, .. }) if world.can_waypoint(u.id()) => {
+                    if let Some((first, rest)) = u.waypoints().split_first() {
+                        write!(out, "Route {},{}", first.x, first.y)?;
+                        for stop in rest {
+                            write!(out, " -> {},{}", stop.x, stop.y)?;
+                        }
+                        write!(out, "  ")?;
+                    } else {
+                        write!(out, "Move {},{}  ", to.x, to.y)?;
+                    }
+                }
                 Some(Command::AttackMove { to, .. }) => {
                     let action = if u.pos() == to { "Guard" } else { "Advance" };
                     write!(out, "{action} {},{}  ", to.x, to.y)?;
@@ -2755,6 +2812,7 @@ mod tests {
                 assert_eq!(text.contains(status), viewer == owner);
                 assert_eq!(text.contains("advance UNIT X Y"), viewer != ally);
                 assert_eq!(text.contains("patrol UNIT X Y"), viewer != ally);
+                assert_eq!(text.contains("waypoint UNIT X Y"), viewer != ally);
             }
             w.step()?;
         }
@@ -2791,6 +2849,74 @@ mod tests {
         draw(&w, owner, &mut out)?;
         assert!(!String::from_utf8(out)?.contains("Patrol "));
         Ok(())
+    }
+
+    #[test]
+    fn waypoints_chain_from_idle_and_show_remaining_stops_only_to_the_owner() -> crate::Result<()> {
+        let owner = Player(0);
+        let ally = Player(1);
+        let enemy = Player(2);
+        let mut world = World::new(Land::flat(16, 16)?, 12);
+        let unit = world.spawn(owner, Pos { x: 3, y: 4 })?;
+        world.spawn_factory(ally, Pos { x: 2, y: 4 })?;
+        world.spawn(enemy, Pos { x: 10, y: 4 })?;
+        let game = crate::Session::new(world, 3)?
+            .with_teams(&[0, 0, 1])?
+            .with_fog()?;
+        let mut w = game.world().clone();
+        let line = b"waypoint 1 4 4, waypoint 1 5 4, waypoint 1 6 4\n";
+        let mut out = Vec::new();
+        let orders = read_turn(&w, owner, &line[..], &mut out)?.unwrap();
+        assert!(String::from_utf8(out)?.contains("waypoint UNIT X Y"));
+        assert_eq!(
+            orders,
+            [4, 5, 6].map(|x| Command::Waypoint {
+                unit,
+                to: Pos { x, y: 4 }
+            })
+        );
+        assert_eq!(w.unit(unit).unwrap().command(), None);
+        for order in orders {
+            w.issue(owner, order)?;
+        }
+        for status in ["Route 4,4 -> 5,4 -> 6,4", "Route 5,4 -> 6,4", "Move 6,4"] {
+            for viewer in [owner, ally, enemy] {
+                let mut out = Vec::new();
+                draw(&w, viewer, &mut out)?;
+                let text = String::from_utf8(out)?;
+                assert!(text.contains("a1"));
+                assert_eq!(text.contains(status), viewer == owner);
+                assert_eq!(text.contains("6,4"), viewer == owner);
+            }
+            w.step()?;
+        }
+        assert_eq!(w.unit(unit).unwrap().command(), None);
+        Ok(())
+    }
+
+    #[test]
+    fn waypoint_preview_counts_the_current_move_and_rejects_busy_units() {
+        let w = game();
+        let owner = Player(0);
+        let mut route = String::from("move 1 4 5");
+        for i in 1..MAX_WAYPOINTS {
+            route.push_str(&format!(", waypoint 1 {} 5", 4 + i));
+        }
+        assert_eq!(commands(&w, owner, &route).unwrap().len(), MAX_WAYPOINTS);
+        let extra = format!("{route}, waypoint 1 12 5");
+        let error = commands(&w, owner, &extra).unwrap_err();
+        assert!(
+            error.contains(&format!("already has {MAX_WAYPOINTS} stops")),
+            "{error}"
+        );
+        for order in ["patrol", "advance"] {
+            let line = format!("{order} 1 4 4, waypoint 1 5 4");
+            let error = commands(&w, owner, &line).unwrap_err();
+            assert!(error.contains("Command 2, unit 1 is busy"), "{error}");
+            let replace = format!("{order} 1 4 4, stop 1, waypoint 1 5 4");
+            assert!(commands(&w, owner, &replace).is_ok());
+        }
+        assert_eq!(w.unit(UnitId::new(1).unwrap()).unwrap().command(), None);
     }
 
     #[test]
@@ -2968,7 +3094,7 @@ mod tests {
         }
         assert!(commands(&w, player, "attack 1 2").is_ok());
         assert!(commands(&w, player, "move 1 16 3").is_ok());
-        for route in ["advance", "patrol"] {
+        for route in ["advance", "patrol", "waypoint"] {
             assert!(commands(&w, player, &format!("{route} 1 16 3")).is_ok());
             let error = |id| commands(&w, player, &format!("{route} {id} 5 7")).unwrap_err();
             assert_eq!(error(3), error(999));
@@ -3449,6 +3575,15 @@ mod tests {
             "patrol 2 5 7",
             "patrol 1 -1 7",
             "patrol 1 5 16",
+            "waypoint 1 5",
+            "waypoint 0 5 7",
+            "waypoint 2 5 7",
+            "waypoint 1 -1 7",
+            "waypoint 1 5 16",
+            "waypoint 1 5 7 8",
+            "waypoint 1 3 4",
+            "move 1 5 7, waypoint 1 5 7",
+            "waypoint 1 5 7, waypoint 1 6 7, waypoint 1 6 7",
             "stop 3",
             "stop 1,",
             "stop 1 now",

@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 
 pub(super) enum GroupOrder {
     Move(Pos),
+    Waypoint(Pos),
     Advance(Advance, Pos),
     Attack(UnitId),
     Stop,
@@ -15,6 +16,28 @@ pub(super) enum GroupOrder {
 
 fn vehicle(u: &Unit) -> bool {
     u.building().is_none()
+}
+
+// A single vehicle gets the exact tile. Squads use the same spread as a
+// normal move, then submit every destination in one validated gesture.
+fn destinations(
+    world: &World,
+    player: Player,
+    units: &[UnitId],
+    to: Pos,
+    command: impl Fn(UnitId, Pos) -> Command,
+) -> Result<Vec<Command>> {
+    if let [unit] = units {
+        return Ok(vec![command(*unit, to)]);
+    }
+    let mut formation = skirmish::formation(world, player, units, to);
+    for order in &mut formation {
+        let Command::Move { unit, to } = *order else {
+            return Err("Unexpected formation order".into());
+        };
+        *order = command(unit, to);
+    }
+    Ok(formation)
 }
 
 pub(super) fn ground_weapon(world: &World, u: &Unit) -> bool {
@@ -227,6 +250,7 @@ impl App {
                     && !world.shaft_busy(u.id())
             })
             .filter(|u| match order {
+                GroupOrder::Waypoint(_) => world.can_waypoint(u.id()),
                 GroupOrder::Advance(..) => world.can_attack_move(u.id()),
                 GroupOrder::Attack(target) => {
                     world.unit(target).is_some_and(|t| can_fire(world, u, t))
@@ -244,23 +268,16 @@ impl App {
                 .map(|unit| Command::Attack { unit, target })
                 .collect(),
             GroupOrder::Move(at) => skirmish::formation(world, state.player, &units, at),
+            GroupOrder::Waypoint(to) => {
+                destinations(world, state.player, &units, to, |unit, to| {
+                    Command::Waypoint { unit, to }
+                })?
+            }
             GroupOrder::Advance(kind, to) => {
-                let command = |unit, to| match kind {
+                destinations(world, state.player, &units, to, |unit, to| match kind {
                     Advance::AttackMove => Command::AttackMove { unit, to },
                     Advance::Patrol => Command::Patrol { unit, to },
-                };
-                if let [unit] = units.as_slice() {
-                    vec![command(*unit, to)]
-                } else {
-                    let mut formation = skirmish::formation(world, state.player, &units, to);
-                    for order in &mut formation {
-                        let Command::Move { unit, to } = *order else {
-                            return Err("Unexpected formation order".into());
-                        };
-                        *order = command(unit, to);
-                    }
-                    formation
-                }
+                })?
             }
             GroupOrder::Stop => units
                 .into_iter()
@@ -363,6 +380,145 @@ mod tests {
         let factory = app.single().unwrap();
         app.key(KeyCode::KeyB).unwrap();
         assert_eq!(app.inputs, [Command::Produce { unit: factory }]);
+    }
+
+    #[test]
+    fn control_click_appends_after_a_pending_move_and_shift_still_replaces() -> crate::Result<()> {
+        let (mut app, [unit, _], _) = squad();
+        left_click(&mut app, 3, 5);
+        point(&mut app, 7, 6);
+        app.click(SIZE, MouseButton::Right)?;
+        assert_eq!(
+            app.inputs,
+            [Command::Move {
+                unit,
+                to: Pos { x: 7, y: 6 }
+            }]
+        );
+        app.assign_group = true;
+        // The pending first move already occupies one of the eight slots.
+        for x in 8..=14 {
+            point(&mut app, x, 6);
+            app.click(SIZE, MouseButton::Right)?;
+            assert_eq!(
+                app.inputs.last(),
+                Some(&Command::Waypoint {
+                    unit,
+                    to: Pos { x, y: 6 }
+                })
+            );
+        }
+        let full = app.inputs.clone();
+        point(&mut app, 15, 6);
+        assert!(app.click(SIZE, MouseButton::Right).is_err());
+        assert_eq!(app.inputs, full);
+        app.shift = true;
+        app.click(SIZE, MouseButton::Right)?;
+        assert_eq!(
+            app.inputs.last(),
+            Some(&Command::Move {
+                unit,
+                to: Pos { x: 15, y: 6 }
+            })
+        );
+        app.shift = false;
+        point(&mut app, 16, 6);
+        app.click(SIZE, MouseButton::Right)?;
+        assert_eq!(
+            app.inputs.last(),
+            Some(&Command::Waypoint {
+                unit,
+                to: Pos { x: 16, y: 6 }
+            })
+        );
+        app.key(KeyCode::Backspace)?;
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(app.inputs, full);
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(app.inputs, full[..7]);
+        Ok(())
+    }
+
+    #[test]
+    fn control_routes_builders_without_overriding_active_placement() -> crate::Result<()> {
+        use moon2510::world::Building;
+        let mut state = client().state.unwrap();
+        state.game = skirmish::builders(2, 5)?;
+        let mut app = App::new(state);
+        let unit = app.single().unwrap();
+        let to = Pos { x: 10, y: 9 };
+        app.assign_group = true;
+        point(&mut app, to.x, to.y);
+        app.click(SIZE, MouseButton::Right)?;
+        assert_eq!(app.inputs, [Command::Waypoint { unit, to }]);
+        app.key(KeyCode::Backspace)?;
+        app.choose_building(Building::PowerPlant)?;
+        app.click(SIZE, MouseButton::Right)?;
+        assert_eq!(
+            app.inputs,
+            [Command::Construct {
+                unit,
+                at: to,
+                building: Building::PowerPlant
+            }]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn waypoint_formation_skips_ineligible_slots_and_undoes_together() -> crate::Result<()> {
+        let (mut app, units, enemy) = squad();
+        let to = Pos { x: 23, y: 5 };
+        point(&mut app, to.x, to.y);
+        let state = app.state.as_ref().unwrap();
+        let world = app.visible_world(state);
+        assert!(!world.visible(state.player, to));
+        let building = world.units().find(|u| u.is_factory()).unwrap().id();
+        let formation = skirmish::formation(world, state.player, &units, to);
+        let before = state.game.save();
+        app.selected.extend([building, enemy]);
+        app.assign_group = true;
+        app.click(SIZE, MouseButton::Right)?;
+        assert_eq!(app.inputs.len(), 2);
+        for (actual, expected) in app.inputs.iter().zip(formation) {
+            let Command::Move { unit, to } = expected else {
+                panic!("expected a formation move")
+            };
+            assert_eq!(*actual, Command::Waypoint { unit, to });
+        }
+        let opening = app.inputs.clone();
+        point(&mut app, 12, 8);
+        app.click(SIZE, MouseButton::Right)?;
+        assert_eq!(app.inputs.len(), 4);
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(app.inputs, opening);
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty() && app.undo.is_empty());
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        Ok(())
+    }
+
+    #[test]
+    fn busy_member_rejects_a_waypoint_gesture_until_stopped() -> crate::Result<()> {
+        let (mut app, [_, unit], target) = squad();
+        let attack = Command::Attack { unit, target };
+        app.queue(&[attack])?;
+        app.assign_group = true;
+        point(&mut app, 10, 6);
+        assert!(app.click(SIZE, MouseButton::Right).is_err());
+        assert_eq!(app.inputs, [attack]);
+        app.queue(&[Command::Stop { unit }])?;
+        app.click(SIZE, MouseButton::Right)?;
+        assert!(matches!(
+            &app.inputs[2..],
+            [Command::Waypoint { .. }, Command::Waypoint { .. }]
+        ));
+        app.key(KeyCode::Backspace)?;
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(app.inputs, [attack]);
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
+        Ok(())
     }
 
     #[test]

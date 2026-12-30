@@ -11,8 +11,17 @@ fn offset(p: Pos, dx: i16, dy: i16) -> Option<Pos> {
     })
 }
 
+// An incoming route yields exactly as its current move would. Keep
+// the remaining destinations intact while the mover steps into a bay.
+fn lane_order(unit: &Unit) -> Order {
+    match unit.order() {
+        Order::Route(route) => Order::Move(route.destination()),
+        other => other,
+    }
+}
+
 fn going_to(unit: &Unit, to: Pos) -> bool {
-    matches!(unit.order(), Order::Move(p) | Order::Enter(p) if p == to)
+    matches!(lane_order(unit), Order::Move(p) | Order::Enter(p) if p == to)
 }
 
 impl World {
@@ -79,7 +88,7 @@ impl World {
                 && !self.quake_gun(u.id())
                 && !u.electronics_offline()
         })?;
-        let idle = match other.order() {
+        let idle = match lane_order(other) {
             Order::Idle => true,
             Order::Move(end) | Order::Enter(end)
                 if dx != 0 && end.y == from.y && (end.x as i16 - from.x as i16) * dx <= 0 =>

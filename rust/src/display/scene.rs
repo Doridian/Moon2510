@@ -34,7 +34,9 @@ use minimap::Minimap;
 use moon2510::mesh::Footprint;
 use moon2510::mission::Layer;
 use moon2510::objective::Objective;
-use moon2510::world::{Building, Command, Player, Pos, ProjectileKind, Unit, UnitId, World};
+use moon2510::world::{
+    Building, Command, MAX_WAYPOINTS, Player, Pos, ProjectileKind, Unit, UnitId, World,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const INK: u32 = 0x0a111b;
@@ -42,6 +44,7 @@ pub(super) const PAPER: u32 = 0xe0efed;
 pub(super) const MUTED: u32 = 0x93aebd;
 pub(super) const GOLD: u32 = 0xffcc59;
 const ORE_IN_RANGE: u32 = 0x76e9ac;
+const MOVE: u32 = 0x75efff;
 const ATTACK_MOVE: u32 = 0xff985e;
 const PATROL: u32 = 0xceacff;
 const TOP: f32 = 64.;
@@ -733,25 +736,57 @@ impl View {
         }
     }
 
+    fn route(&self, c: &mut Canvas, mut from: [f32; 2], marker: &OrderMarker) {
+        let color = |i| if i < marker.confirmed { MOVE } else { GOLD };
+        for (i, &stop) in marker.route.iter().enumerate() {
+            let to = self.center(stop);
+            c.line(from, to, 3., INK);
+            c.line(from, to, 1.5, color(i));
+            from = to;
+        }
+        // Draw the active stop last so a return trip doesn't obscure it.
+        let scale = (self.size / 14.).clamp(1., 1.75);
+        for (i, &stop) in marker.route.iter().enumerate().rev() {
+            let [x, y] = self.center(stop);
+            if x < -12. || y < -12. || x > c.w + 12. || y > c.h + 12. {
+                continue;
+            }
+            let r = 6. * scale;
+            c.rect(x - r, y - r, 2. * r, 2. * r, INK);
+            c.text(
+                x - 4. * scale,
+                y - 4. * scale,
+                &(i + 1).to_string(),
+                scale,
+                color(i),
+            );
+        }
+    }
+
     fn orders(
         &self,
         c: &mut Canvas,
         world: &World,
-        orders: &BTreeMap<UnitId, Command>,
+        orders: &BTreeMap<UnitId, OrderMarker>,
         stacks: &BTreeSet<Pos>,
     ) {
-        for (&id, &order) in orders {
+        for (&id, marker) in orders {
             let Some(unit) = world.unit(id) else { continue };
             if unit.layer() != self.layer {
                 continue;
             }
+            if !marker.route.is_empty() {
+                self.route(c, self.placement(unit, stacks).0, marker);
+                continue;
+            }
+            let order = marker.order;
             let returning = matches!(order, Command::Harvest { .. }) && unit.cargo() > 0;
             let (to, color) = match order {
                 Command::Shaft { at, .. } => {
                     self.reservation(c, unit.player(), std::iter::once(at));
                     continue;
                 }
-                Command::Move { to, .. } => (to, 0x75efff),
+                Command::Move { to, .. } | Command::Waypoint { to, .. } => (to, MOVE),
                 Command::AttackMove { to, .. } => (to, ATTACK_MOVE),
                 Command::Patrol { to, .. } => (to, PATROL),
                 Command::Rally { to: Some(to), .. } => (to, GOLD),
@@ -860,6 +895,53 @@ impl View {
     }
 }
 
+struct OrderMarker {
+    order: Command,
+    // Include the active destination whenever a route is numbered.
+    route: Vec<Pos>,
+    confirmed: usize,
+}
+
+impl OrderMarker {
+    fn pending(order: Command) -> Self {
+        Self {
+            order,
+            route: Vec::new(),
+            confirmed: 0,
+        }
+    }
+
+    fn append(&mut self, unit: &Unit, to: Pos) {
+        match self.order {
+            Command::Move { to, .. } if self.route.is_empty() && to != unit.pos() => {
+                self.route.push(to)
+            }
+            Command::Stop { .. } | Command::Move { .. } if self.route.is_empty() => {
+                self.order = Command::Move {
+                    unit: unit.id(),
+                    to,
+                };
+                self.confirmed = 0;
+            }
+            Command::Move { .. } => {}
+            _ => return,
+        }
+        if self.route.len() < MAX_WAYPOINTS {
+            self.route.push(to);
+        }
+    }
+
+    fn describe(&self, details: &mut String) {
+        if !self.route.is_empty() {
+            let n = self.route.len();
+            details.push_str(&format!("  ROUTE {n}/{MAX_WAYPOINTS}"));
+            if n > self.confirmed {
+                details.push_str(&format!("  {} PENDING", n - self.confirmed));
+            }
+        }
+    }
+}
+
 // Show the active order of the selection, plus each unit's final planned
 // order. A pending stop suppresses the old marker immediately.
 fn visible_orders(
@@ -867,23 +949,45 @@ fn visible_orders(
     player: Player,
     selected: impl IntoIterator<Item = UnitId>,
     inputs: &[Command],
-) -> BTreeMap<UnitId, Command> {
+) -> BTreeMap<UnitId, OrderMarker> {
     let mut orders = BTreeMap::new();
-    for id in selected {
-        if let Some(to) = world.rally_point(id) {
-            orders.insert(
-                id,
-                Command::Rally {
-                    unit: id,
-                    to: Some(to),
-                },
-            );
-        } else if let Some(order) = world.unit(id).and_then(|u| u.command()) {
-            orders.insert(id, order);
+    // Pending waypoints still extend the original route after deselection.
+    let appended = inputs.iter().filter_map(|input| match *input {
+        Command::Waypoint { unit, .. } => Some(unit),
+        _ => None,
+    });
+    for id in selected.into_iter().chain(appended) {
+        let Some(u) = world.unit(id).filter(|u| u.player() == player) else {
+            continue;
+        };
+        let order = world
+            .rally_point(id)
+            .map(|to| Command::Rally {
+                unit: id,
+                to: Some(to),
+            })
+            .or_else(|| u.command());
+        if let Some(order) = order {
+            orders.entry(id).or_insert_with(|| OrderMarker {
+                order,
+                route: u.waypoints().to_vec(),
+                confirmed: u.waypoints().len().max(1),
+            });
         }
     }
     for &input in inputs {
         match input {
+            Command::Waypoint { unit, to } => {
+                if let Some(u) = world
+                    .unit(unit)
+                    .filter(|u| u.player() == player && world.can_waypoint(unit))
+                {
+                    orders
+                        .entry(unit)
+                        .or_insert_with(|| OrderMarker::pending(Command::Stop { unit }))
+                        .append(u, to);
+                }
+            }
             Command::Attack { unit, .. }
             | Command::Rally { unit, .. }
             | Command::Shaft { unit, .. }
@@ -894,7 +998,7 @@ fn visible_orders(
             | Command::Construct { unit, .. }
             | Command::Harvest { unit, .. }
             | Command::Stop { unit } => {
-                orders.insert(unit, input);
+                orders.insert(unit, OrderMarker::pending(input));
             }
             Command::Dispatch { .. }
             | Command::Produce { .. }
@@ -906,11 +1010,11 @@ fn visible_orders(
         }
     }
     // Filter after merging so a hidden target never revives the prior order.
-    orders.retain(|&id, order| {
+    orders.retain(|&id, marker| {
         let Some(owner) = world.unit(id).filter(|u| u.player() == player) else {
             return false;
         };
-        match *order {
+        match marker.order {
             Command::Attack { target, .. } => world
                 .unit(target)
                 .is_some_and(|u| u.layer() == owner.layer() && world.visible_unit(player, u)),
@@ -1090,7 +1194,7 @@ impl super::App {
                 && world.shaft_builder() == Some(unit)
                 && !orders
                     .get(&unit)
-                    .is_some_and(|o| matches!(o, Command::Shaft { .. }))
+                    .is_some_and(|o| matches!(o.order, Command::Shaft { .. }))
             {
                 for at in world.shaft_tiles(unit) {
                     view.site_cell(c, view.center(at), tunnels::ACCESS);
@@ -1480,7 +1584,8 @@ impl super::App {
         let y = c.h - BOTTOM;
         c.rect(0., y, c.w, BOTTOM, INK);
         c.rect(0., y, c.w, 2., 0x304653);
-        let action = selected.and_then(|id| orders.get(&id)).copied();
+        let marker = selected.and_then(|id| orders.get(&id));
+        let action = marker.map(|m| m.order);
         let group = self.selected.len() > 1;
         let mut armed = 0;
         let mut aa = 0;
@@ -1510,7 +1615,11 @@ impl super::App {
             }
             group
         } else {
-            selected_text(world, selected, action)
+            let mut details = selected_text(world, selected, action);
+            if let Some(m) = marker {
+                m.describe(&mut details);
+            }
+            details
         };
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
@@ -1954,6 +2063,13 @@ impl super::App {
             help.push_str("   8 NEXT AA");
         }
         if !state.auto && self.placing.is_none() && self.orbital.is_none() {
+            if self.advance.is_none()
+                && self.selected.iter().any(|&id| {
+                    world.unit(id).is_some_and(|u| u.player() == player) && world.can_waypoint(id)
+                })
+            {
+                help.push_str("   CTRL+RMB APPEND WAYPOINT");
+            }
             if (world.ed7() || world.ed10()) && player == Player(1) {
                 if world
                     .units()
@@ -2555,7 +2671,7 @@ mod tests {
         let lit = sample(&mut c, &world);
         let attack = Command::Attack { unit, target };
         assert_eq!(
-            visible_orders(&world, player, Some(unit), &[attack])[&unit],
+            visible_orders(&world, player, Some(unit), &[attack])[&unit].order,
             attack
         );
         world
@@ -2643,14 +2759,14 @@ mod tests {
         let selected = Some(unit);
         assert!(visible_orders(&world, Player(1), selected, &[order]).is_empty());
         assert_eq!(
-            visible_orders(&world, owner, selected, &[order])[&unit],
+            visible_orders(&world, owner, selected, &[order])[&unit].order,
             order
         );
         world.issue(owner, order)?;
         world.step()?;
         assert!(visible_orders(&world, Player(1), selected, &[]).is_empty());
         let active = visible_orders(&world, owner, selected, &[]);
-        assert_eq!(active[&unit], order);
+        assert_eq!(active[&unit].order, order);
         assert!(selected_text(&world, selected, Some(order)).contains("HOLD AND ATTACK"));
         let mut c = Canvas::new(1200, 740);
         let view = Camera::new(&world, owner).view(&c, &world);
@@ -2675,7 +2791,7 @@ mod tests {
         let selected = Some(unit);
         assert!(visible_orders(&world, Player(1), selected, &[order]).is_empty());
         let queued = visible_orders(&world, owner, selected, &[order]);
-        assert_eq!(queued[&unit], order);
+        assert_eq!(queued[&unit].order, order);
         assert!(selected_text(&world, selected, Some(order)).contains("PATROL TO 7,4"));
         world.issue(owner, order)?;
         for _ in 0..16 {
@@ -2686,8 +2802,10 @@ mod tests {
         }
         assert!(visible_orders(&world, Player(1), selected, &[]).is_empty());
         let active = visible_orders(&world, owner, selected, &[]);
-        assert_eq!(active[&unit], Command::Patrol { unit, to: start });
-        assert!(selected_text(&world, selected, Some(active[&unit])).contains("PATROL TO 4,4"));
+        assert_eq!(active[&unit].order, Command::Patrol { unit, to: start });
+        assert!(
+            selected_text(&world, selected, Some(active[&unit].order)).contains("PATROL TO 4,4")
+        );
         let mut c = Canvas::new(1200, 740);
         let view = Camera::new(&world, owner).view(&c, &world);
         view.orders(&mut c, &world, &active, &BTreeSet::new());
@@ -2707,6 +2825,58 @@ mod tests {
     }
 
     #[test]
+    fn waypoints_preview_only_for_the_owner_and_follow_the_remaining_legs() -> crate::Result<()> {
+        let mut world = World::new(Land::flat(16, 16)?, 9);
+        let owner = Player(0);
+        let unit = world.spawn(owner, Pos { x: 3, y: 4 })?;
+        world.spawn(Player(1), Pos { x: 14, y: 14 })?;
+        let [a, b, d] = [Pos { x: 4, y: 4 }, Pos { x: 4, y: 8 }, Pos { x: 9, y: 8 }];
+        let waypoint = |to| Command::Waypoint { unit, to };
+        let first = Command::Move { unit, to: a };
+        let selected = Some(unit);
+        let pending = visible_orders(&world, owner, selected, &[waypoint(a), waypoint(b)]);
+        assert_eq!(pending[&unit].order, first);
+        assert_eq!(pending[&unit].route, [a, b]);
+        assert_eq!(pending[&unit].confirmed, 0);
+        world.issue(owner, first)?;
+        let queued = visible_orders(&world, owner, None, &[waypoint(b)]);
+        assert_eq!(queued[&unit].route, [a, b]);
+        assert_eq!(queued[&unit].confirmed, 1);
+        world.issue(owner, waypoint(b))?;
+        let next = waypoint(d);
+        assert!(visible_orders(&world, Player(1), selected, &[next]).is_empty());
+        assert!(visible_orders(&world, Player(1), selected, &[]).is_empty());
+        let active = visible_orders(&world, owner, selected, &[next]);
+        let marker = &active[&unit];
+        assert_eq!(marker.route, [a, b, d]);
+        let mut details = selected_text(&world, selected, Some(marker.order));
+        marker.describe(&mut details);
+        assert!(details.contains("MOVE 4,4"));
+        assert!(details.contains("ROUTE 3/8  1 PENDING"));
+        let mut c = Canvas::new(1200, 740);
+        let view = Camera::new(&world, owner).view(&c, &world);
+        view.orders(&mut c, &world, &active, &BTreeSet::new());
+        assert!(!c.vertices.is_empty());
+        let replaced = visible_orders(&world, owner, selected, &[first, next]);
+        assert_eq!(replaced[&unit].route, [a, d]);
+        assert_eq!(replaced[&unit].confirmed, 0);
+        let cleared = visible_orders(&world, owner, selected, &[Command::Stop { unit }, next]);
+        assert_eq!(cleared[&unit].route, [d]);
+        world.issue(owner, next)?;
+        for _ in 0..16 {
+            world.step()?;
+            if world.unit(unit).unwrap().pos() == a {
+                break;
+            }
+        }
+        let advanced = visible_orders(&world, owner, selected, &[]);
+        assert_eq!(advanced[&unit].order, Command::Move { unit, to: b });
+        assert_eq!(advanced[&unit].route, [b, d]);
+        assert_eq!(advanced[&unit].confirmed, 2);
+        Ok(())
+    }
+
+    #[test]
     fn pending_orders_replace_the_active_marker_and_stop_clears_it() {
         let mut world = World::new(Land::flat(16, 16).unwrap(), 9);
         let unit = world.spawn(Player(0), Pos { x: 3, y: 4 }).unwrap();
@@ -2715,7 +2885,7 @@ mod tests {
         world.issue(Player(0), attack).unwrap();
         let selected = Some(unit);
         assert_eq!(
-            visible_orders(&world, Player(0), selected, &[])[&unit],
+            visible_orders(&world, Player(0), selected, &[])[&unit].order,
             attack
         );
         let next = Command::Move {
@@ -2724,7 +2894,7 @@ mod tests {
         };
         let queued = visible_orders(&world, Player(0), selected, &[attack, next]);
         assert_eq!(queued.len(), 1);
-        assert_eq!(queued[&unit], next);
+        assert_eq!(queued[&unit].order, next);
         let stopped = visible_orders(&world, Player(0), selected, &[next, Command::Stop { unit }]);
         let mut canvas = Canvas::new(1200, 740);
         Camera::new(&world, Player(0)).view(&canvas, &world).orders(
