@@ -27,13 +27,13 @@ pub(super) struct Trail {
     pub carrier: bool,
 }
 
-// Record sight before we know which way a unit will go. A diagonal
+// Record sight before we know which way a unit or shot will go. A diagonal
 // step needs all four cells in sight on both presented frames.
 #[derive(Clone, Copy, Default)]
 struct TrailSight([[bool; 3]; 3]);
 
 impl TrailSight {
-    fn sample(world: &World, viewer: Player, at: Pos) -> Self {
+    fn sample(world: &World, viewer: Player, layer: Layer, at: Pos) -> Self {
         if !world.fog_enabled() {
             return Self([[true; 3]; 3]);
         }
@@ -42,12 +42,15 @@ impl TrailSight {
                 let x = at.x.checked_add_signed(col as i16 - 1);
                 let y = at.y.checked_add_signed(row as i16 - 1);
                 x.zip(y)
-                    .is_some_and(|(x, y)| world.visible(viewer, Pos { x, y }))
+                    .is_some_and(|(x, y)| world.visible_on(viewer, layer, Pos { x, y }))
             })
         }))
     }
 
     fn covers(self, from: Pos, to: Pos) -> bool {
+        if from.x.abs_diff(to.x) > 1 || from.y.abs_diff(to.y) > 1 {
+            return false;
+        }
         let offset = |a: u16, b: u16| (i32::from(b) - i32::from(a) + 1) as usize;
         let x = offset(from.x, to.x);
         let y = offset(from.y, to.y);
@@ -174,6 +177,8 @@ pub(super) struct Headings {
     units: BTreeMap<UnitId, Pose>,
     moving: bool,
     trails: VecDeque<Trail>,
+    shot_sight: BTreeMap<Pos, TrailSight>,
+    projectiles: Vec<ProjectileSegment>,
     bursts: Vec<Burst>,
     impacts: Vec<Impact>,
     direct_hits: BTreeMap<Pos, (u8, Option<Beam>)>,
@@ -305,6 +310,14 @@ impl Headings {
         &self.impacts
     }
 
+    pub fn projectiles(&self, viewer: Player, tick: u64, layer: Layer) -> &[ProjectileSegment] {
+        if self.last == Some((viewer, tick, layer)) {
+            &self.projectiles
+        } else {
+            &[]
+        }
+    }
+
     pub fn trails(&self, viewer: Player, tick: u64, layer: Layer) -> &[Trail] {
         if self.last != Some((viewer, tick, layer)) {
             return &[];
@@ -383,6 +396,7 @@ impl Headings {
         if !consecutive {
             self.units.clear();
             self.trails.clear();
+            self.shot_sight.clear();
             self.bursts.clear();
             self.impacts.clear();
             self.direct_hits.clear();
@@ -438,11 +452,37 @@ impl Headings {
         } else if self.combat(world, viewer, layer).is_none() {
             self.combat = None;
         }
-        self.moving = !self.impacts.is_empty()
-            || self.afterglows().next().is_some()
-            || world
-                .projectile_segments()
-                .any(|s| moving_shot(world, viewer, layer, s));
+        // A spotter may have opened the whole cell just this tick. Current
+        // visibility alone cannot justify drawing the previous fraction or
+        // pointing a launcher along that path. Remember visible launches too.
+        let previous = std::mem::take(&mut self.shot_sight);
+        let tracked = |shot: ProjectileSegment| {
+            let from = shot.previous.tile;
+            moving_shot(world, viewer, layer, shot)
+                && (!world.fog_enabled()
+                    || previous
+                        .get(&from)
+                        .is_some_and(|s| s.covers(from, shot.current.tile)))
+        };
+        self.projectiles.clear();
+        self.moving = !self.impacts.is_empty() || self.afterglows().next().is_some();
+        for mut shot in world.projectile_segments() {
+            let at = shot.current.tile;
+            if shot.layer != layer || !world.visible_on(viewer, layer, at) {
+                continue;
+            }
+            if world.fog_enabled() {
+                self.shot_sight
+                    .entry(at)
+                    .or_insert_with(|| TrailSight::sample(world, viewer, layer, at));
+            }
+            if tracked(shot) {
+                self.moving = true;
+            } else {
+                shot.previous = shot.current;
+            }
+            self.projectiles.push(shot);
+        }
         let shots: BTreeMap<_, _> = world
             .shots_on(layer)
             .iter()
@@ -463,7 +503,7 @@ impl Headings {
         for (id, segment) in world.visible_departures(viewer, layer) {
             if let Some(pose) = self.units.get(&id)
                 && pose.pos == segment.previous.tile
-                && moving_shot(world, viewer, layer, segment)
+                && tracked(segment)
             {
                 let [x, y] = segment.current.fraction;
                 let delta = |a: u16, b: u16, f: u16| {
@@ -545,7 +585,7 @@ impl Headings {
                 && world.visible_on(viewer, layer, pose.pos))
             .then_some(pose.pos);
             if layer == Layer::Surface && motion.is_some() && !u.is_aircraft() {
-                let sight = TrailSight::sample(world, viewer, pos);
+                let sight = TrailSight::sample(world, viewer, layer, pos);
                 if let Some(from) = pose.previous
                     && pose.trail_sight.covers(from, pos)
                     && sight.covers(pos, from)
@@ -776,6 +816,78 @@ mod tests {
             assert_eq!((burst.tile, burst.offset, burst.scale), (tile, -0.25, 0.5));
             assert_eq!(burst.kind.survivor, None);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn opening_fog_over_a_moving_rocket_shows_no_previous_bearing() -> crate::Result<()> {
+        let mut w = crate::terminal::ship_fixture()?.world().clone();
+        let layer = Layer::Surface;
+        let player = Player(0);
+        let viewer = Player(2);
+        let spotter = w.spawn(viewer, at(24, 3))?;
+        w.enable_fog()?;
+        let from = at(12, 7);
+        let unit = w.unit_at(from).unwrap().id();
+        let target = w.unit_at(at(19, 7)).unwrap().id();
+        w.issue(player, Command::Attack { unit, target })?;
+        let mut observer = Headings::default();
+        let mut launcher = Headings::default();
+        let mut launched = false;
+        for _ in 0..100 {
+            w.step()?;
+            observer.observe(&w, viewer, layer);
+            launcher.observe(&w, player, layer);
+            let Some(shot) = w.projectile_segments().next() else {
+                continue;
+            };
+            assert!(observer.projectiles(viewer, w.tick(), layer).is_empty());
+            if !launched {
+                assert_eq!(shot.previous, shot.current);
+                w.issue(player, Command::Stop { unit })?;
+                launched = true;
+                continue;
+            }
+            // The player saw the launch and can follow even the very
+            // first fractional step. The observer has seen nothing yet.
+            assert_eq!(launcher.projectiles(player, w.tick(), layer), &[shot]);
+            if shot.current.tile == at(16, 7) {
+                break;
+            }
+        }
+        let hidden = w.projectile_segments().next().unwrap().current;
+        assert_eq!(hidden.tile, at(16, 7));
+        assert!(!w.visible(viewer, hidden.tile));
+        w.issue(
+            viewer,
+            Command::Move {
+                unit: spotter,
+                to: at(23, 3),
+            },
+        )?;
+        w.step()?;
+        observer.observe(&w, viewer, layer);
+        let first = w.projectile_segments().next().unwrap();
+        assert_eq!(first.previous, hidden);
+        assert!(moving_shot(&w, viewer, layer, first));
+        assert!(!w.visible(viewer, from));
+        let [marker] = observer.projectiles(viewer, w.tick(), layer) else {
+            panic!("expected one newly visible rocket")
+        };
+        assert_eq!(marker.current, first.current);
+        assert_eq!(marker.previous, marker.current);
+        assert!(observer.projectiles(player, w.tick(), layer).is_empty());
+        assert!(
+            observer
+                .projectiles(viewer, w.tick(), Layer::Tunnel)
+                .is_empty()
+        );
+
+        w.step()?;
+        observer.observe(&w, viewer, layer);
+        let next = w.projectile_segments().next().unwrap();
+        assert_ne!(next.previous, next.current);
+        assert_eq!(observer.projectiles(viewer, w.tick(), layer), &[next]);
         Ok(())
     }
 

@@ -1982,6 +1982,9 @@ Visible combat deaths give a brief flash and sparks. If a
 rocket destroys an aircraft above a tank, both effects stay in the
 upper half of the tile.
 
+When a rocket crosses into sight, its first marker gives no direction.
+The trail starts once you have seen an uninterrupted step.
+
 An electric hit draws a blue arc. A thermal hit draws a straight
 orange ray. The color lingers briefly at the point of impact.
 At close zoom, ships without a model show an armed turret or an

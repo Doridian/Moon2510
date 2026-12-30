@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## First contact with a projectile at rules 117
+
+Rust previously tested a moving rocket's previous and current positions
+against the latest sight mask. Moving into range could expose its earlier
+direction through fog. A newly spotted projectile now starts as a marker
+at tile center. The next step needs both tiles and both diagonal corners
+in sight on consecutive ticks. This is a Rust presentation fix.
+
 ## Combat sound export at rules 117
 
 Rust can write a WAV alongside replay frames. Window playback is

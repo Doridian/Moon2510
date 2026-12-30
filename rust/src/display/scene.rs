@@ -1968,7 +1968,7 @@ impl super::App {
                 );
             }
         }
-        for trail in world.projectile_segments() {
+        for &trail in self.headings.projectiles(player, world.tick(), view.layer) {
             view.projectile_trail(c, world, player, trail, self.phase);
         }
         for hit in self.headings.impacts() {

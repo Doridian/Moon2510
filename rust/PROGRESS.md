@@ -75,6 +75,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### First sight of a moving projectile
+
+- [Headings](src/display/facing.rs) samples each visible projectile tile
+  and its neighbors before the next step. A direction, a fractional trail
+  or a launcher turn now needs uninterrupted sight of that path. Changes
+  of viewer or layer clear the samples. A moving-spotter regression covers
+  a ship rocket, first contact and the next step under fog.
+
 ### Optional replay combat sound export
 
 - [Frame export](src/display/export.rs) accepts `--effects WDFILES OUTPUT.wav`.
