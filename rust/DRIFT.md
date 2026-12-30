@@ -224,6 +224,14 @@ the session locally. Ordinary admission still verifies the opening and
 claims the slot. A preview never reserves it. Recovery, loaded games,
 placements and scripts have no preview. There is no server discovery.
 
+With `--browse`, the guest checks the normal local skirmish list.
+It prefers an exact match on the currently selected map, then uses
+stable catalogue order. Matching terrain alone is insufficient.
+Missions can share a level and place players at different starts.
+A map pinned with `--mission` stays pinned. Maps whose names start
+with `!` require explicit selection. Both players must select the
+same construction mode.
+
 Both the graphical guest form and `join --from-host` copy the host's
 turn limit. A guest using that preview sends an M25J greeting with
 four extra bytes for the limit. The host checks it against the current

@@ -1,12 +1,17 @@
 //! Resolve archive names locally. A match always uses the actual mission
 //! and active starts, never a catalogue index or a translated display label.
 use super::{Map, Options, Result};
-use crate::archive;
+use crate::{
+    archive,
+    host_settings::{self, Entry},
+    network_status::Progress,
+};
 
 #[derive(Default)]
 pub(super) struct Catalog {
-    maps: Vec<(String, u8)>,
+    maps: Vec<Entry>,
     selected: usize,
+    browsing: bool,
 }
 
 fn file_name(name: &str) -> &str {
@@ -49,42 +54,65 @@ impl Catalog {
         match &opts.map {
             Map::Browse(path) => {
                 let dir = path.to_str().ok_or("Invalid archive path")?.to_owned();
-                let data = archive(path)?;
-                for name in data.missions().filter(|n| !file_name(n).starts_with('!')) {
-                    let Ok((m, _)) = data.mission(name) else {
-                        continue;
-                    };
-                    let capacity = if opts.builders {
-                        4
-                    } else {
-                        m.starts().len().min(16) as u8
-                    };
-                    if capacity >= 2 {
-                        maps.push((name.to_owned(), capacity));
-                    }
-                }
-                maps.sort_by_cached_key(|(name, _)| (name.to_ascii_lowercase(), name.clone()));
+                maps = host_settings::catalog(path, opts.builders, &Progress::default())?;
                 let count = opts.players.unwrap_or(2);
                 let selected = maps
                     .iter()
-                    .position(|(_, cap)| *cap >= count)
+                    .position(|m| m.capacity >= count)
                     .ok_or("No skirmish maps have enough player starts")?;
-                opts.map = Map::Mission(dir, maps[selected].0.clone());
-                return Ok(Self { maps, selected });
+                opts.map = Map::Mission(dir, maps[selected].name.clone());
+                return Ok(Self {
+                    maps,
+                    selected,
+                    browsing: true,
+                });
             }
             Map::Mission(path, name)
                 if opts.recover.is_none() && opts.load.is_none() && !opts.builders =>
             {
-                let (mission, _) = archive(path)?.mission(name)?;
-                maps.push((name.clone(), mission.starts().len().min(16) as u8));
+                let (mission, land) = archive(path)?.mission(name)?;
+                maps.push(Entry {
+                    name: name.clone(),
+                    capacity: mission.starts().len().min(16) as u8,
+                    terrain: super::terrain_id(&land),
+                });
             }
             _ => {}
         }
-        Ok(Self { maps, selected: 0 })
+        Ok(Self {
+            maps,
+            selected: 0,
+            browsing: false,
+        })
+    }
+
+    pub(super) fn matching(
+        &self,
+        opts: &Options,
+        settings: &moon2510::peer::HostSettings,
+    ) -> Result<(usize, Options, super::Session)> {
+        if self.browsing {
+            return host_settings::locate(
+                opts,
+                settings,
+                &self.maps,
+                Some(self.selected),
+                &Progress::default(),
+            );
+        }
+        let mut candidate = opts.clone();
+        host_settings::apply(&mut candidate, settings)?;
+        let game = super::Setup::preview(&candidate)?;
+        host_settings::verify(&game, settings)?;
+        Ok((self.selected, candidate, game))
+    }
+
+    pub(super) fn select(&mut self, selected: usize) {
+        self.selected = selected;
     }
 
     pub(super) fn capacity(&self) -> u8 {
-        self.maps.get(self.selected).map_or(16, |m| m.1)
+        self.maps.get(self.selected).map_or(16, |m| m.capacity)
     }
 
     fn next(&self, opts: &mut Options, forward: bool, from: usize) -> Option<usize> {
@@ -95,8 +123,8 @@ impl Catalog {
         let count = opts.players.unwrap_or(2);
         for offset in 1..n {
             let at = (from + if forward { offset } else { n - offset }) % n;
-            if self.maps[at].1 >= count {
-                name.clone_from(&self.maps[at].0);
+            if self.maps[at].capacity >= count {
+                name.clone_from(&self.maps[at].name);
                 return Some(at);
             }
         }
@@ -161,7 +189,7 @@ impl Catalog {
         self.maps
             .iter()
             .enumerate()
-            .any(|(index, (_, cap))| index != self.selected && *cap >= count)
+            .any(|(index, m)| index != self.selected && m.capacity >= count)
     }
 }
 
@@ -179,12 +207,15 @@ mod tests {
         )?;
         let mut catalog = Catalog {
             selected: 0,
-            maps: vec![
-                ("a".into(), 14),
-                ("b".into(), 2),
-                ("c".into(), 8),
-                ("d".into(), 4),
-            ],
+            browsing: true,
+            maps: [("a", 14), ("b", 2), ("c", 8), ("d", 4)]
+                .into_iter()
+                .map(|(name, capacity)| Entry {
+                    name: name.into(),
+                    capacity,
+                    terrain: 0,
+                })
+                .collect(),
         };
         resize(&mut opts, 8);
         let teams = opts.teams.clone();

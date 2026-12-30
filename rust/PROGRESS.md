@@ -9,8 +9,8 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 29 December 2026
 
-About **72%** of the full port is playable and tested, with a rough range
-of **61–77%**. This estimate weighs shared systems, campaign coverage and
+About **73%** of the full port is playable and tested, with a rough range
+of **62–78%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
@@ -74,6 +74,23 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Finding the host's map locally
+
+- [Guest setup and terminal joins](README.md#inspect-or-join-from-the-terminal)
+  can search a local skirmish catalogue with `--browse`. The guest
+  verifies starting positions and the full opening. A pinned map
+  stays pinned. Only the guest sees its local filenames.
+- Mac and Linux passed strict Clippy, 765 library, 75 terminal and 242
+  graphical tests. All 64 comparison files matched. Mac also exercised
+  the installed browser, builder designs, hidden maps, rejection before
+  admission and navigation from the verified local entry.
+- The [fixture](tests/support/skirmish_maps.rs) gives the guest two
+  differently named missions on identical terrain. A Mac guest with
+  only the wrong starts was refused locally. With the right map also
+  present, it joined Linux and reproduced all 235 ticks, the recording
+  and the final save. [CI](tests/find_map.rs) exchanges recordings
+  across native builds using the same fixture.
 
 ### Construction refunds at rules 107
 

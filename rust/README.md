@@ -1740,8 +1740,9 @@ encryption. Use the same Rust build on all machines.
 ### Host or join from the window
 
 1. Run `cargo run --locked --features graphics -- skirmish`. For an
-   installed or loose map, select the same local map on each machine
-   and use the same construction mode.
+   local map, use the same construction mode on each machine. With
+   `--browse "$WD"`, each guest can find the host's installed map.
+   With `--mission` or `--land`, select the matching map yourself.
 2. Press **N** or click **Network**. Choose **Host** on one machine and
    **Join** on the others. Use `127.0.0.1` on one machine. For LAN play
    enter the host's local IPv4 address and port on all machines.
@@ -1786,10 +1787,21 @@ target/release/moon2510 join 127.0.0.1:2510 --from-host
 locally and asks for the lowest free slot. Add `--slot N` for a specific
 seat. If another player takes the seat, inspect again and retry.
 You can still use `--window`, `--auto`, `--record`, `--autosave` and
-`--save`. Built-in maps need no flags. For other maps, add `--land FILE`
-or `--mission "$WD" NAME` and include `--builders` for installed construction
-games. Choose the file locally using the terrain ID. The host sends no
-file names. Use manual joins for existing saves and recovery.
+`--save`. Built-in maps need no flags.
+
+For an installed map, point the guest at its own archive. Include
+`--builders` for a construction game. For example, to join an installed
+construction game on the same computer, run
+
+```sh
+target/release/moon2510 join 127.0.0.1:2510 --from-host --browse "$WD" --builders
+```
+
+The guest looks through the normal skirmish list. It checks the terrain,
+roster and exact opening, including starting positions. Local names can
+differ. The host sends no file names. Use `--mission "$WD" NAME` to pin a
+map or choose one outside the list, and `--land FILE` for a loose map.
+Use manual joins for existing saves and recovery.
 
 ### Host-controlled bots
 

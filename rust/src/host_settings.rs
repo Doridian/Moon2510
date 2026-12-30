@@ -80,10 +80,18 @@ pub(super) fn fetch(opts: &mut Options, progress: &Progress) -> Result<HostSetti
         return Err("Host settings require a guest.".into());
     };
     let info = query(addr, progress)?;
-    apply(opts, &info)?;
     let slot = opts.slot.unwrap_or(info.open.trailing_zeros() as u8);
     if slot >= info.count || info.open & (1 << slot) == 0 {
         return Err(format!("Guest slot {slot} is not open.").into());
+    }
+    if let Map::Browse(path) = &opts.map {
+        check_variant(opts, &info)?;
+        progress.update(|s| s.message = "Finding local skirmish map".into())?;
+        let maps = catalog(path, opts.builders, progress)?;
+        let (_, matched, _) = locate(opts, &info, &maps, None, progress)?;
+        *opts = matched;
+    } else {
+        apply(opts, &info)?;
     }
     opts.host_slot = Some(info.host);
     opts.slot = Some(slot);
@@ -143,4 +151,110 @@ pub(super) fn verify(game: &Session, settings: &HostSettings) -> Result<()> {
     }
 
     Ok(())
+}
+
+/// Local names never leave the machine. Terrain can be shared by missions
+/// with different start markers, so a matching ID only narrows the search.
+pub(crate) struct Entry {
+    pub(crate) name: String,
+    pub(crate) capacity: u8,
+    pub(crate) terrain: u64,
+}
+
+pub(crate) fn catalog(
+    dir: &std::path::Path,
+    builders: bool,
+    progress: &Progress,
+) -> Result<Vec<Entry>> {
+    let data = crate::archive(dir)?;
+    let mut entries = Vec::new();
+    for name in data.missions() {
+        progress.check()?;
+        if name
+            .rsplit(['/', '\\'])
+            .next()
+            .unwrap_or(name)
+            .starts_with('!')
+        {
+            continue;
+        }
+        let Ok((mission, land)) = data.mission(name) else {
+            continue;
+        };
+        let capacity = if builders {
+            4
+        } else {
+            mission.starts().len().min(16) as u8
+        };
+        if capacity >= 2 {
+            entries.push(Entry {
+                name: name.to_owned(),
+                capacity,
+                terrain: terrain_id(&land),
+            });
+        }
+    }
+    entries.sort_by_cached_key(|m| (m.name.to_ascii_lowercase(), m.name.clone()));
+    Ok(entries)
+}
+
+fn check_variant(opts: &Options, info: &HostSettings) -> Result<()> {
+    match info.map {
+        SkirmishMap::Mission if !opts.builders => Ok(()),
+        SkirmishMap::Builders if opts.builders => Ok(()),
+        SkirmishMap::Mission => Err("Host uses standard units. Omit --builders and retry.".into()),
+        SkirmishMap::Builders => Err("Host uses construction. Add --builders and retry.".into()),
+        _ => Err("The host is not using an installed map. Omit --browse.".into()),
+    }
+}
+
+pub(crate) fn locate(
+    local: &Options,
+    info: &HostSettings,
+    entries: &[Entry],
+    current: Option<usize>,
+    progress: &Progress,
+) -> Result<(usize, Options, Session)> {
+    check_variant(local, info)?;
+    let dir = match &local.map {
+        Map::Browse(path) => path.to_str().ok_or("Invalid archive path")?,
+        Map::Mission(path, _) => path,
+        _ => return Err("Select a local map archive.".into()),
+    };
+    let mut mismatch = None;
+    // Keep the visible map if the exact opening matches. Otherwise
+    // consider each eligible local name once in stable catalogue order.
+    let candidates = current
+        .into_iter()
+        .chain((0..entries.len()).filter(|&i| Some(i) != current));
+    for i in candidates {
+        progress.check()?;
+        let Some(entry) = entries.get(i) else {
+            continue;
+        };
+        if entry.terrain != info.terrain || entry.capacity < info.count {
+            continue;
+        }
+        let mut opts = local.clone();
+        opts.map = Map::Mission(dir.to_owned(), entry.name.clone());
+        apply(&mut opts, info)?;
+        let mut preview = opts.clone();
+        preview.mode = Mode::Demo;
+        preview.settings = Source::Manual;
+        preview.record = None;
+        preview.autosave = None;
+        preview.save = None;
+        preview.setup = false;
+        preview.window = false;
+        let opening = crate::prepare(preview).and_then(|prepared| {
+            verify(&prepared.state.game, info)?;
+            Ok(prepared.state.game)
+        });
+        match opening {
+            Ok(game) => return Ok((i, opts, game)),
+            Err(error) => mismatch = Some(error),
+        }
+    }
+    Err(mismatch
+        .unwrap_or_else(|| "No local skirmish map matches the host terrain and roster.".into()))
 }

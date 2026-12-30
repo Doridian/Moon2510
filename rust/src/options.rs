@@ -18,9 +18,10 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 join IP:PORT --from-host
                                 Use the host's fresh skirmish settings and first open slot.
                                 Use --slot N to request a specific open slot.
-                                Built-in maps are automatic. Supply local --land FILE or
-                                --mission WDFILES NAME for other maps. Add --builders
-                                for installed builder missions.
+                                Built-in maps are automatic. Use --land FILE for loose terrain.
+                                Use --browse WDFILES to find the hosted map locally or
+                                --mission WDFILES NAME to specify it. Add --builders
+                                for installed builder missions in either case.
   moon2510 replay FILE          Verify every tick of a recording
   moon2510 builder-designs WDFILES   List shared skirmish factory choices
   moon2510 maps ARCHIVE         List missions, starts and terrain fingerprints
@@ -81,6 +82,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --builders                    Start with builders for 2 to 4 players
   --fog                         Limit visibility to friendly sight on a new map
   --browse WDFILES              Choose a map in skirmish or play/demo --window
+                                With join --from-host, find the map even without --window.
   --campaign WDFILES SCRIPT     Start the active mission or choose in a local window
   --select SLOT                 Choose an offered campaign mission directly
   --pad-cargo N     Reserve 1-5000 credits for delivery to a constructed pad
@@ -523,19 +525,23 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
         }
     }
-    if opts.settings == Source::Query {
+    let from_host = opts.settings == Source::Query;
+    if from_host {
         if opts.load.is_some()
             || opts.recover.is_some()
             || opts.placements.is_some()
-            || !matches!(opts.map, Map::Flat | Map::Loose(_) | Map::Mission(..))
+            || !matches!(
+                opts.map,
+                Map::Flat | Map::Loose(_) | Map::Mission(..) | Map::Browse(_)
+            )
         {
             return Err(
-                "--from-host requires a fresh skirmish with no map flag, --land or --mission"
+                "--from-host requires a fresh skirmish with no map flag, --land, --mission or --browse"
                     .into(),
             );
         }
-        if opts.builders && !matches!(opts.map, Map::Mission(..)) {
-            return Err("use --builders with --from-host only for --mission WDFILES NAME".into());
+        if opts.builders && !matches!(opts.map, Map::Mission(..) | Map::Browse(_)) {
+            return Err("use --builders with --from-host only for --mission WDFILES NAME or --browse WDFILES".into());
         }
         if opts.teams.is_some()
             || opts.host_slot.is_some()
@@ -660,12 +666,11 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     }
     if let Map::Browse(dir) = &opts.map
         && (dir.as_os_str().is_empty()
-            || !opts.window
-            || !matches!(opts.mode, Mode::Play | Mode::Demo)
+            || !from_host && (!opts.window || !matches!(opts.mode, Mode::Play | Mode::Demo))
             || opts.load.is_some())
     {
         return Err(
-            "--browse WDFILES requires skirmish or a new play/demo game with --window".into(),
+            "--browse WDFILES requires skirmish, join --from-host or a new play/demo game with --window".into(),
         );
     }
     if !opts.builders
@@ -693,6 +698,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     }
     if opts.builders
         && !opts.setup
+        && !from_host
         && (!matches!(opts.map, Map::Flat | Map::Mission(..) | Map::Campaign(..))
             || opts.placements.is_some())
     {
@@ -1203,6 +1209,36 @@ mod tests {
     }
 
     #[test]
+    fn from_host_can_find_an_installed_map_with_or_without_a_window() {
+        for (args, builders) in [
+            ("addr --from-host --browse data", false),
+            ("addr --builders --browse data --from-host", true),
+        ] {
+            for (flag, window) in [("", false), (" --window", true)] {
+                let args = format!("{args}{flag}");
+                let result = parse("join".into(), args.split_whitespace().map(str::to_owned));
+                if window && !cfg!(feature = "graphics") {
+                    assert!(
+                        result
+                            .err()
+                            .unwrap()
+                            .to_string()
+                            .contains("--features graphics")
+                    );
+                    continue;
+                }
+                let opts = result.unwrap();
+                assert!(opts.settings == Source::Query && !opts.setup);
+                assert_eq!(opts.builders, builders);
+                assert_eq!(opts.window, window);
+                assert!(
+                    matches!(opts.map, Map::Browse(dir) if dir == std::path::Path::new("data"))
+                );
+            }
+        }
+    }
+
+    #[test]
     fn from_host_rejects_match_overrides_in_either_order() {
         for flag in [
             "--teams 0,1",
@@ -1221,7 +1257,14 @@ mod tests {
             "--recover state",
             "--campaign dir script",
             "--ed1 data",
-            "--browse data",
+            "--browse",
+            "--browse data --browse data",
+            "--browse data --mission data map",
+            "--browse data --land map.lnd",
+            "--browse data --players 2",
+            "--browse data --builders --factory-design hull gun",
+            "--browse data --recover state",
+            "--browse data --load save",
             "--auto --detour",
             "--slot 16",
             "--from-host",
@@ -1278,7 +1321,7 @@ mod tests {
     }
 
     #[test]
-    fn browser_requires_local_graphics_and_a_new_standalone_mission() {
+    fn manual_browser_requires_local_graphics_and_a_new_standalone_mission() {
         let check = |args: &str| {
             let mut parts = args.split_whitespace().map(str::to_string);
             parse(parts.next().unwrap(), parts)
@@ -1298,6 +1341,8 @@ mod tests {
             "play --window --browse",
             "replay file --browse data --window",
             "host addr --window --browse data",
+            "join addr --browse data",
+            "join addr --builders --browse data",
             "join addr --window --browse data",
             "demo --browse data --window --load file",
             "play --browse data --window --builders",

@@ -66,11 +66,8 @@ impl Setup {
     }
 
     pub(super) fn adopt_settings(&mut self, settings: &HostSettings) -> Result<()> {
-        let mut opts = self.opts.clone();
-        crate::host_settings::apply(&mut opts, settings)?;
-        let game = Self::preview(&opts)?;
+        let (selected, opts, game) = self.catalog.matching(&self.opts, settings)?;
         let terrain = terrain_id(game.world().land());
-        crate::host_settings::verify(&game, settings)?;
         if game.finished() {
             return Err(super::ISOLATED.into());
         }
@@ -79,6 +76,7 @@ impl Setup {
         network.query_address()?;
         // Commit only after validating every field and reproducing the save.
         network.adopt(settings);
+        self.catalog.select(selected);
         self.game = game;
         self.terrain = terrain;
         self.designs = designs;

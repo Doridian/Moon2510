@@ -151,3 +151,104 @@ fn installed_guest_adopts_only_a_verified_builder_opening() -> Result<()> {
     assert_eq!(guest.launch_data()?.unwrap().game().save(), expected);
     Ok(())
 }
+
+fn mission<'a>(opts: &'a Options, dir: &str) -> &'a str {
+    let Map::Mission(path, member) = &opts.map else {
+        panic!("expected a locally selected mission");
+    };
+    assert_eq!(path, dir);
+    assert!(!opts.builders);
+    member
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn browse_guest_finds_another_installed_map_and_navigates_from_the_verified_match() -> Result<()> {
+    let dir = std::env::var("MOON_WD")?;
+    let mut guest = setup(&["--browse", &dir, "--seed", "711", "--turns", "29"])?;
+    let original = guest.game.save();
+    let original_map = mission(&guest.opts, &dir).to_owned();
+    let original_terrain = guest.terrain;
+    guest.change(0, true)?;
+    let neighbor = mission(&guest.opts, &dir).to_owned();
+    guest.change(0, false)?;
+    assert_eq!(guest.game.save(), original);
+
+    // Derive the host from the installed catalogue instead of relying on a
+    // particular language, directory layout or map order.
+    let mut host = setup(&[
+        "--browse", &dir, "--teams", "15,3", "--seed", "712", "--turns", "137", "--fog",
+    ])?;
+    let first = mission(&host.opts, &dir).to_owned();
+    while host.terrain == original_terrain || host.game.finished() {
+        host.change(0, true)?;
+        assert_ne!(mission(&host.opts, &dir), first, "need two playable maps");
+    }
+    let target = mission(&host.opts, &dir).to_owned();
+    assert_ne!(target, original_map);
+    let expected = host.game.save();
+    let settings = HostSettings {
+        map: SkirmishMap::Mission,
+        count: 2,
+        host: 1,
+        open: 1,
+        bots: 0,
+        teams: host.opts.teams.clone(),
+        seed: host.opts.seed.unwrap(),
+        turns: host.opts.turns.unwrap(),
+        fog: host.opts.fog,
+        design: None,
+        terrain: host.terrain,
+        checksum: u64::from_le_bytes(*expected.last_chunk::<8>().unwrap()),
+    };
+    assert!(settings.matches(&host.game));
+
+    edit(&mut guest, &[KeyN, ArrowRight]);
+    for bad in [
+        HostSettings {
+            terrain: settings.terrain ^ 1,
+            ..settings.clone()
+        },
+        HostSettings {
+            checksum: settings.checksum ^ 1,
+            ..settings.clone()
+        },
+        HostSettings {
+            map: SkirmishMap::Builders,
+            ..settings.clone()
+        },
+    ] {
+        assert!(guest.adopt_settings(&bad).is_err());
+        let opts = guest.network.as_ref().unwrap().options(&guest.opts)?;
+        assert_eq!(mission(&opts, &dir), original_map);
+        assert_eq!((opts.host_slot, opts.slot), (Some(0), Some(1)));
+        assert_eq!((opts.seed, opts.turns), (Some(711), Some(29)));
+        assert!(opts.teams.is_none() && !opts.fog);
+        assert_eq!(guest.terrain, original_terrain);
+        assert_eq!(guest.game.save(), original);
+    }
+    // A rejected candidate must also leave the catalogue cursor unchanged.
+    edit(&mut guest, &[KeyCode::Escape, ArrowRight]);
+    assert_eq!(mission(&guest.opts, &dir), neighbor);
+    edit(&mut guest, &[KeyCode::ArrowLeft, KeyN, ArrowRight]);
+    assert_eq!(guest.game.save(), original);
+
+    guest.adopt_settings(&settings)?;
+    let opts = guest.network.as_ref().unwrap().options(&guest.opts)?;
+    assert_eq!(mission(&opts, &dir), target);
+    assert_eq!((opts.host_slot, opts.slot), (Some(1), Some(0)));
+    assert_eq!((opts.seed, opts.turns), (Some(712), Some(137)));
+    assert_eq!(guest.terrain, settings.terrain);
+    assert_eq!(guest.game.save(), expected);
+    assert_eq!(guest.launch_data()?.unwrap().game().save(), expected);
+    assert!(guest.waiting.is_none());
+
+    edit(&mut guest, &[KeyCode::Escape, ArrowRight]);
+    host.change(0, true)?;
+    assert_eq!(mission(&guest.opts, &dir), mission(&host.opts, &dir));
+    assert_eq!(guest.game.save(), host.game.save());
+    edit(&mut guest, &[KeyCode::ArrowLeft]);
+    assert_eq!(mission(&guest.opts, &dir), target);
+    assert_eq!(guest.game.save(), expected);
+    Ok(())
+}
