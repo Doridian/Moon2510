@@ -207,6 +207,7 @@ fn model(player: Player, kind: Kind) -> Result<Model> {
     let mut bay = None;
     match kind {
         Kind::Constructor => constructor::build(&mut r),
+        Kind::AlternateVehicle => return Err("alternate vehicle requires installed art".into()),
         Kind::Vehicle | Kind::LoadedVehicle => tank::build(&mut r, kind == Kind::LoadedVehicle),
         Kind::Carrier | Kind::LoadedCarrier => carrier::build(&mut r, kind == Kind::LoadedCarrier),
         Kind::Structure(Building::Factory) => bay = Some(factory::build(&mut r)),

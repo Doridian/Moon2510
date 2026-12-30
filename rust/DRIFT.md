@@ -2,7 +2,7 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 128. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 129. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -10,12 +10,29 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Switching a factory during play at rules 129
+
+The [C++ production system](../src/production.cpp#L653) can assemble
+designs from compatible parts. In an installed Rust builder skirmish,
+a mixed opening now gives every player the same two choices. A uniform
+opening still has one product. Research, editing individual components
+during play and ordering different products in one queue remain open.
+
+The lobby mask describes the opening. Each player can change the active
+design while the factory has no orders, repeat or sale. This works
+without power and carries over to the next factory. A bot that can afford
+only the cheaper product can switch before spending its last credits.
+The draw check considers both prices. Saves track purchases and launches
+by product, so changing the selection cannot reprice paid work or change
+the weapons of existing tanks. The renderer follows each tank's launch
+design. A destroyed launcher retains its design until its last shot lands.
+
 ## Placement skirmishes in the lobby
 
 The Rust host can now advertise fresh placement starts. The optional
 preview adds map type 6 in the existing 66-byte reply. Older guests
 reject an unknown map type. Use matching builds for automatic joins.
-The actual match still uses TCP 9 and rules 128. Each machine must
+Matches use TCP 9 and require equal rules versions. Each machine must
 supply its own map and parameters. A guest can have a different path
 or map name as long as the terrain and full starting state agree.
 
@@ -828,7 +845,7 @@ and the initial skirmish research state. The list omits the default row
 if no complete recipe matches the default product in a modified archive.
 Switching the alternate design preserves the selected player slots.
 Picking the default resets all slots. The selection still applies at
-match creation. Changing a production line during a match remains open.
+match creation. Rules 129 add switching between the two opening products.
 
 ## Fullscreen at rules 116
 
@@ -1249,14 +1266,14 @@ other players' balances, including in replay output.
 C++ [filters fitting parts](../src/production.cpp#L653) and
 [adds component costs](../src/production.cpp#L1025). Rust offers one
 alternate vehicle from the opening ED skirmish catalogue. Each player
-uses either that pair or the default throughout the match. This models
+started with that pair or the default. At rules 112 the choice was fixed. This models
 owner-specific costs, production time and weapons. There is no mid-match
 research, per-order selection, secondary gun or change to carriers. The [design checks](src/world/design.rs)
 require the same opening equipment, price, build time, ammunition and
 construction recipe on load. The default and its explicit equivalent
 share one starting state. A campaign research grant cannot unlock a
 skirmish vehicle. A rocket already in flight after its launcher dies
-must still match the vehicle assigned to its owner. The earlier loader
+must still match the vehicle that fired it. The earlier loader
 could accept a different weapon after a casualty. This was a Rust bug.
 
 [Artwork](src/display/models/builders.rs) comes from the builder

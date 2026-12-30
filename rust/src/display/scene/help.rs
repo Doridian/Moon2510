@@ -82,8 +82,8 @@ const CARDS: [Card; 6] = [
         rows: [
             ("2 / 3", "Base / factory"),
             ("4", "Cycle carriers"),
-            ("B", "Queue vehicle"),
-            ("X", "Cancel last item"),
+            ("D", "Switch design"),
+            ("B / X", "Queue / cancel"),
             ("V", "Auto production"),
             ("U", "Pause all queues"),
             ("RMB", "Set rally point"),

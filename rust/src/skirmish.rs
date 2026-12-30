@@ -64,6 +64,7 @@ pub use lc10::lc10_orders;
 mod patrol;
 mod relief;
 mod resume;
+mod split;
 #[cfg(test)]
 mod targeting;
 pub use conquest::conquest_orders;
@@ -483,6 +484,10 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     if check_routes && let Some((order, remaining)) = relief::funding(world, player) {
         commands.push(order);
         budget = remaining;
+    }
+    // An earlier builder or carrier order could spend the last affordable tank.
+    if let Some(reserved) = split::fallback(world, player, budget, &mut commands) {
+        budget -= reserved;
     }
     let patrolling = check_routes && world.fog_enabled() && patrol::explored(world, player);
     let mut scouts = Vec::new();

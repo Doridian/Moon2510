@@ -59,6 +59,10 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.push(if enabled { 21 } else { 22 });
                 data.extend(unit.get().to_le_bytes());
             }
+            Command::FactoryDesign { unit, alternate } => {
+                data.push(if alternate { 33 } else { 32 });
+                data.extend(unit.get().to_le_bytes());
+            }
             Command::Power { unit, enabled } => {
                 data.push(if enabled { 29 } else { 28 });
                 data.extend(unit.get().to_le_bytes());
@@ -219,6 +223,10 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                 30 | 31 => Command::Sell {
                     unit,
                     enabled: kind == 31,
+                },
+                32 | 33 => Command::FactoryDesign {
+                    unit,
+                    alternate: kind == 33,
                 },
                 _ => return Err(invalid("unknown command")),
             }
@@ -393,7 +401,7 @@ mod tests {
         }
         let mut unknown = bytes.clone();
         let tag = unknown.len() - 9;
-        unknown[tag] = 32;
+        unknown[tag] = 34;
         assert!(decode(&unknown).is_err());
         bytes.push(0);
         assert!(decode(&bytes).is_err());
@@ -524,13 +532,42 @@ mod tests {
     }
 
     #[test]
-    fn sell_and_cancel_sale_encode_only_the_tag_and_unit_id() {
+    fn sell_and_factory_design_encode_only_the_tag_and_unit_id() {
         let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
         let unit = UnitId::new(0x1234_5678).unwrap();
-        for (tag, enabled) in [(30, false), (31, true)] {
+        for (tag, command) in [
+            (
+                30,
+                Command::Sell {
+                    unit,
+                    enabled: false,
+                },
+            ),
+            (
+                31,
+                Command::Sell {
+                    unit,
+                    enabled: true,
+                },
+            ),
+            (
+                32,
+                Command::FactoryDesign {
+                    unit,
+                    alternate: false,
+                },
+            ),
+            (
+                33,
+                Command::FactoryDesign {
+                    unit,
+                    alternate: true,
+                },
+            ),
+        ] {
             let turn = Turn {
                 number: TurnNo(0),
-                orders: vec![source.issue(Command::Sell { unit, enabled }).unwrap()],
+                orders: vec![source.issue(command).unwrap()],
             };
             let mut bytes = encode(&turn).unwrap();
             assert_eq!(&bytes[HEADER + 5..], &[tag, 0x78, 0x56, 0x34, 0x12]);
@@ -538,7 +575,7 @@ mod tests {
             for end in 0..bytes.len() {
                 assert!(decode(&bytes[..end]).is_err());
             }
-            bytes.push(u8::from(enabled));
+            bytes.push(tag & 1);
             assert!(decode(&bytes).is_err());
             bytes.pop();
             bytes[HEADER + 6..].fill(0);

@@ -16,6 +16,7 @@ pub(super) enum Kind {
     LoadedCarrier,
     LoadedVehicle,
     Vehicle,
+    AlternateVehicle,
 }
 
 impl Kind {
@@ -130,16 +131,28 @@ impl Models {
         Self::load_catalog(data, params, Vec::new(), catalog, &Artwork::discover())
     }
 
-    // Keep the HUD and the catalog on the same saved design. In a mixed
-    // game a slot without an override uses the installed ED default.
+    // The HUD needs the current line. A vehicle already on the board
+    // keeps its own launch design even when the factory switches.
     pub(in crate::display) fn builder_vehicle(
         params: &Parameters,
         world: &World,
         owner: Player,
     ) -> std::io::Result<Appearance> {
-        let (hull, gun) = match world.factory_design_for(owner) {
-            Some(ids) => params.ground_names(ids)?,
-            None => params.ed_vehicle_design(false)?,
+        Self::builder_product(params, world, world.factory_design_for(owner).is_some())
+    }
+
+    pub(in crate::display) fn builder_product(
+        params: &Parameters,
+        world: &World,
+        alternate: bool,
+    ) -> std::io::Result<Appearance> {
+        let (hull, gun) = if alternate {
+            let ids = world.factory_design().ok_or_else(|| {
+                std::io::Error::new(std::io::ErrorKind::InvalidData, "missing alternate vehicle")
+            })?;
+            params.ground_names(ids)?
+        } else {
+            params.ed_vehicle_design(false)?
         };
         Ok(design(hull, Some(gun)))
     }
@@ -183,15 +196,24 @@ impl Models {
             return Err("expected an installed builder skirmish".into());
         }
         let params = data.parameters()?;
-        let mut catalog = products(game, &[(Kind::Constructor, design(ED_BUILDER, None))]);
-        for owner in world.players() {
-            catalog.push((
-                Product::Skirmish(owner, Kind::Vehicle),
-                Self::builder_vehicle(&params, world, owner)?,
+        let split = world.factory_slots() != 0;
+        let mut shared = vec![
+            (Kind::Constructor, design(ED_BUILDER, None)),
+            (
+                Kind::Vehicle,
+                Self::builder_product(&params, world, !split && world.factory_design().is_some())?,
+            ),
+        ];
+        if split {
+            // Both lines are available to every owner. Preload in a fixed
+            // order independent of the current choice or surviving fleet.
+            shared.push((
+                Kind::AlternateVehicle,
+                Self::builder_product(&params, world, true)?,
             ));
         }
         let (hull, arm) = params.ed_vehicle_design(true)?;
-        let mut shared = vec![(Kind::Carrier, design(hull, Some(arm)))];
+        shared.push((Kind::Carrier, design(hull, Some(arm))));
         for kind in [
             Building::PowerPlant,
             Building::Factory,
@@ -204,8 +226,13 @@ impl Models {
                 design(params.ed_building_design(kind)?, None),
             ));
         }
-        catalog.extend(products(game, &shared));
-        Self::load_catalog(data, params, Vec::new(), catalog, &Artwork::discover())
+        Self::load_catalog(
+            data,
+            params,
+            Vec::new(),
+            products(game, &shared),
+            &Artwork::discover(),
+        )
     }
 }
 
@@ -490,6 +517,123 @@ mod tests {
             assert_eq!(StockArt::for_owner(&starts, Player(slot)), StockArt::Ed);
         }
         assert_eq!(StockArt::for_owner(&[], Player(0)), StockArt::Ed);
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_split_fleets_keep_their_launch_models_after_switch_and_restore() -> Result<()> {
+        use moon2510::{
+            research::{Mode, Queue},
+            session::TICKS_PER_TURN,
+            turns::{Host, MachineId, OrderNo, OrderSource},
+        };
+
+        let dir = std::env::var("MOON_WD")?;
+        let data = Archive::open(std::path::Path::new(&dir))?;
+        let (mission, land) = data.mission("Every Army")?;
+        let params = data.parameters()?;
+        let queue = Queue::new(2, Mode::Skirmish)?;
+        let choice = params
+            .ground_designs(&queue)?
+            .filter(|d| !params.is_builder_default(d).unwrap())
+            .min_by_key(|d| d.price())
+            .expect("alternative ED vehicle");
+        let mut game = skirmish::installed_builders(land, &mission, &params, 2, 12)?
+            .with_builder_design_slots(&params, choice.ids, 0b01)?
+            .with_fog()?;
+        assert_eq!(game.world().factory_slots(), 0b01);
+        let initial = Models::builders(&data, &game)?;
+        let owners = [Player(0), Player(1)];
+        let mut host = Host::new(2)?;
+        let mut sources = owners.map(|p| OrderSource::new(MachineId(p.0), OrderNo(0)).unwrap());
+        for building in [Building::PowerPlant, Building::Factory] {
+            let w = game.world();
+            for (owner, source) in owners.into_iter().zip(&mut sources) {
+                let unit = w
+                    .units()
+                    .find(|u| u.player() == owner && u.is_builder())
+                    .unwrap()
+                    .id();
+                let at = crate::terminal::build_sites(w, unit, building)[0];
+                host.submit(source.issue(Command::Construct { unit, building, at })?)?;
+            }
+            for _ in (0..w.construction_ticks(building).unwrap()).step_by(TICKS_PER_TURN) {
+                game.advance(host.seal()?)?;
+            }
+        }
+        let factories = owners.map(|owner| {
+            game.world()
+                .units()
+                .find(|u| u.player() == owner && u.is_factory())
+                .unwrap()
+                .id()
+        });
+        let mut launch = |game: &mut Session, switch: bool| -> Result<()> {
+            for ((owner, unit), source) in owners.into_iter().zip(factories).zip(&mut sources) {
+                if switch {
+                    host.submit(source.issue(Command::FactoryDesign {
+                        unit,
+                        alternate: owner == Player(1),
+                    })?)?;
+                }
+                host.submit(source.issue(Command::Produce { unit })?)?;
+            }
+            let ticks = factories
+                .map(|unit| game.world().vehicle_ticks(unit))
+                .into_iter()
+                .max()
+                .unwrap();
+            for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+                game.advance(host.seal()?)?;
+            }
+            Ok(())
+        };
+        launch(&mut game, false)?;
+        let first = game.world().clone();
+        launch(&mut game, true)?;
+        let saved = game.save();
+        let restored = Session::restore(game.world().land().clone(), &saved)?;
+        let loaded = Models::builders(&data, &restored)?;
+
+        // Both catalogs must draw either side of the line change. P0 opens
+        // on the alternate chassis while P1 opens on the original one.
+        let mut distinct = std::collections::BTreeSet::new();
+        for owner in owners {
+            let alternate = owner == Player(0);
+            let designs = [Kind::Vehicle, Kind::AlternateVehicle].map(|kind| {
+                let key = Product::Skirmish(owner, kind);
+                let index = initial
+                    .products
+                    .iter()
+                    .find(|(p, _)| *p == key)
+                    .expect("both lines preloaded for each owner")
+                    .1;
+                assert!(distinct.insert(index));
+                assert!(initial.meshes[index].vertices == loaded.meshes[index].vertices);
+                index
+            });
+            for (w, count) in [(&first, 1), (game.world(), 2), (restored.world(), 2)] {
+                assert!(w.fog_enabled());
+                assert_eq!(w.factory_slots(), 0b01);
+                assert_eq!(
+                    w.factory_choice(owner),
+                    Some(if count == 1 { alternate } else { !alternate })
+                );
+                let fleet: Vec<_> = w
+                    .visible_units(owner)
+                    .filter(|u| u.player() == owner && Kind::for_unit(u) == Kind::Vehicle)
+                    .collect();
+                assert_eq!(fleet.len(), count);
+                for (tank, selected) in fleet.into_iter().zip([alternate, !alternate]) {
+                    let index = designs[usize::from(selected)];
+                    for models in [&initial, &loaded] {
+                        assert_eq!(models.visible_index(tank, w, owner), Some(index));
+                    }
+                }
+            }
+        }
+        assert_eq!(restored.save(), saved);
+        Ok(())
     }
 
     #[test]

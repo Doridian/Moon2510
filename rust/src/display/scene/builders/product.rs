@@ -1,11 +1,98 @@
 //! Inspect the selected factory's saved vehicle before committing credits.
 use super::{
-    App, Canvas, GOLD, INK, MUTED, PAPER, Player, UnitId, World, art, contains, producer_box,
+    App, Canvas, Command, GOLD, INK, MUTED, PAPER, Player, Unit, UnitId, World, art, contains,
+    producer_box,
 };
 use moon2510::world::FactoryProfile;
 
 const WIDTH: f32 = 556.;
 const HEIGHT: f32 = 86.;
+
+// The empty queue has no item to cancel, so its button can show the other
+// product. Use the same offer for drawing, hit testing and the keyboard.
+pub(super) struct Switch<'a> {
+    pub(super) alternate: bool,
+    pub(super) pending: bool,
+    pub(super) blocked: Option<&'static str>,
+    label: &'a str,
+    cost: u32,
+    ticks: u16,
+}
+
+impl App {
+    pub(super) fn factory_switch(&self, world: &World, site: &Unit) -> Option<Switch<'_>> {
+        let state = self.state.as_ref()?;
+        if state.auto
+            || state.playback.is_some()
+            || site.player() != state.player
+            || !site.is_factory()
+        {
+            return None;
+        }
+        let alternate = !world.factory_choice(state.player)?;
+        let (cost, ticks) = world.factory_choice_terms(alternate)?;
+        let id = site.id();
+        let plan = self.queue_preview(id, usize::from(site.production()?.0));
+        if plan.total > 0 {
+            return None;
+        }
+        let pending = self
+            .inputs
+            .iter()
+            .any(|cmd| matches!(cmd, Command::FactoryDesign { .. }));
+        let blocked = if pending {
+            Some("DESIGN QUEUED")
+        } else if plan.cancelled > 0 {
+            Some("CONFIRM REFUND FIRST")
+        } else if plan.repeat.unwrap_or_else(|| world.repeat_production(id)) {
+            Some("V  TURN AUTO OFF")
+        } else if self.sale_control(state).is_some_and(|sale| sale.running()) {
+            Some("Y  CANCEL SALE FIRST")
+        } else {
+            None
+        };
+        Some(Switch {
+            alternate,
+            pending,
+            blocked,
+            label: self.product_label(alternate),
+            cost,
+            ticks,
+        })
+    }
+}
+
+impl Switch<'_> {
+    pub(super) fn draw(&self, c: &mut Canvas) {
+        let [x, y, w, h] = producer_box(c, 2);
+        let prefix = if self.pending { "NEXT" } else { "D  TO" };
+        let color = if self.blocked.is_none() || self.pending {
+            GOLD
+        } else {
+            MUTED
+        };
+        let title = format!("{prefix} {}", self.label);
+        let terms = format!("{} CR / {} TICKS", self.cost, self.ticks);
+        let note = if self.pending {
+            &terms
+        } else {
+            self.blocked.unwrap_or(&terms)
+        };
+        c.rect(x, y, w, h, 0x172833);
+        c.rect(x, y, 3., h, color);
+        for (line, offset, scale, ink) in
+            [(title.as_str(), 7., 1.35, color), (note, 24., 1.08, MUTED)]
+        {
+            c.text(
+                x + 12.,
+                y + offset,
+                line,
+                ((w - 24.) / (9. * line.chars().count() as f32)).min(scale),
+                ink,
+            );
+        }
+    }
+}
 
 pub(super) fn draw(app: &App, c: &mut Canvas, world: &World, id: UnitId) {
     if c.no_hud || app.help_open || app.bookmarks.open {
@@ -60,8 +147,194 @@ fn card(c: &mut Canvas, owner: Player, label: Option<&str>, profile: &FactoryPro
 
 #[cfg(test)]
 mod tests {
+    use super::super::{KeyCode, tests::click};
     use super::*;
     use crate::display::{scene::factory_keys, tests::client};
+    use moon2510::{
+        research::{Mode, Queue},
+        session::TICKS_PER_TURN,
+        skirmish,
+        turns::{Host, MachineId, OrderNo, OrderSource},
+        world::Building,
+    };
+
+    #[test]
+    fn uniform_factories_keep_the_cancel_button() {
+        let mut app = client();
+        let state = app.state.as_ref().unwrap();
+        let world = state.game.world();
+        let site = world
+            .units()
+            .find(|u| u.is_factory() && u.player() == state.player)
+            .unwrap();
+        app.selected = [site.id()].into();
+        assert!(app.factory_switch(world, site).is_none());
+        let c = Canvas::new(800, 500);
+        let [x, y, ..] = producer_box(&c, 2);
+        assert_eq!(
+            app.builder_hud_hit(&c, state, [x + 1., y + 1.]),
+            Some(KeyCode::KeyX)
+        );
+        assert!(app.key(KeyCode::KeyD).is_err());
+        assert!(app.inputs.is_empty());
+    }
+
+    fn build(game: &mut crate::Session, buildings: &[Building]) -> crate::Result<()> {
+        let mut host = Host::new(2)?;
+        let mut sources = [0, 1].map(|slot| OrderSource::new(MachineId(slot), OrderNo(0)).unwrap());
+        for &building in buildings {
+            for builder in game.world().units().filter(|u| u.is_builder()) {
+                let unit = builder.id();
+                let at = crate::terminal::build_sites(game.world(), unit, building)[0];
+                let source = &mut sources[usize::from(builder.player().0)];
+                host.submit(source.issue(Command::Construct { unit, building, at })?)?;
+            }
+            let ticks = game.world().construction_ticks(building).unwrap();
+            for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+                game.advance(host.seal()?)?;
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_factory_switch_prices_undo_and_replay_follow_the_presented_design()
+    -> crate::Result<()> {
+        use moon2510::replay::{Recorder, Replay};
+        use std::{
+            fs::{self, File},
+            io::BufReader,
+        };
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let params = data.parameters()?;
+        let queue = Queue::new(2, Mode::Skirmish)?;
+        let (hull, gun) = params.ed_vehicle_design(false)?;
+        // The installed opening pairs can have the same price.
+        let selected = params
+            .ground_designs(&queue)?
+            .find(|d| !params.is_builder_default(d).unwrap())
+            .expect("alternate opening design");
+        let original = format!("{hull} + {gun}");
+        let alternate = format!("{} + {}", selected.hull, selected.weapon);
+        let (map, land) = data.mission("Every Army")?;
+        let mut state = client().state.unwrap();
+        state.game = skirmish::installed_builders(land.clone(), &map, &params, 2, 12)?
+            .with_builder_design_slots(&params, selected.ids, 0b10)?;
+        build(&mut state.game, &[Building::PowerPlant, Building::Factory])?;
+        let player = state.player;
+        let world = state.game.world();
+        let [unit, enemy] = [player, Player(1)].map(|p| {
+            world
+                .units()
+                .find(|u| u.is_factory() && u.player() == p)
+                .unwrap()
+                .id()
+        });
+        let credits = world.credits(player);
+        let mut app = App::new(state);
+        assert_eq!(
+            app.factory_label(app.state.as_ref().unwrap()),
+            Some("DEFAULT")
+        );
+        app.factory_keys = factory_keys(&data, app.state.as_ref().unwrap()).unwrap();
+        app.selected = [enemy].into();
+        assert!(app.key(KeyCode::KeyD).is_err());
+        app.selected = [unit].into();
+        for key in [KeyCode::KeyV, KeyCode::KeyY, KeyCode::KeyB] {
+            app.key(key)?;
+            assert!(app.key(KeyCode::KeyD).is_err());
+            app.key(KeyCode::Backspace)?;
+        }
+        let mut c = Canvas::new(800, 500);
+        click(&mut app, producer_box(&c, 2));
+        assert_eq!(
+            app.inputs,
+            [Command::FactoryDesign {
+                unit,
+                alternate: true
+            }]
+        );
+        for key in [KeyCode::KeyD, KeyCode::KeyB, KeyCode::KeyX] {
+            assert!(app.key(key).is_err());
+        }
+        let state = app.state.as_ref().unwrap();
+        let w = app.visible_world(state);
+        let switch = app.factory_switch(w, w.unit(unit).unwrap()).unwrap();
+        assert!(switch.pending);
+        assert_eq!(switch.label, alternate);
+        assert_eq!(
+            (switch.cost, switch.ticks),
+            (selected.price(), selected.ticks())
+        );
+        assert_eq!(app.factory_label(state), Some(original.as_str()));
+        assert_eq!(app.available(w, player), credits);
+        app.frame(&mut c, state);
+        click(&mut app, producer_box(&c, 1));
+        assert!(app.inputs.is_empty());
+        app.key(KeyCode::KeyD)?;
+
+        let path = std::env::temp_dir().join(format!("moon-switch-{}.rec", std::process::id()));
+        let game = &app.state.as_ref().unwrap().game;
+        let mut tape = Recorder::start(File::create_new(&path)?, game)?;
+        let turn = crate::local_turn(game, player, app.inputs.clone())?;
+        let mut recorded = crate::Session::restore(land.clone(), &game.save())?;
+        tape.record(&turn, &recorded.advance(turn.clone())?)?;
+        drop(tape.finish()?);
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        app.key(KeyCode::KeyB)?;
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(app.planned_cost(state.game.world()), selected.price());
+        assert_eq!(app.factory_label(state), Some(alternate.as_str()));
+        assert_eq!(
+            state.game.world().factory_profile(player, unit),
+            Some(selected.factory_profile())
+        );
+        app.key(KeyCode::KeyX)?;
+        assert!(app.key(KeyCode::KeyD).is_err());
+        assert_eq!(
+            app.available(app.state.as_ref().unwrap().game.world(), player),
+            credits
+        );
+        app.key(KeyCode::Backspace)?;
+        app.key(KeyCode::Backspace)?;
+        app.key(KeyCode::KeyD)?;
+        assert_eq!(
+            app.inputs,
+            [Command::FactoryDesign {
+                unit,
+                alternate: false
+            }]
+        );
+
+        // Reopen with both players on the alternate. Reviewing the earlier
+        // boundary must still show the initial default without reloading PAR.
+        let (game, reader) = Replay::open(land, BufReader::new(File::open(&path)?))?;
+        let mut state = client().state.unwrap();
+        state.game = game;
+        state.auto = true;
+        state.playback = Some(reader);
+        let mut viewer = App::new(state);
+        viewer.submit()?;
+        viewer.factory_keys = factory_keys(&data, viewer.state.as_ref().unwrap()).unwrap();
+        for (key, expected) in [
+            (KeyCode::PageUp, &original),
+            (KeyCode::PageDown, &alternate),
+        ] {
+            viewer.key(key)?;
+            viewer.key(KeyCode::KeyD)?;
+            assert!(viewer.inputs.is_empty());
+            assert_eq!(
+                viewer.factory_label(viewer.state.as_ref().unwrap()),
+                Some(expected.as_str())
+            );
+        }
+        drop(viewer);
+        fs::remove_file(path)?;
+        Ok(())
+    }
 
     #[test]
     fn half_tile_ranges_and_largest_fields_fit_above_the_hud() {
@@ -94,13 +367,6 @@ mod tests {
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_unpowered_factories_preview_their_own_vehicle_after_restore() -> crate::Result<()>
     {
-        use moon2510::{
-            research::{Mode, Queue},
-            session::TICKS_PER_TURN,
-            skirmish,
-            turns::{Host, MachineId, OrderNo, OrderSource},
-            world::{Building, Command},
-        };
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = crate::Archive::open(&wd)?;
         let params = data.parameters()?;
@@ -119,18 +385,7 @@ mod tests {
         let mut game = skirmish::installed_builders(land, &map, &params, 2, 12)?
             .with_builder_design_slots(&params, custom.ids, 0b10)?
             .with_fog()?;
-        let mut host = Host::new(2)?;
-        let building = Building::Factory;
-        for builder in game.world().units().filter(|u| u.is_builder()) {
-            let mut source = OrderSource::new(MachineId(builder.player().0), OrderNo(0))?;
-            let unit = builder.id();
-            let at = crate::terminal::build_sites(game.world(), unit, building)[0];
-            host.submit(source.issue(Command::Construct { unit, building, at })?)?;
-        }
-        let ticks = game.world().construction_ticks(building).unwrap();
-        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
-            game.advance(host.seal()?)?;
-        }
+        build(&mut game, &[Building::Factory])?;
         let save = game.save();
         let mut state = client().state.unwrap();
         state.game = crate::Session::restore(game.world().land().clone(), &save)?;

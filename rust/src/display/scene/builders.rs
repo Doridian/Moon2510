@@ -545,7 +545,11 @@ impl App {
         } else if courier && contains(producer_box(c, 1), cursor) {
             Some(KeyCode::KeyC)
         } else if world.skirmish_producer(id) && contains(producer_box(c, 2), cursor) {
-            Some(KeyCode::KeyX)
+            Some(if self.factory_switch(world, unit).is_some() {
+                KeyCode::KeyD
+            } else {
+                KeyCode::KeyX
+            })
         } else if world.skirmish_producer(id) && contains(producer_box(c, 3), cursor) {
             Some(KeyCode::KeyV)
         } else if self.can_undo_production(id)
@@ -565,6 +569,7 @@ impl App {
                 | Command::ProduceCourier { unit: id }
                 | Command::CancelProduction { unit: id }
                 | Command::RepeatProduction { unit: id, .. }
+                | Command::FactoryDesign { unit: id, .. }
             ) if *id == unit
         )
     }
@@ -641,10 +646,14 @@ impl App {
         let Some(state) = &self.state else {
             return Ok(());
         };
-        if state.auto || state.finished() || state.game.objective() != crate::Objective::None {
+        if state.auto
+            || state.playback.is_some()
+            || state.finished()
+            || state.game.objective() != crate::Objective::None
+        {
             return Ok(());
         }
-        let world = state.game.world();
+        let world = self.visible_world(state);
         let unit = self
             .single()
             .filter(|&id| {
@@ -653,6 +662,19 @@ impl App {
             })
             .ok_or("Select your factory or base first")?;
         let command = match key {
+            KeyCode::KeyD => {
+                let switch = world
+                    .unit(unit)
+                    .and_then(|site| self.factory_switch(world, site))
+                    .ok_or("Select an idle factory with two designs")?;
+                if let Some(reason) = switch.blocked {
+                    return Err(reason.into());
+                }
+                Command::FactoryDesign {
+                    unit,
+                    alternate: switch.alternate,
+                }
+            }
             KeyCode::KeyX => Command::CancelProduction { unit },
             KeyCode::KeyV => {
                 let (queued, _) = world
@@ -937,7 +959,14 @@ impl App {
         };
         let credits = self.available(world, u.player());
         let selling = sale.is_some_and(sale::Sale::running);
-        let enabled = !selling && !making_courier && total < limit && available && credits >= price;
+        let switch = self.factory_switch(world, u);
+        let switching = switch.as_ref().is_some_and(|s| s.pending);
+        let enabled = !switching
+            && !selling
+            && !making_courier
+            && total < limit
+            && available
+            && credits >= price;
         production_button(
             c,
             0,
@@ -985,6 +1014,8 @@ impl App {
         let hint = if skirmish {
             if selling {
                 "SALE IN PROGRESS"
+            } else if switching {
+                "DESIGN QUEUED"
             } else if power == Some(false) {
                 "POWER OFF QUEUED"
             } else if power == Some(true) {
@@ -1064,9 +1095,15 @@ impl App {
             // Cancelling the latest paid item needs neither power nor a
             // clear exit. The queue to its left undoes a pending gesture.
             let repeat = plan.unwrap_or_else(|| world.repeat_production(id));
-            cancel_button(c, price, total > 0, repeat && total == 1);
+            if let Some(switch) = switch {
+                switch.draw(c);
+            } else {
+                cancel_button(c, price, total > 0, repeat && total == 1);
+            }
             let note = if selling {
                 "CANCEL SALE FIRST"
+            } else if switching {
+                "DESIGN QUEUED"
             } else if !repeat {
                 if total > 0 {
                     "PAID JOBS KEPT"

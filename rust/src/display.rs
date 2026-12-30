@@ -172,7 +172,7 @@ struct App {
     model: Option<Arc<models::Models>>,
     symbols_only: bool,
     replay_hud_hidden: bool,
-    factory_keys: BTreeMap<u8, String>,
+    factory_keys: BTreeMap<scene::FactoryLabel, String>,
     headings: facing::Headings,
     review_seed: review::Seed,
     phase: f32,
@@ -389,7 +389,23 @@ impl App {
         }
         let w = state.game.world();
         let mut preview = w.preview_orders(state.player, self.visible_world(state));
+        // The displayed wallet prices vehicle purchases and refunds at the
+        // confirmed rate. Base production is independent of a design change.
+        let mut switching = false;
+        let mut priced = false;
         for &input in self.inputs.iter().chain(commands) {
+            match input {
+                Command::FactoryDesign { .. } => switching = true,
+                Command::Produce { unit } | Command::CancelProduction { unit }
+                    if w.unit(unit).is_some_and(|u| u.is_factory()) =>
+                {
+                    priced = true
+                }
+                _ => {}
+            }
+            if switching && priced {
+                return Err("Confirm design and vehicle orders on separate turns".into());
+            }
             preview.push(input)?;
         }
         Ok(())
@@ -876,7 +892,19 @@ impl App {
     }
 
     fn factory_label(&self, state: &Match) -> Option<&str> {
-        self.factory_keys.get(&state.player.0).map(String::as_str)
+        let label = scene::FactoryLabel::current(self.visible_world(state), state.player);
+        match label {
+            scene::FactoryLabel::Product(alternate) => Some(self.product_label(alternate)),
+            scene::FactoryLabel::Owner(_) => self.factory_keys.get(&label).map(String::as_str),
+        }
+    }
+
+    // Saved matches can run with symbols only, without the local PAR names.
+    fn product_label(&self, alternate: bool) -> &str {
+        self.factory_keys
+            .get(&scene::FactoryLabel::Product(alternate))
+            .map(String::as_str)
+            .unwrap_or(if alternate { "ALTERNATE" } else { "DEFAULT" })
     }
 
     fn zoom(&mut self, factor: f32) {
@@ -1136,7 +1164,7 @@ impl App {
                 self.placing = None;
             }
             KeyCode::KeyX => self.cancel_order()?,
-            KeyCode::KeyV => self.production_key(key)?,
+            KeyCode::KeyV | KeyCode::KeyD => self.production_key(key)?,
             KeyCode::KeyB => {
                 if let Some(state) = &self.state
                     && !state.auto

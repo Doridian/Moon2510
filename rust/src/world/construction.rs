@@ -237,6 +237,8 @@ impl Unit {
 }
 
 mod funding;
+#[cfg(test)]
+mod switch_test;
 
 impl World {
     pub(crate) fn set_installed_builders(&mut self, recipe: Recipe) -> Result<(), Error> {
@@ -446,6 +448,43 @@ impl World {
     pub(crate) fn recipe_for(&self, player: Player) -> Option<&Recipe> {
         let owner = self.factory_owner_bit(player)?;
         self.original_recipe_for(owner).or(self.recipe.as_ref())
+    }
+
+    // The account totals include both designs. Recover the original orders
+    // independently of which product is selected at the time of the save.
+    pub(super) fn factory_ledgers(
+        &self,
+        player: Player,
+        recipe: &Recipe,
+    ) -> Result<[(Product, production::Ledger); 2], Error> {
+        let slot = usize::from(player.0);
+        let total = self
+            .accounts
+            .get(slot)
+            .ok_or(Error::InvalidSnapshot)?
+            .production[0];
+        let Some(split) = &self.split else {
+            return Ok([
+                (recipe.vehicle, total),
+                (recipe.vehicle, production::Ledger::default()),
+            ]);
+        };
+        let alternate = *split.alternate.get(slot).ok_or(Error::InvalidSnapshot)?;
+        let original = production::Ledger {
+            paid: total
+                .paid
+                .checked_sub(alternate.paid)
+                .ok_or(Error::InvalidSnapshot)?,
+            launched: total
+                .launched
+                .checked_sub(alternate.launched)
+                .ok_or(Error::InvalidSnapshot)?,
+        };
+        let selected = self.recipe.as_ref().ok_or(Error::InvalidSnapshot)?;
+        Ok([
+            (split.original.vehicle, original),
+            (selected.vehicle, alternate),
+        ])
     }
 
     pub(super) fn production_plan(&self, id: UnitId) -> Option<Product> {
@@ -948,11 +987,15 @@ impl World {
         let mut site_ticks = [0u64; Building::WITH_PAD.len()];
         let mut preplaced = [0u32; Building::WITH_PAD.len()];
         let mut queues = [(0u32, 0u64); 2];
-        let mut live = [0u32; 2];
+        let mut live_factory = [0u32; 2];
+        let mut live_carriers = 0u32;
         let mut queued_couriers = 0u32;
         let mut live_couriers = 0u32;
         let shared_base = player == Player(1) && (self.ed7() || self.ed10());
         let recipe = self.recipe_for(player);
+        let factory = recipe
+            .map(|r| self.factory_ledgers(player, r))
+            .transpose()?;
         for unit in self.units().filter(|u| u.player == player) {
             if let Some((queued, remaining)) = unit.production() {
                 let base = unit.building() == Some(Building::Base);
@@ -1113,13 +1156,18 @@ impl World {
             } else if self.paid_courier(unit.id) {
                 // Supply validation binds the helicopter profile and flight state.
                 live_couriers += 1;
-            } else {
-                if unit.combat != r.product(unit.is_carrier()).combat
-                    || (!unit.is_carrier() && unit.cargo() != 0)
-                {
+            } else if unit.is_carrier() {
+                if unit.combat != r.carrier.combat {
                     return Err(Error::InvalidSnapshot);
                 }
-                live[usize::from(unit.is_carrier())] += 1;
+                live_carriers += 1;
+            } else {
+                let design = usize::from(self.alternate_vehicle(unit.id));
+                let product = factory.as_ref().ok_or(Error::InvalidSnapshot)?[design].0;
+                if unit.combat != product.combat || unit.cargo() != 0 {
+                    return Err(Error::InvalidSnapshot);
+                }
+                live_factory[design] += 1;
             }
         }
         let Some(r) = recipe else { return Ok(0) };
@@ -1177,6 +1225,7 @@ impl World {
         if construction_ticks > self.tick {
             return Err(Error::InvalidSnapshot);
         }
+        let live = [live_factory.iter().sum(), live_carriers];
         for (i, kind) in [Building::Factory, Building::Base].into_iter().enumerate() {
             let ledger = account.production[i];
             let (queued, progress) = queues[i];
@@ -1242,7 +1291,18 @@ impl World {
             if cancelled > destroyed.saturating_mul(u32::from(production::QUEUE_LIMIT)) {
                 return Err(Error::InvalidSnapshot);
             }
-            let work = u128::from(ledger.launched) * u128::from(ticks) + u128::from(progress);
+            let launched_work = if kind == Building::Factory && self.split.is_some() {
+                split_factory_work(
+                    factory.ok_or(Error::InvalidSnapshot)?,
+                    self.factory_choice(player).ok_or(Error::InvalidSnapshot)?,
+                    live_factory,
+                    queued,
+                    destroyed,
+                )?
+            } else {
+                u128::from(ledger.launched) * u128::from(ticks)
+            };
+            let work = launched_work + u128::from(progress);
             let now = u128::from(self.tick);
             if self.builder_skirmish() && work + u128::from(site_ticks[kind as usize]) > now {
                 return Err(Error::InvalidSnapshot);
@@ -1292,6 +1352,38 @@ impl World {
         }
         Ok(lost)
     }
+}
+
+// A factory can switch only when empty. Each lost queue therefore belongs
+// to one product, even if combining both would fit under the queue limit.
+fn split_factory_work(
+    products: [(Product, production::Ledger); 2],
+    alternate: bool,
+    live: [u32; 2],
+    queued: u32,
+    mut destroyed: u32,
+) -> Result<u128, Error> {
+    let mut work = 0;
+    for (design, (product, ledger)) in products.into_iter().enumerate() {
+        if live[design] > ledger.launched {
+            return Err(Error::InvalidSnapshot);
+        }
+        let active = if design == usize::from(alternate) {
+            queued
+        } else {
+            0
+        };
+        let cancelled = ledger
+            .paid
+            .checked_sub(ledger.launched)
+            .and_then(|n| n.checked_sub(active))
+            .ok_or(Error::InvalidSnapshot)?;
+        destroyed = destroyed
+            .checked_sub(cancelled.div_ceil(u32::from(production::QUEUE_LIMIT)))
+            .ok_or(Error::InvalidSnapshot)?;
+        work += u128::from(ledger.launched) * u128::from(product.ticks);
+    }
+    Ok(work)
 }
 
 // A lost base can cancel several haulers or a single courier. A single

@@ -257,6 +257,11 @@ pub enum Command {
     Produce {
         unit: UnitId,
     },
+    /// Change the product of an idle factory in a two-design builder match.
+    FactoryDesign {
+        unit: UnitId,
+        alternate: bool,
+    },
     /// Automatically buy one item whenever a powered skirmish queue empties.
     RepeatProduction {
         unit: UnitId,
@@ -810,12 +815,28 @@ enum Scenario {
     Lc6,
 }
 
-/// Installed builders outside the selected slots retain the original vehicle.
+/// Opening assignment and subsequent production choices for installed builders.
 /// Both recipes share building plans, power limits and the carrier.
 #[derive(Clone, Debug)]
 struct Split {
     slots: u8,
     original: Recipe,
+    flipped: u8,
+    alternate: [production::Ledger; 4],
+    // Alternate launches survive here until both tank and last shot are gone.
+    vehicles: BTreeMap<UnitId, Player>,
+}
+
+impl Split {
+    fn new(slots: u8, original: Recipe) -> Self {
+        Self {
+            slots,
+            original,
+            flipped: 0,
+            alternate: Default::default(),
+            vehicles: BTreeMap::new(),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -1778,6 +1799,9 @@ impl World {
             return Err(Error::Busy);
         }
         let (id, order) = match command {
+            Command::FactoryDesign { unit, alternate } => {
+                return self.set_factory_choice(player, unit, alternate);
+            }
             Command::RepeatProduction { unit, enabled } => {
                 return self.set_repeat_production(player, unit, enabled);
             }
@@ -2055,6 +2079,7 @@ impl World {
         if !self.projectiles.is_empty() && self.finished() {
             self.projectiles.clear();
         }
+        self.prune_factory_vehicles();
         self.refresh_vision();
         Ok(())
     }

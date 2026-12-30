@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 128, world snapshot 128, save format 3 and TCP protocol 9 are in use.
+Rules 129, world snapshot 129, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,36 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Switching installed factory designs at rules 129
+
+- Start with `--factory-design` and a nonempty proper subset in
+  `--factory-slots`. Use D in the window or `design UNIT alternate`
+  and `design UNIT default` in the terminal. Commands 32 and 33
+  select an explicit product. The opening mask stays fixed.
+- [Production](src/world/production.rs) tracks ordered and launched
+  vehicles separately for each design. Check the mixed production
+  tests, [split snapshots](src/world/snapshot/split_tests.rs) and
+  [dead launcher test](src/world/projectile/builder_test.rs) when
+  changing refunds, work time or projectile validation.
+- [factoryexchange](src/world/tests/factory_exchange.rs) restores
+  an in-progress purchase at tick 15 and resumes at tick 20 with
+  the first tank alive. It switches back, launches the other design
+  and verifies both weapons, credits and order sequences.
+- The four-peer [Docker check](tests/live_docker.py) with `--factory "$WD"`
+  passed on Mac with Linux ARM64 and emulated Linux x86-64. It starts
+  at tick 2,905 with one tank of each design. The first host switched
+  back and bought another tank. Recovery moved the host to slots 3
+  and 2 at ticks 2,945 and 2,985. All replays, traces, saves and
+  recovery files matched through tick 3,215.
+- Mac passed 1,174 headless tests, 585 graphics tests, 20 Metal checks,
+  nine screenshot checks, 179 installed library checks, 12 installed
+  client checks, six installed joins and strict all-target Clippy.
+  The local comparison set contains 407 files. The installed opening
+  kits each cost 600, so synthetic tests cover unequal prices.
+- Windows and Linux outputs for
+  [e0da83ed](https://github.com/Doridian/Moon2510/actions/runs/52855433364)
+  matched all 403 files generated locally on Apple silicon at rules 128.
 
 ### Placement lobbies at rules 128
 

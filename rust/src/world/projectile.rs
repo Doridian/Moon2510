@@ -21,6 +21,7 @@ mod rocket_exchange;
 mod rocket_test;
 #[cfg(test)]
 mod sky_test;
+mod split;
 #[cfg(test)]
 mod tests;
 
@@ -278,12 +279,31 @@ impl Shot {
     }
 
     // In installed builder matches only factory vehicles fire. Even after
-    // a casualty, the slot's fixed design identifies its sole ground gun.
+    // a casualty, the launch ID still identifies the original ground gun.
     fn builder_gun(self, w: &World) -> Option<Weapon> {
         if w.scenario != Scenario::InstalledBuilders || self.payload.anti_air() {
             return None;
         }
-        w.recipe_for(self.owner)?.vehicle.combat.weapon
+        let recipe = match &w.split {
+            Some(split) => match split.vehicles.get(&self.source) {
+                Some(&owner) if owner != self.owner => return None,
+                None => &split.original,
+                _ => w.recipe.as_ref()?,
+            },
+            None => w.recipe.as_ref()?,
+        };
+        // The builder must finish two sites before the first vehicle.
+        // Repeat can count the plant's completion tick as production,
+        // but fire runs before production on the launch tick.
+        let earliest = u64::from(recipe.plan(Building::PowerPlant).ticks)
+            + u64::from(recipe.plan(Building::Factory).ticks)
+            + u64::from(recipe.vehicle.ticks);
+        if self.source.get() <= w.participants.count_ones() + 2
+            || w.tick.checked_sub(u64::from(self.age))? < earliest
+        {
+            return None;
+        }
+        recipe.vehicle.combat.weapon
     }
 
     fn valid(self, w: &World) -> bool {
@@ -313,6 +333,9 @@ impl Shot {
             || self.track.is_some() != (self.payload == Payload::Guided)
             || self.track.is_some_and(|t| !t.valid(self, w))
         {
+            return false;
+        }
+        if w.scenario == Scenario::InstalledBuilders && self.builder_gun(w).is_none() {
             return false;
         }
         // Retargeting, loss of vision and even a dead launcher leave

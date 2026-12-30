@@ -1157,6 +1157,7 @@ impl View {
                 | Command::CancelConstruction { .. }
                 | Command::Produce { .. }
                 | Command::CancelProduction { .. }
+                | Command::FactoryDesign { .. }
                 | Command::PauseProduction { .. }
                 | Command::Power { .. }
                 | Command::Sell { .. }
@@ -1350,6 +1351,7 @@ fn visible_orders(
             Command::Dispatch { .. }
             | Command::Produce { .. }
             | Command::CancelProduction { .. }
+            | Command::FactoryDesign { .. }
             | Command::PauseProduction { .. }
             | Command::Power { .. }
             | Command::Sell { .. }
@@ -3000,23 +3002,41 @@ fn building_name(building: Building) -> &'static str {
     }
 }
 
-// A replay can change viewer without re-opening the archive. Read the
-// parameter table once and keep each participant's own saved design.
+// Switching the replay viewer or reviewing an earlier turn must use the
+// product from the displayed tick, even if every owner now uses one design.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum FactoryLabel {
+    Owner(u8),
+    Product(bool),
+}
+
+impl FactoryLabel {
+    pub(super) fn current(world: &World, player: Player) -> Self {
+        world
+            .factory_choice(player)
+            .map_or(Self::Owner(player.0), Self::Product)
+    }
+}
+
 pub(super) fn factory_keys(
     data: &crate::Archive,
     state: &crate::Match,
-) -> Option<BTreeMap<u8, String>> {
+) -> Option<BTreeMap<FactoryLabel, String>> {
+    use super::models::Models;
+    use FactoryLabel::{Owner, Product};
     let world = state.game.world();
     let race = world.factory_race()?;
     let params = data.parameters().ok()?;
-    let label = |player: Player| {
+    let label = |key| {
         let (hull, gun) = match race {
             1 => super::models::ucs_product(&params, world),
             2 => {
-                let design = if world.builder_skirmish() {
-                    super::models::Models::builder_vehicle(&params, world, player)
-                } else {
-                    super::models::ed_product(&params, world)
+                let design = match key {
+                    Product(alternate) => Models::builder_product(&params, world, alternate),
+                    Owner(slot) if world.builder_skirmish() => {
+                        Models::builder_vehicle(&params, world, Player(slot))
+                    }
+                    Owner(_) => super::models::ed_product(&params, world),
                 }
                 .ok()?;
                 let mut key = design.hull;
@@ -3032,20 +3052,22 @@ pub(super) fn factory_keys(
         .ok()?;
         Some(format!("{hull} + {gun}"))
     };
-    if !world.builder_skirmish() {
-        return Some(BTreeMap::from([(1, label(Player(1))?)]));
-    }
-    Some(
-        world
-            .players()
-            .filter_map(|p| Some((p.0, label(p)?)))
-            .collect(),
-    )
+    let entry = |key| Some((key, label(key)?));
+    Some(if world.factory_slots() != 0 {
+        [Product(false), Product(true)]
+            .into_iter()
+            .filter_map(entry)
+            .collect()
+    } else if world.builder_skirmish() {
+        world.players().filter_map(|p| entry(Owner(p.0))).collect()
+    } else {
+        BTreeMap::from([entry(Owner(1))?])
+    })
 }
 
 #[cfg(test)]
 pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option<String> {
-    factory_keys(data, state)?.remove(&state.player.0)
+    factory_keys(data, state)?.remove(&FactoryLabel::current(state.game.world(), state.player))
 }
 
 fn factory_line(world: &World, viewer: Player, id: UnitId, key: &str) -> Option<String> {
@@ -3468,11 +3490,11 @@ mod tests {
         let queue = Queue::new(2, Mode::Skirmish)?;
         let chosen = params
             .ground_designs(&queue)?
-            .filter(|d| (d.hull, d.weapon) != default)
+            .filter(|d| !params.is_builder_default(d).unwrap())
             .min_by_key(|d| {
                 (
                     (d.price(), d.ticks()) == terms,
-                    d.hull == default.0,
+                    d.hull.eq_ignore_ascii_case(default.0),
                     d.price(),
                 )
             })
@@ -3521,7 +3543,7 @@ mod tests {
             let mut planner = crate::display::tests::client();
             for (slot, &((hull, gun), (cost, ticks))) in expected.iter().enumerate() {
                 state.player = Player(slot as u8);
-                let key = keys[&state.player.0].clone();
+                let key = keys[&FactoryLabel::current(state.game.world(), state.player)].clone();
                 assert_eq!(key, format!("{hull} + {gun}"));
                 let world = state.game.world();
                 assert_eq!(

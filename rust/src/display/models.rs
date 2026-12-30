@@ -905,6 +905,16 @@ impl Models {
             .or_else(|| world.siege_escort(unit.id()).map(|n| (n % 4) / 2))
             .map(Product::Escort)
             .or_else(|| {
+                // Read the launch design from the frame being displayed.
+                // The factory may already be producing a different tank.
+                world
+                    .alternate_vehicle(unit.id())
+                    .then_some(Product::Skirmish(
+                        unit.player(),
+                        builders::Kind::AlternateVehicle,
+                    ))
+            })
+            .or_else(|| {
                 world
                     .ucs6_arrival(unit)
                     .map(|i| Product::Ucs6(i, unit.player()))

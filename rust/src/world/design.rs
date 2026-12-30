@@ -1,10 +1,19 @@
 //! Ground factory choice. Research is resolved at launch. Checkpoints keep
 //! the same production terms even when replayed without the PAR file.
-use super::{AirWeapon, Error, Player, Product, Recipe, Scenario, Split, Travel, World};
+use super::{AirWeapon, Error, Player, Product, Recipe, Scenario, Split, Travel, UnitId, World};
 use crate::parameters::{GroundDesign, Parameters};
 use crate::research::{Mode, Queue};
 use crate::session::invalid;
 use std::io;
+
+#[cfg(test)]
+mod switch;
+
+impl Split {
+    pub(super) fn uses_alternate(&self, owner_bit: u16) -> bool {
+        u16::from(self.slots ^ self.flipped) & owner_bit != 0
+    }
+}
 
 // All installed builder slots share the opening ED technology. Resolving
 // the IDs again on restore also fixes the ammunition level for this match.
@@ -64,12 +73,37 @@ impl World {
 
     pub(super) fn original_recipe_for(&self, owner_bit: u16) -> Option<&Recipe> {
         let split = self.split.as_ref()?;
-        (u16::from(split.slots) & owner_bit == 0).then_some(&split.original)
+        (!split.uses_alternate(owner_bit)).then_some(&split.original)
     }
 
-    /// Slots using the chosen vehicle. Zero means a uniform setup.
+    /// Opening assignment for the lobby. Zero means a uniform setup.
     pub fn factory_slots(&self) -> u8 {
         self.split.as_ref().map_or(0, |split| split.slots)
+    }
+
+    /// Current product in a split builder match, including after a rebuild.
+    /// True selects the alternate hull and gun, false the installed default.
+    pub fn factory_choice(&self, player: Player) -> Option<bool> {
+        let split = self.split.as_ref()?;
+        Some(split.uses_alternate(self.factory_owner_bit(player)?))
+    }
+
+    /// A launched vehicle retains its original design across factory changes.
+    pub fn alternate_vehicle(&self, id: UnitId) -> bool {
+        self.split
+            .as_ref()
+            .is_some_and(|s| s.vehicles.contains_key(&id))
+    }
+
+    /// Price and powered ticks for either product of a split builder match.
+    pub fn factory_choice_terms(&self, alternate: bool) -> Option<(u32, u16)> {
+        let split = self.split.as_ref()?;
+        let product = if alternate {
+            self.recipe.as_ref()?.vehicle
+        } else {
+            split.original.vehicle
+        };
+        Some((product.price, product.ticks))
     }
 
     /// The explicit hull and weapon for this owner, if different from the default.
@@ -305,7 +339,7 @@ impl World {
             // Preserve one canonical opening save for the default vehicle.
             self.factory_design = None;
         } else if split {
-            self.split = Some(Box::new(Split { slots, original }));
+            self.split = Some(Box::new(Split::new(slots, original)));
         }
         Ok(())
     }
@@ -370,6 +404,7 @@ impl World {
                 || slots == 0
                 || slots == self.participants
                 || slots & !self.participants != 0
+                || u16::from(split.flipped) & !self.participants != 0
                 || !original.valid()
                 || !ground_product(original.vehicle)
                 || (Recipe {

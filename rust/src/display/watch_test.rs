@@ -55,7 +55,11 @@ fn replay_switches_camera_and_fog_on_the_presented_tick() -> Result<()> {
 
 fn switch_camera(mut app: App, saves: &[Vec<u8>]) -> Result<()> {
     // Simulate two installed product labels and a missing local design.
-    app.factory_keys = BTreeMap::from([(0, "Scout + gun".into()), (1, "Tank + rockets".into())]);
+    use scene::FactoryLabel::Owner;
+    app.factory_keys = BTreeMap::from([
+        (Owner(0), "Scout + gun".into()),
+        (Owner(1), "Tank + rockets".into()),
+    ]);
     let initial = app.single().unwrap();
     // No verified frame history exists before the first turn.
     app.key(KeyCode::Period)?;

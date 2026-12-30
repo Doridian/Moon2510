@@ -42,7 +42,7 @@ fn duel(rocket_selected: bool) -> (World, UnitId) {
     w.set_installed_builders(original).unwrap();
     w.select_factory_design([1 << 16, 2 << 16], selected, false)
         .unwrap();
-    w.split = Some(Box::new(Split { slots, original }));
+    w.split = Some(Box::new(Split::new(slots, original)));
     for building in [Building::PowerPlant, Building::Factory] {
         for (player, x, unit) in builders {
             let at = if building == Building::Factory {
@@ -63,7 +63,24 @@ fn duel(rocket_selected: bool) -> (World, UnitId) {
     let unit = w.unit_at(Pos { x: 4, y: 4 }).unwrap().id();
     let target = w.unit_at(Pos { x: 10, y: 4 }).unwrap().id();
     w.issue(RED, Command::Attack { unit, target }).unwrap();
-    advance(&mut w, rocket.delay);
+    // Let the first rocket leave, then change both lines with the old
+    // vehicles still alive. Neither the gun nor the incoming damage changes.
+    w.step().unwrap();
+    for (player, x, _) in builders {
+        let factory = w.unit_at(Pos { x, y: 5 }).unwrap().id();
+        let alternate = !w.factory_choice(player).unwrap();
+        w.issue(
+            player,
+            Command::FactoryDesign {
+                unit: factory,
+                alternate,
+            },
+        )
+        .unwrap();
+    }
+    assert_eq!(w.projectiles.len(), 1);
+    w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    advance(&mut w, rocket.delay - 1);
     // The countershot kills the launcher on the tick of its second volley.
     w.issue(
         BLUE,
@@ -82,9 +99,23 @@ fn duel(rocket_selected: bool) -> (World, UnitId) {
 }
 
 #[test]
-fn dead_builder_launchers_keep_their_owners_weapon_and_delay() {
+fn dead_builder_launchers_keep_their_original_weapon_and_delay_across_switches() {
     for selected in [false, true] {
         let (mut w, target) = duel(selected);
+        let launcher = w.projectiles[0].source;
+        assert_eq!(w.alternate_vehicle(launcher), selected);
+        assert_eq!(w.factory_choice(RED), Some(!selected));
+        let mut forged = w.clone();
+        forged
+            .split
+            .as_mut()
+            .unwrap()
+            .vehicles
+            .insert(launcher, BLUE);
+        assert_eq!(
+            World::restore(w.land().clone(), &forged.snapshot()).unwrap_err(),
+            Error::InvalidSnapshot
+        );
         let save = w.snapshot();
         let mut resumed = World::restore(w.land().clone(), &save).unwrap();
         assert_eq!(resumed.snapshot(), save);
@@ -99,6 +130,9 @@ fn dead_builder_launchers_keep_their_owners_weapon_and_delay() {
                 Err(Error::InvalidSnapshot)
             ));
         };
+        // An extra two ticks of flight imply a launch before the first
+        // possible production cycle. Both volleys still agree on reload.
+        reject(|s| s.age += 2);
         reject(|s| s.owner = BLUE);
         reject(|s| s.damage += 2);
         reject(|s| s.guns = 2);
@@ -111,6 +145,19 @@ fn dead_builder_launchers_keep_their_owners_weapon_and_delay() {
         advance(&mut w, 40);
         advance(&mut resumed, 40);
         assert!(w.projectiles.is_empty());
+        assert!(!w.alternate_vehicle(launcher));
+        let mut stale = w.clone();
+        stale.split.as_mut().unwrap().vehicles.insert(launcher, RED);
+        assert_eq!(
+            World::restore(w.land().clone(), &stale.snapshot()).unwrap_err(),
+            Error::InvalidSnapshot
+        );
+        assert_eq!(
+            World::restore(w.land().clone(), &w.snapshot())
+                .unwrap()
+                .snapshot(),
+            w.snapshot()
+        );
         assert!(w.unit(target).unwrap().hp() < before);
         assert_eq!(w.snapshot(), resumed.snapshot());
     }

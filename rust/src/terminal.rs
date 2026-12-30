@@ -1512,6 +1512,25 @@ fn read_at(
             out,
             "repeat UNIT off keeps paid orders. Cancelling the last paid order also turns repeat off."
         )?;
+        if let Some((price, ticks)) = world.factory_choice_terms(false)
+            && let Some((alt_price, alt_ticks)) = world.factory_choice_terms(true)
+            && world
+                .units()
+                .any(|u| u.player() == player && u.is_factory())
+        {
+            writeln!(
+                out,
+                "design UNIT default or design UNIT alternate sets the vehicle produced by build UNIT."
+            )?;
+            writeln!(
+                out,
+                "Empty the factory queue, turn repeat off and cancel any sale before switching."
+            )?;
+            writeln!(
+                out,
+                "Default {price} credits, {ticks} powered ticks    Alternate {alt_price} credits, {alt_ticks} powered ticks"
+            )?;
+        }
     }
     if world.can_pause_production(player) {
         writeln!(
@@ -1612,6 +1631,11 @@ fn parse_command(
                 enabled: *setting == "on",
             },
             ["repeat", ..] => return Err("expected repeat UNIT on or repeat UNIT off"),
+            ["design", unit, choice @ ("default" | "alternate")] => Command::FactoryDesign {
+                unit: id(unit)?,
+                alternate: *choice == "alternate",
+            },
+            ["design", ..] => return Err("expected design UNIT default or design UNIT alternate"),
             ["cancel", unit] => Command::CancelProduction { unit: id(unit)? },
             ["cancel", ..] => return Err("expected cancel UNIT"),
             ["abort", unit] => Command::CancelConstruction { unit: id(unit)? },
@@ -1803,6 +1827,7 @@ fn commands_on(
                 | Command::Sell { unit, .. }
                 | Command::Power { unit, .. }
                 | Command::RepeatProduction { unit, .. }
+                | Command::FactoryDesign { unit, .. }
                 | Command::ProduceCourier { unit }
                 | Command::Construct { unit, .. } => Some(unit),
                 Command::Orbit { .. } | Command::Give { .. } | Command::PauseProduction { .. } => {
@@ -1836,6 +1861,20 @@ fn commands_on(
         if let Err(e) = preview.push(order) {
             if e == moon2510::world::Error::Busy && world.builder_skirmish() {
                 match order {
+                    Command::FactoryDesign { unit, .. } => {
+                        if preview
+                            .unit(unit)
+                            .is_some_and(|u| u.player() == player && u.sale_ticks().is_some())
+                        {
+                            return Err(format!(
+                                "Command {n}, use unsell {} before switching designs",
+                                unit.get()
+                            ));
+                        }
+                        return Err(format!(
+                            "Command {n}, empty the queue and turn repeat off before switching designs"
+                        ));
+                    }
                     Command::Sell {
                         unit,
                         enabled: true,
@@ -1860,6 +1899,13 @@ fn commands_on(
                     }
                     _ => {}
                 }
+            }
+            if e == moon2510::world::Error::WrongUnitType
+                && matches!(order, Command::FactoryDesign { .. })
+            {
+                return Err(format!(
+                    "Command {n}, use your completed factory in a builder skirmish configured with --factory-slots"
+                ));
             }
             if e == moon2510::world::Error::WrongUnitType
                 && matches!(order, Command::Power { .. } | Command::Sell { .. })
@@ -2182,6 +2228,16 @@ fn draw_on(
             write!(out, "Power switch {state}  ")?;
         }
         if u.player() == player && world.skirmish_producer(u.id()) {
+            if u.is_factory()
+                && let Some(alternate) = world.factory_choice(player)
+                && let Some((price, ticks)) = world.factory_choice_terms(alternate)
+            {
+                let design = if alternate { "alternate" } else { "default" };
+                write!(
+                    out,
+                    "Design {design} ({price} credits, {ticks} powered ticks)  "
+                )?;
+            }
             let repeat = if world.repeat_production(u.id()) {
                 "on"
             } else {
@@ -2193,6 +2249,9 @@ fn draw_on(
             } else {
                 write!(out, "Rally off  ")?;
             }
+        }
+        if u.player() == player && world.alternate_vehicle(u.id()) {
+            write!(out, "Alternate design  ")?;
         }
         if u.player() == player && u.building().is_none() && world.step_ticks(u) > 1 {
             write!(
@@ -2453,6 +2512,8 @@ pub(crate) fn tunnel_fixture() -> World {
     w
 }
 
+#[cfg(test)]
+mod factory_design;
 #[cfg(test)]
 mod fleet;
 #[cfg(test)]

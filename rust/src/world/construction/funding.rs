@@ -229,10 +229,14 @@ impl World {
         } else {
             return false;
         };
-        let needed = own.missing(r, PowerPlant)
-            + own.missing(r, Factory)
-            + u64::from(r.vehicle.price)
-            + relocate;
+        // Pending orders can be refunded and repeat disabled before
+        // switching. A replacement factory can select either product too.
+        let price = self
+            .factory_choice(player)
+            .and_then(|choice| self.factory_choice_terms(!choice))
+            .map_or(r.vehicle.price, |(other, _)| r.vehicle.price.min(other));
+        let needed =
+            own.missing(r, PowerPlant) + own.missing(r, Factory) + u64::from(price) + relocate;
         let funds = self.potential_credits(player);
         if funds >= needed {
             return true;

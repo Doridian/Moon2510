@@ -1,7 +1,10 @@
 //! Vehicle queues from src/buildingorder.cpp and Building::make_units in
 //! src/buildingticks.cpp. Charge once on acceptance. Blocked exits retry
 //! on subsequent powered ticks without another payment.
-use super::{Building, Error, Player, Pos, Role, Unit, UnitId, World, path::DIRECTIONS, supply};
+use super::{
+    Building, Error, Player, Pos, Role, Scenario, Split, Unit, UnitId, World, path::DIRECTIONS,
+    supply,
+};
 
 pub(super) const STARTING_CREDITS: u32 = 500;
 pub(super) const QUEUE_LIMIT: u8 = 5;
@@ -14,6 +17,23 @@ pub(super) const BUILD_TICKS: u16 = 20;
 pub(super) struct Ledger {
     pub(super) paid: u32,
     pub(super) launched: u32,
+}
+
+impl Ledger {
+    fn paid_after_refund(self) -> Result<u32, Error> {
+        self.paid
+            .checked_sub(1)
+            .filter(|paid| *paid >= self.launched)
+            .ok_or(Error::InvalidSnapshot)
+    }
+}
+
+impl Split {
+    // A paid head, including one blocked at the door, locks the choice.
+    // Purchases, refunds and launches thus all see the same product.
+    fn tracks_order(&self, kind: Building, player: Player) -> bool {
+        kind == Building::Factory && self.uses_alternate(1 << player.0)
+    }
 }
 
 // Every entry makes the same vehicle. Only the head needs a countdown.
@@ -115,6 +135,31 @@ impl World {
             return Err(Error::WrongUnitType);
         }
         Ok(site)
+    }
+
+    pub(super) fn set_factory_choice(
+        &mut self,
+        player: Player,
+        id: UnitId,
+        alternate: bool,
+    ) -> Result<(), Error> {
+        let site = self.owned_producer(player, id)?;
+        let Role::Producer(Building::Factory, queue, _) = &site.role else {
+            return Err(Error::WrongUnitType);
+        };
+        let busy = site.sell_ticks != 0 || queue.queued != 0 || queue.repeat;
+        let split = self
+            .split
+            .as_mut()
+            .filter(|_| self.scenario == Scenario::InstalledBuilders)
+            .ok_or(Error::WrongUnitType)?;
+        if busy {
+            return Err(Error::Busy);
+        }
+        if split.uses_alternate(player.bit()?) != alternate {
+            split.flipped ^= 1 << player.0;
+        }
+        Ok(())
     }
 
     pub(super) fn set_repeat_production(
@@ -291,11 +336,13 @@ impl World {
             .ok_or(Error::InvalidSnapshot)?;
         if tracked {
             let ledger = &mut self.accounts[slot].production[usize::from(kind == Building::Base)];
-            ledger.paid = ledger
-                .paid
-                .checked_sub(1)
-                .filter(|paid| *paid >= ledger.launched)
-                .ok_or(Error::InvalidSnapshot)?;
+            let paid = ledger.paid_after_refund()?;
+            if let Some(split) = &mut self.split
+                && split.tracks_order(kind, player)
+            {
+                split.alternate[slot].paid = split.alternate[slot].paid_after_refund()?;
+            }
+            ledger.paid = paid;
         }
         q.queued = queued;
         if queued == 0 {
@@ -367,8 +414,13 @@ impl World {
         } else if kind == Building::Harbor {
             self.fleet.as_mut().expect("UCS7 harbor").orders.paid += 1;
         } else if tracked {
-            self.accounts[usize::from(player.0)].production[usize::from(kind == Building::Base)]
-                .paid += 1;
+            let slot = usize::from(player.0);
+            self.accounts[slot].production[usize::from(kind == Building::Base)].paid += 1;
+            if let Some(split) = &mut self.split
+                && split.tracks_order(kind, player)
+            {
+                split.alternate[slot].paid += 1;
+            }
         }
         Ok(())
     }
@@ -469,8 +521,14 @@ impl World {
                     } else if kind == Building::Harbor {
                         self.fleet.as_mut().expect("UCS7 harbor").orders.launched += 1;
                     } else if self.has_account(player) {
-                        self.accounts[usize::from(player.0)].production[usize::from(carrier)]
-                            .launched += 1;
+                        let slot = usize::from(player.0);
+                        self.accounts[slot].production[usize::from(carrier)].launched += 1;
+                        if let Some(split) = &mut self.split
+                            && split.tracks_order(kind, player)
+                        {
+                            split.alternate[slot].launched += 1;
+                            split.vehicles.insert(vehicle, player);
+                        }
                     }
 
                     let (_, q) = self

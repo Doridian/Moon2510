@@ -14,7 +14,9 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x80";
+mod split;
+
+const VERSION: &[u8; 4] = b"M25\x81";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const SPLIT_RECIPE: u8 = 6;
@@ -332,8 +334,7 @@ impl World {
             // Marked slots use the selected design above. All other slots
             // keep the original vehicle and share every other recipe field.
             if let Some(split) = &self.split {
-                bytes.push(split.slots);
-                write_product(&mut bytes, split.original.vehicle);
+                split.write(&mut bytes);
             }
         }
         bytes.push(match self.scenario {
@@ -766,6 +767,7 @@ impl World {
         if tagged & (1 << 29) != 0 {
             world.read_projectiles(&mut input)?;
         }
+        world.validate_factory_vehicles()?;
         world.read_vision(&mut input.0)?;
         // The neutral convoy, vanguard or radar truck can change hands without a death.
         if world.rescue.as_ref().is_some_and(|r| r.transferred) || world.ucs8_transferred() {
@@ -903,14 +905,7 @@ impl World {
                     return Err(Error::InvalidSnapshot);
                 }
                 if tag == SPLIT_RECIPE {
-                    let [slots] = input.take()?;
-                    let original = Recipe {
-                        vehicle: input.product()?,
-                        ..recipe
-                    };
-                    // validate_factory_design checks the product and mask
-                    // after the scenario and participant roster are known.
-                    self.split = Some(Box::new(Split { slots, original }));
+                    self.split = Some(Box::new(Split::read(input, recipe, self)?));
                 }
                 self.recipe = Some(recipe);
             }
@@ -1460,12 +1455,14 @@ impl World {
                     .building_orders
                     .into_iter()
                     .zip(r.plans(self.landing).map(|(_, p)| p.price));
-                let products = account
-                    .production
+                let products = self
+                    .factory_ledgers(player, r)?
                     .into_iter()
-                    .map(|l| l.paid)
-                    .zip([r.vehicle.price, r.carrier.price])
-                    .chain([(self.courier_ledger().paid, super::supply::COURIER_PRICE)]);
+                    .map(|(product, ledger)| (ledger.paid, product.price))
+                    .chain([
+                        (account.production[1].paid, r.carrier.price),
+                        (self.courier_ledger().paid, super::supply::COURIER_PRICE),
+                    ]);
                 // Orders record the full price. Each sale refunded half of
                 // one building's price, rounded down before multiplication.
                 let mut balance = u64::from(spent);
@@ -2606,7 +2603,7 @@ mod tests {
                 assert_ne!(crate::session::checksum(&a), crate::session::checksum(&b));
             }
             let mut old = a;
-            old[3] = 127;
+            old[3] = 128;
             assert!(matches!(
                 World::restore(land.clone(), &old),
                 Err(Error::UnsupportedSnapshot)

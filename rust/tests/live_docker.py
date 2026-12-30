@@ -29,6 +29,13 @@ class Opening:
     # None means manual slots. An empty tuple still fetches the preview.
     guest: Optional[tuple] = None
     tick: int = 0
+    # A manual slot 0 sends this one order line, then passes each turn.
+    order: Optional[bytes] = None
+
+
+def terminal_trace(data):
+    # Manual play shares stdout with the map and the prompt before each turn.
+    return b"".join(re.findall(rb"(?m)^(?:P0 > )?(\d+ [0-9a-f]{16} [0-9a-f]{16}\n)", data))
 
 
 def build_local():
@@ -109,13 +116,20 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
             else:
                 args.extend(["--recover", f"{leg - 1}-{slot}.resume"])
             args.extend(["--host-slot", str(host), "--turns", str(turns)])
-        args.extend(["--auto", "--trace", "--record", stem + ".rec",
+        manual = slot == 0 and opening.order is not None
+        if not manual:
+            args.append("--auto")
+        args.extend(["--trace", "--record", stem + ".rec",
                      "--save", stem + ".save", "--autosave", stem + ".resume"])
         log = folder / (stem + ".log")
         with log.open("xb") as err, (folder / (stem + ".trace")).open("xb") as out:
             child = subprocess.Popen([*clients[slot % 2], *args], cwd=folder,
-                                     stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+                                     stdin=subprocess.PIPE if manual else subprocess.DEVNULL,
+                                     stdout=out, stderr=err)
         jobs.append((child, log))
+        if manual:
+            child.stdin.write((opening.order if leg == 0 else b"") + b"\n" * turns)
+            child.stdin.close()
         return child, log
 
     try:
@@ -139,6 +153,9 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
         if any(job.poll() != 0 for job, _ in jobs):
             details = "\n".join(f"{p.name}: {p.read_text(errors='replace')}" for _, p in jobs)
             raise RuntimeError(f"Leg {leg} failed or timed out\n{details}")
+        if opening.order is not None:
+            trace = folder / f"{leg}-0.trace"
+            trace.write_bytes(terminal_trace(trace.read_bytes()))
         if auto_join:
             seats = []
             for _, log in jobs[1:]:
@@ -155,12 +172,12 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
             job.wait()
 
 
-def trace_for(client, folder, terrain, args):
+def trace_for(client, folder, terrain, args, script=None):
     result = subprocess.run([*client, *args, *terrain, "--trace"], cwd=folder,
-                            timeout=60, capture_output=True)
+                            input=script, timeout=60, capture_output=True)
     if result.returncode:
         raise RuntimeError(result.stderr.decode(errors="replace"))
-    return result.stdout
+    return terminal_trace(result.stdout) if script is not None else result.stdout
 
 
 def repair_start(folder, container):
@@ -177,13 +194,29 @@ def repair_start(folder, container):
     return Opening(options=("--load", start.name), tick=15)
 
 
-def mare_start(folder, container, wd):
-    # The local installation stays outside the source tree. Copy just the
-    # two archives necessary for this test, after compiling the clients.
-    for name in ("Levels.wd", "Parameters.wd"):
+def installed_start(folder, container, wd, factory):
+    # Builder checkpoints revalidate the occupied tiles from mesh headers.
+    names = ["Levels.wd", "Parameters.wd"]
+    if factory:
+        names.append("Meshes.wd")
+    for name in names:
         shutil.copyfile(wd / name, folder / name)
         subprocess.run(["docker", "cp", str(folder / name), f"{container}:/game/{name}"],
                        check=True, timeout=30)
+    if factory:
+        subprocess.run(
+            ["cargo", "test", "--locked", "--release", "--test", "factory_live", "--", "--ignored"],
+            cwd=ROOT, env={**os.environ, "MOON_TEST_OUTPUT": str(folder),
+                           "MOON_FACTORY_TURNS": str(LEGS[0][1])},
+            check=True, timeout=900,
+        )
+        start = folder / "factory-start.save"
+        subprocess.run(["docker", "cp", str(start), f"{container}:/game/{start.name}"],
+                       check=True, timeout=30)
+        return Opening(terrain=("--builders", "--mission", ".", "marenectaris"),
+                       options=("--load", start.name),
+                       tick=int((folder / "factory-start.tick").read_text()),
+                       order=(folder / "factory.order").read_bytes())
     return Opening(
         terrain=("--mission", "Levels.wd", "marenectaris"),
         options=("--placements", "Parameters.wd", "--teams", "0,1,0,1,1", "--fog", "--seed", "12"),
@@ -196,9 +229,11 @@ def verify(folder, clients, published_address, opening):
     end_tick = opening.tick
     native, linux = clients
     budget = sum(turns for _, turns in LEGS)
+    script = None if opening.order is None else opening.order + b"\n" * budget
+    mode = ["demo"] if script is None else ["play", "--slot", "0"]
     reference = trace_for(native, folder, opening.terrain, [
-        "demo", *opening.options, "--turns", str(budget), "--save", "whole.save",
-    ])
+        *mode, *opening.options, "--turns", str(budget), "--save", "whole.save",
+    ], script)
     offset = 0
     for leg, (host, turns) in enumerate(LEGS):
         # Recovery explicitly assigns seats again from identical files.
@@ -243,23 +278,32 @@ if __name__ == "__main__":
                       help="open with three concurrent join --from-host guests")
     mode.add_argument("--mare", type=Path, metavar="WDFILES",
                       help="use local Levels.wd and Parameters.wd for five sides on Mare Nectaris")
+    mode.add_argument("--factory", type=Path, metavar="WDFILES",
+                      help="switch factory designs on Mare Nectaris using local Levels.wd, "
+                           "Parameters.wd and Meshes.wd")
     args = parser.parse_args()
-    if args.mare:
+    if args.mare or args.factory:
         endpoint = subprocess.check_output(
             ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
             text=True, timeout=15,
         ).strip()
         if not all(url.startswith(("unix://", "npipe://"))
                    for url in (endpoint, os.environ.get("DOCKER_HOST") or endpoint)):
-            parser.error("--mare requires a local Docker socket")
+            parser.error("--mare and --factory require a local Docker socket")
     local = build_local()
     with TemporaryDirectory(prefix="moon-live-") as work:
         with linux_client(args.image) as (remote, published_address, container):
-            if args.mare:
-                opening = mare_start(Path(work), container, args.mare)
+            if args.mare or args.factory:
+                opening = installed_start(Path(work), container, args.mare or args.factory,
+                                          args.factory is not None)
             elif args.repair:
                 opening = repair_start(Path(work), container)
             else:
                 opening = Opening(guest=() if args.auto_join else None)
             verify(Path(work), ([local], remote), published_address, opening)
+            if args.factory:
+                expected = (Path(work) / "factory-paid.save").read_bytes()
+                if (Path(work) / "0-0.save").read_bytes() != expected:
+                    raise RuntimeError("First host did not commit the expected factory switch and purchase")
+                print("Slot 0 switched designs and paid for the alternate tank.")
     print("Four peers, two host changes, all replays, checkpoints and traces matched.")

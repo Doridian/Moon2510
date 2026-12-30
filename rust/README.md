@@ -129,6 +129,14 @@ matching settings on every peer or fetch them from the host. On load,
 recovery or replay, use the original map with `--builders` and omit
 both factory options. The checkpoint carries the assignments.
 
+When some players start with the alternate design and others with the
+default, either side can switch during play. Select your factory, empty
+the queue, turn off automatic production and cancel any sale. Press
+**D** or click the alternate offer to change the line. Confirm the turn
+before using **B** to buy. In the terminal, use `design UNIT default` or
+`design UNIT alternate`. The choice survives a factory rebuild. Tanks
+already on the map keep their equipment. Uniform starts keep one design.
+
 ### Mission browser
 
 Set `WD` to your local WDFiles directory for the mission browser. Click a
@@ -155,6 +163,7 @@ display effects and stay out of saves and tick checksums.
 | Ctrl and right click | Append a skirmish movement waypoint. Command also works on macOS. |
 | Shift and right click | Move over a tile without issuing an attack, even when an enemy is there |
 | Right click with a skirmish factory or base selected | Set a rally point. Right click the building itself to clear it. |
+| D | Switch an idle factory between the two starting designs in a mixed builder match |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |
 | X | Cancel an unfinished skirmish building or the last paid item at a factory or base for a full refund |
 | Y | Start or cancel the sale of a completed skirmish building |
@@ -270,7 +279,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 128 on every peer. Finish older saves and view older
+Use rules 129 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2657,6 +2666,13 @@ the container. Four peers and a fifth, host-controlled side play Mare
 Nectaris for 310 ticks. The guests search their own copies of the map
 archive and the host changes twice. This check uses the base archives
 without the update packs.
+
+For an installed builder match, run
+`python3 -I tests/live_docker.py --factory "$WD"`. It also copies
+`Meshes.wd` for building footprints. The four peers start with both
+designs in play. The first host changes the line and buys a tank
+in the same turn. The test compares the purchase to a separately
+constructed checkpoint, then moves the host twice.
 
 ### Window and graphics checks
 

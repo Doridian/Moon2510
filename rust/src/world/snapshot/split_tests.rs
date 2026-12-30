@@ -18,10 +18,7 @@ fn opening() -> World {
     chosen.ticks = 4;
     chosen.combat.weapon.as_mut().unwrap().damage = 120;
     w.select_factory_design(IDS, chosen, false).unwrap();
-    w.split = Some(Box::new(Split {
-        slots: SLOTS,
-        original,
-    }));
+    w.split = Some(Box::new(Split::new(SLOTS, original)));
     w
 }
 
@@ -40,7 +37,7 @@ fn reject(w: &World, bytes: &[u8]) {
 }
 
 #[test]
-fn split_appends_only_the_mask_and_original_vehicle_to_the_selected_recipe() {
+fn split_appends_canonical_opening_and_production_history() {
     let mut w = opening();
     let mixed = w.snapshot();
     let split = w.split.take().unwrap();
@@ -55,6 +52,7 @@ fn split_appends_only_the_mask_and_original_vehicle_to_the_selected_recipe() {
     assert!(restore(&w).split.is_none());
     let mut extension = vec![SLOTS];
     write_product(&mut extension, split.original.vehicle);
+    extension.extend([0; 37]); // No switches, orders or launches yet.
     let mask = mixed
         .windows(extension.len())
         .position(|b| b == extension.as_slice())
@@ -90,6 +88,9 @@ fn split_appends_only_the_mask_and_original_vehicle_to_the_selected_recipe() {
                 (slots & (1 << player.0) != 0).then_some(IDS)
             );
         }
+    }
+    for offset in scenario - 37..scenario {
+        corrupt(offset, 1);
     }
     for bad in [0, 1, 3] {
         corrupt(scenario, bad);
@@ -187,6 +188,24 @@ fn split_restores_paid_queues_and_launched_vehicles_by_slot() {
         assert_eq!(resumed.snapshot(), w.snapshot());
     }
     let launched = restore(&resumed);
+    // Even the same ID/owner pairs in reverse order are noncanonical.
+    let split = launched.split.as_ref().unwrap();
+    assert_eq!(split.vehicles.len(), 2);
+    let mut block = Vec::new();
+    split.write(&mut block);
+    let save = launched.snapshot();
+    let end = save.windows(block.len()).position(|b| b == block).unwrap() + block.len();
+    let mut reversed = save.clone();
+    reversed[end - 10..end].rotate_left(5);
+    reject(&launched, &reversed);
+    let mut duplicate = save.clone();
+    duplicate.copy_within(end - 10..end - 5, end - 5);
+    reject(&launched, &duplicate);
+    for slot in [0, 3, 4, u8::MAX] {
+        let mut bad = save.clone();
+        bad[end - 1] = slot;
+        reject(&launched, &bad);
+    }
     let mut forged = launched.clone();
     let original = &mut forged.split.as_mut().unwrap().original.vehicle;
     original.combat.weapon.as_mut().unwrap().damage += 1;

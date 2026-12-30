@@ -1,0 +1,140 @@
+use super::*;
+use crate::Result;
+use moon2510::{
+    land::Land,
+    research::{Mode, Queue},
+    skirmish,
+};
+
+fn prompt(w: &World, player: Player) -> Result<String> {
+    let mut out = Vec::new();
+    read_turn(w, player, &b"\n"[..], &mut out)?;
+    Ok(String::from_utf8(out)?)
+}
+
+#[test]
+fn factory_design_syntax_and_hidden_ids() -> Result<()> {
+    let unit = UnitId::new(2).unwrap();
+    for (name, alternate) in [("default", false), ("alternate", true)] {
+        assert_eq!(
+            parse_command(&format!("design 2 {name}"), |_| None),
+            Ok(Command::FactoryDesign { unit, alternate })
+        );
+    }
+    for input in [
+        "design",
+        "design 2",
+        "design 0 default",
+        "design 2 custom",
+        "design 2 default now",
+    ] {
+        assert!(parse_command(input, |_| None).is_err(), "{input}");
+    }
+    let game = skirmish::start(Land::arena(), None, 12)?.with_fog()?;
+    let w = game.world();
+    let owner = Player(0);
+    let factory = w
+        .units()
+        .find(|u| u.is_factory() && u.player() == owner)
+        .unwrap()
+        .id();
+    let order = format!("design {} alternate", factory.get());
+    assert!(commands(w, owner, &order).is_err());
+    assert!(!prompt(w, owner)?.contains("design UNIT"));
+    assert_eq!(
+        commands(w, Player(1), &order).unwrap_err(),
+        commands(w, Player(1), "design 9999 alternate").unwrap_err()
+    );
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_factory_design_preview_and_build_use_the_same_terms() -> Result<()> {
+    let data = crate::archive(std::env::var("MOON_WD")?)?;
+    let params = data.parameters()?;
+    let (mission, land) = data.mission("Every Army")?;
+    let game = skirmish::installed_builders(land, &mission, &params, 2, 12)?;
+    let owner = Player(0);
+    let default = game.world().factory_terms_for(owner).unwrap();
+    let queue = Queue::new(2, Mode::Skirmish)?;
+    let alt = params
+        .ground_designs(&queue)?
+        .filter(|d| (d.price(), d.ticks()) != default)
+        .min_by_key(|d| d.price())
+        .unwrap();
+    let game = game.with_builder_design_slots(&params, alt.ids, 0b10)?;
+    let mut w = game.world().clone();
+    let builder = w
+        .units()
+        .find(|u| u.player() == owner && u.is_builder())
+        .unwrap()
+        .id();
+    for building in [Building::PowerPlant, Building::Factory] {
+        let at = build_sites(&w, builder, building)[0];
+        w.issue(
+            owner,
+            Command::Construct {
+                unit: builder,
+                building,
+                at,
+            },
+        )?;
+        for _ in 0..w.construction_ticks(building).unwrap() {
+            w.step()?;
+        }
+    }
+    let unit = w
+        .units()
+        .find(|u| u.is_factory() && u.player() == owner)
+        .unwrap()
+        .id();
+    let id = unit.get();
+    let old = format!(
+        "Design default ({} credits, {} powered ticks)",
+        default.0, default.1
+    );
+    let new = format!(
+        "Design alternate ({} credits, {} powered ticks)",
+        alt.price(),
+        alt.ticks()
+    );
+    let view = prompt(&w, owner)?;
+    assert!(view.contains(&old) && view.contains("design UNIT alternate"));
+    let switch = format!("design {id} alternate");
+    let before = w.snapshot();
+    for (input, reason) in [
+        (format!("build {id}, {switch}"), "empty the queue"),
+        (format!("repeat {id} on, {switch}"), "turn repeat off"),
+        (format!("sell {id}, {switch}"), "unsell"),
+    ] {
+        let error = commands(&w, owner, &input).unwrap_err();
+        assert!(
+            error.contains("Command 2") && error.contains(reason),
+            "{error}"
+        );
+    }
+    let input =
+        format!("build {id}, cancel {id}, repeat {id} on, repeat {id} off, {switch}, build {id}");
+    let orders = commands(&w, owner, &input).unwrap();
+    assert_eq!(w.snapshot(), before);
+    let credits = w.credits(owner);
+    for order in orders {
+        w.issue(owner, order)?;
+    }
+    assert_eq!(w.credits(owner), credits - alt.price());
+    assert_eq!(w.unit(unit).unwrap().production(), Some((1, alt.ticks())));
+    assert!(prompt(&w, owner)?.contains(&new));
+    let other = prompt(&w, Player(1))?;
+    assert!(other.contains("Factory") && !other.contains(&new));
+    for _ in 0..alt.ticks() {
+        w.step()?;
+    }
+    for order in commands(&w, owner, &format!("design {id} default")).unwrap() {
+        w.issue(owner, order)?;
+    }
+    let view = prompt(&w, owner)?;
+    assert!(view.contains(&old) && view.contains("Alternate design"));
+    assert!(!prompt(&w, Player(1))?.contains("Alternate design"));
+    Ok(())
+}
