@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 106. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 107. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -196,6 +196,22 @@ explicit movement and targeting orders.
   counts shared ore once. A route blocked by terrain or traffic can
   still keep a game alive. See the [refund replay](tests/refund_draw.rs)
   and [builder tests](src/world/construction.rs).
+
+## Skirmish construction refunds at rules 107
+
+An explicit abort cancels a paid site held by a living builder.
+Rust refunds the entire price through the last unfinished tick.
+It decrements paid construction orders and releases both the occupied
+tiles and the reserved unit ID. A destroyed builder still forfeits
+the payment. Completed buildings cannot be sold with this command.
+Campaign construction is unchanged.
+
+The draw check treats unfinished sites as refundable. It charges
+again for every facility needed to fund a combat vehicle. A site
+cannot supply both the missing factory and the cash to buy its
+product. A game can end when the last refundable site completes.
+See [ledger tests](src/world/abort_tests.rs), [team financing](src/world/construction.rs)
+and [the three-player handoff](tests/abort.rs).
 
 ## Network setup
 

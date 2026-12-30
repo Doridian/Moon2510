@@ -56,6 +56,10 @@ fn producer_box(c: &Canvas, i: usize) -> [f32; 4] {
     [24. + i as f32 * 222., c.h - 50., 214., 42.]
 }
 
+fn construction_cancel_box(c: &Canvas) -> [f32; 4] {
+    [880., c.h - 50., 296., 42.]
+}
+
 #[derive(Default)]
 struct QueuePlan {
     total: usize,
@@ -433,6 +437,55 @@ impl App {
         Ok(true)
     }
 
+    fn construction_cancel(&self, state: &Match) -> Option<(u32, bool)> {
+        let world = self.visible_world(state);
+        let unit = self.single()?;
+        if state.auto || !world.builder_skirmish() || world.unit(unit)?.player() != state.player {
+            return None;
+        }
+        let refund = world.construction_refund(unit)?;
+        let pending = self.inputs.contains(&Command::CancelConstruction { unit });
+        Some((refund, pending))
+    }
+
+    pub(super) fn draw_construction_cancel(&self, c: &mut Canvas, state: &Match) -> bool {
+        let Some((refund, pending)) = self.construction_cancel(state) else {
+            return false;
+        };
+        let [x, y, w, h] = construction_cancel_box(c);
+        let color = if pending { MUTED } else { GOLD };
+        let title = if pending {
+            "CANCEL QUEUED"
+        } else {
+            "X  CANCEL BUILD"
+        };
+        let label = format!("{title}   +{refund} CR");
+        let hint = if pending
+            && matches!(self.inputs.last(), Some(Command::CancelConstruction { unit }) if Some(*unit) == self.single())
+        {
+            "BACKSPACE UNDO"
+        } else if pending {
+            "REFUND PLANNED"
+        } else {
+            "FULL REFUND"
+        };
+        let note = self.notice.as_deref().unwrap_or(hint);
+        c.rect(x, y, w, h, 0x172833);
+        c.rect(x, y, 3., h, color);
+        for (line, dy, scale, paint) in
+            [(label.as_str(), 7., 1.35, color), (note, 24., 1.18, MUTED)]
+        {
+            c.text(
+                x + 12.,
+                y + dy,
+                line,
+                ((w - 24.) / (9. * line.len() as f32)).min(scale),
+                paint,
+            );
+        }
+        true
+    }
+
     pub(in crate::display) fn builder_hud_hit(
         &self,
         c: &Canvas,
@@ -455,11 +508,15 @@ impl App {
         }
         let id = self.single()?;
         let unit = world.unit(id)?;
-        if state.auto
-            || state.finished()
-            || unit.player() != state.player
-            || unit.production().is_none() && world.lc4_lz() != Some(id)
-        {
+        if state.auto || state.finished() || unit.player() != state.player {
+            return None;
+        }
+        if unit.is_builder() && contains(construction_cancel_box(c), cursor) {
+            return self
+                .construction_cancel(state)
+                .and_then(|(_, pending)| (!pending).then_some(KeyCode::KeyX));
+        }
+        if unit.production().is_none() && world.lc4_lz() != Some(id) {
             return None;
         }
         let courier = courier_offer(world, unit).is_some();
@@ -1156,6 +1213,64 @@ mod tests {
         click(&mut app, producer_box(&canvas, 1));
         assert!(app.inputs.is_empty());
         assert_eq!(before, app.state.as_ref().unwrap().game.save());
+        Ok(())
+    }
+
+    #[test]
+    fn cancellation_is_clickable_only_on_the_owners_paid_site() -> Result<()> {
+        let mut app = game(4, 2);
+        let unit = app.single().unwrap();
+        let building = Building::PowerPlant;
+        app.choose_building(building)?;
+        let state = app.state.as_ref().unwrap();
+        let at = app.sites(state)[0];
+        let price = state.game.world().construction_cost(building).unwrap();
+        app.queue(&[Command::Construct { unit, at, building }])?;
+        app.placing = None;
+        assert_eq!(app.construction_cancel(app.state.as_ref().unwrap()), None);
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        let mut c = Canvas::new(800, 500);
+        let button = construction_cancel_box(&c);
+        let [x, y, _, _] = button;
+        let point = [x + 10., y + 10.];
+        app.state.as_mut().unwrap().player = Player(1);
+        let state = app.state.as_ref().unwrap();
+        assert!(!app.draw_construction_cancel(&mut c, state));
+        assert_eq!(app.builder_hud_hit(&c, state, point), None);
+        app.state.as_mut().unwrap().player = Player(2);
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(app.construction_cancel(state), Some((price, false)));
+        assert!(app.draw_construction_cancel(&mut c, state));
+        assert!(!c.vertices.is_empty());
+        assert!(
+            c.vertices
+                .iter()
+                .all(|v| v.pos.iter().all(|p| p.abs() <= 1.))
+        );
+        let before = state.game.save();
+        click(&mut app, button);
+        assert_eq!(app.inputs, [Command::CancelConstruction { unit }]);
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(app.builder_hud_hit(&c, state, point), None);
+        assert_eq!(app.construction_cancel(state), Some((price, true)));
+        let w = state.game.world();
+        assert_eq!(
+            app.available(w, state.player),
+            w.credits(state.player) + price
+        );
+        assert!(w.unit(unit).unwrap().construction_tiles().any(|p| p == at));
+        app.frame(&mut c, state);
+        assert_eq!(before, state.game.save());
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(
+            app.builder_hud_hit(&c, app.state.as_ref().unwrap(), point),
+            Some(KeyCode::KeyX)
+        );
+        click(&mut app, button);
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        assert_eq!(app.construction_cancel(app.state.as_ref().unwrap()), None);
         Ok(())
     }
 

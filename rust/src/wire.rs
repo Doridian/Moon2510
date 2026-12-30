@@ -46,6 +46,10 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.push(20);
                 data.extend(unit.get().to_le_bytes());
             }
+            Command::CancelConstruction { unit } => {
+                data.push(26);
+                data.extend(unit.get().to_le_bytes());
+            }
             Command::RepeatProduction { unit, enabled } => {
                 data.push(if enabled { 21 } else { 22 });
                 data.extend(unit.get().to_le_bytes());
@@ -183,6 +187,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                 3 => Command::Produce { unit },
                 16 => Command::ProduceCourier { unit },
                 20 => Command::CancelProduction { unit },
+                26 => Command::CancelConstruction { unit },
                 21 | 22 => Command::RepeatProduction {
                     unit,
                     enabled: kind == 21,
@@ -360,7 +365,7 @@ mod tests {
         }
         let mut unknown = bytes.clone();
         let tag = unknown.len() - 9;
-        unknown[tag] = 26;
+        unknown[tag] = 27;
         assert!(decode(&unknown).is_err());
         bytes.push(0);
         assert!(decode(&bytes).is_err());
@@ -469,7 +474,7 @@ mod tests {
     }
 
     #[test]
-    fn production_orders_have_distinct_canonical_payloads() {
+    fn production_orders_and_construction_cancellation_have_distinct_canonical_payloads() {
         let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
         let unit = UnitId::new(0x12345678).unwrap();
         let turn = Turn {
@@ -490,10 +495,11 @@ mod tests {
                         enabled: false,
                     })
                     .unwrap(),
+                source.issue(Command::CancelConstruction { unit }).unwrap(),
             ],
         };
         let mut bytes = encode(&turn).unwrap();
-        let tags = [16, 3, 20, 21, 22];
+        let tags = [16, 3, 20, 21, 22, 26];
         assert_eq!(bytes.len(), HEADER + 10 * tags.len());
         assert_eq!(decode(&bytes).unwrap(), turn);
         for (i, tag) in tags.into_iter().enumerate() {
@@ -549,6 +555,7 @@ mod tests {
                         },
                         Command::Rally { unit, to: None },
                         Command::CancelProduction { unit },
+                        Command::CancelConstruction { unit },
                         Command::RepeatProduction {
                             unit,
                             enabled: true,

@@ -254,6 +254,10 @@ impl App {
                     Command::CancelProduction { unit } => {
                         return balance.saturating_add(world.vehicle_cost(unit));
                     }
+                    Command::CancelConstruction { unit } => {
+                        return balance
+                            .saturating_add(world.construction_refund(unit).unwrap_or_default());
+                    }
                     Command::Produce { .. } if world.tutorial_ed2() => 0,
                     Command::Dispatch { .. } => 5000,
                     Command::Give { amount, .. } => amount,
@@ -282,6 +286,38 @@ impl App {
         world
             .credits(player)
             .saturating_sub(self.available(world, player))
+    }
+
+    fn cancel_order(&mut self) -> Result<()> {
+        let Some(state) = &self.state else {
+            return Ok(());
+        };
+        if state.auto || state.finished() || state.game.objective() != crate::Objective::None {
+            return Ok(());
+        }
+        let world = self.visible_world(state);
+        let Some(unit) = self.single().filter(|&id| {
+            world.builder_skirmish()
+                && world
+                    .unit(id)
+                    .is_some_and(|u| u.is_builder() && u.player() == state.player)
+        }) else {
+            return self.production_key(KeyCode::KeyX);
+        };
+        // Placement previews and unsubmitted orders are still unpaid.
+        // Backspace already handles both without issuing a refund.
+        if self.placing.is_some()
+            || self
+                .inputs
+                .iter()
+                .any(|cmd| matches!(cmd, Command::Construct { unit: id, .. } if *id == unit))
+        {
+            return Err("Use Backspace to undo planned construction".into());
+        }
+        if world.construction_refund(unit).is_none() {
+            return Err("No active construction to cancel".into());
+        }
+        self.queue(&[Command::CancelConstruction { unit }])
     }
 
     fn choose_building(&mut self, building: Building) -> Result<()> {
@@ -763,7 +799,8 @@ impl App {
             KeyCode::KeyC => self.order_courier()?,
             KeyCode::KeyA => self.begin_advance(Advance::AttackMove)?,
             KeyCode::KeyQ => self.begin_advance(Advance::Patrol)?,
-            KeyCode::KeyX | KeyCode::KeyV => self.production_key(key)?,
+            KeyCode::KeyX => self.cancel_order()?,
+            KeyCode::KeyV => self.production_key(key)?,
             KeyCode::KeyB => {
                 if let Some(state) = &self.state
                     && !state.auto
@@ -1255,6 +1292,91 @@ mod tests {
             detour: false,
             trace: crate::Trace::Off,
         })
+    }
+
+    #[test]
+    fn construction_refund_is_one_undoable_gesture_on_a_paid_site() -> Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = skirmish::builders(2, 12)?;
+        let owner = state.player;
+        let initial = state.game.world().credits(owner);
+        let mut app = App::new(state);
+        let unit = app.single().unwrap();
+        let building = Building::PowerPlant;
+        let at = Pos { x: 10, y: 9 };
+        assert!(app.key(KeyCode::KeyX).is_err());
+        app.key(KeyCode::KeyP)?;
+        assert!(app.key(KeyCode::KeyX).is_err());
+        assert_eq!(app.placing, Some(building));
+        assert!(app.inputs.is_empty());
+        let size = PhysicalSize::new(1200, 740);
+        let world = app.state.as_ref().unwrap().game.world();
+        let price = world.construction_cost(building).unwrap();
+        app.cursor = app.camera.view(&Canvas::new(1200, 740), world).center(at);
+        app.click(size, MouseButton::Right)?;
+        assert!(app.key(KeyCode::KeyX).is_err());
+        assert_eq!(app.inputs, [Command::Construct { unit, building, at }]);
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        let game = &app.state.as_ref().unwrap().game;
+        assert_eq!(game.world().construction_refund(unit), Some(price));
+        assert_eq!(game.world().credits(owner), initial - price);
+        let snapshot = game.save();
+        app.key(KeyCode::KeyX)?;
+        assert!(app.key(KeyCode::KeyX).is_err());
+        assert_eq!(app.inputs, [Command::CancelConstruction { unit }]);
+        let game = &app.state.as_ref().unwrap().game;
+        assert_eq!(app.available(game.world(), owner), initial);
+        assert_eq!(game.save(), snapshot);
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty() && app.undo.is_empty());
+        let game = &app.state.as_ref().unwrap().game;
+        assert_eq!(app.available(game.world(), owner), initial - price);
+        assert_eq!(game.save(), snapshot);
+        app.key(KeyCode::KeyX)?;
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        let world = app.state.as_ref().unwrap().game.world();
+        assert_eq!(world.credits(owner), initial);
+        assert_eq!(world.unit(unit).unwrap().command(), None);
+        assert!(world.construction_refund(unit).is_none());
+        assert!(app.key(KeyCode::KeyX).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn construction_cancel_needs_one_local_builder_under_manual_control() -> Result<()> {
+        let mut state = client().state.unwrap();
+        let mut world = skirmish::builders(2, 12)?.world().clone();
+        let builders = [Player(0), Player(1)].map(|owner| {
+            world
+                .units()
+                .find(|u| u.player() == owner && u.is_builder())
+                .unwrap()
+                .id()
+        });
+        for (&unit, (x, y)) in builders.iter().zip([(10, 9), (53, 54)]) {
+            let owner = world.unit(unit).unwrap().player();
+            world.issue(
+                owner,
+                Command::Construct {
+                    unit,
+                    at: Pos { x, y },
+                    building: Building::PowerPlant,
+                },
+            )?;
+        }
+        state.game = crate::Session::new(world, 2)?;
+        let mut app = App::new(state);
+        app.selected = builders.into();
+        assert!(app.key(KeyCode::KeyX).is_err());
+        app.selected = [builders[1]].into();
+        assert!(app.key(KeyCode::KeyX).is_err());
+        app.selected = [builders[0]].into();
+        app.state.as_mut().unwrap().auto = true;
+        app.key(KeyCode::KeyX)?;
+        assert!(app.inputs.is_empty());
+        Ok(())
     }
 
     #[test]

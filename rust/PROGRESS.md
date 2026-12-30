@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 106, world snapshot 106, save format 3 and TCP protocol 9 are in use.
+Rules 107, world snapshot 107, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,21 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Construction refunds at rules 107
+
+- [X and abort](README.md#cancel-skirmish-construction) return an
+  unfinished site's full cost. The draw check includes that potential
+  refund and still charges for each facility the team needs to build.
+- Mac and Linux passed strict Clippy, 765 library, 74 terminal and
+  241 graphical tests. All 61 comparison files matched. Mac also
+  [recovered and rebuilt on an installed map](tests/abort_installed.rs)
+  with exactly the refunded amount.
+- At tick 15 a Linux host and two Mac guests used the other system's
+  save, cancelled the site, exchanged 37 credits and rebuilt. The
+  recordings and final saves matched. The 35 remaining world hashes
+  matched [the test](tests/abort.rs) that also sends invalid orders
+  to the referee. The terminal rejects those before submission.
 
 ### Skirmish waypoints at rules 106
 

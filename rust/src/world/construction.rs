@@ -190,8 +190,8 @@ impl Industry {
                 production::exits(r.plan(kind).footprint, pos).any(|exit| {
                     w.standable(exit)
                         && !w.units().any(|u| {
+                            // Paid sites can still be withdrawn before completion.
                             u.occupies(exit) && u.building().is_some()
-                                || u.construction_tiles().any(|p| p == exit)
                         })
                 })
             })
@@ -633,6 +633,44 @@ impl World {
         Ok(())
     }
 
+    /// Only unfinished sites in a construction skirmish can be withdrawn.
+    /// The payment was made at placement, regardless of progress.
+    pub fn construction_refund(&self, id: UnitId) -> Option<u32> {
+        if !self.builder_skirmish() {
+            return None;
+        }
+        let (kind, _, _) = self.unit(id)?.construction()?;
+        self.construction_cost(kind)
+    }
+
+    pub(super) fn cancel_construction(&mut self, player: Player, id: UnitId) -> Result<(), Error> {
+        let builder = self.unit(id).ok_or(Error::UnknownUnit)?;
+        if builder.player != player {
+            return Err(Error::WrongOwner);
+        }
+        if !self.builder_skirmish() || !builder.is_builder() {
+            return Err(Error::WrongUnitType);
+        }
+        let (kind, _, _) = builder.construction().ok_or(Error::QueueEmpty)?;
+        let refund = self.construction_cost(kind).ok_or(Error::InvalidSnapshot)?;
+        let slot = usize::from(player.0);
+        let balance = self.credits[slot]
+            .checked_add(refund)
+            .ok_or(Error::InvalidSnapshot)?;
+        let paid = &mut self.accounts[slot].building_orders[kind as usize];
+        let remaining = paid.checked_sub(1).ok_or(Error::InvalidSnapshot)?;
+        // Construction reserves the footprint and a future ID through
+        // the site itself. No ID has been issued and no building was lost.
+        let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
+        unit.role = Role::Builder {
+            order: Order::Idle,
+            site: None,
+        };
+        *paid = remaining;
+        self.credits[slot] = balance;
+        Ok(())
+    }
+
     pub(super) fn tick_construction(&mut self) {
         if !self.tutorial_ed3() && self.recipe.is_none() && self.kit.is_none() {
             return;
@@ -685,9 +723,8 @@ impl World {
             industry.builder |= u.is_builder();
             industry.carrier |= u.is_carrier();
             industry.cargo += u64::from(u.cargo());
-            if let Some((kind, at, _)) = u.construction() {
-                industry.sites[kind as usize] = Some(at);
-            }
+            // The shared budget includes every site refund. A site that
+            // is needed for production or mining must be paid for again.
             if let Some(kind) = u.building() {
                 industry.sites[kind as usize] = Some(u.pos);
             }
@@ -1300,6 +1337,58 @@ mod tests {
         build(&mut w, GOLD, Mine, 5, 3);
         build(&mut w, GOLD, Refinery, 5, 5);
         w
+    }
+
+    #[test]
+    fn pending_construction_can_pay_for_the_last_allied_vehicle() {
+        // After the factory, supporting buildings and both bases, these
+        // allies have exactly 2300 credits and no ore to sell.
+        let mut w = allied_miners(Land::flat(16, 16).unwrap(), 2300);
+        let unit = w
+            .units()
+            .find(|u| u.player == GOLD && u.is_builder())
+            .unwrap()
+            .id();
+        w.issue(
+            GOLD,
+            Command::Construct {
+                unit,
+                building: Building::Factory,
+                at: Pos { x: 4, y: 3 },
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        assert_eq!(w.construction_refund(unit), Some(100));
+        assert_eq!(w.potential_credits(RED), 2300);
+        assert!(w.can_arm(RED));
+        // GOLD cannot count both the free factory and its reimbursement.
+        assert!(!w.can_arm(GOLD));
+        let mut completed = w.clone();
+        completed.step().unwrap();
+        assert!(completed.finished());
+        assert_eq!(completed.potential_credits(RED), 2200);
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert!(!w.finished());
+        w.issue(GOLD, Command::CancelConstruction { unit }).unwrap();
+        w.issue(
+            GOLD,
+            Command::Give {
+                to: RED,
+                amount: u32::MAX,
+            },
+        )
+        .unwrap();
+        let factory = w.unit_at(Pos { x: 9, y: 3 }).unwrap().id();
+        w.issue(RED, Command::Produce { unit: factory }).unwrap();
+        assert_eq!(w.credits(RED), 0);
+        w.step().unwrap();
+        w.step().unwrap();
+        assert!(
+            w.units()
+                .any(|u| u.player == RED && u.weapon_damage().is_some())
+        );
+        World::restore(w.land().clone(), &w.snapshot()).unwrap();
     }
 
     #[test]

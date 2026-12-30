@@ -818,6 +818,7 @@ impl View {
                 }
                 Command::Dispatch { .. }
                 | Command::Stop { .. }
+                | Command::CancelConstruction { .. }
                 | Command::Produce { .. }
                 | Command::CancelProduction { .. }
                 | Command::RepeatProduction { .. }
@@ -996,6 +997,7 @@ fn visible_orders(
             | Command::AttackMove { unit, .. }
             | Command::Patrol { unit, .. }
             | Command::Construct { unit, .. }
+            | Command::CancelConstruction { unit }
             | Command::Harvest { unit, .. }
             | Command::Stop { unit } => {
                 orders.insert(unit, OrderMarker::pending(input));
@@ -1029,10 +1031,10 @@ impl super::App {
         &self,
         c: &mut Canvas,
         world: &World,
-        player: Player,
-        local: bool,
+        state: &crate::Match,
         action: Option<Command>,
     ) {
+        let player = state.player;
         let current = match action {
             Some(Command::Construct { building, .. }) => Some(building),
             _ => None,
@@ -1079,6 +1081,9 @@ impl super::App {
             );
             c.text(x + 36., y + 25., &cost, 1.16, color);
         }
+        if self.draw_construction_cancel(c, state) {
+            return;
+        }
         if world.construction_cost(Building::Harbor).is_some() {
             c.text(538., c.h - 42., "HARBOR   POWER NEAR COAST", 1.27, PAPER);
             c.text(538., c.h - 24., "7 HARBOR   B QUEUE SHIP", 1.21, MUTED);
@@ -1122,7 +1127,7 @@ impl super::App {
         };
         let secondary = if self.placing.is_some() {
             "RMB PLACE   BACKSPACE CANCEL"
-        } else if !local {
+        } else if state.peer.is_some() {
             "ENTER RUN/PAUSE"
         } else if self.speed == Speed::Fast {
             "ENTER RUN/PAUSE   TAB 1X"
@@ -1787,7 +1792,7 @@ impl super::App {
         if !state.auto
             && selected.is_some_and(|u| u.is_builder() && world.shaft_builder() != Some(u.id()))
         {
-            self.build_panel(c, world, player, state.peer.is_none(), action);
+            self.build_panel(c, world, state, action);
             return;
         }
         if (world.builder_skirmish()
@@ -2695,6 +2700,33 @@ mod tests {
         }
         assert!(visible_orders(&world, player, Some(unit), &[attack]).is_empty());
         assert_eq!(visible_orders(&world, player, Some(unit), &[]).len(), 1);
+    }
+
+    #[test]
+    fn construction_cancel_replaces_the_pending_site_marker() -> crate::Result<()> {
+        let game = moon2510::skirmish::builders(2, 12)?;
+        let w = game.world();
+        let owner = Player(0);
+        let unit = w
+            .units()
+            .find(|u| u.player() == owner && u.is_builder())
+            .unwrap()
+            .id();
+        let building = Building::PowerPlant;
+        let at = crate::terminal::build_sites(w, unit, building)[0];
+        let build = Command::Construct { unit, at, building };
+        let cancel = Command::CancelConstruction { unit };
+        let marker = |viewer, inputs: &[Command]| {
+            let mut c = Canvas::new(1200, 740);
+            let view = Camera::new(w, owner).view(&c, w);
+            let orders = visible_orders(w, viewer, Some(unit), inputs);
+            view.orders(&mut c, w, &orders, &BTreeSet::new());
+            !c.vertices.is_empty()
+        };
+        assert!(marker(owner, &[build]));
+        assert!(!marker(owner, &[build, cancel]));
+        assert!(!marker(Player(1), &[build]));
+        Ok(())
     }
 
     #[test]

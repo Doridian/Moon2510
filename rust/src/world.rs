@@ -223,6 +223,10 @@ pub enum Command {
     CancelProduction {
         unit: UnitId,
     },
+    /// Reclaim the prepaid site while the builder is still working on it.
+    CancelConstruction {
+        unit: UnitId,
+    },
     ProduceCourier {
         unit: UnitId,
     },
@@ -630,7 +634,7 @@ impl fmt::Display for Error {
             Self::InsufficientCredits => "insufficient credits for production",
             Self::WrongOwner => "player does not own this unit",
             Self::FriendlyTarget => "cannot attack a friendly unit",
-            Self::QueueEmpty => "production queue is empty",
+            Self::QueueEmpty => "no active order to cancel",
             Self::QueueFull => "order queue is full",
             Self::NoPower => "production requires power",
             Self::Busy => "builder is busy or building already exists",
@@ -1527,6 +1531,7 @@ impl World {
                 return self.set_repeat_production(player, unit, enabled);
             }
             Command::CancelProduction { unit } => return self.cancel_production(player, unit),
+            Command::CancelConstruction { unit } => return self.cancel_construction(player, unit),
             Command::Rally { unit, to } => return self.set_rally(player, unit, to),
             Command::Give { to, amount } => return self.give(player, to, amount),
             Command::Orbit { building, at } => return self.orbit_order(player, building, at),
@@ -2082,6 +2087,8 @@ pub(crate) mod tests;
 #[cfg(test)]
 mod travel_test;
 
+#[cfg(test)]
+mod abort_tests;
 #[cfg(test)]
 mod advance_fire_tests;
 #[cfg(test)]

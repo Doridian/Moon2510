@@ -109,7 +109,7 @@ display effects and stay out of saves and tick checksums.
 | Shift and right click | Move over a tile without issuing an attack, even when an enemy is there |
 | Right click with a skirmish factory or base selected | Set a rally point. Right click the building itself to clear it. |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |
-| X | Cancel the last paid item at the selected skirmish factory or base and refund it |
+| X | Cancel an unfinished skirmish building or the last paid item at a factory or base for a full refund |
 | V | Toggle automatic production at that skirmish site |
 | P, H, M, R or F, then right click | With the ED builder selected, place a power plant, base, mine, refinery or factory on a highlighted tile |
 | 8 | Cycle through your surface anti-air units and towers |
@@ -1656,6 +1656,19 @@ positions at the far end.
 Press Q again, Escape or Backspace to cancel targeting. A switches
 to attack-move. Backspace after a click undoes the unsent group order.
 Use **S** or `stop UNIT` to end an active patrol.
+
+## Cancel skirmish construction
+
+Select a builder that is still working and press **X** or click
+**Cancel Build**. The button shows the refund. Once the command takes
+effect, the site is free, the builder is idle and the full price is
+available again. Rebuilding starts from scratch. Use Backspace to undo
+a cancellation or placement before submitting the turn.
+
+In the terminal, use `abort UNIT` with the builder's ID. You can spend
+the refund in the same turn. For example, `abort 1, give 2 37` sends
+37 credits to teammate 2. Completed buildings and sites lost when a
+builder dies give no refund.
 
 ## Skirmish production
 

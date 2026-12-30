@@ -1227,6 +1227,16 @@ fn read_at(
             }
         }
         writeln!(out)?;
+        if world.builder_skirmish()
+            && world
+                .units()
+                .any(|u| u.player() == player && world.construction_refund(u.id()).is_some())
+        {
+            writeln!(
+                out,
+                "abort UNIT cancels construction for a full refund. Use the builder's ID."
+            )?;
+        }
         if let Some(ticks) = world.construction_ticks(Building::Harbor) {
             writeln!(
                 out,
@@ -1514,6 +1524,8 @@ fn command(input: &str) -> Result<Command, &'static str> {
             ["repeat", ..] => return Err("expected repeat UNIT on or repeat UNIT off"),
             ["cancel", unit] => Command::CancelProduction { unit: id(unit)? },
             ["cancel", ..] => return Err("expected cancel UNIT"),
+            ["abort", unit] => Command::CancelConstruction { unit: id(unit)? },
+            ["abort", ..] => return Err("expected abort UNIT"),
             ["rally", unit, "off"] => Command::Rally {
                 unit: id(unit)?,
                 to: None,
@@ -1688,6 +1700,7 @@ fn commands_on(
                 | Command::Dispatch { unit }
                 | Command::Produce { unit }
                 | Command::CancelProduction { unit }
+                | Command::CancelConstruction { unit }
                 | Command::RepeatProduction { unit, .. }
                 | Command::ProduceCourier { unit }
                 | Command::Construct { unit, .. } => Some(unit),
@@ -1709,6 +1722,14 @@ fn commands_on(
             }
         }
         if let Err(e) = preview.issue(player, order) {
+            if e == moon2510::world::Error::QueueEmpty
+                && let Command::CancelConstruction { unit } = order
+            {
+                return Err(format!(
+                    "Command {n}, builder {} has no unfinished building",
+                    unit.get()
+                ));
+            }
             if let Command::Waypoint { unit, .. } = order {
                 match e {
                     moon2510::world::Error::QueueFull => {
@@ -2081,11 +2102,17 @@ fn draw_on(
                 Some((building, at, ticks))
                     if u.player() == player || world.visible(player, at) =>
                 {
-                    writeln!(
+                    write!(
                         out,
                         "Builder, {building:?} at {},{} in {ticks} ticks",
                         at.x, at.y
-                    )?
+                    )?;
+                    if u.player() == player
+                        && let Some(cost) = world.construction_refund(u.id())
+                    {
+                        write!(out, "  abort {} refunds {cost} credits", u.id().get())?;
+                    }
+                    writeln!(out)?
                 }
                 _ => writeln!(out, "Builder")?,
             },
@@ -2723,6 +2750,95 @@ mod tests {
     }
 
     #[test]
+    fn abort_releases_the_site_for_a_move_in_the_same_turn() -> crate::Result<()> {
+        let mut w = moon2510::skirmish::builders(2, 12)?.world().clone();
+        let owner = Player(0);
+        let unit = UnitId::new(1).unwrap();
+        let at = Pos { x: 10, y: 9 };
+        for invalid in ["abort", "abort 0", "abort 1", "abort 1 2", "abort 99"] {
+            assert!(commands(&w, owner, invalid).is_err(), "{invalid}");
+        }
+        let before = w.snapshot();
+        let credits = w.credits(owner);
+        let mut out = Vec::new();
+        let input = b"plant 1 10 9, abort 1, abort 1\nplant 1 10 9, abort 1, move 1 10 9\n";
+        let orders = read_turn(&w, owner, &input[..], &mut out)?.unwrap();
+        assert!(
+            String::from_utf8(out)?.contains("Command 3, builder 1 has no unfinished building")
+        );
+        assert_eq!(w.snapshot(), before);
+        assert_eq!(
+            orders,
+            [
+                Command::Construct {
+                    unit,
+                    building: Building::PowerPlant,
+                    at
+                },
+                Command::CancelConstruction { unit },
+                Command::Move { unit, to: at },
+            ]
+        );
+        for order in orders {
+            w.issue(owner, order)?;
+        }
+        assert_eq!(w.credits(owner), credits);
+        assert_eq!(w.construction_refund(unit), None);
+        w.step()?;
+        assert_eq!(w.unit(unit).unwrap().pos(), at);
+        Ok(())
+    }
+
+    #[test]
+    fn only_the_builder_owner_sees_and_can_claim_the_unfinished_site_refund() -> crate::Result<()> {
+        let game = moon2510::skirmish::builders(3, 12)?
+            .with_teams(&[0, 0, 1])?
+            .with_fog()?;
+        let mut w = game.world().clone();
+        let owner = Player(0);
+        let unit = UnitId::new(1).unwrap();
+        let cost = w.construction_cost(Building::PowerPlant).unwrap();
+        let credits = w.credits(owner);
+        w.issue(owner, command("plant 1 10 9").unwrap())?;
+        w.step()?;
+        assert_eq!(w.construction_refund(unit), Some(cost));
+        assert_eq!(w.credits(owner), credits - cost);
+        assert!(commands(&w, owner, "cancel 1").is_err());
+        for viewer in [owner, Player(1), Player(2)] {
+            let mut out = Vec::new();
+            read_turn(&w, viewer, &b"\n"[..], &mut out)?;
+            let text = String::from_utf8(out)?;
+            assert_eq!(
+                text.contains("Builder, PowerPlant at 10,9"),
+                viewer != Player(2)
+            );
+            assert_eq!(text.contains("abort UNIT"), viewer == owner);
+            assert_eq!(
+                text.contains(&format!("abort 1 refunds {cost} credits")),
+                viewer == owner
+            );
+            if viewer != owner {
+                assert_eq!(
+                    commands(&w, viewer, "abort 1").unwrap_err(),
+                    commands(&w, viewer, "abort 99").unwrap_err()
+                );
+            }
+        }
+        for order in commands(&w, owner, "abort 1, plant 1 10 9").unwrap() {
+            w.issue(owner, order)?;
+        }
+        assert_eq!(w.credits(owner), credits - cost);
+        for _ in 0..w.construction_ticks(Building::PowerPlant).unwrap() {
+            w.step()?;
+        }
+        assert!(commands(&w, owner, "abort 1").is_err());
+        let mut out = Vec::new();
+        read_turn(&w, owner, &b"\n"[..], &mut out)?;
+        assert!(!String::from_utf8(out)?.contains("abort UNIT"));
+        Ok(())
+    }
+
+    #[test]
     fn cancel_refunds_the_last_order_before_the_active_one() -> crate::Result<()> {
         let mut w = game();
         let player = Player(0);
@@ -2733,6 +2849,7 @@ mod tests {
         }
         w.issue(player, Command::Produce { unit })?;
         w.step()?;
+        assert!(commands(&w, player, "abort 2").is_err());
         let active = w.unit(unit).unwrap().production();
         let before = w.snapshot();
         let mut out = Vec::new();

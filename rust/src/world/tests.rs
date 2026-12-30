@@ -1757,7 +1757,7 @@ fn builder_draw_requires_exhausting_the_last_transport_opportunity() {
 }
 
 #[test]
-fn builders_without_a_path_to_fund_combat_draw_even_with_pending_sites() {
+fn builders_draw_only_after_the_last_refundable_site_finishes() {
     let mut w = world();
     let red = w.spawn(RED, pos(2, 2)).unwrap();
     let blue = w.spawn(BLUE, pos(12, 12)).unwrap();
@@ -1775,6 +1775,20 @@ fn builders_without_a_path_to_fund_combat_draw_even_with_pending_sites() {
         )
         .unwrap();
     }
+    assert!(!w.finished());
+    advance(&mut w, 1);
+    assert!(!w.finished());
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    // A refund would exactly cover a power plant, a factory and a vehicle.
+    let mut refunded = w.clone();
+    refunded
+        .issue(RED, Command::CancelConstruction { unit: red })
+        .unwrap();
+    advance(&mut refunded, 1);
+    assert!(!refunded.finished());
+    assert!(refunded.can_arm(RED));
+    assert!(!refunded.can_arm(BLUE));
+    advance(&mut w, 1);
     assert!(w.finished());
     assert_eq!(w.winner(), None);
     assert!(
@@ -2187,10 +2201,12 @@ fn team_builders_can_avoid_a_draw_by_funding_one_factory() {
         .unwrap();
     }
     assert!(!w.finished());
-    assert!(!w.can_arm(BLUE));
+    assert!(w.can_arm(BLUE)); // Can still withdraw the paid site.
     assert!(w.can_arm(RED));
     let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
     advance(&mut w, 2);
+    assert!(!w.can_arm(BLUE));
+    assert!(w.can_arm(RED));
     for (building, at) in [
         (Building::PowerPlant, pos(3, 2)),
         (Building::Factory, pos(2, 1)),

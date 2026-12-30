@@ -178,7 +178,7 @@ mod tests {
     }
 
     #[test]
-    fn builder_draw_counts_unfinished_sites_as_spending_only() {
+    fn refundable_sites_delay_the_draw_until_construction_finishes() {
         let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
         let red = w.spawn(RED, Pos { x: 2, y: 2 }).unwrap();
         let blue = w.spawn(BLUE, Pos { x: 12, y: 12 }).unwrap();
@@ -197,12 +197,22 @@ mod tests {
             )
             .unwrap();
         }
+        w.step().unwrap();
+        assert_eq!(w.skirmish_results(), None);
+        // A victory can still leave a paid site unfinished. It counts
+        // toward spending, without increasing the completed building count.
+        let mut winner = w.clone();
+        winner.units.remove(&blue);
+        let row = winner.skirmish_results().unwrap()[0];
+        assert!(row.won);
+        assert_eq!((row.spent, row.credits, row.buildings), (100, 1400, 0));
+        w.step().unwrap();
         let rows = w.skirmish_results().unwrap();
         assert_eq!(rows.len(), 2);
         for row in rows {
             assert!(!row.won);
             assert_eq!(row.team, None);
-            assert_eq!((row.vehicles, row.buildings, row.queued), (1, 0, 0));
+            assert_eq!((row.vehicles, row.buildings, row.queued), (1, 1, 0));
             assert_eq!((row.spent, row.credits), (100, 1400));
         }
     }

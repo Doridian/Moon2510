@@ -211,6 +211,9 @@ impl World {
                 counted |= bit;
                 available += u64::from(self.credits(u.player));
             }
+            if let Some(refund) = self.construction_refund(u.id) {
+                available += u64::from(refund);
+            }
             if let Some((queued, _)) = u.production()
                 && queued > 0
                 && self.skirmish_producer(u.id)
