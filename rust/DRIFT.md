@@ -10,6 +10,30 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Cross-platform archive ordering
+
+Two custom WD archives can contain different terrain under the same name
+and timestamp. Sorting by raw filename used to select different terrain
+if an accented letter appeared in composed form on one filesystem and
+decomposed form on another. Rust now orders basenames after NFC
+normalization, before ASCII folding. Non-Unicode and indistinguishable
+NFC names fail at discovery. Archive member names and stamps keep
+their original semantics. Matching data remains necessary to join.
+
+## Sight at tile boundaries and replay limits
+
+Rust previously let an interpolated contact crossing a diagonal take
+a click from a hidden side tile. Motion now uses the same sight history
+as tracks and falls back to the confirmed position at the edge of fog.
+The terminal map and roster use the same building cells as the graphical
+client. LC3 still remembers scouted emplacements. Targeting by known
+unit ID and the simulation's footprint checks are unchanged.
+
+A bounded window replay used to show pause as soon as the last turn
+was read. The play control now follows the displayed tick, so Enter
+pauses anywhere in that turn. Playback still stops at the requested
+boundary and verifies the unread tail.
+
 ## Procedural skirmish models
 
 Rust draws original tracked vehicles and industrial buildings on its

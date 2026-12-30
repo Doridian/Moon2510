@@ -632,33 +632,31 @@ impl Headings {
             let moved = pose.pos != pos;
             let motion = motion_of(u, &stacks);
             let continuous = motion.is_some() && motion == pose.motion;
-            // A visible unit may have just crossed the edge of a moving
-            // sight radius. Never draw it back into a now-hidden tile.
+            // The interpolated symbol is also a click target. Its whole
+            // step, including both corners of a diagonal, must stay in
+            // sight on both frames. Otherwise draw only at the destination.
+            let sight = motion.map(|_| TrailSight::sample(world, viewer, layer, pos));
             pose.previous = (moved
                 && continuous
-                && pose.pos.x.abs_diff(pos.x) <= 1
-                && pose.pos.y.abs_diff(pos.y) <= 1
                 && !stacks.contains(&pose.pos)
-                && world.visible_on(viewer, layer, pose.pos))
+                && pose.trail_sight.covers(pose.pos, pos)
+                && sight.is_some_and(|s| s.covers(pos, pose.pos)))
             .then_some(pose.pos);
-            if layer == Layer::Surface && motion.is_some() && !u.is_aircraft() {
-                let sight = TrailSight::sample(world, viewer, layer, pos);
-                if let Some(from) = pose.previous
-                    && pose.trail_sight.covers(from, pos)
-                    && sight.covers(pos, from)
-                {
-                    if self.trails.len() == MAX_TRAILS {
-                        self.trails.pop_front();
-                    }
-                    self.trails.push_back(Trail {
-                        from,
-                        to: pos,
-                        age: 0,
-                        ship: u.is_ship(),
-                        carrier: u.is_carrier(),
-                    });
+            pose.trail_sight = sight.unwrap_or_default();
+            if layer == Layer::Surface
+                && !u.is_aircraft()
+                && let Some(from) = pose.previous
+            {
+                if self.trails.len() == MAX_TRAILS {
+                    self.trails.pop_front();
                 }
-                pose.trail_sight = sight;
+                self.trails.push_back(Trail {
+                    from,
+                    to: pos,
+                    age: 0,
+                    ship: u.is_ship(),
+                    carrier: u.is_carrier(),
+                });
             }
             pose.motion = motion;
             self.moving |= pose.previous.is_some();
@@ -752,7 +750,7 @@ mod tests {
     }
 
     #[test]
-    fn diagonal_trail_requires_continuous_sight_of_both_corners() -> crate::Result<()> {
+    fn diagonal_motion_and_trails_require_continuous_sight_of_both_corners() -> crate::Result<()> {
         let viewer = Player(0);
         let enemy = Player(1);
         let layer = Layer::Surface;
@@ -786,7 +784,9 @@ mod tests {
                     .trails(viewer, w.tick(), layer)
                     .iter()
                     .any(|t| t.from == from);
-                assert_eq!(exists, i == 0 && start == 4 && end == 4);
+                let continuous = i == 0 && start == 4 && end == 4;
+                assert_eq!(exists, continuous);
+                assert_eq!(h.offset(unit, 0.5) != [0.; 2], continuous);
             }
         }
         Ok(())

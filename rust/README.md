@@ -387,6 +387,12 @@ to resolve updates and cross-archive links. A single WD file still works
 for inspecting an individual release. Use the same data on all peers.
 The ED and UCS modes use the directory, including updated unit parameters.
 
+For custom packs, newer member timestamps win. Equal timestamps use
+the archive filename in Unicode NFC, ordered by ASCII uppercase and
+then by exact spelling. Keep the original filenames on all peers.
+The loader rejects non-Unicode filenames and duplicate names after
+normalization.
+
 ```sh
 cargo run --locked --release -- scripts /path/to/WDFiles
 cargo run --locked --release -- campaigns /path/to/WDFiles
@@ -737,7 +743,10 @@ The checkpoint or recording remembers the setting when you resume.
 
 Friendly units reveal 4×4 squares of tiles. Explored ground remains dim
 when units leave. Hidden enemies disappear from the board, roster and
-minimap. Losing sight cancels target tracking. New attack and harvest
+minimap. If you see only part of an enemy building, both clients show
+the visible cells. The terminal roster gives a visible coordinate when
+the center is hidden. A moving unit only crosses a diagonal on screen
+if both corner cells stayed in sight. Losing sight cancels target tracking. New attack and harvest
 orders require current sight. The bot explores when no enemies are visible.
 In LC3, discovered fixed structures remain targetable. Night shortens
 a sight radius above one cell by one cell. The first night lasts from

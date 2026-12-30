@@ -32,11 +32,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Install X11 runtime and select Mesa Lavapipe
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: |
+          # Retry a stalled driver download before it takes the whole step.
+          apt_opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
+          sudo apt-get "${apt_opts[@]}" update
           # winit loads X11 keyboard and cursor libraries at runtime.
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get "${apt_opts[@]}" install -y --no-install-recommends \
             libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool \
             libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxi6 libxrandr2
           drivers=(/usr/share/vulkan/icd.d/lvp_icd*.json)

@@ -75,6 +75,25 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Fog boundaries, replay controls and archive names
+
+- Terminal and graphical clients share one rule for drawing partial
+  buildings. [The same plant](src/terminal/fog_tests.rs) exercises map
+  labels, coordinates, graphical picking and shot markers. For moving
+  targets, interpolation across a diagonal needs both corner cells in
+  sight before and after the step. A hidden corner accepts a move order.
+- Enter pauses during the final turn of a bounded replay. The regression
+  holds tick 6, resumes to tick 10 and verifies the rest of the recording
+  with both HUD settings.
+- [Archive ordering](src/archive/library.rs) normalizes WD basenames
+  before ASCII folding. The equal-stamp test selects identical terrain
+  with composed and decomposed names. Only the ordering keys change.
+- Linux passed 1,060 headless tests, 517 graphical client tests, 15
+  Vulkan/model checks, nine exports and strict Clippy. The 150-tick
+  comparison passed again. [CI on 62e04cb5](https://github.com/Doridian/Moon2510/actions/runs/52806317960)
+  passed that check on Linux. Its separate graphics worker timed out
+  downloading Mesa. The installer now bounds and retries transfers.
+
 ### Comparing the graphical client with the release simulation
 
 - The [native workflow](../.github/workflows/rust.yml) generates

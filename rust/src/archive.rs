@@ -704,6 +704,35 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn equal_stamp_overlays_choose_the_same_terrain_for_nfc_and_nfd_filenames() -> Result<()> {
+        use crate::session::terrain_id;
+        use std::fs;
+
+        let root = std::env::temp_dir().join(format!("moon-wd-nfc-{}", std::process::id()));
+        fs::create_dir(&root)?;
+        let flat = fixture(false, &[("Levels/A.lnd", 0)]);
+        let mut raised = flat.clone();
+        // The raw WD and LND3 headers are each 24 bytes. Change the first
+        // height, keeping the member path, archive stamp and size identical.
+        assert_eq!(&raised[24..28], b"LD\0\x03");
+        raised[48] = 1;
+        let expected = terrain_id(&Archive::parse(flat.clone())?.land("A")?);
+        assert_ne!(
+            expected,
+            terrain_id(&Archive::parse(raised.clone())?.land("A")?)
+        );
+        for (form, name) in [("nfc", "é.wd"), ("nfd", "e\u{301}.wd")] {
+            let dir = root.join(form);
+            fs::create_dir(&dir)?;
+            fs::write(dir.join(name), &raised)?;
+            fs::write(dir.join("F.wd"), &flat)?;
+            let land = Library::open(&dir)?.land("A")?;
+            assert_eq!(terrain_id(&land), expected, "{form}");
+        }
+        fs::remove_dir_all(root)
+    }
+
+    #[test]
     fn overlay_uses_stamps_and_preserves_displaced_ids_across_archives() {
         use std::fs;
         let dir = std::env::temp_dir().join(format!("moon-wd-{}", std::process::id()));

@@ -4,8 +4,30 @@ use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use unicode_normalization::UnicodeNormalization;
+
+// Filesystems can return composed or decomposed spellings of the same
+// basename. Normalize before ASCII folding, but open the original path.
+fn add_archive(files: &mut BTreeMap<(String, String), PathBuf>, path: PathBuf) -> Result<()> {
+    let name: String = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| invalid(format!("non-Unicode WD archive filename: {path:?}")))?
+        .nfc()
+        .collect();
+    match files.entry((name.to_ascii_uppercase(), name)) {
+        std::collections::btree_map::Entry::Occupied(old) => Err(invalid(format!(
+            "duplicate WD archive filename after NFC normalization: {:?} and {path:?}",
+            old.get()
+        ))),
+        std::collections::btree_map::Entry::Vacant(slot) => {
+            slot.insert(path);
+            Ok(())
+        }
+    }
+}
 
 // Keep open handles, never paths supplied by a WD member. Large unrelated
 // archives (sounds, textures) cost only a directory scan.
@@ -63,10 +85,10 @@ impl Archive {
     }
 
     /// Index regular *.wd files directly in WDFiles. Newest directory stamp
-    /// wins. Ties retain the first entry in deterministic archive name order.
-    /// Lists use normalized path order across archives.
+    /// wins. Ties use NFC basenames in ASCII uppercase order, then exact
+    /// NFC order. Non-Unicode and duplicate NFC basenames are rejected.
     pub fn open(dir: &Path) -> Result<Self> {
-        let mut files = Vec::new();
+        let mut files = BTreeMap::new();
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
@@ -78,18 +100,17 @@ impl Archive {
                 if files.len() >= 256 {
                     return Err(invalid("too many WD archives"));
                 }
-                files.push(path);
+                add_archive(&mut files, path)?;
             }
         }
         if files.is_empty() {
             return Err(Error::new(ErrorKind::NotFound, "no WD archives"));
         }
-        files.sort_by_cached_key(|path| (path.as_os_str().to_ascii_uppercase(), path.clone()));
         let mut sources = Vec::new();
         let mut names = BTreeMap::<String, Member>::new();
         let mut displaced = BTreeMap::<(String, [u8; 16]), Member>::new();
         let mut count = 0;
-        for path in files {
+        for path in files.into_values() {
             let file = File::open(&path)?;
             let len = usize::try_from(file.metadata()?.len())
                 .map_err(|_| invalid("WD archive too large"))?;
@@ -188,4 +209,51 @@ fn guid(text: &str) -> Result<[u8; 16]> {
     id[4..6].reverse();
     id[6..8].reverse();
     Ok(id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn archive_keys_fold_after_composition_and_keep_case_only_ties() -> Result<()> {
+        // Exercise both spellings even on filesystems that expose only one.
+        let mut files = BTreeMap::new();
+        for name in ["e\u{301}.wd", "a.wd", "F.wd", "A.wd"] {
+            add_archive(&mut files, name.into())?;
+        }
+        let duplicate = add_archive(&mut files, "é.wd".into()).unwrap_err();
+        assert_eq!(duplicate.kind(), ErrorKind::InvalidData);
+        assert!(
+            duplicate
+                .to_string()
+                .contains("duplicate WD archive filename")
+        );
+        let order: Vec<_> = files.values().map(|path| path.to_str().unwrap()).collect();
+        assert_eq!(order, ["A.wd", "a.wd", "F.wd", "e\u{301}.wd"]);
+        Ok(())
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn a_non_unicode_archive_name_cannot_enter_the_overlay() {
+        use std::ffi::OsString;
+        #[cfg(unix)]
+        let path = {
+            use std::os::unix::ffi::OsStringExt;
+            OsString::from_vec(b"\xff.wd".to_vec())
+        };
+        #[cfg(windows)]
+        let path = {
+            use std::os::windows::ffi::OsStringExt;
+            OsString::from_wide(&[0xd800, 0x2e, 0x77, 0x64])
+        };
+        let error = add_archive(&mut BTreeMap::new(), path.into()).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::InvalidData);
+        assert!(
+            error
+                .to_string()
+                .contains("non-Unicode WD archive filename")
+        );
+    }
 }

@@ -1239,11 +1239,20 @@ impl App {
             {
                 self.advance = None;
             }
-            if state.finished() && self.review_back == 0 {
+            if self.presentation_finished() {
                 self.running = false;
             }
         }
         self.finish_bookmark();
+    }
+
+    // A bounded replay consumes its final turn before presenting any of
+    // its ticks. Keep Enter and the play/pause label in sync until the
+    // last frame has actually elapsed. Ordinary games still stop on finish.
+    fn presentation_finished(&self) -> bool {
+        self.review_back == 0
+            && self.state.as_ref().is_some_and(Match::finished)
+            && !self.watching()
     }
 
     fn set_speed(&mut self, speed: Speed) {
@@ -1332,7 +1341,7 @@ impl App {
                 break;
             }
         }
-        if self.review_back == 0 && self.state.as_ref().is_some_and(Match::finished) {
+        if self.presentation_finished() {
             self.running = false;
         }
         if redraw && let Some(window) = &self.window {

@@ -259,6 +259,53 @@ fn enter_replays_verified_ticks_before_advancing_the_reader() -> Result<()> {
 }
 
 #[test]
+fn enter_pauses_and_resumes_the_last_turn_of_a_replay_range() -> Result<()> {
+    for (case, hidden) in [("pause-hud", false), ("pause-clean", true)] {
+        playback(case, |mut app, saves| {
+            app.state.as_mut().unwrap().remaining = 2;
+            if hidden {
+                app.key(KeyCode::KeyH)?;
+            }
+            for _ in 1..=6 {
+                app.present(app.next)?;
+            }
+            // Tick 10 is already verified, but the viewer must still be
+            // able to pause on any presented frame of this last turn.
+            let displayed = |app: &App, tick: u64| {
+                let state = app.state.as_ref().unwrap();
+                assert!(state.finished());
+                assert!(state.game.save() == saves[2]);
+                assert_eq!(app.visible_world(state).tick(), tick);
+                assert!(app.watching());
+                let mut c = Canvas::new(1200, 740);
+                app.frame(&mut c, state);
+                assert_eq!(c.no_hud, hidden);
+            };
+            displayed(&app, 6);
+            assert!(app.running && !app.inspecting_tick);
+            app.key(Enter)?;
+            app.present(app.next + Duration::from_secs(1))?;
+            displayed(&app, 6);
+            assert!(app.inspecting_tick && !app.running);
+            app.key(Enter)?;
+            for tick in 7..=10 {
+                app.present(app.next)?;
+                displayed(&app, tick);
+                assert!(app.running && !app.inspecting_tick);
+            }
+            app.present(app.next)?;
+            assert!(!app.running && !app.watching());
+            assert_eq!(app.frame_index, TICKS_PER_TURN);
+            let state = app.state.unwrap();
+            assert!(state.game.save() == saves[2]);
+            state.playback.unwrap().verify_tail(&state.game)?;
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+#[test]
 fn playing_back_to_the_range_end_leaves_the_unread_tail_for_verification() -> Result<()> {
     playback("range", |mut app, saves| {
         app.state.as_mut().unwrap().remaining = 2;

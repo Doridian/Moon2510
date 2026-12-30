@@ -164,30 +164,8 @@ mod tests {
 
     #[test]
     fn hidden_half_of_a_sighted_plant_accepts_no_target_or_shot_marker() -> crate::Result<()> {
-        // Give the synthetic plant a two-cell footprint extending north,
-        // then use normal construction so the test runs without WDFiles.
-        let mut bytes = skirmish::builders(2, 12)?.world().snapshot();
-        // Power plant plan ends in price, duration, demand and footprint.
-        let plan = [100, 0, 0, 0, 20, 0, 0, 0, 0, 128, 0, 0];
-        let offset = bytes.windows(plan.len()).position(|v| v == plan).unwrap() + 8;
-        bytes[offset..offset + 4].copy_from_slice(&0x3000_0088u32.to_le_bytes());
-        let mut w = World::restore(Land::flat(64, 64)?, &bytes)?;
-        w.enable_fog()?;
-        let owner = Player(1);
-        let unit = w.units().find(|u| u.player() == owner).unwrap().id();
-        let to = Pos { x: 9, y: 21 };
-        w.issue(owner, Command::Move { unit, to })?;
-        for _ in 0..64 {
-            w.step()?;
-        }
-        assert_eq!(w.unit(unit).unwrap().pos(), to);
-        let at = Pos { x: 9, y: 20 };
-        let building = Building::PowerPlant;
-        w.issue(owner, Command::Construct { unit, at, building })?;
-        for _ in 0..w.construction_ticks(building).unwrap() {
-            w.step()?;
-        }
-        check_contact(&client(), &w, Player(0), at, Pos { x: 9, y: 19 });
+        let (w, anchor, tip) = crate::terminal::fog_tests::partial_plant()?;
+        check_contact(&client(), &w, Player(0), anchor, tip);
         Ok(())
     }
 

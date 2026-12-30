@@ -51,6 +51,7 @@ mod water;
 mod waypoint;
 
 use super::{Advance, Canvas, KeyCode, Speed, Vertex, art, terrain};
+pub(super) use crate::terminal::structure_visible;
 use font8x8::{BASIC_FONTS, UnicodeFonts};
 use minimap::Minimap;
 use moon2510::mesh::Footprint;
@@ -673,20 +674,6 @@ fn stack_tile(unit: &Unit, stacks: &BTreeSet<Pos>) -> Option<Pos> {
         return None;
     }
     unit.tiles().find(|at| stacks.contains(at))
-}
-
-// One sighted cell identifies a structure. Draw its footprint only where
-// the player can see it. LC3 remembers scouted emplacements.
-pub(super) fn structure_visible(
-    world: &World,
-    player: Player,
-    owner: Player,
-    layer: Layer,
-    at: Pos,
-) -> bool {
-    owner == player
-        || world.visible_on(player, layer, at)
-        || world.lc3() && player == Player(1) && world.explored_on(player, layer, at)
 }
 
 // Called only for visible units. A partial structure gets a one-tile

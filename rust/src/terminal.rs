@@ -44,6 +44,20 @@ pub(crate) fn teammate(world: &World, viewer: Player, other: Player) -> bool {
     viewer != other && world.team(viewer).is_some() && !world.hostile(viewer, other)
 }
 
+// Seeing one tile makes a structure targetable by ID, but its other cells
+// can still be hidden. LC3 also marks previously scouted emplacements.
+pub(crate) fn structure_visible(
+    world: &World,
+    player: Player,
+    owner: Player,
+    layer: Layer,
+    at: Pos,
+) -> bool {
+    owner == player
+        || world.visible_on(player, layer, at)
+        || world.lc3() && player == Player(1) && world.explored_on(player, layer, at)
+}
+
 fn team_roster(world: &World, viewer: Player, out: &mut impl Write) -> io::Result<()> {
     if world.team(viewer).is_none() {
         return Ok(());
@@ -1922,6 +1936,7 @@ fn draw_on(
     let mut cells = BTreeMap::new();
     let mut aircraft = false;
     let mut width = map.width().to_string().len() + 1;
+    let known = |unit: &Unit, at| structure_visible(world, player, unit.player(), layer, at);
     for unit in world.visible_units_on(player, layer) {
         let base = if unit.building().is_some() {
             b'A'
@@ -1936,7 +1951,7 @@ fn draw_on(
             ""
         };
         let label = format!("{ally}{letter}{}", unit.id().get());
-        for at in unit.tiles() {
+        for at in unit.tiles().filter(|&at| known(unit, at)) {
             // Keep both visible IDs, always ground first, regardless of
             // which was spawned first.
             let cell = cells.entry((at.x, at.y)).or_insert_with(String::new);
@@ -2034,6 +2049,12 @@ fn draw_on(
     }
     writeln!(out, "  ID Side   X   Y     Hull HP      Shield  Unit")?;
     for u in world.visible_units_on(player, layer) {
+        let Some(pos) = std::iter::once(u.pos())
+            .chain(u.tiles())
+            .find(|&at| known(u, at))
+        else {
+            continue;
+        };
         // Production and cargo stay private even with shared sight.
         let details = u.player() == player || !world.fog_enabled();
         let shield = match u.shield() {
@@ -2045,8 +2066,8 @@ fn draw_on(
             "{:>4}  P{:<2} {:>3} {:>3} {:>11} {shield:>11}  ",
             u.id().get(),
             u.player().0,
-            u.pos().x,
-            u.pos().y,
+            pos.x,
+            pos.y,
             format!("{}/{}", u.hp(), u.max_hp())
         )?;
         if details && let ticks @ 1.. = u.shield_timer() {
@@ -2449,6 +2470,9 @@ pub(crate) fn aircraft_stack(
     }
     Err("aircraft never reached friendly tank".into())
 }
+
+#[cfg(test)]
+pub(crate) mod fog_tests;
 
 #[cfg(test)]
 mod tests {

@@ -147,6 +147,65 @@ fn right_click_tracks_the_enemy_but_shift_targets_the_underlying_tile() -> Resul
 }
 
 #[test]
+fn diagonal_enemy_motion_cannot_turn_a_fogged_corner_click_into_an_attack() -> Result<()> {
+    use moon2510::{
+        land::Land,
+        turns::{Host, MachineId, OrderNo, OrderSource},
+        world::Player,
+    };
+    let viewer = Player(0);
+    let from = Pos { x: 12, y: 7 };
+    let to = Pos { x: 11, y: 8 };
+    let corner = Pos { x: 12, y: 8 };
+    for (start, end) in [(4, 3), (3, 4), (4, 4)] {
+        let mut world = World::new(Land::flat(32, 16)?, 1);
+        let unit = world.spawn(viewer, Pos { x: 4, y: 4 })?;
+        let spotter = world.spawn(viewer, Pos { x: 8, y: start })?;
+        let target = world.spawn(Player(1), from)?;
+        let mut state = client().state.unwrap();
+        state.game = crate::Session::new(world, 2)?.with_fog()?;
+        assert_eq!(state.game.world().visible(viewer, corner), start == 4);
+        let mut app = App::new(state);
+        app.selected = [unit].into();
+        let mut host = Host::new(2)?;
+        let mut enemy = OrderSource::new(MachineId(1), OrderNo(0))?;
+        host.submit(enemy.issue(Command::Move { unit: target, to })?)?;
+        if start != end {
+            let mut local = OrderSource::new(MachineId(0), OrderNo(0))?;
+            host.submit(local.issue(Command::Move {
+                unit: spotter,
+                to: Pos { x: 8, y: end },
+            })?)?;
+        }
+        app.state.as_mut().unwrap().game.advance(host.seal()?)?;
+        app.show_frame(0);
+        app.phase = 1. / 3.;
+        let state = app.state.as_ref().unwrap();
+        let w = app.visible_world(state);
+        assert_eq!(w.unit(target).unwrap().pos(), to);
+        assert!(w.visible(viewer, from) && w.visible(viewer, to));
+        assert_eq!(w.visible(viewer, corner), end == 4);
+
+        // At one third of the step, the moving symbol would overlap the
+        // top-left of the empty corner. Its final position does not.
+        let c = Canvas::new(SIZE.width, SIZE.height);
+        let view = app.board_view(&c, w);
+        let (_, size) = view.unit_symbol(w.unit(target).unwrap());
+        let point = view.center(corner).map(|v| v - 0.4 * size);
+        assert_eq!(view.pick(&c, w, point), Some(corner));
+        app.cursor = point.map(|v| v * c.scale);
+        app.click(SIZE, MouseButton::Right)?;
+        let expected = if start == 4 && end == 4 {
+            Command::Attack { unit, target }
+        } else {
+            Command::Move { unit, to: corner }
+        };
+        assert_eq!(app.inputs, [expected], "spotter y {start} -> {end}");
+    }
+    Ok(())
+}
+
+#[test]
 fn samples_settle_before_the_network_barrier_without_advancing_the_turn() -> Result<()> {
     let mut app = client();
     let unit = app.single().unwrap();
