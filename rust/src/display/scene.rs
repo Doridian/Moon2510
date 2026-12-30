@@ -2420,7 +2420,7 @@ impl super::App {
             self.producer_panel(c, world, producer, state.peer.is_none(), sale.as_ref());
             return;
         }
-        if self.draw_watch(c, state) || self.draw_command_bar(c, state) {
+        if self.draw_watch(c, state, &view) || self.draw_command_bar(c, state) {
             return;
         }
         if self.selected.is_empty() && state.game.objective() == Objective::None && !state.auto {

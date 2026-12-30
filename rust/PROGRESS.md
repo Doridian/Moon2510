@@ -75,6 +75,15 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Replay coordinates at rules 116
+
+- The [skirmish replay footer](src/display/scene/watch.rs) shows the
+  hovered tile and zoom for `--camera`. Board and minimap positions
+  use the same scaled pointer. Cover fog, minimap margins and the HUD.
+- Linux passed all 1,017 enabled headless tests, 416 graphics tests,
+  four Vulkan checks, both screenshot tests on Lavapipe and strict
+  Clippy, including the new obstacle replay.
+
 ### Sight of unfinished construction at rules 116
 
 - [Reservation visibility](src/world/outpost.rs) checks each construction

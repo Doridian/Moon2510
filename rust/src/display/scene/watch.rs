@@ -1,5 +1,5 @@
 //! Local perspective controls for verified skirmish replay frames.
-use super::{BOTTOM, Camera, Canvas, GOLD, INK, KeyCode, MUTED, PAPER, art};
+use super::{BOTTOM, Camera, Canvas, GOLD, INK, KeyCode, MUTED, PAPER, View, art};
 use crate::{Match, Objective, display::App};
 use moon2510::session::TICKS_PER_TURN;
 
@@ -80,7 +80,29 @@ impl App {
             .find_map(|(key, left, width, _)| (left..left + width).contains(&x).then_some(key))
     }
 
-    pub(super) fn draw_watch(&self, c: &mut Canvas, state: &Match) -> bool {
+    // Use the same physical pointer and projected tile as a click. Show
+    // coordinates even over fog without querying any unit or ore there.
+    fn camera_hint(
+        &self,
+        c: &Canvas,
+        world: &moon2510::world::World,
+        view: &View,
+    ) -> Option<String> {
+        let cursor = self.cursor.map(|v| v / c.scale);
+        let tile = view.pick(c, world, cursor).or_else(|| {
+            let [x, y] = view.minimap_focus(cursor)?;
+            Some(moon2510::world::Pos {
+                x: (x as u16).min(world.land().width() - 1),
+                y: (y as u16).min(world.land().height() - 1),
+            })
+        })?;
+        Some(format!(
+            "TILE {} {}   ZOOM {:.2}",
+            tile.x, tile.y, self.camera.zoom
+        ))
+    }
+
+    pub(super) fn draw_watch(&self, c: &mut Canvas, state: &Match, view: &View) -> bool {
         if !self.watching() {
             return false;
         }
@@ -118,9 +140,11 @@ impl App {
             art::team(player),
         );
         c.text(316., top + 23., &vision, 1.25, MUTED);
+        let camera = self.camera_hint(c, world, view);
         let hint = self
             .notice
             .as_deref()
+            .or(camera.as_deref())
             .unwrap_or(", / . STEP WITHIN LAST TURN");
         let scale = (366. / (9. * hint.len() as f32)).min(1.25);
         c.text(810., top + 3., hint, scale, GOLD);
@@ -134,4 +158,40 @@ impl App {
         );
         true
     }
+}
+
+#[test]
+fn camera_readout_tracks_board_and_minimap_without_probing_fog() -> crate::Result<()> {
+    use moon2510::{land::Land, world::Pos};
+    let mut app = crate::display::tests::client_on(Land::flat(64, 64)?);
+    let state = app.state.take().unwrap();
+    let game = state.game.with_fog()?;
+    let world = game.world();
+    let far = Pos { x: 63, y: 63 };
+    assert!(!world.visible(state.player, far));
+    app.camera.zoom = 1.25;
+    app.camera.focus = [8.5, 9.5];
+    for size in [[1200, 740], [2400, 1480]] {
+        let c = Canvas::new(size[0], size[1]);
+        let view = app.camera.view(&c, world);
+        let map = view.minimap.as_ref().unwrap();
+        let physical = |point: [f32; 2]| point.map(|p| p * c.scale);
+        app.cursor = physical(map.center(far));
+        assert_eq!(
+            app.camera_hint(&c, world, &view).as_deref(),
+            Some("TILE 63 63   ZOOM 1.25")
+        );
+        let at = Pos { x: 8, y: 9 };
+        app.cursor = physical(view.center(at));
+        assert_eq!(
+            app.camera_hint(&c, world, &view).as_deref(),
+            Some("TILE 8 9   ZOOM 1.25")
+        );
+        app.cursor = physical([24., c.h - 30.]);
+        assert_eq!(app.camera_hint(&c, world, &view), None);
+        let [left, bottom] = map.lower_left();
+        app.cursor = physical([left + 1., bottom - 1.]);
+        assert_eq!(app.camera_hint(&c, world, &view), None);
+    }
+    Ok(())
 }

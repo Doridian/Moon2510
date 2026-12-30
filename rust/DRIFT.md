@@ -10,6 +10,12 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Replay coordinates at rules 116
+
+Hovering over the map or minimap in a skirmish replay shows tile
+coordinates and the current zoom. The readout works over fog and
+reports no details of occupants or deposits.
+
 ## Visible reservations behind a hidden builder at rules 116
 
 The rules 113 correction covered a visible builder working on hidden

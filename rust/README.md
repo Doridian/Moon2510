@@ -1708,6 +1708,9 @@ designated player.
 
 Add `--camera 9 9 4` to inspect tile (9, 9) at 4× in a window or PNG.
 Use zero-based map coordinates and a zoom between 0.4 and 5 inclusive.
+In a skirmish replay, point at the board or minimap to read the tile
+and current zoom in the lower right. For instance, if the footer reads
+`TILE 9 9   ZOOM 4.00`, use `--camera 9 9 4`.
 The camera starts on the viewer's home layer, with no selection or
 automatic tracking. It stays within the map near an edge. Panning to
 an unseen base leaves it hidden. For example, to inspect a Basin start, run
