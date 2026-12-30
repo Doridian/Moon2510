@@ -1889,7 +1889,9 @@ A firing gun points along the shot immediately, even mid-turn.
 Click or drag over the vehicle where you see it. Shift and right
 click still targets the terrain beneath it. Fast playback skips the
 intermediate positions. At close zoom, smoke indicates a unit below
-33% hull. Visible combat deaths give a brief flash and sparks. If a
+33% hull. A direct hit lights the struck tile for three more ticks if
+both ends of the shot were visible. Losing sight extinguishes it.
+Visible combat deaths give a brief flash and sparks. If a
 rocket destroys an aircraft above a tank, both effects stay in the
 upper half of the tile.
 

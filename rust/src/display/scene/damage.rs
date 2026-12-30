@@ -33,6 +33,30 @@ fn wisp(c: &mut Canvas, center: [f32; 2], radius: f32, age: f32, opacity: f32) {
     lobe(c, center, radius, tint(opacity), tint(0.));
 }
 
+/// Fade the light on the struck tile over the next three ticks. No
+/// direction or stack information survives the original tracer.
+pub(super) fn afterglow(c: &mut Canvas, center: [f32; 2], size: f32, age: f32) {
+    if !(1.0..4.0).contains(&age) {
+        return;
+    }
+    let life = (4. - age) / 3.;
+    let radius = size.min(96.) * (0.48 - 0.15 * life);
+    lobe(
+        c,
+        center,
+        radius,
+        [1., 0.26, 0.03, 0.62 * life],
+        [1., 0.12, 0., 0.],
+    );
+    lobe(
+        c,
+        center,
+        radius * 0.58,
+        [1., 0.94, 0.55, 0.78 * life * life],
+        [1., 0.52, 0.06, 0.],
+    );
+}
+
 /// Keep the projectile's color and silhouette for a quarter second.
 /// A brief glow leaves the hull visible as the sparks move outward.
 pub(super) fn impact(
@@ -210,6 +234,25 @@ mod tests {
         let mut c = Canvas::new(1200, 740);
         smoke(&mut c, u, [600., 370.], size, tick);
         c.vertices.into_iter().map(|v| (v.pos, v.color)).collect()
+    }
+
+    #[test]
+    fn direct_light_fades_in_place_and_never_spills_outside_the_tile() {
+        for size in [8., 64., 144.] {
+            let mut last = 1.;
+            for age in [1., 1.5, 2., 3.75, 4.] {
+                let mut c = Canvas::new(1200, 740);
+                afterglow(&mut c, [600., 370.], size, age);
+                assert_eq!(c.vertices.is_empty(), age == 4.);
+                for v in &c.vertices {
+                    assert!((v.pos[0] * 600.).abs() < size * 0.5);
+                    assert!((v.pos[1] * 370.).abs() < size * 0.5);
+                }
+                let alpha = c.vertices.iter().map(|v| v.color[3]).fold(0., f32::max);
+                assert!(alpha < last);
+                last = alpha;
+            }
+        }
     }
 
     #[test]

@@ -134,6 +134,7 @@ pub(super) struct Headings {
     moving: bool,
     bursts: Vec<Burst>,
     impacts: Vec<Impact>,
+    direct_hits: BTreeMap<Pos, u8>,
     combat: Option<(Pos, u64)>,
 }
 
@@ -227,6 +228,14 @@ impl Headings {
         &self.bursts
     }
 
+    /// Direct fire identifies a tile, never a particular occupant. The
+    /// instantaneous tracer already draws the initial flash at age zero.
+    pub fn afterglows(&self) -> impl Iterator<Item = (Pos, u8)> + '_ {
+        self.direct_hits
+            .iter()
+            .filter_map(|(&tile, &age)| (age > 0).then_some((tile, age)))
+    }
+
     pub fn impacts(&self) -> &[Impact] {
         &self.impacts
     }
@@ -302,6 +311,7 @@ impl Headings {
             self.units.clear();
             self.bursts.clear();
             self.impacts.clear();
+            self.direct_hits.clear();
             self.combat = None;
         }
         // A missing unit could have entered fog, changed layers or been
@@ -342,18 +352,26 @@ impl Headings {
         }
         self.last = Some(now);
         let impact = self.impacts.last().filter(|p| p.age == 0).map(|p| p.tile);
-        let shot = || {
-            world.shots_on(layer).iter().find_map(|&(from, to)| {
-                (world.visible_on(viewer, layer, from) && world.visible_on(viewer, layer, to))
-                    .then_some(to)
-            })
-        };
-        if let Some(at) = impact.or_else(shot) {
+        self.direct_hits.retain(|&tile, age| {
+            *age += 1;
+            *age < 4 && world.visible_on(viewer, layer, tile)
+        });
+        let mut first_hit = None;
+        for &(from, to) in world.shots_on(layer) {
+            if world.visible_on(viewer, layer, from) && world.visible_on(viewer, layer, to) {
+                first_hit.get_or_insert(to);
+                // Multiple rays can hit a stack. Keep one fading light on
+                // the terrain, independent of where any survivor moves.
+                self.direct_hits.insert(to, 0);
+            }
+        }
+        if let Some(at) = impact.or(first_hit) {
             self.combat = Some((at, world.tick()));
         } else if self.combat(world, viewer, layer).is_none() {
             self.combat = None;
         }
         self.moving = !self.impacts.is_empty()
+            || self.afterglows().next().is_some()
             || world
                 .projectile_segments()
                 .any(|s| moving_shot(world, viewer, layer, s));
@@ -927,6 +945,7 @@ mod tests {
         let shooter = world.spawn(Player(1), at(11, 4))?;
         let target = world.spawn(Player(2), at(12, 4))?;
         world.spawn(Player(3), at(1, 4))?;
+        world.spawn(Player(4), at(22, 4))?;
         world.enable_fog()?;
         world.issue(
             Player(1),
@@ -945,15 +964,34 @@ mod tests {
         assert!(world.visible(Player(3), at(11, 4)));
         assert!(!world.visible(Player(3), at(12, 4)));
         assert_eq!(hidden.combat(&world, Player(3), Layer::Surface), None);
+        assert!(hidden.direct_hits.is_empty());
+        hidden.observe(&world, Player(4), Layer::Surface);
+        assert!(!world.visible(Player(4), at(11, 4)));
+        assert!(world.visible(Player(4), at(12, 4)));
+        assert!(hidden.direct_hits.is_empty());
+        assert_eq!(h.afterglows().count(), 0);
         world.issue(Player(1), Command::Stop { unit: shooter })?;
         world.step()?;
         h.observe(&world, me, Layer::Surface);
         assert_eq!(h.combat(&world, me, Layer::Surface), Some((at(12, 4), 1)));
+        assert_eq!(h.afterglows().collect::<Vec<_>>(), [(at(12, 4), 1)]);
+        let mut changed = h.clone();
+        changed.observe(&world, Player(1), Layer::Surface);
+        assert!(changed.direct_hits.is_empty());
         let mut uninterrupted = world.clone();
+        let mut skipped = h.clone();
         let mut history = h.clone();
-        for _ in 1..60 {
+        for age in 2..=60 {
             uninterrupted.step()?;
             history.observe(&uninterrupted, me, Layer::Surface);
+            if age == 3 {
+                skipped.observe(&uninterrupted, me, Layer::Surface);
+                assert!(skipped.direct_hits.is_empty());
+            }
+            assert_eq!(
+                history.afterglows().next(),
+                (age < 4).then_some((at(12, 4), age))
+            );
         }
         assert_eq!(history.combat(&uninterrupted, me, Layer::Surface), None);
         for x in [3, 4] {
@@ -967,6 +1005,7 @@ mod tests {
             world.step()?;
             h.observe(&world, me, Layer::Surface);
             assert_eq!(h.combat(&world, me, Layer::Surface), None);
+            assert!(h.direct_hits.is_empty());
         }
         Ok(())
     }

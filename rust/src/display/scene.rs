@@ -1850,6 +1850,12 @@ impl super::App {
                 hover::mark(c, world, player, unit, at, size);
             }
         }
+        for (tile, age) in self.headings.afterglows() {
+            let center = view.center(tile);
+            if view.intersects(c, center) && world.visible_on(player, view.layer, tile) {
+                damage::afterglow(c, center, view.size, f32::from(age) + self.phase);
+            }
+        }
         let mut volley = BTreeMap::new();
         for &(from, to) in world.shots_on(view.layer) {
             if super::facing::seen(world, player, view.layer, from)

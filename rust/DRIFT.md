@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Direct hits at rules 116
+
+After the initial tracer, a warm glow fades over three ticks on the
+struck tile. Both endpoints must be in sight on the firing tick.
+The glow carries no direction or target identity. It disappears on
+sight loss, a layer or viewer change, or a jump in the timeline.
+This local effect leaves damage, reload and visibility unchanged.
+
 ## Hull and turret motion at rules 116
 
 The tactical view turns hulls and turrets along the shorter arc between

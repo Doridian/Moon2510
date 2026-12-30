@@ -75,6 +75,24 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Native evidence at rules 116
+
+The [ca207440 run](https://github.com/Doridian/Moon2510/actions/runs/52750110962)
+passed on Linux and Windows MSVC. All 348 files per platform compared
+byte for byte. GitHub cancelled the queued Apple silicon job after it
+could not allocate a runner. The three-platform comparison still needs
+a macOS build at these rules.
+
+### Direct hits at rules 116
+
+- [Hit effects](src/display/scene/damage.rs) retain a brief glow after
+  visible direct fire. A hit on a stack identifies only the tile.
+  Tests cover both fog boundaries, switching players, skipped ticks,
+  repeated sight loss, fractional fading and the tile bounds.
+- Linux passed 426 graphics tests, five offscreen Vulkan checks, both
+  screenshot tests and strict Clippy. A 12-player Arena replay rendered
+  360 samples and matched the headless tick 120 save.
+
 ### Smoother turning at rules 116
 
 - [Presentation history](src/display/facing.rs) samples the short arc
