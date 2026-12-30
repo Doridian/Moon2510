@@ -325,6 +325,79 @@ fn frames_cross_a_turn_boundary_and_match_the_settled_screenshots() {
 
 #[test]
 #[ignore = "requires a working GPU adapter or software Vulkan"]
+fn no_hud_frames_match_the_png_and_preserve_player_fog() {
+    let (run, _) = Run::demo("no-hud");
+    let replay = |player: &str, args: &[&str]| {
+        let mut command = vec![
+            "replay",
+            "game.rec",
+            "--perspective",
+            player,
+            "--camera",
+            "54",
+            "54",
+            "3",
+        ];
+        command.extend_from_slice(args);
+        run.invoke(&command, 0).stdout
+    };
+    let read = |name| fs::read(run.0.join(name)).unwrap();
+    let frames = replay(
+        "1",
+        &["--no-hud", "--frames", "15", "15", "--save", "clean.save"],
+    );
+    assert_eq!(frames.len(), 3 * FRAME);
+    assert!(read("clean.save") == read("end"));
+    replay(
+        "1",
+        &[
+            "--no-hud",
+            "--screenshot",
+            "15",
+            "clean.png",
+            "--save",
+            "shot.save",
+        ],
+    );
+    let clean = image(&read("clean.png"));
+    assert!(frames[2 * FRAME..] == clean[..]);
+    assert!(read("shot.save") == read("end"));
+
+    // The normal HUD paints opaque bars across the outermost scanlines.
+    // The same bands above and below the builder should show textured ground.
+    replay("1", &["--screenshot", "15", "normal.png"]);
+    let normal = image(&read("normal.png"));
+    let ink = [0x0a, 0x11, 0x1b];
+    let unseen = [0x0f, 0x1b, 0x27];
+    for line in [0, FRAME - ROW] {
+        let center = line + 576 * 4..line + 704 * 4;
+        assert!(
+            normal[center.clone()]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|p| p[..3] == ink)
+        );
+        let ground = clean[center].as_chunks::<4>().0;
+        assert!(ground.iter().any(|p| p[..3] != ink && p[..3] != unseen));
+        assert!(ground.iter().any(|p| *p != ground[0]));
+    }
+
+    // P0 has never seen this part of the map, even with the camera over P1.
+    assert!(
+        clean
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|p| p[..3] == [0xff, 0x79, 0x64])
+    );
+    replay("0", &["--no-hud", "--screenshot", "15", "hidden.png"]);
+    let hidden = image(&read("hidden.png"));
+    assert!(hidden.as_chunks::<4>().0.iter().all(|p| p[..3] == unseen));
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
 fn frames_accept_a_single_checkpoint_and_stop_on_a_closed_encoder() {
     let (run, _) = Run::demo("opening-frames");
     let export = ["replay", "game.rec", "--frames", "10", "10"];

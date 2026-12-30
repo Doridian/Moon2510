@@ -1089,9 +1089,7 @@ pub(crate) fn browse(options: Options) -> Result<Option<Match>> {
             Launch::Active(map) => {
                 return run(
                     crate::prepare_with_active(options, Some(map))?,
-                    None,
-                    None,
-                    None,
+                    ReplayView::default(),
                 )
                 .map(Some);
             }

@@ -328,9 +328,20 @@ impl Canvas {
             w: w / scale,
             h: h / scale,
             scale,
+            no_hud: false,
             vertices: Vec::new(),
             placements: Default::default(),
         }
+    }
+
+    // The offline battlefield view renders into the whole target. Terrain,
+    // unit culling and effect clipping must agree on the same extents.
+    fn board_top(&self) -> f32 {
+        if self.no_hud { 0. } else { TOP }
+    }
+
+    fn board_bottom(&self) -> f32 {
+        if self.no_hud { self.h } else { self.h - BOTTOM }
     }
 
     pub(super) fn tri(&mut self, a: [f32; 2], b: [f32; 2], c: [f32; 2], rgb: u32) {
@@ -493,10 +504,11 @@ impl Camera {
 
     fn focused(&self, c: &Canvas, w: &World, focus: [f32; 2]) -> View {
         let [cols, rows] = [w.land().width() as f32, w.land().height() as f32];
-        let width = c.w - 40.;
-        let height = c.h - TOP - BOTTOM - 24.;
+        let [pad_x, pad_y] = if c.no_hud { [0., 0.] } else { [20., 12.] };
+        let width = c.w - 2. * pad_x;
+        let height = c.board_bottom() - c.board_top() - 2. * pad_y;
         let size = (width / cols).min(height / rows).clamp(22., 64.) * self.zoom;
-        let minimap = (size * cols > width + 0.01 || size * rows > height + 0.01)
+        let minimap = (!c.no_hud && (size * cols > width + 0.01 || size * rows > height + 0.01))
             .then(|| Minimap::new(c, w.land()));
         // Allow scrolling far enough to uncover even the north-east tile.
         let offset = |space: f32, extent: f32, focus: f32, reserve: f32| {
@@ -510,8 +522,8 @@ impl Camera {
         let reserve = minimap.as_ref().map_or(0., Minimap::frame_width);
         View {
             layer: self.layer,
-            x: 20. + offset(width, cols, focus[0], reserve),
-            y: TOP + 12. + offset(height, rows, focus[1], 0.),
+            x: pad_x + offset(width, cols, focus[0], reserve),
+            y: c.board_top() + pad_y + offset(height, rows, focus[1], 0.),
             size,
             minimap,
             offsets: BTreeMap::new(),
@@ -788,7 +800,9 @@ impl View {
     }
 
     pub(super) fn on_board(&self, c: &Canvas, [x, y]: [f32; 2]) -> bool {
-        (0. ..c.w).contains(&x) && (TOP..c.h - BOTTOM).contains(&y) && !self.over_minimap([x, y])
+        (0. ..c.w).contains(&x)
+            && (c.board_top()..c.board_bottom()).contains(&y)
+            && !self.over_minimap([x, y])
     }
 
     // Use the actual projected footprint for both the mesh and its
@@ -797,8 +811,8 @@ impl View {
         let r = size * 0.5;
         let left = (x - r).max(0.);
         let right = (x + r).min(c.w);
-        let top = (y - r).max(TOP);
-        let bottom = (y + r).min(c.h - BOTTOM);
+        let top = (y - r).max(c.board_top());
+        let bottom = (y + r).min(c.board_bottom());
         left < right
             && top < bottom
             && !(self.over_minimap([left, top]) && self.over_minimap([right, bottom]))
@@ -807,7 +821,7 @@ impl View {
     // Keep partially visible status bars and construction frames at the edge.
     fn intersects(&self, c: &Canvas, [x, y]: [f32; 2]) -> bool {
         let r = self.size * 0.5 + 2.;
-        x + r >= 0. && x - r < c.w && y + r >= TOP && y - r < c.h - BOTTOM
+        x + r >= 0. && x - r < c.w && y + r >= c.board_top() && y - r < c.board_bottom()
     }
 
     pub(super) fn impact_symbol<K>(&self, hit: &super::facing::Flash<K>) -> ([f32; 2], f32) {
@@ -921,10 +935,10 @@ impl View {
         };
         c.placements.light = light;
         let first_x = (-self.x / s).floor() as u16;
-        let first_y = ((TOP - self.y) / s).floor() as u16;
+        let first_y = ((c.board_top() - self.y) / s).floor() as u16;
         for y in first_y..w.land().height() {
             let top = self.y + s * y as f32;
-            if top >= c.h - BOTTOM {
+            if top >= c.board_bottom() {
                 break;
             }
             for x in first_x..w.land().width() {
@@ -1543,6 +1557,9 @@ impl super::App {
 
     pub(super) fn frame(&self, c: &mut Canvas, state: &crate::Match) {
         self.match_frame(c, state);
+        if c.no_hud {
+            return;
+        }
         self.draw_bookmarks(c, state);
         if self.help_open {
             help::draw(c);
@@ -1595,12 +1612,13 @@ impl super::App {
         let player = state.player;
         let selected = self
             .single()
-            .filter(|&id| world.unit(id).is_some_and(|u| u.player() == player));
+            .filter(|&id| !c.no_hud && world.unit(id).is_some_and(|u| u.player() == player));
         let team = art::team(state.player);
         let view = self.board_view(c, world);
         c.rect(0., 0., c.w, c.h, INK);
         view.terrain(c, world, player, self.terrain.as_deref());
-        if self.show_range
+        if !c.no_hud
+            && self.show_range
             && let Some(unit) = selected.and_then(|id| world.unit(id))
         {
             view.weapon_reach(c, world, player, unit);
@@ -1696,7 +1714,8 @@ impl super::App {
                     continue;
                 }
                 let Some(index) = visual(unit) else { continue };
-                if self.selected.contains(&unit.id())
+                if !c.no_hud
+                    && self.selected.contains(&unit.id())
                     && unit.player() == player
                     && unit.building().is_none()
                 {
@@ -1750,7 +1769,8 @@ impl super::App {
                 continue;
             }
             let modeled = visual(unit).is_some();
-            if modeled
+            if !c.no_hud
+                && modeled
                 && unit.airborne()
                 && !stacks.contains(&unit.pos())
                 && !view.survivors.contains_key(&unit.id())
@@ -1772,7 +1792,7 @@ impl super::App {
                 player,
                 (at, size),
                 art::UnitStyle {
-                    selected: self.selected.contains(&unit.id()),
+                    selected: !c.no_hud && self.selected.contains(&unit.id()),
                     modeled,
                     facing: unit
                         .building()
@@ -1781,35 +1801,37 @@ impl super::App {
                 },
             );
             damage::smoke(c, unit, at, size, world.tick());
-            if world.tutorial_ed2() && world.disabled(unit) {
+            if !c.no_hud && world.tutorial_ed2() && world.disabled(unit) {
                 c.waypoint_ring(at, (size * 0.47).clamp(5., 22.));
             }
-            if world.ed3() && unit.player() == player {
+            if !c.no_hud && world.ed3() && unit.player() == player {
                 ed3::symbol(c, world, unit, at, size);
             }
         }
         let supply = ed7::marks(world, player, selected);
-        for mark in &supply {
-            let [x, y] = view.center(mark.at);
-            if view.on_board(c, [x, y]) {
-                let offset = view.size * 0.28;
-                mark.draw(
-                    c,
-                    [x + offset, y - offset],
-                    (view.size * 0.05).clamp(0.85, 1.4),
-                );
+        if !c.no_hud {
+            for mark in &supply {
+                let [x, y] = view.center(mark.at);
+                if view.on_board(c, [x, y]) {
+                    let offset = view.size * 0.28;
+                    mark.draw(
+                        c,
+                        [x + offset, y - offset],
+                        (view.size * 0.05).clamp(0.85, 1.4),
+                    );
+                }
             }
-        }
-        view.orders(c, world, &orders, &stacks);
-        if let Some(mode) = self.advance
-            && let Some(to) = view.pick(c, world, self.cursor.map(|v| v / c.scale))
-        {
-            view.advance_marker(c, to, mode);
-        }
-        self.placement(c, &view, state);
-        self.orbital_sites(c, &view, state);
-        if lc::research_defense(world) && player == Player(1) {
-            view.mark_labs(c, world);
+            view.orders(c, world, &orders, &stacks);
+            if let Some(mode) = self.advance
+                && let Some(to) = view.pick(c, world, self.cursor.map(|v| v / c.scale))
+            {
+                view.advance_marker(c, to, mode);
+            }
+            self.placement(c, &view, state);
+            self.orbital_sites(c, &view, state);
+            if lc::research_defense(world) && player == Player(1) {
+                view.mark_labs(c, world);
+            }
         }
         // Tile events have no slot identifier. Keep stacked and vertical
         // hits at the tile center rather than guessing which unit fired.
@@ -1830,7 +1852,8 @@ impl super::App {
             view.center(pos)
         };
         let cursor = self.cursor.map(|v| v / c.scale);
-        let hovering = self.grab.is_none()
+        let hovering = !c.no_hud
+            && self.grab.is_none()
             && self.drag_start.is_none()
             && !self.panning_map
             && !self.bookmarks.open
@@ -1910,6 +1933,9 @@ impl super::App {
             if view.intersects(c, center) && world.visible_on(player, view.layer, burst.tile) {
                 damage::burst(c, center, size, burst.age);
             }
+        }
+        if c.no_hud {
+            return;
         }
         let done = state.game.frame_finished(self.frame_index);
         // Mission guidance stays visible without disclosing units at the goal.

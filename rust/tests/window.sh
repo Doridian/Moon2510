@@ -3,7 +3,7 @@
 set -euo pipefail
 if [[ ${1-} != --inside-xvfb ]]; then
     unset WAYLAND_DISPLAY
-    exec timeout --kill-after=5s 90s xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' bash "$0" --inside-xvfb
+    exec timeout --kill-after=5s 90s xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp -noreset' bash "$0" --inside-xvfb
 fi
 
 bin=$(realpath "${CARGO_TARGET_DIR:-target}/debug/moon2510")
@@ -36,10 +36,9 @@ addr=$(awk '/^Waiting for 1 peer/ {print $NF; exit}' host.err)
 stage='opening guest window'
 "$bin" join "$addr" --slot 1 "${opts[@]}" --window --save guest.save >guest.trace 2>guest.err &
 guest=$!
-until win=$(xdotool search --onlyvisible --name Moon2510); do
-    kill -0 "$guest"
-    sleep .1
-done
+# Keep one X client connected while winit opens the guest. Repeated
+# short-lived searches can trigger a server reset between connections.
+win=$(timeout 30s xdotool search --sync --onlyvisible --limit 1 --name Moon2510)
 xdotool windowfocus --sync "$win"
 xdotool windowsize --sync "$win" 1253 787
 

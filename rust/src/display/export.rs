@@ -54,8 +54,9 @@ fn walk(
     app.state.take().expect("offline replay").terminal()
 }
 
-pub(super) fn screenshot(mut app: App, wanted: u64, path: &Path) -> Result<Match> {
+pub(super) fn screenshot(mut app: App, wanted: u64, path: &Path, no_hud: bool) -> Result<Match> {
     let mut canvas = gpu::board_canvas();
+    canvas.no_hud = no_hud;
     // Hold a single CPU draw list until the tail and terminator check out.
     let state = walk(&mut app, wanted, wanted, |app| {
         app.frame(&mut canvas, app.state.as_ref().expect("offline replay"));
@@ -66,7 +67,7 @@ pub(super) fn screenshot(mut app: App, wanted: u64, path: &Path) -> Result<Match
     Ok(state)
 }
 
-pub(super) fn frames(mut app: App, first: u64, last: u64) -> Result<Match> {
+pub(super) fn frames(mut app: App, first: u64, last: u64, no_hud: bool) -> Result<Match> {
     if io::stdout().is_terminal() {
         return Err("--frames writes binary RGBA. Redirect stdout to a file or encoder".into());
     }
@@ -88,6 +89,7 @@ pub(super) fn frames(mut app: App, first: u64, last: u64) -> Result<Match> {
         for phase in [1. / 3., 2. / 3., 1.] {
             app.phase = phase;
             let mut canvas = gpu::board_canvas();
+            canvas.no_hud = no_hud;
             app.frame(&mut canvas, app.state.as_ref().expect("offline replay"));
             out.write_all(&renderer.rgba(&canvas)?)?;
         }

@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Battlefield-only replay exports at rules 116
+
+`--no-hud` applies only to PNG and raw frame export. The camera fits
+the terrain to the full image without leaving room for the minimap.
+Culling uses the same bounds for terrain, units and effects. This is
+a display choice. Hidden units, explored ground and unknown terrain
+use the ordinary viewer and team visibility rules.
+
 ## Comparing opening skirmish designs at rules 116
 
 The Rust setup window lists the same eligible hull and weapon pairs

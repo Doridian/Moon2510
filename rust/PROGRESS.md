@@ -75,6 +75,22 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Battlefield exports and X11 at rules 116
+
+- `--no-hud` fills the offline PNG or frame target without the HUD
+  or minimap. The [export tests](tests/screenshot.rs) check that
+  the two players see different terrain through fog and that the
+  last sample still matches the corresponding PNG and final save.
+- Strict Clippy, 436 graphics tests, 104 headless binary tests, six
+  Vulkan checks and six export tests passed on Linux. Arena ticks
+  1 through 180 produced 540 frames with no HUD. The completed save
+  matched the headless victory at tick 185.
+- The [56121cef run](https://github.com/Doridian/Moon2510/actions/runs/52755298933)
+  loaded the keyboard library but the window test failed to connect
+  to X11. The script now uses one synchronous window search and
+  prevents Xvfb from resetting between clients. A nested virtual
+  display passed the 160-tick comparison on Linux with that change.
+
 ### Factory comparisons at rules 116
 
 - L or List opens the [vehicle comparison](src/display/browser/setup/products_view.rs)
@@ -127,7 +143,9 @@ on Linux, including replay, recovery and TCP stream tests. GitHub
 cancelled the queued Apple silicon job after it
 could not allocate a runner. The next run at `970d5494` passed all
 three native jobs. Downloading each platform's artifact and running
-`diff -rq` confirmed all 348 files were identical. That run's
+`diff -rq` confirmed all 348 files were identical. The [mixed-platform playback
+job](https://github.com/Doridian/Moon2510/actions/runs/52752639144/job/163279325327)
+also passed TCP, replay and recovery checks. That run's
 independent X11 graphics job failed before opening the window as
 described above.
 

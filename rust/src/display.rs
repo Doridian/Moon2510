@@ -97,6 +97,7 @@ struct Vertex {
     uv: [f32; 2],
 }
 struct Canvas {
+    no_hud: bool,
     w: f32,
     h: f32,
     scale: f32,
@@ -1596,14 +1597,17 @@ impl ApplicationHandler for App {
     }
 }
 
-pub(super) fn run(
-    ready: crate::Prepared,
-    camera: Option<(u16, u16, f32)>,
-    capture: Option<(u64, String)>,
-    frames: Option<(u64, u64)>,
-) -> Result<Match> {
+#[derive(Default)]
+pub(super) struct ReplayView {
+    pub camera: Option<(u16, u16, f32)>,
+    pub screenshot: Option<(u64, String)>,
+    pub frames: Option<(u64, u64)>,
+    pub no_hud: bool,
+}
+
+pub(super) fn run(ready: crate::Prepared, view: ReplayView) -> Result<Match> {
     let mut app = with_assets(ready);
-    if let Some((x, y, zoom)) = camera {
+    if let Some((x, y, zoom)) = view.camera {
         // A replay can begin following a unit. Release it like a manual
         // pan so its next move can't pull the requested tile off screen.
         app.camera.focus = [f32::from(x) + 0.5, f32::from(y) + 0.5];
@@ -1612,11 +1616,11 @@ pub(super) fn run(
         app.camera.subject = None;
         app.selected.clear();
     }
-    if let Some((tick, path)) = capture {
-        return export::screenshot(app, tick, std::path::Path::new(&path));
+    if let Some((tick, path)) = view.screenshot {
+        return export::screenshot(app, tick, std::path::Path::new(&path), view.no_hud);
     }
-    if let Some((first, last)) = frames {
-        return export::frames(app, first, last);
+    if let Some((first, last)) = view.frames {
+        return export::frames(app, first, last, view.no_hud);
     }
     EventLoop::new()?.run_app(&mut app)?;
     result(app)

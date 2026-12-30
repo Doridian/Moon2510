@@ -982,10 +982,13 @@ fn play(opts: options::Options) -> Result<Option<Match>> {
         {
             return display::browse(opts);
         }
-        let camera = opts.camera;
-        let screenshot = opts.screenshot.clone();
-        let frames = opts.frames;
-        return display::run(prepare(opts)?, camera, screenshot, frames).map(Some);
+        let view = display::ReplayView {
+            camera: opts.camera,
+            screenshot: opts.screenshot.clone(),
+            frames: opts.frames,
+            no_hud: opts.no_hud,
+        };
+        return display::run(prepare(opts)?, view).map(Some);
     }
     prepare(opts)?.state.terminal().map(Some)
 }

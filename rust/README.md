@@ -1779,6 +1779,17 @@ replays it while rendering. A failed write stops the export.
 ends earlier. Use `--trace`, `--screenshot`, `--window` and turn
 ranges in a separate run. Use `--perspective` for skirmish fog.
 
+Add `--no-hud` to either `--frames` or `--screenshot` to use the
+full canvas for the battlefield. This removes the minimap, menus,
+orders, selection and unit bars. It keeps the selected player's fog,
+team paint, construction and combat effects. Zoom is relative to the
+available space, so the same zoom can show a different area with the
+HUD hidden. Use `--camera` to hold the shot on a particular tile.
+
+```sh
+target/debug/moon2510 replay arena.rec --arena --no-hud --camera 5 7 2 --screenshot 35 field.png
+```
+
 ### Replay a turn range
 
 Use absolute ticks at five-tick boundaries. For example, in the opening

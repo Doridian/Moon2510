@@ -36,6 +36,9 @@ pub(super) fn unit_color(unit: &Unit) -> u32 {
 }
 
 pub(super) fn ally_mark(c: &mut Canvas, [x, y]: [f32; 2], r: f32) {
+    if c.no_hud {
+        return;
+    }
     c.rect(x - r - 1., y - r - 1., 2. * r + 2., 2. * r + 2., INK);
     let arm = r * 0.3;
     c.rect(x - r, y - arm, 2. * r, 2. * arm, ALLY);
@@ -687,7 +690,9 @@ pub(super) fn site(
         }
     }
     site.symbol(building);
-    site.bar(28, progress, team(player));
+    if !site.canvas.no_hud {
+        site.bar(28, progress, team(player));
+    }
 }
 
 #[derive(Clone, Copy, Default)]
@@ -731,6 +736,9 @@ pub(super) fn unit(
             Some(Building::Factory) => icon.hangar(color, own.then_some((world, unit))),
             _ => icon.body(unit, size, details && unit.cargo() > 0, facing),
         }
+    }
+    if icon.canvas.no_hud {
+        return;
     }
     if unit.airborne() {
         // Use the same altitude marker on sprites and local 3D meshes.
@@ -1254,6 +1262,100 @@ mod tests {
         Ok(())
     }
 
+    fn load_carrier(w: &mut World, base: UnitId) -> crate::Result<(UnitId, World)> {
+        w.issue(OWNER, Command::Produce { unit: base })?;
+        for _ in 0..w.vehicle_ticks(base) {
+            w.step()?;
+        }
+        let unit = w.units().find(|u| u.is_carrier()).unwrap().id();
+        let empty = w.clone();
+        w.issue(OWNER, Command::Harvest { unit, at: MINE })?;
+        for _ in 0..20 {
+            w.step()?;
+            if w.unit(unit).unwrap().cargo() > 0 {
+                break;
+            }
+        }
+        assert!(w.unit(unit).unwrap().cargo() > 0);
+        Ok((unit, empty))
+    }
+
+    #[test]
+    fn hidden_hud_preserves_the_painted_sprite_and_leaves_meshes_unmarked() -> crate::Result<()> {
+        let (mut w, _, base) = buildings(false)?;
+        let (carrier, _) = load_carrier(&mut w, base)?;
+        w.issue(OWNER, Command::Produce { unit: base })?;
+        w.issue(
+            OWNER,
+            Command::Power {
+                unit: base,
+                enabled: false,
+            },
+        )?;
+        let facing = Some(Facing {
+            hull: FRAC_PI_2,
+            turret: 0.,
+        });
+        let vertices = |c: Canvas| {
+            c.vertices
+                .into_iter()
+                .map(|v| (v.pos, v.color))
+                .collect::<Vec<_>>()
+        };
+        for id in [carrier, base] {
+            let u = w.unit(id).unwrap();
+            let mut raw = Canvas::new(1200, 740);
+            Sprite {
+                canvas: &mut raw,
+                origin: [104., 104.],
+                scale: 1.,
+            }
+            .body(u, 32., id == carrier, facing);
+            let paint = vertices(raw);
+            assert!(!paint.is_empty());
+            for viewer in [OWNER, Player(1)] {
+                for modeled in [false, true] {
+                    let mut c = Canvas::new(1200, 740);
+                    c.no_hud = true;
+                    unit(
+                        &mut c,
+                        &w,
+                        u,
+                        viewer,
+                        ([120., 120.], 32.),
+                        UnitStyle {
+                            selected: viewer == OWNER,
+                            modeled,
+                            facing,
+                        },
+                    );
+                    if modeled {
+                        assert!(c.vertices.is_empty());
+                    } else {
+                        assert_eq!(vertices(c), paint);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn hidden_hud_keeps_scaffolding_without_the_progress_bar() {
+        let draw = |progress| {
+            let mut c = Canvas::new(1200, 740);
+            c.no_hud = true;
+            site(&mut c, [120., 120.], 32., Building::Mine, OWNER, progress);
+            c.vertices
+                .into_iter()
+                .map(|v| (v.pos, v.color))
+                .collect::<Vec<_>>()
+        };
+        let scaffold = draw(0.);
+        assert!(!scaffold.is_empty());
+        assert_eq!(scaffold, draw(1.));
+    }
+
     #[test]
     fn modeled_owner_mark_stays_clear_of_badges_selection_and_production() -> crate::Result<()> {
         let (mut w, _, base) = buildings(false)?;
@@ -1467,20 +1569,7 @@ mod tests {
         ore.rect(0., 0., 1., 1., 0xffdc66);
         for fog in [false, true] {
             let (mut w, _, base) = buildings(fog)?;
-            w.issue(OWNER, Command::Produce { unit: base })?;
-            for _ in 0..w.vehicle_ticks(base) {
-                w.step()?;
-            }
-            let unit = w.units().find(|u| u.is_carrier()).unwrap().id();
-            let empty = w.clone();
-            w.issue(OWNER, Command::Harvest { unit, at: MINE })?;
-            for _ in 0..20 {
-                w.step()?;
-                if w.unit(unit).unwrap().cargo() > 0 {
-                    break;
-                }
-            }
-            assert!(w.unit(unit).unwrap().cargo() > 0);
+            let (unit, empty) = load_carrier(&mut w, base)?;
             for viewer in [OWNER, Player(1), Player(2)] {
                 for (size, modeled) in [(9., false), (16., false), (32., false), (64., true)] {
                     let view = |w: &World| picture(w, unit, viewer, size, modeled);

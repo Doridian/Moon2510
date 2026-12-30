@@ -166,6 +166,9 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 with 3 frames per tick. --save writes the final state.
                                 Cannot combine with --trace, --window, --screenshot,
                                 --from-tick or --to-tick.
+  --no-hud                      Use the full canvas for --screenshot or --frames.
+                                Hide the HUD, selection, minimap, orders and unit bars.
+                                Keep the replay perspective, fog and tactical art.
   --perspective N               View a skirmish replay from player N (0 to 15).
                                 Requires --window, --screenshot or --frames.
   --camera X Y ZOOM             Start a replay centered on zero-based tile X Y.
@@ -299,6 +302,7 @@ pub(super) struct Options {
     pub(super) to_tick: Option<u64>,
     pub(super) screenshot: Option<(u64, String)>,
     pub(super) frames: Option<(u64, u64)>,
+    pub(super) no_hud: bool,
     pub(super) perspective: Option<u8>,
     pub(super) camera: Option<(u16, u16, f32)>,
     pub(super) players: Option<u8>,
@@ -380,6 +384,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         to_tick: None,
         screenshot: None,
         frames: None,
+        no_hud: false,
         perspective: None,
         camera: None,
         players: None,
@@ -444,6 +449,15 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--bots" if opts.bots.is_empty() => opts.bots = bot_slots(&value()?)?,
             "--seed" => opts.seed = Some(value()?.parse()?),
             "--turns" => opts.turns = Some(value()?.parse()?),
+            "--no-hud" => {
+                if !matches!(opts.mode, Mode::Replay(_)) {
+                    return Err("--no-hud only applies to replay".into());
+                }
+                if opts.no_hud {
+                    return Err("duplicate --no-hud".into());
+                }
+                opts.no_hud = true;
+            }
             "--camera" => {
                 if !matches!(opts.mode, Mode::Replay(_)) {
                     return Err("--camera only applies to replay".into());
@@ -691,6 +705,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         && start > end
     {
         return Err("--from-tick must not exceed --to-tick".into());
+    }
+    if opts.no_hud && (opts.window || (opts.screenshot.is_none() && opts.frames.is_none())) {
+        return Err("--no-hud requires --screenshot or --frames without --window".into());
     }
     if opts.frames.is_some()
         && (opts.trace
@@ -958,6 +975,56 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replay_exports_can_hide_the_hud_and_keep_the_camera_and_perspective() {
+        let replay =
+            |args: &str| parse("replay".into(), args.split_whitespace().map(str::to_owned));
+        assert!(!replay("rec").unwrap().no_hud);
+        for export in ["--screenshot 7 frame.png", "--frames 3 8"] {
+            let result = replay(&format!(
+                "rec --no-hud {export} --perspective 1 --camera 8 4 2.5"
+            ));
+            if cfg!(feature = "graphics") {
+                let opts = result.unwrap();
+                assert!(opts.no_hud);
+                assert_eq!(opts.camera, Some((8, 4, 2.5)));
+                assert_eq!(opts.perspective, Some(1));
+                assert!(!replay(&format!("rec {export}")).unwrap().no_hud);
+            } else {
+                assert!(
+                    result
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("--features graphics")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn no_hud_requires_a_single_flag_and_an_offscreen_replay_export() {
+        for args in [
+            "replay rec --no-hud",
+            "replay rec --window --no-hud",
+            "replay rec --screenshot 2 image.png --no-hud --window",
+            "replay rec --window --no-hud --frames 1 2",
+            "replay rec --no-hud --frames 1 2 --no-hud",
+            "play --no-hud",
+            "demo --no-hud",
+            "skirmish --no-hud",
+            "host addr --no-hud",
+            "join addr --no-hud",
+        ] {
+            let mut words = args.split_whitespace().map(str::to_owned);
+            let error = parse(words.next().unwrap(), words)
+                .err()
+                .unwrap()
+                .to_string();
+            assert!(error.contains("--no-hud"), "{args} {error}");
+        }
+    }
 
     #[test]
     fn replay_frames_are_inclusive_and_keep_graphical_options_and_final_save() {
