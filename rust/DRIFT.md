@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Collision mesh names
+
+For gameplay headers, a bare name such as `EDBMI` resolves under
+`Meshes/` like C++ resource 0x1201. Previously a same-named file
+elsewhere could block a join or supply the wrong footprint if the
+canonical header was missing. Explicit paths still work. The API
+for browsing optional model bytes retains its basename search.
+
 ## Tactical bars and ridge lighting
 
 C++ `src/bars.cpp` uses selection, mouse focus and a last-hit timer.

@@ -75,6 +75,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Archive directory for gameplay meshes
+
+- [Archive::mesh](src/archive.rs) resolves bare names under `Meshes/`.
+  Optional preview art can no longer displace a collision header.
+  Linux passed 18 archive tests and the footprint interchange check
+  with and without duplicate names, including two invalid plant meshes.
+  The fixture still exports the same four files for native comparison.
+
 ### Visibility and lighting
 
 - [Health and shields](src/display/art.rs) appear on selection, hover

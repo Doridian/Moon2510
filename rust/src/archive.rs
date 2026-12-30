@@ -344,8 +344,14 @@ impl Archive {
         self.paths(".msh")
     }
 
+    /// Resolve bare collision keys under Meshes, like resource 0x1201 in
+    /// src/meshes.cpp. An explicit archive path still selects that member.
     pub fn mesh(&self, name: &str) -> Result<crate::mesh::Mesh> {
-        let member = self.find(name, ".msh")?;
+        let member = if name.contains(['/', '\\']) {
+            self.find(name, ".msh")?
+        } else {
+            self.find(&format!("Meshes\\{name}"), ".msh")?
+        };
         crate::mesh::Mesh::parse(&self.contents(member)?)
     }
 
@@ -532,6 +538,11 @@ pub(crate) mod tests {
         if extra_art {
             entries.push(("Meshes/hull.msh", &mesh));
             entries.push(("Meshes/UCSBPP.msh", b"bad"));
+            // The builder interchange test compares every save with and
+            // without these unrelated files sharing gameplay basenames.
+            entries.push(("Preview/MINE.msh", &mesh));
+            entries.push(("Preview/plant.msh", b"preview"));
+            entries.push(("Other/PLANT.MSH", b"other"));
         }
         let mut bytes = TAG.to_vec();
         bytes.push(VALUE);
@@ -564,7 +575,7 @@ pub(crate) mod tests {
 
         // A broken anchor passes MESH rotation checks but cannot become
         // a construction mask. The error survives dropping the archive.
-        let at = archive.find("mine", ".msh")?.stored.start + 0x1ab;
+        let at = archive.find("Meshes/mine", ".msh")?.stored.start + 0x1ab;
         let Source::Memory(bytes) = &mut archive.sources[0] else {
             unreachable!()
         };
@@ -574,6 +585,42 @@ pub(crate) mod tests {
         let bad = params.ed_recipe().unwrap_err();
         assert_eq!(bad.kind(), ErrorKind::InvalidData);
         assert!(bad.to_string().contains("mine"), "{bad}");
+        Ok(())
+    }
+
+    #[test]
+    fn collision_keys_ignore_unrelated_duplicates_but_explicit_paths_still_work() -> Result<()> {
+        let mut data = builder_archive(true);
+        for key in ["PLANT", "Plant.MSH", "meshes/plant", r"MESHES\PLANT.MSH"] {
+            assert_eq!(data.mesh(key)?.footprint(0)?.raw(), 0x3000_008c);
+        }
+        assert_eq!(
+            data.mesh("Preview/plant").unwrap_err().kind(),
+            ErrorKind::InvalidData
+        );
+        assert_eq!(data.mesh_bytes(r"preview\PLANT")?, b"preview");
+        assert_eq!(
+            data.mesh_bytes("plant").unwrap_err().kind(),
+            ErrorKind::InvalidInput
+        );
+        data.members
+            .retain(|m| !m.path.eq_ignore_ascii_case(r"Meshes\plant.msh"));
+        assert_eq!(data.mesh("plant").unwrap_err().kind(), ErrorKind::NotFound);
+        Ok(())
+    }
+
+    #[test]
+    fn a_unique_preview_header_cannot_replace_a_missing_building() -> Result<()> {
+        let mut data = builder_archive(true);
+        data.members
+            .retain(|m| !m.path.eq_ignore_ascii_case(r"Meshes\mine.msh"));
+        // The sole remaining match is valid and available for local art.
+        assert_eq!(data.mesh("preview/mine")?.footprint(0)?.raw(), 0x3000_008c);
+        assert_eq!(data.mesh_bytes("mine")?, data.mesh_bytes("Preview/MINE")?);
+        assert_eq!(data.mesh("mine").unwrap_err().kind(), ErrorKind::NotFound);
+        let error = data.parameters()?.ed_recipe().unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::NotFound);
+        assert!(error.to_string().contains("mine"), "{error}");
         Ok(())
     }
 
