@@ -106,6 +106,25 @@ pub(super) fn speed_button(c: &Canvas, [u, v]: [f32; 2]) -> Option<Speed> {
     })
 }
 
+fn production_pause_box(world: &World, player: Player) -> Option<[f32; 4]> {
+    if !world.can_pause_production(player) {
+        return None;
+    }
+    // Gifts end at x=782. Rosters and builder shortcuts start at y=35.
+    let compact = world.builder_skirmish() || world.team(player).is_some();
+    Some([
+        793.,
+        if compact { 17. } else { 33. },
+        383.,
+        if compact { 16. } else { 21. },
+    ])
+}
+
+pub(super) fn production_pause_hit(world: &World, player: Player, [u, v]: [f32; 2]) -> bool {
+    production_pause_box(world, player)
+        .is_some_and(|[x, y, w, h]| (x..x + w).contains(&u) && (y..y + h).contains(&v))
+}
+
 pub(super) fn dispatch_hit(c: &Canvas, [px, py]: [f32; 2], w: &World) -> bool {
     w.landing_zone().is_some()
         && w.freight_sent().is_none()
@@ -821,6 +840,7 @@ impl View {
                 | Command::CancelConstruction { .. }
                 | Command::Produce { .. }
                 | Command::CancelProduction { .. }
+                | Command::PauseProduction { .. }
                 | Command::RepeatProduction { .. }
                 | Command::ProduceCourier { .. }
                 | Command::Orbit { .. }
@@ -1005,6 +1025,7 @@ fn visible_orders(
             Command::Dispatch { .. }
             | Command::Produce { .. }
             | Command::CancelProduction { .. }
+            | Command::PauseProduction { .. }
             | Command::RepeatProduction { .. }
             | Command::ProduceCourier { .. }
             | Command::Orbit { .. }
@@ -1027,6 +1048,41 @@ fn visible_orders(
 }
 
 impl super::App {
+    fn pending_production_pause(&self) -> Option<bool> {
+        self.inputs.iter().rev().find_map(|cmd| match *cmd {
+            Command::PauseProduction { paused } => Some(paused),
+            _ => None,
+        })
+    }
+
+    pub(super) fn planned_production_pause(&self, world: &World, player: Player) -> bool {
+        self.pending_production_pause()
+            .unwrap_or_else(|| world.production_paused(player))
+    }
+
+    fn production_pause_label(&self, world: &World, player: Player) -> (&'static str, u32) {
+        match self.pending_production_pause() {
+            Some(true) => ("PRODUCTION PAUSE QUEUED   U RESUME", GOLD),
+            Some(false) => ("PRODUCTION RESUME QUEUED   U PAUSE", GOLD),
+            None if world.production_paused(player) => ("PRODUCTION PAUSED   U RESUME", GOLD),
+            None => ("PRODUCTION ON   U PAUSE", PAPER),
+        }
+    }
+
+    fn draw_production_pause(
+        &self,
+        c: &mut Canvas,
+        world: &World,
+        player: Player,
+        [x, y, w, h]: [f32; 4],
+    ) {
+        let (label, color) = self.production_pause_label(world, player);
+        let scale = ((w - 14.) / (9. * label.len() as f32)).min(1.35);
+        c.rect(x, y, w, h, 0x203342);
+        c.rect(x, y, 3., h, color);
+        c.text(x + 8., y + h * 0.5 - 4. * scale, label, scale, color);
+    }
+
     fn build_panel(
         &self,
         c: &mut Canvas,
@@ -1515,15 +1571,26 @@ impl super::App {
                 c.text(275., title, &resources, scale.min(2.), team);
             }
         }
+        let at_limit = state.finished() && world.tick() == state.game.world().tick();
+        let (time_y, max_scale) = if !state.auto
+            && state.playback.is_none()
+            && !at_limit
+            && !done
+            && let Some(bounds) = production_pause_box(world, player)
+        {
+            self.draw_production_pause(c, world, player, bounds);
+            (bounds[1] - 14., 1.6)
+        } else {
+            (title, 2.)
+        };
         let tick = format!("TICK {:05}", world.tick());
         c.text(
             793.,
-            title,
+            time_y,
             &tick,
             (146. / (9. * tick.len() as f32)).min(1.6),
             MUTED,
         );
-        let at_limit = state.finished() && world.tick() == state.game.world().tick();
         let status = if at_limit && !done {
             "TURN LIMIT".into()
         } else if done
@@ -1578,10 +1645,10 @@ impl super::App {
                 format!("{mode} {}X", self.speed as u32)
             }
         };
-        let scale = ((c.w - 968.) / (9. * status.len() as f32)).min(2.);
+        let scale = ((c.w - 968.) / (9. * status.len() as f32)).min(max_scale);
         c.text(
             c.w - 26. - status.len() as f32 * 9. * scale,
-            title,
+            time_y,
             &status,
             scale,
             GOLD,
@@ -2574,6 +2641,75 @@ mod tests {
         assert!(text.contains("ION GUN  ELECTRONICS ONLY"));
         assert!(text.ends_with(&format!("ATTACK #{}", target.get())));
         assert!(!selected_text(w, w.lc9_tech(), None).contains("ION GUN"));
+        Ok(())
+    }
+
+    #[test]
+    fn production_pause_tracks_my_last_toggle_and_undo_without_selection() -> crate::Result<()> {
+        use crate::display::{App, MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client};
+        let mut app = client();
+        let label = |app: &App| {
+            let state = app.state.as_ref().unwrap();
+            app.production_pause_label(app.visible_world(state), state.player)
+                .0
+        };
+        app.selected.clear();
+        let state = app.state.as_ref().unwrap();
+        let [x, y, w, h] = production_pause_box(app.visible_world(state), state.player).unwrap();
+        let canvas = Canvas::new(800, 500);
+        app.cursor = [(x + w / 2.) * canvas.scale, (y + h / 2.) * canvas.scale];
+        assert_eq!(label(&app), "PRODUCTION ON   U PAUSE");
+        app.click(PhysicalSize::new(800, 500), MouseButton::Left)?;
+        assert_eq!(app.inputs, [Command::PauseProduction { paused: true }]);
+        assert!(label(&app).contains("PAUSE QUEUED"));
+        app.key(KeyCode::KeyU)?;
+        assert!(label(&app).contains("RESUME QUEUED"));
+        app.key(KeyCode::Backspace)?;
+        assert!(label(&app).contains("PAUSE QUEUED"));
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        assert_eq!(label(&app), "PRODUCTION PAUSED   U RESUME");
+        app.key(KeyCode::KeyU)?;
+        assert_eq!(app.inputs, [Command::PauseProduction { paused: false }]);
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(label(&app), "PRODUCTION PAUSED   U RESUME");
+        app.state.as_mut().unwrap().player = Player(1);
+        assert_eq!(label(&app), "PRODUCTION ON   U PAUSE");
+        Ok(())
+    }
+
+    #[test]
+    fn production_button_fits_above_team_and_builder_shortcuts() -> crate::Result<()> {
+        use crate::display::{App, MouseButton, PhysicalSize, tests::client};
+        for game in [
+            crate::terminal::team_fixture()?,
+            moon2510::skirmish::builders(4, 12)?.with_teams(&[0, 0, 1, 1])?,
+        ] {
+            let mut state = client().state.unwrap();
+            state.game = game;
+            let mut app = App::new(state);
+            let state = app.state.as_ref().unwrap();
+            let world = app.visible_world(state);
+            let p = state.player;
+            let bounds @ [x, y, w, h] = production_pause_box(world, p).unwrap();
+            assert!(x > 782. && y + h < 35.);
+            assert!(!production_pause_hit(world, p, [781., y]));
+            assert!(!production_pause_hit(world, p, [x, 35.]));
+            assert!(!production_pause_hit(world, Player(12), [x, y]));
+            let mut c = Canvas::new(2400, 1480);
+            app.cursor = [(x + w / 2.) * c.scale, (y + h / 2.) * c.scale];
+            app.click(PhysicalSize::new(2400, 1480), MouseButton::Left)?;
+            assert_eq!(app.inputs, [Command::PauseProduction { paused: true }]);
+            let state = app.state.as_ref().unwrap();
+            app.draw_production_pause(&mut c, app.visible_world(state), p, bounds);
+            assert!(!c.vertices.is_empty());
+            assert!(c.vertices.iter().all(|v| {
+                let px = (v.pos[0] + 1.) * c.w / 2.;
+                let py = (1. - v.pos[1]) * c.h / 2.;
+                (782.0..1177.).contains(&px) && (16.0..35.).contains(&py)
+            }));
+            app.frame(&mut c, state);
+        }
         Ok(())
     }
 

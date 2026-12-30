@@ -1450,11 +1450,21 @@ fn read_at(
         )?;
         writeln!(
             out,
-            "repeat UNIT on buys one vehicle on the next powered tick whenever the queue is empty and funds allow."
+            "repeat UNIT on buys one vehicle on the next powered, unpaused tick when the queue is empty and funds allow."
         )?;
         writeln!(
             out,
             "repeat UNIT off keeps paid orders. Cancelling the last paid order also turns repeat off."
+        )?;
+    }
+    if world.can_pause_production(player) {
+        writeln!(
+            out,
+            "production pause freezes timers, launches and repeat purchases at all your factories and bases."
+        )?;
+        writeln!(
+            out,
+            "Use production resume to continue. You can still queue and cancel orders while paused."
         )?;
     }
     if world.players().any(|to| world.can_give(player, to)) {
@@ -1527,6 +1537,10 @@ fn parse_command(
     let coord = |s: &str| s.parse().map_err(|_| "expected a map coordinate");
     Ok(
         match input.split_whitespace().collect::<Vec<_>>().as_slice() {
+            ["production", action @ ("pause" | "resume")] => Command::PauseProduction {
+                paused: *action == "pause",
+            },
+            ["production", ..] => return Err("expected production pause or production resume"),
             ["repeat", unit, setting @ ("on" | "off")] => Command::RepeatProduction {
                 unit: id(unit)?,
                 enabled: *setting == "on",
@@ -1728,7 +1742,9 @@ fn commands_on(
                 | Command::RepeatProduction { unit, .. }
                 | Command::ProduceCourier { unit }
                 | Command::Construct { unit, .. } => Some(unit),
-                Command::Orbit { .. } | Command::Give { .. } => None,
+                Command::Orbit { .. } | Command::Give { .. } | Command::PauseProduction { .. } => {
+                    None
+                }
             };
             if let Some(unit) = unit
                 && preview
@@ -1871,6 +1887,13 @@ fn draw_on(
         map.width(),
         map.height()
     )?;
+    let production_paused = world.production_paused(player);
+    if production_paused {
+        writeln!(
+            out,
+            "Production PAUSED    Use production resume to continue."
+        )?;
+    }
     team_roster(world, player, out)?;
     writeln!(
         out,
@@ -2200,6 +2223,17 @@ fn draw_on(
                 writeln!(out, "Airfield {status}, {n} bombers queued, {t} ticks left")?;
             }
             Some(_) if world.tutorial_ed3() => writeln!(out, "Landing zone")?,
+            Some((n, t))
+                if production_paused && u.player() == player && world.skirmish_producer(u.id()) =>
+            {
+                let label = if u.is_factory() { "Factory" } else { "Base" };
+                let power = if world.powered(u.id()) {
+                    ""
+                } else {
+                    " without power"
+                };
+                writeln!(out, "{label}{power}, {n} queued, {t} ticks left")?;
+            }
             Some((n, t)) if u.building() == Some(Building::Base) => {
                 if (world.ed7() || world.ed10()) && u.player() != player {
                     writeln!(out, "Base")?;
@@ -2724,6 +2758,103 @@ mod tests {
         w.spawn_factory(Player(0), Pos { x: 2, y: 4 }).unwrap();
         w.spawn(Player(1), Pos { x: 8, y: 4 }).unwrap();
         w
+    }
+
+    #[test]
+    fn production_pause_stops_all_queues_but_accepts_manual_orders() -> crate::Result<()> {
+        let mut w = game();
+        let owner = Player(0);
+        let manual = UnitId::new(2).unwrap();
+        let repeat = w.spawn_factory(owner, Pos { x: 1, y: 10 })?;
+        w.enable_fog()?;
+        let credits = w.credits(owner);
+        let ticks = w.vehicle_ticks(manual);
+        for invalid in [
+            "production",
+            "production off",
+            "production 2 pause",
+            "production resume 2",
+        ] {
+            assert!(commands(&w, owner, invalid).is_err(), "{invalid}");
+        }
+        let mut out = Vec::new();
+        let line = format!(
+            "production pause, repeat {} on, build 2, build 2, cancel 2\n",
+            repeat.get()
+        );
+        let orders = read_turn(&w, owner, line.as_bytes(), &mut out)?.unwrap();
+        let text = String::from_utf8(out)?;
+        assert!(text.contains("production pause") && text.contains("production resume"));
+        assert!(!text.contains("PAUSED"));
+        assert_eq!(orders[0], Command::PauseProduction { paused: true });
+        assert!(!w.production_paused(owner));
+        assert_eq!(w.credits(owner), credits);
+        for order in orders {
+            w.issue(owner, order)?;
+        }
+        w.step()?;
+        assert!(w.production_paused(owner));
+        assert!(w.repeat_production(repeat));
+        assert_eq!(w.credits(owner), credits - w.vehicle_cost(manual));
+        assert_eq!(w.unit(manual).unwrap().production(), Some((1, ticks)));
+        assert_eq!(w.unit(repeat).unwrap().production(), Some((0, 0)));
+
+        let mut out = Vec::new();
+        let orders = read_turn(&w, owner, &b"production resume\n"[..], &mut out)?.unwrap();
+        let text = String::from_utf8(out)?;
+        assert!(text.contains("Production PAUSED") && !text.contains("Factory building"));
+        assert_eq!(orders, [Command::PauseProduction { paused: false }]);
+        w.issue(owner, orders[0])?;
+        w.step()?;
+        assert!(!w.production_paused(owner));
+        for id in [manual, repeat] {
+            assert_eq!(w.unit(id).unwrap().production(), Some((1, ticks - 1)));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn production_pause_holds_a_ready_vehicle_when_the_exit_opens() -> crate::Result<()> {
+        let mut w = game();
+        let owner = Player(0);
+        let factory = w.spawn_factory(owner, Pos { x: 0, y: 0 })?;
+        let exit = Pos { x: 1, y: 0 };
+        let blocker = w.spawn(owner, exit)?;
+        w.spawn(owner, Pos { x: 0, y: 1 })?;
+        w.spawn(owner, Pos { x: 1, y: 1 })?;
+        w.issue(owner, Command::Produce { unit: factory })?;
+        for _ in 0..w.vehicle_ticks(factory) {
+            w.step()?;
+        }
+        assert_eq!(w.unit(factory).unwrap().production(), Some((1, 0)));
+        let line = format!("production pause, move {} 2 0", blocker.get());
+        for order in commands(&w, owner, &line).unwrap() {
+            w.issue(owner, order)?;
+        }
+        w.step()?;
+        assert!(w.unit_at(exit).is_none());
+        assert_eq!(w.unit(factory).unwrap().production(), Some((1, 0)));
+        w.issue(owner, command("production resume").unwrap())?;
+        w.step()?;
+        assert_eq!(w.unit_at(exit).unwrap().player(), owner);
+        assert_eq!(w.unit(factory).unwrap().production(), Some((0, 0)));
+        Ok(())
+    }
+
+    #[test]
+    fn production_pause_is_private_even_with_shared_sight_and_no_factory() -> crate::Result<()> {
+        let mut w = team_fixture()?.world().clone();
+        let owner = Player(0);
+        let orders = commands(&w, owner, "production pause").unwrap();
+        w.issue(owner, orders[0])?;
+        for viewer in [owner, Player(1), Player(2)] {
+            let mut out = Vec::new();
+            read_turn(&w, viewer, &b"\n"[..], &mut out)?;
+            let text = String::from_utf8(out)?;
+            assert_eq!(text.contains("Production PAUSED"), viewer == owner);
+            assert!(text.contains("production pause"));
+        }
+        Ok(())
     }
 
     #[test]

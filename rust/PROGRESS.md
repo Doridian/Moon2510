@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 108, world snapshot 108, save format 3 and TCP protocol 9 are in use.
+Rules 109, world snapshot 109, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,21 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Pausing production at rules 109
+
+- [Production pause](README.md#skirmish-production) belongs to a
+  player. Wire tag 27 takes an explicit setting. The world stores
+  paused participants in an optional nonzero mask. Commands reject
+  scripted worlds. Resuming through a bot produces a recorded order.
+- Mac and Linux passed strict Clippy, 784 library, 82 terminal and
+  258 graphical tests. All 78 comparison files matched. Native
+  interchange resumed a paid queue during a pause.
+- A manual two-player match switched from a Mac host to Linux at tick
+  15. Two orders stayed paid with 15 ticks left. After cancellation
+  and resume, all 60 ticks and final saves matched uninterrupted play.
+  The four-peer fog and renamed-map handoffs also passed through
+  ticks 225 and 235 respectively. Native Windows is pending.
 
 ### Holding position and finding idle vehicles
 

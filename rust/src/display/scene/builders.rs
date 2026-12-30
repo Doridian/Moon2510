@@ -892,6 +892,7 @@ impl App {
         let undo = self.can_undo_production(id);
         c.rect(x, y, w, h, 0x172833);
         let skirmish = world.skirmish_producer(id);
+        let paused = skirmish && self.planned_production_pause(world, u.player());
         let queue = if making_courier {
             "COURIER  1/1".to_owned()
         } else if skirmish && (pending > 0 || cancelled > 0) {
@@ -918,7 +919,9 @@ impl App {
             if undo { GOLD } else { MUTED },
         );
         let hint = if skirmish {
-            if !available {
+            if paused {
+                "U RESUME PRODUCTION"
+            } else if !available {
                 "POWER NEEDED"
             } else if total >= limit {
                 "QUEUE FULL"
@@ -975,11 +978,15 @@ impl App {
             let note = if !repeat {
                 if total > 0 {
                     "PAID JOBS KEPT"
+                } else if paused {
+                    "PRODUCTION PAUSED"
                 } else {
                     "BUY WHEN IDLE"
                 }
             } else if total > 0 {
                 "OFF KEEPS PAID JOBS"
+            } else if paused {
+                "AUTO BUY PAUSED"
             } else if !available {
                 "WAITING FOR POWER"
             } else if credits < price {

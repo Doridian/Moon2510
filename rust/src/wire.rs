@@ -24,6 +24,11 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.extend([17, to.0]);
                 data.extend(amount.to_le_bytes());
             }
+            Command::PauseProduction { paused } => {
+                // A player setting occupies the four bytes normally used by a unit ID.
+                data.push(27);
+                data.extend(u32::from(paused).to_le_bytes());
+            }
             // Orbit is a player order. There may be no units yet.
             Command::Orbit { building, at } => {
                 data.extend([12, building as u8]);
@@ -144,6 +149,13 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                 to: Player(slot),
                 amount: u32::from_le_bytes(take(&mut data)?),
             }
+        } else if kind == 27 {
+            let paused = match u32::from_le_bytes(take(&mut data)?) {
+                0 => false,
+                1 => true,
+                _ => return Err(invalid("invalid production pause setting")),
+            };
+            Command::PauseProduction { paused }
         } else {
             let unit = id(&mut data)?;
             match kind {
@@ -365,7 +377,7 @@ mod tests {
         }
         let mut unknown = bytes.clone();
         let tag = unknown.len() - 9;
-        unknown[tag] = 27;
+        unknown[tag] = 28;
         assert!(decode(&unknown).is_err());
         bytes.push(0);
         assert!(decode(&bytes).is_err());
@@ -474,6 +486,28 @@ mod tests {
     }
 
     #[test]
+    fn production_pause_accepts_only_canonical_player_settings() {
+        let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
+        for paused in [false, true] {
+            let turn = Turn {
+                number: TurnNo(0),
+                orders: vec![source.issue(Command::PauseProduction { paused }).unwrap()],
+            };
+            let mut bytes = encode(&turn).unwrap();
+            assert_eq!(bytes.len(), HEADER + 10);
+            assert_eq!(&bytes[HEADER + 5..], &[27, u8::from(paused), 0, 0, 0]);
+            assert_eq!(decode(&bytes).unwrap(), turn);
+            for end in 0..bytes.len() {
+                assert!(decode(&bytes[..end]).is_err());
+            }
+            for invalid in [2, 0x100, 0x1_0001, 0x0100_0000, u32::MAX] {
+                bytes[HEADER + 6..].copy_from_slice(&invalid.to_le_bytes());
+                assert!(decode(&bytes).is_err(), "{invalid:#x}");
+            }
+        }
+    }
+
+    #[test]
     fn production_orders_and_construction_cancellation_have_distinct_canonical_payloads() {
         let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
         let unit = UnitId::new(0x12345678).unwrap();
@@ -564,6 +598,8 @@ mod tests {
                             unit,
                             enabled: false,
                         },
+                        Command::PauseProduction { paused: true },
+                        Command::PauseProduction { paused: false },
                     ];
                     for cmd in commands.into_iter().cycle().take(slot) {
                         pending.push(source.issue(cmd).unwrap());

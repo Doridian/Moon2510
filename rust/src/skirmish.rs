@@ -415,6 +415,11 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     if world.finished() {
         return commands;
     }
+    // A bot can take over a paused queue on load or recovery. Reserve
+    // the first order so even a full army cannot crowd out the resume.
+    if world.production_paused(player) {
+        commands.push(Command::PauseProduction { paused: false });
+    }
     // After exploration, sweep both ends of the attack route. Even
     // after losing our base, raiders can be camping there. Only visit
     // the five sites the script revealed, never unseen enemy positions.
@@ -701,6 +706,15 @@ mod tests {
         }
         world.spawn(Player(1), Pos { x: 30, y: 30 }).unwrap();
         assert_eq!(bot(&world, Player(0)).len(), ORDERS_PER_MACHINE as usize);
+        world
+            .issue(Player(0), Command::PauseProduction { paused: true })
+            .unwrap();
+        let orders = bot(&world, Player(0));
+        assert_eq!(orders.len(), ORDERS_PER_MACHINE as usize);
+        assert_eq!(orders[0], Command::PauseProduction { paused: false });
+        assert!(world.production_paused(Player(0)));
+        world.issue(Player(0), orders[0]).unwrap();
+        assert!(!world.production_paused(Player(0)));
     }
 
     #[test]

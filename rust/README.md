@@ -1713,6 +1713,16 @@ builder dies give no refund.
 
 ## Skirmish production
 
+Press **U** or click the production indicator to pause or resume all
+your factories and bases. In the terminal use `production pause` or
+`production resume`. Orders take effect at the next turn. A pause
+holds finished vehicles at the exit, stops countdowns and suspends
+automatic purchases. You can still pay for new orders and request
+refunds. Construction, ore deliveries and other players keep going.
+
+Your pause survives a save or host change. A bot taking over your slot
+issues a resume order on its first turn.
+
 Select a factory or base. **Cancel Last** (X) removes one paid order,
 even during a blackout or while a finished vehicle is waiting for an
 exit. You get the full purchase price back. Other orders keep their

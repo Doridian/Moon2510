@@ -13,7 +13,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x6c";
+const VERSION: &[u8; 4] = b"M25\x6d";
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
@@ -47,15 +47,20 @@ impl World {
         // 30 puts mutable passage terrain before the occupancy checks.
         // Bit 29 introduces a nonempty table of projectiles.
         // Bit 28 adds team IDs and net credit transfers before the unit data.
+        // Bit 27 inserts a nonzero production pause mask before the team table.
         let layered = self.tunnels_enabled();
         bytes.extend(
             (self.units.len() as u32
+                | (u32::from(self.production_paused != 0) << 27)
                 | (u32::from(self.has_teams()) << 28)
                 | (u32::from(!self.projectiles.is_empty()) << 29)
                 | (u32::from(self.tutorial_ed1()) << 30)
                 | (u32::from(layered) << 31))
                 .to_le_bytes(),
         );
+        if self.production_paused != 0 {
+            bytes.extend(self.production_paused.to_le_bytes());
+        }
         if let Some(teams) = &self.teams {
             teams.write(&mut bytes, self.participants);
         }
@@ -614,6 +619,14 @@ impl World {
         world.last_id = u32::from_le_bytes(input.take()?);
         world.participants = u16::from_le_bytes(input.take()?);
         let tagged = u32::from_le_bytes(input.take()?);
+        if tagged & (1 << 27) != 0 {
+            let paused = u16::from_le_bytes(input.take()?);
+            // Preserve eliminated slots, even after the last producer dies.
+            if paused == 0 || paused & !world.participants != 0 {
+                return Err(Error::InvalidSnapshot);
+            }
+            world.production_paused = paused;
+        }
         if tagged & (1 << 28) != 0 {
             world.teams = Some(super::teams::Teams::read(world.participants, &mut input)?);
         }
@@ -621,7 +634,7 @@ impl World {
         if tagged & (1 << 30) != 0 {
             world.read_passage(&mut input)?;
         }
-        let count = tagged & 0x0fff_ffff;
+        let count = tagged & 0x07ff_ffff;
         if layered {
             let n = u32::from_le_bytes(input.take()?) as usize;
             if n > world.land.points().len() {
@@ -686,7 +699,8 @@ impl World {
         }
         let deaths = world.last_id - count;
         world.restore_economy(&mut input, pending, deaths)?;
-        if world.has_teams() && !(world.generic_skirmish() || world.builder_skirmish())
+        if (world.has_teams() || world.production_paused != 0)
+            && !(world.generic_skirmish() || world.builder_skirmish())
             || layered != world.tunnels_enabled()
             || layered
                 && (!matches!(world.scenario, Scenario::Skirmish | Scenario::Ucs)
@@ -2014,6 +2028,9 @@ pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
         bytes.push(u8::from(spec.recovers));
     }
 }
+
+#[cfg(test)]
+mod pause_tests;
 
 #[cfg(test)]
 mod tests {

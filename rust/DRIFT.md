@@ -2,7 +2,7 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 108. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 109. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -183,6 +183,18 @@ Movement considers contacts before stepping. Firing checks again after
 movement and sight updates. Losing sight breaks a beam and preserves
 the route. A stopped guard returns to idle. Aircraft still require
 explicit movement and targeting orders.
+
+## Skirmish production pause at rules 109
+
+The [C++ player command](../src/part.cpp#L402-L404) sets a flag for
+the entire player. [Working factories](../src/buildingticks.cpp#L587-L607)
+check it before the next installment. Rust charges the full price at
+order time, including for manual purchases made during a pause. It also
+holds completed vehicles awaiting an exit and prevents new automatic
+purchases. A paused queue remains a possible source of reinforcements
+and refunds for draw detection. The Rust bot resumes production on
+takeover. [Interchange test](tests/pause.rs) covers movement and an
+allied factory continuing while another player pauses.
 
 ## Skirmish production and draws at rules 100
 

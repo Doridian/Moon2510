@@ -390,6 +390,14 @@ impl App {
         let world = self.visible_world(state);
         let view = self.camera.view(&c, world);
         if button == MouseButton::Left
+            && !state.auto
+            && state.playback.is_none()
+            && !state.finished()
+            && scene::production_pause_hit(world, state.player, cursor)
+        {
+            return self.key(KeyCode::KeyU);
+        }
+        if button == MouseButton::Left
             && state.peer.is_none()
             && !state.finished()
             && let Some(speed) = scene::speed_button(&c, cursor)
@@ -801,6 +809,17 @@ impl App {
             KeyCode::KeyA => self.begin_advance(Advance::AttackMove)?,
             KeyCode::KeyQ => self.begin_advance(Advance::Patrol)?,
             KeyCode::KeyI => self.next_idle()?,
+            KeyCode::KeyU => {
+                if let Some(state) = &self.state
+                    && !state.auto
+                    && state.playback.is_none()
+                    && !state.finished()
+                    && state.game.world().can_pause_production(state.player)
+                {
+                    let paused = !self.planned_production_pause(state.game.world(), state.player);
+                    self.queue(&[Command::PauseProduction { paused }])?;
+                }
+            }
             KeyCode::KeyW
                 if self.state.as_ref().is_some_and(|s| {
                     s.game.objective() == crate::Objective::None && !s.auto && !s.finished()

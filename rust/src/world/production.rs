@@ -70,6 +70,35 @@ impl World {
         self.skirmish_producer(id)
     }
 
+    /// A pause holds automatic purchases, work and launches across all of
+    /// this player's producers. Paid orders and queue controls stay available.
+    pub fn production_paused(&self, player: Player) -> bool {
+        player
+            .bit()
+            .is_ok_and(|bit| self.production_paused & bit != 0)
+    }
+
+    pub(super) fn set_production_paused(
+        &mut self,
+        player: Player,
+        paused: bool,
+    ) -> Result<(), Error> {
+        let bit = player.bit()?;
+        if !self.can_pause_production(player) {
+            return Err(if self.participants & bit == 0 {
+                Error::InvalidPlayer
+            } else {
+                Error::WrongUnitType
+            });
+        }
+        if paused {
+            self.production_paused |= bit;
+        } else {
+            self.production_paused &= !bit;
+        }
+        Ok(())
+    }
+
     /// Automatic production can remain enabled on an empty queue while
     /// waiting for income or power. Only actual purchases reserve an ID.
     pub fn repeat_production(&self, id: UnitId) -> bool {
@@ -338,7 +367,11 @@ impl World {
             let idle: Vec<_> = self
                 .units()
                 .filter_map(|u| match &u.role {
-                    Role::Producer(_, q, _) if q.repeat && q.queued == 0 => Some((u.player, u.id)),
+                    Role::Producer(_, q, _)
+                        if q.repeat && q.queued == 0 && !self.production_paused(u.player) =>
+                    {
+                        Some((u.player, u.id))
+                    }
                     _ => None,
                 })
                 .collect();
@@ -347,15 +380,16 @@ impl World {
             }
         }
         let mut ready = Vec::new();
-        let unpowered: Vec<_> = self
+        let suspended: Vec<_> = self
             .units()
             .filter(|u| {
-                u.production().is_some_and(|(queued, _)| queued != 0) && !self.powered(u.id)
+                u.production().is_some_and(|(queued, _)| queued != 0)
+                    && (self.production_paused(u.player) || !self.powered(u.id))
             })
             .map(Unit::id)
             .collect();
         for unit in self.units.values_mut() {
-            if unpowered.contains(&unit.id) {
+            if suspended.contains(&unit.id) {
                 continue;
             }
             let origin = unit.pos;
@@ -452,5 +486,200 @@ impl World {
         if self.scenario == super::Scenario::Lc {
             self.tick_lc_storage();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::world::{Command, Land, tests::builder_recipe};
+
+    const RED: Player = Player(0);
+    const BLUE: Player = Player(1);
+    const PAUSE: Command = Command::PauseProduction { paused: true };
+    const RESUME: Command = Command::PauseProduction { paused: false };
+
+    fn pos(x: u16, y: u16) -> Pos {
+        Pos { x, y }
+    }
+
+    fn queue(w: &World, id: UnitId) -> (u8, u16) {
+        w.unit(id).unwrap().production().unwrap()
+    }
+
+    #[test]
+    fn pause_is_per_player_and_keeps_manual_queue_controls_available() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        let active = w.spawn_factory(RED, pos(3, 3)).unwrap();
+        let idle = w.spawn_factory(RED, pos(7, 3)).unwrap();
+        let ally = w.spawn_factory(BLUE, pos(3, 9)).unwrap();
+        w.spawn_factory(Player(2), pos(12, 12)).unwrap();
+        w.set_teams(&[7, 7, 3]).unwrap();
+        let buy = Command::Produce { unit: active };
+        let repeat = |unit| Command::RepeatProduction {
+            unit,
+            enabled: true,
+        };
+        w.issue(RED, buy).unwrap();
+        w.step().unwrap();
+        w.issue(RED, PAUSE).unwrap();
+        w.issue(RED, PAUSE).unwrap();
+        w.issue(RED, repeat(idle)).unwrap();
+        w.issue(BLUE, repeat(ally)).unwrap();
+        w.issue(RED, buy).unwrap();
+        assert_eq!(w.credits(RED), STARTING_CREDITS - 2 * PRICE);
+        assert_eq!(queue(&w, active), (2, BUILD_TICKS - 1));
+        w.issue(RED, Command::CancelProduction { unit: active })
+            .unwrap();
+        for _ in 0..BUILD_TICKS {
+            w.step().unwrap();
+        }
+        assert!(w.production_paused(RED));
+        assert!(!w.production_paused(BLUE));
+        assert_eq!(queue(&w, active), (1, BUILD_TICKS - 1));
+        assert_eq!(queue(&w, idle), (0, 0));
+        assert!(w.repeat_production(idle));
+        assert_eq!(w.credits(RED), STARTING_CREDITS - PRICE);
+        assert_eq!(w.unit_at(pos(3, 8)).unwrap().player(), BLUE);
+        assert_eq!(w.credits(BLUE), STARTING_CREDITS - PRICE);
+
+        w.issue(BLUE, PAUSE).unwrap();
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert!(w.production_paused(RED) && w.production_paused(BLUE));
+        w.issue(RED, RESUME).unwrap();
+        w.step().unwrap();
+        assert!(!w.production_paused(RED));
+        assert!(w.production_paused(BLUE));
+        assert_eq!(queue(&w, ally), (0, 0));
+        assert_eq!(queue(&w, idle), (1, BUILD_TICKS - 1));
+        assert_eq!(queue(&w, active), (1, BUILD_TICKS - 2));
+        assert_eq!(w.credits(RED), STARTING_CREDITS - 2 * PRICE);
+        w.issue(RED, PAUSE).unwrap();
+        w.issue(RED, Command::CancelProduction { unit: idle })
+            .unwrap();
+        assert!(!w.repeat_production(idle));
+        w.issue(RED, RESUME).unwrap();
+        w.step().unwrap();
+        assert_eq!(queue(&w, idle), (0, 0));
+        assert_eq!(w.credits(RED), STARTING_CREDITS - PRICE);
+    }
+
+    #[test]
+    fn a_ready_vehicle_waits_for_resume_even_after_the_exit_clears() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        let unit = w.spawn_factory(RED, pos(0, 0)).unwrap();
+        let guard = w.spawn(RED, pos(1, 0)).unwrap();
+        w.spawn(RED, pos(0, 1)).unwrap();
+        w.spawn(RED, pos(1, 1)).unwrap();
+        w.issue(RED, Command::Produce { unit }).unwrap();
+        for _ in 0..BUILD_TICKS {
+            w.step().unwrap();
+        }
+        assert_eq!(queue(&w, unit), (1, 0));
+        w.issue(RED, PAUSE).unwrap();
+        let to = pos(5, 5);
+        w.issue(RED, Command::Rally { unit, to: Some(to) }).unwrap();
+        w.issue(
+            RED,
+            Command::Move {
+                unit: guard,
+                to: pos(2, 0),
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        assert!(w.unit_at(pos(1, 0)).is_none());
+        assert_eq!(queue(&w, unit), (1, 0));
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        w.issue(RED, RESUME).unwrap();
+        w.step().unwrap();
+        let vehicle = w.unit_at(pos(1, 0)).unwrap();
+        assert_eq!(
+            vehicle.command(),
+            Some(Command::Move {
+                unit: vehicle.id(),
+                to
+            })
+        );
+        assert_eq!(queue(&w, unit), (0, 0));
+        assert_eq!(w.credits(RED), STARTING_CREDITS - PRICE);
+    }
+
+    #[test]
+    fn pausing_before_construction_holds_carriers_but_not_building_or_ore_sales() {
+        let land = Land::flat(16, 16).unwrap().with_deposit(6, 3, 100);
+        let mut w = World::new(land, 12);
+        let builder = w.spawn(RED, pos(4, 4)).unwrap();
+        w.spawn(BLUE, pos(14, 14)).unwrap();
+        w.set_builders(builder_recipe()).unwrap();
+        w.issue(RED, PAUSE).unwrap();
+        for (building, at) in [
+            (Building::PowerPlant, pos(3, 4)),
+            (Building::Base, pos(5, 4)),
+            (Building::Mine, pos(5, 3)),
+            (Building::Refinery, pos(5, 5)),
+        ] {
+            w.issue(
+                RED,
+                Command::Construct {
+                    unit: builder,
+                    building,
+                    at,
+                },
+            )
+            .unwrap();
+            w.step().unwrap();
+            w.step().unwrap();
+        }
+        let unit = w.unit_at(pos(5, 4)).unwrap().id();
+        assert!(w.powered(unit));
+        w.issue(
+            RED,
+            Command::RepeatProduction {
+                unit,
+                enabled: true,
+            },
+        )
+        .unwrap();
+        w.issue(RED, Command::Produce { unit }).unwrap();
+        w.step().unwrap();
+        assert_eq!(queue(&w, unit), (1, 2));
+        w.issue(RED, RESUME).unwrap();
+        w.step().unwrap();
+        w.step().unwrap();
+        let carrier = w.units().find(|u| u.is_carrier()).unwrap().id();
+        w.issue(RED, PAUSE).unwrap();
+        let before = w.credits(RED);
+        w.issue(
+            RED,
+            Command::Harvest {
+                unit: carrier,
+                at: pos(5, 3),
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        assert_eq!(w.unit(carrier).unwrap().cargo(), 100);
+        w.step().unwrap();
+        assert_eq!(w.income(RED), 100);
+        assert_eq!(w.credits(RED), before + 100);
+        assert_eq!(queue(&w, unit), (0, 0));
+        assert!(w.repeat_production(unit));
+    }
+
+    #[test]
+    fn only_skirmish_participants_can_pause_or_resume() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        w.spawn(RED, pos(2, 2)).unwrap();
+        w.spawn(BLUE, pos(10, 10)).unwrap();
+        for player in [Player(2), Player(16), Player(u8::MAX)] {
+            assert_eq!(w.issue(player, PAUSE), Err(Error::InvalidPlayer));
+            assert_eq!(w.issue(player, RESUME), Err(Error::InvalidPlayer));
+            assert!(!w.production_paused(player));
+        }
+        w.set_tutorial_credits().unwrap();
+        assert_eq!(w.issue(RED, PAUSE), Err(Error::WrongUnitType));
+        assert_eq!(w.issue(RED, RESUME), Err(Error::WrongUnitType));
+        assert!(!w.production_paused(RED));
     }
 }

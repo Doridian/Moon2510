@@ -21,7 +21,7 @@ fn issuer(command: &Command) -> Option<UnitId> {
         | Command::RepeatProduction { unit, .. }
         | Command::CancelProduction { unit }
         | Command::Rally { unit, .. } => Some(unit),
-        Command::Give { .. } | Command::Orbit { .. } => None,
+        Command::Give { .. } | Command::Orbit { .. } | Command::PauseProduction { .. } => None,
     }
 }
 

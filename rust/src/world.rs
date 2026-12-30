@@ -166,6 +166,10 @@ pub enum Command {
         unit: UnitId,
         to: Option<Pos>,
     },
+    /// Suspend automatic purchases and launches for the issuing player.
+    PauseProduction {
+        paused: bool,
+    },
     Give {
         to: Player,
         amount: u32,
@@ -772,6 +776,7 @@ pub struct World {
     income: [u32; 16],
     remaining: BTreeMap<Pos, u8>,
     teams: Option<teams::Teams>,
+    production_paused: u16,
     participants: u16, // includes eliminated players, even after a save
     units: BTreeMap<UnitId, Unit>,
     projectiles: Vec<projectile::Shot>,
@@ -841,6 +846,7 @@ impl World {
             income: [0; 16],
             remaining: BTreeMap::new(),
             teams: None,
+            production_paused: 0,
             participants: 0,
             units: BTreeMap::new(),
             projectiles: Vec::new(),
@@ -889,6 +895,7 @@ impl World {
     pub(crate) fn set_tutorial_credits(&mut self) -> Result<(), Error> {
         if self.tick != 0
             || self.scenario != Scenario::Skirmish
+            || self.production_paused != 0
             || self.participants != 3
             || self.credits[..2] != [STARTING_CREDITS; 2]
         {
@@ -905,9 +912,18 @@ impl World {
     }
 
     pub(crate) fn set_ucs(&mut self) -> Result<(), Error> {
+        if self.production_paused != 0 {
+            return Err(Error::WrongUnitType);
+        }
         self.scenario = Scenario::Ucs;
         self.register_air_roster()?;
         self.validate_air_roster(self.last_id)
+    }
+
+    /// A player may set this before building a factory or after losing one.
+    pub fn can_pause_production(&self, player: Player) -> bool {
+        (self.generic_skirmish() || self.builder_skirmish())
+            && player.bit().is_ok_and(|bit| self.participants & bit != 0)
     }
 
     pub fn builder_skirmish(&self) -> bool {
@@ -1566,6 +1582,9 @@ impl World {
             Command::CancelProduction { unit } => return self.cancel_production(player, unit),
             Command::CancelConstruction { unit } => return self.cancel_construction(player, unit),
             Command::Rally { unit, to } => return self.set_rally(player, unit, to),
+            Command::PauseProduction { paused } => {
+                return self.set_production_paused(player, paused);
+            }
             Command::Give { to, amount } => return self.give(player, to, amount),
             Command::Orbit { building, at } => return self.orbit_order(player, building, at),
             Command::Dispatch { unit } => return self.dispatch(player, unit),
