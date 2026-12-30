@@ -10,6 +10,18 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Script deployment snapshots at rules 123
+
+During setup, the Rust port lets scripted vehicles use their own
+terrain policy before the mission takes ownership. On a flat map
+the unbound roster previously lost this distinction on restore.
+A seven-tick scripted shore step could become nine ticks and a
+six-tick deck step could become four, invalidating saved progress.
+The [world snapshot](src/world/snapshot.rs) now preserves the
+script marker regardless of slope. Regenerate any standalone raw
+rosters saved without this marker. Ordinary skirmishes and already
+bound campaign sessions keep their established format and timings.
+
 ## Deck and shore travel at rules 123
 
 The [C++ movement code](../src/vehiclenext.cpp) selects a speed by

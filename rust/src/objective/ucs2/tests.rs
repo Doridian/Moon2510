@@ -38,8 +38,8 @@ fn setup(attackers: u16) -> (Session, Vec<UnitId>, Vec<UnitId>) {
     };
     let defenders: Vec<_> = (2..7).map(|y| place(HUMAN, 2, y)).collect();
     let enemies = (2..2 + attackers).map(|y| place(ENEMY, 3, y)).collect();
-    let mut game = Session::new(w, 2).unwrap();
-    game.start_defense(
+    let game = Session::start_defense(
+        w,
         defenders[0],
         ENTRY,
         TARGET,
@@ -375,8 +375,8 @@ fn losing_the_only_builder_cannot_strand_the_campaign_below_ground() {
             },
         )
         .unwrap();
-    let mut game = Session::new(w, 2).unwrap();
-    game.start_defense(
+    let mut game = Session::start_defense(
+        w,
         tracked,
         ENTRY,
         TARGET,

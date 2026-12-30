@@ -325,7 +325,7 @@ impl World {
         bytes.push(match self.scenario {
             // A raw CampaignDeployment can be saved before its mission
             // takes ownership. Preserve its terrain policy on that path.
-            Scenario::Skirmish if self.script_placement && self.land.has_relief() => 45,
+            Scenario::Skirmish if self.unbound_script() => 45,
             Scenario::Skirmish => 0,
             Scenario::TutorialEd => 1,
             Scenario::Passage => 37,
@@ -897,7 +897,7 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         self.scenario = match scenario {
-            [45] if self.land.has_relief() && self.recipe.is_none() => Scenario::Skirmish,
+            [45] if self.recipe.is_none() => Scenario::Skirmish,
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [39] if self.participants == 7 && self.recipe.is_none() => {
                 self.read_salvage(input)?;

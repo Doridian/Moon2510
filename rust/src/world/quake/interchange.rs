@@ -63,8 +63,8 @@ fn quake_interchange() {
         }),
         ..profile
     };
-    let mut game = Session::new(w, 2).unwrap();
-    game.start_defense(
+    let mut game = Session::start_defense(
+        w,
         tank,
         Pos { x: 10, y: 2 },
         Pos { x: 11, y: 2 },

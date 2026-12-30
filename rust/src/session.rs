@@ -879,19 +879,20 @@ impl Session {
     }
 
     pub(crate) fn start_defense(
-        &mut self,
+        world: World,
         tracked: UnitId,
         entry: Pos,
         target: Pos,
         profiles: [crate::world::Combat; 3],
         defender: crate::world::Product,
-    ) -> io::Result<()> {
-        let defense = crate::objective::Defense::new(&self.world, tracked, entry, target)?;
-        self.world
+    ) -> io::Result<Self> {
+        let mut game = Self::opening(world, 2, 2)?;
+        let defense = crate::objective::Defense::new(&game.world, tracked, entry, target)?;
+        game.world
             .set_defense(profiles, defender)
             .map_err(|e| invalid(e.to_string()))?;
-        self.objective = Objective::Defense(defense);
-        Ok(())
+        game.objective = Objective::Defense(defense);
+        Ok(game)
     }
 
     pub(crate) fn setup_quake(

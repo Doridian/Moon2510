@@ -126,8 +126,7 @@ fn known_corner_query_handles_incomplete_cells_and_invalid_anchors() {
     assert!(!world.explored_corners(Player(20), p(5, 5)));
 }
 
-#[test]
-fn shore_timing_precedes_depth_and_deck_timing_precedes_both() {
+fn shore_fixture() -> (Land, Combat) {
     let land = crate::interchange::timing::land().with_bridges(&[Bridge {
         entry: "deck".into(),
         x: 6,
@@ -136,7 +135,6 @@ fn shore_timing_precedes_depth_and_deck_timing_precedes_both() {
         height: 512,
         kind: 0,
     }]);
-    let mut w = World::new(land.clone(), 12);
     let profile = Combat {
         travel: Travel::Amphibious {
             straight: 6,
@@ -148,6 +146,13 @@ fn shore_timing_precedes_depth_and_deck_timing_precedes_both() {
         },
         ..Combat::STOCK
     };
+    (land, profile)
+}
+
+#[test]
+fn shore_timing_precedes_depth_and_deck_timing_precedes_both() {
+    let (land, profile) = shore_fixture();
+    let mut w = World::new(land.clone(), 12);
     let id = w.spawn_profile(OWNER, p(5, 2), profile, 100).unwrap();
     check(&w, id, p(5, 2), "GROUND", Some([6, 8]));
     check(&w, id, p(5, 3), "SHORE", Some([9, 12]));
@@ -160,4 +165,36 @@ fn shore_timing_precedes_depth_and_deck_timing_precedes_both() {
         .spawn_profile(OWNER, p(5, 8), profile, 100)
         .unwrap();
     assert_eq!(scripted.step_ticks(scripted.unit(id).unwrap()), 7);
+}
+
+#[test]
+fn raw_script_retains_shore_and_deck_timing_without_slopes_across_restore() {
+    let (deck, profile) = shore_fixture();
+    for (land, x, ticks) in [(crate::interchange::timing::land(), 5, 7), (deck, 6, 6)] {
+        let mut world = World::for_script(land.clone(), 12);
+        let unit = world.spawn_profile(OWNER, p(x, 8), profile, 100).unwrap();
+        world.spawn(Player(1), p(14, 14)).unwrap();
+        let to = p(x, 9);
+        world.issue(OWNER, Command::Move { unit, to }).unwrap();
+        assert_eq!(world.step_ticks(world.unit(unit).unwrap()), ticks);
+        assert!(crate::session::Session::new(world.clone(), 2).is_err());
+
+        // Five ticks of progress is legal on the scripted deck but already
+        // reaches the skirmish deck's diagonal limit. Shore would slow down.
+        for _ in 0..5 {
+            world.step().unwrap();
+        }
+        let saved = world.snapshot();
+        let mut restored = World::restore(land, &saved).unwrap();
+        assert_eq!(restored.snapshot(), saved);
+        let mover = restored.unit(unit).unwrap();
+        assert_eq!(mover.travel_progress(), 5);
+        assert_eq!(restored.step_ticks(mover), ticks);
+        for _ in 5..ticks {
+            world.step().unwrap();
+            restored.step().unwrap();
+            assert_eq!(restored.snapshot(), world.snapshot());
+        }
+        assert_eq!(restored.unit(unit).unwrap().pos(), to);
+    }
 }

@@ -324,8 +324,8 @@ impl crate::session::Session {
                 params.placed_combat(builder)?,
             )
             .map_err(|e| invalid(format!("UCS2 constructor: {e}")))?;
-        let mut game = Self::new(deploy.world, 2)?;
-        game.start_defense(
+        let mut game = Self::start_defense(
+            deploy.world,
             deploy.spawned[0],
             point(3)?,
             point(4)?,

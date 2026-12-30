@@ -75,6 +75,23 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Script deployment recovery and rules 123 cross-play
+
+- A [raw scripted roster](src/world/tile_travel_test.rs) now retains
+  scenario tag 45 even on a flat map. The regression saves after five
+  ticks, then checks each snapshot through shore and deck arrivals.
+  The public session constructor rejects an unbound roster. UCS2
+  binds the defense objective as part of session creation.
+- Strict Clippy, 1,111 headless tests, ten UCS2 checks, 32 deployment
+  checks and the installed mission and terrain sweep passed.
+- At `63e02f06`, four local TCP peers running macOS and Linux ARM64
+  in Docker played a fogged team match. Hosting moved from Mac slot 0
+  to Linux slot 3 at tick 40, then Mac slot 2 at tick 80. Traces,
+  replay and final saves matched the uninterrupted run at tick 225.
+  All 28 Linux movement, handoff and firing files matched the local
+  Mac files. The [hosted run](https://github.com/Doridian/Moon2510/actions/runs/52843792917)
+  covers x86-64 Windows and Linux as well as the Mac.
+
 ### Skirmish deck and shore travel at rules 123
 
 - Strict Clippy, 1,110 headless tests, 549 client tests, 19 Metal

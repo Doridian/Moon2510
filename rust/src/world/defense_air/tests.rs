@@ -53,8 +53,8 @@ fn game() -> Session {
         missile,
         waves: [Wave::default(); 4],
     });
-    let mut game = Session::new(w, 2).unwrap();
-    game.start_defense(
+    Session::start_defense(
+        w,
         UnitId::new(1).unwrap(),
         ENTRY,
         TARGET,
@@ -65,8 +65,7 @@ fn game() -> Session {
             ticks: 20,
         },
     )
-    .unwrap();
-    game
+    .unwrap()
 }
 
 fn turn(game: &Session) -> Turn<Command> {

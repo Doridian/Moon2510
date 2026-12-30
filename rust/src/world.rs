@@ -936,7 +936,7 @@ impl World {
     /// The raw campaign roster can round-trip as a world. It still needs
     /// an objective and scenario before it can be used in a session.
     pub(crate) fn unbound_script(&self) -> bool {
-        self.script_placement && self.generic_skirmish() && self.land.has_relief()
+        self.script_placement && self.generic_skirmish()
     }
 
     fn enforces_relief(&self) -> bool {
