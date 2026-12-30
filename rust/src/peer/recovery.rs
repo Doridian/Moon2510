@@ -612,6 +612,112 @@ mod tests {
     }
 
     #[test]
+    fn recovery_handshake_interchange() -> io::Result<()> {
+        use std::{fs, path::PathBuf, time::Duration};
+
+        // Slot 0 missed the confirmation of turn 1. The replacement host
+        // and slot 2 must both roll back to the state after turn 0.
+        let host = MachineId(1);
+        let guests = [MachineId(0), MachineId(2)];
+        let unit = UnitId::new(1).unwrap();
+        let behind = extend(match_for(3), &[Command::Stop { unit }]);
+        let ahead = || {
+            extend(
+                behind.latest().fork(),
+                &[Command::Move {
+                    unit,
+                    to: Pos { x: 0, y: 8 },
+                }],
+            )
+        };
+        let attempts = [
+            0x0123_4567_89ab_cdef,
+            0x98ba_dcfe_1032_5476,
+            0xabcd_1234_5678_ef90,
+        ];
+        let frontier = ahead();
+        let offers = [
+            offer(&behind, attempts[0])?,
+            offer(&frontier, attempts[1])?,
+            offer(&frontier, attempts[2])?,
+        ];
+        assert_eq!(frontier.latest().next_turn().0, 2);
+        let next = common(&offers)?;
+        assert_eq!(next, 1);
+
+        // Keep each sender's bytes together. The two READY messages in
+        // the host file follow guest slot order, independent of admission.
+        let mut local = offers.map(Vec::from);
+        for slot in guests {
+            local[usize::from(slot.0)].extend(confirmation(&offers, host, slot, next, ACK));
+            local[1].extend(confirmation(&offers, host, slot, next, READY));
+        }
+        let names = [0, 1, 2].map(|i| format!("recovery-handshake-{i}.bin"));
+        let mut cases = vec![local];
+        if let Some(mut builds) = crate::interchange::native_outputs() {
+            for _ in 0..builds.len() {
+                let mut mixed = [const { Vec::new() }; 3];
+                for (i, file) in mixed.iter_mut().enumerate() {
+                    *file = fs::read(builds[i % builds.len()].join(&names[i]))?;
+                }
+                cases.push(mixed);
+                builds.rotate_left(1);
+            }
+        }
+
+        for files in &cases {
+            let mut bytes = files.each_ref().map(Vec::as_slice);
+            let mut mixed = [[0; OFFER]; 3];
+            for (offer, data) in mixed.iter_mut().zip(&mut bytes) {
+                *offer = take(data)?;
+            }
+            assert_eq!(common(&mixed)?, next);
+            assert_eq!(mixed, offers);
+            // Supply the fixed host challenge only in this fixture. Use the
+            // ordinary admission, ACK verification and READY path on TCP.
+            let mut negotiation = Negotiation {
+                recovery: ahead(),
+                host,
+                attempt: attempts[1],
+                offers: vec![None, Some(mixed[1]), None],
+                bots: Vec::new(),
+            };
+            let mut links = Guests::new();
+            let mut clients = Guests::new();
+            for slot in guests.into_iter().rev() {
+                let i = usize::from(slot.0);
+                negotiation.accept(slot, attempts[i], mixed[i])?;
+                let (server, mut client) = sockets();
+                for stream in [&server, &client] {
+                    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+                    stream.set_write_timeout(Some(Duration::from_secs(5)))?;
+                }
+                client.write_all(&take::<8>(&mut bytes[i])?)?;
+                links.insert(slot, server);
+                clients.insert(slot, client);
+            }
+            let (peer, restored) = negotiation.finish(links)?;
+            assert_eq!(restored.save(), behind.latest().save());
+            assert!(peer.last_turn().is_none());
+            for (slot, mut client) in clients {
+                let mut broadcast = [[0; OFFER]; 3];
+                client.read_exact(broadcast.as_flattened_mut())?;
+                assert_eq!(broadcast, mixed);
+                let ready = take(&mut bytes[1])?;
+                assert_eq!(ready, confirmation(&broadcast, host, slot, next, READY));
+                expect(&mut client, ready)?;
+            }
+            assert!(bytes.iter().all(|rest| rest.is_empty()));
+        }
+        if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT").map(PathBuf::from) {
+            for (name, file) in names.iter().zip(&cases[0]) {
+                fs::write(dir.join(name), file)?;
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn incremental_offers_reject_conflicts_until_the_disagreeing_guest_leaves() {
         let host = MachineId(1);
         let first = MachineId(0);

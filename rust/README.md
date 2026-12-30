@@ -2372,7 +2372,7 @@ Keep the original directory names. Use a matching build for the
 recording format and rules. For example, run
 
 ```sh
-MOON_INTERCHANGE_LINUX_WINDOWS=../artifacts cargo test --locked --lib --test crossplay --test ore_fog --test recovery_cli interchange -- --include-ignored
+MOON_INTERCHANGE_LINUX_WINDOWS=../artifacts cargo test --locked --lib --test crossplay --test ore_fog --test recovery_cli --test host_bots interchange -- --include-ignored
 ```
 
 The full CI run requires all three platforms. Missing or duplicate
@@ -2382,6 +2382,12 @@ Three peers reconnect over loopback with recovery files from all three
 builds, testing a host swap with a one-turn discrepancy. Two peers also
 load a save made during takeoff and switch hosts twice while comparing
 their traces with uninterrupted play.
+
+The recovery handshake check mixes offers, acknowledgements and ready
+messages from different native builds. A separate four-slot match
+transfers hosting to a player one turn ahead. The replacement host
+repeats that turn with two bots. The test checks for missing or
+duplicate orders and compares the recording and final save.
 
 [Three ED6 peers](src/interchange/dam.rs) switch hosts during pickup,
 delivery and the first payment. The next host has missed one turn.

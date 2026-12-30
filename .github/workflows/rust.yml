@@ -288,6 +288,10 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test crossplay --test teams --test give --test rally --test cancel --test repeat --test pause --test power --test sell --test replay_range --test refund_draw --test advance --test island --test patrol --test waypoint --test abort --test find_map
       - name: Reconnect three participants on a different host after a disconnect
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test recovery_cli
+      - name: Capture recovery confirmations and roll back a replacement host with bots
+        run: |
+          MOON_TEST_OUTPUT=verified cargo test --locked --lib recovery_handshake_interchange
+          MOON_TEST_OUTPUT=verified cargo test --locked --test host_bots bot_rollback_interchange
       - name: Verify recordings, saves and rolling checkpoints without map flags
         run: |
           cargo run --locked --release --bin moon2510 -- inspect verified/abort.rec > verified/recording.inspect
@@ -388,4 +392,4 @@ jobs:
         working-directory: rust
         env:
           MOON_INTERCHANGE: ${{ github.workspace }}
-        run: cargo +stable test --locked --lib --test crossplay --test guided_peer --test ore_fog --test teams --test give --test rally --test cancel --test repeat --test pause --test power --test sell --test replay_range --test refund_draw --test advance --test island --test patrol --test waypoint --test abort --test find_map --test recovery_cli interchange -- --include-ignored
+        run: cargo +stable test --locked --lib --test crossplay --test guided_peer --test ore_fog --test teams --test give --test rally --test cancel --test repeat --test pause --test power --test sell --test replay_range --test refund_draw --test advance --test island --test patrol --test waypoint --test abort --test find_map --test recovery_cli --test host_bots interchange -- --include-ignored

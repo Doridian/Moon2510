@@ -11,6 +11,9 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
+#[path = "support/native.rs"]
+mod native;
+
 const FIRST: usize = 3;
 const SECOND: usize = 9;
 
@@ -100,13 +103,19 @@ impl Match {
         }
     }
 
-    fn pair(&mut self, label: &str, host: &str, guest: &str, turns: usize, recover: bool) {
+    fn pair(
+        &mut self,
+        label: &str,
+        host: &str,
+        guest: &str,
+        turns: usize,
+        recover: Option<[&str; 2]>,
+    ) {
         let server = format!("{label}-{host}");
         let client = format!("{label}-{guest}");
         let mut host_args = vec!["host", "127.0.0.1:0", "--bots", "1,3", "--host-slot", host];
-        let host_save = format!("first-{host}.resume");
-        if recover {
-            host_args.extend(["--recover", &host_save]);
+        if let Some([host_save, _]) = recover {
+            host_args.extend(["--recover", host_save]);
         }
         let mut owner = self.launch(&server, turns, &host_args);
         let address = loop {
@@ -124,21 +133,31 @@ impl Match {
             self.pause(&server);
         };
         let mut join_args = vec!["join", &address, "--slot", guest, "--host-slot", host];
-        let guest_save = format!("first-{guest}.resume");
-        if recover {
-            join_args.extend(["--recover", &guest_save]);
+        if let Some([_, guest_save]) = recover {
+            join_args.extend(["--recover", guest_save]);
         }
         let joining = self.launch(&client, turns, &join_args);
         self.finish(&server, owner, 0);
         self.finish(&client, joining, 0);
-        if recover {
-            for name in [&server, &client] {
+        if let Some(inputs) = recover {
+            let local = inputs.map(|file| {
+                let bytes = fs::read(self.dir.join(file)).unwrap();
+                Recovery::decode(Land::arena(), &bytes)
+                    .unwrap()
+                    .latest()
+                    .world()
+                    .tick()
+            });
+            let tick = local[0].min(local[1]);
+            for (name, start) in [&server, &client].into_iter().zip(local) {
                 let log = self.log(name);
-                let tick = FIRST * TICKS_PER_TURN;
                 assert!(
-                    log.contains(&format!("Reconnected at tick {tick},")),
+                    log.contains(&format!(
+                        "Reconnected at tick {tick}, local recovery file was at tick {start}"
+                    )),
                     "{log}"
                 );
+                assert_eq!(log.contains("Rolled back"), start > tick, "{log}");
             }
         }
         for ext in ["trace", "rec", "save", "resume"] {
@@ -155,15 +174,24 @@ fn ordinary_guest_rehosts_bot_slots_without_changing_the_four_player_match() {
     let mut m = Match::new("handoff");
     let demo = m.launch("demo", FIRST + SECOND, &["demo"]);
     m.finish("demo", demo, 0);
-    m.pair("first", "0", "2", FIRST, false);
-    m.pair("last", "2", "0", SECOND, true);
+    m.pair("first", "0", "2", FIRST, None);
+    m.pair(
+        "last",
+        "2",
+        "0",
+        SECOND,
+        Some(["first-2.resume", "first-0.resume"]),
+    );
+    verify(&m, FIRST);
+}
 
+fn verify(m: &Match, first: usize) {
     // Each recording has its own opening checkpoint. Verify both against
     // the uninterrupted demo, comparing the order and world hash every tick.
     let tape = m.read("demo", "rec");
     let (mut expected, mut full) = Replay::open(Land::arena(), tape.as_slice()).unwrap();
     let mut trace = Vec::new();
-    for (name, limit) in [("first-0", FIRST), ("last-2", SECOND)] {
+    for (name, limit) in [("first-0", first), ("last-2", SECOND)] {
         let tape = m.read(name, "rec");
         let (mut game, mut leg) = Replay::open(Land::arena(), tape.as_slice()).unwrap();
         assert_eq!(game.save(), expected.save());
@@ -175,6 +203,7 @@ fn ordinary_guest_rehosts_bot_slots_without_changing_the_four_player_match() {
         let mut turns = 0;
         while let Some(ticks) = leg.advance(&mut game).unwrap() {
             assert_eq!(full.advance(&mut expected).unwrap(), Some(ticks));
+            assert_eq!(game.next_sequences(), expected.next_sequences());
             turns += 1;
         }
         assert_eq!(turns, limit);
@@ -194,6 +223,99 @@ fn ordinary_guest_rehosts_bot_slots_without_changing_the_four_player_match() {
     assert!(expected.next_sequences().iter().all(|seq| seq.0 > 0));
     assert_eq!(expected.save(), m.read("demo", "save"));
     assert_eq!(trace, m.read("demo", "trace"));
+}
+
+// Leave the reader at the first turn after the checkpoint, so the command
+// bytes can be compared even though the two replay headers differ.
+fn remaining_turns(mut tape: &[u8], tick: u64) -> &[u8] {
+    {
+        let (mut game, mut replay) = Replay::open(Land::arena(), &mut tape).unwrap();
+        replay.advance_to(&mut game, tick).unwrap();
+    }
+    tape
+}
+
+#[test]
+fn bot_rollback_interchange() {
+    // All four factories can order again on the turn that must be reissued.
+    let first = usize::from(moon2510::world::BUILD_TICKS) / TICKS_PER_TURN;
+    let mut m = Match::new("rollback");
+    let demo = m.launch("demo", first + SECOND, &["demo"]);
+    m.finish("demo", demo, 0);
+    m.pair("first", "0", "2", first, None);
+    m.pair(
+        "ahead",
+        "0",
+        "2",
+        1,
+        Some(["first-0.resume", "first-2.resume"]),
+    );
+    let lagged = m.read("first-0", "resume");
+    let ahead = m.read("ahead-2", "resume");
+
+    // Model a final acknowledgement reaching only the future host. Keep
+    // the two native inputs separate even in a two-platform run.
+    let builds = native::native_outputs();
+    let inputs = if let Some(paths) = &builds {
+        let [old, new, _] = native::roles(paths);
+        let guest = fs::read(old.join("bot-lagged.resume")).unwrap();
+        let host = fs::read(new.join("bot-ahead.resume")).unwrap();
+        assert_eq!(guest, lagged);
+        assert_eq!(host, ahead);
+        fs::write(m.dir.join("guest.resume"), guest).unwrap();
+        fs::write(m.dir.join("host.resume"), host).unwrap();
+        ["host.resume", "guest.resume"]
+    } else {
+        ["ahead-2.resume", "first-0.resume"]
+    };
+    m.pair("last", "2", "0", SECOND, Some(inputs));
+    verify(&m, first);
+
+    let recording = m.read("last-2", "rec");
+    let saved = m.read("last-2", "save");
+    let (mut game, mut resumed) = Replay::open(Land::arena(), recording.as_slice()).unwrap();
+    let tick = game.world().tick();
+    assert_eq!(
+        remaining_turns(&recording, tick),
+        remaining_turns(&m.read("demo", "rec"), tick)
+    );
+    let previous = game.next_sequences().to_vec();
+    let repeated = resumed.advance(&mut game).unwrap().unwrap();
+    let original = m.read("ahead-2", "rec");
+    let (mut checkpoint, mut turn) = Replay::open(Land::arena(), original.as_slice()).unwrap();
+    assert_eq!(turn.advance(&mut checkpoint).unwrap(), Some(repeated));
+    assert!(turn.advance(&mut checkpoint).unwrap().is_none());
+    assert_eq!(
+        game.save(),
+        Recovery::decode(Land::arena(), &ahead)
+            .unwrap()
+            .latest()
+            .save()
+    );
+    for (slot, before) in previous.iter().enumerate() {
+        assert!(
+            game.next_sequences()[slot] > *before,
+            "no orders from slot {slot}"
+        );
+    }
+    if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
+        let dir = PathBuf::from(dir);
+        fs::write(dir.join("bot-lagged.resume"), lagged).unwrap();
+        fs::write(dir.join("bot-ahead.resume"), ahead).unwrap();
+        fs::write(dir.join("bot-rollback.rec"), &recording).unwrap();
+        fs::write(dir.join("bot-rollback.save"), &saved).unwrap();
+    }
+    if let Some(paths) = &builds {
+        let [_, _, reference] = native::roles(paths);
+        assert_eq!(
+            recording,
+            fs::read(reference.join("bot-rollback.rec")).unwrap()
+        );
+        assert_eq!(
+            saved,
+            fs::read(reference.join("bot-rollback.save")).unwrap()
+        );
+    }
 }
 
 #[test]

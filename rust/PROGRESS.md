@@ -75,6 +75,23 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Native recovery checks at rules 116
+
+- [Recovery handshakes](src/peer/recovery.rs) export each slot's offer
+  and acknowledgement or ready messages, with fixed test challenges.
+  The comparison job rotates native inputs through the three slots.
+  The live protocol still generates fresh challenges.
+- [Bot rollback](tests/host_bots.rs) gives the new host in slot 2
+  tick 25 and the former host in slot 0 tick 20. Both roll back to
+  tick 20 with bots in slots 1 and 3. All four slots issue commands
+  on the replayed turn. The remaining turn bytes, hashes and final save
+  match uninterrupted play.
+- Strict Clippy and both cases passed on Linux. Two runs produced
+  identical sets of seven files (4,417 bytes). Native CI still needs
+  to compare these new files on all three platforms. The [b1623042
+  graphics job](https://github.com/Doridian/Moon2510/actions/runs/52760257752/job/163298916859)
+  also passed the graphical replay and network checks on hosted Ubuntu.
+
 ### Optional 4× anti-aliasing at rules 116
 
 - `MOON_MSAA=4` checks adapter support for both attachments. Terrain,
