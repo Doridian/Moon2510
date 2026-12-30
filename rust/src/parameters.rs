@@ -1494,6 +1494,14 @@ impl Parameters {
         else {
             return Err(invalid("weapon references invalid ammunition"));
         };
+        // Weapon::fire sends kind 4 through fire_beam, which checks the
+        // line of fire before spending ammunition. Keep that distinction
+        // for ordinary shots without changing special ammunition effects.
+        let direct = if *kind == 4 {
+            Effect::Traced
+        } else {
+            Effect::Direct
+        };
         // Shot::choose_tick_function uses the selected ammunition, while
         // Weapon::fire uses the mount's firing kind to schedule the burst.
         let effect = match (*shot_kind, *kind, *burst, *harm) {
@@ -1505,7 +1513,7 @@ impl Parameters {
             // Shot::aim_at_object sends only subkind 1 to a fixed point.
             // SR2..4 and MR2..4 track their targets even at the same speed.
             // Ship artillery also aims at a point but still uses direct damage.
-            (Some(6), ..) if *subkind == Some(1) && *speed == Some(160) => Effect::Direct,
+            (Some(6), ..) if *subkind == Some(1) && *speed == Some(160) => direct,
             (Some(6), 6, 0, _)
                 if *subkind == Some(1) && (*harms_area, *radius) == (Some(0), Some(1)) =>
             {
@@ -1567,7 +1575,7 @@ impl Parameters {
                     "unsupported plasma ammunition, firing mode or area",
                 ));
             }
-            _ => Effect::Direct,
+            _ => direct,
         };
         // Weapon::weapon_range scales kinds 8 and 17 by 3/4, with half
         // a tile of tolerance.
@@ -2497,9 +2505,15 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn only_straight_shots_wait_for_the_end_of_the_burst() {
+    fn ordinary_shots_follow_the_mount_for_tracing_and_burst_timing() {
         let mut p = Parameters::parse(&armed_fixture(false, 18, b"round")).unwrap();
-        for (firing, hold) in [(1, 4), (3, 4), (8, 0)] {
+        for (firing, hold, effect) in [
+            (1, 4, Effect::Direct),
+            (3, 4, Effect::Direct),
+            (4, 0, Effect::Traced),
+            (5, 0, Effect::Direct),
+            (8, 0, Effect::Direct),
+        ] {
             let Stats::Mount { kind, .. } =
                 &mut p.entries.get_mut("gun").unwrap().as_mut().unwrap().stats
             else {
@@ -2508,6 +2522,7 @@ pub(crate) mod tests {
             *kind = firing;
             let gun = p.combat("hull", &["gun".into()]).unwrap().weapon.unwrap();
             assert_eq!((gun.burst_hold, gun.delay), (Some(hold), 8 + hold));
+            assert_eq!(gun.effect, effect);
         }
     }
 
@@ -2591,7 +2606,9 @@ pub(crate) mod tests {
         let p = Parameters::parse(&bytes)?;
         let stats = &p.object("launcher").unwrap().stats;
         let domain = GROUND | AIR;
-        assert_eq!(p.weapon(stats, domain)?.unwrap().effect, Effect::Direct);
+        let ordinary = p.weapon(stats, domain)?.unwrap();
+        assert_eq!(ordinary.effect == Effect::Traced, kind == 4);
+        assert!(matches!(ordinary.effect, Effect::Direct | Effect::Traced));
         Ok(p.weapon_with_ammo(stats, domain, Some("rocket"))?.unwrap())
     }
 
@@ -2795,7 +2812,9 @@ pub(crate) mod tests {
             let p = Parameters::parse(&bytes)?;
             let mount = &p.object("gun").unwrap().stats;
             let domain = GROUND | AIR;
-            assert_eq!(p.weapon(mount, domain)?.unwrap().effect, Effect::Direct);
+            let ordinary = p.weapon(mount, domain)?.unwrap();
+            assert_eq!(ordinary.effect == Effect::Traced, firing == 4);
+            assert!(matches!(ordinary.effect, Effect::Direct | Effect::Traced));
             Ok(p.weapon_with_ammo(mount, domain, Some("plasma"))?.unwrap())
         };
         let ground = [120, 0, 0, 1, 5];
@@ -3269,6 +3288,7 @@ pub(crate) mod tests {
         let dir = std::env::var_os("MOON_WD").unwrap();
         let p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
         let mut counts = [0; 5];
+        let mut traced = 0;
         let mut electric_beams = 0;
         let mut thermal_beams = 0;
         let mut point_rockets = 0;
@@ -3296,10 +3316,29 @@ pub(crate) mod tests {
                 Effect::Plasma => plasma_guns += 1,
                 Effect::AirPlasma => air_plasma += 1,
                 Effect::UfoPlasma => ufo_plasma += 1,
+                Effect::Traced => {
+                    assert!(matches!(object.stats, Stats::Mount { kind: 4, .. }));
+                    assert_eq!(gun.burst_hold, Some(0));
+                    traced += 1;
+                }
                 Effect::Direct => {}
             }
         }
         assert_eq!(counts, [0, 122, 65, 4, 9]);
+        assert_eq!(traced, 41);
+        for (hull, gun, damage, air) in [
+            ("EDUST1", "EDWCA1", 30, AirWeapon::None),
+            ("EDUOH1", "EDWCH1", 15, AirWeapon::Shared),
+        ] {
+            let parts = [gun.to_owned()];
+            let weapon = p.combat(hull, &parts)?.weapon.unwrap();
+            assert_eq!(weapon.effect, Effect::Traced, "{gun}");
+            assert_eq!(
+                (weapon.range.tiles(), weapon.delay, weapon.damage),
+                (6, 20, damage)
+            );
+            assert_eq!(p.air_weapon(&parts)?, air);
+        }
         assert_eq!(electric_beams, 11);
         assert_eq!(thermal_beams, 15);
         assert_eq!(point_rockets, 70);

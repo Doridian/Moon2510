@@ -26,6 +26,11 @@ impl Weapon {
     pub(super) fn valid_harm(self) -> bool {
         match self.effect {
             Effect::Direct => self.harm <= 7,
+            Effect::Traced => {
+                self.harm <= 7
+                    && self.burst_hold == Some(0)
+                    && self.range.half_tiles().is_multiple_of(2)
+            }
             Effect::GuidedAir => {
                 self.harm == 2
                     && self.rounds == 1
@@ -349,6 +354,24 @@ mod tests {
             rounds: 2,
             ..Weapon::test_gun()
         }
+    }
+
+    #[test]
+    fn traced_fire_requires_an_unheld_whole_tile_mount() {
+        let gun = Weapon {
+            effect: Effect::Traced,
+            burst_hold: Some(0),
+            ..Weapon::test_gun()
+        };
+        for harm in 0..=7 {
+            assert!(Weapon { harm, ..gun }.valid_harm());
+        }
+        for burst_hold in [None, Some(1)] {
+            assert!(!Weapon { burst_hold, ..gun }.valid_harm());
+        }
+        assert!(!Weapon { harm: 8, ..gun }.valid_harm());
+        let range = WeaponRange::from_half_tiles(3).unwrap();
+        assert!(!Weapon { range, ..gun }.valid_harm());
     }
 
     #[test]

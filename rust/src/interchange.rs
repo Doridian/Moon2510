@@ -213,6 +213,7 @@ fn check_recordings(rockets_only: bool) {
             (footprint_land(), "footprint"),
             (Land::arena(), "rough"),
             (cliffs::level(180, 3), "cliffs"),
+            (Land::flat(16, 16).unwrap(), "screen"),
             (Land::arena(), "shore"),
             (Land::arena(), "fleet"),
             (Land::basin(), "blockade"),

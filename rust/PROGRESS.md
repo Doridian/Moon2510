@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 119, world snapshot 119, save format 3 and TCP protocol 9 are in use.
+Rules 120, world snapshot 120, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,25 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Ground fire through occupied cells at rules 120
+
+- The installed catalog has 41 ordinary kind 4 mounts including EDWCA1
+  and EDWCH1. Their [snapshot kind](src/world/snapshot.rs) now survives
+  independent of artwork and local parameter files. Only surface
+  skirmish fire between grounded units uses the new collision check.
+- [Tests](src/world/screen_test.rs) check ally and team cover, reversed
+  spawn order, the off-center wing of a building, ammunition and
+  reload. The [native matrix](../.github/workflows/rust.yml) exchanges
+  `screen.rec`, both saves and all ticks. Save at tick 5 behind a
+  teammate. At tick 12 an enemy intercepts. At tick 23 the original
+  target takes the next volley. Reproduce with a fresh
+  `MOON_TEST_OUTPUT` and `cargo test --locked --lib traced_fire_interchange`.
+- Local Apple silicon passed strict Clippy, 1,083 headless tests,
+  536 client tests, 19 Metal checks, nine exports and 32 installed
+  deployments. The mission smoke test resumed 131 skirmishes. Network
+  join, abort and recovery checks passed. Native CI for rules 120 is
+  still required.
 
 ### Blocking dry cliffs at rules 119
 
@@ -118,7 +137,10 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   tests, 534 graphical client tests, 19 Metal checks and nine exports.
   Run export tests separately from headless CLI builds sharing a Cargo
   target directory. A simultaneous headless build overwrote the binary
-  during the first export run. The [rules 118 comparison](https://github.com/Doridian/Moon2510/actions/runs/52834291031) was still running when work started on cliffs.
+  during the first export run. The [rules 118 run](https://github.com/Doridian/Moon2510/actions/runs/52834291031)
+  produced 368 identical Windows and Linux files. All 20 corresponding
+  local Mac artifacts matched byte for byte, including the rough-ground
+  recording, 40 tick hashes and both saves. Hosted Mac was queued.
 
 ### Comparing factory vehicles in setup
 

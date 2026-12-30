@@ -20,7 +20,7 @@ impl FactoryProfile {
     pub(crate) fn from_combat(combat: Combat) -> Option<Self> {
         let weapon = combat.weapon?;
         let effect = match weapon.effect {
-            Effect::Direct => "DIRECT",
+            Effect::Direct | Effect::Traced => "DIRECT",
             Effect::Beam(Beam::Electric) => "ELECTRIC",
             Effect::Beam(Beam::Thermal) => "HEAT",
             Effect::Ion(_) => "ION",

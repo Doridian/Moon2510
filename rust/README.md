@@ -245,12 +245,21 @@ as blocked, stop ground movement and construction. Bridge decks still
 carry traffic. Slate ledges appear once all four corners have been
 explored. Scripted missions keep their original Rust placement rules.
 
-Use rules 119 on every peer. Finish older saves and view older
+Use rules 120 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
 while aiming at it. Reloading and magazine replenishment run independently.
-Turret animation never delays firing. Ion and plasma shots travel across
+Turret animation never delays firing.
+
+Both starting factory guns check the line of fire in installed
+skirmishes. A friendly unit or building in the way holds the shot
+without spending ammunition. The first enemy in the way takes the hit.
+The gunner keeps the original target and checks again automatically.
+Move a friendly blocker aside to open a firing lane. Air combat and
+scripted missions keep their existing targeting behavior.
+
+Ion and plasma shots travel across
 the map. Most other weapons still resolve their first hit when they fire.
 
 An orange arrow shows a visible rocket in flight. In skirmishes, SR1 and

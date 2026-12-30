@@ -84,6 +84,9 @@ mod sell_draw_tests;
 mod shaft;
 mod shield;
 pub(crate) use shield::Shield;
+mod screen;
+#[cfg(test)]
+mod screen_test;
 mod siege;
 mod sites;
 mod snapshot;
@@ -429,6 +432,8 @@ impl RocketKind {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Effect {
     Direct,
+    // Firing kind 4. In skirmishes a surface volley can meet cover.
+    Traced,
     Beam(Beam),
     Ion(IonSpeed),
     Plasma,
@@ -2058,6 +2063,27 @@ impl World {
                     debug_assert!(unit.arena_gun());
                     (24 + Self::next_random(&mut self.random) % 8, 1, 2)
                 };
+            // Keep the ordered target for aim and retry timing. Only a
+            // successful launch can spend ammunition or restart reload.
+            let (target, impact) = if weapon.is_some_and(|w| w.effect == Effect::Traced)
+                && (self.generic_skirmish() || self.builder_skirmish())
+                && unit.layer == Layer::Surface
+                && !unit.airborne()
+                && !enemy.airborne()
+            {
+                let contact = screen::cells(from, impact).find_map(|at| {
+                    self.unit_at_on(unit.layer, at)
+                        .filter(|hit| hit.id != id)
+                        .map(|hit| (hit, at))
+                });
+                match contact {
+                    Some((hit, at)) if self.hostile(unit.player, hit.player) => (hit.id, at),
+                    Some(_) => continue,
+                    None => (target, impact),
+                }
+            } else {
+                (target, impact)
+            };
             // Identical integral mounts share aim and recharge, but shields
             // and armor absorb each hit separately.
             let effect = weapon.map_or(Effect::Direct, |w| w.effect);

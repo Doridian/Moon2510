@@ -193,6 +193,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib defend_lc_research_through_first_wave
       - name: Restore timed movement during a diagonal step
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib timed_movement_interchange
+      - name: Recover a held shot behind a teammate and an enemy
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib traced_fire_interchange
       - name: Restore the LC assault after an ED counterattack
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib lc_assault_interchange
       - name: Resume the ED convoy after losing a truck
@@ -403,7 +405,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort cover lc assault artillery daylight travel rough cliffs capacity sites obstacle beamcancel footprint tunnel quake bombers convoy expansion breakout rescue capture pact radar dam blockade airlift orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice builderchoice rockets rocketmix guided guidedkill ore-fog walker pad relay freight landing hover dual cargo shore fleet alliance flight; do
+            for scenario in raid siege escort cover lc assault artillery daylight travel rough cliffs screen capacity sites obstacle beamcancel footprint tunnel quake bombers convoy expansion breakout rescue capture pact radar dam blockade airlift orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice builderchoice rockets rocketmix guided guidedkill ore-fog walker pad relay freight landing hover dual cargo shore fleet alliance flight; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done

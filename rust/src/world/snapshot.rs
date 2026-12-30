@@ -14,7 +14,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x77";
+const VERSION: &[u8; 4] = b"M25\x78";
 const SPLIT_RECIPE: u8 = 6;
 const POWER_OFF: u8 = 0x80;
 const SELLING: u8 = 0x80;
@@ -24,6 +24,7 @@ const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
 const AIR_PLASMA: u8 = 0x38;
 const UFO_PLASMA: u8 = 0xc8;
+const TRACED: u8 = 0xd0;
 const UPDATED_ROCKET: u8 = 0xe0;
 const ORIGINAL_ROCKET: u8 = 0xe8;
 const HEAVY_ROCKET: u8 = 0xf0;
@@ -1667,6 +1668,7 @@ impl Reader<'_> {
             harm: effects & HARM,
             effect: match effects & !HARM {
                 0 => Effect::Direct,
+                TRACED => Effect::Traced,
                 ELECTRIC_BEAM => Effect::Beam(Beam::Electric),
                 THERMAL_BEAM => Effect::Beam(Beam::Thermal),
                 ION => Effect::Ion(IonSpeed::Updated),
@@ -2048,6 +2050,7 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
     bytes.extend(w.range.half_tiles().to_le_bytes());
     let effect = match w.effect {
         Effect::Direct => 0,
+        Effect::Traced => TRACED,
         Effect::Beam(Beam::Electric) => ELECTRIC_BEAM,
         Effect::Beam(Beam::Thermal) => THERMAL_BEAM,
         Effect::Ion(IonSpeed::Updated) => ION,
@@ -2341,6 +2344,7 @@ mod tests {
     fn shot_tags_are_exclusive_and_preserve_the_ammunition_effects() {
         let cases = [
             (Effect::Direct, 21, 1, 5, 0),
+            (Effect::Traced, 0, 1, 5, 0xd0),
             (Effect::Ion(IonSpeed::Updated), 0, 1, 5, 0x20),
             (Effect::Ion(IonSpeed::Original), 0, 1, 5, 0x80),
             (Effect::Plasma, 0, 1, 5, 0x40),
@@ -2384,6 +2388,42 @@ mod tests {
                 }
                 bytes[8] = byte;
                 assert!(Reader(&bytes).mount().is_err(), "accepted {byte:#04x}");
+            }
+        }
+    }
+
+    #[test]
+    fn traced_mounts_keep_all_harm_bits_and_require_whole_tiles_and_zero_hold() {
+        for harm in 0..=7 {
+            for burst_hold in [None, Some(0), Some(1), Some(u8::MAX)] {
+                let gun = Weapon {
+                    effect: Effect::Traced,
+                    harm,
+                    burst_hold,
+                    ..Weapon::test_gun()
+                };
+                let mut bytes = Vec::new();
+                write_mount(&mut bytes, gun);
+                assert_eq!(bytes[8], 0xd0 | harm);
+                assert_eq!(
+                    Reader(&bytes).mount().ok(),
+                    (burst_hold == Some(0)).then_some(gun)
+                );
+                if burst_hold == Some(0) {
+                    assert!(Reader(&bytes[..9]).mount().is_err());
+                    // Range sits between the damage and delay fields, in half tiles.
+                    bytes[5] |= 1;
+                    assert!(Reader(&bytes).mount().is_err());
+                    bytes[5] &= !1;
+                    bytes[8] = harm;
+                    assert_eq!(
+                        Reader(&bytes).mount().unwrap(),
+                        Weapon {
+                            effect: Effect::Direct,
+                            ..gun
+                        }
+                    );
+                }
             }
         }
     }

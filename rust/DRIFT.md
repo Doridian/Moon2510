@@ -2,7 +2,7 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 119. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 120. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -33,16 +33,23 @@ bend, directional edge restrictions, small islands and the outer ring
 still differ. C++ also checks buildable ground separately from movement.
 Rust still searches by step count even when terrain timing differs.
 
-## Open skirmish combat gap
+## Skirmish lines of fire at rules 120
 
 The two installed opening guns, EDWCA1 and EDWCH1, use firing kind 4.
 [Weapon::trace_shot and fire_beam](../src/weapon.cpp) can cancel a
 blocked shot before it consumes ammunition or redirect it to an enemy.
-Rust currently applies a direct volley to the requested target after
-checking range. Intervening units cannot screen that target. A future
-test should put an ally, then an enemy, on the firing line and check
-the victim, ammunition, reload and replay. A tile-only approximation
-would still differ from the C++ muzzle-height trace.
+Rust now checks intervening surface units and occupied building cells
+for ordinary kind 4 shots in skirmishes. A friendly blocks the volley
+without spending ammunition or restarting the reload timer. The first
+hostile takes the hit. The original aim and retry schedule survive.
+
+The [grid trace](src/world/screen.rs) uses integer tile centers. At an
+exact corner it advances along both axes. The C++ muzzle-height trace
+samples in three dimensions and can clear low obstacles. Rust has no
+height, terrain or partial-cover test on this path. A blocked shooter
+does not seek a new firing position. Airborne units, tunnels, dedicated
+projectiles and scripted missions retain their prior behavior. A
+[team replay](src/world/screen_test.rs) covers both kinds of obstruction.
 
 ## Rough-ground travel at rules 118
 
@@ -56,7 +63,7 @@ checked. Of these, 42 differ from the ordinary time.
 Rust changes time only on complete dry cells away from bridge decks.
 Air, tunnels, ships, water depths and the mixed shore keep their earlier
 timing. Slopes, cliffs, road overrides, formation speed, rank and weather
-remain separate gaps. Path choice and passability are unchanged. For
+were separate gaps. Rules 119 added dry cliff checks for skirmishes. For
 custom data with a zero rough time, Rust falls back to the ordinary
 time. C++ can exclude ground when its speed entry is zero.
 

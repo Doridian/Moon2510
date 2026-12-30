@@ -17,6 +17,7 @@ impl Weapon {
         matches!(
             self.effect,
             Effect::Direct
+                | Effect::Traced
                 | Effect::Beam(_)
                 | Effect::AirPlasma
                 | Effect::GuidedAir
