@@ -155,6 +155,16 @@ screen holds a copy of the recovery file it read. Cancelling a failed
 connection and retrying uses that same copy. Reopen setup to load a
 different one.
 
+## Manual saves
+
+The Rust F8 save belongs to the computer that requested it. It contains
+the last confirmed session and excludes the camera, selection and pending
+input. It does not distribute the file to other players. Use the same
+file on each computer for a coordinated restart. Separate recovery files
+still support negotiation one turn apart. Loaded setup verifies the
+external terrain again at launch and uses the inspected save even if
+the file has since changed.
+
 ## Host-controlled skirmish slots
 
 A trusted Rust host can assign bot slots before admission. Guests still
@@ -1059,11 +1069,11 @@ and [Rust connection guide](README.md#play-between-machines) describe
 different ways to resume a game. A live handoff and replaying another
 platform's file exercise different paths.
 
-| Behavior | C++ at the reviewed revision | Rust at rules 52 and how to check |
+| Behavior | C++ at the reviewed revision | Rust behavior and how to check |
 | --- | --- | --- |
 | Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. A waiting room shows admission progress. Invites and discovery remain open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
-| Network saves [#260](https://github.com/Doridian/Moon2510/pull/260) | [Clarified in #267](https://github.com/Doridian/Moon2510/blob/cfa57cf8/docs/NETPLAY.md#L467-L471). The host can save for everyone during play. Once a connection ends there are no turns to carry a new save order. A saved session can restore names and assign computers to missing players. | Each player can save at exit or keep a rotating checkpoint per confirmed turn. Players reconnect by slot. An absent seat needs an explicit peer, which can use `--auto`. Test a different host and one stale file in `interchange_recovery`. |
+| Network saves [#260](https://github.com/Doridian/Moon2510/pull/260) | [Clarified in #267](https://github.com/Doridian/Moon2510/blob/cfa57cf8/docs/NETPLAY.md#L467-L471). The host can save for everyone during play. Once a connection ends there are no turns to carry a new save order. A saved session can restore names and assign computers to missing players. | Each player can save at exit or keep a rotating checkpoint per confirmed turn. Players reconnect by slot. A host can assign absent players to bots with `--bots`. In skirmishes, F8 writes a shareable file on one computer. Test a different host and one stale file in `interchange_recovery`. |
 | Detecting drift | C++ compares world sums every eighth turn and warns while play continues. Saved games retain their chosen C++ fixes. | Rust compares command and world results for each tick of a five-tick turn before proceeding. A mismatch stops progress. A different rules version or terrain is refused. Keep these checks even as lobby features change. Run `cargo test --locked --lib peer::`. |
 | Damaged routes [#263](https://github.com/Doridian/Moon2510/pull/263) | The loader rejects invalid references in a saved region graph. | Rust stores movement state and reconstructs routes against current occupancy. There is no saved region graph to import. Test a blocked exit and a saved chase across liftoff. |
 

@@ -2,6 +2,8 @@
 #[cfg(test)]
 mod builders;
 #[cfg(test)]
+mod load;
+#[cfg(test)]
 mod loose;
 mod panel;
 #[cfg(test)]

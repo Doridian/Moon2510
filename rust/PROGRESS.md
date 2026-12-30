@@ -75,6 +75,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Portable skirmish saves
+
+- [F8 and saved-game setup](README.md#save-a-skirmish-during-play)
+  support ordinary skirmish checkpoints. F8 saves the committed state
+  while recording or showing intermediate frames. It skips existing
+  names and the filename reserved for the final save.
+- [Local](src/display/browser/setup/saved.rs) and [network tests](src/display/browser/waiting/load.rs)
+  replace the input after opening setup. A guest joins a host with two
+  bots from the original file and reproduces the next turn. Loaded setup
+  never previews the units.
+- Mac and Linux passed strict Clippy, 718 library tests, 63 terminal tests
+  and 207 graphical tests. The 43 exchange files matched across systems
+  and the previous rules 102 build. All three installed setup tests passed
+  on Mac.
+
 ### Host-controlled bots
 
 - [Host controls](README.md#host-controlled-bots) support skirmishes

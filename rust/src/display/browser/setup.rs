@@ -11,6 +11,7 @@ use crate::{Progress, Start};
 use catalog::{Catalog, map_label};
 use moon2510::session::terrain_id;
 mod preview;
+mod saved;
 #[cfg(test)]
 mod team_tests;
 mod teams;
@@ -65,20 +66,29 @@ pub(super) struct Setup {
 impl Setup {
     pub(super) fn new(mut opts: Options) -> Result<Self> {
         let mut catalog = Catalog::open(&mut opts)?;
-        if let Some(path) = &opts.recover {
-            let bytes = read_file(path, MAX_RECOVERY)?;
+        if opts.recover.is_some() || opts.load.is_some() {
             let land = if opts.builders && matches!(opts.map, Map::Flat) {
                 Land::basin()
             } else {
                 crate::terrain(opts.map.clone())?.0
             };
-            let game = Recovery::decode(land, &bytes)?.into_latest();
+            let (game, recovery) = if let Some(path) = &opts.recover {
+                let bytes = read_file(path, MAX_RECOVERY)?;
+                (
+                    Recovery::decode(land, &bytes)?.into_latest(),
+                    Some(bytes.into()),
+                )
+            } else {
+                let path = opts.load.as_deref().expect("save path");
+                let bytes = read_file(path, crate::replay::MAX_SAVE)?;
+                (Session::restore(land, &bytes)?, None)
+            };
             let count = game.next_sequences().len() as u8;
             if count < 2
                 || game.objective() != Objective::None
                 || opts.builders != game.world().builder_skirmish()
             {
-                return Err("Expected a matching skirmish recovery file".into());
+                return Err("Expected a matching skirmish checkpoint".into());
             }
             opts.players = Some(count);
             opts.teams = (0..count)
@@ -87,7 +97,7 @@ impl Setup {
             opts.fog = game.world().fog_enabled();
             return Ok(Self {
                 draft: None,
-                network: Some(Network::new(&opts)),
+                network: recovery.as_ref().map(|_| Network::new(&opts)),
                 catalog,
                 terrain: terrain_id(game.world().land()),
                 opts,
@@ -95,7 +105,7 @@ impl Setup {
                 focus: 0,
                 error: None,
                 waiting: None,
-                recovery: Some(bytes.into()),
+                recovery,
             });
         }
         opts.players.get_or_insert(2);
@@ -130,18 +140,20 @@ impl Setup {
     }
 
     fn launch_data(&self) -> Result<Option<Start>> {
-        if let Some(bytes) = &self.recovery {
+        if self.recovery.is_some() || self.opts.load.is_some() {
             let land = if self.external() {
                 crate::terrain(self.opts.map.clone())?.0
             } else {
                 self.game.world().land().clone()
             };
             if terrain_id(&land) != self.terrain {
-                return Err("Terrain changed since recovery preview".into());
+                return Err("Terrain changed since checkpoint preview".into());
             }
-            return Ok(Some(Start::Recover(Box::new(Recovery::decode(
-                land, bytes,
-            )?))));
+            return Ok(Some(if let Some(bytes) = &self.recovery {
+                Start::Recover(Box::new(Recovery::decode(land, bytes)?))
+            } else {
+                Start::new(Session::restore(land, &self.game.save())?)
+            }));
         }
         if !self.external() {
             return Ok(None);
@@ -331,6 +343,9 @@ impl Picker for Setup {
         if let Some(network) = &self.network {
             return network.key(key).map(|input| self.network_action(input));
         }
+        if self.opts.load.is_some() {
+            return self.saved_key(key);
+        }
         if self.draft.is_some() {
             return teams::key(key).map(Action::Team);
         }
@@ -359,7 +374,9 @@ impl Picker for Setup {
         let x = x / c.scale - (c.w - 1200.) * 0.5;
         let y = y / c.scale - (c.h - 740.) * 0.5;
         let hit = |[l, t, w, h]: [f32; 4]| (l..l + w).contains(&x) && (t..t + h).contains(&y);
-        if let Some(slot) = preview::hit(self.game.next_sequences().len(), [x, y]) {
+        if self.opts.load.is_none()
+            && let Some(slot) = preview::hit(self.game.next_sequences().len(), [x, y])
+        {
             return Some(Action::Team(teams::Edit::Player(slot)));
         }
         if self.draft.is_some() {
@@ -374,6 +391,10 @@ impl Picker for Setup {
         if hit(BACK) {
             return Some(Action::Quit);
         }
+        if self.opts.load.is_some() {
+            return (self.start_action() == Action::Start && hit(row(4)))
+                .then_some(Action::Change(4, x >= 289.));
+        }
         (0..LABELS.len())
             .find(|&i| hit(row(i)))
             .map(|i| Action::Change(i, !(235. ..289.).contains(&x)))
@@ -386,11 +407,18 @@ impl Picker for Setup {
                 self.focus = (self.focus + if next { 1 } else { n - 1 }) % n;
                 return None;
             }
+            Action::Change(4, next) if self.opts.load.is_some() => {
+                self.change_controller(next);
+                Ok(None)
+            }
             Action::Change(index, next) => {
                 self.focus = index;
                 self.change(index, next).map(|()| None)
             }
             Action::Team(edit) => self.edit_teams(edit).map(|()| None),
+            Action::Start | Action::Network if self.game.finished() && self.opts.load.is_some() => {
+                Err("This saved match has ended.".into())
+            }
             Action::Start | Action::Network if self.game.finished() => Err(ISOLATED.into()),
             Action::Network => {
                 self.network = Some(Network::new(&self.opts));
@@ -453,11 +481,21 @@ impl Picker for Setup {
             return waiting.draw(c);
         }
         if let Some(network) = &self.network {
-            return network.draw(c, &self.opts, self.terrain, self.error.as_deref());
+            return network.draw(
+                c,
+                &self.opts,
+                self.terrain,
+                self.game.world().tick(),
+                self.error.as_deref(),
+            );
         }
         let x = (c.w - 1200.) * 0.5;
         let y = (c.h - 740.) * 0.5;
         c.rect(0., 0., c.w, c.h, INK);
+        if self.opts.load.is_some() {
+            self.draw_saved(c, x, y);
+            return self.draw_actions(c, x, y);
+        }
         let draft = self.draft.as_ref().map(|d| (d.ids.as_slice(), d.slot));
         preview::draw(c, &self.game, [x + 730., y + 86.], draft);
         if let Some(draft) = &self.draft {
@@ -551,6 +589,12 @@ impl Picker for Setup {
             };
             c.text(x + 40., y + 596., &note, 1.35, MUTED);
         }
+        self.draw_actions(c, x, y);
+    }
+}
+
+impl Setup {
+    fn draw_actions(&self, c: &mut Canvas, x: f32, y: f32) {
         let start = if self.opts.autosave.is_some() || !self.opts.bots.is_empty() {
             "ENTER  NETWORK"
         } else {

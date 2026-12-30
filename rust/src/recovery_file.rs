@@ -46,7 +46,7 @@ fn output_key(path: &Path) -> io::Result<PathBuf> {
 /// Diagnose local output problems before any peer waits for this machine.
 /// No files are reserved here. All writes still require create_new.
 pub(super) fn preflight(opts: &crate::options::Options) -> crate::Result<()> {
-    // Setup chooses host or join later, after main has taken the save path.
+    // Setup chooses host or join later. Check its output paths now.
     if !opts.setup && !matches!(opts.mode, crate::Mode::Host(_) | crate::Mode::Join(_)) {
         return Ok(());
     }
@@ -74,7 +74,7 @@ pub(super) fn preflight(opts: &crate::options::Options) -> crate::Result<()> {
     Ok(())
 }
 
-fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
+pub(super) fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut file = File::create_new(path)?;
     if let Err(error) = file.write_all(bytes).and_then(|()| file.sync_all()) {
         drop(file);

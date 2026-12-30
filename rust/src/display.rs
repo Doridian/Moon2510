@@ -8,6 +8,7 @@ mod gpu;
 mod groups;
 mod light;
 mod models;
+mod quicksave;
 mod scene;
 mod selection;
 mod terrain;
@@ -89,6 +90,7 @@ struct App {
     undo: Vec<usize>,
     bookmarks: scene::bookmarks::Bookmarks,
     notice: Option<String>,
+    save_after_exchange: bool,
     state: Option<Match>,
     exchange: Option<JoinHandle<std::result::Result<Match, String>>>,
     next: Instant,
@@ -144,6 +146,7 @@ impl App {
             undo: Vec::new(),
             bookmarks: Default::default(),
             notice: None,
+            save_after_exchange: false,
             running: state.auto,
             speed: Speed::Normal,
             state: Some(state),
@@ -587,6 +590,14 @@ impl App {
         if self.bookmarks.open || matches!(key, KeyCode::F5 | KeyCode::F6 | KeyCode::F9) {
             return self.bookmark_key(key);
         }
+        if key == KeyCode::F8 {
+            if self.exchange.is_some() {
+                self.save_after_exchange = true;
+                self.notice = Some("Saving after turn confirmation".into());
+                return Ok(());
+            }
+            return self.quicksave();
+        }
         if self.group_key(key) {
             return Ok(());
         }
@@ -905,6 +916,11 @@ impl App {
                 window.set_title("Moon2510");
             }
             self.after_turn();
+            if std::mem::take(&mut self.save_after_exchange)
+                && let Err(e) = self.quicksave()
+            {
+                self.notice = Some(e.to_string());
+            }
         }
         self.present(presentation_time())?;
         if self.frame_index == TICKS_PER_TURN
@@ -1159,6 +1175,7 @@ mod tests {
 
     fn client_on(land: Land) -> App {
         App::new(Match {
+            save: None,
             history: Default::default(),
             game: skirmish::start(land, None, 12).unwrap(),
             player: Player(0),

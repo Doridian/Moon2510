@@ -208,6 +208,7 @@ impl Network {
         c: &mut Canvas,
         opts: &Options,
         terrain_id: u64,
+        tick: u64,
         error: Option<&str>,
     ) {
         let x = (c.w - 1200.) * 0.5;
@@ -236,6 +237,17 @@ impl Network {
             "NETWORK MATCH"
         };
         c.text(x + 40., y + 78., mode, 1.5, CYAN);
+        if recovery || opts.load.is_some() {
+            // Recovery negotiates the shared tick with peers after connection.
+            let kind = if recovery { "LOCAL" } else { "SAVED" };
+            c.text(
+                x + 300.,
+                y + 78.,
+                &format!("{kind} TICK {tick}"),
+                1.4,
+                PAPER,
+            );
+        }
         if opts.autosave.is_some() {
             c.text(x + 730., y + 78., "ROTATING AUTOSAVE ON", 1.5, GOLD);
         }
@@ -390,7 +402,7 @@ impl Network {
     }
 }
 
-fn summary(c: &mut Canvas, opts: &Options, terrain_id: u64, x: f32, y: f32) {
+pub(super) fn summary(c: &mut Canvas, opts: &Options, terrain_id: u64, x: f32, y: f32) {
     c.rect(x, y, 430., 427., PANEL);
     c.text(x + 18., y + 19., "MATCH SETTINGS", 1.65, CYAN);
     let turns = opts.turns.unwrap_or(if opts.builders { 4000 } else { 200 });
@@ -401,6 +413,8 @@ fn summary(c: &mut Canvas, opts: &Options, terrain_id: u64, x: f32, y: f32) {
         ("Fog", if opts.fog { "On" } else { "Off" }.into()),
         if opts.recover.is_some() {
             ("Recovery", "From file".into())
+        } else if opts.load.is_some() {
+            ("Source", "From save".into())
         } else {
             ("Seed", opts.seed.unwrap_or(2510).to_string())
         },
@@ -507,7 +521,7 @@ mod tests {
         for teams in [opts.teams.clone(), None] {
             opts.teams = teams;
             let mut c = Canvas::new(1200, 740);
-            form.draw(&mut c, &opts, u64::MAX, None);
+            form.draw(&mut c, &opts, u64::MAX, 0, None);
             let mut expected = Canvas::new(1200, 740);
             let label = "HOST BOTS   P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15";
             expected.text(350., 42., label, 810. / (9. * label.len() as f32), GOLD);
@@ -551,16 +565,26 @@ mod tests {
 
     #[test]
     fn recovery_preview_shows_file_source_turn_budget_and_autosave() {
+        restored_preview(true);
+    }
+
+    #[test]
+    fn load_preview_shows_saved_tick_instead_of_default_seed() {
+        restored_preview(false);
+    }
+
+    fn restored_preview(recovery: bool) {
         let mut opts = setup();
         opts.map = Map::Mission("Maps.wd".into(), "Two Hills".into());
-        opts.recover = Some("last.state".into());
+        opts.recover = recovery.then(|| "last.state".into());
+        opts.load = (!recovery).then(|| "game.sav".into());
         opts.autosave = Some("next.state".into());
         opts.turns = Some(75);
         opts.seed = None;
         let form = Network::new(&opts);
         assert_eq!(form.key(KeyCode::Escape), Some(Input::Back));
         let mut c = Canvas::new(1200, 740);
-        form.draw(&mut c, &opts, 0xabc123, None);
+        form.draw(&mut c, &opts, 0xabc123, 125, None);
         let label = |x, y, text: &str, size, color| {
             let mut expected = Canvas::new(1200, 740);
             expected.text(x, y, text, size, color);
@@ -570,7 +594,13 @@ mod tests {
                     .all(|(a, b)| a.pos == b.pos && a.color == b.color)
             })
         };
-        assert!(label(40., 78., "NETWORK RECOVERY", 1.5, CYAN));
+        if recovery {
+            assert!(label(40., 78., "NETWORK RECOVERY", 1.5, CYAN));
+            assert!(label(300., 78., "LOCAL TICK 125", 1.4, PAPER));
+        } else {
+            assert!(label(40., 78., "NETWORK MATCH", 1.5, CYAN));
+            assert!(label(300., 78., "SAVED TICK 125", 1.4, PAPER));
+        }
         assert!(label(730., 78., "ROTATING AUTOSAVE ON", 1.5, GOLD));
         let map = map_label(&opts);
         assert!(label(
@@ -588,19 +618,32 @@ mod tests {
             1.54,
             PAPER
         ));
-        assert!(label(748., 298., "Recovery", 1.5, MUTED));
+        assert!(!label(748., 298., "Seed", 1.5, MUTED));
+        assert!(label(
+            748.,
+            298.,
+            if recovery { "Recovery" } else { "Source" },
+            1.5,
+            MUTED
+        ));
         assert!(label(
             1141. - 9. * 1.54 * 9.,
             298.,
-            "From file",
+            if recovery { "From file" } else { "From save" },
             1.54,
             PAPER
         ));
         assert!(label(1141. - 9. * 1.54 * 2., 332., "75", 1.54, PAPER));
-        assert!(label(66.5, 661., "ESC  EXIT", 2., PAPER));
+        assert!(label(
+            66.5,
+            661.,
+            if recovery { "ESC  EXIT" } else { "ESC  BACK" },
+            2.,
+            PAPER
+        ));
         for (w, h) in [(800, 1200), (3100, 1350)] {
             let mut c = Canvas::new(w, h);
-            form.draw(&mut c, &opts, u64::MAX, None);
+            form.draw(&mut c, &opts, u64::MAX, u64::MAX, None);
             assert!(
                 c.vertices
                     .iter()
@@ -621,7 +664,7 @@ mod tests {
         assert_eq!(form.key(KeyCode::Tab), Some(Input::Focus(CONTROL)));
         for (w, h) in [(1200, 740), (800, 1200), (3100, 1350)] {
             let mut c = Canvas::new(w, h);
-            form.draw(&mut c, &opts, u64::MAX, Some(&"x".repeat(200)));
+            form.draw(&mut c, &opts, u64::MAX, 0, Some(&"x".repeat(200)));
             assert!(
                 c.vertices
                     .iter()

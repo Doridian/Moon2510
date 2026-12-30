@@ -105,6 +105,7 @@ display effects and stay out of saves and tick checksums.
 | Enter | Run or pause |
 | Tab or Shift+Tab | Toggle 8× or 64× playback in a local game or replay. Actual speed depends on simulation load. |
 | F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
+| F8 | Write the confirmed skirmish turn to a new save file |
 | F5 or F9 | Save or restore the selected local bookmark. Restoring leaves the game paused. |
 | Home | Recenter on your side or follow the mission vehicle in a demo |
 | Arrows and scroll wheel or +/- | Pan and zoom |
@@ -118,6 +119,32 @@ Bookmarks last until the window closes. They restore the committed turn,
 camera, selection and remaining turn budget. Submit or undo outstanding
 orders first. Bookmarks are disabled for network play, recordings and
 replays. Use `--save` and `--load` for files that survive a restart.
+
+### Save a skirmish during play
+
+Press **F8** for a new file in the working directory. A name such as
+`moon-p1-t25.save` records the local player and the confirmed tick.
+If that name is taken the client tries a numbered suffix. Submit or
+undo unsent orders first. During a network exchange the save waits for
+confirmation. Recording can continue. F8 is unavailable during replay,
+after the match ends or in a scripted mission.
+
+Reopen the file from the same Rust build with the original terrain.
+
+```sh
+cargo run --locked --features graphics -- skirmish --load moon-p1-t25.save
+```
+
+Use Left or Right to pick the local player or watch the bots, then
+press Enter. For a network game, give each participant the same file
+and press **N** to choose slots. Add `--builders` for construction games.
+Use `--mission "$WD" NAME` or `--land FILE` for external maps. The
+saved roster, teams and fog setting are fixed. Positions stay hidden
+in setup. Restart setup to read a replacement file.
+
+This creates a shared starting point. For an unexpected disconnect
+with different checkpoints on each computer, use
+[network recovery](#recover-from-a-disconnect).
 
 Installed vehicles take several ticks to cross a tile. A diagonal step
 takes 11/8 of the straight time, rounded down. Progress survives repeated

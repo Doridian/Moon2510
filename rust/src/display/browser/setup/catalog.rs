@@ -71,7 +71,9 @@ impl Catalog {
                 opts.map = Map::Mission(dir, maps[selected].0.clone());
                 return Ok(Self { maps, selected });
             }
-            Map::Mission(path, name) if opts.recover.is_none() && !opts.builders => {
+            Map::Mission(path, name)
+                if opts.recover.is_none() && opts.load.is_none() && !opts.builders =>
+            {
                 let (mission, _) = archive(path)?.mission(name)?;
                 maps.push((name.clone(), mission.starts().len().min(16) as u8));
             }

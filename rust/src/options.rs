@@ -7,7 +7,9 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 Choose terrain with --browse, --mission or --land.
                                 For --builders use --browse WDFILES or --mission WDFILES NAME.
                                 Use --autosave or --recover to open network setup.
-                                For recovery, specify the original terrain without --browse.
+                                Use --load FILE to resume a checkpoint.
+                                For --load or --recover, specify the original terrain
+                                without --browse. The save supplies players, teams, seed and fog.
   moon2510 demo                 Run bots to victory or the turn limit
   moon2510 play                 Command your side against bots
   moon2510 host IP:PORT         Accept trusted peers
@@ -327,6 +329,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--turns" => opts.turns = Some(value()?.parse()?),
             "--record" => opts.record = Some(value()?),
             "--save" => opts.save = Some(value()?),
+            "--load" if !setup || opts.load.is_none() => opts.load = Some(value()?),
             "--autosave" => opts.autosave = Some(value()?.into()),
             "--recover" => opts.recover = Some(value()?.into()),
             "--trace" => opts.trace = true,
@@ -485,7 +488,6 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             }
             "--slot" => opts.slot = Some(value()?.parse()?),
             "--placements" => opts.placements = Some(value()?),
-            "--load" => opts.load = Some(value()?),
             "--auto" => opts.auto = true,
             "--detour" => opts.detour = true,
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
@@ -495,9 +497,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         if opts.builders && !matches!(opts.map, Map::Flat | Map::Mission(..) | Map::Browse(_)) {
             return Err("use skirmish --builders alone, with --mission or with --browse".into());
         }
-        if opts.recover.is_some() && matches!(opts.map, Map::Browse(_)) {
+        if (opts.recover.is_some() || opts.load.is_some()) && matches!(opts.map, Map::Browse(_)) {
             return Err(
-                "--browse conflicts with --recover. Specify the original map with --mission."
+                "--browse conflicts with --load and --recover. Specify the original map with --mission."
                     .into(),
             );
         }
@@ -708,7 +710,8 @@ mod tests {
             "--browse data --teams 0,1 --players 3",
             "--campaign data name",
             "--ed1 data",
-            "--load file",
+            "--load",
+            "--load file --load other",
             "--recover",
             "--autosave",
             "--slot 1",
@@ -841,6 +844,90 @@ mod tests {
     }
 
     #[test]
+    fn checkpoint_setup_requires_graphics_and_keeps_the_arena_default() {
+        let args = || ["--load", "checkpoint"].into_iter().map(str::to_owned);
+        let direct = parse("play".into(), args()).unwrap();
+        assert!(!direct.setup && !direct.window && matches!(direct.map, Map::Flat));
+        assert_eq!(direct.load.as_deref(), Some("checkpoint"));
+        let setup = parse("skirmish".into(), args());
+        if cfg!(feature = "graphics") {
+            let opts = setup.unwrap();
+            assert!(opts.setup && opts.window && matches!(opts.map, Map::Arena));
+            assert_eq!(opts.load.as_deref(), Some("checkpoint"));
+            assert!(opts.autosave.is_none() && opts.recover.is_none() && opts.bots.is_empty());
+        } else {
+            assert!(
+                setup
+                    .err()
+                    .unwrap()
+                    .to_string()
+                    .contains("--features graphics")
+            );
+        }
+    }
+
+    #[cfg(feature = "graphics")]
+    #[test]
+    fn checkpoint_setup_keeps_pinned_terrain_and_launch_controls() {
+        for terrain in [
+            "--arena",
+            "--builders",
+            "--mission data map",
+            "--builders --mission data map",
+            "--land map.lnd",
+        ] {
+            let args = format!(
+                "{terrain} --load old --bots 1 --autosave next --turns 8 --record rec --save game"
+            );
+            let opts = parse(
+                "skirmish".into(),
+                args.split_whitespace().map(str::to_owned),
+            )
+            .unwrap();
+            assert!(opts.setup && opts.window);
+            assert_eq!(opts.builders, terrain.starts_with("--builders"));
+            match opts.map {
+                Map::Arena => assert_eq!(terrain, "--arena"),
+                Map::Flat => assert_eq!(terrain, "--builders"),
+                Map::Mission(dir, name) => {
+                    assert!(terrain.ends_with(&format!("--mission {dir} {name}")))
+                }
+                Map::Loose(path) => assert_eq!(terrain, format!("--land {path}")),
+                _ => panic!("unexpected checkpoint terrain for {terrain}"),
+            }
+            assert_eq!(opts.load.as_deref(), Some("old"));
+            assert_eq!(opts.bots, [1]);
+            assert_eq!(opts.autosave, Some("next".into()));
+            assert_eq!(opts.turns, Some(8));
+            assert_eq!(opts.record.as_deref(), Some("rec"));
+            assert_eq!(opts.save.as_deref(), Some("game"));
+            assert!(opts.players.is_none() && opts.teams.is_none() && opts.seed.is_none());
+        }
+    }
+
+    #[cfg(feature = "graphics")]
+    #[test]
+    fn checkpoint_setup_rejects_map_browsing_and_match_overrides() {
+        for preset in [
+            "--browse data",
+            "--builders --browse data",
+            "--recover old",
+            "--fog",
+            "--teams 0,1",
+            "--players 2",
+            "--seed 2510",
+            "--mission data map --placements units",
+        ] {
+            let args = format!("--load checkpoint {preset}");
+            let result = parse(
+                "skirmish".into(),
+                args.split_whitespace().map(str::to_owned),
+            );
+            assert!(result.is_err(), "{args}");
+        }
+    }
+
+    #[test]
     fn network_files_require_setup_or_a_network_launch() {
         for flag in ["--autosave", "--recover"] {
             for mode in ["play", "demo"] {
@@ -894,7 +981,7 @@ mod tests {
             ("--teams 0,1", "--teams only applies"),
             ("--players 2", "--recover already specifies"),
             ("--seed 2510", "--recover already specifies"),
-            ("--load save", "does not accept --load"),
+            ("--load save", "--recover already specifies"),
             ("--placements units", "does not accept --placements"),
         ] {
             let args = format!("--recover state {preset}");

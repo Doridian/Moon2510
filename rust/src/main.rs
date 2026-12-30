@@ -544,6 +544,7 @@ struct Match {
     player: Player,
     peer: Option<Peer>,
     recovery: Option<RecoveryFile>,
+    save: Option<String>,
     playback: Option<replay::Replay<BufReader<File>>>,
     recording: Option<Recorder<BufWriter<File>>>,
     remaining: u32,
@@ -816,7 +817,6 @@ fn run() -> Result<()> {
         _ => None,
     };
     recovery_file::preflight(&opts)?;
-    let save = opts.save.take();
     let Some(state) = play(opts)? else {
         return Ok(());
     };
@@ -824,7 +824,7 @@ fn run() -> Result<()> {
         writer.finish()?;
     }
     let game = state.game;
-    if let Some(path) = save {
+    if let Some(path) = state.save {
         File::create_new(path)?.write_all(&game.save())?;
     }
     let world = game.world();
@@ -1161,6 +1161,7 @@ fn prepare_observed(
         .map(|path| Recorder::start(BufWriter::new(File::create_new(path)?), &game))
         .transpose()?;
     let state = Match {
+        save: opts.save,
         history: opts.history,
         game,
         player,

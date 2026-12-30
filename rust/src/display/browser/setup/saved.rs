@@ -1,0 +1,170 @@
+//! Loaded skirmishes keep their simulation settings. Do not render the
+//! terrain or current unit positions before a player has chosen a side.
+use super::*;
+
+impl Setup {
+    pub(super) fn saved_key(&self, key: KeyCode) -> Option<Action> {
+        Some(match key {
+            KeyCode::KeyN => Action::Network,
+            KeyCode::Escape => Action::Quit,
+            KeyCode::Enter | KeyCode::NumpadEnter => self.start_action(),
+            _ if self.start_action() != Action::Start => return None,
+            KeyCode::ArrowLeft | KeyCode::ArrowUp => Action::Change(4, false),
+            KeyCode::ArrowRight | KeyCode::ArrowDown | KeyCode::Space => Action::Change(4, true),
+            _ => return None,
+        })
+    }
+
+    pub(super) fn change_controller(&mut self, next: bool) {
+        let n = self.game.next_sequences().len() as u8;
+        let here = if matches!(self.opts.mode, Mode::Demo) {
+            n
+        } else {
+            self.opts.host_slot.unwrap_or(0)
+        };
+        let slot = (here + if next { 1 } else { n }) % (n + 1);
+        self.opts.mode = if slot == n { Mode::Demo } else { Mode::Play };
+        self.opts.host_slot = (slot < n).then_some(slot);
+    }
+
+    pub(super) fn draw_saved(&self, c: &mut Canvas, x: f32, y: f32) {
+        c.text(x + 40., y + 35., "RESUME SKIRMISH", 3.4, PAPER);
+        c.text(x + 40., y + 78., "SAVED GAME", 1.5, CYAN);
+        network::summary(c, &self.opts, self.terrain, x + 730., y + 112.);
+        c.rect(x + 40., y + 112., 650., 267., PANEL);
+        c.text(
+            x + 62.,
+            y + 137.,
+            &format!("TICK {}", self.game.world().tick()),
+            2.8,
+            PAPER,
+        );
+        c.text(
+            x + 62.,
+            y + 204.,
+            "MAP, TEAMS AND FOG ARE LOCKED",
+            1.65,
+            CYAN,
+        );
+        c.text(
+            x + 62.,
+            y + 257.,
+            "For network play, each peer needs a copy",
+            1.55,
+            PAPER,
+        );
+        c.text(
+            x + 62.,
+            y + 285.,
+            "of the same save and the same terrain.",
+            1.55,
+            PAPER,
+        );
+        c.text(
+            x + 62.,
+            y + 338.,
+            "Current unit positions stay hidden until play.",
+            1.35,
+            MUTED,
+        );
+        if self.start_action() == Action::Start {
+            let [l, t, w, h] = row(4);
+            c.rect(x + l, y + t, w, h, ACTIVE);
+            c.text(x + l + 20., y + t + 23., "Control", 1.8, PAPER);
+            for (left, sign) in [(235., "<"), (630., ">")] {
+                c.rect(x + left, y + t + 7., 54., h - 14., INK);
+                c.text(x + left + 17., y + t + 22., sign, 2.2, GOLD);
+            }
+            let label = if matches!(self.opts.mode, Mode::Demo) {
+                "Watch bots".to_owned()
+            } else {
+                format!("Play as P{}", self.opts.host_slot.unwrap_or(0))
+            };
+            c.text(
+                x + 460. - 9. * label.len() as f32,
+                y + t + 23.,
+                &label,
+                2.,
+                PAPER,
+            );
+            c.text(
+                x + 40.,
+                y + 491.,
+                "Left / Right selects a local player.",
+                1.55,
+                PAPER,
+            );
+            c.text(
+                x + 40.,
+                y + 530.,
+                "Bots take the remaining slots in local play.",
+                1.5,
+                MUTED,
+            );
+        } else {
+            c.text(x + 40., y + 430., "Enter opens network setup.", 1.7, CYAN);
+        }
+        let message = self.error.as_deref().or_else(|| {
+            self.game
+                .finished()
+                .then_some("This saved match has ended.")
+        });
+        if let Some(error) = message {
+            c.text(
+                x + 40.,
+                y + 591.,
+                &error.chars().take(52).collect::<String>(),
+                1.35,
+                GOLD,
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn loaded_roster_is_locked_and_survives_file_replacement() -> Result<()> {
+        let mut game = crate::skirmish::builders(4, 12)?
+            .with_teams(&[15, 9, 9, 15])?
+            .with_fog()?;
+        game.advance(crate::local_turn(&game, Player(1), Vec::new())?)?;
+        let bytes = game.save();
+        let file = std::env::temp_dir().join(format!("moon-loaded-{}.save", std::process::id()));
+        crate::recovery_file::write_new(&file, &bytes)?;
+        let opts = crate::options::parse(
+            "skirmish".into(),
+            ["--builders", "--load", file.to_str().unwrap()]
+                .into_iter()
+                .map(String::from),
+        )?;
+        let mut menu = Setup::new(opts)?;
+        std::fs::write(&file, b"changed after inspection")?;
+        let mut c = Canvas::new(1200, 740);
+        menu.draw(&mut c);
+        assert_eq!(menu.key(KeyCode::KeyT), None);
+        assert_eq!(menu.click(&c, [750., 598.]), None);
+        assert_eq!(menu.click(&c, [258., 143.]), None);
+        assert_eq!(menu.opts.teams.as_deref(), Some([15, 9, 9, 15].as_slice()));
+        assert!(menu.opts.fog);
+        for key in [
+            KeyCode::ArrowLeft,
+            KeyCode::ArrowLeft,
+            KeyCode::KeyN,
+            KeyCode::Escape,
+        ] {
+            assert!(menu.apply(menu.key(key).unwrap()).is_none());
+        }
+        let played = menu.apply(Action::Start).unwrap().state;
+        std::fs::remove_file(file)?;
+        assert_eq!(played.player, Player(3));
+        assert!(!played.auto);
+        assert_eq!(played.game.save(), bytes);
+        menu.apply(Action::Change(4, true));
+        let watched = menu.apply(Action::Start).unwrap().state;
+        assert!(watched.auto);
+        assert_eq!(watched.game.save(), bytes);
+        Ok(())
+    }
+}

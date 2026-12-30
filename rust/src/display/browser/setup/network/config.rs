@@ -134,9 +134,9 @@ impl Config {
         game.auto = self.auto;
         game.setup = false;
         game.window = true;
-        if game.recover.is_some() {
+        if game.recover.is_some() || game.load.is_some() {
             // Restored settings describe the roster for this form only.
-            // The recovery file supplies them again at connection time.
+            // The checkpoint supplies them again at connection time.
             game.players = None;
             game.teams = None;
             game.fog = false;
@@ -232,12 +232,21 @@ mod tests {
 
     #[test]
     fn recovery_uses_the_restored_roster_for_slots_without_launch_overrides() -> Result<()> {
-        let flags = "--arena --turns 75 --recover last.state --autosave next.state";
+        restored_roster("--recover last.state")
+    }
+
+    #[test]
+    fn load_uses_the_restored_roster_for_slots_without_launch_overrides() -> Result<()> {
+        restored_roster("--load game.sav")
+    }
+
+    fn restored_roster(source: &str) -> Result<()> {
+        let flags = format!("--arena --turns 75 {source} --autosave next.state");
         let mut setup = cli(&format!("skirmish {flags}"));
         setup.players = Some(4);
         setup.teams = Some(vec![15, 3, 15, 3]);
         setup.fog = true;
-        // Even a stale local preview seed must never override a recovery.
+        // Even a stale local preview seed must never override a checkpoint.
         setup.seed = Some(2510);
         let mut config = Config::new(&setup);
         config.rotate_slot(true, false);
@@ -253,6 +262,7 @@ mod tests {
             assert_eq!(actual.host_slot, expected.host_slot);
             assert_eq!(actual.slot, expected.slot);
             assert_eq!(actual.recover, expected.recover);
+            assert_eq!(actual.load, expected.load);
             assert_eq!(actual.autosave, expected.autosave);
             assert_eq!(actual.turns, expected.turns);
             assert_eq!(actual.players, expected.players);
