@@ -67,6 +67,7 @@ struct QueuePlan {
     total: usize,
     pending: usize,
     cancelled: usize,
+    lost_head: bool,
     repeat: Option<bool>,
 }
 
@@ -585,6 +586,8 @@ impl App {
                     plan.cancelled += 1;
                     plan.total = plan.total.saturating_sub(1);
                     if plan.total == 0 {
+                        // Buying again cannot recover the old head's work.
+                        plan.lost_head = queued > 0;
                         plan.repeat = Some(false);
                     }
                 }
@@ -595,6 +598,43 @@ impl App {
             }
         }
         plan
+    }
+
+    // The confirmed timer stays on the first status line. Show the work
+    // still paid for after these commands, before another tick or auto-buy.
+    pub(super) fn planned_queue_line(
+        &self,
+        world: &World,
+        viewer: Player,
+        id: UnitId,
+        design: Option<&str>,
+    ) -> Option<String> {
+        if self.inputs.is_empty() || !world.skirmish_producer(id) {
+            return None;
+        }
+        let unit = world.unit(id).filter(|u| u.player() == viewer)?;
+        let (queued, left) = unit.production()?;
+        let plan = self.queue_preview(id, usize::from(queued));
+        if plan.pending == 0 && plan.cancelled == 0 {
+            return None;
+        }
+        let status = if plan.total == 0 {
+            "PLAN EMPTY".into()
+        } else {
+            let ticks = world.vehicle_ticks(id);
+            let (action, done) = if plan.lost_head {
+                ("RESTART", 0)
+            } else if queued == 0 {
+                ("START", 0)
+            } else {
+                ("KEEP", ticks.saturating_sub(left))
+            };
+            format!("PLAN {action} {done}/{ticks} TICKS")
+        };
+        Some(match design.filter(|_| unit.is_factory()) {
+            Some(key) => format!("{key}   {status}"),
+            None => status,
+        })
     }
 
     pub(in crate::display) fn production_key(&mut self, key: KeyCode) -> Result<()> {
@@ -885,6 +925,7 @@ impl App {
             pending,
             cancelled,
             repeat: plan,
+            ..
         } = self.queue_preview(id, queued);
         let price = world.vehicle_cost(id);
         let power = self.pending_power(id);
@@ -1287,6 +1328,77 @@ mod tests {
     }
 
     #[test]
+    fn equal_queue_totals_can_restart_or_keep_paid_work() -> Result<()> {
+        use KeyCode::{Backspace, KeyB, KeyU, KeyV, KeyX};
+
+        for (first, second, expected, left, repeat) in [
+            (KeyX, KeyB, "PLAN RESTART 0/20 TICKS", 20, false),
+            (KeyB, KeyX, "PLAN KEEP 5/20 TICKS", 15, true),
+        ] {
+            let mut app = client();
+            let state = app.state.as_ref().unwrap();
+            let owner = state.player;
+            let id = state
+                .game
+                .world()
+                .units()
+                .find(|u| u.is_factory() && u.player() == owner)
+                .unwrap()
+                .id();
+            app.selected = [id].into();
+            let line = |app: &App| {
+                let state = app.state.as_ref().unwrap();
+                app.planned_queue_line(app.visible_world(state), owner, id, None)
+            };
+            app.key(KeyV)?;
+            assert_eq!(line(&app), None);
+            app.key(KeyB)?;
+            assert_eq!(line(&app).as_deref(), Some("PLAN START 0/20 TICKS"));
+            app.submit()?;
+            app.show_frame(TICKS_PER_TURN);
+            let save = app.state.as_ref().unwrap().game.save();
+            // Freeze work at acceptance, making the next turn's timer
+            // directly comparable to the local preview.
+            app.key(KeyU)?;
+            app.key(first)?;
+            let previous = line(&app);
+            if first == KeyX {
+                assert_eq!(previous.as_deref(), Some("PLAN EMPTY"));
+            }
+            app.key(second)?;
+            let plan = app.queue_preview(id, 1);
+            assert_eq!((plan.total, plan.pending, plan.cancelled), (1, 1, 1));
+            assert_eq!(line(&app).as_deref(), Some(expected));
+            app.key(Backspace)?;
+            assert_eq!(line(&app), previous);
+            app.key(second)?;
+            let state = app.state.as_ref().unwrap();
+            let world = state.game.world();
+            assert_eq!(app.planned_queue_line(world, Player(1), id, None), None);
+            assert_eq!(app.available(world, owner), world.credits(owner));
+            let mut canvas = Canvas::new(800, 500);
+            app.frame(&mut canvas, state);
+            let mut label = Canvas::new(800, 500);
+            label.text(24., canvas.board_bottom() + 25., expected, 1.37, GOLD);
+            assert!(canvas.vertices.windows(label.vertices.len()).any(|window| {
+                window
+                    .iter()
+                    .zip(&label.vertices)
+                    .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+            }));
+            assert_eq!(state.game.save(), save);
+            app.submit()?;
+            app.show_frame(TICKS_PER_TURN);
+            let world = app.state.as_ref().unwrap().game.world();
+            assert!(world.production_paused(owner));
+            assert_eq!(world.unit(id).unwrap().production(), Some((1, left)));
+            assert_eq!(world.repeat_production(id), repeat);
+            assert_eq!(line(&app), None);
+        }
+        Ok(())
+    }
+
+    #[test]
     fn factory_refund_frees_queue_space_and_can_fund_a_team_gift() -> Result<()> {
         let mut state = client().state.unwrap();
         let land = moon2510::land::Land::flat(64, 64)?;
@@ -1531,6 +1643,10 @@ mod tests {
         app.frame(&mut Canvas::new(800, 500), state);
         assert_eq!(before, state.game.save());
         let ticks = world.vehicle_ticks(base);
+        assert_eq!(
+            app.planned_queue_line(world, Player(2), base, Some("FACTORY DESIGN")),
+            Some(format!("PLAN START 0/{ticks} TICKS"))
+        );
         // Rallying onto an occupied tile must neither order the builder
         // nor replace the carrier in the production queue.
         let at = world.unit(unit).unwrap().pos();

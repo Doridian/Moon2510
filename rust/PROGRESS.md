@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Queue order and construction details
+
+- [Queue planning](src/display/scene/builders.rs) preserves the
+  confirmed timer and previews work retained or lost by unsent orders.
+  The paused production test compares both orders with execution.
+- [Welding](src/display/scene/sites/weld.rs) follows the front of the
+  amber cross section of an active model at close zoom. The existing
+  visibility and owner checks run before any mesh work.
+- [Host bot tests](tests/host_bots.rs) now run a real CLI guest
+  joining slot 2 while the host removes a bot in slot 15. Linux
+  verified the guest rejects the stale settings and leaves no files.
+
 ### Factory vehicle inspection
 
 - Hover over **B Add Vehicle** in an installed builder skirmish. The

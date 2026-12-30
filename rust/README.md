@@ -1972,7 +1972,8 @@ and clear of visible vehicles. F10 hides the model and keeps the
 placement marks and power forecast.
 
 During construction, your model rises from the foundation. An amber
-line marks the current height. F10 shows the scaffold symbol instead.
+line marks the current height. Zoom in to see sparks move along that
+edge. F10 shows the scaffold symbol instead.
 You can still see the building take shape in a replay with `--no-hud`.
 
 In an installed builder skirmish, select your factory and hover over
@@ -2118,6 +2119,13 @@ Select a factory or base. **Cancel Last** (X) removes one paid order,
 even during a blackout or while a finished vehicle is waiting for an
 exit. You get the full purchase price back. Other orders keep their
 progress. Backspace only undoes a gesture you have yet to submit.
+
+The second line previews the work your planned orders will keep. With
+one job five ticks into a 20-tick build, **B** then **X** adds and
+cancels a second job. **Keep 5/20** means the original job survives.
+**X** then **B** refunds the first job and buys a new one. **Restart
+0/20** warns that you lose all five ticks. The first line shows the
+confirmed state until you submit the turn.
 
 **Auto** (V) buys one vehicle whenever the queue is empty and power,
 credits and unit capacity allow. Manual orders go first. If two idle

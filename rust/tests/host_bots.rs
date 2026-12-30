@@ -1,15 +1,17 @@
 //! Two CLI peers and two host-controlled slots share the same four-player
 //! commands, including after the original guest takes over as host.
 use moon2510::land::Land;
-use moon2510::peer::Recovery;
+use moon2510::peer::{Lobby, Recovery, SkirmishMap};
 use moon2510::replay::Replay;
 use moon2510::session::TICKS_PER_TURN;
+use moon2510::skirmish;
+use moon2510::turns::MachineId;
 use moon2510::world::Player;
 use std::fs::{self, File};
 use std::net::{SocketAddr, TcpListener};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 #[path = "support/native.rs"]
 mod native;
@@ -62,23 +64,26 @@ impl Match {
             .stdout(output("trace"))
             .stderr(output("log"))
             .args(args)
-            .args(["--arena", "--trace", "--turns", &turns.to_string()])
             .args([
+                "--trace",
                 "--save",
                 &format!("{name}.save"),
                 "--record",
                 &format!("{name}.rec"),
             ]);
-        if !args.contains(&"--recover") {
-            cmd.args([
-                "--players",
-                "4",
-                "--teams",
-                "0,1,0,1",
-                "--seed",
-                "12",
-                "--fog",
-            ]);
+        if !args.contains(&"--from-host") {
+            cmd.args(["--arena", "--turns", &turns.to_string()]);
+            if !args.contains(&"--recover") {
+                cmd.args([
+                    "--players",
+                    "4",
+                    "--teams",
+                    "0,1,0,1",
+                    "--seed",
+                    "12",
+                    "--fog",
+                ]);
+            }
         }
         if args[0] != "demo" {
             cmd.args(["--auto", "--autosave", &format!("{name}.resume")]);
@@ -166,6 +171,60 @@ impl Match {
                 "{label} peers disagree on {ext}"
             );
         }
+    }
+}
+
+#[test]
+#[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+fn from_host_rejects_a_changed_bot_mask_before_claiming_an_open_seat() {
+    // Use one listener so the CLI sees the same endpoint throughout. Serve
+    // its query before a restart and its join after P15 switches to human.
+    // Losing the high bit or falling back to a regular join would admit P2.
+    let game = skirmish::start_match(Land::arena(), 16, None, 12).unwrap();
+    let opening = || {
+        Lobby::new(MachineId(0), &game)
+            .unwrap()
+            .with_settings(SkirmishMap::Arena, 12, 7)
+            .unwrap()
+    };
+    let mut old = opening().with_bots(&[MachineId(15)]).unwrap();
+    let mut current = opening();
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let addr = listener.local_addr().unwrap().to_string();
+    let mut m = Match::new("stale");
+    m.polls = 600;
+    let mut guest = m.launch("stale", 7, &["join", &addr, "--from-host", "--slot", "2"]);
+    let now = Instant::now();
+    let mut connections = 0;
+    let error = loop {
+        match listener.accept() {
+            Ok((stream, _)) => {
+                match connections {
+                    0 => old.enqueue(stream, now).unwrap(),
+                    1 => current.enqueue(stream, now).unwrap(),
+                    _ => panic!("unexpected extra connection"),
+                }
+                connections += 1;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+            Err(e) => panic!("accept failed: {e}"),
+        }
+        assert!(old.poll(now).is_empty());
+        if let Some(result) = current.poll(now).pop() {
+            break result.unwrap_err();
+        }
+        assert!(guest.0.try_wait().unwrap().is_none(), "{}", m.log("stale"));
+        m.pause("stale");
+    };
+    assert!(error.to_string().contains("bot slots"), "{error}");
+    assert!(current.open_slots().any(|slot| slot == MachineId(2)));
+    m.finish("stale", guest, 1);
+    let log = m.log("stale");
+    assert!(log.contains("Refresh host settings"), "{log}");
+    assert!(m.read("stale", "trace").is_empty());
+    for ext in ["save", "rec", "resume", "resume.part"] {
+        assert!(!m.dir.join(format!("stale.{ext}")).exists());
     }
 }
 

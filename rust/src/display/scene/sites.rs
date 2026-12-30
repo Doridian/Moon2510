@@ -1,4 +1,6 @@
 //! Project construction masks using the same anchors and dry-cell tests as the simulation.
+mod weld;
+
 use super::{Canvas, Footprint, GOLD, INK, Layer, ORE_IN_RANGE, View, art, foundation_symbol};
 use crate::{
     Match,
@@ -169,9 +171,13 @@ impl App {
         }) {
             return false;
         }
-        let instance = models.meshes[index].instance(c.model_rect(center, size), Facing::default());
+        let model = &models.meshes[index];
+        let instance = model.instance(c.model_rect(center, size), Facing::default());
         let instance = if let Some(progress) = progress {
             view.construction_edge(c, anchor, shape, art::team(player));
+            if view.size >= 32. {
+                weld::draw(c, model, center, size, progress, world.tick());
+            }
             if !c.no_hud {
                 let width = (size * 0.7).min(76.);
                 let height = (size * 0.07).clamp(2., 4.);
@@ -555,6 +561,7 @@ mod tests {
         assert!(power.as_ref().unwrap().0.contains("REACH"));
         let preview = c.placements.instances[&index][0];
         assert_eq!(preview.stage, Stage::Preview);
+        assert!(!c.vertices.iter().any(|v| v.uv[1] <= -2.));
 
         // A constructor still moving off a legal pad should remain visible.
         let ([x, y], _) = foundation_symbol(at, shape);
@@ -587,6 +594,20 @@ mod tests {
         let outline = active(true);
         assert!(outline > 0);
         assert_eq!(active(false), outline + 12);
+        // Even when supplied the builder directly, a different observer
+        // gets neither a staged model nor its welding light.
+        let owner = state.player;
+        let mut close = app.board_view(&c, w);
+        close.size = 96.;
+        close.x = c.w * 0.5 - x * close.size;
+        close.y = c.h * 0.5 - y * close.size;
+        app.state.as_mut().unwrap().player = Player(owner.0 ^ 1);
+        let state = app.state.as_ref().unwrap();
+        let builder = app.visible_world(state).unit(unit).unwrap();
+        let mut other = Canvas::new(1200, 740);
+        assert!(!app.construction_model(&mut other, &close, state, builder));
+        assert!(other.vertices.is_empty() && other.placements.instances.is_empty());
+        app.state.as_mut().unwrap().player = owner;
         for _ in (TICKS_PER_TURN..usize::from(ticks)).step_by(TICKS_PER_TURN) {
             app.submit()?;
         }

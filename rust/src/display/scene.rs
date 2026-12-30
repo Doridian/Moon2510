@@ -2338,20 +2338,18 @@ impl super::App {
         };
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
-        if let Some(line) = self
-            .factory_label(state)
-            .and_then(|key| {
-                let id = selected?;
-                let mut line = factory_line(world, player, id, key)?;
+        if let Some(line) = selected
+            .and_then(|id| {
+                let key = self.factory_label(state);
+                let mut line = self.planned_queue_line(world, player, id, key)
+                    .or_else(|| factory_line(world, player, id, key?))?;
                 if world.can_rally(id) {
-                    let point = match action {
-                        Some(Command::Rally { to, .. }) => to,
-                        _ => world.rally_point(id),
-                    };
-                    if let Some(p) = point {
-                        line.push_str(&format!("   RALLY {},{}", p.x, p.y));
-                    } else {
-                        line.push_str("   RMB SET RALLY");
+                    match action {
+                        Some(Command::Rally { to: Some(p), .. }) => {
+                            line.push_str(&format!("   RALLY {},{}", p.x, p.y));
+                        }
+                        Some(Command::Rally { to: None, .. }) => line.push_str("   RALLY CLEAR QUEUED"),
+                        _ => line.push_str("   RMB SET RALLY"),
                     }
                 }
                 Some(line)
@@ -3370,6 +3368,7 @@ mod tests {
         });
         let labels = |state: &mut crate::Match| {
             let keys = factory_keys(&data, state).unwrap();
+            let mut planner = crate::display::tests::client();
             for (slot, &((hull, gun), (cost, ticks))) in expected.iter().enumerate() {
                 state.player = Player(slot as u8);
                 let key = keys[&state.player.0].clone();
@@ -3380,6 +3379,12 @@ mod tests {
                     Some(format!("{key}   {cost} CR   {ticks} TICKS"))
                 );
                 assert!(factory_line(world, state.player, factories[1 - slot], &key).is_none());
+                let unit = factories[slot];
+                planner.inputs = vec![Command::Produce { unit }];
+                assert_eq!(
+                    planner.planned_queue_line(world, state.player, unit, Some(&key)),
+                    Some(format!("{key}   PLAN START 0/{ticks} TICKS"))
+                );
             }
         };
         labels(&mut state);

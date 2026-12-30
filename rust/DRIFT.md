@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Planning production and watching construction
+
+The Rust order preview distinguishes a restarted queue from one that
+retains its partially built vehicle. This follows existing order
+execution, including turning off repeat when the queue empties.
+The moving weld on an active model is local decoration. It follows
+the mesh at the current cut height, lasts only during construction
+and adds no simulation events. Detailed work remains owner-only.
+
 ## Inspecting an installed skirmish factory
 
 The Rust factory card shows the owner's saved ground product. It uses
