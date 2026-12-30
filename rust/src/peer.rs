@@ -52,6 +52,19 @@ pub enum Role {
     Guest,
 }
 
+/// Only an explicit SLOT_TAKEN reply permits an automatic guest to try
+/// another seat. Keep the io::Error kind and text for fixed-slot callers.
+#[derive(Debug)]
+pub struct SlotTaken(u8);
+
+impl std::fmt::Display for SlotTaken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "guest slot {} is already occupied", self.0)
+    }
+}
+
+impl std::error::Error for SlotTaken {}
+
 enum Links {
     Host(Guests),
     Guest(TcpStream),
@@ -152,10 +165,10 @@ impl Peer {
         let mut ready = [0];
         stream.read_exact(&mut ready)?;
         if ready == [SLOT_TAKEN] {
-            return Err(invalid(format!(
-                "guest slot {} is already occupied",
-                machine.0
-            )));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                SlotTaken(machine.0),
+            ));
         }
         if preview.is_some() && ready == [PREVIEW_CHANGED] {
             return Err(invalid(

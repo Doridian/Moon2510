@@ -76,20 +76,25 @@ def wait_for_host(process, log):
     raise RuntimeError(f"{log.name} did not announce a listening socket\n{text}")
 
 
-def play_leg(folder, clients, published, leg, host, turns, opening):
+def play_leg(folder, clients, published, leg, host, turns, opening, auto_join):
     # Even slots run natively. Odd slots run inside the same Linux container.
     jobs = []
 
     def launch(slot, address):
         stem = f"{leg}-{slot}"
-        args = ["host", address] if slot == host else ["join", address, "--slot", str(slot)]
-        if leg == 0:
-            args.extend(["--arena", *opening])
+        if auto_join and slot != host:
+            # Launch every guest before waiting for any admission. The
+            # filename identifies the process, not its assigned seat.
+            args = ["join", address, "--from-host"]
         else:
-            args.extend(["--arena", "--recover", f"{leg - 1}-{slot}.resume"])
-        args.extend(["--auto", "--trace", "--host-slot", str(host), "--turns", str(turns),
-                     "--record", stem + ".rec", "--save", stem + ".save",
-                     "--autosave", stem + ".resume"])
+            args = ["host", address] if slot == host else ["join", address, "--slot", str(slot)]
+            if leg == 0:
+                args.extend(["--arena", *opening])
+            else:
+                args.extend(["--arena", "--recover", f"{leg - 1}-{slot}.resume"])
+            args.extend(["--host-slot", str(host), "--turns", str(turns)])
+        args.extend(["--auto", "--trace", "--record", stem + ".rec",
+                     "--save", stem + ".save", "--autosave", stem + ".resume"])
         log = folder / (stem + ".log")
         with log.open("xb") as err, (folder / (stem + ".trace")).open("xb") as out:
             child = subprocess.Popen([*clients[slot % 2], *args], cwd=folder,
@@ -118,6 +123,15 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
         if any(job.poll() != 0 for job, _ in jobs):
             details = "\n".join(f"{p.name}: {p.read_text(errors='replace')}" for _, p in jobs)
             raise RuntimeError(f"Leg {leg} failed or timed out\n{details}")
+        if auto_join:
+            seats = []
+            for _, log in jobs[1:]:
+                seats.extend(int(s) for s in re.findall(
+                    r"(?m)^Joined slot (\d+)$", log.read_text(errors="replace")
+                ))
+            if sorted(seats) != sorted(set(range(4)) - {host}):
+                raise RuntimeError(f"Unexpected automatic assignments {seats}")
+            print(f"Simultaneous guests took slots {seats}", flush=True)
     finally:
         for job, _ in jobs:
             if job.poll() is None:
@@ -147,7 +161,7 @@ def repair_start(folder, container):
     return ["--load", start.name]
 
 
-def verify(folder, clients, published_address, opening, end_tick):
+def verify(folder, clients, published_address, opening, end_tick, auto_join):
     native, linux = clients
     budget = sum(turns for _, turns in LEGS)
     reference = trace_for(native, folder, [
@@ -155,7 +169,9 @@ def verify(folder, clients, published_address, opening, end_tick):
     ])
     offset = 0
     for leg, (host, turns) in enumerate(LEGS):
-        play_leg(folder, clients, published_address, leg, host, turns, opening)
+        # Recovery explicitly assigns seats again from identical files.
+        play_leg(folder, clients, published_address, leg, host, turns, opening,
+                 auto_join and leg == 0)
         for ext in ("trace", "rec", "save", "resume"):
             expected = (folder / f"{leg}-0.{ext}").read_bytes()
             for slot in (1, 2, 3):
@@ -189,12 +205,15 @@ def verify(folder, clients, published_address, opening, end_tick):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", default="rust:1-slim-trixie", help="Linux Rust build image")
-    parser.add_argument("--repair", action="store_true",
-                        help="start from the four-player repair checkpoint at tick 15")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--repair", action="store_true",
+                      help="start from the four-player repair checkpoint at tick 15")
+    mode.add_argument("--auto-join", action="store_true",
+                      help="open with three concurrent join --from-host guests")
     args = parser.parse_args()
     local = build_local()
     with TemporaryDirectory(prefix="moon-live-") as work:
         with linux_client(args.image) as (remote, published_address, container):
             opening, start = (repair_start(Path(work), container), 15) if args.repair else (OPENING, 0)
-            verify(Path(work), ([local], remote), published_address, opening, start)
+            verify(Path(work), ([local], remote), published_address, opening, start, args.auto_join)
     print("Four peers, two host changes, all replays, checkpoints and traces matched.")

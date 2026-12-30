@@ -2423,9 +2423,11 @@ target/release/moon2510 join 127.0.0.1:2510 --from-host
 ```
 
 `--from-host` fetches the current settings again, checks the opening
-locally and asks for the lowest free slot. Add `--slot N` for a specific
-seat. If another player takes the seat or the turn limit or host bot
-assignments change during the join, inspect again and retry.
+locally and asks for the lowest free slot. If another guest gets there
+first, it tries the other advertised openings in ascending order.
+Check stderr for the assigned slot. Add `--slot N` to require a specific
+seat. A change to the previewed settings, a network failure or running
+out of advertised slots requires a fresh join.
 You can still use `--window`, `--auto`, `--record`, `--autosave` and
 `--save`. Built-in maps need no flags.
 
@@ -2602,6 +2604,7 @@ run this optional check from `rust/`.
 ```sh
 python3 -I tests/live_docker.py
 python3 -I tests/live_docker.py --repair
+python3 -I tests/live_docker.py --auto-join
 ```
 
 The [test](tests/live_docker.py) builds this checkout twice. It copies
@@ -2609,7 +2612,9 @@ The [test](tests/live_docker.py) builds this checkout twice. It copies
 command also generates and copies a four-player checkpoint from the
 native repair test. It resumes at tick 15, with four damaged factories
 due to repair on the next tick and a salvo from four linked launchers
-already in flight.
+already in flight. The third command launches three simultaneous
+`--from-host` guests without specifying seats, checks that each gets
+a different slot and then assigns seats explicitly on recovery.
 The default image is `rust:1-slim-trixie`. Use `--image` to select a
 different Linux Rust image with the same Cargo layout. Docker may
 download the image and dependencies. No installed game data is needed.

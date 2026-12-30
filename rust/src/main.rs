@@ -334,18 +334,82 @@ enum LobbySettings {
     Preview {
         turns: u32,
         bots: u16,
+        alternatives: u16,
     },
+}
+
+fn guest_stream(
+    addr: &str,
+    player: Player,
+    recovering: bool,
+    progress: &Progress,
+) -> Result<TcpStream> {
+    progress.update(|s| {
+        s.local = player.0;
+        s.message = "Connecting to host".into();
+    })?;
+    let stream = TcpStream::connect(addr)?;
+    stream.set_read_timeout(Some(Duration::from_secs(300)))?;
+    progress.watch(&stream)?;
+    progress.update(|s| {
+        s.message = if recovering {
+            "Comparing recovery checkpoints"
+        } else {
+            "Waiting for host confirmation"
+        }
+        .into()
+    })?;
+    Ok(stream)
+}
+
+fn join_game(
+    addr: &str,
+    settings: LobbySettings,
+    player: &mut Player,
+    host: MachineId,
+    game: &Session,
+    progress: &Progress,
+) -> Result<Peer> {
+    let LobbySettings::Preview {
+        turns,
+        bots,
+        mut alternatives,
+    } = settings
+    else {
+        let stream = guest_stream(addr, *player, false, progress)?;
+        return Ok(Peer::join_host(stream, MachineId(player.0), host, game)?);
+    };
+    loop {
+        let link = guest_stream(addr, *player, false, progress)?;
+        match Peer::join_preview(link, MachineId(player.0), host, game, turns, bots) {
+            Ok(peer) => return Ok(peer),
+            Err(e)
+                if alternatives != 0
+                    && e.get_ref()
+                        .is_some_and(|cause| cause.is::<moon2510::peer::SlotTaken>()) =>
+            {
+                // Release the previous cancellation handle before reconnecting.
+                // Never refresh the roster, map, bots or turn budget mid-join.
+                progress.handoff()?;
+                let next = alternatives.trailing_zeros() as u8;
+                alternatives &= alternatives - 1;
+                let _ = writeln!(io::stderr(), "{e}, trying guest slot {next}");
+                *player = Player(next);
+            }
+            Err(e) => return Err(e.into()),
+        }
+    }
 }
 
 fn connect(
     mode: &Mode,
     settings: LobbySettings,
     bots: &[u8],
-    player: Player,
+    mut player: Player,
     host: MachineId,
     start: Start,
     progress: &Progress,
-) -> Result<(Session, Option<Peer>)> {
+) -> Result<(Session, Option<Peer>, Player)> {
     let count = start.game().next_sequences().len();
     let local_tick = start.game().world().tick();
     let recovering = matches!(start, Start::Recover(_));
@@ -367,7 +431,6 @@ fn connect(
         }
         .into();
     })?;
-    let timeout = Some(Duration::from_secs(300));
     let (peer, game) = match mode {
         Mode::Host(addr) => match start {
             Start::Game(game) => {
@@ -396,33 +459,20 @@ fn connect(
             if player.0 == host.0 || usize::from(player.0) >= count {
                 return Err("join requires a non-host player slot in this match".into());
             }
-            let stream = TcpStream::connect(addr)?;
-            stream.set_read_timeout(timeout)?;
-            progress.watch(&stream)?;
-            progress.update(|s| {
-                s.message = if recovering {
-                    "Comparing recovery checkpoints"
-                } else {
-                    "Waiting for host confirmation"
-                }
-                .into()
-            })?;
-            let me = MachineId(player.0);
             match start {
                 Start::Game(game) => {
-                    let peer = if let LobbySettings::Preview { turns, bots } = settings {
-                        Peer::join_preview(stream, me, host, &game, turns, bots)?
-                    } else {
-                        Peer::join_host(stream, me, host, &game)?
-                    };
+                    let peer = join_game(addr, settings, &mut player, host, &game, progress)?;
                     (peer, *game)
                 }
-                Start::Recover(state) => Peer::rejoin(stream, me, host, *state)?,
+                Start::Recover(state) => {
+                    let stream = guest_stream(addr, player, true, progress)?;
+                    Peer::rejoin(stream, MachineId(player.0), host, *state)?
+                }
             }
         }
         _ => {
             return match start {
-                Start::Game(game) => Ok((*game, None)),
+                Start::Game(game) => Ok((*game, None, player)),
                 Start::Recover(_) => Err("network recovery requires host or join".into()),
             };
         }
@@ -440,7 +490,7 @@ fn connect(
             );
         }
     }
-    Ok((game, Some(peer)))
+    Ok((game, Some(peer), player))
 }
 
 fn scout_orders(
@@ -1058,6 +1108,7 @@ fn prepare_observed(
     progress: &Progress,
     input: Option<Start>,
 ) -> Result<Prepared> {
+    let implicit_slot = opts.settings == host_settings::Source::Query && opts.slot.is_none();
     let preview = (opts.settings == host_settings::Source::Query)
         .then(|| host_settings::fetch(&mut opts, progress))
         .transpose()?;
@@ -1225,8 +1276,14 @@ fn prepare_observed(
     {
         return Err("Expected a skirmish file matching the --builders setting".into());
     }
+    let mut alternatives = 0;
     if let Some(settings) = preview {
         host_settings::verify(game, &settings)?;
+        if implicit_slot {
+            // Fetch selected the lowest open bit. Explicit and graphical
+            // choices are fixed, even if another guest beats us to a seat.
+            alternatives = settings.open & settings.open.saturating_sub(1);
+        }
         opts.settings = host_settings::Source::Preview {
             bots: settings.bots,
         };
@@ -1398,6 +1455,7 @@ fn prepare_observed(
         LobbySettings::Preview {
             turns: remaining,
             bots,
+            alternatives,
         }
     } else {
         LobbySettings::Manual
@@ -1408,7 +1466,7 @@ fn prepare_observed(
     // Release UI socket handles on errors too, even if the connection
     // diagnostic stays on screen until the player dismisses it.
     progress.handoff()?;
-    let (mut game, peer) = connection?;
+    let (mut game, peer, player) = connection?;
     // Check the opening against the local terrain and equipment before
     // fast-forwarding. Skipped turns never reach the HUD or trace.
     if let Some(reader) = &mut playback {
@@ -1438,6 +1496,9 @@ fn prepare_observed(
         trace: if opts.trace { Trace::On } else { Trace::Off },
     };
     state.open_outputs(opts.autosave, opts.record)?;
+    if implicit_slot {
+        let _ = writeln!(io::stderr(), "Joined slot {}", player.0);
+    }
     Ok(Prepared {
         state,
         #[cfg(feature = "graphics")]

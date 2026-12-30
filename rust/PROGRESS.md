@@ -75,6 +75,23 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Concurrent joins at rules 128
+
+- Implicit `join --from-host` now retries originally open seats only on
+  an explicit occupied-seat response. A successful join prints its
+  assigned slot to stderr. The protocol remains TCP 9.
+- All five `host_settings::tests` cases passed. A competing guest
+  claims P0 between query and admission, with P1 a bot and P2 host.
+  The new guest joins P3, gives P0 100 credits and advances only P3's
+  sequence. The host, guest, replay and recovery file agree. The
+  other tests protect fixed seats and changed or exhausted previews.
+- `python3 -I tests/live_docker.py --auto-join` passed with Mac and
+  Docker Linux ARM64, then with emulated Linux x86-64. Three guests
+  took seats 2,1,3 and 3,1,2 respectively. Both matches recovered at
+  ticks 40 and 80 and finished at 225 with identical outputs across
+  peers. Strict Clippy, headless tests, 581 graphics tests, 20 Metal
+  checks, nine screenshot tests and four installed joins passed.
+
 ### Firing lanes and factory orientation at rules 128
 
 - The general skirmish bot can switch to a clear shot, or move one

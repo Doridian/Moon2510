@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Guests competing for the same slot
+
+The Rust `--from-host` query and admission use separate TCP connections.
+Two guests could both see the lowest opening and one would fail while
+another seat was still free. Automatic guests now try each originally
+open slot once, in ascending order, only after the host reports an
+occupied slot. They retain the same verified opening, host, bots and
+turn limit. Explicit slots, graphical seat selections and recovery
+still require the chosen seat. No wire change was needed.
+
 ## Choosing a firing lane and displaying factories at rules 128
 
 - The Rust skirmish bot previously kept issuing an attack through a
@@ -2386,7 +2396,7 @@ platform's file exercise different paths.
 
 | Behavior | C++ at the reviewed revision | Rust behavior and how to check |
 | --- | --- | --- |
-| Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit slots on a trusted network. Start three peers using the README example. A waiting room shows admission progress. Invites and discovery remain open. |
+| Starting a match | A lobby, invite and hub connect players. | Direct TCP with explicit or automatic guest slots on a trusted network. Start three peers using the README example. A waiting room shows admission progress. Invites and discovery remain open. |
 | Host leaves | With an external hub still running, the remaining players can continue under a new host. | The connection ends. Reconnect all slots using `--recover` and `--host-slot`. At most one confirmed turn rolls back. Check `reconnect_after_disconnect_with_a_different_host`. |
 | Network saves [#260](https://github.com/Doridian/Moon2510/pull/260) | [Clarified in #267](https://github.com/Doridian/Moon2510/blob/cfa57cf8/docs/NETPLAY.md#L467-L471). The host can save for everyone during play. Once a connection ends there are no turns to carry a new save order. A saved session can restore names and assign computers to missing players. | Each player can save at exit or keep a rotating checkpoint per confirmed turn. Players reconnect by slot. A host can assign absent players to bots with `--bots`. In skirmishes, F8 writes a shareable file on one computer. Test a different host and one stale file in `interchange_recovery`. |
 | Detecting drift | C++ compares world sums every eighth turn and warns while play continues. Saved games retain their chosen C++ fixes. | Rust compares command and world results for each tick of a five-tick turn before proceeding. A mismatch stops progress. A different rules version or terrain is refused. Keep these checks even as lobby features change. Run `cargo test --locked --lib peer::`. |

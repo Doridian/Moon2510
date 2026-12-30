@@ -7,6 +7,9 @@ use std::io::{self, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::Duration;
 
+#[cfg(test)]
+mod tests;
+
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum Source {
     Manual,
@@ -88,7 +91,11 @@ pub(super) fn fetch(opts: &mut Options, progress: &Progress) -> Result<HostSetti
         return Err("Host settings require a guest.".into());
     };
     let info = query(addr, progress)?;
-    let slot = opts.slot.unwrap_or(info.open.trailing_zeros() as u8);
+    let slot = match opts.slot {
+        Some(id) => id,
+        None if info.open == 0 => return Err("No guest slots are currently available.".into()),
+        None => info.open.trailing_zeros() as u8,
+    };
     if slot >= info.count || info.open & (1 << slot) == 0 {
         return Err(format!("Guest slot {slot} is not open.").into());
     }

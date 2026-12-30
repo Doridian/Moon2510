@@ -220,6 +220,18 @@ fn inspect_leaves_the_first_seat_free_and_auto_join_skips_unavailable_slots() {
     lobby.unavailable("claimed", &addr, "0");
     lobby.unavailable("bot", &addr, "1");
     lobby.complete(host, first, &addr, Land::arena());
+    assert!(
+        lobby
+            .log("first")
+            .lines()
+            .any(|line| line == "Joined slot 0")
+    );
+    assert!(
+        lobby
+            .log("last")
+            .lines()
+            .any(|line| line == "Joined slot 3")
+    );
 }
 
 #[test]
@@ -229,4 +241,11 @@ fn basin_guests_adopt_builder_rules_and_can_choose_a_later_open_slot() {
     let first = lobby.launch("first", &["join", &addr, "--from-host", "--slot", "3"]);
     lobby.wait_for(&mut host, "Accepted slot 3");
     lobby.complete(host, first, &addr, Land::basin());
+    assert!(!lobby.log("first").contains("Joined slot"));
+    assert!(
+        lobby
+            .log("last")
+            .lines()
+            .any(|line| line == "Joined slot 0")
+    );
 }
