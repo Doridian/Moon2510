@@ -18,11 +18,10 @@ impl Setup {
     pub(super) fn fetch_settings(&mut self) -> Result<()> {
         if self.fetch.is_some()
             || self.waiting.is_some()
-            || self.opts.load.is_some()
             || self.opts.recover.is_some()
             || !self.opts.bots.is_empty()
         {
-            return Err("Host settings require a fresh guest setup.".into());
+            return Err("Host settings require a guest without recovery or local bots.".into());
         }
         let addr = self
             .network
@@ -66,14 +65,36 @@ impl Setup {
     }
 
     pub(super) fn adopt_settings(&mut self, settings: &HostSettings) -> Result<()> {
+        let network = self.network.as_mut().ok_or("Open network setup.")?;
+        network.query_address()?;
+        // A tick-zero save is still a checkpoint. Never let a settings
+        // query replace a previewed save or choose another map for it.
+        if self.opts.load.is_some() != settings.saved_tick.is_some() {
+            return Err(if self.opts.load.is_some() {
+                "The host is starting a fresh game. Reopen setup without --load."
+            } else {
+                "The host is resuming a save. Open the same save locally with --load."
+            }
+            .into());
+        }
+        if settings.open == 0 {
+            return Err("No guest slots are currently available.".into());
+        }
+        if self.opts.load.is_some() {
+            if !settings.matches(&self.game) {
+                return Err(
+                    "Saved game differs. Open the same checkpoint and terrain as the host.".into(),
+                );
+            }
+            network.adopt(settings);
+            return Ok(());
+        }
         let (selected, opts, game) = self.catalog.matching(&self.opts, settings)?;
         let terrain = terrain_id(game.world().land());
         if game.finished() {
             return Err(super::ISOLATED.into());
         }
         let designs = design::choices(&opts)?;
-        let network = self.network.as_mut().ok_or("Open network setup.")?;
-        network.query_address()?;
         // Commit only after validating every field and reproducing the save.
         network.adopt(settings);
         self.catalog.select(selected);

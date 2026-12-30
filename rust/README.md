@@ -2418,7 +2418,11 @@ can see the same free slot. Refresh with **F** if another player takes it.
 If the host changes the turn limit or moves a host-controlled bot, the
 join also fails. Refresh and review the new settings before joining.
 Other guests can fill different seats without invalidating your preview.
-For saves, recovery or scripted games, agree on settings and slots manually.
+For a shared save, open `skirmish --load FILE` on each computer with
+the matching terrain. Press **F** on the guest form. The game checks
+the checkpoint already open in the window before suggesting any seats.
+For recovery bundles and scripted games, agree on settings and slots
+manually.
 
 Click a field or use Tab. Typing replaces the selected address or port.
 Left and Right move within the text. Backspace removes a digit or dot
@@ -2483,6 +2487,25 @@ and weapons. A mismatch leaves the slot free. Use the same local flags
 with graphical `skirmish` setup to fetch a placement host. For an
 existing recording, save or recovery file, omit `--placements`.
 
+### Join from a shared save
+
+Each computer needs a local copy of the same skirmish save. For example,
+start an Arena host and a guest with their own filenames.
+
+```sh
+target/release/moon2510 host 127.0.0.1:2510 --arena --load host.save
+target/release/moon2510 join 127.0.0.1:2510 --from-host --load guest.save
+```
+
+The host preview includes the tick, teams, bot slots and turn limit.
+It sends no file or path. The guest infers Arena, Flat or Basin.
+For installed maps include `--mission` or `--browse`, plus `--builders`
+for a construction game. For a loose map include `--land`. Omit
+`--placements` because the save already contains the roster. Use
+`--slot N` to keep your previous side. A different checkpoint at the
+same tick fails before admission. Use `--recover` separately when the
+players lack a common save.
+
 ### Host-controlled bots
 
 Two computers can run a larger skirmish. Set the total number of players
@@ -2533,7 +2556,10 @@ A two-player game assigns the other slot automatically. This also applies
 to loaded games and recovery. The host defaults to slot 0 in a skirmish.
 Each machine needs fresh, distinct paths for recording, final save,
 autosave and its temporary `.part` file. The client checks for common
-path conflicts before connecting. It still refuses to overwrite a file
+path conflicts before connecting. On Mac and Windows it checks case
+and Unicode spellings, including names like `Équipe.resume.part` and
+`équipe.resume.part`. This can reject distinct names on a case-sensitive
+volume. The client still refuses to overwrite a file
 that appears during the match.
 
 The host lists the open slots. A duplicate slot or a different starting
@@ -2677,8 +2703,8 @@ without the update packs.
 
 For an installed builder match, run
 `python3 -I tests/live_docker.py --factory "$WD"`. It also copies
-`Meshes.wd` for building footprints. The four peers start with both
-designs in play. The first host changes the line and buys a tank
+`Meshes.wd` for building footprints. Three simultaneous guests verify their local saves
+and take the open seats. The four peers start with both designs in play. The first host changes the line and buys a tank
 in the same turn. The test compares the purchase to a separately
 constructed checkpoint, then moves the host twice.
 

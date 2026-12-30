@@ -10,6 +10,26 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Shared saves in the skirmish lobby
+
+A guest can now inspect a shared `--load` game and join with a local
+copy. The optional 66-byte preview uses flag bit 3 and puts the saved
+tick in the seed field. This distinguishes an opening save at tick zero
+from a fresh start. Older guests reject the flag. The guest verifies
+the local session including order sequences before requesting a seat.
+A restored factory slot mask describes the initial assignment. Current
+designs and the surviving vehicles are in the save.
+
+The host sends no paths or saves. Players who lack a common checkpoint
+still use explicit slots and `--recover`. That negotiation can roll back
+a turn. Shared-save previews accept only the same state.
+
+On macOS and Windows the output check now accounts for accented letter
+case and equivalent Unicode spellings. Previously the recorder could
+occupy the temporary path for the first autosave update after admission.
+This was a Rust file-handling issue. The check is conservative on
+case-sensitive volumes and does not reserve files.
+
 ## Terrain in the line of fire at rules 130
 
 [C++ tracing](../src/weapon.cpp#L2216-L2286) samples a three-dimensional
@@ -64,7 +84,7 @@ or map name as long as the terrain and full starting state agree.
 
 The placement browser counts active owners after deployment filtering.
 Karthago, for example, has six markers but five deployable sides. The
-host preview deliberately excludes saved and recovered sessions.
+placement tag describes fresh starts. Shared saves use the mission tag.
 
 ## Team stripes on local models
 

@@ -72,7 +72,7 @@ impl Network {
 
     pub(super) fn query_address(&self) -> Result<std::net::SocketAddr> {
         if !self.config.can_fetch() {
-            return Err("Join a fresh skirmish without local bots to fetch host settings.".into());
+            return Err("Join without recovery or local bots to fetch host settings.".into());
         }
         self.config.endpoint()
     }
@@ -264,20 +264,18 @@ impl Network {
             "NETWORK MATCH"
         };
         c.text(x + 40., y + 78., mode, 1.5, CYAN);
-        if let Some(roster) = &cfg.roster {
-            let label = format!("HOST SETTINGS   {} OPEN", roster.open.len());
-            c.text(x + 300., y + 78., &label, 1.4, PAPER);
-        }
-        if recovery || opts.load.is_some() {
-            // Recovery negotiates the shared tick with peers after connection.
-            let kind = if recovery { "LOCAL" } else { "SAVED" };
-            c.text(
-                x + 300.,
-                y + 78.,
-                &format!("{kind} TICK {tick}"),
-                1.4,
-                PAPER,
-            );
+        // Recovery negotiates the shared tick during admission. A saved
+        // guest can already verify the checkpoint and see available seats.
+        let status = match (&cfg.roster, opts.load.is_some()) {
+            (Some(roster), true) => format!("SAVED TICK {tick}   {} OPEN", roster.open.len()),
+            (Some(roster), false) => format!("HOST SETTINGS   {} OPEN", roster.open.len()),
+            (None, true) => format!("SAVED TICK {tick}"),
+            (None, false) if recovery => format!("LOCAL TICK {tick}"),
+            _ => String::new(),
+        };
+        if !status.is_empty() {
+            let scale = (410. / (9. * status.len() as f32)).min(1.4);
+            c.text(x + 300., y + 78., &status, scale, PAPER);
         }
         if opts.autosave.is_some() {
             c.text(x + 730., y + 78., "ROTATING AUTOSAVE ON", 1.5, GOLD);
@@ -390,6 +388,8 @@ impl Network {
             "Give each guest a different slot. Share your reachable IPv4 address and port."
         } else if cfg.roster.is_some() {
             "Choose an open guest slot. F refreshes availability. Enter requests the slot."
+        } else if cfg.can_fetch() && opts.load.is_some() {
+            "Press F to verify the loaded save against the host and show open guest slots."
         } else if cfg.can_fetch() {
             "Enter the host's IPv4 address and port. Press F to load settings before joining."
         } else {
@@ -553,7 +553,7 @@ mod tests {
     }
 
     #[test]
-    fn only_fresh_guests_without_local_bots_can_request_settings() -> Result<()> {
+    fn fresh_and_saved_guests_can_query_without_recovery_or_local_bots() -> Result<()> {
         let canvas = Canvas::new(1200, 740);
         let mut opts = setup();
         let mut form = Network::new(&opts);
@@ -570,10 +570,11 @@ mod tests {
         assert!(form.query_address().is_err());
         for mode in 0..3 {
             let mut local = opts.clone();
-            match mode {
-                0 => local.load = Some("match.sav".into()),
-                1 => local.recover = Some("last.state".into()),
-                _ => local.bots = vec![3],
+            if mode == 0 {
+                local.recover = Some("last.state".into());
+            } else {
+                local.bots = vec![3];
+                local.load = (mode == 2).then(|| "match.sav".into());
             }
             let mut form = Network::new(&local);
             press(&mut form, &[KeyCode::Space]);
@@ -581,6 +582,7 @@ mod tests {
             assert_eq!(form.click(&canvas, [450., 670.]), None);
             assert!(form.query_address().is_err());
         }
+        opts.load = Some("match.sav".into());
         let mut form = Network::new(&opts);
         form.config.assign_bots(&mut opts, &[3])?;
         press(&mut form, &[KeyCode::Space]);
@@ -589,6 +591,8 @@ mod tests {
         form.config.assign_bots(&mut opts, &[])?;
         press(&mut form, &[KeyCode::Space]);
         assert_eq!(form.key(KeyCode::KeyF), Some(Input::Fetch));
+        assert_eq!(form.click(&canvas, [450., 670.]), Some(Input::Fetch));
+        assert_eq!(form.query_address()?.to_string(), "127.0.0.1:2510");
         Ok(())
     }
 
@@ -604,6 +608,7 @@ mod tests {
         let mut settings = HostSettings {
             map: SkirmishMap::Arena,
             seed: 8,
+            saved_tick: None,
             turns: 150,
             count: 6,
             host: 1,

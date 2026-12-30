@@ -191,7 +191,8 @@ def repair_start(folder, container):
     start = folder / "repair-mid.save"
     subprocess.run(["docker", "cp", str(start), f"{container}:/game/{start.name}"],
                    check=True, timeout=30)
-    return Opening(options=("--load", start.name), tick=15)
+    load = ("--load", start.name)
+    return Opening(options=load, guest=load, tick=15)
 
 
 def installed_start(folder, container, wd, factory):
@@ -213,8 +214,11 @@ def installed_start(folder, container, wd, factory):
         start = folder / "factory-start.save"
         subprocess.run(["docker", "cp", str(start), f"{container}:/game/{start.name}"],
                        check=True, timeout=30)
-        return Opening(terrain=("--builders", "--mission", ".", "marenectaris"),
-                       options=("--load", start.name),
+        # The preview confirms a checkpoint already present on each side.
+        # Guests still identify the local mission and builder installation.
+        terrain = ("--mission", ".", "marenectaris", "--builders")
+        load = ("--load", start.name)
+        return Opening(terrain=terrain, options=load, guest=(*load, *terrain),
                        tick=int((folder / "factory-start.tick").read_text()),
                        order=(folder / "factory.order").read_bytes())
     return Opening(
@@ -273,13 +277,14 @@ if __name__ == "__main__":
     parser.add_argument("--image", default="rust:1-slim-trixie", help="Linux Rust build image")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--repair", action="store_true",
-                      help="start from the four-player repair checkpoint at tick 15")
+                      help="join the shared four-player repair checkpoint automatically at tick 15")
     mode.add_argument("--auto-join", action="store_true",
                       help="open with three concurrent join --from-host guests")
     mode.add_argument("--mare", type=Path, metavar="WDFILES",
                       help="use local Levels.wd and Parameters.wd for five sides on Mare Nectaris")
     mode.add_argument("--factory", type=Path, metavar="WDFILES",
-                      help="switch factory designs on Mare Nectaris using local Levels.wd, "
+                      help="automatically join a shared factory save on Mare Nectaris and switch "
+                           "designs using local Levels.wd, "
                            "Parameters.wd and Meshes.wd")
     args = parser.parse_args()
     if args.mare or args.factory:

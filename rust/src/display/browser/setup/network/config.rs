@@ -11,7 +11,7 @@ pub(super) struct Roster {
 }
 
 fn allow_query(opts: &Options) -> bool {
-    opts.load.is_none() && opts.recover.is_none() && opts.bots.is_empty()
+    opts.recover.is_none() && opts.bots.is_empty()
 }
 
 pub(super) struct Config {

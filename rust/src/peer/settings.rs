@@ -3,7 +3,10 @@
 use super::{
     HELLO_BYTES, MachineId, Session, invalid, parse_header, recovery, state_checksum, take,
 };
-use crate::session::terrain_id;
+use crate::land::Land;
+use crate::objective::Objective;
+use crate::session::{TICKS_PER_TURN, terrain_id};
+use crate::world::Player;
 use std::io::{self, Read, Write};
 use std::net::TcpStream;
 use std::time::{Duration, Instant};
@@ -24,7 +27,10 @@ pub enum SkirmishMap {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HostSettings {
     pub map: SkirmishMap,
+    /// Initial seed for a new game. Zero for a shared save.
     pub seed: u64,
+    /// Some(0) is a shared opening save, distinct from a new game.
+    pub saved_tick: Option<u64>,
     pub turns: u32,
     pub count: u8,
     pub host: u8,
@@ -35,15 +41,15 @@ pub struct HostSettings {
     pub teams: Option<Vec<u8>>,
     pub fog: bool,
     pub design: Option<[u32; 2]>,
-    /// Zero applies the same design to all slots. Otherwise only these
-    /// installed builder slots use the alternate design.
+    /// Opening assignment, unchanged by later factory switches. Zero
+    /// applies the same design to all slots.
     pub factory_slots: u8,
     pub terrain: u64,
     pub checksum: u64,
 }
 
 impl HostSettings {
-    pub(super) fn valid_factory_slots(&self) -> bool {
+    fn valid_factory_slots(&self) -> bool {
         if self.map != SkirmishMap::Builders {
             return self.design.is_none() && self.factory_slots == 0;
         }
@@ -55,14 +61,94 @@ impl HostSettings {
                 && self.factory_slots < (1u8 << self.count) - 1
     }
 
-    /// Compare the locally constructed game before attempting admission.
+    fn validate(&self) -> io::Result<()> {
+        let count = self.count;
+        if !(2..=16).contains(&count)
+            || self.host >= count
+            || matches!(self.map, SkirmishMap::Basin | SkirmishMap::Builders) && count > 4
+        {
+            return Err(invalid("invalid host or player count in preview"));
+        }
+        // All seats may have been claimed since the query started, but
+        // bots must leave a guest seat.
+        let guests = (u16::MAX >> (16 - count)) & !(1 << self.host);
+        if (self.bots | self.open) & !guests != 0
+            || self.bots & self.open != 0
+            || self.bots == guests
+        {
+            return Err(invalid("invalid host, bot or open slot mask"));
+        }
+        if let Some(tick) = self.saved_tick
+            && (self.seed != 0
+                || self.map == SkirmishMap::Placements
+                || !tick.is_multiple_of(TICKS_PER_TURN as u64)
+                || tick > u64::from(u32::MAX) * TICKS_PER_TURN as u64)
+        {
+            return Err(invalid("invalid shared save in preview"));
+        }
+        if !self.valid_factory_slots()
+            || self
+                .design
+                .is_some_and(|[hull, gun]| hull >> 16 == gun >> 16)
+        {
+            return Err(invalid("invalid factory design or slot mask in preview"));
+        }
+        if let Some(ids) = &self.teams
+            && (ids.len() != usize::from(count)
+                || ids.iter().any(|&id| id >= 16)
+                || ids.iter().all(|&id| id == ids[0]))
+        {
+            return Err(invalid("invalid skirmish teams in preview"));
+        }
+        Ok(())
+    }
+
+    pub(super) fn validate_game(&self, game: &Session) -> io::Result<()> {
+        self.validate()?;
+        let world = game.world();
+        if game.objective() != Objective::None
+            || game.next_sequences().len() != usize::from(self.count)
+            || world.players().count() != usize::from(self.count)
+            || world.tick() != self.saved_tick.unwrap_or(0)
+        {
+            return Err(invalid("skirmish or tick differs from preview"));
+        }
+        // A fresh opening has made no random draws. A save carries its RNG state.
+        if self.saved_tick.is_none()
+            && world.random_state() != (self.seed ^ (self.seed >> 32)) as u32
+        {
+            return Err(invalid("seed differs from opening skirmish"));
+        }
+        let land = world.land();
+        let matches = match self.map {
+            SkirmishMap::Flat => {
+                world.generic_skirmish()
+                    && land == &Land::flat(32, 16).expect("flat map dimensions")
+            }
+            SkirmishMap::Arena => world.generic_skirmish() && land == &Land::arena(),
+            SkirmishMap::Basin => {
+                world.builder_skirmish() && world.factory_race().is_none() && land == &Land::basin()
+            }
+            SkirmishMap::Builders => world.builder_skirmish() && world.factory_race() == Some(2),
+            SkirmishMap::Loose | SkirmishMap::Mission | SkirmishMap::Placements => {
+                world.generic_skirmish()
+            }
+        };
+        if !matches {
+            return Err(invalid("map differs from skirmish"));
+        }
+        Ok(())
+    }
+
+    /// Compare the local opening or shared save before attempting admission.
     pub fn matches(&self, session: &Session) -> bool {
-        usize::from(self.count) == session.next_sequences().len()
-            && self.valid_factory_slots()
-            && (self.map != SkirmishMap::Placements || session.world().generic_skirmish())
-            && self.factory_slots == session.world().factory_slots()
-            && self.design == session.world().factory_design()
-            && self.terrain == terrain_id(session.world().land())
+        let world = session.world();
+        self.validate_game(session).is_ok()
+            && self.fog == world.fog_enabled()
+            && self.teams == (0..self.count).map(|id| world.team(Player(id))).collect()
+            && self.factory_slots == world.factory_slots()
+            && self.design == world.factory_design()
+            && self.terrain == terrain_id(world.land())
             && self.checksum == state_checksum(session)
     }
 }
@@ -77,12 +163,12 @@ pub(super) const REQUEST: [u8; HELLO_BYTES] = {
 const FOG: u8 = 1;
 const TEAMS: u8 = 2;
 const DESIGN: u8 = 4;
-const FACTORY_SLOTS: u8 = 0xf0;
+const SAVED: u8 = 8;
 pub(super) const REPLY_BYTES: usize = 66;
 
 pub(super) fn encode(settings: &HostSettings) -> [u8; REPLY_BYTES] {
     let mut bytes = [0; REPLY_BYTES];
-    if !settings.valid_factory_slots() {
+    if settings.validate().is_err() {
         return bytes;
     }
     bytes[..6].copy_from_slice(&FORMAT);
@@ -92,7 +178,15 @@ pub(super) fn encode(settings: &HostSettings) -> [u8; REPLY_BYTES] {
     bytes[9] = settings.host;
     bytes[10..12].copy_from_slice(&settings.bots.to_le_bytes());
     bytes[12..14].copy_from_slice(&settings.open.to_le_bytes());
-    bytes[14..22].copy_from_slice(&settings.seed.to_le_bytes());
+    // Saves carry the exact PRNG state locally. Reuse the seed field so
+    // fresh packets remain byte-identical and older guests reject SAVED.
+    let value = if let Some(tick) = settings.saved_tick {
+        bytes[7] |= SAVED;
+        tick
+    } else {
+        settings.seed
+    };
+    bytes[14..22].copy_from_slice(&value.to_le_bytes());
     bytes[22..26].copy_from_slice(&settings.turns.to_le_bytes());
     bytes[26..34].copy_from_slice(&settings.terrain.to_le_bytes());
     bytes[34..42].copy_from_slice(&settings.checksum.to_le_bytes());
@@ -102,9 +196,6 @@ pub(super) fn encode(settings: &HostSettings) -> [u8; REPLY_BYTES] {
         bytes[46..50].copy_from_slice(&gun.to_le_bytes());
     }
     if let Some(teams) = &settings.teams {
-        if teams.len() != usize::from(settings.count) || teams.len() > 16 {
-            return [0; REPLY_BYTES];
-        }
         bytes[7] |= TEAMS;
         bytes[50..50 + teams.len()].copy_from_slice(teams);
     }
@@ -148,30 +239,16 @@ fn decode(reply: &[u8; REPLY_BYTES], hello: (u8, u8, u64)) -> io::Result<HostSet
     };
     let bots = u16::from_le_bytes(take(&mut input)?);
     let open = u16::from_le_bytes(take(&mut input)?);
-    let seed = u64::from_le_bytes(take(&mut input)?);
+    let value = u64::from_le_bytes(take(&mut input)?);
     let turns = u32::from_le_bytes(take(&mut input)?);
     let terrain = u64::from_le_bytes(take(&mut input)?);
     let checksum = u64::from_le_bytes(take(&mut input)?);
     if (count, host, checksum) != hello {
         return Err(invalid("settings disagree with the host greeting"));
     }
-    if flags & !(FOG | TEAMS | DESIGN | FACTORY_SLOTS) != 0
-        || matches!(map, SkirmishMap::Basin | SkirmishMap::Builders) && count > 4
-    {
-        return Err(invalid("invalid skirmish flags or builder count"));
-    }
-    // The validated greeting bounds both shifts. All seats may have been
-    // claimed since the query started, but bots must leave a guest seat.
-    let guests = (u16::MAX >> (16 - count)) & !(1 << host);
-    if (bots | open) & !guests != 0 || bots & open != 0 || bots == guests {
-        return Err(invalid("invalid host, bot or open slot mask"));
-    }
     let hull = u32::from_le_bytes(take(&mut input)?);
     let gun = u32::from_le_bytes(take(&mut input)?);
     let design = if flags & DESIGN != 0 {
-        if map != SkirmishMap::Builders || hull >> 16 == gun >> 16 {
-            return Err(invalid("invalid factory design in preview"));
-        }
         Some([hull, gun])
     } else {
         if hull != 0 || gun != 0 {
@@ -184,16 +261,16 @@ fn decode(reply: &[u8; REPLY_BYTES], hello: (u8, u8, u64)) -> io::Result<HostSet
     } else {
         0
     };
-    let (ids, padding) = input.split_at(used);
-    if padding.iter().any(|&byte| byte != 0)
-        || ids.iter().any(|&id| id >= 16)
-        || !ids.is_empty() && ids.iter().all(|&id| id == ids[0])
-    {
+    let (ids, padding) = input
+        .split_at_checked(used)
+        .ok_or_else(|| invalid("too many teams in preview"))?;
+    if padding.iter().any(|&byte| byte != 0) {
         return Err(invalid("invalid skirmish teams in preview"));
     }
     let settings = HostSettings {
         map,
-        seed,
+        seed: if flags & SAVED == 0 { value } else { 0 },
+        saved_tick: (flags & SAVED != 0).then_some(value),
         turns,
         count,
         host,
@@ -206,16 +283,14 @@ fn decode(reply: &[u8; REPLY_BYTES], hello: (u8, u8, u64)) -> io::Result<HostSet
         terrain,
         checksum,
     };
-    if !settings.valid_factory_slots() {
-        return Err(invalid("invalid factory slot mask in preview"));
-    }
+    settings.validate()?;
     Ok(settings)
 }
 
 fn unsupported() -> io::Error {
     io::Error::new(
         io::ErrorKind::Unsupported,
-        "host does not offer a fresh skirmish settings preview",
+        "host does not offer a skirmish settings preview",
     )
 }
 
@@ -298,6 +373,7 @@ mod tests {
         HostSettings {
             map: SkirmishMap::Builders,
             seed: 0x0123_4567_89ab_cdef,
+            saved_tick: None,
             turns: 0x1234_5678,
             count: 4,
             host: 2,
@@ -366,6 +442,46 @@ mod tests {
     }
 
     #[test]
+    fn saved_previews_reuse_the_seed_field_only_for_valid_turn_boundaries() {
+        let mut s = HostSettings {
+            seed: 0,
+            saved_tick: Some(0),
+            factory_slots: 0b1010,
+            ..sample()
+        };
+        let expected = greeting(&hello(&s)).unwrap();
+        let last = u64::from(u32::MAX) * TICKS_PER_TURN as u64;
+        for tick in [0, 15, last] {
+            s.saved_tick = Some(tick);
+            let bytes = encode(&s);
+            assert_eq!(bytes[7], 0xaf);
+            assert_eq!(&bytes[14..22], &tick.to_le_bytes());
+            assert_eq!(decode(&bytes, expected).unwrap(), s);
+        }
+
+        let mut bytes = encode(&s);
+        for tick in [1, last + TICKS_PER_TURN as u64, u64::MAX] {
+            bytes[14..22].copy_from_slice(&tick.to_le_bytes());
+            assert!(decode(&bytes, expected).is_err());
+            s.saved_tick = Some(tick);
+            assert_eq!(encode(&s), [0; REPLY_BYTES]);
+        }
+        s.saved_tick = Some(0);
+        s.seed = 1;
+        assert_eq!(encode(&s), [0; REPLY_BYTES]);
+        s.seed = 0;
+        s.factory_slots = 0;
+        s.design = None;
+        s.map = SkirmishMap::Mission;
+        let mut bytes = encode(&s);
+        assert_eq!(decode(&bytes, expected).unwrap(), s);
+        bytes[6] = SkirmishMap::Placements as u8;
+        assert!(decode(&bytes, expected).is_err());
+        s.map = SkirmishMap::Placements;
+        assert_eq!(encode(&s), [0; REPLY_BYTES]);
+    }
+
+    #[test]
     fn factory_slot_nibble_accepts_only_canonical_builder_assignments() {
         for count in 2..=4 {
             let base = HostSettings {
@@ -403,7 +519,7 @@ mod tests {
         let mut bytes = encode(&settings);
         assert_eq!(bytes[7], 0xa7);
         assert_eq!(decode(&bytes, expected).unwrap(), settings);
-        bytes[7] |= 8;
+        bytes[7] |= SAVED; // The sample seed exceeds the last possible saved tick.
         assert!(decode(&bytes, expected).is_err());
         for map in [
             SkirmishMap::Builders,

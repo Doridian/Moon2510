@@ -17,15 +17,17 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 inspect FILE         Verify a save, recording or recovery file and show its final tick
                                 Finds built-in terrain automatically. Otherwise use --browse
                                 WDFILES, --mission WDFILES NAME or --land FILE.
-  moon2510 inspect-host IP:PORT Preview a fresh skirmish and open slots without joining
+  moon2510 inspect-host IP:PORT Preview a skirmish and open slots without joining
   moon2510 join IP:PORT         Connect to a host
-  moon2510 join IP:PORT --from-host
-                                Use the host's fresh skirmish settings and first open slot.
-                                Use --slot N to request a specific open slot.
+  moon2510 join IP:PORT --from-host [--load FILE]
+                                Use the host's settings and first open slot or request --slot N.
+                                For a saved skirmish, supply your copy of the host's save
+                                with --load FILE. Use --recover separately to reconnect.
                                 Built-in maps are automatic. Use --land FILE for loose terrain.
                                 Use --browse WDFILES to find the hosted map locally or
                                 --mission WDFILES NAME to specify it. Add --builders
-                                for construction games or --placements PARAMS for placed units.
+                                for installed builder games. Use --placements PARAMS
+                                only for new skirmishes with placed units.
   moon2510 replay FILE          Verify a recording, optionally showing a range of ticks.
                                 Use equal --from-tick and --to-tick values with --save FILE
                                 to extract a checkpoint at that tick.
@@ -557,7 +559,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             }
             "--record" => opts.record = Some(value()?),
             "--save" => opts.save = Some(value()?),
-            "--load" if !setup || opts.load.is_none() => opts.load = Some(value()?),
+            "--load" if opts.load.is_none() || !(setup || matches!(opts.mode, Mode::Join(_))) => {
+                opts.load = Some(value()?)
+            }
             "--autosave" => opts.autosave = Some(value()?.into()),
             "--recover" => opts.recover = Some(value()?.into()),
             "--trace" => opts.trace = true,
@@ -784,15 +788,15 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     }
     let from_host = opts.settings == Source::Query;
     if from_host {
-        if opts.load.is_some()
-            || opts.recover.is_some()
-            || !matches!(
-                opts.map,
-                Map::Flat | Map::Loose(_) | Map::Mission(..) | Map::Browse(_)
-            )
-        {
+        if opts.recover.is_some() {
+            return Err("--from-host cannot be combined with --recover".into());
+        }
+        if !matches!(
+            opts.map,
+            Map::Flat | Map::Loose(_) | Map::Mission(..) | Map::Browse(_)
+        ) {
             return Err(
-                "--from-host requires a fresh skirmish with no map flag, --land, --mission or --browse"
+                "--from-host requires a skirmish with no map flag, --land, --mission or --browse"
                     .into(),
             );
         }
@@ -2057,6 +2061,47 @@ mod tests {
     }
 
     #[test]
+    fn from_host_accepts_the_shared_save_and_local_terrain() {
+        for (source, builders) in [
+            ("", false),
+            ("--land map.lnd", false),
+            ("--mission data map", false),
+            ("--mission data map --builders", true),
+            ("--browse data", false),
+            ("--browse data --builders", true),
+        ] {
+            for args in [
+                format!("addr --from-host {source} --load common"),
+                format!("addr --load common {source} --from-host"),
+            ] {
+                let opts =
+                    parse("join".into(), args.split_whitespace().map(str::to_owned)).unwrap();
+                assert!(opts.settings == Source::Query && !opts.setup);
+                assert_eq!(opts.load.as_deref(), Some("common"));
+                assert_eq!(opts.builders, builders);
+                assert!(opts.slot.is_none() && opts.host_slot.is_none());
+                assert!(opts.players.is_none() && opts.turns.is_none() && opts.seed.is_none());
+                let terrain = source.strip_suffix(" --builders").unwrap_or(source);
+                match opts.map {
+                    Map::Flat => assert!(source.is_empty()),
+                    Map::Loose(file) => assert_eq!(format!("--land {file}"), terrain),
+                    Map::Mission(dir, name) => {
+                        assert_eq!(format!("--mission {dir} {name}"), terrain)
+                    }
+                    Map::Browse(dir) => assert_eq!(format!("--browse {}", dir.display()), terrain),
+                    _ => panic!("unexpected terrain for {args}"),
+                }
+            }
+        }
+        let args = "addr --slot 3 --from-host --auto --load common --record rec --autosave next";
+        let opts = parse("join".into(), args.split_whitespace().map(str::to_owned)).unwrap();
+        assert_eq!(opts.slot, Some(3));
+        assert!(opts.auto);
+        assert_eq!(opts.record.as_deref(), Some("rec"));
+        assert_eq!(opts.autosave, Some("next".into()));
+    }
+
+    #[test]
     fn from_host_rejects_match_overrides_in_either_order() {
         for flag in [
             "--teams 0,1",
@@ -2073,7 +2118,10 @@ mod tests {
             "--placements params --land map.lnd",
             "--builders --browse dir --placements params",
             "--bots 1",
-            "--load save",
+            "--load",
+            "--load save --load other",
+            "--mission dir map --placements params --load save",
+            "--browse dir --load save --placements params",
             "--recover state",
             "--campaign dir script",
             "--ed1 data",
@@ -2084,7 +2132,6 @@ mod tests {
             "--browse data --players 2",
             "--browse data --builders --factory-design hull gun",
             "--browse data --recover state",
-            "--browse data --load save",
             "--auto --detour",
             "--slot 16",
             "--from-host",
@@ -2092,6 +2139,8 @@ mod tests {
             for args in [
                 format!("addr --from-host {flag}"),
                 format!("addr {flag} --from-host"),
+                format!("addr --from-host --load save {flag}"),
+                format!("addr {flag} --load save --from-host"),
             ] {
                 assert!(
                     parse("join".into(), args.split_whitespace().map(str::to_owned)).is_err(),

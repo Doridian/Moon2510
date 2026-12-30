@@ -163,6 +163,7 @@ fn query(addr: SocketAddr) -> io::Result<HostSettings> {
 fn check_settings(settings: HostSettings, open: u16) {
     let game = opening(SEED);
     assert_eq!(settings.map, SkirmishMap::Arena);
+    assert_eq!(settings.saved_tick, None);
     assert_eq!(settings.seed, SEED);
     assert_eq!(settings.turns, TURNS);
     assert_eq!((settings.count, settings.host), (4, 2));
@@ -206,20 +207,20 @@ fn settings_track_open_slots_without_reserving_a_seat() {
 }
 
 #[test]
-fn loaded_tick_zero_host_declines_settings_but_accepts_ordinary_joins() {
+fn loaded_tick_zero_host_advertises_a_save_and_accepts_ordinary_joins() {
     let mut lobby = Lobby::new("load");
-    fs::write(lobby.dir.join("opening.save"), opening(SEED).save()).unwrap();
+    let opening = opening(SEED);
+    fs::write(lobby.dir.join("opening.save"), opening.save()).unwrap();
     let (host, addr) = lobby.listen(None);
-    let Err(error) = query(addr) else {
-        panic!("loaded host advertised a fresh setup");
-    };
-    assert!(
-        !matches!(
-            error.kind(),
-            io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
-        ),
-        "{error}"
-    );
+    let settings = query(addr).unwrap();
+    assert_eq!(settings.saved_tick, Some(0));
+    assert_eq!(settings.seed, 0);
+    assert_eq!(settings.map, SkirmishMap::Arena);
+    assert_eq!((settings.host, settings.count), (2, 4));
+    assert_eq!((settings.bots, settings.open), (0b0010, 0b1001));
+    assert_eq!(settings.turns, TURNS);
+    assert_eq!(settings.teams, Some(vec![0, 1, 0, 1]));
+    assert!(settings.fog && settings.matches(&opening));
     let first = lobby.launch("first", &["join", &addr.to_string(), "--slot", "3"], None);
     lobby.complete(host, first, addr, None);
 }

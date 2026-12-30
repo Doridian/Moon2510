@@ -74,6 +74,7 @@ fn installed_guest_adopts_only_a_verified_builder_opening() -> Result<()> {
     let mut settings = HostSettings {
         map: SkirmishMap::Builders,
         seed: opts.seed.unwrap(),
+        saved_tick: None,
         turns: opts.turns.unwrap(),
         count: opts.players.unwrap(),
         host: opts.host_slot.unwrap(),
@@ -213,6 +214,7 @@ fn installed_placement_setup_counts_usable_owners_and_verifies_mare_nectaris() -
         bots: 0,
         teams: host.opts.teams.clone(),
         seed: 712,
+        saved_tick: None,
         turns: 137,
         fog: true,
         design: None,
@@ -336,6 +338,7 @@ fn browse_guest_finds_another_installed_map_and_navigates_from_the_verified_matc
         bots: 0,
         teams: host.opts.teams.clone(),
         seed: host.opts.seed.unwrap(),
+        saved_tick: None,
         turns: host.opts.turns.unwrap(),
         fog: host.opts.fog,
         design: None,

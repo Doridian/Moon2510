@@ -7,7 +7,6 @@ use super::{
     Guests, HELLO_BYTES, Links, PREVIEW_BYTES, PREVIEW_CHANGED, PREVIEW_JOIN, Peer, READY, TIMEOUT,
     configure, header, hello, invalid, parse_header, state_checksum,
 };
-use crate::land::Land;
 use crate::objective::Objective;
 use crate::session::{Session, take, terrain_id};
 use crate::turns::MachineId;
@@ -71,7 +70,18 @@ impl<'a> Lobby<'a> {
     /// supplies the original terrain source, seed and effective turn limit.
     /// Serve previews and check turn limits and bot slots through `enqueue` and
     /// `poll`. Blocking `admit` only accepts ordinary joins.
-    pub fn with_settings(mut self, map: SkirmishMap, seed: u64, turns: u32) -> io::Result<Self> {
+    pub fn with_settings(self, map: SkirmishMap, seed: u64, turns: u32) -> io::Result<Self> {
+        self.advertise(map, Some(seed), turns)
+    }
+
+    /// Preview a skirmish loaded from a shared save, including one saved
+    /// before the first turn. Restored placement games use the Mission map
+    /// tag because their combat profiles are already in the save.
+    pub fn with_saved_settings(self, map: SkirmishMap, turns: u32) -> io::Result<Self> {
+        self.advertise(map, None, turns)
+    }
+
+    fn advertise(mut self, map: SkirmishMap, seed: Option<u64>, turns: u32) -> io::Result<Self> {
         if self.settings.is_some() || !self.pending.is_empty() || !self.guests.is_empty() {
             return Err(invalid("configure skirmish settings once before admission"));
         }
@@ -79,37 +89,10 @@ impl<'a> Lobby<'a> {
             return Err(invalid("recovery cannot advertise skirmish settings"));
         };
         let world = game.world();
-        if game.objective() != Objective::None
-            || world.tick() != 0
-            || !(world.generic_skirmish() || world.builder_skirmish())
-            || world.players().count() != usize::from(self.count)
-        {
-            return Err(invalid("settings require a fresh skirmish"));
-        }
-        // A skirmish has made no random draws before its first turn.
-        if world.random_state() != (seed ^ (seed >> 32)) as u32 {
-            return Err(invalid("seed differs from opening skirmish"));
-        }
-        let land = world.land();
-        let matches = match map {
-            SkirmishMap::Flat => {
-                world.generic_skirmish()
-                    && land == &Land::flat(32, 16).expect("flat map dimensions")
-            }
-            SkirmishMap::Arena => world.generic_skirmish() && land == &Land::arena(),
-            SkirmishMap::Basin => {
-                world.builder_skirmish() && world.factory_race().is_none() && land == &Land::basin()
-            }
-            SkirmishMap::Builders => world.builder_skirmish() && world.factory_race() == Some(2),
-            SkirmishMap::Loose | SkirmishMap::Mission => world.generic_skirmish(),
-            SkirmishMap::Placements => world.generic_skirmish() && world.factory_design().is_none(),
-        };
-        if !matches {
-            return Err(invalid("map differs from opening skirmish"));
-        }
         let settings = HostSettings {
             map,
-            seed,
+            seed: seed.unwrap_or(0),
+            saved_tick: seed.is_none().then_some(world.tick()),
             turns,
             count: self.count,
             host: self.host.0,
@@ -120,12 +103,10 @@ impl<'a> Lobby<'a> {
             fog: world.fog_enabled(),
             design: world.factory_design(),
             factory_slots: world.factory_slots(),
-            terrain: terrain_id(land),
+            terrain: terrain_id(world.land()),
             checksum,
         };
-        if !settings.valid_factory_slots() {
-            return Err(invalid("invalid factory slot mask for skirmish"));
-        }
+        settings.validate_game(game)?;
         self.settings = Some(settings);
         Ok(self)
     }
@@ -476,6 +457,7 @@ fn retry(e: &io::Error) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::land::Land;
     use crate::peer::tests::{match_for, sockets};
     use std::time::Duration;
 
@@ -550,6 +532,103 @@ mod tests {
 
     #[test]
     #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn shared_save_preview_matches_the_exact_local_turn_and_roster() {
+        use SkirmishMap::Arena;
+        let host = MachineId(0);
+        let mut game = crate::skirmish::start_match(Land::arena(), 3, None, 12)
+            .unwrap()
+            .with_teams(&[8, 1, 8])
+            .unwrap()
+            .with_fog()
+            .unwrap();
+        let mut turns = crate::turns::Host::new(3).unwrap();
+        game.advance(turns.seal().unwrap()).unwrap();
+        let local = Session::restore(Land::arena(), &game.save()).unwrap();
+        let mut lobby = Lobby::new(host, &game)
+            .unwrap()
+            .with_saved_settings(Arena, 75)
+            .unwrap()
+            .with_bots(&[MachineId(2)])
+            .unwrap();
+        let now = Instant::now();
+        let (server, client) = sockets();
+        lobby.enqueue(server, now).unwrap();
+        let query = std::thread::spawn(move || settings::query_settings(client));
+        finish_query(&mut lobby, now);
+        let preview = query.join().unwrap().unwrap();
+        assert_eq!(
+            (preview.seed, preview.saved_tick),
+            (0, Some(game.world().tick()))
+        );
+        assert_eq!((preview.turns, preview.bots, preview.open), (75, 4, 2));
+        assert!(lobby.open_slots().eq([MachineId(1)]));
+        assert!(preview.matches(&local));
+        for wrong in [
+            HostSettings {
+                saved_tick: None,
+                seed: 12,
+                ..preview.clone()
+            },
+            HostSettings {
+                saved_tick: Some(0),
+                ..preview.clone()
+            },
+            HostSettings {
+                fog: false,
+                ..preview.clone()
+            },
+            HostSettings {
+                teams: Some(vec![8, 1, 1]),
+                ..preview.clone()
+            },
+            HostSettings {
+                checksum: preview.checksum ^ 1,
+                ..preview.clone()
+            },
+        ] {
+            assert!(!wrong.matches(&local));
+        }
+        assert!(lobby.with_settings(Arena, 12, 75).is_err());
+        assert!(
+            Lobby::recovery(host, Recovery::new(&game))
+                .unwrap()
+                .with_saved_settings(Arena, 75)
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn saved_opening_preserves_factory_assignments_and_rejects_mismatched_sources() {
+        use SkirmishMap::*;
+        let host = MachineId(0);
+        let game = crate::world::split_builder_opening(0b101);
+        let preview = Lobby::new(host, &game)
+            .unwrap()
+            .with_saved_settings(Builders, 50)
+            .unwrap()
+            .settings
+            .unwrap();
+        assert_eq!((preview.seed, preview.saved_tick), (0, Some(0)));
+        assert_eq!(preview.factory_slots, 0b101);
+        assert!(preview.matches(&game));
+        assert!(!preview.matches(&crate::world::split_builder_opening(0b011)));
+        assert!(
+            Lobby::new(host, &game)
+                .unwrap()
+                .with_saved_settings(Basin, 50)
+                .is_err()
+        );
+        let tutorial = match_for(2).with_ed_tutorial(&[1, 2]).unwrap();
+        assert!(
+            Lobby::new(host, &tutorial)
+                .unwrap()
+                .with_saved_settings(Mission, 50)
+                .is_err()
+        );
+    }
+
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
     fn placement_preview_checks_profiles_and_keeps_guest_slots_free() {
         use crate::world::{Combat, Pos, Travel, Weapon, World};
         let opening = |damage| {
@@ -596,6 +675,20 @@ mod tests {
         assert!(preview.fog && preview.matches(&game));
         assert!(!preview.matches(&opening(26)));
         assert!(lobby.open_slots().eq([MachineId(0)]));
+        assert!(
+            Lobby::new(host, &game)
+                .unwrap()
+                .with_saved_settings(SkirmishMap::Placements, 80)
+                .is_err()
+        );
+        let saved = Lobby::new(host, &game)
+            .unwrap()
+            .with_saved_settings(SkirmishMap::Mission, 80)
+            .unwrap()
+            .settings
+            .unwrap();
+        assert!(saved.matches(&game));
+        assert!(!saved.matches(&opening(26)));
         assert!(
             Lobby::recovery(host, Recovery::new(&game))
                 .unwrap()
@@ -703,6 +796,7 @@ mod tests {
             settings::encode(&HostSettings {
                 map: SkirmishMap::Arena,
                 seed,
+                saved_tick: None,
                 turns: 123,
                 count: 4,
                 host: 3,

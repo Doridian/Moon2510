@@ -55,6 +55,178 @@ fn join_form(mut menu: Setup, address: &str) -> Result<Setup> {
     Ok(menu)
 }
 
+// Each participant has its own path. Removing it before network setup
+// catches accidental reads during either the query or the actual join.
+fn frozen_setup(case: &str, save: &[u8], extra: &[&str]) -> Result<Setup> {
+    let file = std::env::temp_dir().join(format!("moon-fetch-{case}-{}.sav", std::process::id()));
+    let opts = parse(
+        "skirmish".into(),
+        ["--load", file.to_str().unwrap()]
+            .into_iter()
+            .chain(extra.iter().copied())
+            .map(String::from),
+    )?;
+    crate::recovery_file::write_new(&file, save)?;
+    let menu = Setup::new(opts);
+    std::fs::remove_file(file)?;
+    menu
+}
+
+#[test]
+fn saved_guests_fetch_only_the_host_roster_then_join_the_frozen_checkpoint() -> Result<()> {
+    use crate::host_settings::Source;
+    use KeyCode::*;
+    let mut game = skirmish::start_match(Land::arena(), 4, None, 91)?
+        .with_teams(&[7, 8, 7, 8])?
+        .with_fog()?;
+    let earlier = game.save();
+    game.advance(moon2510::turns::Host::new(4)?.seal()?)?;
+    let save = game.save();
+    let mut host = frozen_setup("host", &save, &["--bots", "1,2", "--turns", "37"])?;
+    for key in [KeyN, Tab, Tab, Tab, ArrowRight] {
+        press(&mut host, key);
+    }
+    let mut options = host.network.as_ref().unwrap().options(&host.opts)?;
+    assert_eq!(options.load, host.opts.load);
+    assert_eq!(options.host_slot, Some(3));
+    // Only the test listener needs an ephemeral port.
+    options.mode = Mode::Host("127.0.0.1:0".into());
+    let mut host = Waiting::from_setup(options, host.launch_data()?);
+    let address = until(|| {
+        assert!(host.advance().unwrap().is_none());
+        let status = host.status();
+        (status.open.as_deref() == Some(&[0])).then_some(status.address)
+    });
+    for mut rejected in [
+        guest_form(&address)?,
+        join_form(frozen_setup("earlier", &earlier, &[])?, &address)?,
+    ] {
+        let before = rejected.preview_save();
+        press(&mut rejected, KeyF);
+        until(|| (!rejected.poll_fetch()).then_some(()));
+        assert!(rejected.error.is_some());
+        assert_eq!(rejected.preview_save(), before);
+        let opts = rejected.network.as_ref().unwrap().options(&rejected.opts)?;
+        assert!(opts.settings == Source::Manual);
+        assert_eq!((opts.host_slot, opts.slot), (Some(0), Some(1)));
+        assert!(rejected.waiting.is_none());
+    }
+    let local = frozen_setup("guest", &save, &["--turns", "9"])?;
+    let path = local.opts.load.clone();
+    let mut guest = join_form(local, &address)?;
+    // Local control and endpoint survive both the query and a refresh.
+    for key in [Tab, Tab, Tab, ArrowRight] {
+        press(&mut guest, key);
+    }
+    for _ in 0..2 {
+        press(&mut guest, KeyF);
+        until(|| (!guest.poll_fetch()).then_some(()));
+        assert!(guest.error.is_none(), "{:?}", guest.error);
+        assert!(guest.waiting.is_none());
+        assert_eq!(host.status().open.as_deref(), Some(&[0][..]));
+        assert_eq!(guest.preview_save(), save);
+        assert_eq!(guest.opts.turns, Some(9));
+        assert_eq!(guest.opts.teams.as_deref(), Some(&[7, 8, 7, 8][..]));
+        assert!(guest.opts.fog);
+        press(&mut guest, ArrowRight);
+        let opts = guest.network.as_ref().unwrap().options(&guest.opts)?;
+        assert_eq!(opts.load, path);
+        assert!(matches!(opts.map, Map::Arena));
+        assert!(matches!(opts.mode, Mode::Join(addr) if addr == address));
+        assert_eq!(
+            (opts.host_slot, opts.slot, opts.turns),
+            (Some(3), Some(0), Some(37))
+        );
+        assert!(opts.auto && opts.bots.is_empty());
+        assert!(matches!(opts.settings, Source::Preview { bots: 0b0110 }));
+        assert!(opts.players.is_none() && opts.seed.is_none() && opts.teams.is_none() && !opts.fog);
+    }
+    press(&mut guest, Enter);
+    let mut guest = guest.into_waiting().expect("admit saved guest");
+    let guest = until(|| guest.advance().unwrap()).state;
+    let host = until(|| host.advance().unwrap()).state;
+    assert_eq!((host.player, guest.player), (Player(3), Player(0)));
+    assert!(guest.auto);
+    for state in [host, guest] {
+        assert_eq!(state.game.save(), save);
+        assert_eq!(state.remaining, 37);
+    }
+    Ok(())
+}
+
+#[test]
+fn tick_zero_saves_require_matching_saved_settings_even_for_identical_openings() -> Result<()> {
+    use moon2510::peer::{HostSettings, SkirmishMap};
+    let address = "127.0.0.1:2510";
+    let game = skirmish::start_match(Land::arena(), 4, None, 0)?;
+    let save = game.save();
+    let mut saved = join_form(frozen_setup("zero", &save, &[])?, address)?;
+    let settings = HostSettings {
+        map: SkirmishMap::Arena,
+        seed: 0,
+        saved_tick: Some(0),
+        turns: 21,
+        count: 4,
+        host: 2,
+        bots: 0b1010,
+        open: 1,
+        teams: None,
+        fog: false,
+        design: None,
+        factory_slots: 0,
+        terrain: saved.terrain,
+        checksum: u64::from_le_bytes(*save.last_chunk::<8>().unwrap()),
+    };
+    let mut fresh = join_form(
+        Setup::new(parse(
+            "skirmish".into(),
+            ["--arena", "--players", "4", "--seed", "0"]
+                .into_iter()
+                .map(String::from),
+        )?)?,
+        address,
+    )?;
+    assert_eq!(fresh.preview_save(), save);
+    assert!(fresh.adopt_settings(&settings).is_err());
+    for bad in [
+        HostSettings {
+            saved_tick: None,
+            ..settings.clone()
+        },
+        HostSettings {
+            saved_tick: Some(5),
+            ..settings.clone()
+        },
+        HostSettings {
+            checksum: settings.checksum ^ 1,
+            ..settings.clone()
+        },
+        HostSettings {
+            terrain: settings.terrain ^ 1,
+            ..settings.clone()
+        },
+        HostSettings {
+            open: 0,
+            ..settings.clone()
+        },
+    ] {
+        assert!(saved.adopt_settings(&bad).is_err());
+        let opts = saved.network.as_ref().unwrap().options(&saved.opts)?;
+        assert_eq!(
+            (opts.host_slot, opts.slot, opts.turns),
+            (Some(0), Some(1), None)
+        );
+        assert_eq!(saved.preview_save(), save);
+    }
+    saved.adopt_settings(&settings)?;
+    let opts = saved.network.as_ref().unwrap().options(&saved.opts)?;
+    assert_eq!(
+        (opts.host_slot, opts.slot, opts.turns),
+        (Some(2), Some(0), Some(21))
+    );
+    Ok(())
+}
+
 #[test]
 fn isolated_guest_can_fetch_a_playable_roster_before_joining() -> Result<()> {
     use KeyCode::*;

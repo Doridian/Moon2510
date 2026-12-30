@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 127 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52854172771) at `22bf79af` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 128 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52855433364) at `e0da83ed` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -75,6 +75,28 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Shared save previews at rules 130
+
+- Use `join ADDRESS --from-host --load FILE` or F on the loaded guest
+  form. Both verify the same save, terrain and tick before admission.
+  The graphical form keeps the checkpoint it displayed even if its
+  file is removed. Recovery still requires explicit seats.
+- [Admission tests](tests/join_settings.rs) reject a different command
+  history at the same tick, then admit two guests and compare against
+  an uninterrupted demo. [Settings](src/peer/settings.rs) keeps the
+  fresh wire format and uses flag 8 for a saved tick instead of a seed.
+- [Preflight](src/recovery_file.rs) checks Unicode name collisions for
+  the record, saves and rotating temporary file before network setup.
+  The checks leave existing files alone.
+- The four-peer factory match on Mac and Docker Linux ARM64 and the
+  repair match on Mac and emulated Linux x86-64 both passed with three
+  simultaneous guests loading their own saves. Two later host changes
+  used recovery files. All traces and files agreed through ticks 3,215
+  and 145 respectively.
+- Mac passed strict Clippy, 1,197 headless tests, 596 graphics tests,
+  21 Metal checks, nine screenshot checks, 12 installed client checks
+  and six installed joins.
+
 ### Visible shield hits at rules 130
 
 - The [shield rim](src/display/scene/shield.rs) follows the visible
@@ -103,10 +125,8 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   different bank. Assuming an unseen crossing can strand the gunner.
 - Verified 1,190 headless tests, 587 graphics tests, 20 Metal checks,
   nine screenshot checks, 12 installed client checks, six installed
-  joins, strict Clippy and the 411-file Mac replay set. The installed
-  library pass ran all 179 checks before the final channel routing
-  correction. The new targeted checks and full headless suite passed
-  after the correction. Live Mare Nectaris on Mac and Docker Linux
+  joins, strict Clippy and the 411-file Mac replay set. All 179 installed library checks passed
+  again after the channel routing correction. Live Mare Nectaris on Mac and Docker Linux
   ARM64 and emulated x86-64 matched through tick 310 with host changes
   at ticks 40 and 80.
 

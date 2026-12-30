@@ -309,8 +309,8 @@ fn start_lobby<'a>(
 
 // Advertise settings only for freshly generated skirmishes. A save at
 // tick zero can still contain a different roster or deployment.
-fn fresh_map(opts: &options::Options) -> Option<SkirmishMap> {
-    if opts.load.is_some() || opts.recover.is_some() {
+fn lobby_map(opts: &options::Options) -> Option<SkirmishMap> {
+    if opts.recover.is_some() {
         return None;
     }
     if opts.placements.is_some() {
@@ -335,7 +335,8 @@ enum LobbySettings {
     Manual,
     Advertise {
         map: SkirmishMap,
-        seed: u64,
+        // A saved game already carries its random stream.
+        seed: Option<u64>,
         turns: u32,
     },
     Preview {
@@ -443,7 +444,10 @@ fn connect(
             Start::Game(game) => {
                 let mut lobby = Lobby::new(host, &game)?;
                 if let LobbySettings::Advertise { map, seed, turns } = settings {
-                    lobby = lobby.with_settings(map, seed, turns)?;
+                    lobby = match seed {
+                        Some(seed) => lobby.with_settings(map, seed, turns)?,
+                        None => lobby.with_saved_settings(map, turns)?,
+                    };
                 }
                 let lobby = start_lobby(addr, host, lobby, bots, false, progress)?;
                 (lobby.start()?, *game)
@@ -1119,10 +1123,6 @@ fn prepare_observed(
     let preview = (opts.settings == host_settings::Source::Query)
         .then(|| host_settings::fetch(&mut opts, progress))
         .transpose()?;
-    // Manual guests may still choose a local limit for a partial game.
-    let advertised = matches!(opts.mode, Mode::Host(_))
-        .then(|| fresh_map(&opts))
-        .flatten();
     let browsing = matches!(opts.map, Map::Browse(_));
     // A confirmed graphical setup already owns the frozen game.
     let file = if input.is_none() {
@@ -1130,6 +1130,11 @@ fn prepare_observed(
     } else {
         None
     };
+    // Resolve a shared save's local map before describing it. The
+    // filename and the contents of the save never enter the preview.
+    let advertised = matches!(opts.mode, Mode::Host(_))
+        .then(|| lobby_map(&opts))
+        .flatten();
     let campaign = if let Map::Campaign(dir, name) = opts.map {
         opts.map = match active {
             Some(map) => map,
@@ -1454,10 +1459,19 @@ fn prepare_observed(
             surface.map_or(default, Surface::turns)
         })
     };
-    let settings = if let Some(map) = advertised {
+    let settings = if let Some(map) = advertised
+        && game.objective() == Objective::None
+    {
+        // A pinned installed save may supply the construction rules
+        // itself even when the host omitted --builders.
+        let map = match (map, world.builder_skirmish()) {
+            (SkirmishMap::Mission, true) => SkirmishMap::Builders,
+            (SkirmishMap::Flat, true) => SkirmishMap::Basin,
+            _ => map,
+        };
         LobbySettings::Advertise {
             map,
-            seed: opts.seed.unwrap_or(2510),
+            seed: opts.load.is_none().then_some(opts.seed.unwrap_or(2510)),
             turns: remaining,
         }
     } else if let host_settings::Source::Preview { bots } = opts.settings {

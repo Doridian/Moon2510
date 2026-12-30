@@ -1,9 +1,11 @@
 //! A rotating recovery file for one live TCP participant. Only replace a
 //! name we created for this run, and only after writing the entire bundle.
 use moon2510::{peer::Peer, session::Session};
+use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use unicode_normalization::UnicodeNormalization;
 
 pub(super) struct RecoveryFile {
     path: PathBuf,
@@ -47,6 +49,25 @@ fn output_key(path: &Path) -> io::Result<PathBuf> {
     Ok(dir.join(name))
 }
 
+// Approximate case-insensitive volumes conservatively during preflight.
+// Compare components so a non-Unicode parent cannot hide a Unicode alias in
+// the leaf. Keep opaque names byte-distinct apart from the old ASCII fold.
+fn folded_output(path: &Path) -> impl Iterator<Item = OsString> {
+    path.components().map(|part| {
+        let name = part.as_os_str();
+        match name.to_str() {
+            Some(s) => s
+                .nfc()
+                .flat_map(char::to_lowercase)
+                .flat_map(char::to_uppercase)
+                .nfc()
+                .collect::<String>()
+                .into(),
+            None => name.to_ascii_uppercase(),
+        }
+    })
+}
+
 /// Diagnose local output problems before any peer waits for this machine.
 /// No files are reserved here. All writes still require create_new.
 pub(super) fn preflight(opts: &crate::options::Options) -> crate::Result<()> {
@@ -81,11 +102,10 @@ pub(super) fn preflight(opts: &crate::options::Options) -> crate::Result<()> {
         let Some(path) = path else { continue };
         let key =
             output_key(path).map_err(|e| format!("cannot use {flag} {}: {e}", path.display()))?;
-        // Be conservative on commonly case-insensitive volumes.
         if let Some((other, _)) = outputs.iter().find(|(_, prior)| {
             *prior == key
                 || cfg!(any(windows, target_os = "macos"))
-                    && prior.as_os_str().eq_ignore_ascii_case(key.as_os_str())
+                    && folded_output(prior).eq(folded_output(&key))
         }) {
             return Err(format!("{flag} {} conflicts with {other}", path.display()).into());
         }
@@ -338,6 +358,62 @@ mod tests {
         fs::remove_dir(child)?;
         fs::remove_dir(dir)?;
         Ok(())
+    }
+
+    #[test]
+    fn network_preflight_unicode_sibling_and_part_aliases() -> crate::Result<()> {
+        let dir = std::env::temp_dir().join(format!("moon-unicode-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let resume = dir.join("Équipe.resume");
+        for (name, flag) in [
+            ("équipe.resume", "--autosave"),
+            ("E\u{301}quipe.resume", "--autosave"),
+            ("e\u{301}quipe.resume.PART", "--autosave .part"),
+        ] {
+            let alias = dir.join(name);
+            let expected = if flag == "--autosave" {
+                resume.clone()
+            } else {
+                part_path(&resume)
+            };
+            assert!(folded_output(&expected).eq(folded_output(&alias)));
+            for mode in network_modes() {
+                let result = check(mode, &[("--autosave", &resume), ("--record", &alias)]);
+                if cfg!(any(windows, target_os = "macos")) {
+                    let error = result.unwrap_err().to_string();
+                    assert!(
+                        error.contains(flag) && error.contains("--record"),
+                        "{error}"
+                    );
+                } else {
+                    result?;
+                }
+            }
+        }
+        check(
+            "host",
+            &[
+                ("--autosave", &resume),
+                ("--record", &dir.join("Equipe.resume.part")),
+            ],
+        )?;
+        fs::remove_dir(dir)?;
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn folded_output_preserves_non_unicode_components() {
+        use std::os::unix::ffi::OsStrExt;
+        fn raw(bytes: &[u8]) -> &Path {
+            Path::new(std::ffi::OsStr::from_bytes(bytes))
+        }
+        let dir = raw(b"folder-\xff");
+        let other = raw(b"folder-\xfe");
+        let first = dir.join("Équipe");
+        assert!(folded_output(&first).eq(folded_output(&dir.join("e\u{301}quipe"))));
+        assert!(!folded_output(&first).eq(folded_output(&other.join("Équipe"))));
+        assert!(folded_output(dir).eq(folded_output(raw(b"FOLDER-\xff"))));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! A preview describes a fresh opening. Map files, output paths and
+//! Previews describe a fresh opening or a shared save. Files, paths and
 //! control choices are always local. Only a later join requests a seat.
 use crate::{Map, Mode, Progress, Result, options::Options};
 use moon2510::peer::{HostSettings, SkirmishMap, query_settings};
@@ -53,7 +53,11 @@ pub(super) fn inspect(addr: &str) -> Result<()> {
     writeln!(out, "Map      {map}")?;
     writeln!(out, "Terrain  {:016x}", info.terrain)?;
     writeln!(out, "Opening  {:016x}", info.checksum)?;
-    writeln!(out, "Seed     {}", info.seed)?;
+    if let Some(tick) = info.saved_tick {
+        writeln!(out, "Saved tick  {tick}")?;
+    } else {
+        writeln!(out, "Seed     {}", info.seed)?;
+    }
     writeln!(out, "Turns    {}", info.turns)?;
     writeln!(out, "Fog      {}", if info.fog { "on" } else { "off" })?;
     if let Some([hull, gun]) = info.design {
@@ -64,7 +68,11 @@ pub(super) fn inspect(addr: &str) -> Result<()> {
                 .map(|s| format!("P{s}"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            writeln!(out, "Used by  {slots} (other slots use the default)")?;
+            if info.saved_tick.is_some() {
+                writeln!(out, "Initial  {slots} (lines may have changed)")?;
+            } else {
+                writeln!(out, "Used by  {slots} (other slots use the default)")?;
+            }
         }
     }
     writeln!(out, "Slot  Team  Role")?;
@@ -100,7 +108,9 @@ pub(super) fn fetch(opts: &mut Options, progress: &Progress) -> Result<HostSetti
     if slot >= info.count || info.open & (1 << slot) == 0 {
         return Err(format!("Guest slot {slot} is not open.").into());
     }
-    if let Map::Browse(path) = &opts.map {
+    if opts.load.is_some() || info.saved_tick.is_some() {
+        apply_saved(opts, &info)?;
+    } else if let Map::Browse(path) = &opts.map {
         check_variant(opts, &info)?;
         progress.update(|s| s.message = "Finding local skirmish map".into())?;
         let maps = catalog(path, opts.builders, opts.placements.as_deref(), progress)?;
@@ -115,8 +125,31 @@ pub(super) fn fetch(opts: &mut Options, progress: &Progress) -> Result<HostSetti
     Ok(info)
 }
 
+// Keep the local save authoritative. Input::for_match reads it once,
+// resolves --browse by its terrain ID and verifies it before admission.
+fn apply_saved(opts: &mut Options, info: &HostSettings) -> Result<()> {
+    if opts.load.is_none() {
+        return Err("Host is resuming a saved game. Supply --load with the same save.".into());
+    }
+    if info.saved_tick.is_none() {
+        return Err("Host is starting a fresh game. Omit --load.".into());
+    }
+    check_placements(opts, info)?;
+    match (&opts.map, info.map) {
+        (Map::Flat, SkirmishMap::Arena) => opts.map = Map::Arena,
+        (Map::Flat, SkirmishMap::Basin) => opts.builders = true,
+        (Map::Flat, SkirmishMap::Flat) | (Map::Loose(_), SkirmishMap::Loose) => {}
+        (Map::Mission(..) | Map::Browse(_), _) => check_variant(opts, info)?,
+        _ => return Err("Select the host map locally for the shared save.".into()),
+    }
+    Ok(())
+}
+
 pub(super) fn apply(opts: &mut Options, settings: &HostSettings) -> Result<()> {
     use moon2510::research::{Mode, Queue};
+    if settings.saved_tick.is_some() {
+        return Err("Host is resuming a saved game. Supply --load with the same save.".into());
+    }
     if opts.load.is_some() || opts.recover.is_some() || !opts.bots.is_empty() {
         return Err("Use a fresh guest setup without local bots.".into());
     }

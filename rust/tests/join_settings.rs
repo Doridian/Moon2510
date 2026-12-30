@@ -4,6 +4,8 @@ use moon2510::land::Land;
 use moon2510::peer::Recovery;
 use moon2510::replay::Replay;
 use moon2510::session::TICKS_PER_TURN;
+use moon2510::skirmish::start_match;
+use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
 use moon2510::world::Player;
 use std::fs::{self, File};
 use std::net::SocketAddr;
@@ -29,6 +31,7 @@ impl Drop for Client {
 struct Lobby {
     dir: PathBuf,
     map: &'static str,
+    load: Option<&'static str>,
     polls: u32,
 }
 
@@ -39,12 +42,17 @@ impl Drop for Lobby {
 }
 
 impl Lobby {
-    fn new(map: &'static str) -> Self {
-        let dir = std::env::temp_dir().join(format!("moon-invite{map}-{}", std::process::id()));
+    fn new(map: &'static str, load: Option<&'static str>) -> Self {
+        let dir = std::env::temp_dir().join(format!(
+            "moon-invite{map}-{}-{}",
+            load.is_some(),
+            std::process::id()
+        ));
         fs::create_dir(&dir).unwrap();
         Self {
             dir,
             map,
+            load,
             polls: 3000,
         }
     }
@@ -58,16 +66,12 @@ impl Lobby {
             .stderr(file("log"))
             .args(args);
         if matches!(args[0], "host" | "demo") {
-            cmd.args([
-                self.map,
-                "--teams",
-                "0,1,0,1",
-                "--fog",
-                "--seed",
-                &SEED.to_string(),
-                "--turns",
-                &TURNS.to_string(),
-            ]);
+            cmd.args([self.map, "--turns", &TURNS.to_string()]);
+            if let Some(file) = self.load {
+                cmd.args(["--load", file]);
+            } else {
+                cmd.args(["--teams", "0,1,0,1", "--fog", "--seed", &SEED.to_string()]);
+            }
         }
         if matches!(args[0], "host" | "join") {
             cmd.args(["--auto", "--autosave", &format!("{name}.resume")]);
@@ -157,28 +161,48 @@ impl Lobby {
     }
 
     fn unavailable(&mut self, name: &'static str, addr: &str, slot: &str) {
-        let client = self.launch(name, &["join", addr, "--from-host", "--slot", slot]);
+        self.refused(
+            name,
+            &["join", addr, "--from-host", "--slot", slot],
+            &format!("Guest slot {slot} is not open"),
+        );
+    }
+
+    fn refused(&mut self, name: &'static str, args: &[&str], expected: &str) {
+        let client = self.launch(name, args);
         self.finish(client, 1);
         let log = self.log(name);
-        assert!(
-            log.contains(&format!("Guest slot {slot} is not open")),
-            "{log}"
-        );
+        assert!(log.contains(expected), "{log}");
         assert!(self.bytes(name, "out").is_empty());
         for ext in ["save", "rec", "resume", "resume.part"] {
             assert!(!self.dir.join(format!("{name}.{ext}")).exists());
         }
     }
 
+    fn auto_join(&self, name: &'static str, addr: &str) -> Client {
+        let mut args = vec!["join", addr, "--from-host"];
+        if let Some(file) = self.load {
+            args.extend(["--load", file]);
+        }
+        self.launch(name, &args)
+    }
+
     fn complete(&mut self, host: Client, first: Client, addr: &str, land: Land) {
-        let last = self.launch("last", &["join", addr, "--from-host"]);
+        let last = self.auto_join("last", addr);
         for client in [host, first, last] {
             self.finish(client, 0);
         }
         let recording = self.bytes("demo", "rec");
         let (mut game, mut replay) = Replay::open(land.clone(), recording.as_slice()).unwrap();
         let w = game.world();
-        assert_eq!(w.random_state(), (SEED ^ (SEED >> 32)) as u32);
+        let start = w.tick();
+        if let Some(file) = self.load {
+            assert_eq!(game.save(), fs::read(self.dir.join(file)).unwrap());
+            assert_eq!(start, TICKS_PER_TURN as u64);
+        } else {
+            assert_eq!(start, 0);
+            assert_eq!(w.random_state(), (SEED ^ (SEED >> 32)) as u32);
+        }
         assert_eq!(w.builder_skirmish(), self.map == "--builders");
         assert!(w.fog_enabled());
         for slot in 0..4 {
@@ -188,7 +212,7 @@ impl Lobby {
             assert!(replay.advance(&mut game).unwrap().is_some());
         }
         assert!(replay.advance(&mut game).unwrap().is_none());
-        assert_eq!(game.world().tick(), (TURNS * TICKS_PER_TURN) as u64);
+        assert_eq!(game.world().tick(), start + (TURNS * TICKS_PER_TURN) as u64);
         assert_eq!(game.save(), self.bytes("demo", "save"));
         let trace = String::from_utf8(self.bytes("demo", "out")).unwrap();
         assert_eq!(trace.lines().count(), TURNS * TICKS_PER_TURN);
@@ -206,16 +230,23 @@ impl Lobby {
 
 #[test]
 fn inspect_leaves_the_first_seat_free_and_auto_join_skips_unavailable_slots() {
-    let mut lobby = Lobby::new("--arena");
+    let mut lobby = Lobby::new("--arena", None);
     let (mut host, addr) = lobby.listen();
     let inspect = lobby.launch("inspect", &["inspect-host", &addr]);
     lobby.finish(inspect, 0);
     let report = String::from_utf8(lobby.bytes("inspect", "out")).unwrap();
     assert!(report.to_ascii_lowercase().contains("arena"), "{report}");
     assert!(report.contains(&SEED.to_string()), "{report}");
+    assert!(!report.contains("Saved tick"), "{report}");
+    // The demo save is a valid Arena game, but this lobby starts fresh.
+    lobby.refused(
+        "unexpected",
+        &["join", &addr, "--from-host", "--load", "demo.save"],
+        "--load",
+    );
     assert!(!lobby.log("host").contains("Accepted slot"));
 
-    let first = lobby.launch("first", &["join", &addr, "--from-host"]);
+    let first = lobby.auto_join("first", &addr);
     lobby.wait_for(&mut host, "Accepted slot 0");
     lobby.unavailable("claimed", &addr, "0");
     lobby.unavailable("bot", &addr, "1");
@@ -235,8 +266,84 @@ fn inspect_leaves_the_first_seat_free_and_auto_join_skips_unavailable_slots() {
 }
 
 #[test]
+fn shared_save_preview_checks_the_checkpoint_before_claiming_a_slot() {
+    let mut lobby = Lobby::new("--arena", Some("shared.save"));
+    // The same map, seed, roster and tick can have different command histories.
+    let checkpoint = |submit: bool| {
+        let mut game = start_match(Land::arena(), 4, None, SEED)
+            .unwrap()
+            .with_teams(&[0, 1, 0, 1])
+            .unwrap()
+            .with_fog()
+            .unwrap();
+        let mut host = Host::new(4).unwrap();
+        if submit {
+            let mut source = OrderSource::new(MachineId(0), OrderNo(0)).unwrap();
+            for cmd in moon2510::skirmish::bot(game.world(), Player(0)) {
+                host.submit(source.issue(cmd).unwrap()).unwrap();
+            }
+        }
+        game.advance(host.seal().unwrap()).unwrap();
+        game.save()
+    };
+    let shared = checkpoint(true);
+    let stale = checkpoint(false);
+    assert_ne!(shared, stale);
+    fs::write(lobby.dir.join("shared.save"), &shared).unwrap();
+    fs::write(lobby.dir.join("stale.save"), &stale).unwrap();
+
+    let (mut host, addr) = lobby.listen();
+    let inspect = lobby.launch("inspect", &["inspect-host", &addr]);
+    lobby.finish(inspect, 0);
+    let report = String::from_utf8(lobby.bytes("inspect", "out")).unwrap();
+    let saved_tick = format!("Saved tick  {TICKS_PER_TURN}");
+    assert!(report.lines().any(|s| s == saved_tick), "{report}");
+    assert!(
+        !report.contains("Seed") && !report.contains("shared.save"),
+        "{report}"
+    );
+    for expected in [
+        "Map arena",
+        &format!("Turns {TURNS}"),
+        "Fog on",
+        "P0 0 open",
+        "P1 1 bot",
+        "P2 0 host",
+        "P3 1 open",
+    ] {
+        assert!(
+            report
+                .lines()
+                .any(|s| s.split_whitespace().eq(expected.split_whitespace())),
+            "{report}"
+        );
+    }
+
+    lobby.refused("missing", &["join", &addr, "--from-host"], "--load");
+    lobby.refused(
+        "mismatch",
+        &["join", &addr, "--load", "stale.save", "--from-host"],
+        "Starting state differs",
+    );
+    assert!(!lobby.log("host").contains("Accepted slot"));
+    let first = lobby.auto_join("first", &addr);
+    lobby.wait_for(&mut host, "Accepted slot 0");
+    lobby.complete(host, first, &addr, Land::arena());
+    for (name, slot) in [("first", 0), ("last", 3)] {
+        assert!(
+            lobby
+                .log(name)
+                .lines()
+                .any(|s| s == format!("Joined slot {slot}"))
+        );
+    }
+    assert_eq!(lobby.bytes("shared", "save"), shared);
+    assert_eq!(lobby.bytes("stale", "save"), stale);
+}
+
+#[test]
 fn basin_guests_adopt_builder_rules_and_can_choose_a_later_open_slot() {
-    let mut lobby = Lobby::new("--builders");
+    let mut lobby = Lobby::new("--builders", None);
     let (mut host, addr) = lobby.listen();
     let first = lobby.launch("first", &["join", &addr, "--from-host", "--slot", "3"]);
     lobby.wait_for(&mut host, "Accepted slot 3");
