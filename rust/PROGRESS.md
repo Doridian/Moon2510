@@ -75,6 +75,19 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Repeatable live host changes at rules 124
+
+- From `rust/`, [run the four-peer test](tests/live_docker.py) with
+  `python3 -I tests/live_docker.py` and Docker Desktop. See the
+  [client guide](README.md#live-play-across-operating-systems).
+  The script uses generated Arena data and release binaries.
+- At `1295ed98` Apple silicon played against Linux ARM64, then against
+  emulated Linux x86-64 with `DOCKER_DEFAULT_PLATFORM=linux/amd64`.
+  Both matches switched hosts on ticks 40 and 80 and ended at 225.
+  All peers matched on every trace, recording, save and recovery file.
+  Both platforms replayed each leg. The uninterrupted game matched the
+  combined trace and final save. Live Windows coverage is still open.
+
 ### Fogged orders at rules 124
 
 - The local order planner uses the displayed tick for target sight,

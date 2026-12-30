@@ -2554,6 +2554,32 @@ MOON_WD=/path/to/WDFiles cargo test --locked --release --test campaign_cli -- --
 MOON_ARCHIVES=/path/to/WDFiles/Levels.wd MOON_PARAMETERS=/path/to/WDFiles/Parameters.wd cargo test --release --locked --test installed -- --ignored --nocapture
 ```
 
+### Live play across operating systems
+
+With Python 3, Cargo and a local Docker Desktop running Linux containers,
+run this optional check from `rust/`.
+
+```sh
+python3 -I tests/live_docker.py
+```
+
+The [test](tests/live_docker.py) builds this checkout twice. It copies
+only `Cargo.toml`, `Cargo.lock` and `src` to a temporary container.
+The default image is `rust:1-slim-trixie`. Use `--image` to select a
+different Linux Rust image with the same Cargo layout. Docker may
+download the image and dependencies. No installed game data is needed.
+
+Two local clients and two Linux clients play a fogged 2v2 on Arena.
+The host moves from slot 0 to Linux slot 3 at tick 40 and back to
+slot 2 at tick 80. Each client recovers from its own last file.
+Traces, recordings, saves and recovery files must match across peers.
+Both systems replay every leg. The combined trace and final save must
+match one uninterrupted local run. The test needs Docker Desktop's
+`host.docker.internal` connection back to a loopback listener.
+It removes the container and scratch files on exit.
+
+### Window and graphics checks
+
 On Linux, run `cargo build --locked --features graphics` and
 `bash tests/window.sh` to check the window shortcut during a live
 match. It starts its own virtual display and needs Xvfb, xauth and
