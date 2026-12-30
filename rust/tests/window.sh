@@ -6,6 +6,8 @@ if [[ ${1-} != --inside-xvfb ]]; then
     exec timeout --kill-after=5s 90s xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp -noreset' bash "$0" --inside-xvfb
 fi
 
+# Exercise the bundled Arena meshes even if the developer uses symbols.
+unset MOON_MODELS
 bin=$(realpath "${CARGO_TARGET_DIR:-target}/debug/moon2510")
 work=$(mktemp -d)
 cd "$work"
@@ -88,9 +90,11 @@ past=$(( $(wc -l <review.trace) - 11 ))
 test -f "moon-p0-t$past.png"
 stage='toggling the replay HUD at a fixed tick'
 # Wait for the capture worker to relinquish F12 before the next request.
-for suffix in 1 2; do
+suffix=0
+for key in h h F10 F10; do
+    suffix=$((suffix+1))
     sleep .4
-    xdotool key h F12
+    xdotool key "$key" F12
     until test -f "moon-p0-t$past-$suffix.png"; do
         kill -0 "$review"
         sleep .1
@@ -104,6 +108,10 @@ wait "$review"
 # The restored battlefield must match, including the replay perspective.
 if cmp -s "moon-p0-t$past.png" "moon-p0-t$past-1.png"; then exit 1; fi
 cmp "moon-p0-t$past.png" "moon-p0-t$past-2.png"
+# At fixed zoom and tick the tactical symbols must visibly replace models,
+# and switching back must reproduce the same clean view.
+if cmp -s "moon-p0-t$past.png" "moon-p0-t$past-3.png"; then exit 1; fi
+cmp "moon-p0-t$past.png" "moon-p0-t$past-4.png"
 cmp host.trace review.trace
 cmp host.save review.save
 echo "Reviewed tick $past. Playback emitted each tick once and matched the host save."

@@ -314,3 +314,86 @@ fn brackets_do_not_change_live_manual_or_automatic_skirmishes() -> Result<()> {
     }
     Ok(())
 }
+
+/// Play the release CLI's Arena recording through the debug client. Compare
+/// the world behind each presented frame, including the four intermediate
+/// ticks of a turn. Local geometry and framebuffer pixels are not portable.
+#[test]
+#[ignore = "set MOON_TEST_OUTPUT to the release match.rec, ticks.txt and final.save directory"]
+fn native_presented_ticks() -> Result<()> {
+    use moon2510::session::checksum;
+    use std::fmt::Write;
+    use std::path::PathBuf;
+
+    let dir =
+        PathBuf::from(std::env::var_os("MOON_TEST_OUTPUT").ok_or("missing output directory")?);
+    let tape = BufReader::new(File::open(dir.join("match.rec"))?);
+    let (game, playback) = Replay::open(Land::arena(), tape)?;
+    let mut state = client().state.unwrap();
+    state.auto = true;
+    state.remaining = u32::MAX;
+    state.playback = Some(playback);
+    state.game = game;
+    let mut app = App::new(state);
+    app.model = models::Models::built_in(&app.state.as_ref().unwrap().game).map(Arc::new);
+    assert!(app.model.is_some(), "enable built-in Arena models");
+    // Vary the starting side and viewport. Exercise both HUD modes and both
+    // model paths on every runner, at different points in the recording.
+    let (width, height, side) = match std::env::consts::OS {
+        "windows" => (1253, 787, 1),
+        "macos" => (2400, 1480, 2),
+        _ => (1280, 768, 0),
+    };
+    for _ in 0..side {
+        app.key(KeyCode::BracketRight)?;
+    }
+    assert_eq!(app.state.as_ref().unwrap().player, Player(side));
+    let mut presented = String::new();
+    let mut modes = [[false; 2]; 2];
+    let mut turn = u64::from(side);
+    while !app.state.as_ref().unwrap().finished() {
+        app.submit()?;
+        if app.state.as_ref().unwrap().finished() {
+            break;
+        }
+        if turn.is_multiple_of(2) {
+            app.key(KeyCode::KeyH)?;
+        }
+        app.key(KeyCode::F10)?;
+        for index in 0..TICKS_PER_TURN {
+            app.show_frame(index);
+            let state = app.state.as_ref().unwrap();
+            let mut c = Canvas::new(width, height);
+            app.frame(&mut c, state);
+            let modeled = !c.placements.instances.is_empty();
+            assert!(!c.vertices.is_empty());
+            assert_eq!(c.no_hud, app.replay_hud_hidden);
+            assert_eq!(modeled, !app.symbols_only);
+            modes[usize::from(c.no_hud)][usize::from(modeled)] = true;
+            let world = app.visible_world(state);
+            writeln!(
+                presented,
+                "{} {:016x}",
+                world.tick(),
+                checksum(&world.snapshot())
+            )?;
+        }
+        turn += 1;
+    }
+    assert_eq!(modes, [[true; 2]; 2]);
+    assert!(app.inputs.is_empty());
+    assert_eq!(
+        app.state.as_ref().unwrap().game.save(),
+        fs::read(dir.join("final.save"))?
+    );
+    // Replay verifies the order column separately on each advance.
+    let trace = fs::read_to_string(dir.join("ticks.txt"))?;
+    let mut expected = String::new();
+    for line in trace.lines() {
+        let (frame, _) = line.rsplit_once(' ').ok_or("invalid release trace")?;
+        writeln!(expected, "{frame}")?;
+    }
+    assert_eq!(presented, expected);
+    fs::write(dir.join("presented.txt"), presented)?;
+    Ok(())
+}

@@ -75,6 +75,20 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Comparing the graphical client with the release simulation
+
+- The [native workflow](../.github/workflows/rust.yml) generates
+  `verified/presented.txt` alongside `ticks.txt`. To repeat it with
+  the three-player release Arena files in `verified/`, enable models
+  and run `MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 native_presented_ticks -- --ignored`.
+- On Linux all 150 displayed ticks matched the release run and the
+  earlier native traces for Linux, Windows and Apple silicon at
+  `256c3f2d`. The final save also matched the local release build.
+  The new test still needs its first native Apple and Windows runs.
+- Xvfb on Linux verified the same paused frame after switching from
+  models to symbols and back with F10. The symbol image differed.
+  Replay still matched the live host and graphical guest for 160 ticks.
+
 ### Direct fire and destruction
 
 - [Kinetic tracers](src/display/art/tracer.rs) have a short barrel

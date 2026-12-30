@@ -128,6 +128,10 @@ jobs:
             --trace --save resumed.save >> resumed.txt
           diff -u verified/ticks.txt resumed.txt
           diff -q verified/final.save resumed.save
+      - name: Match every graphical client frame to the release simulation
+        run: |
+          MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 native_presented_ticks -- --ignored
+          test -s verified/presented.txt
       - name: Export a graphical recovery file after a lost peer
         run: |
           MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 display::rescue_test

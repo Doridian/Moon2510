@@ -2461,6 +2461,14 @@ must match the live sender before forwarding, regardless of TCP packet
 boundaries. The test checks the final save and recording against offline
 play. This runs on loopback. A live cross-OS match is a separate check.
 
+The native jobs also play the three-player release recording through
+the graphical client. Each runner uses a different initial perspective
+and viewport, switches the HUD and model modes and builds a draw list
+for every tick without opening a window. `presented.txt` records the
+tick and world checksum behind each frame. Compare it to the first two
+columns of `ticks.txt`. The replay separately checks accepted orders.
+The Linux window test checks pixel changes within one renderer.
+
 Use `MOON_INTERCHANGE` to select an artifact directory containing
 all three CI downloads. For a two-platform check set only
 `MOON_INTERCHANGE_MAC_LINUX` or `MOON_INTERCHANGE_LINUX_WINDOWS`.
