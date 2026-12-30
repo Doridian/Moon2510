@@ -198,7 +198,7 @@ impl World {
     // Evaluate again after movement and visibility refresh. No target ID
     // travels with the route, so an unseen or retreating unit cannot pull
     // a column away from its destination. Preserve a valid firing cycle.
-    pub(super) fn advance_target(&self, unit: &Unit) -> Option<UnitId> {
+    pub(crate) fn advance_target(&self, unit: &Unit) -> Option<UnitId> {
         let in_range = |target: &Unit| {
             target.layer == unit.layer
                 && self.hostile(unit.player, target.player)

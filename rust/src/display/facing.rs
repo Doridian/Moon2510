@@ -75,6 +75,11 @@ impl Default for Facing {
     }
 }
 
+// Mission angles use 256ths of a turn clockwise from north (src/angles.h).
+pub(super) fn placed_angle(angle: u8) -> f32 {
+    f32::from(angle) * (TAU / 256.)
+}
+
 #[derive(Clone)]
 struct Pose {
     pos: Pos,
@@ -656,8 +661,7 @@ impl Headings {
                 _ => None,
             };
             let pose = self.units.entry(u.id()).or_insert_with(|| {
-                // Mission angles use 256ths of a turn clockwise from north
-                // (src/angles.h). A unit first seen later may have moved.
+                // A unit first seen later may have moved.
                 let hull = if let Some(to) = destination {
                     bearing(pos, to)
                 } else if world.tick() == 0
@@ -665,7 +669,7 @@ impl Headings {
                     && u.building().is_none()
                     && let Some(&angle) = models.and_then(|m| m.opening.get(&u.id()))
                 {
-                    f32::from(angle) * (TAU / 256.)
+                    placed_angle(angle)
                 } else {
                     REST
                 };

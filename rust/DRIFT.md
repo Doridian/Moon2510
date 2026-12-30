@@ -10,6 +10,20 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Choosing a firing lane and displaying factories at rules 128
+
+- The Rust skirmish bot previously kept issuing an attack through a
+  friendly screen. It now tries another visible in-range contact or a
+  single visible step in the movement planner's usual direction order.
+  If neither is available it holds its aim. This is a local decision,
+  without squad coordination or a search for distant firing positions.
+  Player-issued attacks keep their original target.
+- Factory models now use the placement angle even after a reload.
+  Quarter turns get individual bounds. Other angles use a conservative
+  rotation envelope. A custom factory's fixed profile or repair ability
+  distinguishes a placement match after all original vehicles die. If
+  no such evidence survives, the renderer still assumes stock artwork.
+
 ## Beam obstruction and automatic targeting at rules 128
 
 [C++ straight fire](../src/weapon.cpp#L1314-L1351) checks the first object

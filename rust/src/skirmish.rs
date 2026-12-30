@@ -491,6 +491,11 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
         if commands.len() == ORDERS_PER_MACHINE as usize {
             break;
         }
+        // Replacing an active order discards the rest of a paid burst.
+        // The firing check already requires a live, visible target in range.
+        if check_routes && actor.sustaining_beam() {
+            continue;
+        }
         let unit = actor.id();
         if actor.is_builder() {
             if let Some((cmd, cost)) = resume::build(world, actor, budget, priority) {
@@ -589,10 +594,18 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                 )
             })
         {
-            let cmd = Command::Attack {
-                unit,
-                target: enemy.id(),
-            };
+            // Try a clear target before spending a step on a blocked gun.
+            let mut target = enemy.id();
+            if check_routes && world.friendly_cover(player, unit, target).is_some() {
+                if let Some(clear) = world.advance_target(actor) {
+                    target = clear;
+                } else if let Some(to) = world.firing_step(actor, enemy, &claimed) {
+                    claimed.push(to);
+                    commands.push(Command::Move { unit, to });
+                    continue;
+                }
+            }
+            let cmd = Command::Attack { unit, target };
             if !ed || actor.command() != Some(cmd) {
                 commands.push(cmd);
             }

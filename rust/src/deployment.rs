@@ -268,8 +268,8 @@ impl Deployment {
         self.matching_placements(game).map(|(roster, _)| roster)
     }
 
-    /// Opening bearings belong to individual mobile placements, even when
-    /// several vehicles use the same design. They are not simulation state.
+    /// Bearings belong to individual placements, even when several units
+    /// share a design. Only fixed factories keep theirs after tick zero.
     pub fn matching_placements(self, game: &Session) -> io::Result<(Roster, BTreeMap<UnitId, u8>)> {
         use crate::session::terrain_id;
 
@@ -283,8 +283,7 @@ impl Deployment {
             .map_err(|_| invalid("invalid placement player count"))?;
         let mut bearings = BTreeMap::new();
         let (opening, roster) = self.deploy_with(players, |id, spawn| {
-            if game.world().tick() == 0
-                && !spawn.factory
+            if (spawn.factory || game.world().tick() == 0)
                 && game.world().unit(id).is_some_and(|u| u.pos() == spawn.at)
             {
                 bearings.insert(id, spawn.facing);

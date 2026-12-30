@@ -1872,7 +1872,8 @@ impl super::App {
                 && let Some(index) = models.visible_index(unit, world, player)
             {
                 let mesh = &models.meshes[index];
-                let mut instance = mesh.instance(c.model_rect(at, size), facing());
+                let mut instance =
+                    models.board_instance(index, unit.id(), c.model_rect(at, size), facing());
                 instance.heat_glow =
                     super::light::heat_glow(unit.player(), player, unit.temperature());
                 if !mesh.damage.is_empty() {

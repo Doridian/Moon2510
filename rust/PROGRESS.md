@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 124 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52846868131) at `708af921` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 125 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52850711623) at `a292f9d7` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -74,6 +74,26 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Firing lanes and factory orientation at rules 128
+
+- The general skirmish bot can switch to a clear shot, or move one
+  visible tile to open a firing lane. It was also dropping the last
+  pulse of a beam when a closer contact appeared. See the restored
+  engagements in `skirmish::targeting`.
+- The renderer fits fixed models at their placed angles. On Aegean
+  Sea, LC factories face west and the southern UCS factories face
+  south. Both survived a tick 50 replay with a matching trace and
+  final save. Surviving custom factories keep their art even after
+  all original profiled vehicles die. Island draw rules are unchanged.
+- The full headless suite passed 1,156 checks. Strict Clippy, 576
+  client tests, 20 Metal checks, nine screenshot checks, two installed
+  placement checks, eight installed client checks and four installed
+  joins passed. Live four-peer repair and rocket tests matched through
+  tick 145 on Mac with Docker Linux ARM64 and emulated x86-64.
+- Compared all 395 [rules 126 native artifacts](https://github.com/Doridian/Moon2510/actions/runs/52852462224)
+  byte for byte between Windows, Linux and Apple silicon. The
+  separate graphics step timed out as documented below.
 
 ### Screened beams and patrols at rules 128
 

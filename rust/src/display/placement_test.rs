@@ -186,6 +186,26 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
         let restored = Session::restore(land.clone(), &saved)?;
         let reloaded = Models::load(&data, &restored, &mission)?;
         let w = restored.world();
+        // The LC factory bays face west and the second UCS base faces
+        // south. Check both even when the other players cannot see them.
+        for (slot, sin, cos) in [(2, -1., 0.), (3, 0., -1.)] {
+            let owner = moon2510::world::Player(slot);
+            let factory = w
+                .visible_units(owner)
+                .find(|u| u.player() == owner && u.is_factory())
+                .expect("surviving placed factory");
+            let pose = |catalog: &Models| {
+                let index = catalog
+                    .visible_index(factory, w, owner)
+                    .expect("factory mesh");
+                catalog.board_instance(index, factory.id(), [0.; 4], Default::default())
+            };
+            let placed = pose(&models);
+            for (actual, expected) in placed.angles.into_iter().zip([sin, cos, sin, cos]) {
+                assert!((actual - expected).abs() < 1e-6);
+            }
+            assert_eq!(placed, pose(&reloaded));
+        }
         for &(id, index) in &initial {
             let u = w.unit(id).expect("opening roster");
             assert_eq!(reloaded.resolve(u, w), index);

@@ -1850,7 +1850,7 @@ fn load_assets(ready: crate::Prepared, create: fn(Match) -> App) -> App {
                 .as_deref()
                 .and_then(|name| data.mission(name).ok())
                 .filter(|(_, land)| land == state.game.world().land());
-            if state.game.world().stock_skirmish() {
+            if state.game.world().stock_skirmish_art() {
                 let starts = map.as_ref().map_or(&[][..], |(m, _)| m.starts());
                 models::Models::stock(data, &state.game, starts)
             } else {

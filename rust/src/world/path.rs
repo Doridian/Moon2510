@@ -125,6 +125,26 @@ impl World {
             .map(|(first, _)| first)
     }
 
+    /// One visible step to open a clear lane to a screened surface
+    /// target. Require current sight along the new line before looking
+    /// for occupants, as for the owner's obstruction warning.
+    pub(crate) fn firing_step(&self, actor: &Unit, target: &Unit, claimed: &[Pos]) -> Option<Pos> {
+        let player = actor.player();
+        let occupied = self.known_obstacles(player, actor.layer(), false, |_| false);
+        self.neighbours(actor.domain(), actor.pos, &occupied)
+            .find(|&at| {
+                if claimed.contains(&at)
+                    || !self.visible(player, at)
+                    || !actor.reaches_target_from(at, target)
+                {
+                    return false;
+                }
+                let end = target.closest_tile(at);
+                super::screen::cells(at, end).all(|cell| self.visible(player, cell))
+                    && self.first_contact(actor, at, end).is_none()
+            })
+    }
+
     /// Find a route using only occupancy the player can see. Prefer the
     /// mission marker, then the closest reachable unexplored square.
     pub(crate) fn scout(&self, unit: &Unit, marker: Option<Pos>, claimed: &[Pos]) -> Option<Pos> {

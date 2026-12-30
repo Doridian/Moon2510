@@ -281,6 +281,8 @@ Move a friendly blocker aside to open a firing lane. When the whole
 line and target are visible, a gold X marks the friendly blocker and
 the reticle stays on the intended target. The terminal lists the
 blocker's coordinates. Only the gunner's owner sees the warning.
+A skirmish bot can switch to a clear target or step one visible tile
+aside to open a lane. It finishes an active beam before changing targets.
 Air combat and scripted missions keep their existing targeting behavior.
 
 Ion and plasma shots travel across

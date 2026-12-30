@@ -2,7 +2,8 @@
 //! buildings as obstacles, so removing one can never reopen a missed path.
 //! A narrow channel can be crossed by fire even if vehicles cannot ford it.
 use super::{
-    Footprint, Layer, Pos, RANGE, World, path::DIRECTIONS, production, range::WeaponRange,
+    Combat, FACTORY_HP, Footprint, Layer, Pos, RANGE, World, path::DIRECTIONS, production,
+    range::WeaponRange,
 };
 use std::collections::BTreeSet;
 
@@ -82,7 +83,7 @@ impl Islands {
 
 impl World {
     /// Only single-tile factories and standard arena vehicles remain.
-    /// Installed missions with custom profiles need their own roster.
+    /// Factory profiles do not affect separation by water.
     pub fn stock_skirmish(&self) -> bool {
         self.generic_skirmish()
             && self.shaft.is_none()
@@ -91,6 +92,21 @@ impl World {
                 u.layer == Layer::Surface
                     && (u.arena_gun() || (u.is_factory() && u.footprint() == Footprint::SINGLE))
             })
+    }
+
+    /// A placed factory can outlive all the original vehicles and launch
+    /// standard tanks. Its immutable profile still identifies a custom roster
+    /// for the renderer. Without such evidence, keep using stock artwork.
+    pub fn stock_skirmish_art(&self) -> bool {
+        let factory = Combat {
+            max_hp: FACTORY_HP,
+            ..Combat::STOCK
+        };
+        self.stock_skirmish()
+            && self
+                .units()
+                .filter(|u| u.is_factory())
+                .all(|u| u.combat == factory && u.self_repair() == 0)
     }
 
     pub(super) fn separated_by_water(&self) -> bool {
@@ -127,5 +143,71 @@ impl World {
             .across
             .iter()
             .any(|&(a, b)| (owners[usize::from(a)] | owners[usize::from(b)]).count_ones() > 1)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::world::*;
+
+    #[test]
+    fn stock_art_ignores_factory_damage_but_checks_innate_repair() {
+        let game = crate::skirmish::start(Land::arena(), None, 12).unwrap();
+        let mut w = game.world().clone();
+        let id = w.units().find(|u| u.is_factory()).unwrap().id();
+        w.set_initial_hp(id, 50).unwrap();
+        assert!(w.stock_skirmish_art());
+        w.set_self_repair(id, 1).unwrap();
+        let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert!(restored.stock_skirmish());
+        assert!(!restored.stock_skirmish_art());
+    }
+
+    #[test]
+    fn placed_factory_still_identifies_art_after_the_last_profiled_vehicle_dies() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        let profile = Combat {
+            weapon: Some(Weapon::test_gun()),
+            ..Combat::STOCK
+        };
+        let a = w
+            .spawn_profile(Player(0), Pos { x: 7, y: 7 }, profile, 1)
+            .unwrap();
+        let b = w
+            .spawn_profile(Player(1), Pos { x: 8, y: 7 }, profile, 1)
+            .unwrap();
+        let unit = w.spawn_factory(Player(0), Pos { x: 3, y: 3 }).unwrap();
+        w.spawn_factory(Player(1), Pos { x: 12, y: 12 }).unwrap();
+        w.set_initial_profile(
+            unit,
+            Combat {
+                max_hp: 4000,
+                ..Combat::STOCK
+            },
+            100,
+        )
+        .unwrap();
+        let opening = w.clone();
+        assert!(!w.stock_skirmish());
+        w.issue(Player(0), Command::Attack { unit: a, target: b })
+            .unwrap();
+        w.issue(Player(1), Command::Attack { unit: b, target: a })
+            .unwrap();
+        w.step().unwrap();
+        assert_eq!(w.units().count(), 2);
+        assert!(w.units().all(Unit::is_factory));
+        let check = |w: &World| {
+            let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+            assert!(restored.stock_skirmish());
+            assert!(restored.matches_skirmish_placements(&opening));
+            assert!(!restored.stock_skirmish_art());
+        };
+        check(&w);
+        w.issue(Player(0), Command::Produce { unit }).unwrap();
+        for _ in 0..BUILD_TICKS {
+            w.step().unwrap();
+        }
+        assert!(w.units().any(Unit::arena_gun));
+        check(&w);
     }
 }

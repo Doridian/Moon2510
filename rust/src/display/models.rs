@@ -164,6 +164,7 @@ impl Product {
 pub(super) struct Models {
     pub meshes: Vec<Model>,
     pub opening: BTreeMap<UnitId, u8>,
+    factories: BTreeMap<UnitId, (Facing, [f32; 4])>,
     initial: BTreeMap<UnitId, (Player, usize)>,
     last_initial: u32,
     products: Vec<(Product, usize)>,
@@ -744,8 +745,54 @@ impl Models {
             products.extend(builders::placed_products(&params, game.world(), &roster));
         }
         let mut models = Self::load_catalog(data, params, roster, products, art)?;
-        models.opening = opening;
+        models.place_bearings(game.world(), opening);
         Ok(models)
+    }
+
+    fn place_bearings(&mut self, world: &moon2510::world::World, bearings: BTreeMap<UnitId, u8>) {
+        let mut fitted = BTreeMap::new();
+        for (id, angle) in bearings {
+            let Some(unit) = world.unit(id) else { continue };
+            if !unit.is_factory() {
+                self.opening.insert(id, angle);
+                continue;
+            }
+            let Some(index) = self.index(unit) else {
+                continue;
+            };
+            let hull = crate::display::facing::placed_angle(angle);
+            let facing = Facing { hull, turret: hull };
+            // The editor writes quarter turns (objectfiles.cpp). Fit each
+            // once per mesh. Other valid byte angles share the full rotation
+            // envelope so arbitrary maps can't force 256 scans per mesh.
+            let fixed = angle.is_multiple_of(64).then_some(angle);
+            let bounds = fitted.entry((index, fixed)).or_insert_with(|| {
+                Model::fit(&self.meshes[index].vertices, fixed.map(|_| facing)).ok()
+            });
+            if let Some(bounds) = *bounds {
+                self.factories.insert(id, (facing, bounds));
+            }
+        }
+    }
+
+    // Called after visibility and roster resolution. A fixed orientation
+    // survives gaps in sight without storing a previously observed pose.
+    pub(super) fn board_instance(
+        &self,
+        index: usize,
+        id: UnitId,
+        rect: [f32; 4],
+        facing: Facing,
+    ) -> Instance {
+        let mesh = &self.meshes[index];
+        if let Some(&(placed, bounds)) = self.factories.get(&id) {
+            Instance {
+                bounds,
+                ..mesh.instance(rect, placed)
+            }
+        } else {
+            mesh.instance(rect, facing)
+        }
     }
 
     fn load_catalog(
@@ -1111,8 +1158,6 @@ impl Model {
         }
         let mut vertices = Vec::with_capacity(count * 3);
         let mut batches = Vec::new();
-        let mut lo = [f32::INFINITY; 3];
-        let mut hi = [f32::NEG_INFINITY; 3];
         for (name, nodes) in groups {
             let start = vertices.len() as u32;
             for node in nodes {
@@ -1140,22 +1185,37 @@ impl Model {
                     if !out.iter().all(|x| x.is_finite()) {
                         return Err("invalid model vertex".into());
                     }
-                    // Envelope of all hull and gun rotations. A building's
-                    // foundation never turns. Fit once to avoid scale jitter.
-                    let (center, r) = if mobile {
-                        ([0., -COS * z, -SIN * z], x.hypot(y) + gx.hypot(gy))
-                    } else {
-                        (project([x, y, z, 0., 0.], Facing::default()), gx.hypot(gy))
-                    };
-                    let radius = [r, r * SIN, r * COS];
-                    for i in 0..3 {
-                        lo[i] = lo[i].min(center[i] - radius[i]);
-                        hi[i] = hi[i].max(center[i] + radius[i]);
-                    }
                     vertices.push(out);
                 }
             }
             batches.push((start..vertices.len() as u32, texture(&name)?));
+        }
+        let bounds = Self::fit(&vertices, (!mobile).then(Facing::default))?;
+        Ok(Self {
+            vertices,
+            damage: Default::default(),
+            batches,
+            bounds,
+            muzzles,
+        })
+    }
+
+    // Fit a fixed foundation or the entire envelope of a rotating hull.
+    // Either can have parts that turn independently around their sockets.
+    fn fit(vertices: &[[f32; 11]], fixed: Option<Facing>) -> Result<[f32; 4]> {
+        let mut lo = [f32::INFINITY; 3];
+        let mut hi = [f32::NEG_INFINITY; 3];
+        for &[x, y, z, _, _, _, _, _, gx, gy, _] in vertices {
+            let (center, r) = if let Some(facing) = fixed {
+                (project([x, y, z, 0., 0.], facing), gx.hypot(gy))
+            } else {
+                ([0., -COS * z, -SIN * z], x.hypot(y) + gx.hypot(gy))
+            };
+            let radius = [r, r * SIN, r * COS];
+            for i in 0..3 {
+                lo[i] = lo[i].min(center[i] - radius[i]);
+                hi[i] = hi[i].max(center[i] + radius[i]);
+            }
         }
         // Leave space above the model for status bars and keep the whole
         // depth range inside the clip volume.
@@ -1165,19 +1225,12 @@ impl Model {
         if !span.is_finite() || span < 0.0001 {
             return Err("degenerate unit mesh".into());
         }
-        let bounds = [
+        Ok([
             (lo[0] + hi[0]) * 0.5,
             (lo[1] + hi[1]) * 0.5,
             (lo[2] + hi[2]) * 0.5,
             span.recip(),
-        ];
-        Ok(Self {
-            vertices,
-            damage: Default::default(),
-            batches,
-            bounds,
-            muzzles,
-        })
+        ])
     }
 
     pub fn instance(&self, rect: [f32; 4], f: Facing) -> Instance {
@@ -1355,9 +1408,8 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn projection_fits_one_tile_and_leaves_status_bars_clear() -> Result<()> {
-        let mut node = Node {
+    fn asymmetric_node() -> Node {
+        Node {
             texture: "test".into(),
             vertices: [[1., 2., 0.], [-3., 0., 1.], [2., 20., 3.]]
                 .map(|position| Vertex {
@@ -1369,7 +1421,23 @@ mod tests {
             faces: vec![[0, 1, 2]],
             turret: None,
             muzzles: [None; 4],
-        };
+        }
+    }
+
+    fn assert_fit(model: &Model, facing: Facing, bounds: [f32; 4]) {
+        for point in &model.vertices {
+            let [x, y, z] = project([point[0], point[1], point[2], point[8], point[9]], facing);
+            let [cx, cy, cz, s] = bounds;
+            let v = [(x - cx) * s, (y - cy) * s + 0.09, (z - cz) * s + 0.5];
+            assert!(v[0].abs() <= 0.5);
+            assert!((-0.3..=0.48).contains(&v[1]));
+            assert!((0.0..1.0).contains(&v[2]));
+        }
+    }
+
+    #[test]
+    fn projection_fits_one_tile_and_leaves_status_bars_clear() -> Result<()> {
+        let mut node = asymmetric_node();
         let build = |node: &Node| {
             Model::build(std::slice::from_ref(node), false, |_| {
                 Ok(Picture::new([1, 1], vec![255; 4]))
@@ -1377,21 +1445,60 @@ mod tests {
         };
         let model = build(&node)?;
         assert_eq!(model.vertices.len(), 3);
-        for point in model.vertices {
-            let [x, y, z] = project(
-                [point[0], point[1], point[2], point[8], point[9]],
-                Facing::default(),
-            );
-            let [cx, cy, cz, s] = model.bounds;
-            let v = [(x - cx) * s, (y - cy) * s + 0.09, (z - cz) * s + 0.5];
-            assert!(v[0].abs() <= 0.5);
-            assert!((-0.3..=0.48).contains(&v[1]));
-            assert!((0.0..1.0).contains(&v[2]));
-        }
+        assert_fit(&model, Facing::default(), model.bounds);
         node.faces[0][1] = u16::MAX;
         assert!(build(&node).is_err());
         node.faces[0] = [0; 3];
         assert!(build(&node).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn placed_factory_bounds_follow_each_bearing_without_rotating_unplaced_buildings() -> Result<()>
+    {
+        use moon2510::{
+            land::Land,
+            world::{Pos, World},
+        };
+        let mut world = World::new(Land::flat(16, 16)?, 1);
+        let owner = Player(0);
+        let mut bearings = BTreeMap::new();
+        for (x, angle) in [(2, 0), (3, 64), (4, 128), (5, 192), (6, 37), (7, 255)] {
+            bearings.insert(world.spawn_factory(owner, Pos { x, y: 4 })?, angle);
+        }
+        let unplaced = world.spawn_factory(owner, Pos { x: 8, y: 4 })?;
+        let roster = world
+            .units()
+            .map(|u| (u.id(), owner, design("factory", None)))
+            .collect();
+        let mut models = Models::catalog(
+            roster,
+            Vec::new(),
+            |_, _| {
+                Model::build(&[asymmetric_node()], false, |_| {
+                    Ok(Picture::new([1, 1], vec![255; 4]))
+                })
+            },
+            |_, _| None,
+        );
+        assert_eq!(models.meshes.len(), 1);
+        let rect = [0., 0., 1., 1.];
+        let default = models.meshes[0].instance(rect, Facing::default());
+        models.place_bearings(&world, bearings.clone());
+        for (id, angle) in bearings {
+            let hull = crate::display::facing::placed_angle(angle);
+            let facing = Facing { hull, turret: hull };
+            let instance = models.board_instance(0, id, rect, Facing::default());
+            assert_eq!(
+                instance.angles,
+                models.meshes[0].instance(rect, facing).angles
+            );
+            assert_fit(&models.meshes[0], facing, instance.bounds);
+        }
+        assert_eq!(
+            models.board_instance(0, unplaced, rect, Facing::default()),
+            default
+        );
         Ok(())
     }
     #[test]

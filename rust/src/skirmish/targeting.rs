@@ -1,7 +1,7 @@
 use super::bot;
 use crate::land::Land;
 use crate::mesh::Footprint;
-use crate::world::{Combat, Command, Player, Pos, Travel, UnitId, World};
+use crate::world::{Beam, Combat, Command, Effect, Player, Pos, Travel, UnitId, Weapon, World};
 
 const US: Player = Player(1);
 const THEM: Player = Player(0);
@@ -27,6 +27,10 @@ fn channel(east: usize) -> World {
 }
 
 fn spawn(w: &mut World, at: Pos, travel: Travel) -> UnitId {
+    armed(w, at, travel, Weapon::test_gun())
+}
+
+fn armed(w: &mut World, at: Pos, travel: Travel, weapon: Weapon) -> UnitId {
     w.spawn_profile(
         US,
         at,
@@ -38,11 +42,139 @@ fn spawn(w: &mut World, at: Pos, travel: Travel) -> UnitId {
             max_temperature: 0,
             electronics: None,
             shield: None,
-            weapon: Some(crate::world::Weapon::test_gun()),
+            weapon: Some(weapon),
         },
         100,
     )
     .unwrap()
+}
+
+const ALLY: Player = Player(2);
+
+fn screened_duels() -> [(World, UnitId, UnitId); 2] {
+    let traced = Weapon {
+        range: 7.into(),
+        effect: Effect::Traced,
+        burst_hold: Some(0),
+        ..Weapon::test_gun()
+    };
+    let beam = Weapon {
+        effect: Effect::Beam(Beam::Electric),
+        burst_hold: Some(9),
+        delay: 21,
+        harm: 5,
+        damage: 50,
+        ..traced
+    };
+    [traced, beam].map(|weapon| {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        let unit = armed(&mut w, pos(2, 6), Travel::vehicle(1), weapon);
+        let target = w.spawn(THEM, pos(8, 6)).unwrap();
+        w.spawn(ALLY, pos(3, 6)).unwrap();
+        w.set_teams(&[0, 1, 1]).unwrap();
+        assert_eq!(w.friendly_cover(US, unit, target), Some(pos(3, 6)));
+        (w, unit, target)
+    })
+}
+
+fn bot_turn(w: &mut World, expected: Command) {
+    let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    let batch = bot(w, US);
+    assert_eq!(batch, bot(&resumed, US));
+    assert!(
+        batch.contains(&expected),
+        "expected {expected:?} in {batch:?}"
+    );
+    for cmd in batch {
+        w.issue(US, cmd).unwrap();
+        resumed.issue(US, cmd).unwrap();
+    }
+    for _ in 0..crate::session::TICKS_PER_TURN {
+        w.step().unwrap();
+        resumed.step().unwrap();
+    }
+    assert_eq!(w.snapshot(), resumed.snapshot());
+}
+
+#[test]
+fn bot_prefers_a_farther_clear_shot_over_a_screened_target() {
+    for (mut w, unit, near) in screened_duels() {
+        let target = w.spawn(THEM, pos(2, 13)).unwrap();
+        bot_turn(&mut w, Command::Attack { unit, target });
+        assert_eq!(w.unit(unit).unwrap().pos(), pos(2, 6));
+        assert_eq!(w.unit(near).unwrap().hp(), 100);
+        assert_eq!(w.unit(target).unwrap().hp(), 75);
+    }
+}
+
+#[test]
+fn bot_finishes_a_beam_before_switching_to_a_closer_contact() {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    let weapon = Weapon {
+        range: 7.into(),
+        effect: Effect::Beam(Beam::Electric),
+        burst_hold: Some(9),
+        delay: 21,
+        harm: 5,
+        damage: 50,
+        ..Weapon::test_gun()
+    };
+    let unit = armed(&mut w, pos(2, 6), Travel::vehicle(1), weapon);
+    let target = w.spawn(THEM, pos(8, 6)).unwrap();
+    let other = w.spawn(THEM, pos(2, 13)).unwrap();
+    w.issue(
+        THEM,
+        Command::Move {
+            unit: other,
+            to: pos(2, 9),
+        },
+    )
+    .unwrap();
+    bot_turn(&mut w, Command::Attack { unit, target });
+    assert_eq!(w.unit(target).unwrap().hp(), 75);
+    let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert!(bot(&restored, US).is_empty());
+    assert!(bot(&w, US).is_empty());
+    w.step().unwrap();
+    assert_eq!(w.unit(target).unwrap().hp(), 50);
+    assert_eq!(
+        bot(&w, US),
+        [Command::Attack {
+            unit,
+            target: other
+        }]
+    );
+}
+
+#[test]
+fn bot_steps_north_before_south_then_fires_on_the_next_turn() {
+    for (base, unit, target) in screened_duels() {
+        for to in [pos(2, 5), pos(2, 7)] {
+            let mut w = base.clone();
+            if to == pos(2, 7) {
+                // North is occupied and east is the original blocker.
+                w.spawn(ALLY, pos(2, 5)).unwrap();
+            }
+            bot_turn(&mut w, Command::Move { unit, to });
+            assert_eq!(w.unit(unit).unwrap().pos(), to);
+            assert_eq!(w.unit(target).unwrap().hp(), 100);
+            assert_eq!(w.friendly_cover(US, unit, target), None);
+            bot_turn(&mut w, Command::Attack { unit, target });
+            assert_eq!(w.unit(target).unwrap().hp(), 75);
+        }
+    }
+}
+
+#[test]
+fn bot_keeps_attack_when_no_adjacent_tile_opens_a_lane() {
+    for (mut w, unit, target) in screened_duels() {
+        // North and south are walkable but both lines cross the allied wall.
+        w.spawn(ALLY, pos(3, 5)).unwrap();
+        w.spawn(ALLY, pos(3, 7)).unwrap();
+        bot_turn(&mut w, Command::Attack { unit, target });
+        assert_eq!(w.unit(unit).unwrap().pos(), pos(2, 6));
+        assert_eq!(w.unit(target).unwrap().hp(), 100);
+    }
 }
 
 const BOAT: Travel = Travel::Ship {
