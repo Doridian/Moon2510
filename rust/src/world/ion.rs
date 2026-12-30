@@ -14,10 +14,10 @@ pub(super) struct Shot {
     aim: Pos,
     range: WeaponRange,
     damage: u16,
+    speed: IonSpeed,
     age: u16,
 }
 
-const SPEED: u32 = 80;
 const HALF_TILE: u32 = 128;
 
 impl Shot {
@@ -30,13 +30,17 @@ impl Shot {
             aim,
             range: gun.range,
             damage: gun.damage,
+            speed: match gun.effect {
+                Effect::Ion(speed) => speed,
+                _ => unreachable!("ion gun"),
+            },
             age: 0,
         }
     }
 
     fn lifetime(self) -> u32 {
         let distance = u32::from(self.range.half_tiles()) * HALF_TILE;
-        (distance + distance / 3) / SPEED
+        (distance + distance / 3) / self.speed.units()
     }
 
     // Shot::begin_straight uses the truncated time to the aim point to
@@ -44,7 +48,7 @@ impl Shot {
     // point so a miss can strike another hull before the shot expires.
     fn at(self, age: u16) -> Option<Pos> {
         let distance = WeaponRange::half_distance(self.from, self.aim) * HALF_TILE;
-        let steps = i64::from((distance / SPEED).max(1));
+        let steps = i64::from((distance / self.speed.units()).max(1));
         let axis = |start: u16, goal: u16| {
             let origin = i64::from(start) << 16;
             let velocity = ((i64::from(goal) << 16) - origin) / steps;
@@ -63,6 +67,7 @@ impl Shot {
             return false;
         };
         if launch == 0
+            || w.lc9_is_ion(self.source)
             || self.source.get() > w.last_id
             || self.damage == 0
             || !self.owner.bit().is_ok_and(|bit| w.participants & bit != 0)
@@ -84,7 +89,7 @@ impl Shot {
             return false;
         };
         unit.player == self.owner
-            && unit.ion_weapon()
+            && gun.effect == Effect::Ion(self.speed)
             && gun.range == self.range
             && gun.damage == self.damage
             && launch >= w.first_vehicle_fire_tick(unit)
@@ -126,7 +131,7 @@ impl World {
                 && self.hostile(shot.owner, unit.player)
             {
                 hits.push(Volley {
-                    effect: Effect::Ion,
+                    effect: Effect::Ion(shot.speed),
                     target: unit.id,
                     damage: shot.damage,
                     rounds: 1,
@@ -145,6 +150,7 @@ impl World {
         }
         bytes.extend((self.ion_shots.len() as u32).to_le_bytes());
         for s in &self.ion_shots {
+            bytes.push(s.speed.units() as u8);
             bytes.extend(s.source.get().to_le_bytes());
             bytes.extend([s.owner.0, u8::from(s.layer == Layer::Tunnel)]);
             for n in [
@@ -163,13 +169,22 @@ impl World {
 
     pub(super) fn read_ions(&mut self, r: &mut snapshot::Reader<'_>) -> Result<(), Error> {
         let count = u32::from_le_bytes(r.take()?);
-        if count == 0 || self.finished() {
+        if count == 0
+            || self.tutorial_ed2()
+            || self.participants.count_ones() < 2
+            || self.finished()
+        {
             return Err(Error::InvalidSnapshot);
         }
         let mut previous = None;
         let mut last_launch = BTreeMap::<UnitId, Shot>::new();
         for _ in 0..count {
             let shot = Shot {
+                speed: match r.take()? {
+                    [64] => IonSpeed::Original,
+                    [80] => IonSpeed::Updated,
+                    _ => return Err(Error::InvalidSnapshot),
+                },
                 source: r.id()?,
                 owner: Player(r.take::<1>()?[0]),
                 layer: if r.flag()? {
@@ -192,6 +207,7 @@ impl World {
                 let delay = self.unit(shot.source).map_or(1, Unit::fire_delay);
                 if older.age - shot.age < u16::from(delay)
                     || older.owner != shot.owner
+                    || older.speed != shot.speed
                     || older.range != shot.range
                     || older.damage != shot.damage
                 {

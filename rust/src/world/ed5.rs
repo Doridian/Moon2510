@@ -309,14 +309,11 @@ impl World {
         let added = self.last_id.checked_sub(d.initial).ok_or(bad)?;
         if !d.builder.valid(true)
             || !d.air.valid(d.initial)
-            || !(Combat {
-                weapon: Some(d.air.launcher),
-                ..d.profiles[2]
+            || !d.air.launcher.valid_anti_air()
+            || [1, 3].iter().any(|&i| {
+                !matches!(d.profiles[i].travel, Travel::Vehicle { .. })
+                    || !d.profiles[i].valid_shared_gun()
             })
-            .valid(false)
-            || [1, 3]
-                .iter()
-                .any(|&i| !matches!(d.profiles[i].travel, Travel::Vehicle { .. }))
             || d.profiles
                 .iter()
                 .enumerate()

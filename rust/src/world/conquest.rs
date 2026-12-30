@@ -188,9 +188,11 @@ impl World {
         let initial = self.constructor_id.map_or(self.last_id, |b| b.get() - 1);
         self.validate_air_roster(initial)?;
         if let Some(profiles) = self.reinforcements
-            && !profiles
+            && (!profiles
                 .iter()
                 .all(|p| matches!(p.travel, Travel::Vehicle { .. }) && p.weapon.is_some())
+                || !profiles[0].valid_shared_gun()
+                || !profiles[2].valid_shared_gun())
         {
             return Err(bad);
         }

@@ -542,7 +542,7 @@ impl World {
             || f.harbor.ticks == 0
             || !matches!(f.boat.combat.travel, Travel::Ship { .. })
             || !f.boat.combat.valid_placed(false)
-            || f.boat.combat.weapon.is_none()
+            || !f.boat.combat.valid_shared_gun()
             || f.boat.price == 0
             || f.boat.ticks == 0
         {
@@ -553,7 +553,7 @@ impl World {
             || builder.get() as usize > self.land.points().len()
             || !matches!(ship.travel, Travel::Ship { .. })
             || !ship.valid_placed(false)
-            || ship.weapon.is_none()
+            || !ship.valid_shared_gun()
             || !self.can_place_combat(ship, f.points[7])
             || f.points[1..7]
                 .iter()
@@ -564,6 +564,8 @@ impl World {
                 .iter()
                 .any(|p| !p.valid(false) || p.weapon.is_none())
             || f.profiles[..2].contains(&f.profiles[2])
+            || !f.profiles[2].valid_shared_gun()
+            || !f.profiles[5].valid_shared_gun()
             || f.profiles[3..5].contains(&f.profiles[5])
             || !f.bomber.combat.valid(false)
             || f.bomber.combat.weapon.is_none()

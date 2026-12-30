@@ -330,13 +330,11 @@ impl World {
             }
             *n -= 1;
         }
-        if [wing.flak, wing.launcher].into_iter().flatten().any(|gun| {
-            !(Combat {
-                weapon: Some(gun),
-                ..Combat::STOCK
-            })
-            .valid(false)
-        }) {
+        if [wing.flak, wing.launcher]
+            .into_iter()
+            .flatten()
+            .any(|gun| !gun.valid_anti_air())
+        {
             return Err(Error::InvalidSnapshot);
         }
         for u in self

@@ -232,6 +232,7 @@ impl World {
                 .windows(2)
                 .any(|ids| ids[1] != 0 && (ids[0] == 0 || ids[0] >= ids[1]))
             || start.profiles[0] == start.profiles[1]
+            || !start.profiles[1].valid_shared_gun()
             || !matches!(start.profiles[1].travel, Travel::Vehicle { .. })
             || !start
                 .profiles

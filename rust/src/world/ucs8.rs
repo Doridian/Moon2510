@@ -281,11 +281,7 @@ impl World {
         let builder = self.constructor_id.ok_or(bad)?;
         self.validate_air_roster(builder.get() - 1)?;
         if builder.get() < 3
-            || !(Combat {
-                weapon: Some(v.launcher),
-                ..Combat::STOCK
-            })
-            .valid(false)
+            || !v.launcher.valid_anti_air()
             || self.participants != if v.batches.is_empty() { 7 } else { 15 }
             || self.credits[2] != self.starting_credits(2)
             || self.credits[3] != 0
@@ -420,9 +416,7 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    #[ignore = "release cross-platform campaign replay"]
-    fn vanguard_interchange() {
+    fn opening() -> crate::session::Session {
         let mut world = World::new(Land::flat(32, 32).unwrap(), 12);
         let r = crate::world::tests::builder_recipe();
         let kit = ConquestKit {
@@ -452,15 +446,37 @@ mod tests {
         world
             .spawn_profile(HUMAN, Pos { x: 3, y: 2 }, kit.builder, 100)
             .unwrap();
-        let game = crate::session::Session::start_ucs8(
+        crate::session::Session::start_ucs8(
             world,
             kit,
             [armed; 7],
             [Pos { x: 20, y: 18 }; 20],
             Weapon::test_gun(),
         )
-        .unwrap();
-        let end = crate::interchange::mission(game, "vanguard", 2095);
+        .unwrap()
+    }
+
+    #[test]
+    fn restore_checks_the_anti_air_launcher_before_recurring_waves() {
+        let game = opening();
+        let w = game.world();
+        let mut forged = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        forged.vanguard.as_mut().unwrap().launcher = Weapon {
+            effect: Effect::Ion(IonSpeed::Updated),
+            harm: 5,
+            burst_hold: Some(0),
+            ..Weapon::test_gun()
+        };
+        assert!(matches!(
+            World::restore(w.land().clone(), &forged.snapshot()),
+            Err(Error::InvalidSnapshot)
+        ));
+    }
+
+    #[test]
+    #[ignore = "release cross-platform campaign replay"]
+    fn vanguard_interchange() {
+        let end = crate::interchange::mission(opening(), "vanguard", 2095);
         let [_, Some(fang)] = end.world().ucs8_heroes() else {
             panic!()
         };

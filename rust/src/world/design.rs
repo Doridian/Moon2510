@@ -209,7 +209,11 @@ impl World {
         product: Product,
         dual: bool,
     ) -> io::Result<()> {
-        if self.tick != 0 || self.factory_design.is_some() || !ground(ids, product) {
+        if self.tick != 0
+            || self.factory_design.is_some()
+            || !ground(ids, product)
+            || dual && self.supports_factory_aa() && !product.combat.valid_shared_gun()
+        {
             return Err(invalid("choose a ground factory design once at launch"));
         }
         match (self.factory_race(), self.kit, self.recipe) {
@@ -248,6 +252,13 @@ impl World {
 
     pub(super) fn validate_factory_design(&self) -> Result<(), Error> {
         if self.factory_aa && (self.factory_design.is_none() || !self.supports_factory_aa()) {
+            return Err(Error::InvalidSnapshot);
+        }
+        if self.production_gun() == AirWeapon::Shared
+            && self
+                .factory_product()
+                .is_none_or(|p| !p.combat.valid_shared_gun())
+        {
             return Err(Error::InvalidSnapshot);
         }
         if let Some(ids) = self.factory_design
@@ -363,6 +374,26 @@ mod tests {
             bad.recipe.as_mut().unwrap().vehicle = forged;
             assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
         }
+    }
+
+    #[test]
+    fn ground_only_factory_design_cannot_gain_a_shared_gun_before_delivery() {
+        use crate::world::{Effect, IonSpeed, Weapon};
+        let (mut w, _, mut product) = setup();
+        product.combat.weapon = Some(Weapon {
+            effect: Effect::Ion(IonSpeed::Updated),
+            harm: 5,
+            burst_hold: Some(0),
+            ..Weapon::test_gun()
+        });
+        assert!(w.select_factory_design(IDS, product, true).is_err());
+        w.select_factory_design(IDS, product, false).unwrap();
+        let mut forged = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        forged.factory_aa = true;
+        assert!(matches!(
+            World::restore(w.land().clone(), &forged.snapshot()),
+            Err(Error::InvalidSnapshot)
+        ));
     }
 
     #[test]

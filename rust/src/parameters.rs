@@ -4,8 +4,8 @@
 use crate::mesh::Footprint;
 use crate::session::{invalid, take};
 use crate::world::{
-    AirWeapon, Beam, Building, Combat, Effect, Electronics, Magazine, Plan, Product, Recipe,
-    Shield, Travel, Weapon, WeaponRange,
+    AirWeapon, Beam, Building, Combat, Effect, Electronics, IonSpeed, Magazine, Plan, Product,
+    Recipe, Shield, Travel, Weapon, WeaponRange,
 };
 use std::{collections::BTreeMap, io, sync::Arc};
 
@@ -1145,7 +1145,7 @@ impl Parameters {
         if *max_electronics >= 1024
             || self
                 .weapon(&gun.stats, GROUND)?
-                .is_none_or(|w| w.effect != Effect::Ion)
+                .is_none_or(|w| !matches!(w.effect, Effect::Ion(_)))
         {
             return Err(invalid(format!(
                 "invalid LC9 electronics or ion cannon {max_electronics}"
@@ -1482,13 +1482,14 @@ impl Parameters {
             (Some(1 | 3), ..) => {
                 return Err(invalid("unsupported beam firing mode, duration or harm"));
             }
-            // Shot::begin_straight uses 256ths of a tile per tick. Both
-            // installed ion rounds have the same speed and no area effect.
+            // Parameters.wd and the first two updates use 64 units per
+            // tick. Update21.wd increases both ion rounds to 80.
             (Some(12), 12, 0, 5) if *mode == 0 && *count == 1 => {
-                if (*speed, *harms_area, *radius) != (Some(80), Some(0), Some(1)) {
-                    return Err(invalid("unsupported ion speed or impact area"));
-                }
-                Effect::Ion
+                Effect::Ion(match (*speed, *harms_area, *radius) {
+                    (Some(64), Some(0), Some(1)) => IonSpeed::Original,
+                    (Some(80), Some(0), Some(1)) => IonSpeed::Updated,
+                    _ => return Err(invalid("unsupported ion speed or impact area")),
+                })
             }
             (Some(12), ..) | (None, 12, ..) => {
                 return Err(invalid(
@@ -2532,7 +2533,11 @@ pub(crate) mod tests {
         };
         let ion = (12, 0, 1, 0, 5);
         let gun = load(ion, [80, 0, 1], None)?;
-        assert_eq!(gun.effect, Effect::Ion);
+        assert_eq!(gun.effect, Effect::Ion(IonSpeed::Updated));
+        assert_eq!(
+            load(ion, [64, 0, 1], None)?.effect,
+            Effect::Ion(IonSpeed::Original)
+        );
         assert_eq!((gun.burst_hold, gun.delay, gun.rounds), (Some(0), 20, 1));
         for invalid in [
             (13, 0, 1, 0, 5),
@@ -2727,7 +2732,7 @@ pub(crate) mod tests {
             match gun.effect {
                 Effect::Beam(Beam::Electric) => electric_beams += 1,
                 Effect::Beam(Beam::Thermal) => thermal_beams += 1,
-                Effect::Ion => ion_guns += 1,
+                Effect::Ion(_) => ion_guns += 1,
                 Effect::Direct => {}
             }
         }
@@ -2765,7 +2770,7 @@ pub(crate) mod tests {
             let stats = &p.object(key).unwrap().stats;
             let gun = p.weapon(stats, GROUND)?.unwrap();
             assert!(p.weapon(stats, AIR)?.is_none(), "{key}");
-            assert_eq!(gun.effect, Effect::Ion, "{key}");
+            assert_eq!(gun.effect, Effect::Ion(IonSpeed::Updated), "{key}");
             assert_eq!((gun.rounds, gun.damage, gun.harm), (1, damage, 5), "{key}");
             assert_eq!((gun.burst_hold, gun.delay), (Some(0), 20), "{key}");
             assert_eq!(

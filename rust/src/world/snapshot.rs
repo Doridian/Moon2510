@@ -3,7 +3,7 @@
 use super::production::{Production, QUEUE_LIMIT};
 use super::quake::{Gun, Quake};
 use super::shaft::{Shaft, ShaftState};
-use super::{AirDefense, AirWeapon, Beam, Effect, Flight, Layer, Travel, VehicleKind};
+use super::{AirDefense, AirWeapon, Beam, Effect, Flight, IonSpeed, Layer, Travel, VehicleKind};
 use super::{
     Building, CARGO_CAPACITY, Combat, Error, Magazine, Order, Plan, Player, Pos, Product, Recipe,
     Role, Scenario, Shield, Unit, UnitId, Weapon, World,
@@ -11,9 +11,10 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x5a";
+const VERSION: &[u8; 4] = b"M25\x5b";
 // The low three bits of the damage byte are ammunition effects.
 const HARM: u8 = 0b111;
+const ORIGINAL_ION: u8 = 1 << 7;
 const ION: u8 = 1 << 5;
 const ELECTRIC_BEAM: u8 = 1 << 3;
 const THERMAL_BEAM: u8 = 1 << 4;
@@ -1532,7 +1533,8 @@ impl Reader<'_> {
                 0 => Effect::Direct,
                 ELECTRIC_BEAM => Effect::Beam(Beam::Electric),
                 THERMAL_BEAM => Effect::Beam(Beam::Thermal),
-                ION => Effect::Ion,
+                ION => Effect::Ion(IonSpeed::Updated),
+                ORIGINAL_ION => Effect::Ion(IonSpeed::Original),
                 _ => return Err(Error::InvalidSnapshot),
             },
             burst_hold: if flags & 16 != 0 {
@@ -1857,7 +1859,8 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
         Effect::Direct => 0,
         Effect::Beam(Beam::Electric) => ELECTRIC_BEAM,
         Effect::Beam(Beam::Thermal) => THERMAL_BEAM,
-        Effect::Ion => ION,
+        Effect::Ion(IonSpeed::Updated) => ION,
+        Effect::Ion(IonSpeed::Original) => ORIGINAL_ION,
     };
     bytes.extend([w.delay, w.harm | effect]);
     if let Some(hold) = w.burst_hold {
@@ -1931,7 +1934,8 @@ mod tests {
     fn shot_tags_are_exclusive_and_preserve_the_ammunition_effects() {
         for (effect, hold, tag) in [
             (Effect::Direct, 21, 0),
-            (Effect::Ion, 0, 0x20),
+            (Effect::Ion(IonSpeed::Updated), 0, 0x20),
+            (Effect::Ion(IonSpeed::Original), 0, 0x80),
             (Effect::Beam(Beam::Electric), 9, 0x08),
             (Effect::Beam(Beam::Thermal), 21, 0x10),
         ] {
@@ -1948,7 +1952,7 @@ mod tests {
             let mut input = Reader(&bytes);
             assert_eq!(input.mount().unwrap(), gun);
             assert!(input.0.is_empty());
-            for extra in [0x18, 0x28, 0x30, 0x40, 0x80] {
+            for extra in [0x18, 0x28, 0x30, 0x40, 0x88, 0x90, 0xa0, 0xc0] {
                 bytes[8] = tag | extra | 5;
                 assert!(Reader(&bytes).mount().is_err());
             }

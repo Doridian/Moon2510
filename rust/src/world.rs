@@ -299,10 +299,25 @@ pub(crate) enum Beam {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum IonSpeed {
+    Original,
+    Updated,
+}
+
+impl IonSpeed {
+    fn units(self) -> u32 {
+        match self {
+            Self::Original => 64,
+            Self::Updated => 80,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Effect {
     Direct,
     Beam(Beam),
-    Ion,
+    Ion(IonSpeed),
 }
 
 struct Volley {
@@ -1717,7 +1732,7 @@ impl World {
             for _ in 0..guns {
                 if let Some(m) = self.golan.as_mut().filter(|m| m.hits_hq(id, target)) {
                     m.strike(damage);
-                } else if let Some(gun) = weapon.filter(|w| w.effect == Effect::Ion) {
+                } else if let Some(gun) = weapon.filter(|w| matches!(w.effect, Effect::Ion(_))) {
                     self.ion_shots
                         .push(ion::Shot::launch(unit, from, impact, gun));
                     continue;
@@ -1750,10 +1765,10 @@ impl World {
         let mut electrical = Vec::new();
         for hit in hits {
             let target = self.units.get_mut(&hit.target).expect("live volley target");
-            if hit.effect == Effect::Ion {
+            if matches!(hit.effect, Effect::Ion(_)) {
                 let penetrating = target.penetration(hit.damage, 5);
                 if penetrating != 0 {
-                    electrical.push((hit.target, penetrating.saturating_mul(10), Effect::Ion));
+                    electrical.push((hit.target, penetrating.saturating_mul(10), hit.effect));
                 }
                 continue;
             }
@@ -1860,7 +1875,7 @@ impl World {
             if !self.quake_gun(id)
                 && let Some(unit) = self.units.get_mut(&id)
             {
-                if effect == Effect::Ion {
+                if matches!(effect, Effect::Ion(_)) {
                     unit.ion_hit(damage);
                 } else {
                     unit.electric_hit(damage);

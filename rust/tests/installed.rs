@@ -6,7 +6,7 @@ use moon2510::session::Session;
 use moon2510::skirmish;
 use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
 use moon2510::world::{Player, Pos};
-use std::{env, error::Error, fs};
+use std::{env, error::Error, fs, path::Path};
 
 #[test]
 #[ignore = "set MOON_ARCHIVES to the platform path list of local level archives"]
@@ -22,6 +22,11 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
     let mut unarmed = 0;
     let mut wet_hovercraft = 0;
     let params = match env::var_os("MOON_PARAMETERS") {
+        // Check either the original game on its own or a complete installed
+        // overlay. An update archive can contain only a subset of the meshes.
+        Some(path) if Path::new(&path).is_dir() => {
+            Some(Archive::open(Path::new(&path))?.parameters()?)
+        }
         Some(path) => Some(Archive::parse(fs::read(path)?)?.parameters()?),
         None => None,
     };

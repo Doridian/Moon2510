@@ -303,7 +303,7 @@ mod tests {
                 let c = Combat {
                     max_temperature,
                     weapon: (n == 10).then(|| Weapon {
-                        effect: Effect::Ion,
+                        effect: Effect::Ion(IonSpeed::Updated),
                         harm: 5,
                         burst_hold: Some(0),
                         ..Weapon::test_gun()
@@ -314,6 +314,25 @@ mod tests {
             }
         }
         Session::start_salvage(w).unwrap()
+    }
+
+    #[test]
+    fn a_recycled_jammer_cannot_leave_a_projectile_in_the_training_yard() {
+        let mut w = opening().world().clone();
+        w.step().unwrap();
+        let jammer = w.units.remove(&UnitId::new(3).unwrap()).unwrap();
+        let gun = w.units[&UnitId::new(10).unwrap()].combat.weapon.unwrap();
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        let mut w = restore(&w).unwrap();
+        // Missing launchers can be legitimate in combat. This mission
+        // only runs training channels and cannot advance a real shot.
+        w.ion_shots.push(ion::Shot::launch(
+            &jammer,
+            jammer.pos,
+            Pos { x: 5, y: 7 },
+            gun,
+        ));
+        assert!(matches!(restore(&w), Err(Error::InvalidSnapshot)));
     }
 
     #[test]

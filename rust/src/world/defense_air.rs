@@ -128,16 +128,12 @@ impl World {
         if !self.is_defense()
             || end <= ESCORTS
             || !matches!(profiles[1].travel, Travel::Vehicle { .. })
-            || profiles[1].weapon.is_none()
+            || !profiles[1].valid_shared_gun()
             || profiles[0] == profiles[1]
             || profiles[2] == profiles[1]
             || !cover.escort.valid(false)
             || cover.escort.weapon.is_none()
-            || !(Combat {
-                weapon: Some(cover.missile),
-                ..cover.escort
-            })
-            .valid(false)
+            || !cover.missile.valid_anti_air()
         {
             return Err(bad);
         }

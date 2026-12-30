@@ -280,13 +280,8 @@ impl World {
             || d.points[12..].iter().any(|&p| !self.standable(p))
             || !Self::ed2_profiles(d.profiles)
             || !matches!(d.profiles[2].travel, Travel::Vehicle { .. })
-            || [d.aa, d.battery].iter().any(|&w| {
-                !(Combat {
-                    weapon: Some(w),
-                    ..Combat::STOCK
-                })
-                .valid(false)
-            })
+            || !d.aa.valid_anti_air()
+            || !d.battery.valid_anti_air()
         {
             return Err(bad);
         }

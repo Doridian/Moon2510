@@ -10,6 +10,25 @@ pub(crate) enum AirWeapon {
     Separate(Weapon),
 }
 
+impl Weapon {
+    // Scripted kits must be valid before their first delivery. A projectile
+    // that only collides with ground units cannot serve as an AA weapon.
+    pub(super) fn valid_anti_air(self) -> bool {
+        matches!(self.effect, Effect::Direct | Effect::Beam(_))
+            && (Combat {
+                weapon: Some(self),
+                ..Combat::STOCK
+            })
+            .valid(false)
+    }
+}
+
+impl Combat {
+    pub(super) fn valid_shared_gun(self) -> bool {
+        self.weapon.is_some_and(Weapon::valid_anti_air)
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct AirDefense {
     pub(super) weapon: AirWeapon,
@@ -119,11 +138,9 @@ impl Unit {
         if self.air.weapon == AirWeapon::None {
             return true;
         }
-        // All eight installed ion mounts are ground-only. Treating an
-        // ion projector as an AA gun would also hide a stalemate.
-        if self.anti_air().is_some_and(|gun| gun.effect == Effect::Ion) {
+        let Some(w) = self.anti_air().filter(|gun| gun.valid_anti_air()) else {
             return false;
-        }
+        };
         if let Role::Lc(site, _) = self.role {
             return site.guns > 0
                 && self.air.weapon == AirWeapon::Shared
@@ -140,18 +157,10 @@ impl Unit {
         ) {
             return false;
         }
-        let Some(w) = self.anti_air() else {
-            return false;
-        };
         if self.air.weapon == AirWeapon::Shared {
             return true;
         }
-        (Combat {
-            weapon: Some(w),
-            ..self.combat
-        })
-        .valid_placed(false)
-            && self.air.reload <= w.delay
+        self.air.reload <= w.delay
             && (tick != 0 || self.air.reload == 0)
             && Magazine::valid_state(w.magazine, self.air.rounds, self.air.ammo_ticks, tick)
     }

@@ -25,7 +25,7 @@ impl Unit {
     pub fn ion_weapon(&self) -> bool {
         self.combat
             .weapon
-            .is_some_and(|gun| gun.effect == Effect::Ion)
+            .is_some_and(|gun| matches!(gun.effect, Effect::Ion(_)))
     }
 
     pub(super) fn ion_hit(&mut self, damage: u16) {

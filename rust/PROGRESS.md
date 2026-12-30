@@ -62,8 +62,29 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 90, world snapshot 90, save format 3 and TCP protocol 9 are in use.
+Rules 91, world snapshot 91, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Original and updated ion ammunition at rules 91
+
+- [Both profiles](DRIFT.md#ion-speed-by-archive-at-rules-91) survive a
+  save on every tick of a three-tile shot. The original hits on tick 11
+  and Update21 hits on tick 9. Mismatched shot and launcher speeds fail
+  restore. The ED2 training yard cannot contain live projectiles.
+- Using `Levels.wd` with each of `Parameters.wd`, `update002.wd` and
+  the complete WDFiles directory passed 74 map pairs, 63 skirmish
+  resumes and 53 deployments each. The script comparison matched
+  12,828 invocations across 190 images.
+- Validate anti-air guns when reading factory designs and reinforcement
+  profiles, before units arrive. All 17 installed checks covering mounts,
+  factories and future waves passed.
+- Mac and Linux passed strict Clippy and 636 library tests each. The Mac
+  passed 107 graphics tests. Both platforms produced 246 identical files.
+  Mixed playback passed 52 replay cases and both recoveries. Live checks
+  covered the 200-tick flight handoff and three-player ED6.
+- At rules 89 and [rules 90](https://github.com/Doridian/Moon2510/actions/runs/52683178685)
+  the local Mac matched all 246 Windows and Linux files, with 52 replay
+  and two recovery checks across the three sets at each version.
 
 ### Ion projectile travel at rules 90
 

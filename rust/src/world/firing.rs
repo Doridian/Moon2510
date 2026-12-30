@@ -1,7 +1,7 @@
 //! Stationary sustained fire, Weapon::fire_when_ready and
 //! Weapon::look_at_target_again (src/weapon.cpp). While aiming at a target
 //! skip ten ticks after each check, even a failed ammunition or reload check.
-//! Turret alignment and projectile flight remain instantaneous.
+//! Turret alignment is instantaneous. The world advances shots separately.
 use super::{Beam, Effect, Order, Role, Unit, UnitId, Weapon, World};
 
 #[cfg(test)]
@@ -24,7 +24,7 @@ impl Weapon {
     pub(super) fn valid_harm(self) -> bool {
         match self.effect {
             Effect::Direct => self.harm <= 7,
-            Effect::Ion => self.harm == 5 && self.rounds == 1 && self.burst_hold == Some(0),
+            Effect::Ion(_) => self.harm == 5 && self.rounds == 1 && self.burst_hold == Some(0),
             Effect::Beam(beam) => self.harm == 5 && self.burst_hold == Some(beam.firing_hold()),
         }
     }

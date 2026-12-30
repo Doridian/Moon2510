@@ -109,11 +109,7 @@ impl World {
     pub(super) fn validate_convoy(&self, c: Convoy) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let builder = self.constructor_id.ok_or(bad)?;
-        if !(Combat {
-            weapon: Some(c.launcher),
-            ..Combat::STOCK
-        })
-        .valid(false)
+        if !c.launcher.valid_anti_air()
             || self.gates.len() != 1
             || self.tick == 0 && self.last_id != builder.get()
             || !c

@@ -400,11 +400,8 @@ impl World {
                 .iter()
                 .all(|c| c.valid(false) && c.weapon.is_some())
             || !matches!(d.profiles[2].travel, Travel::Vehicle { .. })
-            || !(Combat {
-                weapon: Some(d.aa),
-                ..Combat::STOCK
-            })
-            .valid(false)
+            || !d.aa.valid_anti_air()
+            || !d.profiles[2].valid_shared_gun()
             || !d.points.iter().all(|&at| self.standable(at))
             || d.targets.into_iter().collect::<BTreeSet<_>>().len() != 5
             || d.targets.into_iter().enumerate().any(|(i, id)| {

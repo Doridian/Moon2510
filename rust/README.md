@@ -79,7 +79,8 @@ Orders stay queued. Some vehicles cannot recover from 1,024 damage.
 electronics. One point through the shield adds ten points of electrical
 damage, up to 1,024. The hull keeps its HP. Ion guns alone cannot
 destroy the last enemy vehicle. A violet diamond tracks each visible
-shot. It travels toward the original aim point. A vehicle can dodge,
+shot. The original rounds travel a tile in four ticks. The installed
+Update21 rounds are faster. Each shot travels toward the original aim point. A vehicle can dodge,
 but another vehicle behind it can still take the hit. A shot already
 in flight continues if you change orders or the gun is destroyed.
 
@@ -1539,7 +1540,10 @@ MOON_ARCHIVES=/path/to/WDFiles/Levels.wd MOON_PARAMETERS=/path/to/WDFiles/Parame
 
 The offscreen test needs a GPU or software Vulkan. The final three checks
 use the player's installation. For multiple archives use the platform path separator.
-Omit `MOON_PARAMETERS` to test only terrain and player starts.
+Set `MOON_PARAMETERS` to the WDFiles directory to include installed updates.
+The example above loads the original rules alone. A single update archive
+can lack meshes that deployments need. Omit `MOON_PARAMETERS` to test
+only terrain and player starts.
 
 The [Rust workflow](../.github/workflows/rust.yml) runs native builds and
 compares every line of the trace as well as the binary recording and saves.

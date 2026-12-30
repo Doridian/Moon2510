@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 90. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 91. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,10 +105,20 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## Ion speed by archive at rules 91
+
+Both ion ammunition types use 64 units per tick in `Parameters.wd`,
+`Update001.wd` and `update002.wd`. The `Update21.wd` overlay sets both
+to 80. Rules 90 rejected the slower profiles. Rust now keeps the selected
+speed on each launcher and each shot, including shots whose launcher died.
+A different speed on a surviving launcher invalidates the save. No file
+lookup is needed during playback. The rounding and collision limits below
+apply to both speeds.
+
 ## Ion projectile travel at rules 90
 
 The [flight calculation](src/world/ion.rs) uses 256 position units per
-tile and speed 80 for both installed ion rounds. As in
+tile. Rules 90 used speed 80 for both installed ion rounds. As in
 [Shot::begin_straight](../src/shot.cpp#L875-L893), divide the distance
 to the original aim point by speed, round down and clamp to one step.
 That gives the divisor for signed fixed-point velocity. The shot can

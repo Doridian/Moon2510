@@ -44,7 +44,7 @@ impl LcSite {
         c.valid(self.guns == 0)
             && c.travel == Travel::Instant
             // These are LC guns. ED ion launchers are single ground mounts.
-            && c.weapon.is_none_or(|gun| gun.effect != Effect::Ion)
+            && c.weapon.is_none_or(|gun| !matches!(gun.effect, Effect::Ion(_)))
             && self.guns <= 2
             && (self.guns != 0) == c.weapon.is_some()
             && (self.guns == 0 || self.kind == 0)

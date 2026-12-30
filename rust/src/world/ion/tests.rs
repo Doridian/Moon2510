@@ -7,7 +7,7 @@ fn battery() -> (World, [UnitId; 2], UnitId) {
     let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
     let ion = Combat {
         weapon: Some(Weapon {
-            effect: Effect::Ion,
+            effect: Effect::Ion(IonSpeed::Updated),
             rounds: 1,
             harm: 5,
             damage: 100,

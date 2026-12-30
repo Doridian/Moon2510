@@ -6,7 +6,7 @@ const TARGET: Pos = Pos { x: 4, y: 3 };
 
 fn ion(damage: u16) -> Weapon {
     Weapon {
-        effect: crate::world::Effect::Ion,
+        effect: crate::world::Effect::Ion(crate::world::IonSpeed::Updated),
         damage,
         rounds: 1,
         delay: 20,
@@ -393,4 +393,37 @@ fn ion_only_skirmish_cannot_turn_a_shutdown_into_a_kill() {
     assert!(resumed.finished());
     resumed.spawn(BLUE, Pos { x: 6, y: 6 }).unwrap();
     assert!(!resumed.finished());
+}
+
+#[test]
+fn original_and_updated_ion_travel_survive_midflight_saves() {
+    use IonSpeed::{Original, Updated};
+    for (speed, other, impact) in [(Original, Updated, 11), (Updated, Original, 9)] {
+        let (mut w, unit) = battery(100);
+        let set_speed = |w: &mut World, speed| {
+            let shooter = w.units.get_mut(&unit).unwrap();
+            shooter.combat.weapon.as_mut().unwrap().effect = Effect::Ion(speed);
+        };
+        set_speed(&mut w, speed);
+        let target = w
+            .spawn_profile(BLUE, Pos { x: 6, y: 3 }, tank(500, false), 100)
+            .unwrap();
+        w.issue(RED, Command::Attack { unit, target }).unwrap();
+        for tick in 1..=impact {
+            step(&mut w);
+            assert_eq!(
+                w.units[&target].ion_damage > 0,
+                tick == impact,
+                "{speed:?} at {tick}"
+            );
+            if tick == 5 {
+                let mut forged = w.clone();
+                set_speed(&mut forged, other);
+                assert!(matches!(
+                    World::restore(w.land().clone(), &forged.snapshot()),
+                    Err(Error::InvalidSnapshot)
+                ));
+            }
+        }
+    }
 }

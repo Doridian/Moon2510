@@ -237,7 +237,7 @@ fn ion_duel(w: &mut World) -> (UnitId, UnitId) {
             range: 4.into(),
             delay: 20,
             harm: 5,
-            effect: crate::world::Effect::Ion,
+            effect: crate::world::Effect::Ion(crate::world::IonSpeed::Updated),
             burst_hold: Some(0),
             ..Weapon::test_gun()
         }),

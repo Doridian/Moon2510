@@ -366,7 +366,7 @@ fn opening() -> crate::session::Session {
     };
     let ion = Combat {
         weapon: Some(Weapon {
-            effect: Effect::Ion,
+            effect: Effect::Ion(IonSpeed::Updated),
             harm: 5,
             burst_hold: Some(0),
             ..gun

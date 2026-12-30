@@ -293,11 +293,8 @@ impl World {
         let builder = self.constructor_id.ok_or(bad)?;
         let initial = d.trucks[2].get();
         self.validate_air_roster(initial)?;
-        if !(Combat {
-            weapon: Some(d.launcher),
-            ..Combat::STOCK
-        })
-        .valid(false)
+        if !d.launcher.valid_anti_air()
+            || !d.profiles[2].valid_shared_gun()
             || !matches!(d.profiles[2].travel, Travel::Vehicle { .. })
             || d.profiles[0] == d.profiles[1]
             || !Self::ed2_profiles(d.profiles)
@@ -922,6 +919,33 @@ mod tests {
                 assert_eq!(e.outcome(), (t == 167).then_some(false));
             }
         }
+    }
+
+    #[test]
+    fn checkpoint_checks_both_raid_mounts_before_the_first_wave() {
+        let w = start().world().clone();
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        let w = restore(&w).unwrap();
+        let ion = Weapon {
+            effect: Effect::Ion(IonSpeed::Original),
+            harm: 5,
+            burst_hold: Some(0),
+            ..Weapon::test_gun()
+        };
+        for shared in [false, true] {
+            let mut forged = w.clone();
+            let raid = forged.demolition.as_mut().unwrap();
+            if shared {
+                raid.profiles[2].weapon = Some(ion);
+            } else {
+                raid.launcher = ion;
+            }
+            assert!(matches!(restore(&forged), Err(Error::InvalidSnapshot)));
+        }
+        // The second ground tank uses a separate launcher for air targets.
+        let mut ground = w;
+        ground.demolition.as_mut().unwrap().profiles[1].weapon = Some(ion);
+        restore(&ground).unwrap();
     }
 
     #[test]

@@ -289,11 +289,7 @@ impl World {
             }
         }
         if builder.get() < 3
-            || !(Combat {
-                weapon: Some(c.launcher),
-                ..Combat::STOCK
-            })
-            .valid(false)
+            || !c.launcher.valid_anti_air()
             || self.participants != if self.ucs10() { 15 } else { 7 }
             || self.ucs10() && self.credits[3] != self.starting_credits(3)
             || self.credits[2] != self.starting_credits(2)

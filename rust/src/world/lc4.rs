@@ -624,6 +624,7 @@ impl World {
             || r.profiles.iter().enumerate().any(|(slot, p)| {
                 !p.valid(false)
                     || p.weapon.is_some() != (slot != 7)
+                    || matches!(slot, 5 | 6) && !p.valid_shared_gun()
                     || slot < 2 && !matches!(p.travel, Travel::Vehicle { .. })
             })
             || self.tick == 0 && self.unit(r.hq).is_none()
