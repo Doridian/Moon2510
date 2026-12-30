@@ -63,15 +63,25 @@ impl World {
 
     /// Next vein in the ground. Use mine_available for carrier orders.
     pub fn mine_deposit(&self, at: Pos) -> Option<Pos> {
+        self.find_deposit(at, |_| true)
+    }
+
+    /// Highlight only scouted ore. An earlier deposit under fog must
+    /// neither appear nor obscure a visible alternative in the preview.
+    pub fn visible_mine_deposit(&self, player: Player, at: Pos) -> Option<Pos> {
+        self.find_deposit(at, |p| self.visible(player, p))
+    }
+
+    fn find_deposit(&self, at: Pos, known: impl Fn(Pos) -> bool) -> Option<Pos> {
         if self.timed_ed_economy() {
-            return self.ed_deposits(at).next();
+            return self.ed_deposits(at).find(|&p| known(p));
         }
         let xs = at.x.saturating_sub(MINE_REACH)
             ..=at.x.saturating_add(MINE_REACH).min(self.land.width() - 1);
         let ys = at.y.saturating_sub(MINE_REACH)
             ..=at.y.saturating_add(MINE_REACH).min(self.land.height() - 1);
         ys.flat_map(|y| xs.clone().map(move |x| Pos { x, y }))
-            .filter(|&p| self.resources(p) != 0 && self.standable(p))
+            .filter(|&p| known(p) && self.resources(p) != 0 && self.standable(p))
             .min_by_key(|&p| (at.distance(p), p.y, p.x))
     }
 
@@ -297,5 +307,33 @@ impl World {
                 self.redirect_transfer(id);
             }
         }
+    }
+}
+
+#[test]
+fn hidden_ore_never_masks_a_visible_deposit_in_the_preview() {
+    use crate::land::Land;
+    let player = Player(0);
+    let site = Pos { x: 15, y: 4 };
+    let visible = Pos { x: 12, y: 4 };
+    let hidden = Pos { x: 16, y: 4 };
+    for ore in [0, 90] {
+        let land = Land::flat(32, 16)
+            .unwrap()
+            .with_deposit(visible.x, visible.y, 80)
+            .with_deposit(hidden.x, hidden.y, ore);
+        let mut w = World::new(land, 2510);
+        w.spawn(player, Pos { x: 4, y: 4 }).unwrap();
+        w.spawn(Player(1), Pos { x: 27, y: 4 }).unwrap();
+        w.enable_fog().unwrap();
+        assert!(w.visible(player, site));
+        assert!(!w.visible(player, hidden));
+        let before = w.snapshot();
+        assert_eq!(w.visible_mine_deposit(player, site), Some(visible));
+        assert_eq!(
+            w.mine_deposit(site),
+            Some(if ore == 0 { visible } else { hidden })
+        );
+        assert_eq!(w.snapshot(), before);
     }
 }

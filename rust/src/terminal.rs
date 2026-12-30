@@ -2025,6 +2025,8 @@ fn draw_on(
     }
     writeln!(out, "  ID Side   X   Y     Hull HP      Shield  Unit")?;
     for u in world.visible_units_on(player, layer) {
+        // Production and cargo stay private even with shared sight.
+        let details = u.player() == player || !world.fog_enabled();
         let shield = match u.shield() {
             Some((charge, max)) => format!("{charge}/{max}"),
             None => "-".into(),
@@ -2038,11 +2040,12 @@ fn draw_on(
             u.pos().y,
             format!("{}/{}", u.hp(), u.max_hp())
         )?;
-        if let ticks @ 1.. = u.shield_timer() {
+        if details && let ticks @ 1.. = u.shield_timer() {
             write!(out, "+1 in {ticks}t  ")?;
         }
         // Keep supply missions and shared anti-air magazines owner-only.
-        if (u.player() == player || !(world.ed7() || world.ed10() || u.shared_anti_air()))
+        if details
+            && (u.player() == player || !(world.ed7() || world.ed10() || u.shared_anti_air()))
             && let Some((rounds, capacity)) = u.ammo()
         {
             write!(out, "Ammo {rounds}/{capacity}  ")?;
@@ -2138,8 +2141,7 @@ fn draw_on(
             )?;
         }
         if let Some(kind) = u.lc_kind()
-            && world.fog_enabled()
-            && u.player() != player
+            && !details
         {
             writeln!(out, "{}", lc_site_name(kind))?;
             continue;
@@ -2200,6 +2202,7 @@ fn draw_on(
             None if u.building() == Some(Building::LandingZone) => writeln!(out, "Landing pad")?,
             None if u.is_outpost() => writeln!(out, "Outpost")?,
             None if u.is_power_plant() => writeln!(out, "Power plant")?,
+            None if !details && u.is_carrier() => writeln!(out, "Carrier")?,
             None if u.is_carrier() && world.tutorial_ucs() => {
                 writeln!(out, "Harvester, cargo {}", u.cargo())?
             }
@@ -2214,6 +2217,7 @@ fn draw_on(
                 writeln!(out, "Home carrier, cargo {}", u.cargo())?
             }
             None if u.is_carrier() => writeln!(out, "Carrier, cargo {}", u.cargo())?,
+            None if !details && u.building() == Some(Building::Mine) => writeln!(out, "Mine")?,
             None if world.timed_ed_economy() && u.building() == Some(Building::Mine) => {
                 if let Some(status) = mine_status(world, u, player) {
                     writeln!(out, "Mine  {status}")?;
@@ -2222,8 +2226,10 @@ fn draw_on(
                 }
             }
             None if u.building() == Some(Building::Mine) => {
-                let next = world.mine_deposit(u.pos());
-                writeln!(out, "Mine, next deposit {next:?}")?;
+                match world.visible_mine_deposit(player, u.pos()) {
+                    Some(at) => writeln!(out, "Mine, visible ore at {},{}", at.x, at.y)?,
+                    None => writeln!(out, "Mine, no ore in sight")?,
+                }
             }
             None if u.building() == Some(Building::Refinery) => {
                 if let Some(status) = refinery_status(world, u, player) {
@@ -2281,8 +2287,18 @@ fn draw_on(
                 writeln!(out, "Armed vehicle")?
             }
             None if unarmed(u) && u.is_ship() => writeln!(out, "Unarmed ship")?,
-            None if unarmed(u) => writeln!(out, "Unarmed vehicle, cargo {}", u.cargo())?,
-            None => writeln!(out, "Vehicle, cargo {}", u.cargo())?,
+            None => {
+                let name = if unarmed(u) {
+                    "Unarmed vehicle"
+                } else {
+                    "Vehicle"
+                };
+                if details {
+                    writeln!(out, "{name}, cargo {}", u.cargo())?;
+                } else {
+                    writeln!(out, "{name}")?;
+                }
+            }
             Some(_) if u.is_harbor() && u.player() != player => writeln!(out, "Harbor")?,
             Some((n, t)) if u.is_harbor() => {
                 let status = if !world.powered(u.id()) {
@@ -2294,11 +2310,7 @@ fn draw_on(
                 };
                 writeln!(out, "Harbor {status}, {n} ships queued, {t} ticks left")?;
             }
-            Some(_)
-                if world.ucs7_airfield() == Some(u.id())
-                    && world.fog_enabled()
-                    && u.player() != player =>
-            {
+            Some(_) if world.ucs7_airfield() == Some(u.id()) && !details => {
                 writeln!(out, "Airfield")?
             }
             Some((n, t)) if world.ucs7_airfield() == Some(u.id()) => {
@@ -2310,6 +2322,10 @@ fn draw_on(
                 writeln!(out, "Airfield {status}, {n} bombers queued, {t} ticks left")?;
             }
             Some(_) if world.tutorial_ed3() => writeln!(out, "Landing zone")?,
+            Some(_) if !details => {
+                let label = if u.is_factory() { "Factory" } else { "Base" };
+                writeln!(out, "{label}")?;
+            }
             Some((n, t))
                 if production_paused && u.player() == player && world.skirmish_producer(u.id()) =>
             {
@@ -2894,6 +2910,98 @@ mod tests {
             }
         }
         Ok(w)
+    }
+
+    fn roster(world: &World, player: Player) -> crate::Result<String> {
+        let mut out = Vec::new();
+        draw(world, player, &mut out)?;
+        let view = String::from_utf8(out)?;
+        Ok(view.split_once("Shield  Unit\n").unwrap().1.to_owned())
+    }
+
+    #[test]
+    fn visible_mine_does_not_report_ore_beyond_sight() -> crate::Result<()> {
+        let mut w = builder_grid()?;
+        let owner = Player(0);
+        let enemy = Player(2);
+        let mine = Pos { x: 10, y: 10 };
+        // A scout two vision cells north can see the mine but neither
+        // deposit in the neighboring cells to its east and south.
+        w.issue(enemy, command("move 3 9 1").unwrap())?;
+        w.issue(owner, command("mine 1 10 10").unwrap())?;
+        for _ in 0..80 {
+            w.step()?;
+        }
+        let ore = w.mine_deposit(mine).unwrap();
+        assert!(w.visible(enemy, mine) && !w.visible(enemy, ore));
+        let barren = World::restore(Land::flat(64, 64)?, &w.snapshot())?;
+        assert_eq!(barren.mine_deposit(mine), None);
+        let seen = roster(&w, enemy)?;
+        assert!(seen.lines().any(|line| line.ends_with("  Mine")));
+        assert_eq!(seen, roster(&barren, enemy)?);
+        assert!(!roster(&w, Player(1))?.contains("visible ore at"));
+        assert!(roster(&w, owner)?.contains(&format!("Mine, visible ore at {},{}", ore.x, ore.y)));
+        assert!(roster(&barren, owner)?.contains("Mine, no ore in sight"));
+        Ok(())
+    }
+
+    #[test]
+    fn shared_sight_hides_both_queues_outages_and_carrier_loads() -> crate::Result<()> {
+        let mut w = builder_grid()?;
+        let owner = Player(0);
+        let ally = Player(1);
+        let mine = Pos { x: 10, y: 10 };
+        for (building, at) in [
+            (Building::Base, Pos { x: 10, y: 8 }),
+            (Building::Mine, mine),
+            (Building::Refinery, Pos { x: 8, y: 9 }),
+        ] {
+            w.issue(
+                owner,
+                Command::Construct {
+                    unit: UnitId::new(1).unwrap(),
+                    building,
+                    at,
+                },
+            )?;
+            for _ in 0..w.construction_ticks(building).unwrap() {
+                w.step()?;
+            }
+        }
+        let base = w.unit_at(Pos { x: 10, y: 8 }).unwrap().id();
+        let before = roster(&w, ally)?;
+        assert!(before.lines().any(|line| line.ends_with("  Factory")));
+        assert!(before.lines().any(|line| line.ends_with("  Base")));
+        w.issue(owner, Command::Produce { unit: base })?;
+        w.issue(owner, command("build 5").unwrap())?;
+        assert_eq!(roster(&w, ally)?, before);
+        let own = roster(&w, owner)?;
+        assert!(own.contains("Factory building, 1 queued"));
+        assert!(own.contains("Base powered, 1 carriers queued"));
+        w.issue(owner, command("power 4 off").unwrap())?;
+        assert_eq!(roster(&w, ally)?, before);
+        assert!(roster(&w, owner)?.contains("Factory without power"));
+        w.issue(owner, command("power 4 on").unwrap())?;
+        for _ in 0..w.vehicle_ticks(base) {
+            w.step()?;
+        }
+        let unit = w.units().find(|u| u.is_carrier()).unwrap().id();
+        let to = Pos { x: 11, y: 9 };
+        w.issue(owner, Command::Move { unit, to })?;
+        for _ in 0..5 {
+            w.step()?;
+        }
+        assert_eq!(w.unit(unit).unwrap().pos(), to);
+        let mut empty = w.clone();
+        empty.step()?;
+        w.issue(owner, Command::Harvest { unit, at: mine })?;
+        w.step()?;
+        assert!(w.unit(unit).unwrap().cargo() > 0);
+        assert_ne!(roster(&w, owner)?, roster(&empty, owner)?);
+        let seen = roster(&w, ally)?;
+        assert!(seen.lines().any(|line| line.ends_with("  Carrier")));
+        assert_eq!(seen, roster(&empty, ally)?);
+        Ok(())
     }
 
     #[test]
@@ -3717,7 +3825,11 @@ mod tests {
         let view = String::from_utf8(out).unwrap();
         assert!(view.contains("a1") && view.contains("b2"));
         assert!(!view.contains("b3"));
-        assert_eq!(view.matches("Vehicle, cargo").count(), 2);
+        assert_eq!(view.matches("Vehicle, cargo").count(), 1);
+        assert!(
+            view.lines()
+                .any(|line| line.contains("P1 ") && line.ends_with("  Vehicle"))
+        );
         assert!(view.lines().any(|s| s.contains("  ?  ?")));
         for cmd in ["attack 1", "stop", "hold"] {
             let error = |id| commands(&w, player, &format!("{cmd} {id}")).unwrap_err();

@@ -75,6 +75,23 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Fog and shorelines at rules 111
+
+- Fixed two Rust visibility bugs. With fog enabled, a visible enemy
+  mine could print an unseen deposit in the terminal. In the graphical
+  preview an unseen vein could mask a visible one. Both clients now
+  filter by sight before ranking deposits. Cargo, production, ammo,
+  recharge and power details stay private under shared sight.
+- Visible cells fade toward fog without sampling hidden terrain. Inlets,
+  sand and foam are drawn on the wet side of the tile boundary. Lava and
+  zoomed-out tiles keep their simpler paths. Movement rules are unchanged.
+- Mac passed strict Clippy, 815 library, 90 terminal, 316 graphical,
+  16 installed or GPU checks and five installed terminal privacy tests.
+  Linux passed Clippy, the graphics suite, both Vulkan checks, the
+  hidden-ore regression and the terminal tests. The previous motion
+  checkpoint also passed all 814 library and 88 terminal tests on Linux.
+  At `d20ecaeb` the mixed-platform replay and restore checks passed.
+
 ### Movement and combat in wgpu at rules 111
 
 - The client presents three positions per visible step at 1×. Picking,

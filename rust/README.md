@@ -1751,6 +1751,11 @@ your selection appear as destination markers. Nearby markers share space
 and the map shows up to 24, prioritizing pending orders. Use the main
 view to target a unit, harvest ore or place buildings.
 
+With fog enabled, shared vision lets you see allied units. Their
+cargo, queues, power settings and mine targets stay private. The mine
+preview highlights ore in sight. The mine can also extract ore outside
+your current view.
+
 A crossed lightning bolt marks a power shortage. A red power switch
 means you turned the site off. An amber bar with five segments counts
 down a sale. Only the owner sees the switch and sale status.

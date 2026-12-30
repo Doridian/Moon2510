@@ -14,6 +14,7 @@ mod ed4;
 mod ed5;
 mod ed6;
 mod ed7;
+mod fog;
 mod foundations;
 pub(super) mod gifts;
 mod lc;
@@ -805,6 +806,11 @@ impl View {
                     continue;
                 }
                 let start = c.vertices.len();
+                let fog_edge = |c: &mut Canvas| {
+                    if w.fog_enabled() && visibility == Visibility::Visible {
+                        fog::edge(c, w, player, self.layer, at, [left, top], s);
+                    }
+                };
                 if self.layer == Layer::Tunnel {
                     tunnels::tile(c, w, player, at, [left, top], s);
                     if visibility == Visibility::Explored {
@@ -814,6 +820,7 @@ impl View {
                             }
                         }
                     }
+                    fog_edge(c);
                     continue;
                 }
                 let mut point = w
@@ -857,6 +864,7 @@ impl View {
                         *channel *= tint * fog;
                     }
                 }
+                fog_edge(c);
             }
         }
     }
@@ -2672,7 +2680,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         } else if !w.can_switch_power(u.id()) && !w.powered(u.id()) {
             format!("{name}  NO POWER")
         } else if building == Building::Mine {
-            if let Some(at) = sites::visible_deposit(w, u.player(), u.pos()) {
+            if let Some(at) = w.visible_mine_deposit(u.player(), u.pos()) {
                 format!("MINE  ORE AT {},{}", at.x, at.y)
             } else {
                 "MINE  NO ORE IN SIGHT".into()

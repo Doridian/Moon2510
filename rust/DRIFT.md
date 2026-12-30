@@ -29,6 +29,13 @@ are local effects. A burst requires a previously visible casualty and
 current sight of its anchor tile. Loading a game starts without them.
 Selling a building never generates a combat death effect.
 
+The map highlights deposits in sight. A nearer deposit beyond sight
+cannot mask a visible one. Extraction still follows the full simulation
+order. The terminal and graphical view conceal other players' loads,
+power, queues and mine targets under fog, including on allied units.
+These are Rust presentation fixes. The shoreline and fog boundary use
+local shading and leave pathfinding and sight unchanged.
+
 ## Training missions at rules 52
 
 The [tutorial controls](README.md#training-missions) lead through the

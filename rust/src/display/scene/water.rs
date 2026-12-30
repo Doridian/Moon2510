@@ -7,10 +7,16 @@ type Color = [f32; 4];
 fn depth(w: &World, player: Player, at: Pos, dx: i16, dy: i16) -> Option<u16> {
     let x = at.x.checked_add_signed(dx)?;
     let y = at.y.checked_add_signed(dy)?;
-    if Visibility::at(w, player, Pos { x, y }) == Visibility::Unseen {
+    let land = w.land();
+    let b = land.border();
+    if !(b..land.width() - b).contains(&x)
+        || !(b..land.height() - b).contains(&y)
+        || Visibility::at(w, player, Pos { x, y }) == Visibility::Unseen
+        || land.bridge(x, y).is_some()
+    {
         return None;
     }
-    let p = w.land().point(x, y)?;
+    let p = land.point(x, y)?;
     Some(p.water.saturating_sub(p.height))
 }
 
@@ -66,6 +72,84 @@ fn crest(c: &mut Canvas, [x, y]: [f32; 2], [dx, dy]: [f32; 2], width: f32, color
     }
 }
 
+// Split a wet tile into four quadrants. In each, trace a half bank, a
+// rounded inlet between two banks, or a cape around a dry diagonal. The
+// last case carries the wash between perpendicular banks on adjacent tiles.
+fn shore(
+    c: &mut Canvas,
+    at: Pos,
+    [x, y]: [f32; 2],
+    size: f32,
+    sides: [Option<u16>; 4],
+    diagonals: [Option<u16>; 4],
+) {
+    for i in 0..4 {
+        let a = sides[i] == Some(0);
+        let b = sides[(i + 3) % 4] == Some(0);
+        if !a && !b && diagonals[i] != Some(0) {
+            continue;
+        }
+        // Rotate one northwest quadrant clockwise. Each axis points
+        // inwards, so every triangle stays on the water side of the line.
+        let rotate = |u, v| match i {
+            0 => [u, v],
+            1 => [1. - v, u],
+            2 => [1. - u, 1. - v],
+            _ => [v, 1. - u],
+        };
+        let screen = |[u, v]: [f32; 2]| [x + u * size, y + v * size];
+        let section = |t: f32| {
+            let s = 1. - t;
+            let profile = |d: f32| match (a, b) {
+                (true, false) => rotate(0.5 * t, d),
+                (false, true) => rotate(d, 0.5 * t),
+                (true, true) => rotate(d + (0.5 - d) * s * s, d + (0.5 - d) * t * t),
+                (false, false) => rotate(d * s * (1. + t), d * t * (1. + s)),
+            };
+            // Sample at the dry rim in map space. Width and highlights
+            // agree at shared edges, even next to a frozen explored cell.
+            let [u, v] = profile(0.);
+            let px = f32::from(at.x) + u;
+            let py = f32::from(at.y) + v;
+            let swell = (px * 3.13 + py * 2.81).sin();
+            let fleck = (px * 8.17 - py * 7.43).cos();
+            let width = 0.145 + swell * 0.036 + fleck * 0.023;
+            let grain = 0.04 * fleck;
+            [
+                (0., [0.54 + grain, 0.46 + grain, 0.29, 0.91]),
+                (width * 0.65, [0.39, 0.48, 0.36, 0.76]),
+                (width, [0.72, 0.85, 0.76, 0.48 + 0.18 * fleck]),
+                (width + 0.15, [0.35, 0.72, 0.66, 0.]),
+            ]
+            .map(|(d, color)| (screen(profile(d)), color))
+        };
+        let steps = if a == b { 4 } else { 2 };
+        let mut prev = section(0.);
+        for j in 1..=steps {
+            let next = section(j as f32 / steps as f32);
+            if a && b {
+                // Fill the small pocket behind the curved inlet.
+                vertex(c, screen(rotate(0., 0.)), [0.54, 0.46, 0.29, 0.91]);
+                vertex(c, prev[0].0, prev[0].1);
+                vertex(c, next[0].0, next[0].1);
+            }
+            for k in 0..3 {
+                for (pos, color) in [
+                    prev[k],
+                    next[k],
+                    next[k + 1],
+                    prev[k],
+                    next[k + 1],
+                    prev[k + 1],
+                ] {
+                    vertex(c, pos, color);
+                }
+            }
+            prev = next;
+        }
+    }
+}
+
 pub(super) fn draw(
     c: &mut Canvas,
     w: &World,
@@ -74,22 +158,17 @@ pub(super) fn draw(
     [x, y]: [f32; 2],
     size: f32,
 ) {
-    let Some(d) = depth(w, player, at, 0, 0) else {
+    let Some(d @ 1..) = depth(w, player, at, 0, 0) else {
         return;
     };
     let lava = w.land().is_lava();
-    let [n, e, s, west] =
-        [(0, -1), (1, 0), (0, 1), (-1, 0)].map(|(dx, dy)| depth(w, player, at, dx, dy));
-    let corners = [
-        (-1, -1, west, n),
-        (1, -1, n, e),
-        (1, 1, e, s),
-        (-1, 1, s, west),
-    ]
-    .map(|(dx, dy, a, b)| {
-        let u = if dx < 0 { 0. } else { 1. };
-        let v = if dy < 0 { 0. } else { 1. };
-        let depths = [Some(d), a, b, depth(w, player, at, dx, dy)];
+    let sides = [(0, -1), (1, 0), (0, 1), (-1, 0)].map(|(dx, dy)| depth(w, player, at, dx, dy));
+    let diagonals =
+        [(-1, -1), (1, -1), (1, 1), (-1, 1)].map(|(dx, dy)| depth(w, player, at, dx, dy));
+    let corners = [0, 1, 2, 3].map(|i| {
+        let u = if i == 0 || i == 3 { 0. } else { 1. };
+        let v = if i < 2 { 0. } else { 1. };
+        let depths = [Some(d), sides[i], sides[(i + 3) % 4], diagonals[i]];
         let color = shade(depths, f32::from(at.x) + u, f32::from(at.y) + v, lava);
         ([x + u * size, y + v * size], color)
     });
@@ -132,8 +211,8 @@ pub(super) fn draw(
     } else {
         [0.80, 0.96, 0.89, 0.54]
     };
-    for (i, side) in [n, e, s, west].into_iter().enumerate() {
-        if side != Some(0) {
+    for (i, side) in sides.into_iter().enumerate() {
+        if !lava || side != Some(0) {
             continue;
         }
         let [a, b] = corners[i].0;
@@ -172,6 +251,9 @@ pub(super) fn draw(
             color,
         );
     }
+    if !lava {
+        shore(c, at, [x, y], size, sides, diagonals);
+    }
 }
 
 #[cfg(test)]
@@ -209,9 +291,96 @@ mod tests {
                 v.dedup();
                 v
             };
-            assert_eq!(samples(&a).len(), 2);
+            // Two base colors plus a complete wash profile where the
+            // northern bank crosses the shared edge at normal zoom.
+            assert_eq!(samples(&a).len(), if size < 16. { 2 } else { 6 });
             assert_eq!(samples(&a), samples(&b));
         }
+        Ok(())
+    }
+
+    #[test]
+    fn a_dry_diagonal_rounds_the_corner_and_matches_both_banks() {
+        // One dry cell surrounded clockwise by three wet cells.
+        // Use logical coordinates. Canvas::new scales a physical 128px
+        // window up to the minimum 1200px layout.
+        let [mut cape, mut north, mut west] = std::array::from_fn(|_| Canvas {
+            w: 128.,
+            h: 128.,
+            ..Canvas::new(1200, 740)
+        });
+        let wet = Some(256);
+        let dry = Some(0);
+        shore(
+            &mut cape,
+            Pos { x: 4, y: 4 },
+            [64., 64.],
+            64.,
+            [wet; 4],
+            [dry, wet, wet, wet],
+        );
+        shore(
+            &mut north,
+            Pos { x: 4, y: 3 },
+            [64., 0.],
+            64.,
+            [wet, wet, wet, dry],
+            [wet; 4],
+        );
+        shore(
+            &mut west,
+            Pos { x: 3, y: 4 },
+            [0., 64.],
+            64.,
+            [dry, wet, wet, wet],
+            [wet; 4],
+        );
+        let edge = |c: &Canvas, axis: usize| {
+            let mut v: Vec<_> = c
+                .vertices
+                .iter()
+                .filter(|v| v.pos[axis] == 0.)
+                .map(|v| (v.pos[1 - axis], v.color))
+                .collect();
+            v.sort_by(|a, b| a.0.total_cmp(&b.0));
+            v.dedup();
+            v
+        };
+        assert_eq!(edge(&cape, 0).len(), 4);
+        assert_eq!(edge(&cape, 1).len(), 4);
+        assert_eq!(edge(&cape, 0), edge(&west, 0));
+        assert_eq!(edge(&cape, 1), edge(&north, 1));
+        assert!(cape.vertices.iter().any(|v| v.pos[0] > 0. && v.pos[1] < 0.));
+        assert!(
+            cape.vertices
+                .iter()
+                .all(|v| (0.0..=0.5).contains(&v.pos[0]) && (-0.5..=0.).contains(&v.pos[1]))
+        );
+    }
+
+    #[test]
+    fn no_wash_on_dry_unseen_or_missing_ground() -> crate::Result<()> {
+        let mut w = lake()?;
+        w.enable_fog()?;
+        let mut c = Canvas::new(128, 128);
+        let player = Player(0);
+        let dry = Pos { x: 10, y: 2 };
+        let hidden = Pos { x: 12, y: 4 };
+        assert_eq!(depth(&w, player, dry, 0, 0), Some(0));
+        assert_eq!(depth(&w, player, hidden, 0, 0), None);
+        assert_eq!(depth(&w, player, dry, 0, -3), None);
+        for at in [dry, hidden] {
+            draw(&mut c, &w, player, at, [0., 0.], 32.);
+        }
+        shore(
+            &mut c,
+            Pos { x: 12, y: 3 },
+            [0., 0.],
+            32.,
+            [None, Some(256), None, Some(128)],
+            [None; 4],
+        );
+        assert!(c.vertices.is_empty());
         Ok(())
     }
 
