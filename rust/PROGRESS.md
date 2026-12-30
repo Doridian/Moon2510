@@ -75,6 +75,23 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Replay PNG export at rules 114
+
+- [Screenshot](src/display.rs) uses the normal replay driver and window
+  draw list. Advance each visible tick to the requested time, retain
+  its triangles, then finish validating the tape before GPU allocation.
+  [Output checks](src/recovery_file.rs) reject occupied names and
+  conflicts with the final save. No display server or window is needed.
+- [CLI tests](tests/screenshot.rs) start from tick 10, capture tick 23
+  and compare all 20 ticks and the tick-30 save. A bad terminator or
+  tick-30 order checksum must suppress the earlier shot. Run
+  `cargo test --locked --features graphics --test screenshot -- --include-ignored`
+  on a GPU or Mesa Lavapipe.
+- Both CLI tests passed on Lavapipe. Linux also passed 399 graphics
+  tests, four offscreen checks, both parser cases without graphics and
+  strict Clippy. The four-player Basin capture at tick 151 reproduced
+  the original tick-220 save byte for byte.
+
 ### Network guardrails at rules 114
 
 - [Guest setup](src/display/browser/setup/fetch_tests.rs) starts with

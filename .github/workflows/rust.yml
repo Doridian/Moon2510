@@ -51,6 +51,10 @@ jobs:
         timeout-minutes: 3
         run: cargo test --locked --features graphics --bin moon2510 offscreen_triangle -- --ignored --test-threads=1 --nocapture
 
+      - name: Export a verified mid-turn replay PNG without a window
+        timeout-minutes: 3
+        run: cargo test --locked --features graphics --test screenshot -- --include-ignored --test-threads=1
+
   native:
     # A capacity queue on one platform must not hold up the other builds.
     concurrency:

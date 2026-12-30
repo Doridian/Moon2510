@@ -525,7 +525,6 @@ impl Renderer {
     }
 }
 
-#[cfg(test)]
 fn read_frame(renderer: &Renderer, target: &wgpu::Texture) -> Result<Vec<u8>> {
     use std::{sync::mpsc, time::Duration};
     let device = &renderer.device;
@@ -828,7 +827,27 @@ fn offscreen_triangle_projected_shadow() -> Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
+const BOARD_WIDTH: u32 = 1280;
+const BOARD_HEIGHT: u32 = 768;
+
+pub(super) fn board_canvas() -> Canvas {
+    Canvas::new(BOARD_WIDTH, BOARD_HEIGHT)
+}
+
+pub(super) fn board_png(app: &super::App, canvas: &Canvas) -> Result<Vec<u8>> {
+    let (mut renderer, target) = board_target(app)?;
+    renderer.draw(&target, &canvas.vertices, Some(&canvas.placements))?;
+    let pixels = read_frame(&renderer, &target)?;
+    let mut output = Vec::new();
+    let mut encoder = png::Encoder::new(&mut output, target.width(), target.height());
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header()?;
+    writer.write_image_data(&pixels)?;
+    writer.finish()?;
+    Ok(output)
+}
+
 fn board_target(app: &super::App) -> Result<(Renderer, wgpu::Texture)> {
     let instance = wgpu::Instance::default();
     let adapter = block_on(instance.request_adapter(&Default::default()))?;
@@ -842,8 +861,8 @@ fn board_target(app: &super::App) -> Result<(Renderer, wgpu::Texture)> {
     let target = renderer.device.create_texture(&wgpu::TextureDescriptor {
         label: Some("tactical frame"),
         size: wgpu::Extent3d {
-            width: 1280,
-            height: 768,
+            width: BOARD_WIDTH,
+            height: BOARD_HEIGHT,
             depth_or_array_layers: 1,
         },
         mip_level_count: 1,

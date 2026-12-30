@@ -1530,6 +1530,53 @@ impl ApplicationHandler for App {
     }
 }
 
+/// Capture a single presented tick without opening a window. Walk all
+/// preceding frames so headings, fog history and transient hits match play.
+pub(super) fn screenshot(
+    ready: crate::Prepared,
+    wanted: u64,
+    path: &std::path::Path,
+) -> Result<Match> {
+    let start = ready.state.game.world().tick();
+    if wanted < start {
+        return Err(
+            format!("requested tick {wanted} is before replay checkpoint at tick {start}").into(),
+        );
+    }
+    let mut app = with_assets(ready);
+    let mut tick = start;
+    while tick < wanted {
+        let state = app.state.as_mut().expect("offline replay");
+        state.advance(Vec::new())?;
+        if state.game.world().tick() == tick {
+            return Err(
+                format!("replay stopped at tick {tick} before requested tick {wanted}").into(),
+            );
+        }
+        for index in 0..TICKS_PER_TURN {
+            app.show_frame(index);
+            tick = app
+                .state
+                .as_ref()
+                .expect("offline replay")
+                .game
+                .frame(index)
+                .tick();
+            if tick == wanted {
+                break;
+            }
+        }
+    }
+    let mut canvas = gpu::board_canvas();
+    app.frame(&mut canvas, app.state.as_ref().expect("offline replay"));
+    // Keep only the CPU draw list while checking all remaining commands,
+    // checksums and the recording terminator. No GPU or PNG on a bad tail.
+    let state = app.state.take().expect("offline replay").terminal()?;
+    let bytes = gpu::board_png(&app, &canvas)?;
+    crate::recovery_file::write_new(path, &bytes)?;
+    Ok(state)
+}
+
 pub(super) fn run(ready: crate::Prepared) -> Result<Match> {
     let mut app = with_assets(ready);
     EventLoop::new()?.run_app(&mut app)?;

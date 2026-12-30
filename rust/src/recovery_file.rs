@@ -47,12 +47,19 @@ fn output_key(path: &Path) -> io::Result<PathBuf> {
 /// No files are reserved here. All writes still require create_new.
 pub(super) fn preflight(opts: &crate::options::Options) -> crate::Result<()> {
     // Setup chooses host or join later. Check its output paths now.
-    if !opts.setup && !matches!(opts.mode, crate::Mode::Host(_) | crate::Mode::Join(_)) {
+    if opts.screenshot.is_none()
+        && !opts.setup
+        && !matches!(opts.mode, crate::Mode::Host(_) | crate::Mode::Join(_))
+    {
         return Ok(());
     }
     let temp = opts.autosave.as_deref().map(part_path);
     let mut outputs: Vec<(&str, PathBuf)> = Vec::new();
     for (flag, path) in [
+        (
+            "--screenshot",
+            opts.screenshot.as_ref().map(|(_, path)| Path::new(path)),
+        ),
         ("--record", opts.record.as_deref().map(Path::new)),
         ("--save", opts.save.as_deref().map(Path::new)),
         ("--autosave", opts.autosave.as_deref()),

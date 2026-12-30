@@ -1680,6 +1680,26 @@ verified turn. These controls stop at either end of that turn. Press
 earlier than the verified state. Saving still uses the verified turn
 boundary. Use a range to watch older turns.
 
+### Export one replay frame
+
+Use a graphics build to capture a 1280×768 PNG without opening a window.
+The tick is absolute, including for recordings started from a checkpoint.
+Any recorded tick works, including the opening position and individual
+ticks inside a turn. For example, to inspect tick 23, run
+
+```sh
+cargo run --locked --features graphics -- replay ../scratch/opening.rec --arena --screenshot 23 ../scratch/t23.png
+```
+
+The camera starts at the replay player's home. The client presents the
+preceding ticks to recover movement, firing and impact history, then
+verifies the entire recording before creating the file. Use a fresh
+filename. A graphics adapter or software Vulkan is required. Local art
+and GPU filtering can change the appearance between machines.
+
+With this option, `--trace` covers the whole recording and `--save`
+writes its final state. Use `--window` and turn ranges separately.
+
 ### Replay a turn range
 
 Use absolute ticks at five-tick boundaries. For example, in the opening

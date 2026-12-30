@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Replay images at rules 114
+
+The Rust command `replay --screenshot` captures one absolute tick of
+a verified Rust recording. It uses the opening camera and the selected
+player's view. Recording a checkpoint cannot recover pre-checkpoint
+effect history. GPU pixels are local presentation data. The cross-play
+comparison still uses tick reports, recordings and synchronized state.
+
 ## Network setup and interrupted turns at rules 114
 
 A fresh map can start in a draw with one set of teams and be playable

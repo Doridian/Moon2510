@@ -972,6 +972,10 @@ fn run() -> Result<()> {
 
 fn play(opts: options::Options) -> Result<Option<Match>> {
     #[cfg(feature = "graphics")]
+    if let Some((tick, path)) = opts.screenshot.clone() {
+        return display::screenshot(prepare(opts)?, tick, Path::new(&path)).map(Some);
+    }
+    #[cfg(feature = "graphics")]
     if opts.window {
         if matches!(opts.mode, Mode::Host(_) | Mode::Join(_))
             || opts.setup

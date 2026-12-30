@@ -156,6 +156,10 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --to-tick N                   Replay through this confirmed tick (default recording end)
                                 Both are absolute multiples of 5 within the recording.
                                 --trace prints ticks strictly after the start through the end.
+  --screenshot TICK FILE.png    Capture a replay at any absolute tick, including between
+                                turns (graphics feature). Verifies the full recording.
+                                --trace and --save cover the full replay. Incompatible
+                                with --window, --from-tick and --to-tick.
   --record FILE                 Write a new recording
   --save FILE                   Write a new checkpoint on exit
   --load FILE                   Resume a checkpoint using the same terrain
@@ -251,13 +255,15 @@ fn factory_slots(value: &str) -> Result<u8> {
 fn replay_tick(flag: &str, value: &str) -> Result<u64> {
     let step = moon2510::session::TICKS_PER_TURN as u64;
     let max = u64::from(u32::MAX) * step;
-    value
+    let tick = value
         .parse::<u64>()
         .ok()
-        .filter(|&n| {
-            n <= max && n.is_multiple_of(step) && value.bytes().all(|b| b.is_ascii_digit())
-        })
-        .ok_or_else(|| format!("{flag} requires a multiple of {step} from 0 to {max}").into())
+        .filter(|&n| n <= max && value.bytes().all(|b| b.is_ascii_digit()))
+        .ok_or_else(|| format!("{flag} requires a tick from 0 to {max}"))?;
+    if flag != "--screenshot" && !tick.is_multiple_of(step) {
+        return Err(format!("{flag} requires a multiple of {step} from 0 to {max}").into());
+    }
+    Ok(tick)
 }
 
 #[derive(Clone)]
@@ -281,6 +287,7 @@ pub(super) struct Options {
     pub(super) turns: Option<u32>,
     pub(super) from_tick: Option<u64>,
     pub(super) to_tick: Option<u64>,
+    pub(super) screenshot: Option<(u64, String)>,
     pub(super) players: Option<u8>,
     pub(super) teams: Option<Vec<u8>>,
     pub(super) bots: Vec<u8>,
@@ -358,6 +365,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         turns: None,
         from_tick: None,
         to_tick: None,
+        screenshot: None,
         players: None,
         teams: None,
         bots: Vec::new(),
@@ -420,9 +428,21 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--bots" if opts.bots.is_empty() => opts.bots = bot_slots(&value()?)?,
             "--seed" => opts.seed = Some(value()?.parse()?),
             "--turns" => opts.turns = Some(value()?.parse()?),
-            "--from-tick" | "--to-tick" => {
+            "--from-tick" | "--to-tick" | "--screenshot" => {
                 if !matches!(opts.mode, Mode::Replay(_)) {
                     return Err(format!("{flag} only applies to replay").into());
+                }
+                if flag == "--screenshot" {
+                    if opts.screenshot.is_some() {
+                        return Err("duplicate --screenshot".into());
+                    }
+                    let tick = replay_tick(&flag, &value()?)?;
+                    let file = value()?;
+                    if file.trim().is_empty() {
+                        return Err("--screenshot requires an output file".into());
+                    }
+                    opts.screenshot = Some((tick, file));
+                    continue;
                 }
                 let bound = if flag == "--from-tick" {
                     &mut opts.from_tick
@@ -606,6 +626,28 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         && start > end
     {
         return Err("--from-tick must not exceed --to-tick".into());
+    }
+    if let Some((_, output)) = &opts.screenshot {
+        if opts.window || opts.from_tick.is_some() || opts.to_tick.is_some() {
+            return Err(
+                "--screenshot cannot be used with --window, --from-tick or --to-tick".into(),
+            );
+        }
+        // Compare relative names consistently, including a leading "./".
+        let path = |file: &str| {
+            let mut p = PathBuf::from(".").join(file);
+            if cfg!(any(windows, target_os = "macos")) {
+                p.as_mut_os_string().make_ascii_lowercase();
+            }
+            p
+        };
+        if opts
+            .save
+            .as_ref()
+            .is_some_and(|save| path(save) == path(output))
+        {
+            return Err("--screenshot and --save require different output files".into());
+        }
     }
     let from_host = opts.settings == Source::Query;
     if from_host {
@@ -822,12 +864,100 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     if opts.fog && (opts.load.is_some() || matches!(opts.mode, Mode::Replay(_))) {
         return Err("the checkpoint or replay already defines fog of war".into());
     }
+    if opts.screenshot.is_some() && !cfg!(feature = "graphics") {
+        return Err("--screenshot needs a build with --features graphics".into());
+    }
     Ok(opts)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replay_screenshot_accepts_exact_ticks_and_keeps_full_replay_outputs() {
+        assert!(
+            parse("replay".into(), ["rec".into()].into_iter())
+                .unwrap()
+                .screenshot
+                .is_none()
+        );
+        for (value, expected) in [
+            ("0", 0),
+            ("0003", 3),
+            ("5", 5),
+            ("21474836475", 21_474_836_475),
+        ] {
+            let args = [
+                "rec",
+                "--trace",
+                "--screenshot",
+                value,
+                "my frame.png",
+                "--browse",
+                "data",
+                "--save",
+                "final.save",
+            ];
+            let result = parse("replay".into(), args.into_iter().map(str::to_owned));
+            if cfg!(feature = "graphics") {
+                let opts = result.unwrap();
+                assert_eq!(opts.screenshot, Some((expected, "my frame.png".into())));
+                assert_eq!((opts.from_tick, opts.to_tick), (None, None));
+                assert!(opts.trace && !opts.window && matches!(opts.map, Map::Browse(_)));
+                assert_eq!(opts.save.as_deref(), Some("final.save"));
+            } else {
+                let error = result.err().unwrap().to_string();
+                assert!(error.contains("--screenshot") && error.contains("--features graphics"));
+            }
+        }
+    }
+
+    #[test]
+    fn screenshot_rejects_invalid_arguments_before_checking_graphics() {
+        let reject = |mode: &str, args: &[&str]| {
+            let result = parse(mode.into(), args.iter().copied().map(str::to_owned));
+            let error = result.err().unwrap().to_string();
+            assert!(
+                !error.contains("--features graphics"),
+                "{mode} {args:?} {error}"
+            );
+        };
+        for tick in [
+            "",
+            "-1",
+            "+1",
+            "1.5",
+            " 1",
+            "1 ",
+            "３",
+            "21474836476",
+            "18446744073709551616",
+        ] {
+            reject("replay", &["rec", "--screenshot", tick, "frame.png"]);
+        }
+        for file in ["", "  ", "--trace", "--window"] {
+            reject("replay", &["rec", "--screenshot", "3", file]);
+        }
+        for args in [
+            "replay rec --screenshot",
+            "replay rec --screenshot 7",
+            "replay rec --screenshot 3 a.png --screenshot 4 b.png",
+            "replay rec --window --screenshot 0 a.png",
+            "replay rec --screenshot 7 a.png --from-tick 0",
+            "replay rec --to-tick 10 --screenshot 7 a.png",
+            "replay rec --save a.png --screenshot 0 a.png",
+            "replay rec --screenshot 7 ./a.png --save a.png",
+            "play --screenshot 7 a.png",
+            "demo --screenshot 7 a.png",
+            "skirmish --screenshot 7 a.png",
+            "host addr --screenshot 7 a.png",
+            "join addr --screenshot 7 a.png",
+        ] {
+            let mut words = args.split_whitespace();
+            reject(words.next().unwrap(), &words.collect::<Vec<_>>());
+        }
+    }
 
     #[test]
     fn replay_tick_bounds_are_absolute_optional_and_can_coincide() {
