@@ -150,6 +150,7 @@ display effects and stay out of saves and tick checksums.
 | F7 or click Export | Export a recovery file after a network skirmish stops unexpectedly |
 | F8 | Write the confirmed skirmish turn to a new save file |
 | F10 | Switch between 3D models and tactical symbols during play or replay |
+| F12 | Save a PNG of the current match window |
 | F5 or F9 | Save or restore the selected local bookmark. Restoring leaves the game paused. |
 | Home | Recenter on your side or follow the mission vehicle in a demo |
 | Arrow keys or middle drag | Pan the board |
@@ -166,6 +167,20 @@ Bookmarks last until the window closes. They restore the committed turn,
 camera, selection and remaining turn budget. Submit or undo outstanding
 orders first. Bookmarks are disabled for network play, recordings and
 replays. Use `--save` and `--load` for files that survive a restart.
+
+### Capture a window
+
+Press **F12** during a local match, replay or network game. The PNG
+includes the current camera, visible tick, fog and HUD. For example,
+`moon-p0-t151.png` shows player 0 at tick 151. The file goes in the
+working directory. Further shots of the same tick get numbered suffixes.
+Wait for a turn in progress to be confirmed before taking a network shot.
+
+The window submits a separate draw at the current render resolution.
+A worker reads and encodes it while play continues. Only one shot
+can be pending. The limit is 16,777,216 pixels and may be lower on
+some adapters. Use [replay export](#export-one-replay-frame) for a
+fixed 1280×768 view without opening a window.
 
 ### Save a skirmish during play
 
@@ -2254,6 +2269,19 @@ must match the live sender before forwarding, regardless of TCP packet
 boundaries. The test checks the final save and recording against offline
 play. This runs on loopback. A live cross-OS match is a separate check.
 
+Use `MOON_INTERCHANGE` to select an artifact directory containing
+all three CI downloads. For a two-platform check set only
+`MOON_INTERCHANGE_MAC_LINUX` or `MOON_INTERCHANGE_LINUX_WINDOWS`.
+Keep the original directory names. Use a matching build for the
+recording format and rules. For example, run
+
+```sh
+MOON_INTERCHANGE_LINUX_WINDOWS=../artifacts cargo test --locked --lib --test crossplay --test ore_fog --test recovery_cli interchange -- --include-ignored
+```
+
+The full CI run requires all three platforms. Missing or duplicate
+directories fail the check.
+
 Three peers reconnect over loopback with recovery files from all three
 builds, testing a host swap with a one-turn discrepancy. Two peers also
 load a save made during takeoff and switch hosts twice while comparing
@@ -2267,7 +2295,7 @@ three consecutive loopback TCP ports so each peer listens on its
 own port and connects to the two others through the forwarded ports.
 Set `MOON_DAM_PORT` to the first port, `MOON_TEST_OUTPUT` to the
 local artifact directory and `MOON_DAM_SLOT` to 0, 1 or 2. Leave
-the two interchange root variables unset. Start the slots in order
+all interchange root variables unset. Start the slots in order
 with `cargo test --locked --lib interchange_dam_handoff -- --ignored --nocapture`.
 
 Columns are tick, dynamic world checksum and committed order checksum.

@@ -2,6 +2,7 @@
 //! TCP exchange runs off the event thread. No GPU or wall time enters a tick.
 mod art;
 mod browser;
+mod capture;
 pub(super) use browser::browse;
 mod facing;
 mod gpu;
@@ -129,6 +130,7 @@ struct App {
     bookmarks: scene::bookmarks::Bookmarks,
     notice: Option<String>,
     save_after_exchange: bool,
+    frame_export: Option<capture::Export>,
     results_hidden: bool,
     state: Option<Match>,
     exchange: Option<JoinHandle<ExchangeResult>>,
@@ -194,6 +196,7 @@ impl App {
             bookmarks: Default::default(),
             notice: None,
             save_after_exchange: false,
+            frame_export: None,
             results_hidden: false,
             running: state.auto,
             speed: Speed::Normal,
@@ -749,6 +752,9 @@ impl App {
         ) {
             return Ok(());
         }
+        if key == KeyCode::F12 {
+            return self.capture_window();
+        }
         self.grab = None;
         if self.help_open {
             if matches!(key, KeyCode::Escape | KeyCode::F1) {
@@ -1294,6 +1300,7 @@ impl App {
     }
 
     fn poll(&mut self, events: &ActiveEventLoop) -> Result<()> {
+        self.poll_export();
         if self.exchange.as_ref().is_some_and(|job| job.is_finished()) {
             self.finish_exchange()?;
         }
@@ -1325,6 +1332,8 @@ impl App {
             } else {
                 deadline
             })
+        } else if self.frame_export.is_some() {
+            ControlFlow::WaitUntil(presentation_time() + Duration::from_millis(40))
         } else {
             ControlFlow::Wait
         });
@@ -1454,7 +1463,10 @@ impl ApplicationHandler for App {
                     }
                     Ok(())
                 } else {
-                    self.notice = None;
+                    // Preserve the current HUD through the capture draw.
+                    if key != KeyCode::F12 {
+                        self.notice = None;
+                    }
                     let result = self.key(key);
                     key_notice = self.notice.take();
                     result
@@ -1699,6 +1711,18 @@ fn with_assets(ready: crate::Prepared) -> App {
 }
 
 fn result(mut app: App) -> Result<Match> {
+    let export = app.frame_export.take();
+    // Resolve TCP confirmation first. A PNG error must never replace the
+    // match result or promote a turn that was pending when we closed.
+    let closed = closed_match(app);
+    if let Some(job) = export {
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), "{}", job.report());
+    }
+    closed
+}
+
+fn closed_match(mut app: App) -> Result<Match> {
     if let Some(e) = app.error {
         return Err(e);
     }

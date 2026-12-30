@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Window PNGs at rules 116
+
+F12 captures the presented match, including a partial turn while
+inspecting a recording. A live replay window can take a screenshot
+before checking the rest of a tape. The offline `--screenshot`
+command still validates the entire recording before writing. The
+image worker has no access to the simulation or peer connections.
+
 ## Replay coordinates at rules 116
 
 Hovering over the map or minimap in a skirmish replay shows tile

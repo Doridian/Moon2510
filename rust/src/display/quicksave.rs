@@ -44,6 +44,12 @@ impl App {
     }
 }
 
+enum Export {
+    Quicksave,
+    Recovery,
+    Screenshot,
+}
+
 pub(super) fn export_in(
     directory: &Path,
     reserved: Option<&str>,
@@ -52,8 +58,38 @@ pub(super) fn export_in(
     recovery: bool,
     bytes: &[u8],
 ) -> Result<String> {
+    let export = if recovery {
+        Export::Recovery
+    } else {
+        Export::Quicksave
+    };
+    write_export(directory, reserved, slot, tick, export, bytes)
+}
+
+pub(super) fn screenshot_in(
+    directory: &Path,
+    reserved: Option<&str>,
+    slot: u8,
+    tick: u64,
+    bytes: &[u8],
+) -> Result<String> {
+    write_export(directory, reserved, slot, tick, Export::Screenshot, bytes)
+}
+
+fn write_export(
+    directory: &Path,
+    reserved: Option<&str>,
+    slot: u8,
+    tick: u64,
+    export: Export,
+    bytes: &[u8],
+) -> Result<String> {
     let stem = format!("moon-p{slot}-t{tick}");
-    let extension = if recovery { "resume" } else { "save" };
+    let (extension, kind) = match export {
+        Export::Quicksave => ("save", "quicksave"),
+        Export::Recovery => ("resume", "recovery"),
+        Export::Screenshot => ("png", "screenshot"),
+    };
     let reserved = reserved.and_then(|path| Path::new(path).file_name());
     // Each participant may share a folder with another running client.
     // Let exclusive creation decide which name is free.
@@ -74,7 +110,6 @@ pub(super) fn export_in(
             Err(e) => return Err(format!("Could not save {name}: {e}").into()),
         }
     }
-    let kind = if recovery { "recovery" } else { "quicksave" };
     Err(format!("All {kind} names for this turn are taken").into())
 }
 
@@ -99,6 +134,38 @@ mod tests {
         let result = test(&dir);
         fs::remove_dir_all(dir)?;
         result
+    }
+
+    #[test]
+    fn simultaneous_screenshots_skip_reserved_and_occupied_names() -> Result<()> {
+        in_dir("screenshots", |dir| {
+            let reserved = Some("./MOON-P3-T41.PNG");
+            write_new(&dir.join("moon-p3-t41-1.png"), b"keep")?;
+            let start = std::sync::Barrier::new(2);
+            let mut names = std::thread::scope(|scope| {
+                let start = &start;
+                (*b"ab")
+                    .map(|tag| {
+                        scope.spawn(move || {
+                            start.wait();
+                            screenshot_in(dir, reserved, 3, 41, &[tag]).unwrap()
+                        })
+                    })
+                    .map(|worker| worker.join().unwrap())
+            });
+            for (name, tag) in names.iter().zip(*b"ab") {
+                assert_eq!(fs::read(dir.join(name))?, [tag]);
+            }
+            names.sort();
+            assert_eq!(names, ["moon-p3-t41-2.png", "moon-p3-t41-3.png"]);
+            assert!(!dir.join("moon-p3-t41.png").exists());
+            assert_eq!(fs::read(dir.join("moon-p3-t41-1.png"))?, b"keep");
+            assert_eq!(
+                screenshot_in(dir, reserved, 3, 42, b"next")?,
+                "moon-p3-t42.png"
+            );
+            Ok(())
+        })
     }
 
     #[test]

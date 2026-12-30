@@ -327,7 +327,7 @@ fn reconnect_after_disconnect_with_a_different_host() {
 }
 
 #[test]
-#[ignore = "set MOON_INTERCHANGE or MOON_INTERCHANGE_MAC_LINUX and allow loopback sockets"]
+#[ignore = "set a native interchange root and allow loopback sockets"]
 fn interchange_flight_handoff() {
     let builds = native::native_outputs().expect("missing native artifact root");
     let [first, second, reference] = native::roles(&builds);
@@ -397,7 +397,7 @@ fn interchange_flight_handoff() {
 }
 
 #[test]
-#[ignore = "set MOON_INTERCHANGE or MOON_INTERCHANGE_MAC_LINUX and allow loopback sockets"]
+#[ignore = "set a native interchange root and allow loopback sockets"]
 fn interchange_recovery() {
     let builds = native::native_outputs().expect("missing native artifact root");
     let [first, second, reference] = native::roles(&builds);

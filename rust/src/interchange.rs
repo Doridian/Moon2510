@@ -53,10 +53,12 @@ pub(crate) use native::native_outputs;
 fn interchange_roles() {
     use std::path::Path;
     let [linux, windows, mac] = ["linux", "windows", "mac"].map(Path::new);
-    let mut pair = [linux, mac].map(PathBuf::from);
-    assert_eq!(native::roles(&pair), [linux, mac, mac]);
-    pair.rotate_left(1);
-    assert_eq!(native::roles(&pair), [mac, linux, linux]);
+    for partner in [windows, mac] {
+        let mut pair = [linux, partner].map(PathBuf::from);
+        assert_eq!(native::roles(&pair), [linux, partner, partner]);
+        pair.rotate_left(1);
+        assert_eq!(native::roles(&pair), [partner, linux, linux]);
+    }
     let all = [linux, windows, mac].map(PathBuf::from);
     assert_eq!(native::roles(&all), [linux, windows, mac]);
 }

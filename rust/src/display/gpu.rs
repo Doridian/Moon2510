@@ -5,6 +5,7 @@
 mod atlas_test;
 #[cfg(test)]
 mod board_test;
+mod capture;
 mod mip;
 mod model;
 
@@ -188,6 +189,14 @@ pub(super) struct Gpu {
     model: Option<Arc<models::Models>>,
 }
 
+// No window, surface or borrowed canvas needs to travel to the PNG worker.
+pub(super) struct Capture {
+    target: wgpu::Texture,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    error: Arc<OnceLock<String>>,
+}
+
 impl Gpu {
     pub(super) fn new(
         window: Arc<Window>,
@@ -241,6 +250,15 @@ impl Gpu {
         {
             surface.configure(&self.renderer.device, &self.config);
         }
+    }
+
+    pub(super) fn capture(&mut self, canvas: &Canvas) -> Result<Capture> {
+        let target = self.renderer.capture_target(
+            self.config.width,
+            self.config.height,
+            self.config.format,
+        )?;
+        self.renderer.capture(canvas, target)
     }
 
     pub(super) fn draw(&mut self, canvas: &Canvas) -> Result<()> {
@@ -438,10 +456,7 @@ impl Renderer {
     }
 
     fn check(&self) -> Result<()> {
-        if let Some(message) = self.error.get() {
-            return Err(message.clone().into());
-        }
-        Ok(())
+        check_error(&self.error)
     }
 
     fn buffer(device: &wgpu::Device, size: u64) -> wgpu::Buffer {
@@ -525,49 +540,16 @@ impl Renderer {
     }
 }
 
-fn read_frame(renderer: &Renderer, target: &wgpu::Texture) -> Result<Vec<u8>> {
-    use std::{sync::mpsc, time::Duration};
-    let device = &renderer.device;
-    let width = target.width() * 4;
-    let pitch = width.next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
-    let readback = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("frame readback"),
-        size: u64::from(pitch) * u64::from(target.height()),
-        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-        mapped_at_creation: false,
-    });
-    let mut encoder = device.create_command_encoder(&Default::default());
-    encoder.copy_texture_to_buffer(
-        target.as_image_copy(),
-        wgpu::TexelCopyBufferInfo {
-            buffer: &readback,
-            layout: wgpu::TexelCopyBufferLayout {
-                bytes_per_row: Some(pitch),
-                ..Default::default()
-            },
-        },
-        target.size(),
-    );
-    let submission_index = renderer.queue.submit([encoder.finish()]);
-    let (tx, rx) = mpsc::channel();
-    readback.map_async(wgpu::MapMode::Read, .., move |result| {
-        let _ = tx.send(result);
-    });
-    device.poll(wgpu::PollType::Wait {
-        submission_index,
-        timeout: Some(Duration::from_secs(10)),
-    })?;
-    renderer.check()?;
-    rx.recv_timeout(Duration::from_secs(1))??;
+fn check_error(error: &OnceLock<String>) -> Result<()> {
+    if let Some(message) = error.get() {
+        return Err(message.clone().into());
+    }
+    Ok(())
+}
 
-    let frame = readback.get_mapped_range(..)?;
-    let pixels = frame
-        .chunks(pitch as usize)
-        .flat_map(|row| row[..width as usize].iter().copied())
-        .collect();
-    drop(frame);
-    readback.unmap();
-    Ok(pixels)
+#[cfg(test)]
+fn read_frame(renderer: &Renderer, target: &wgpu::Texture) -> Result<Vec<u8>> {
+    capture::readback(&renderer.device, &renderer.queue, &renderer.error, target)
 }
 
 #[test]
@@ -836,16 +818,7 @@ pub(super) fn board_canvas() -> Canvas {
 
 pub(super) fn board_png(app: &super::App, canvas: &Canvas) -> Result<Vec<u8>> {
     let (mut renderer, target) = board_target(app)?;
-    renderer.draw(&target, &canvas.vertices, Some(&canvas.placements))?;
-    let pixels = read_frame(&renderer, &target)?;
-    let mut output = Vec::new();
-    let mut encoder = png::Encoder::new(&mut output, target.width(), target.height());
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder.write_header()?;
-    writer.write_image_data(&pixels)?;
-    writer.finish()?;
-    Ok(output)
+    renderer.capture(canvas, target)?.png()
 }
 
 fn board_target(app: &super::App) -> Result<(Renderer, wgpu::Texture)> {
@@ -858,21 +831,7 @@ fn board_target(app: &super::App) -> Result<(Renderer, wgpu::Texture)> {
         app.terrain.as_ref().map(|t| t.pixels.as_slice()),
         app.model.as_ref().map(|m| m.meshes.as_slice()),
     )?;
-    let target = renderer.device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("tactical frame"),
-        size: wgpu::Extent3d {
-            width: BOARD_WIDTH,
-            height: BOARD_HEIGHT,
-            depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        texture_binding_view_dimension: None,
-        format,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
-        view_formats: &[],
-    });
+    let target = renderer.capture_target(BOARD_WIDTH, BOARD_HEIGHT, format)?;
     Ok((renderer, target))
 }
 

@@ -9,8 +9,8 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 30 December 2026
 
-About **74%** of the full port is playable and tested, with a rough range
-of **63–79%**. This estimate weighs shared systems, campaign coverage and
+About **75%** of the full port is playable and tested, with a rough range
+of **64–80%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
@@ -74,6 +74,31 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Window capture and two-platform checks at rules 116
+
+- F12 submits the current [match frame](src/display/capture.rs) to a
+  dedicated texture. One background task reads, encodes and writes the
+  image. Files use the presented tick and the active player's slot.
+  A failed capture must never discard a confirmed turn on exit.
+  Linux passed 421 graphics tests, five offscreen Vulkan checks,
+  both CLI screenshot tests and strict Clippy. A physical window
+  capture with the OS handling F12 still needs a manual check.
+- [GPU tests](src/display/gpu/capture.rs) cover RGBA, BGRA, sRGB and
+  row padding. The 65-pixel readback test draws over the source buffer
+  and drops the renderer before decoding the first capture.
+- [Native artifact selection](tests/support/native.rs) accepts a Linux
+  and Windows pair via `MOON_INTERCHANGE_LINUX_WINDOWS`. Use only one
+  root variable. CI still requires all three native directories when
+  `MOON_INTERCHANGE` is set.
+- At [rules 115 on bed9853b](https://github.com/Doridian/Moon2510/actions/runs/52746931194)
+  all 344 Linux and Windows MSVC files matched. With that source plus
+  the two-directory selector, all 80 interchange tests passed on Linux
+  using both native builds, including the fogged ore rollback. This
+  checks recorded native streams on loopback. GitHub cancelled the
+  Apple job after multiple attempts to acquire a hosted runner. The
+  three-platform comparison was skipped. Live native Windows play
+  also remains open.
 
 ### Replay coordinates at rules 116
 
