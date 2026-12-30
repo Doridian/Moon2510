@@ -348,11 +348,17 @@ mod tests {
 
     #[test]
     fn final_enemy_shot_defers_victory_for_both_surviving_allies() {
+        // The last shot lands after the survivor earns its first rank.
+        final_shot(100, RED);
+        final_shot(110, GOLD);
+    }
+
+    fn final_shot(damage: u16, winner: Player) {
         let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
         let attacker = |effect| Combat {
             weapon: Some(Weapon {
                 effect,
-                damage: 100,
+                damage,
                 harm: 5,
                 burst_hold: Some(0),
                 ..Weapon::test_gun()
@@ -393,8 +399,8 @@ mod tests {
             assert_eq!(w.winning_team(), None);
             w.step().unwrap();
         }
-        assert!(w.unit(unit).is_none());
-        assert_eq!(w.winner(), Some(GOLD));
+        assert_eq!(w.unit(unit).map(|u| u.hp()), (winner == RED).then_some(10));
+        assert_eq!(w.winner(), Some(winner));
         assert_eq!(w.winning_team(), Some(1));
     }
 }

@@ -2,13 +2,34 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 131. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 132. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Vehicle kills and promotions at rules 132
+
+[C++ promotion](../src/unitbase.cpp#L1291-L1312) uses enemy kills to
+recalculate maximum HP and preserve the current fraction. Rust credits
+the first hit that drops HP to zero, including lethal heat and delayed
+projectiles. Credit waits until all casualties are resolved. Selling
+a building gives no credit. A dead launcher still deals damage.
+
+[Rank thresholds](src/world/veterancy.rs) and the ten percent hull
+bonus per rank match the installed values. The counter saturates at
+65,535 and rank stops at eight. The [C++ boundary at 1,020 kills](https://github.com/Doridian/Moon2510/issues/266#issuecomment-8238270780)
+can otherwise index past the table. The installed profiles stay
+immutable. Skirmish vehicles with stock random guns, unarmed vehicles
+and campaign units have no earned rank. Initial kills, banner effects,
+mobility, sight and weapon bonuses are outside this first pass.
+
+Health changes can alter battle outcomes. In the three-way Basin
+match the first eastern base falls at tick 828. A new one occupies
+the tile by tick 850. The Metal check now waits for the real loss and
+holds back the rebuilding bot while measuring the burn.
 
 ## Translucent factory lights
 

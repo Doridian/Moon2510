@@ -296,6 +296,15 @@ fn compact_travel(
 }
 
 impl Canvas {
+    // Long kill counts can extend left of the queue counter, keeping
+    // the glyphs at full pixels between the movement bar and speed buttons.
+    fn rank_label(&mut self, y: f32, label: &str) {
+        let width = 9. * label.len() as f32;
+        let scale = (120. / width).clamp(1., 1.25);
+        let x = (780. - width * scale).min(660.);
+        self.text(x, y + 25., label, scale, GOLD);
+    }
+
     fn turn_prompt(&mut self, y: f32, heat: Option<&str>) {
         // Keep the same right margin as the turn shortcut, including for
         // hulls with five-digit heat, maximum and ambient values.
@@ -2526,6 +2535,10 @@ impl super::App {
         } else {
             c.text(24., y + 19., &details, scale, PAPER);
         }
+        let rank = selected.and_then(|id| crate::terminal::rank_status(world.unit(id)?, player));
+        if let Some(label) = &rank {
+            c.rank_label(y, label);
+        }
         if (at_limit || done) && !self.watching() {
             c.text(c.w - 160., y + 19., "ESC EXIT", 1.65, GOLD);
             c.text(
@@ -2543,6 +2556,8 @@ impl super::App {
         {
             site.draw(c);
             y + 5.
+        } else if rank.is_some() {
+            y + 8.
         } else {
             y + 19.
         };
@@ -3407,6 +3422,56 @@ mod tests {
         assert_eq!(max, "AUTO AA 65534/65535 R255T G255T AIM255T STEP65535T");
         assert_eq!(max.len(), TRAVEL_COLUMNS);
         assert!(max.len() * 9 <= 455);
+    }
+
+    #[test]
+    fn rank_label_fits_between_movement_and_speed_controls() {
+        for label in ["R1 KILLS 1", "R8 KILLS 65535"] {
+            let mut c = Canvas::new(1200, 740);
+            let y = c.h - BOTTOM;
+            c.rank_label(y, label);
+            assert!(!c.vertices.is_empty());
+            assert!(c.vertices.iter().all(|v| {
+                let x = (v.pos[0] + 1.) * c.w / 2.;
+                let row = (1. - v.pos[1]) * c.h / 2. - y;
+                (624.0..786.).contains(&x) && (24.0..39.).contains(&row)
+            }));
+        }
+    }
+
+    #[test]
+    fn selected_rank_follows_the_visible_tick_and_viewer() -> crate::Result<()> {
+        let mut state = crate::display::tests::client().state.unwrap();
+        let (game, id) = crate::terminal::promoted_tank()?;
+        state.game = game;
+        let mut app = crate::display::App::new(state);
+        let mut expected = Canvas::new(1200, 740);
+        expected.text(660., expected.h - BOTTOM + 25., "R1 KILLS 1", 1.25, GOLD);
+        let mut seen = false;
+        for viewer in [Player(0), Player(1), Player(2)] {
+            app.state.as_mut().unwrap().player = viewer;
+            for index in 0..moon2510::session::TICKS_PER_TURN {
+                app.show_frame(index);
+                app.selected = [id].into();
+                let state = app.state.as_ref().unwrap();
+                let unit = app.visible_world(state).unit(id).unwrap();
+                let mut frame = Canvas::new(1200, 740);
+                app.frame(&mut frame, state);
+                let present = frame.vertices.windows(expected.vertices.len()).any(|row| {
+                    row.iter()
+                        .zip(&expected.vertices)
+                        .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+                });
+                assert_eq!(
+                    present,
+                    viewer == unit.player() && unit.rank() > 0,
+                    "{viewer:?} {index}"
+                );
+                seen |= present;
+            }
+        }
+        assert!(seen);
+        Ok(())
     }
 
     #[test]

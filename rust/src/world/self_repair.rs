@@ -8,7 +8,8 @@ impl Unit {
     }
 
     pub(super) fn accepts_repair(&self, rate: u16) -> bool {
-        (1..=self.max_hp()).contains(&rate)
+        // Promotion increases repair headroom, never the installed rate.
+        (1..=self.combat.max_hp).contains(&rate)
             && matches!(
                 self.role,
                 Role::Vehicle {

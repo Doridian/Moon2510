@@ -182,6 +182,7 @@ impl World {
                     if d < reach && 2 * d + 1 == u32::from(age) {
                         let damage = (reach - d) * u32::from(weapon.damage) / reach;
                         hits.push(super::Volley {
+                            source: gun.id,
                             effect: crate::world::Effect::Direct,
                             target: u.id,
                             damage: damage as u16,

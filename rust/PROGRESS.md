@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 131, world snapshot 131, save format 3 and TCP protocol 9 are in use.
+Rules 132, world snapshot 132, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,26 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Earned vehicle ranks at rules 132
+
+- [Veterancy](src/world/veterancy.rs) scales the maximum hull HP of
+  profiled skirmish vehicles. Keep the installed profile unchanged.
+  Conventional fire, heat and projectiles record the actual source.
+  Only survivors receive credit. Owner-only displays read the
+  presented frame in the window and the confirmed tick in the roster.
+- The optional kill column uses bit 24. [Restore checks](src/world/snapshot/kills_tests.rs)
+  cover rank bounds, aircraft launch timing, dead unit counts and
+  invalid scenarios. Run `cargo test --locked --lib promotion_interchange`
+  with a new `MOON_TEST_OUTPUT` directory. The four native files save
+  after two kills and cross the second promotion during playback.
+- Mac passed 1,219 headless tests, 613 graphical tests, strict Clippy,
+  22 Metal checks, nine screenshot checks, 16 installed client checks,
+  six installed joins and 179 installed library checks. The local
+  comparison set has 419 files. Mac and Linux ARM64 matched through
+  tick 310 on Mare Nectaris, including two host changes.
+- [Rules 131 Windows live play](https://github.com/Doridian/Moon2510/actions/runs/52863950881)
+  passed with both systems hosting. Check the native jobs separately.
 
 ### Translucent factory lights at rules 131
 

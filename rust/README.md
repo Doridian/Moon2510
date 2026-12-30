@@ -37,6 +37,21 @@ Changing the player count resets
 custom teams to alternating sides. Basin caps the count at four. Direct
 `play` and `demo` launches skip this menu.
 
+### Veteran vehicles
+
+In skirmishes, vehicles with a fixed weapon profile earn a rank on
+their first hostile kill, then at 4, 12, 28, 60, 124, 252 and 508.
+Each rank adds 10% of the original hull maximum. Units keep their
+remaining health fraction, rounded down to a whole point. Your own
+selected vehicle and terminal roster show the rank and kill count
+after the first promotion. For example, `R2 KILLS 5` is rank two
+with five kills. This includes Basin tanks and installed placements.
+The synthetic random guns on Arena do not earn ranks.
+
+Only the first lethal hit counts. A shooter must survive the tick and
+a projectile can earn a kill after you have changed orders. Selling a
+building gives no kill. Earned ranks survive saves and host changes.
+
 ### Combat sounds in the window
 
 For shots, beams, impacts and explosions, enable the optional `sound`
@@ -304,7 +319,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 131 on every peer. Finish older saves and view older
+Use rules 132 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks

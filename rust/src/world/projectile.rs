@@ -450,6 +450,7 @@ impl World {
                 // rounds separately, including armor rounding and shields.
                 for _ in 0..shot.guns {
                     hits.push(Volley {
+                        source: shot.source,
                         effect: shot.payload.effect(),
                         target: unit.id,
                         damage: shot.damage,

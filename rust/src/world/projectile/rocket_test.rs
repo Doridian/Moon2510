@@ -223,7 +223,7 @@ fn linked_volleys_retain_the_same_mount_count_after_the_launcher_dies() {
     while w.tick() < 23 {
         step(&mut w);
     }
-    assert_eq!(w.unit(target).unwrap().hp(), 500 - 3 * 31);
+    assert_eq!(w.unit(target).unwrap().hp(), 550 - 3 * 31);
     assert_eq!(w.projectiles.len(), 1);
     // No second volley or living launcher remains to refute these tags.
     for payload in [
@@ -235,7 +235,7 @@ fn linked_volleys_retain_the_same_mount_count_after_the_launcher_dies() {
     for _ in 0..gun.delay {
         step(&mut w);
     }
-    assert_eq!(w.unit(target).unwrap().hp(), 500 - 6 * 31);
+    assert_eq!(w.unit(target).unwrap().hp(), 550 - 6 * 31);
     assert_eq!(restore(&w).winner(), Some(BLUE));
 }
 
@@ -387,7 +387,7 @@ fn a_dead_launcher_can_still_force_a_draw_until_its_last_rocket_expires() {
         let mut miss = restore(&w);
         for _ in 1..impact {
             step(&mut w);
-            assert_eq!(w.unit(target).unwrap().hp(), 100);
+            assert_eq!(w.unit(target).unwrap().hp(), 110);
         }
         step(&mut w);
         assert!(restore(&w).finished());
@@ -416,7 +416,7 @@ fn a_dead_launcher_can_still_force_a_draw_until_its_last_rocket_expires() {
         let end = restore(&miss);
         assert_eq!(end.projectile_trails().count(), 0);
         assert_eq!(end.winner(), Some(BLUE));
-        assert_eq!(end.unit(target).unwrap().hp(), 100);
+        assert_eq!(end.unit(target).unwrap().hp(), 110);
     }
 }
 

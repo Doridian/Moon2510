@@ -358,6 +358,11 @@ pub(crate) fn linked_gun_status(unit: &Unit, viewer: Player) -> Option<String> {
     (unit.player() == viewer && count > 1).then(|| format!("{count} LINKED GUNS"))
 }
 
+pub(crate) fn rank_status(unit: &Unit, viewer: Player) -> Option<String> {
+    (unit.player() == viewer && unit.building().is_none() && unit.rank() > 0 && unit.kills() > 0)
+        .then(|| format!("R{} KILLS {}", unit.rank(), unit.kills()))
+}
+
 /// A secondary launcher may have its own magazine and reload clock.
 /// A zero mechanical cooldown alone cannot guarantee a shot next tick.
 pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
@@ -2176,6 +2181,9 @@ fn draw_on(
         if let Some(status) = linked_gun_status(u, player) {
             write!(out, "{status}  ")?;
         }
+        if let Some(status) = rank_status(u, player) {
+            write!(out, "{status}  ")?;
+        }
         if let Some(supply) = supply_status(world, u, player) {
             write!(out, "{supply}  ")?;
         }
@@ -2522,7 +2530,7 @@ mod factory_design;
 #[cfg(test)]
 mod fleet;
 #[cfg(test)]
-pub(crate) use fleet::{repair_fleet, ship_fixture};
+pub(crate) use fleet::{promoted_tank, repair_fleet, ship_fixture};
 
 /// Move a landed aircraft over a friendly dual-purpose tank using ordinary
 /// lockstep turns. The two front ends can inspect the very same stack.
@@ -2973,6 +2981,26 @@ mod tests {
         assert!(!rows.contains("cargo"));
         assert!(!rows.contains("REPAIR"));
         assert!(!rows.contains("LINKED GUNS"));
+        Ok(())
+    }
+
+    #[test]
+    fn rank_and_kills_are_private_even_with_all_tanks_visible() -> crate::Result<()> {
+        let (game, id) = promoted_tank()?;
+        let world = game.world();
+        let owner = world.unit(id).unwrap().player();
+        assert!(teammate(world, owner, Player(1)));
+        assert!(world.hostile(owner, Player(2)));
+        let number = id.get().to_string();
+        for viewer in [owner, Player(1), Player(2)] {
+            let rows = roster(world, viewer)?;
+            let row = rows
+                .lines()
+                .find(|row| row.split_whitespace().next() == Some(number.as_str()))
+                .unwrap();
+            assert_eq!(row.contains("R1 KILLS 1"), viewer == owner, "{row}");
+            assert_eq!(rows.matches("KILLS").count(), usize::from(viewer == owner));
+        }
         Ok(())
     }
 

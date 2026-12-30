@@ -16,9 +16,10 @@ use crate::mesh::Footprint;
 
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x83";
+const VERSION: &[u8; 4] = b"M25\x84";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
+const KILLS: u32 = 1 << 24;
 const SPLIT_RECIPE: u8 = 6;
 const POWER_OFF: u8 = 0x80;
 const SELLING: u8 = 0x80;
@@ -59,13 +60,15 @@ impl World {
         // Bit 29 introduces a nonempty table of projectiles.
         // Bit 28 adds team IDs and net credit transfers before the unit data.
         // Bit 27 inserts a nonzero production pause mask before the team table.
-        // Bits 26 and 25 include per-unit repair rates and primary mount
-        // counts respectively. Omit each column when all values are default.
+        // Bits 26, 25 and 24 include per-unit repair rates, primary mount
+        // counts and kills. Omit each column when all values are default.
+        let kills = self.units().any(|u| u.kills != 0);
         let linked = self.units().any(|u| u.linked_guns > 1);
         let repairs = self.units().any(|u| u.self_repair != 0);
         let layered = self.tunnels_enabled();
         bytes.extend(
             (self.units.len() as u32
+                | if kills { KILLS } else { 0 }
                 | if linked { LINKED_GUNS } else { 0 }
                 | if repairs { REPAIR_RATES } else { 0 }
                 | (u32::from(self.production_paused != 0) << 27)
@@ -125,6 +128,9 @@ impl World {
             }
             if linked {
                 bytes.push(unit.linked_guns);
+            }
+            if kills {
+                bytes.extend(unit.kills.to_le_bytes());
             }
             write_combat(&mut bytes, unit.combat);
             if unit.combat.shield.is_some() {
@@ -677,7 +683,7 @@ impl World {
         }
         let repairs = tagged & REPAIR_RATES != 0;
         let linked = tagged & LINKED_GUNS != 0;
-        let count = tagged & (LINKED_GUNS - 1);
+        let count = tagged & (KILLS - 1);
         if layered {
             let n = u32::from_le_bytes(input.take()?) as usize;
             if n > world.land.points().len() {
@@ -743,6 +749,9 @@ impl World {
         }
         let deaths = world.last_id - count;
         world.restore_economy(&mut input, pending, deaths)?;
+        if tagged & KILLS != 0 {
+            world.validate_kills(deaths)?;
+        }
         if linked && (!world.generic_skirmish() || !world.units().any(|u| u.linked_guns > 1)) {
             return Err(Error::InvalidSnapshot);
         }
@@ -858,6 +867,29 @@ impl World {
                 .map_err(|_| Error::InvalidSnapshot)?;
         }
         Ok(world)
+    }
+
+    fn validate_kills(&self, deaths: u32) -> Result<(), Error> {
+        if !(self.generic_skirmish() || self.builder_skirmish()) {
+            return Err(Error::InvalidSnapshot);
+        }
+        let mut total = 0_u64;
+        for unit in self.units().filter(|u| u.kills != 0) {
+            let kills = u64::from(unit.kills);
+            // The first possible shot counts, even on the current tick.
+            if !unit.can_earn_kills()
+                || self.tick < self.first_vehicle_fire_tick(unit) + (kills - 1)
+            {
+                return Err(Error::InvalidSnapshot);
+            }
+            total += kills;
+        }
+        // Dead shooters no longer carry their kills. A present column must
+        // still record at least one kill among the survivors.
+        if total == 0 || total > u64::from(deaths) {
+            return Err(Error::InvalidSnapshot);
+        }
+        Ok(())
     }
 
     fn restore_economy(
@@ -1890,6 +1922,11 @@ impl Reader<'_> {
         } else {
             1
         };
+        let kills = if tagged & KILLS != 0 {
+            u16::from_le_bytes(self.take()?)
+        } else {
+            0
+        };
         let combat = self.combat()?;
         let (charge, shield_ticks) = if combat.shield.is_some() {
             (u16::from_le_bytes(self.take()?), self.take::<1>()?[0])
@@ -1918,6 +1955,7 @@ impl Reader<'_> {
             (0, 0)
         };
         Ok(Unit {
+            kills,
             linked_guns,
             self_repair,
             flight,
@@ -2188,6 +2226,9 @@ pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
         bytes.push(u8::from(spec.recovers));
     }
 }
+
+#[cfg(test)]
+mod kills_tests;
 
 #[cfg(test)]
 mod pause_tests;
@@ -2603,7 +2644,7 @@ mod tests {
                 assert_ne!(crate::session::checksum(&a), crate::session::checksum(&b));
             }
             let mut old = a;
-            old[3] = 130;
+            old[3] = 131;
             assert!(matches!(
                 World::restore(land.clone(), &old),
                 Err(Error::UnsupportedSnapshot)

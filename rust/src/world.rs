@@ -37,9 +37,12 @@ mod ed7;
 mod ed8;
 mod ed9;
 mod passage;
+#[cfg(test)]
+mod promotion_tests;
 mod salvage;
 mod self_repair;
 mod supply;
+mod veterancy;
 pub(crate) use ed3::Ed3Kit;
 pub(crate) use supply::{COURIER_PRICE, COURIER_TICKS};
 mod air;
@@ -489,6 +492,7 @@ impl Effect {
 }
 
 struct Volley {
+    source: UnitId,
     effect: Effect,
     target: UnitId,
     damage: u16,
@@ -543,6 +547,7 @@ impl Weapon {
 
 #[derive(Clone, Debug)]
 pub struct Unit {
+    kills: u16,
     linked_guns: u8,
     self_repair: u16,
     power_off: bool,
@@ -596,7 +601,7 @@ impl Unit {
     }
 
     pub fn max_hp(&self) -> u16 {
-        self.combat.max_hp
+        self.veteran_max_hp()
     }
 
     pub fn armor(&self) -> u8 {
@@ -1496,6 +1501,7 @@ impl World {
         self.units.insert(
             id,
             Unit {
+                kills: 0,
                 linked_guns: 1,
                 self_repair: 0,
                 power_off: false,
@@ -2260,6 +2266,7 @@ impl World {
                     continue;
                 } else {
                     hits.push(Volley {
+                        source: id,
                         effect,
                         target,
                         damage,
@@ -2297,6 +2304,8 @@ impl World {
         // then conventional hits in shooter ID order for armor and shields.
         let mut electrical = Vec::new();
         let had_hits = !hits.is_empty();
+        let mut kills = Vec::new();
+        let promotions = self.generic_skirmish() || self.builder_skirmish();
         for hit in hits {
             let target = self.units.get_mut(&hit.target).expect("live volley target");
             if matches!(hit.effect, Effect::Ion(_)) {
@@ -2306,14 +2315,18 @@ impl World {
                 }
                 continue;
             }
+            let alive = target.hp != 0;
             if hit.effect == Effect::Beam(Beam::Thermal) && target.combat.max_temperature != 0 {
                 target.take_heat(hit.damage);
-                continue;
+            } else {
+                if hit.effect == Effect::Beam(Beam::Electric) && hit.damage > target.charge {
+                    electrical.push((hit.target, hit.damage - target.charge, hit.effect));
+                }
+                target.take_volley(hit.damage, hit.harm, hit.rounds);
             }
-            if hit.effect == Effect::Beam(Beam::Electric) && hit.damage > target.charge {
-                electrical.push((hit.target, hit.damage - target.charge, hit.effect));
+            if promotions && alive && target.hp == 0 {
+                kills.push((hit.source, target.player));
             }
-            target.take_volley(hit.damage, hit.harm, hit.rounds);
         }
         // Several volleys can hit the same hull. Record it once, before
         // completed sales use the same casualty cleanup as combat.
@@ -2419,6 +2432,19 @@ impl World {
             }
             true
         });
+        // Award the first lethal hit exactly once, only after simultaneous
+        // damage. A dead launcher cannot be promoted by a later impact.
+        for (source, victim) in kills {
+            if let Some(shooter) = self.unit(source)
+                && self.hostile(shooter.player, victim)
+                && shooter.can_earn_kills()
+            {
+                self.units
+                    .get_mut(&source)
+                    .expect("surviving shooter")
+                    .credit_kill();
+            }
+        }
         // All launches on this tick spend ammunition before a new
         // disability can stop either gun, independent of shooter ID.
         for (id, damage, effect) in electrical {

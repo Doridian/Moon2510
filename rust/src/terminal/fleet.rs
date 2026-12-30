@@ -70,6 +70,34 @@ pub(crate) fn repair_fleet() -> crate::Result<crate::Session> {
     Ok(fleet(3, " # beam beam beam", &[(12, 11), (19, 20), (25, 26)])?.with_teams(&[0, 0, 1])?)
 }
 
+/// Only the opposing scout is in range.
+pub(crate) fn promoted_tank() -> crate::Result<(crate::Session, moon2510::world::UnitId)> {
+    use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
+    use moon2510::world::{Command, Pos};
+    let mut game = deploy(
+        Land::flat(32, 16)?,
+        0,
+        "tank",
+        " # beam",
+        8,
+        &[(11, 10), (4, 3), (25, 13)],
+    )?
+    .with_teams(&[0, 0, 1])?;
+    let unit = game.world().unit_at(Pos { x: 11, y: 7 }).unwrap().id();
+    let target = game.world().unit_at(Pos { x: 13, y: 8 }).unwrap().id();
+    let mut host = Host::new(3)?;
+    let mut source = OrderSource::new(MachineId(0), OrderNo(0))?;
+    host.submit(source.issue(Command::Attack { unit, target })?)?;
+    game.capture_frames();
+    for _ in 0..30 {
+        game.advance(host.seal()?)?;
+        if game.world().unit(target).is_none() {
+            return Ok((game, unit));
+        }
+    }
+    Err("the tank never destroyed the opposing scout".into())
+}
+
 fn fleet(repair: u32, mounts: &str, starts: &[(u8, u8)]) -> crate::Result<crate::Session> {
     let mut sea = vec![0; 32 + 5 * 32 * 16 + 4];
     sea[0] = 32;

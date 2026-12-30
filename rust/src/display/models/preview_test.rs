@@ -139,57 +139,79 @@ fn offscreen_triangle_basin_damage_follows_the_displayed_tick() -> Result<()> {
     app.camera.zoom = 5.;
     let mut stages = [false; 4];
 
-    for turn in 1..=249 {
+    let home = Pos { x: 10, y: 9 };
+    let away = Pos { x: 53, y: 9 };
+    let mut watch = None;
+    let mut checked_scorch = false;
+    let damage = |w: &moon2510::world::World| {
+        let unit = w
+            .unit_at(home)
+            .filter(|u| u.building() == Some(Building::Base))?;
+        Some(match unit.hp() {
+            165.. => 0,
+            110.. => 1,
+            55.. => 2,
+            _ => 3,
+        })
+    };
+
+    for _ in 0..400 {
         let game = &mut app.state.as_mut().unwrap().game;
         for (slot, source) in sources.iter_mut().enumerate() {
+            // Leave the ground exposed until the impact has faded. The
+            // bot can otherwise cover the burn with a new foundation.
+            if slot == 2 && watch.is_some() {
+                continue;
+            }
             for order in skirmish::bot(game.world(), Player(slot as u8)) {
                 host.submit(source.issue(order)?)?;
             }
         }
         game.advance(host.seal()?)?;
-        // Watch the other base fall. At tick 940 the ten-tick burst
-        // is over and the ground should still show a burn.
-        if (184..=188).contains(&turn) {
-            for tick in 0..TICKS_PER_TURN {
+        // Promotions can change the order and timing of the battle.
+        // Find the actual loss and watch until the ten-tick burst ends.
+        let frames = 0..TICKS_PER_TURN;
+        if !checked_scorch && watch.is_none() {
+            watch = frames.clone().find_map(|i| {
+                let w = game.frame(i);
+                w.destructions()
+                    .iter()
+                    .any(|d| d.tile == away && !d.airborne)
+                    .then_some(w.tick() + 12)
+            });
+        }
+        // A damage transition inside a turn distinguishes the displayed
+        // frame from the already confirmed state. Check all four stages.
+        let transition = damage(game.frame(0))
+            .zip(damage(game.world()))
+            .is_some_and(|(first, last)| first < last);
+        let saved = transition.then(|| game.save());
+        if transition || watch.is_some() {
+            for tick in frames {
                 app.show_frame(tick);
+                let state = app.state.as_ref().unwrap();
+                let world = app.visible_world(state);
+                if let Some(bytes) = &saved {
+                    let stage = damage(world).unwrap();
+                    let mut canvas = gpu::board_canvas();
+                    app.frame(&mut canvas, state);
+                    assert_eq!(canvas.placements.instances[&base][0].damage, stage);
+                    stages[usize::from(stage)] = true;
+                    assert_eq!(&state.game.save(), bytes);
+                }
+                if watch == Some(world.tick()) {
+                    check_scorch(&mut app)?;
+                    checked_scorch = true;
+                    watch = None;
+                }
             }
-            if turn == 188 {
-                check_scorch(&mut app)?;
-            }
-            continue;
         }
-        // Three hits on the home base cross thresholds on the third
-        // tick of a turn. The simulation has already resolved all five.
-        if !matches!(turn, 243 | 246 | 249) {
-            continue;
-        }
-        let saved = game.save();
-        let mut first = None;
-        for tick in 0..TICKS_PER_TURN {
-            app.show_frame(tick);
-            let state = app.state.as_ref().unwrap();
-            let world = app.visible_world(state);
-            let unit = world.unit_at(Pos { x: 10, y: 9 }).unwrap();
-            let stage = match unit.hp() {
-                165.. => 0,
-                110.. => 1,
-                55.. => 2,
-                _ => 3,
-            };
-            let mut canvas = gpu::board_canvas();
-            app.frame(&mut canvas, state);
-            assert_eq!(canvas.placements.instances[&base][0].damage, stage);
-            if tick == 0 {
-                first = Some(stage);
-            }
-            if tick == 2 {
-                assert_eq!(stage, first.unwrap() + 1);
-            }
-            stages[usize::from(stage)] = true;
-            assert_eq!(state.game.save(), saved);
+        if checked_scorch && stages == [true; 4] || app.state.as_ref().unwrap().game.finished() {
+            break;
         }
     }
 
+    assert!(checked_scorch);
     assert_eq!(stages, [true; 4]);
     Ok(())
 }
@@ -204,6 +226,11 @@ fn check_scorch(app: &mut App) -> Result<()> {
     let saved = state.game.save();
     let world = app.visible_world(state);
     assert!(world.unit_at(tile).is_none());
+    assert!(
+        app.headings
+            .scorches(state.player, world.tick(), app.camera.layer)
+            .any(|(at, age)| at == tile && age == 12)
+    );
     let mut renderer = gpu::BoardRenderer::new(app)?;
     let mut brightness = |app: &App| -> Result<u32> {
         let mut c = gpu::board_canvas();

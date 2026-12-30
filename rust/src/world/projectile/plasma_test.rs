@@ -365,7 +365,7 @@ fn killing_the_launcher_cannot_secure_victory_before_its_shot_lands() {
     for _ in 0..3 {
         step(&mut w);
         assert!(w.unit(gun).is_none());
-        assert_eq!(w.unit(survivor).unwrap().hp(), 100);
+        assert_eq!(w.unit(survivor).unwrap().hp(), 110);
         assert_eq!(w.projectile_trails().count(), 1);
         assert!(!w.finished());
         assert_eq!(w.winner(), None);
@@ -392,7 +392,7 @@ fn killing_the_launcher_cannot_secure_victory_before_its_shot_lands() {
     let escaped = restore(&escaped);
     assert!(escaped.finished());
     assert_eq!(escaped.winner(), Some(BLUE));
-    assert_eq!(escaped.unit(survivor).unwrap().hp(), 100);
+    assert_eq!(escaped.unit(survivor).unwrap().hp(), 110);
     assert!(escaped.projectile_trails().next().is_none());
 
     step(&mut w);
