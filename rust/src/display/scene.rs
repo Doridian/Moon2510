@@ -1580,6 +1580,7 @@ impl super::App {
     }
 
     pub(super) fn frame(&self, c: &mut Canvas, state: &crate::Match) {
+        c.no_hud |= self.replay_clean();
         self.match_frame(c, state);
         if c.no_hud {
             return;

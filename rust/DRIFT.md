@@ -246,9 +246,10 @@ Daylight tints the highlights. The existing wavelets, foam, sandy
 banks and lava keep their separate draw paths. Water depth and
 terrain passability stay in the simulation.
 
-## Battlefield-only replay exports at rules 116
+## Battlefield-only replays at rules 117
 
-`--no-hud` applies only to PNG and raw frame export. The camera fits
+`--no-hud` supports PNG and raw frame export, plus skirmish replay
+windows. **H** toggles the same view during playback. The camera fits
 the terrain to the full image without leaving room for the minimap.
 Culling uses the same bounds for terrain, units and effects. This is
 a display choice. Hidden units, explored ground and unknown terrain

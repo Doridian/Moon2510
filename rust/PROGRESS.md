@@ -75,6 +75,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Replay window and full-canvas capture
+
+- Start with `replay arena.rec --arena --window --no-hud` or press H while
+  watching. The HUD and its click targets disappear together. Wheel zoom
+  and middle drag anchor to the full board. Live H still picks the base.
+- Linux passed strict Clippy, 506 graphical client tests, 15 Vulkan/model
+  checks and nine export tests. [The window test](tests/window.sh) rewound
+  to tick 9 and saved three F12 images. The middle image showed the HUD
+  and the two battlefield images matched byte for byte. The host,
+  graphical guest and replay agreed on all 160 ticks and the final save.
+
 ### Native files at rules 117
 
 Downloaded [the three artifacts from 256c3f2d](https://github.com/Doridian/Moon2510/actions/runs/52798924555).

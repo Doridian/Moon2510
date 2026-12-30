@@ -1,6 +1,6 @@
 //! Camera gestures live entirely on the presentation side. The captured
 //! point is in map tiles so the same math works on a scaled display.
-use super::{BOTTOM, Canvas, TOP, View};
+use super::{Canvas, View};
 use crate::display::{App, PhysicalSize};
 
 impl super::Camera {
@@ -17,7 +17,7 @@ impl View {
     fn focus_for(&self, c: &Canvas, [x, y]: [f32; 2], [u, v]: [f32; 2]) -> [f32; 2] {
         [
             u + (c.w * 0.5 - x) / self.size,
-            v + ((c.h + TOP - BOTTOM) * 0.5 - y) / self.size,
+            v + ((c.board_top() + c.board_bottom()) * 0.5 - y) / self.size,
         ]
     }
 }

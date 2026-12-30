@@ -23,6 +23,14 @@ fn button_at(x: f32) -> Option<KeyCode> {
 }
 
 impl App {
+    pub(in crate::display) fn replay_clean(&self) -> bool {
+        self.replay_hud_hidden
+            && self.watching()
+            && !self.help_open
+            && !self.bookmarks.open
+            && !self.viewing_results()
+    }
+
     pub(in crate::display) fn watching(&self) -> bool {
         self.state.as_ref().is_some_and(|state| {
             state.playback.is_some()
@@ -80,6 +88,7 @@ impl App {
     pub(in crate::display) fn watch_hit(&self, c: &Canvas, [x, y]: [f32; 2]) -> Option<KeyCode> {
         let top = c.h - BOTTOM + TOP_OFFSET;
         if self.help_open
+            || self.replay_clean()
             || self.bookmarks.open
             || self.grab.is_some()
             || !self.watching()
@@ -169,7 +178,7 @@ impl App {
         } else {
             "NEXT TURN"
         };
-        let playback = format!("ENTER {action}   SPACE {space}");
+        let playback = format!("ENTER {action}   SPACE {space}   H HUD");
         for (line, dy, color) in [(hint, 3., GOLD), (playback.as_str(), 23., PAPER)] {
             let scale = ((c.w - HINT_X - 24.) / (9. * line.len() as f32)).min(1.25);
             c.text(HINT_X, top + dy, line, scale, color);

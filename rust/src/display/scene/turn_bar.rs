@@ -44,6 +44,7 @@ impl App {
     pub(in crate::display) fn turn_bar_hit(&self, c: &Canvas, [x, y]: [f32; 2]) -> Option<KeyCode> {
         let state = self.state.as_ref()?;
         if self.help_open
+            || self.replay_clean()
             || self.bookmarks.open
             || self.grab.is_some()
             || !self.turn_bar_enabled(state)

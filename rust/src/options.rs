@@ -168,7 +168,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 --from-tick or --to-tick.
   --effects WDFILES OUTPUT.wav  Write sound effects for the --frames range to a new
                                 WAV file using the installed WDFiles directory.
-  --no-hud                      Use the full canvas for --screenshot or --frames.
+  --no-hud                      Hide the HUD in exports or skirmish replay windows (H).
                                 Hide the HUD, selection, minimap, orders and unit bars.
                                 Keep the replay perspective, fog and tactical art.
   --perspective N               View a skirmish replay from player N (0 to 15).
@@ -724,8 +724,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--from-tick must not exceed --to-tick".into());
     }
-    if opts.no_hud && (opts.window || (opts.screenshot.is_none() && opts.frames.is_none())) {
-        return Err("--no-hud requires --screenshot or --frames without --window".into());
+    let exporting = opts.screenshot.is_some() || opts.frames.is_some();
+    if opts.no_hud && opts.window == exporting {
+        return Err("--no-hud requires a replay window or an offscreen export".into());
     }
     if opts.effects.is_some() && opts.frames.is_none() {
         return Err("--effects requires replay --frames FIRST LAST".into());
@@ -1094,11 +1095,11 @@ mod tests {
     }
 
     #[test]
-    fn replay_exports_can_hide_the_hud_and_keep_the_camera_and_perspective() {
+    fn replay_views_can_hide_the_hud_and_keep_the_camera_and_perspective() {
         let replay =
             |args: &str| parse("replay".into(), args.split_whitespace().map(str::to_owned));
         assert!(!replay("rec").unwrap().no_hud);
-        for export in ["--screenshot 7 frame.png", "--frames 3 8"] {
+        for export in ["--window", "--screenshot 7 frame.png", "--frames 3 8"] {
             let result = replay(&format!(
                 "rec --no-hud {export} --perspective 1 --camera 8 4 2.5"
             ));
@@ -1121,10 +1122,9 @@ mod tests {
     }
 
     #[test]
-    fn no_hud_requires_a_single_flag_and_an_offscreen_replay_export() {
+    fn no_hud_requires_a_single_flag_and_one_replay_output() {
         for args in [
             "replay rec --no-hud",
-            "replay rec --window --no-hud",
             "replay rec --screenshot 2 image.png --no-hud --window",
             "replay rec --window --no-hud --frames 1 2",
             "replay rec --no-hud --frames 1 2 --no-hud",

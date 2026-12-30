@@ -1741,8 +1741,9 @@ possible frame. Use a [replay range](#replay-a-turn-range) for an older fight.
 | **Page Up** or **Page Down** | Pause at the end of the previous or next verified turn. |
 | **Enter** | Pause or play from the displayed tick. Playback continues into new turns after catching up. |
 | **Space** | When reviewing an older turn, return to the latest verified tick and pause. Otherwise read one new turn. |
+| **H** | Toggle the HUD. F12 captures the current view. |
 
-The buttons below the map offer the same controls. The status strip
+The buttons below the map offer playback controls. The status strip
 shows how far back you are. Switching perspective uses the displayed
 positions and sight. A save uses the latest verified turn even if you
 are looking back. A trace prints each verified tick once.
@@ -1831,12 +1832,15 @@ The client reads five combat effects from the local archives. Missing
 or unsupported samples fail the export before the first frame.
 Use a new path for the WAV. A closed encoder can leave a partial video.
 
-Add `--no-hud` to either `--frames` or `--screenshot` to use the
-full canvas for the battlefield. This removes the minimap, menus,
+Add `--no-hud` to `--frames`, `--screenshot` or a skirmish replay
+`--window` to use the full canvas for the battlefield. This removes the minimap, menus,
 orders, selection and unit bars. It keeps the selected player's fog,
 team paint, construction and combat effects. Zoom is relative to the
 available space, so the same zoom can show a different area with the
 HUD hidden. Use `--camera` to hold the shot on a particular tile.
+In a window, use middle drag and wheel zoom while the HUD is hidden.
+Hidden buttons and selection ignore clicks. Press **H** to restore them.
+In live builder games **H** still chooses the base.
 
 ```sh
 target/debug/moon2510 replay arena.rec --arena --no-hud --camera 5 7 2 --screenshot 35 field.png

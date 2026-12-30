@@ -9,8 +9,7 @@ use moon2510::{
 use std::fs::{self, File};
 use std::io::BufReader;
 
-#[test]
-fn replay_switches_camera_and_fog_on_the_presented_tick() -> Result<()> {
+fn replay(case: &str, test: impl FnOnce(App, &[Vec<u8>]) -> Result<()>) -> Result<()> {
     let land = Land::flat(48, 16)?;
     let mut world = World::new(land.clone(), 12);
     let mut host = Host::new(3)?;
@@ -28,7 +27,8 @@ fn replay_switches_camera_and_fog_on_the_presented_tick() -> Result<()> {
         })?)?;
     }
     let mut game = Session::new(world, 3)?.with_fog()?;
-    let path = std::env::temp_dir().join(format!("moon-watch-{}.replay", std::process::id()));
+    let path =
+        std::env::temp_dir().join(format!("moon-watch-{case}-{}.replay", std::process::id()));
     let mut recording = Recorder::start(File::create_new(&path)?, &game)?;
     let mut saves = Vec::new();
     for _ in 0..3 {
@@ -43,7 +43,17 @@ fn replay_switches_camera_and_fog_on_the_presented_tick() -> Result<()> {
     state.game = game;
     state.playback = Some(playback);
     state.auto = true;
-    let mut app = App::new(state);
+    let result = test(App::new(state), &saves);
+    fs::remove_file(path)?;
+    result
+}
+
+#[test]
+fn replay_switches_camera_and_fog_on_the_presented_tick() -> Result<()> {
+    replay("camera", switch_camera)
+}
+
+fn switch_camera(mut app: App, saves: &[Vec<u8>]) -> Result<()> {
     // Simulate two installed product labels and a missing local design.
     app.factory_keys = BTreeMap::from([(0, "Scout + gun".into()), (1, "Tank + rockets".into())]);
     let initial = app.single().unwrap();
@@ -142,7 +152,126 @@ fn replay_switches_camera_and_fog_on_the_presented_tick() -> Result<()> {
     let state = app.state.unwrap();
     assert_eq!(state.player, Player(2));
     state.playback.unwrap().verify_tail(&state.game)?;
-    fs::remove_file(path)?;
+    Ok(())
+}
+
+#[test]
+fn clean_replay_disables_hidden_controls_but_keeps_camera_and_review_keys() -> Result<()> {
+    replay("clean", |mut app, saves| {
+        let size = PhysicalSize::new(2400, 1480);
+        let frame = |app: &App| {
+            let mut c = Canvas::new(size.width, size.height);
+            app.frame(&mut c, app.state.as_ref().unwrap());
+            assert_eq!(c.no_hud, app.replay_clean());
+            c
+        };
+        // At this zoom the full-frame board projects the opening vehicle
+        // into the spot occupied by the NEXT viewer button at normal HUD.
+        app.camera.focus = [0., 0.];
+        app.camera.zoom = 3.35;
+        let unit = app.single().unwrap();
+        let map = [1100., 112.];
+        let next = [210., 710.];
+        let step = [2240., 1340.];
+        let hud = frame(&app);
+        assert!(!hud.no_hud);
+        assert_eq!(app.watch_hit(&hud, next), Some(KeyCode::BracketRight));
+        let world = app.state.as_ref().unwrap().game.world();
+        assert!(app.board_view(&hud, world).minimap_focus(map).is_some());
+        app.cursor = step;
+        assert!(app.step_pressed(size));
+
+        app.key(KeyCode::KeyH)?;
+        let clean = frame(&app);
+        assert!(clean.no_hud);
+        assert_eq!(app.watch_hit(&clean, next), None);
+        assert_eq!(
+            app.turn_bar_hit(&clean, step.map(|p| p / clean.scale)),
+            None
+        );
+        assert!(!app.step_pressed(size));
+        app.selected.clear();
+        app.cursor = next.map(|v| v * clean.scale);
+        let state = app.state.as_ref().unwrap();
+        let world = app.visible_world(state);
+        let (c, view, at) = app.pointer(size, world);
+        assert!(c.no_hud);
+        assert_eq!(view.minimap_focus(map), None);
+        let pos = world.unit(unit).unwrap().pos();
+        assert_eq!(view.pick(&c, world, at), Some(pos));
+        assert_eq!(view.center(pos), app.board_view(&clean, world).center(pos));
+        app.select_button(size, ElementState::Pressed)?;
+        assert!(app.drag_start.is_none());
+        app.select_button(size, ElementState::Released)?;
+        assert!(app.selected.is_empty());
+        assert_eq!(app.state.as_ref().unwrap().player, Player(0));
+
+        app.cursor = map.map(|v| v * clean.scale);
+        let focus = app.camera.focus;
+        app.select_button(size, ElementState::Pressed)?;
+        assert!(!app.panning_map);
+        app.select_button(size, ElementState::Released)?;
+        assert_eq!(app.camera.focus, focus);
+        app.cursor = [1710., 1340.]; // 8x speed button
+        let speed = app.speed;
+        app.click(size, MouseButton::Left)?;
+        assert_eq!(app.speed, speed);
+
+        // Wheel zoom and middle drag can use the former minimap area.
+        // On a full-frame board their anchor is the true viewport center.
+        app.camera.focus = [18.5, 8.5];
+        let tile = Pos { x: 24, y: 5 };
+        let world = app.state.as_ref().unwrap().game.world();
+        let point = app.board_view(&clean, world).center(tile);
+        assert!(app.board_view(&hud, world).over_minimap(point));
+        app.cursor = point.map(|p| p * clean.scale);
+        let anchored = |app: &App| {
+            let world = app.state.as_ref().unwrap().game.world();
+            let (_, view, cursor) = app.pointer(size, world);
+            for (actual, expected) in view.center(tile).into_iter().zip(cursor) {
+                assert!((actual - expected).abs() < 0.01);
+            }
+        };
+        let zoom = app.camera.zoom;
+        app.scroll(size, 1.);
+        assert!(app.camera.zoom > zoom);
+        anchored(&app);
+        app.middle_button(size, true);
+        assert!(app.grab.is_some());
+        app.cursor[0] -= 120.;
+        app.cursor[1] += 80.;
+        app.pan_board(size);
+        anchored(&app);
+        app.middle_button(size, false);
+
+        app.submit()?;
+        app.key(KeyCode::Period)?;
+        app.key(KeyCode::BracketRight)?;
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(state.player, Player(1));
+        assert_eq!(app.visible_world(state).tick(), 2);
+        assert!(app.inspecting_tick && frame(&app).no_hud);
+        app.key(KeyCode::KeyH)?;
+        let restored = frame(&app);
+        assert!(!restored.no_hud);
+        assert_eq!(app.watch_hit(&restored, next), Some(KeyCode::BracketRight));
+        app.cursor = step;
+        assert!(app.step_pressed(size));
+        assert_eq!(app.state.as_ref().unwrap().game.save(), saves[0]);
+        assert!(app.inputs.is_empty());
+        Ok(())
+    })
+}
+
+#[test]
+fn h_still_places_a_base_in_live_builder_matches() -> Result<()> {
+    let mut state = client().state.unwrap();
+    state.game = moon2510::skirmish::builders(2, 12)?;
+    let mut app = App::new(state);
+    app.key(KeyCode::KeyH)?;
+    assert_eq!(app.placing, Some(Building::Base));
+    assert!(!app.replay_clean());
+    assert!(app.inputs.is_empty());
     Ok(())
 }
 

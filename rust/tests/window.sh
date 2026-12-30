@@ -69,7 +69,7 @@ done
 echo "Captured ${frames[0]}. Host, graphical guest and replay matched through tick 160."
 
 stage='rewinding the graphical replay'
-"$bin" replay host.rec --arena --window --trace --save review.save >review.trace 2>review.err &
+"$bin" replay host.rec --arena --window --no-hud --trace --save review.save >review.trace 2>review.err &
 review=$!
 win=$(timeout 30s xdotool search --sync --onlyvisible --limit 1 --name Moon2510)
 xdotool windowfocus --sync "$win"
@@ -86,6 +86,19 @@ until compgen -G 'moon-p0-t*.png' >/dev/null; do
 done
 past=$(( $(wc -l <review.trace) - 11 ))
 test -f "moon-p0-t$past.png"
+stage='toggling the replay HUD at a fixed tick'
+# Wait for the capture worker to relinquish F12 before the next request.
+for suffix in 1 2; do
+    sleep .4
+    xdotool key h F12
+    until test -f "moon-p0-t$past-$suffix.png"; do
+        kill -0 "$review"
+        sleep .1
+    done
+done
+# The restored battlefield must match, including the replay perspective.
+if cmp -s "moon-p0-t$past.png" "moon-p0-t$past-1.png"; then exit 1; fi
+cmp "moon-p0-t$past.png" "moon-p0-t$past-2.png"
 stage='resuming the graphical replay'
 xdotool key Return
 wait "$review"

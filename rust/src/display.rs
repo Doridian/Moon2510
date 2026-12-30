@@ -123,6 +123,7 @@ struct App {
     terrain: Option<Arc<terrain::Terrain>>,
     model: Option<Arc<models::Models>>,
     symbols_only: bool,
+    replay_hud_hidden: bool,
     factory_keys: BTreeMap<u8, String>,
     headings: facing::Headings,
     review_seed: review::Seed,
@@ -202,6 +203,7 @@ impl App {
             terrain: None,
             model: None,
             symbols_only: false,
+            replay_hud_hidden: false,
             factory_keys: BTreeMap::new(),
             headings,
             review_seed: review::Seed::default(),
@@ -434,13 +436,17 @@ impl App {
     }
 
     fn pointer(&self, size: PhysicalSize<u32>, world: &World) -> (Canvas, scene::View, [f32; 2]) {
-        let c = Canvas::new(size.width, size.height);
+        let mut c = Canvas::new(size.width, size.height);
+        c.no_hud = self.replay_clean();
         let cursor = self.cursor.map(|p| p / c.scale);
         let view = self.board_view(&c, world);
         (c, view, cursor)
     }
 
     fn click(&mut self, size: PhysicalSize<u32>, button: MouseButton) -> Result<()> {
+        if self.replay_clean() {
+            return Ok(());
+        }
         let c = Canvas::new(size.width, size.height);
         let cursor = self.cursor.map(|p| p / c.scale);
         if self.help_open {
@@ -854,6 +860,12 @@ impl App {
         }
         if self.watching() {
             match key {
+                KeyCode::KeyH => {
+                    self.replay_hud_hidden = !self.replay_hud_hidden;
+                    self.drag_start = None;
+                    self.panning_map = false;
+                    return Ok(());
+                }
                 KeyCode::BracketLeft | KeyCode::BracketRight => {
                     self.switch_viewer(key == KeyCode::BracketRight);
                     return Ok(());
@@ -1645,6 +1657,12 @@ pub(super) fn run(ready: crate::Prepared, view: ReplayView) -> Result<Match> {
     }
     if let Some((first, last)) = view.frames {
         return export::frames(app, first, last, view.no_hud, view.effects);
+    }
+    if view.no_hud {
+        if !app.watching() {
+            return Err("--window --no-hud requires an active skirmish replay".into());
+        }
+        app.replay_hud_hidden = true;
     }
     EventLoop::new()?.run_app(&mut app)?;
     result(app)
