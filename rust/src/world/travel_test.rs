@@ -388,10 +388,12 @@ fn flooded_tiles_require_the_deployed_hull_and_matching_liquid() {
     let to = Pos { x: 12, y: 4 };
     let cmd = Command::Move { unit: id, to };
     w.issue(Player(0), cmd).unwrap();
-    for _ in 0..33 {
+    // The fast north route finishes with a 17-tick deep-water diagonal.
+    for _ in 0..39 {
         w.step().unwrap();
     }
-    assert_eq!(w.unit(id).unwrap().pos(), Pos { x: 10, y: 4 });
+    assert_eq!(w.unit(id).unwrap().pos(), Pos { x: 11, y: 3 });
+    assert_eq!(w.unit(id).unwrap().travel_progress(), 16);
     let bytes = w.snapshot();
     let land = w.land().clone();
     assert!(World::restore(land.clone().with_lava(true), &bytes).is_err());
@@ -415,7 +417,7 @@ fn flooded_tiles_require_the_deployed_hull_and_matching_liquid() {
     }
     let mut w = World::restore(land, &bytes).unwrap();
     w.step().unwrap();
-    assert_eq!(w.unit(id).unwrap().pos(), Pos { x: 11, y: 4 });
+    assert_eq!(w.unit(id).unwrap().pos(), to);
 }
 
 #[test]
@@ -438,9 +440,12 @@ fn shoreline_interchange() {
         |w, u| {
             let status = (u.pos.x, u.pos.y, w.step_ticks(u), u.travel_progress());
             match w.tick() {
-                5 => assert_eq!(status, (8, 4, 8, 0)),
-                10 => assert_eq!(status, (8, 4, 8, 5)),
-                30 => assert_eq!(status, (10, 4, 13, 9)),
+                // Five steps via the north shore take 40 ticks. The
+                // direct five-step route through deeper water takes 47.
+                5 => assert_eq!(status, (7, 4, 5, 5)),
+                10 => assert_eq!(status, (8, 3, 5, 4)),
+                30 => assert_eq!(status, (11, 3, 13, 7)),
+                40 => assert_eq!(status, (12, 4, 13, 0)),
                 50 => assert_eq!(status, (12, 4, 13, 0)),
                 65 => {
                     assert_eq!(status, (12, 4, 13, 15));

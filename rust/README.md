@@ -245,7 +245,13 @@ as blocked, stop ground movement and construction. Bridge decks still
 carry traffic. Slate ledges appear once all four corners have been
 explored. Scripted missions keep their original Rust placement rules.
 
-Use rules 120 on every peer. Finish older saves and view older
+When a skirmish vehicle has different travel times on the terrain
+it can cross, it looks for the quickest route in ticks. Ties favor
+fewer steps, then a fixed direction order. The vehicle can change
+course as traffic moves. It plans around known units and checks
+actual occupancy before each step.
+
+Use rules 121 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks

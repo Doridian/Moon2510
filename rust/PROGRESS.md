@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 120, world snapshot 120, save format 3 and TCP protocol 9 are in use.
+Rules 121, world snapshot 121, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,31 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Skirmish route costs at rules 121
+
+- Passed strict Clippy, 1,091 headless tests, 536 client tests,
+  19 Metal checks, nine exports and 32 installed deployments. The
+  archive sweep checked 149 pairs and resumed 131 skirmishes. All 220
+  supported builder openings ran to tick 2,500 with income and five
+  powered buildings for each of 655 players.
+- [Search](src/world/path/timing.rs) shares the actual departure times,
+  terrain and occupancy rules with movement. Equal times favor fewer
+  steps. Equal step counts use the existing direction order. No route
+  cache or floating-point state enters a save.
+- The [dry crossing](src/world/path/timing_test.rs) takes the direct
+  path at 17 or 18 ticks and detours when the direct cost rises to 19.
+  A guard beside the northern diagonal forces the southern route.
+  [The ship fixture](src/interchange/timing.rs) reaches its destination
+  in 45 ticks via shallow water, compared with 60 straight across.
+  `timed_movement_interchange` now generates the four `depth` files.
+- The hovercraft on Arena reaches (12,4) at tick 40 via the north
+  shore. Its old direct route took 47. The invalid checkpoint tests
+  now restore one tick before completing the 17-tick diagonal.
+- [Rules 120 at 4b9a0778](https://github.com/Doridian/Moon2510/actions/runs/52836961103)
+  passed graphics and produced 376 identical Linux and Windows files.
+  All 28 corresponding local Mac files matched, including the terrain
+  and firing recordings. The full hosted Mac job was queued.
 
 ### Friendly cover warnings
 

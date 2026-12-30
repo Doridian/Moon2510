@@ -1,4 +1,4 @@
-//! Breadth-first search on one layer at a time. Replan when a step can finish
+//! Find a path on one layer at a time. Replan when a step can finish
 //! using current occupancy. No cached route or reservation needs saving.
 mod firing;
 #[cfg(test)]
@@ -7,6 +7,9 @@ mod layers;
 mod obstacle_test;
 pub(super) mod relief;
 mod room;
+mod timing;
+#[cfg(test)]
+mod timing_test;
 use super::{Domain, Order, Player, Pos, Role, Unit, UnitId, World};
 use crate::mission::Layer;
 use std::collections::{BTreeMap, VecDeque};
@@ -92,19 +95,12 @@ impl World {
         regions
     }
 
-    fn next_step(
-        &self,
-        domain: Domain,
-        from: Pos,
-        goals: &[Pos],
-        range: u16,
-        occupied: &[bool],
-    ) -> Option<Pos> {
+    fn next_step(&self, unit: &Unit, goals: &[Pos], range: u16, occupied: &[bool]) -> Option<Pos> {
         let reached = |p: Pos| goals.iter().any(|goal| p.distance(*goal) <= range);
-        if goals.is_empty() || reached(from) || (range == 0 && occupied[self.index(goals[0])]) {
+        if goals.is_empty() || reached(unit.pos) || (range == 0 && occupied[self.index(goals[0])]) {
             return None;
         }
-        self.search(domain, from, occupied, reached)
+        self.travel_search(unit, occupied, reached)
             .map(|(first, _)| first)
     }
 
@@ -171,6 +167,21 @@ impl World {
                     && self.free(domain, Pos { x: to.x, y: from.y }, occupied))
     }
 
+    fn neighbours<'a>(
+        &'a self,
+        domain: Domain,
+        pos: Pos,
+        occupied: &'a [bool],
+    ) -> impl Iterator<Item = Pos> + 'a {
+        DIRECTIONS.into_iter().filter_map(move |(dx, dy)| {
+            let next = Pos {
+                x: pos.x.checked_add_signed(dx)?,
+                y: pos.y.checked_add_signed(dy)?,
+            };
+            self.clear_step(domain, pos, next, occupied).then_some(next)
+        })
+    }
+
     fn search(
         &self,
         domain: Domain,
@@ -181,23 +192,8 @@ impl World {
         let mut seen = vec![false; occupied.len()];
         let mut queue = VecDeque::from([(from, from)]);
         while let Some((pos, first)) = queue.pop_front() {
-            for (dx, dy) in DIRECTIONS {
-                let Some(x) = pos.x.checked_add_signed(dx) else {
-                    continue;
-                };
-                let Some(y) = pos.y.checked_add_signed(dy) else {
-                    continue;
-                };
-                let next = Pos { x, y };
-                if !self.free(domain, next, occupied) || seen[self.index(next)] {
-                    continue;
-                }
-                // Neither land nor vehicles allow cutting a corner.
-                if dx != 0
-                    && dy != 0
-                    && (!self.free(domain, Pos { x, y: pos.y }, occupied)
-                        || !self.free(domain, Pos { x: pos.x, y }, occupied))
-                {
+            for next in self.neighbours(domain, pos, occupied) {
+                if seen[self.index(next)] {
                     continue;
                 }
                 let first = if pos == from { next } else { first };
@@ -330,7 +326,7 @@ impl World {
             } = &mut lanes[usize::from(unit.airborne())];
             let known = views.get(&unit.player.0).unwrap_or(occupied);
             let mut movement = |to| {
-                self.next_step(unit.domain(), unit.pos, &[to], 0, known)
+                self.next_step(unit, &[to], 0, known)
                     .or_else(|| self.make_room(unit, to, known, requests))
             };
             let step = match order {
@@ -348,24 +344,19 @@ impl World {
                     if dock.adjacent(unit.pos) {
                         return None;
                     }
-                    self.search(unit.domain(), unit.pos, known, |p| dock.adjacent(p))
+                    self.travel_search(unit, known, |p| dock.adjacent(p))
                         .map(|(first, _)| first)
                 }),
                 // Search for the closest reachable unloading tile. A blocked
                 // factory can't hide another one behind it in the ID list.
-                Order::Harvest(_) if unit.cargo() != 0 => self.next_step(
-                    unit.domain(),
-                    unit.pos,
-                    &factories[usize::from(unit.player.0)],
-                    1,
-                    known,
-                ),
+                Order::Harvest(_) if unit.cargo() != 0 => {
+                    self.next_step(unit, &factories[usize::from(unit.player.0)], 1, known)
+                }
                 Order::Rally(to) if self.lc10() && unit.domain() == Domain::Ground => {
                     self.assault_step(unit, to, known)
                 }
                 Order::Rally(to) => self.next_step(
-                    unit.domain(),
-                    unit.pos,
+                    unit,
                     &[to],
                     rally_range(unit, to, known, self.raid.as_ref()),
                     known,
@@ -375,13 +366,11 @@ impl World {
                 | Order::Patrol { to, .. }
                 | Order::Enter(to) => movement(to),
                 Order::Route(route) => movement(route.destination()),
-                Order::Harvest(to) => self.next_step(unit.domain(), unit.pos, &[to], 0, known),
+                Order::Harvest(to) => self.next_step(unit, &[to], 0, known),
                 Order::Attack(target) => {
                     let enemy = &self.units[&target];
-                    self.search(unit.domain(), unit.pos, known, |p| {
-                        self.attack_position(unit, p, enemy)
-                    })
-                    .map(|(first, _)| first)
+                    self.travel_search(unit, known, |p| self.attack_position(unit, p, enemy))
+                        .map(|(first, _)| first)
                 }
             };
             if let Some(next) =

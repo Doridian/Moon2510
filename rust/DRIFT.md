@@ -2,13 +2,29 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 120. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 121. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Route choice at rules 121
+
+[C++ route searches](../src/vehicleway.cpp) receive ground-dependent
+speeds and can use the slowest speeds in a group. Rust now uses
+[Dijkstra’s algorithm](src/world/path/timing.rs) for skirmish movement
+when a surface vehicle's supported travel times vary. It charges the
+cell being left, including the integer diagonal factor. Equal times
+prefer fewer moves and then discovery order. Future occupancy, turning
+and the speed of other units in a formation are outside this estimate.
+
+The planner searches through known traffic and rechecks the actual
+next step. Replanning still happens when the unit has banked enough
+ticks for a straight move. The nearest unexplored scouting goal, the
+formation layout, fixed-speed hulls and scripted missions retain the
+existing tile-count search. The rule change requires matching builds.
 
 ## Friendly obstruction warnings at rules 120
 
@@ -49,7 +65,7 @@ to scripts broke the openings of UCS3, ED4, ED6 and LC7. Revisit those
 with script-specific tests in the campaign pass. Mixed shore, terrain
 bend, directional edge restrictions, small islands and the outer ring
 still differ. C++ also checks buildable ground separately from movement.
-Rust still searches by step count even when terrain timing differs.
+Rules 121 added travel times to route choice for skirmish units with variable speeds.
 
 ## Skirmish lines of fire at rules 120
 

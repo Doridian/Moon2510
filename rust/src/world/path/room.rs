@@ -58,7 +58,7 @@ impl World {
                 return None;
             }
             return self
-                .search(unit.domain(), from, known, |p| {
+                .travel_search(unit, known, |p| {
                     p.x.abs_diff(to.x) + p.y.abs_diff(to.y) == 1
                 })
                 .map(|(first, _)| first);

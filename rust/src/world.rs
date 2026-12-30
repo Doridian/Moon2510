@@ -148,7 +148,7 @@ pub struct Pos {
 }
 
 impl Pos {
-    // Eight directions, each costing one tick.
+    // Chebyshev distance in tiles, independent of terrain timing.
     pub(crate) fn distance(self, other: Pos) -> u16 {
         self.x.abs_diff(other.x).max(self.y.abs_diff(other.y))
     }

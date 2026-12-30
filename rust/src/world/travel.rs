@@ -92,7 +92,7 @@ impl Travel {
     }
 }
 
-fn diagonal(straight: u16) -> u16 {
+pub(super) fn diagonal(straight: u16) -> u16 {
     (u32::from(straight) * 11 / 8) as u16
 }
 
@@ -128,6 +128,26 @@ impl Unit {
 
     pub fn diagonal_ticks(&self) -> u16 {
         diagonal(self.travel_ticks())
+    }
+
+    /// A disabled water depth never adds a second cost to a route.
+    pub(super) fn variable_travel(&self) -> bool {
+        if self.layer != Layer::Surface || self.is_aircraft() {
+            return false;
+        }
+        let base = self.travel_ticks();
+        let differs = |ticks| ticks != 0 && ticks != base;
+        match self.combat.travel {
+            Travel::Instant => false,
+            Travel::Vehicle { rough, .. } => differs(rough),
+            Travel::Ship { deep, .. } => differs(deep),
+            Travel::Amphibious {
+                rough,
+                shallow,
+                deep,
+                ..
+            } => differs(rough) || differs(shallow) || differs(deep),
+        }
     }
 
     pub(super) fn valid_travel(&self, world: &World) -> bool {
@@ -175,12 +195,17 @@ impl World {
     }
 
     pub fn step_ticks(&self, unit: &Unit) -> u16 {
+        self.step_ticks_at(unit, unit.pos)
+    }
+
+    /// Straight time to leave a traversable source cell along a candidate route.
+    pub(super) fn step_ticks_at(&self, unit: &Unit, at: Pos) -> u16 {
         if unit.layer != Layer::Surface || unit.is_aircraft() {
             return unit.travel_ticks();
         }
         let travel = unit.combat.travel;
         if let Travel::Amphibious { shallow, deep, .. } | Travel::Ship { shallow, deep } = travel
-            && let Some(depth) = self.travel_depth(unit.domain(), unit.pos)
+            && let Some(depth) = self.travel_depth(unit.domain(), at)
         {
             return match depth {
                 WaterDepth::Shallow => shallow,
@@ -193,7 +218,7 @@ impl World {
             Travel::Vehicle { straight, rough }
             | Travel::Amphibious {
                 straight, rough, ..
-            } if straight != rough && self.land.rough_ground(unit.pos.x, unit.pos.y) => rough,
+            } if straight != rough && self.land.rough_ground(at.x, at.y) => rough,
             _ => unit.travel_ticks(),
         }
     }
@@ -211,6 +236,59 @@ mod tests {
         mission::Bridge,
         world::{Combat, Player},
     };
+
+    #[test]
+    fn route_costs_follow_the_candidate_source_without_moving_the_unit() {
+        let mut w = World::new(Land::arena(), 12);
+        let start = Pos { x: 16, y: 2 };
+        let rough = Pos { x: 15, y: 3 };
+        let shallow = Pos { x: 9, y: 4 };
+        let deep = Pos { x: 10, y: 4 };
+        let id = w.spawn(Player(0), start).unwrap();
+        let mut mover = w.unit(id).unwrap().clone();
+        assert!(!mover.variable_travel());
+        mover.combat.travel = Travel::Amphibious {
+            straight: 6,
+            rough: 9,
+            shallow: 8,
+            deep: 13,
+        };
+        assert!(mover.variable_travel());
+        assert_eq!(w.step_ticks_at(&mover, rough), 9);
+        assert_eq!(w.step_ticks_at(&mover, shallow), 8);
+        assert_eq!(w.step_ticks_at(&mover, deep), 13);
+        assert_eq!(w.step_ticks(&mover), 6);
+        mover.combat.travel = Travel::Vehicle {
+            straight: 6,
+            rough: 9,
+        };
+        assert!(mover.variable_travel());
+        mover.layer = Layer::Tunnel;
+        assert!(!mover.variable_travel());
+        assert_eq!(w.step_ticks_at(&mover, rough), 6);
+        mover.layer = Layer::Surface;
+        mover.flight = Some(crate::world::Flight::cruising());
+        assert!(!mover.variable_travel());
+        assert_eq!(w.step_ticks_at(&mover, rough), 6);
+    }
+
+    #[test]
+    fn only_supported_depths_count_towards_route_cost_variation() {
+        let mut w = World::new(Land::arena(), 12);
+        let id = w.spawn(Player(0), Pos { x: 7, y: 4 }).unwrap();
+        let mut mover = w.unit(id).unwrap().clone();
+        for (shallow, deep) in [(0, 8), (8, 0), (8, 8), (8, 13), (13, 0)] {
+            mover.combat.travel = Travel::Ship { shallow, deep };
+            assert_eq!(mover.variable_travel(), (shallow, deep) == (8, 13));
+            mover.combat.travel = Travel::Amphibious {
+                straight: 8,
+                rough: 8,
+                shallow,
+                deep,
+            };
+            assert_eq!(mover.variable_travel(), shallow == 13 || deep == 13);
+        }
+    }
 
     // At tick 15 a normal diagonal would already be complete.
     // The painted source requires 19 ticks.
