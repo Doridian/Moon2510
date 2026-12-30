@@ -192,6 +192,8 @@ fn hovercraft(name: &str, dual: bool) {
         rough: 7,
         shallow: 8,
         deep: 10,
+        paved: 0,
+        shore: 0,
     };
     let ids = [9 << 16, (13 << 16) + 2];
     let game = game.with_test_factory(ids, product, dual);

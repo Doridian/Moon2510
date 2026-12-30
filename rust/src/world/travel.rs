@@ -9,6 +9,9 @@ pub(crate) enum Travel {
     Vehicle {
         straight: u16,
         rough: u16,
+        // Optional PAR overrides. Zero retains normal deck or anchor timing.
+        paved: u16,
+        shore: u16,
     },
     Ship {
         shallow: u16,
@@ -17,6 +20,9 @@ pub(crate) enum Travel {
     Amphibious {
         straight: u16,
         rough: u16,
+        // Optional PAR overrides. Zero retains normal deck or anchor timing.
+        paved: u16,
+        shore: u16,
         shallow: u16,
         deep: u16,
     },
@@ -49,6 +55,8 @@ impl Travel {
         Self::Vehicle {
             straight,
             rough: straight,
+            paved: 0,
+            shore: 0,
         }
     }
 
@@ -71,8 +79,15 @@ impl Travel {
         let valid = |n: u16| u32::from(n) * 11 / 8 <= u32::from(u16::MAX);
         match self {
             Self::Instant => true,
-            Self::Vehicle { straight, rough } => {
-                straight != 0 && rough != 0 && valid(straight) && valid(rough)
+            Self::Vehicle {
+                straight,
+                rough,
+                paved,
+                shore,
+            } => {
+                straight != 0
+                    && rough != 0
+                    && [straight, rough, paved, shore].into_iter().all(valid)
             }
             Self::Ship { shallow, deep } => {
                 (shallow != 0 || deep != 0) && valid(shallow) && valid(deep)
@@ -80,13 +95,17 @@ impl Travel {
             Self::Amphibious {
                 straight,
                 rough,
+                paved,
+                shore,
                 shallow,
                 deep,
             } => {
                 straight != 0
                     && rough != 0
                     && (shallow != 0 || deep != 0)
-                    && [straight, rough, shallow, deep].into_iter().all(valid)
+                    && [straight, rough, paved, shore, shallow, deep]
+                        .into_iter()
+                        .all(valid)
             }
         }
     }
@@ -139,14 +158,23 @@ impl Unit {
         let differs = |ticks| ticks != 0 && ticks != base;
         match self.combat.travel {
             Travel::Instant => false,
-            Travel::Vehicle { rough, .. } => differs(rough),
+            Travel::Vehicle {
+                rough,
+                paved,
+                shore,
+                ..
+            } => [rough, paved, shore].into_iter().any(differs),
             Travel::Ship { deep, .. } => differs(deep),
             Travel::Amphibious {
                 rough,
+                paved,
+                shore,
                 shallow,
                 deep,
                 ..
-            } => differs(rough) || differs(shallow) || differs(deep),
+            } => [rough, paved, shore, shallow, deep]
+                .into_iter()
+                .any(differs),
         }
     }
 
@@ -204,6 +232,28 @@ impl World {
             return unit.travel_ticks();
         }
         let travel = unit.combat.travel;
+        // Built bridge decks take precedence over the underlying water.
+        // Shores with a wet anchor use the shore slot before the hover
+        // depth check. The set of traversable cells stays unchanged.
+        if self.enforces_relief()
+            && let Travel::Vehicle { paved, shore, .. } | Travel::Amphibious { paved, shore, .. } =
+                travel
+            && (paved != 0 || shore != 0)
+        {
+            if self.land.bridge(at.x, at.y).is_some() {
+                return if paved == 0 {
+                    unit.travel_ticks()
+                } else {
+                    paved
+                };
+            }
+            if shore != 0
+                && !self.land.is_lava()
+                && matches!(self.land.wet_corners(at.x, at.y), Some(1..=3))
+            {
+                return shore;
+            }
+        }
         if let Travel::Amphibious { shallow, deep, .. } | Travel::Ship { shallow, deep } = travel
             && let Some(depth) = self.travel_depth(unit.domain(), at)
         {
@@ -215,7 +265,9 @@ impl World {
         // Timing belongs to the cell being left, including while the
         // destination changes. A uniform profile needs no corner lookup.
         match travel {
-            Travel::Vehicle { straight, rough }
+            Travel::Vehicle {
+                straight, rough, ..
+            }
             | Travel::Amphibious {
                 straight, rough, ..
             } if straight != rough
@@ -257,6 +309,8 @@ mod tests {
             rough: 9,
             shallow: 8,
             deep: 13,
+            paved: 0,
+            shore: 0,
         };
         assert!(mover.variable_travel());
         assert_eq!(w.step_ticks_at(&mover, rough), 9);
@@ -266,6 +320,8 @@ mod tests {
         mover.combat.travel = Travel::Vehicle {
             straight: 6,
             rough: 9,
+            paved: 0,
+            shore: 0,
         };
         assert!(mover.variable_travel());
         mover.layer = Layer::Tunnel;
@@ -290,6 +346,8 @@ mod tests {
                 rough: 8,
                 shallow,
                 deep,
+                paved: 0,
+                shore: 0,
             };
             assert_eq!(mover.variable_travel(), shallow == 13 || deep == 13);
         }
@@ -313,6 +371,8 @@ mod tests {
             travel: Travel::Vehicle {
                 straight: 10,
                 rough: 14,
+                paved: 0,
+                shore: 0,
             },
             ..Combat::STOCK
         };

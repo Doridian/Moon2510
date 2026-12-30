@@ -23,6 +23,8 @@ fn timed_movement_interchange_slope() {
         travel: Travel::Vehicle {
             straight: 8,
             rough: 13,
+            paved: 0,
+            shore: 0,
         },
         weapon: Some(Weapon::test_gun()),
         shield: None,

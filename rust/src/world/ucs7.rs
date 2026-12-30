@@ -92,6 +92,8 @@ impl World {
                 rough: 1,
                 shallow: 1,
                 deep: 1,
+                paved: 0,
+                shore: 0,
             },
         )
     }

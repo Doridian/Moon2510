@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 122, world snapshot 122, save format 3 and TCP protocol 9 are in use.
+Rules 123, world snapshot 123, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,23 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Skirmish deck and shore travel at rules 123
+
+- Strict Clippy, 1,110 headless tests, 549 client tests, 19 Metal
+  checks, nine screenshot tests and 32 deployment checks passed.
+  Installed data covered 149 mission pairs, 131 resumed skirmishes,
+  103 deployments and 220 builder openings.
+- The [crossing test](src/interchange/deck.rs) checks a normal step,
+  a shore step, five deck steps and another normal step. The preview
+  and simulation agree on 40 ticks. At tick 15 the vehicle has spent
+  nine ticks on a 13-tick shore step. It restores with all nine.
+- [Travel data](src/parameters.rs) and [world snapshots](src/world/snapshot.rs)
+  validate all four land timings against the diagonal limit. The
+  movement and firing CI cases now include four `deck` files.
+- Rules 121 passed the full [native comparison](https://github.com/Doridian/Moon2510/actions/runs/52839780479)
+  at `a66ed314`. The [rules 122 run](https://github.com/Doridian/Moon2510/actions/runs/52843029996)
+  covers slope movement and fog fixes.
 
 ### Planning orders into fog
 

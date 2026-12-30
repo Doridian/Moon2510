@@ -2,13 +2,30 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 122. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 123. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Deck and shore travel at rules 123
+
+The [C++ movement code](../src/vehiclenext.cpp) selects a speed by
+ground kind. The installed table maps built decks to slot 1 and
+mixed shore to slot 3. Rust now reads PAR words 32 and 34 and uses
+them when leaving those surfaces in a skirmish. A bridge deck takes
+priority. On a mixed shore, a hovercraft uses the shore time whether
+the anchor is wet or dry. Fully wet cells keep their depth-specific
+timing. An unset speed retains the previous anchor-based timing.
+
+Changing the time does not change which tiles a hull can cross.
+Ground vehicles still need a dry anchor or deck. Ships still need
+four wet corners and cannot stand on a deck. General paved roads,
+directional edge restrictions and C++ terrain smoothing remain open.
+The scripted movement policy is unchanged. Snapshots now store both
+speeds so older saves and recordings need their original build.
 
 ## Destination checks in fog at rules 122
 

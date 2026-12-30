@@ -67,11 +67,7 @@ impl World {
         {
             return None;
         }
-        let mut wet = 0;
-        for (x, y) in [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)] {
-            let p = self.land.point(x, y)?;
-            wet += u8::from(p.water > p.height);
-        }
+        let wet = self.land.wet_corners(x, y)?;
         let terrain = if self.land.bridge(x, y).is_some() {
             TileTerrain::Bridge
         } else if wet == 4 {

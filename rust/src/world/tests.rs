@@ -2077,12 +2077,18 @@ fn invalid_speed_and_impossible_motion_cannot_enter_saves() {
     .unwrap();
     advance(&mut w, 10);
     let save = w.snapshot();
+    // Verify the fields before injecting faults. A valid paved time
+    // could otherwise be mistaken for an invalid movement counter.
+    let times = [8u16, 8, 0, 0, 10].map(u16::to_le_bytes);
+    assert_eq!(&save[44..54], times.as_flattened());
     for (offset, value) in [
         (44, 0u16),
         (44, u16::MAX),
         (46, 0),
         (46, u16::MAX),
-        (48, 11),
+        (48, u16::MAX),
+        (50, u16::MAX),
+        (52, 11),
     ] {
         let mut bad = save.clone();
         bad[offset..offset + 2].copy_from_slice(&value.to_le_bytes());

@@ -8,6 +8,19 @@ pub(crate) enum WaterDepth {
 }
 
 impl Land {
+    /// Complete cells with one to three submerged corners are shoreline.
+    pub(crate) fn wet_corners(&self, x: u16, y: u16) -> Option<u8> {
+        if x >= self.width - 1 || y >= self.height - 1 {
+            return None;
+        }
+        let mut wet = 0;
+        for (x, y) in [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)] {
+            let p = self.point(x, y)?;
+            wet += u8::from(p.water > p.height);
+        }
+        Some(wet)
+    }
+
     /// Classify surface cells for amphibious travel. The caller checks
     /// the vehicle's speed for the returned depth.
     pub(crate) fn water_depth(&self, x: u16, y: u16) -> Option<WaterDepth> {

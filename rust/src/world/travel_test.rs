@@ -290,6 +290,8 @@ fn rough_departure_survives_restore_beyond_the_normal_diagonal_time() {
         travel: Travel::Vehicle {
             straight: 4,
             rough: 9,
+            paved: 0,
+            shore: 0,
         },
         ..Combat::STOCK
     };
@@ -333,6 +335,8 @@ fn hovercraft_use_rough_time_only_on_the_dry_bank() {
             rough: 9,
             shallow: 7,
             deep: 11,
+            paved: 0,
+            shore: 0,
         },
         ..Combat::STOCK
     };
@@ -371,6 +375,8 @@ fn shore_world() -> (World, UnitId) {
             rough: 5,
             shallow: 8,
             deep: 13,
+            paved: 0,
+            shore: 0,
         },
         max_temperature: 0,
         electronics: None,
@@ -404,12 +410,16 @@ fn flooded_tiles_require_the_deployed_hull_and_matching_liquid() {
             rough: 5,
             shallow: 8,
             deep: 0,
+            paved: 0,
+            shore: 0,
         },
         Travel::Amphibious {
             straight: 5,
             rough: 5,
             shallow: 8,
             deep: 3,
+            paved: 0,
+            shore: 0,
         },
     ] {
         w.units.get_mut(&id).unwrap().combat.travel = travel;
@@ -578,6 +588,8 @@ fn wet_spawn_checks_precede_id_allocation_and_survive_restore() {
         rough: 5,
         shallow: 7,
         deep: 11,
+        paved: 0,
+        shore: 0,
     };
     let before = w.snapshot();
     assert_eq!(w.spawn(Player(0), water), Err(Error::Blocked));

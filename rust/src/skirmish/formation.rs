@@ -284,6 +284,8 @@ mod tests {
                     rough: speed,
                     shallow: speed + 1,
                     deep,
+                    paved: 0,
+                    shore: 0,
                 },
                 max_temperature: 0,
                 electronics: None,

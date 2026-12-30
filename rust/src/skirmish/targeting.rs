@@ -251,6 +251,8 @@ fn islands_have_separate_ground_routes_but_hovercraft_cross() {
             rough: 1,
             shallow: 1,
             deep: 1,
+            paved: 0,
+            shore: 0,
         },
     );
     let island = w.spawn(THEM, pos(15, 5)).unwrap();

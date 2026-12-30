@@ -29,6 +29,8 @@ fn inspect(land: Land) -> impl Fn(Pos) -> TileTravel {
         travel: Travel::Vehicle {
             straight: 8,
             rough: 14,
+            paved: 0,
+            shore: 0,
         },
         ..Combat::STOCK
     };
@@ -88,6 +90,8 @@ fn a_slope_alone_needs_the_scenario_tag_to_restore_travel() {
         travel: Travel::Vehicle {
             straight: 8,
             rough: 14,
+            paved: 0,
+            shore: 0,
         },
         ..Combat::STOCK
     };

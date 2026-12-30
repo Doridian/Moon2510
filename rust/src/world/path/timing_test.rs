@@ -20,7 +20,12 @@ fn crossing_world(rough: u16, sight: u8, obstacle: Pos) -> (World, UnitId) {
     let mut w = World::new(Land::parse(&bytes, None).unwrap(), 12);
     let profile = Combat {
         sight,
-        travel: Travel::Vehicle { straight: 4, rough },
+        travel: Travel::Vehicle {
+            straight: 4,
+            rough,
+            paved: 0,
+            shore: 0,
+        },
         ..Combat::STOCK
     };
     let unit = w.spawn_profile(Player(0), FROM, profile, 100).unwrap();

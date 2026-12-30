@@ -29,6 +29,8 @@ fn costs_follow_the_selected_hull_and_ignore_traffic() {
             rough: 9,
             shallow: 8,
             deep: 13,
+            paved: 0,
+            shore: 0,
         },
         ..Combat::STOCK
     };
@@ -122,4 +124,40 @@ fn known_corner_query_handles_incomplete_cells_and_invalid_anchors() {
         assert!(!world.explored_corners(OWNER, at));
     }
     assert!(!world.explored_corners(Player(20), p(5, 5)));
+}
+
+#[test]
+fn shore_timing_precedes_depth_and_deck_timing_precedes_both() {
+    let land = crate::interchange::timing::land().with_bridges(&[Bridge {
+        entry: "deck".into(),
+        x: 6,
+        y: 8,
+        facing: 0,
+        height: 512,
+        kind: 0,
+    }]);
+    let mut w = World::new(land.clone(), 12);
+    let profile = Combat {
+        travel: Travel::Amphibious {
+            straight: 6,
+            rough: 6,
+            paved: 4,
+            shore: 9,
+            shallow: 7,
+            deep: 11,
+        },
+        ..Combat::STOCK
+    };
+    let id = w.spawn_profile(OWNER, p(5, 2), profile, 100).unwrap();
+    check(&w, id, p(5, 2), "GROUND", Some([6, 8]));
+    check(&w, id, p(5, 3), "SHORE", Some([9, 12]));
+    check(&w, id, p(5, 4), "SHALLOW", Some([7, 9]));
+    check(&w, id, p(5, 7), "DEEP", Some([11, 15]));
+    check(&w, id, p(5, 8), "SHORE", Some([9, 12]));
+    check(&w, id, p(6, 8), "BRIDGE", Some([4, 5]));
+    let mut scripted = World::for_script(land, 12);
+    let id = scripted
+        .spawn_profile(OWNER, p(5, 8), profile, 100)
+        .unwrap();
+    assert_eq!(scripted.step_ticks(scripted.unit(id).unwrap()), 7);
 }

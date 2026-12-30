@@ -21,7 +21,7 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
     let mut air_defenses = 0;
     let mut unarmed = 0;
     let mut wet_hovercraft = 0;
-    let mut rough_starts = 0;
+    let mut terrain_starts = 0;
     let params = match env::var_os("MOON_PARAMETERS") {
         // Check either the original game on its own or a complete installed
         // overlay. An update archive can contain only a subset of the meshes.
@@ -90,7 +90,7 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
                         } else if !world.standable(unit.pos()) {
                             wet_hovercraft += 1;
                         } else if world.step_ticks(unit) != unit.travel_ticks() {
-                            rough_starts += 1;
+                            terrain_starts += 1;
                             assert_eq!(
                                 u32::from(world.diagonal_ticks(unit)),
                                 u32::from(world.step_ticks(unit)) * 11 / 8
@@ -112,7 +112,7 @@ fn installed_missions() -> Result<(), Box<dyn Error>> {
     );
     if params.is_some() {
         eprintln!(
-            "Loaded {spawned} vehicles and factories in {deployed} deployments, including {rough_starts} vehicles with rough-ground timing, {ships} ships, {wet_hovercraft} hovercraft on water, {aircraft} aircraft, {air_defenses} units with anti-air weapons and {unarmed} unarmed vehicles"
+            "Loaded {spawned} vehicles and factories in {deployed} deployments, including {terrain_starts} vehicles with terrain-specific land timing, {ships} ships, {wet_hovercraft} hovercraft on water, {aircraft} aircraft, {air_defenses} units with anti-air weapons and {unarmed} unarmed vehicles"
         );
     }
     assert!(skirmishes > 0, "no playable starting positions found");
