@@ -75,6 +75,24 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Concurrent recovery admission at rules 100
+
+- [Recovery](src/peer/recovery.rs) checks each complete offer against
+  the host and all admitted guests. A duplicate, stale offer, wrong
+  mode or conflicting command history leaves the other players in the
+  lobby. A disconnected guest releases its slot and offer. Final
+  confirmation still needs everyone. Protocol 9 is unchanged.
+- In a live 2v2 fog game, Mac P0 hosted to tick 10. While the new Linux
+  host P3 had a partial offer for P0 open, the real P0 joined, dropped
+  and rejoined. All four peers matched through tick 225 including saves,
+  recordings, recovery files and traces. Offline replay and a separate
+  uninterrupted game agreed.
+- Mac and Linux passed strict Clippy, 690 library tests, 55 terminal tests
+  and 157 graphical tests. All 33 regenerated network and economy files
+  matched on both systems and the previous rules 100 build. Linux passed
+  [six lobby](tests/lobby.rs) and five recovery CLI tests with a 1 MiB
+  stack. CI now runs headless graphical tests on all three systems.
+
 ### Network setup at rules 100
 
 - [Network](README.md#host-or-join-from-the-window) opens from the
@@ -115,8 +133,8 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
 - Add `--window` to [host and join](README.md#play-between-machines).
   The host shows confirmed slots and the bound address. Guests see
-  their local settings. Recovery tracks connections without assigning
-  a slot until the checkpoint handshake completes.
+  their local settings. During recovery the host shows confirmed offers
+  and outstanding player slots before the final handshake.
 - The [worker tests](src/display/browser/waiting.rs) cancel a host,
   reject a duplicate, drop and replace a waiting guest, then confirm
   the same five ticks and a credit transfer across three TCP peers.

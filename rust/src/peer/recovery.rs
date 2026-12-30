@@ -128,11 +128,11 @@ fn bundle(
     Ok(out)
 }
 
-const MAGIC: [u8; 4] = *b"M25Q";
+pub(super) const MAGIC: [u8; 4] = *b"M25Q";
 const ACK: u8 = 1;
 const READY: u8 = 2;
-const OFFER: usize = 8 + 4 + 8 + 1 + 8 + 8;
-type Offer = [u8; OFFER];
+pub(super) const OFFER: usize = 8 + 4 + 8 + 1 + 8 + 8;
+pub(super) type Offer = [u8; OFFER];
 
 // Fresh even after a process restart. This only distinguishes attempts on
 // trusted links and never enters the simulation, save, or recording.
@@ -229,6 +229,102 @@ fn expect(stream: &mut TcpStream, expected: [u8; 8]) -> io::Result<()> {
     Ok(())
 }
 
+/// Retain the host's checkpoint and attempt while guest slots come and go.
+/// Only a complete roster can begin the confirmation exchange.
+pub(super) struct Negotiation {
+    recovery: Recovery,
+    host: MachineId,
+    attempt: u64,
+    offers: Vec<Option<Offer>>,
+}
+
+impl Negotiation {
+    pub(super) fn new(host: MachineId, recovery: Recovery) -> io::Result<Self> {
+        let count = recovery.latest.next_sequences().len();
+        if count < 2 || usize::from(host.0) >= count {
+            return Err(invalid("invalid recovery host slot or guest count"));
+        }
+        let attempt = challenge();
+        let mut offers = vec![None; count];
+        offers[usize::from(host.0)] = Some(offer(&recovery, attempt)?);
+        Ok(Self {
+            recovery,
+            host,
+            attempt,
+            offers,
+        })
+    }
+
+    pub(super) fn attempt(&self) -> u64 {
+        self.attempt
+    }
+
+    pub(super) fn count(&self) -> u8 {
+        self.offers.len() as u8
+    }
+
+    pub(super) fn accept(
+        &mut self,
+        slot: MachineId,
+        challenge: u64,
+        remote: Offer,
+    ) -> io::Result<()> {
+        let index = usize::from(slot.0);
+        let existing = self
+            .offers
+            .get(index)
+            .ok_or_else(|| invalid("invalid recovery slot"))?;
+        if existing.is_some() {
+            return Err(invalid("duplicate recovery slot"));
+        }
+        if remote[..8] != challenge.to_le_bytes() {
+            return Err(invalid("stale recovery offer"));
+        }
+        // common parses every tip. Two guests may each agree with the
+        // host's earlier checkpoint but disagree about their next turn.
+        let mut proposed: Vec<_> = self.offers.iter().flatten().copied().collect();
+        proposed.push(remote);
+        common(&proposed)?;
+        self.offers[index] = Some(remote);
+        Ok(())
+    }
+
+    pub(super) fn remove(&mut self, slot: MachineId) {
+        if slot != self.host
+            && let Some(entry) = self.offers.get_mut(usize::from(slot.0))
+        {
+            *entry = None;
+        }
+    }
+
+    pub(super) fn finish(self, mut guests: Guests) -> io::Result<(Peer, Session)> {
+        let host = self.host;
+        if guests.len() + 1 != self.offers.len()
+            || guests
+                .keys()
+                .any(|&slot| slot == host || slot.0 >= self.count())
+        {
+            return Err(invalid("invalid recovery guest slots"));
+        }
+        let offers = self
+            .offers
+            .into_iter()
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(|| invalid("missing recovery offer"))?;
+        let next = common(&offers)?;
+        for stream in guests.values_mut() {
+            stream.write_all(offers.as_flattened())?;
+        }
+        for (&slot, stream) in &mut guests {
+            expect(stream, confirmation(&offers, host, slot, next, ACK))?;
+        }
+        for (&slot, stream) in &mut guests {
+            stream.write_all(&confirmation(&offers, host, slot, next, READY))?;
+        }
+        self.recovery.select(next, Links::Host(guests), host)
+    }
+}
+
 impl Peer {
     /// Capture a portable recovery point even after an exchange failed.
     pub fn recovery(&self, session: &Session) -> io::Result<Recovery> {
@@ -252,37 +348,29 @@ impl Peer {
         host: MachineId,
         recovery: Recovery,
     ) -> io::Result<(Self, Session)> {
-        let count = recovery.latest.next_sequences().len();
-        if usize::from(host.0) >= count || streams.is_empty() || streams.len() + 1 != count {
+        let mut negotiation = Negotiation::new(host, recovery)?;
+        if streams.len() + 1 != usize::from(negotiation.count()) {
             return Err(invalid("invalid recovery host slot or guest count"));
         }
-        let attempt = challenge();
-        let mut offers = vec![[0; OFFER]; count];
-        offers[usize::from(host.0)] = offer(&recovery, attempt)?;
         let mut guests = Guests::new();
         for mut stream in streams {
-            let (slot, challenge) = identify(&mut stream, host, host, count as u8, MAGIC, attempt)?;
+            let (slot, challenge) = identify(
+                &mut stream,
+                host,
+                host,
+                negotiation.count(),
+                MAGIC,
+                negotiation.attempt(),
+            )?;
             if guests.contains_key(&slot) {
                 return Err(invalid("duplicate recovery slot"));
             }
-            let remote = &mut offers[usize::from(slot.0)];
-            stream.read_exact(remote)?;
-            if remote[..8] != challenge.to_le_bytes() {
-                return Err(invalid("stale recovery offer"));
-            }
+            let mut remote = [0; OFFER];
+            stream.read_exact(&mut remote)?;
+            negotiation.accept(slot, challenge, remote)?;
             guests.insert(slot, stream);
         }
-        let next = common(&offers)?;
-        for stream in guests.values_mut() {
-            stream.write_all(offers.as_flattened())?;
-        }
-        for (&slot, stream) in &mut guests {
-            expect(stream, confirmation(&offers, host, slot, next, ACK))?;
-        }
-        for (&slot, stream) in &mut guests {
-            stream.write_all(&confirmation(&offers, host, slot, next, READY))?;
-        }
-        recovery.select(next, Links::Host(guests), host)
+        negotiation.finish(guests)
     }
 
     /// Reconnect using the original machine number, regardless of who hosts.
@@ -393,6 +481,47 @@ mod tests {
         assert!(choose(&two, &starting).is_err());
         assert!(choose(&a, &two).is_err());
         assert_eq!(two.latest().next_sequences()[0], OrderNo(1));
+    }
+
+    #[test]
+    fn incremental_offers_reject_conflicts_until_the_disagreeing_guest_leaves() {
+        let host = MachineId(1);
+        let first = MachineId(0);
+        let second = MachineId(2);
+        let start = Recovery::new(&match_for(3));
+        let mut negotiation = Negotiation::new(host, start).unwrap();
+        let own = negotiation.offers[1];
+        // Different stale commands advance the same sequence and leave
+        // identical worlds. Both guests can roll back to the host.
+        let stopped = |id| {
+            extend(
+                match_for(3),
+                &[Command::Stop {
+                    unit: UnitId::new(id).unwrap(),
+                }],
+            )
+        };
+        let a = stopped(90);
+        let b = stopped(91);
+        assert_eq!(a.latest().save(), b.latest().save());
+        let old = offer(&a, 10).unwrap();
+        let other = offer(&b, 20).unwrap();
+        negotiation.accept(first, 10, old).unwrap();
+        assert!(negotiation.accept(first, 20, other).is_err());
+        assert!(negotiation.accept(second, 20, other).is_err());
+        assert_eq!(negotiation.offers, [Some(old), own, None]);
+
+        negotiation.remove(first);
+        negotiation.accept(second, 20, other).unwrap();
+        let replacement = offer(&b, 30).unwrap();
+        assert!(negotiation.accept(first, 10, replacement).is_err());
+        let mut malformed = replacement;
+        malformed[20] = 2;
+        assert!(negotiation.accept(first, 30, malformed).is_err());
+        assert_eq!(negotiation.offers, [None, own, Some(other)]);
+        negotiation.accept(first, 30, replacement).unwrap();
+        assert_eq!(negotiation.offers, [Some(replacement), own, Some(other)]);
+        assert!(negotiation.finish(Guests::new()).is_err());
     }
 
     #[test]

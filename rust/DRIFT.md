@@ -137,7 +137,9 @@ turn limit for comparison. That limit is local to each client.
 ## Waiting for players
 
 The Rust TCP host can wait on 32 partial greetings alongside verified
-guests. The 30-second limit applies only to completing a greeting.
+guests. For recovery, the same 30-second limit covers both the greeting
+and the checkpoint offer. The host checks each offer against everyone
+already admitted. A rejected guest can retry before final confirmation.
 A waiting guest does not have to start a turn to retain its slot.
 Recovery still negotiates the last common checkpoint with all peers.
 Transport deadlines never advance the simulation. The Rust window

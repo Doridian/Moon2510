@@ -1616,8 +1616,9 @@ state is refused without removing guests already waiting. Retry with a
 listed slot and matching map, seed and rules. If a waiting guest leaves,
 the host lists its slot as open again. A partial connection reserves no
 slot. The host can process up to 32 unfinished handshakes concurrently
-and drops each after 30 seconds. This applies to fresh matches and
-`--load`. Recovery uses the all-player check below.
+and drops each after 30 seconds. This deadline covers the greeting and,
+for `--recover`, the entire checkpoint offer. A partial offer reserves
+no player slot.
 
 All 2–16 participants must connect before play begins. The host orders inputs
 by machine and sequence. Every slot sends a batch for every turn, even if empty.
@@ -1647,7 +1648,10 @@ target/release/moon2510 join 127.0.0.1:2511 --arena --host-slot 2 --slot 0 --rec
 target/release/moon2510 join 127.0.0.1:2511 --arena --host-slot 2 --slot 1 --recover p1.resume --autosave new1.resume
 ```
 
-The peers agree on the latest common turn before play resumes. A player
+The recovery host lists the slots still needed. A guest with the wrong
+checkpoint can retry without restarting the lobby. A duplicate cannot
+replace a connected player. After the host accepts all slots, everyone
+must confirm the latest common turn before play resumes. A player
 one turn ahead rolls back if their previous checkpoint matches. Reissue
 any inputs after the reported tick. A wider gap or conflicting histories
 requires everyone to load a shared save. Recovery files and regular saves

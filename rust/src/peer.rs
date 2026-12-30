@@ -469,6 +469,10 @@ fn compare_ticks(stream: &mut TcpStream, ticks: &Report) -> io::Result<()> {
 }
 
 #[cfg(test)]
+#[path = "peer/tests/recovery_lobby.rs"]
+mod recovery_lobby;
+
+#[cfg(test)]
 mod tests {
     mod desync;
 

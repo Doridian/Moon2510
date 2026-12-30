@@ -1,5 +1,7 @@
-//! Admission for fresh sessions and shared saves. Recovery additionally
-//! negotiates a common checkpoint and keeps its own all-slot handshake.
+//! Concurrent admission for fresh games, shared saves and recovery.
+//! In recovery a complete, compatible checkpoint offer is required before
+//! reserving a slot. Final agreement still involves every participant.
+use super::recovery::{self, Negotiation, Offer, Recovery};
 use super::{
     Guests, HELLO_BYTES, Links, Peer, READY, TIMEOUT, configure, header, hello, invalid,
     parse_header, state_checksum,
@@ -10,14 +12,19 @@ use std::io::{self, Read, Write};
 use std::net::TcpStream;
 use std::time::Instant;
 
-/// Each guest checks the very same opening session. Until start(), a
-/// refused connection cannot displace another guest or advance the match.
+enum Opening<'a> {
+    Fresh(&'a Session, u64),
+    Recover(Box<Negotiation>),
+}
+
+/// Refusing a connection cannot displace a guest or advance the match.
+/// A new game starts with start(). Recovery uses resume().
 pub struct Lobby<'a> {
     host: MachineId,
-    session: &'a Session,
+    opening: Opening<'a>,
+    count: u8,
     guests: Guests,
     pending: Vec<Pending>,
-    checksum: u64,
 }
 
 impl<'a> Lobby<'a> {
@@ -31,21 +38,36 @@ impl<'a> Lobby<'a> {
         }
         Ok(Self {
             host,
-            session,
+            opening: Opening::Fresh(session, state_checksum(session)),
+            count: count as u8,
             guests: Guests::new(),
             pending: Vec::new(),
-            checksum: state_checksum(session),
+        })
+    }
+
+    pub fn recovery(host: MachineId, recovery: Recovery) -> io::Result<Lobby<'static>> {
+        let offers = Negotiation::new(host, recovery)?;
+        let count = offers.count();
+        Ok(Lobby {
+            host,
+            count,
+            opening: Opening::Recover(Box::new(offers)),
+            guests: Guests::new(),
+            pending: Vec::new(),
         })
     }
 
     pub fn open_slots(&self) -> impl Iterator<Item = MachineId> + '_ {
-        (0..self.session.next_sequences().len() as u8)
+        (0..self.count)
             .map(MachineId)
             .filter(|id| *id != self.host && !self.guests.contains_key(id))
     }
 
     pub fn admit(&mut self, mut stream: TcpStream) -> io::Result<MachineId> {
-        let slot = hello(&mut stream, self.host, self.host, self.session)?;
+        let Opening::Fresh(session, _) = self.opening else {
+            return Err(invalid("use enqueue and poll for recovery"));
+        };
+        let slot = hello(&mut stream, self.host, self.host, session)?;
         self.insert(slot, stream)
     }
 
@@ -72,6 +94,8 @@ impl<'a> Lobby<'a> {
             sent: 0,
             received: 0,
             input: [0; HELLO_BYTES],
+            offer: [0; recovery::OFFER],
+            offered: 0,
         });
         Ok(())
     }
@@ -80,30 +104,53 @@ impl<'a> Lobby<'a> {
     /// deadline is absolute, so a partial header cannot renew it forever.
     pub fn poll(&mut self, now: Instant) -> Vec<io::Result<MachineId>> {
         let mut results = Vec::new();
-        let count = self.session.next_sequences().len() as u8;
-        let greeting = header(self.host, self.host, count, *b"M25P", self.checksum);
+        let (magic, value) = match &self.opening {
+            Opening::Fresh(_, state) => (*b"M25P", *state),
+            Opening::Recover(offers) => (recovery::MAGIC, offers.attempt()),
+        };
+        let greeting = header(self.host, self.host, self.count, magic, value);
         let mut i = 0;
         while i < self.pending.len() {
-            let done = self.pending[i].exchange(&greeting, now);
-            if matches!(done, Ok(false)) {
-                i += 1;
-                continue;
-            }
-            let guest = self.pending.remove(i);
-            results.push(done.and_then(|_| {
-                let (slot, other) =
-                    parse_header(&guest.input, self.host, self.host, count, *b"M25P")?;
-                if other != self.checksum {
-                    return Err(invalid("different starting state or map"));
+            let pending = &mut self.pending[i];
+            let result = pending.exchange(&greeting, now).and_then(|ready| {
+                if !ready {
+                    return Ok(None);
                 }
-                guest.stream.set_nonblocking(false)?;
-                self.insert(slot, guest.stream)
-            }));
+                let (slot, other) =
+                    parse_header(&pending.input, self.host, self.host, self.count, magic)?;
+                match &mut self.opening {
+                    Opening::Fresh(_, state) => {
+                        if other != *state {
+                            return Err(invalid("different starting state or map"));
+                        }
+                        pending.stream.set_nonblocking(false)?;
+                    }
+                    Opening::Recover(offers) => {
+                        if !pending.read_offer()? {
+                            return Ok(None);
+                        }
+                        pending.stream.set_nonblocking(false)?;
+                        offers.accept(slot, other, pending.offer)?;
+                    }
+                }
+                Ok(Some(slot))
+            });
+            match result {
+                Ok(None) => i += 1,
+                Ok(Some(slot)) => {
+                    let guest = self.pending.remove(i);
+                    results.push(self.insert(slot, guest.stream));
+                }
+                Err(e) => {
+                    self.pending.remove(i);
+                    results.push(Err(e));
+                }
+            }
         }
         results
     }
 
-    /// While waiting for READY a guest sends nothing after the hello.
+    /// Guests send nothing further until receiving READY or the complete offer list.
     /// Release closed connections without consuming bytes or blocking on
     /// a healthy guest. This is never used once the game starts.
     pub fn remove_disconnected(&mut self) -> Vec<MachineId> {
@@ -112,6 +159,9 @@ impl<'a> Lobby<'a> {
             if waiting(stream).is_ok() {
                 true
             } else {
+                if let Opening::Recover(offers) = &mut self.opening {
+                    offers.remove(*slot);
+                }
                 lost.push(*slot);
                 false
             }
@@ -119,14 +169,33 @@ impl<'a> Lobby<'a> {
         lost
     }
 
+    /// Let a client register cancellation handles before the blocking
+    /// final confirmation. No pending or rejected sockets are included.
+    pub fn watch_guests(
+        &self,
+        mut watch: impl FnMut(&TcpStream) -> io::Result<()>,
+    ) -> io::Result<()> {
+        self.guests.values().try_for_each(&mut watch)
+    }
+
+    pub fn resume(self) -> io::Result<(Peer, Session)> {
+        let Opening::Recover(offers) = self.opening else {
+            return Err(invalid("expected recovery lobby"));
+        };
+        offers.finish(self.guests)
+    }
+
     pub fn start(mut self) -> io::Result<Peer> {
+        let Opening::Fresh(session, _) = self.opening else {
+            return Err(invalid("expected fresh lobby"));
+        };
         if self.open_slots().next().is_some() {
             return Err(invalid("expected one connection per guest"));
         }
         for stream in self.guests.values_mut() {
             stream.write_all(&[READY])?;
         }
-        Ok(Peer::new(Links::Host(self.guests), self.host, self.session))
+        Ok(Peer::new(Links::Host(self.guests), self.host, session))
     }
 }
 
@@ -148,9 +217,21 @@ struct Pending {
     sent: usize,
     received: usize,
     input: [u8; HELLO_BYTES],
+    offer: Offer,
+    offered: usize,
 }
 
 impl Pending {
+    fn read_offer(&mut self) -> io::Result<bool> {
+        match self.stream.read(&mut self.offer[self.offered..]) {
+            Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+            Ok(n) => self.offered += n,
+            Err(e) if retry(&e) => return Ok(false),
+            Err(e) => return Err(e),
+        }
+        Ok(self.offered == self.offer.len())
+    }
+
     fn exchange(&mut self, output: &[u8; HELLO_BYTES], now: Instant) -> io::Result<bool> {
         if now.saturating_duration_since(self.began) >= TIMEOUT {
             return Err(io::ErrorKind::TimedOut.into());
@@ -165,6 +246,9 @@ impl Pending {
             if self.sent < HELLO_BYTES {
                 return Ok(false);
             }
+        }
+        if self.received == HELLO_BYTES {
+            return Ok(true);
         }
         match self.stream.read(&mut self.input[self.received..]) {
             Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),

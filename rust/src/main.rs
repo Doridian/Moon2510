@@ -132,11 +132,10 @@ impl Start {
 fn admit_guests<'a>(
     listener: TcpListener,
     host: MachineId,
-    game: &'a Session,
+    mut lobby: Lobby<'a>,
     timeout: Option<Duration>,
     progress: &Progress,
 ) -> Result<Lobby<'a>> {
-    let mut lobby = Lobby::new(host, game)?;
     listener.set_nonblocking(true)?;
     let mut changed = true;
     loop {
@@ -259,34 +258,21 @@ fn connect(
             );
             match start {
                 Start::Game(game) => {
-                    let lobby = admit_guests(listener, host, &game, timeout, progress)?;
+                    let lobby =
+                        admit_guests(listener, host, Lobby::new(host, &game)?, timeout, progress)?;
                     (lobby.start()?, *game)
                 }
                 Start::Recover(state) => {
-                    let mut streams = Vec::with_capacity(guests);
-                    listener.set_nonblocking(true)?;
-                    while streams.len() < guests {
-                        progress.check()?;
-                        let (stream, _) = match listener.accept() {
-                            Ok(pair) => pair,
-                            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                                std::thread::sleep(Duration::from_millis(10));
-                                continue;
-                            }
-                            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                            Err(e) => return Err(e.into()),
-                        };
-                        stream.set_nonblocking(false)?;
-                        stream.set_read_timeout(timeout)?;
-                        progress.watch(&stream)?;
-                        streams.push(stream);
-                        progress.update(|s| {
-                            s.message =
-                                format!("Recovery connections {} of {guests}", streams.len())
-                        })?;
-                    }
-                    progress.update(|s| s.message = "Comparing recovery checkpoints".into())?;
-                    Peer::recover_as(streams, host, *state)?
+                    let lobby = admit_guests(
+                        listener,
+                        host,
+                        Lobby::recovery(host, *state)?,
+                        timeout,
+                        progress,
+                    )?;
+                    progress.update(|s| s.message = "Confirming recovery checkpoint".into())?;
+                    lobby.watch_guests(|stream| progress.watch(stream))?;
+                    lobby.resume()?
                 }
             }
         }

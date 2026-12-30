@@ -45,18 +45,17 @@ jobs:
           rustup toolchain install stable --profile minimal
           rustc -vV
           rustc -vV | tr -d '\r' | grep -Fx 'host: ${{ matrix.host }}'
-      - name: Headless tests and graphics build check
+      - name: Headless simulation, network and graphical client tests
         run: |
           cargo test --locked --no-default-features
           cargo check --locked --features graphics
-          if [ "$RUNNER_OS" = Linux ]; then
-            cargo test --locked --features graphics --bin moon2510
-          fi
+          # Canvas and lobby tests do not open a window or require an adapter.
+          cargo test --locked --features graphics --bin moon2510
       - name: Recover with a 1 MiB main thread stack
         if: runner.os == 'Linux'
         run: |
           ulimit -s 1024
-          cargo test --locked --no-default-features --test recovery_cli
+          cargo test --locked --no-default-features --test recovery_cli --test lobby
       - name: Formatting and Clippy
         if: runner.os == 'Linux'
         run: |
