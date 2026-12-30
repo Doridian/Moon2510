@@ -75,6 +75,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Window input and combat identity
+
+- A shot retains the firing unit ID until the end of the frame. Deaths
+  identify the occupied slot. [The regression](src/display/facing.rs)
+  destroys a tank on a factory exit as its replacement launches. Both
+  combatants see a full-size replacement. A distant viewer sees neither.
+- After resize, DPI change, lost focus or cursor exit, the game and map
+  picker wait for fresh coordinates. A regression verifies the order
+  lands on (16,8) after doubling the viewport. F1 in a skirmish replay
+  now pauses on the displayed tick and shows the replay controls.
+- On Linux, strict Clippy, 1,056 headless tests, 509 graphics tests,
+  15 Vulkan/model checks and nine exports passed. Live replay help
+  opened and closed at tick 9 before resuming to tick 160. The
+  firing and destruction events are temporary. No rules bump.
+
 ### Replay window and full-canvas capture
 
 - Start with `replay arena.rec --arena --window --no-hud` or press H while

@@ -131,14 +131,16 @@ pub(super) struct Casualty {
 pub(super) type Burst = Flash<Casualty>;
 
 impl Burst {
-    fn casualty(world: &World, viewer: Player, layer: Layer, tile: Pos) -> Self {
+    fn casualty(world: &World, viewer: Player, layer: Layer, tile: Pos, airborne: bool) -> Self {
         // Only a survivor visible on this layer can put a destruction
         // effect in the other half of the tile. Freeze that layout now.
         let survivor = (layer == Layer::Surface)
             .then(|| {
-                world
-                    .visible_aircraft_at(viewer, tile)
-                    .or_else(|| world.visible_unit_at_on(viewer, layer, tile))
+                if airborne {
+                    world.visible_unit_at_on(viewer, layer, tile)
+                } else {
+                    world.visible_aircraft_at(viewer, tile)
+                }
             })
             .flatten();
         let (offset, scale) = match survivor {
@@ -462,9 +464,18 @@ impl Headings {
             });
             burst.age < 10 && world.visible_on(viewer, layer, burst.tile)
         });
-        for &(id, z, at) in world.destructions() {
-            if z == layer && self.units.contains_key(&id) && world.visible_on(viewer, layer, at) {
-                self.bursts.push(Burst::casualty(world, viewer, layer, at));
+        for death in world.destructions() {
+            if death.layer == layer
+                && self.units.contains_key(&death.id)
+                && world.visible_on(viewer, layer, death.tile)
+            {
+                self.bursts.push(Burst::casualty(
+                    world,
+                    viewer,
+                    layer,
+                    death.tile,
+                    death.airborne,
+                ));
             }
         }
         // An incoming shot may have crossed fog. Keep only the visible
@@ -524,17 +535,14 @@ impl Headings {
             self.projectiles.push(shot);
         }
         let shots: BTreeMap<_, _> = world
-            .shots_on(layer)
-            .iter()
-            .copied()
-            .filter(|&(from, to)| {
-                // Shot events identify tiles only. Never rotate both occupants
-                // of a stack based on one unit's shot.
+            .visual_shots_with_source(layer)
+            .filter(|&(_, from, to, _)| {
                 from != to
                     && seen(world, viewer, layer, from)
                     && seen(world, viewer, layer, to)
                     && !stacks.contains(&from)
             })
+            .map(|(id, from, to, _)| (id, bearing(from, to)))
             .collect();
         // A visible rocket can be much slower than one tile per tick.
         // Take its direction from actual motion, without reading an
@@ -580,13 +588,10 @@ impl Headings {
             } else {
                 None
             };
-            let shot = if shots.is_empty() {
-                None
-            } else {
-                u.tiles()
-                    .find_map(|at| shots.get(&at).map(|&to| bearing(at, to)))
-            }
-            .or_else(|| departures.get(&u.id()).copied());
+            let shot = shots
+                .get(&u.id())
+                .copied()
+                .or_else(|| departures.get(&u.id()).copied());
             let destination = match order {
                 Some(
                     Command::Move { to, .. }
@@ -845,7 +850,9 @@ mod tests {
         let spark = Impact::observed(&w, viewer, layer, &hit).unwrap();
         assert_eq!((spark.offset, spark.scale), (-0.25, 0.5));
         poses.impacts.push(spark);
-        poses.bursts.push(Burst::casualty(&w, viewer, layer, tile));
+        poses
+            .bursts
+            .push(Burst::casualty(&w, viewer, layer, tile, true));
         assert_eq!(poses.bursts()[0].kind.survivor, Some(unit));
         let ground = ProjectileImpact {
             airborne: false,
@@ -1602,5 +1609,70 @@ mod tests {
         assert!(!poses.moving());
         assert_eq!(poses.offset(foe, 0.), [0.; 2]);
         assert_eq!(poses.sample(foe, 0.), Facing::default());
+    }
+
+    #[test]
+    fn a_same_tick_factory_launch_keeps_its_own_heading_and_full_size() -> crate::Result<()> {
+        let (owner, enemy, remote) = (Player(0), Player(1), Player(2));
+        let layer = Layer::Surface;
+        let mut w = World::new(Land::flat(32, 32)?, 17);
+        let factory = w.spawn_factory(owner, at(5, 5))?;
+        let exit = at(5, 4);
+        let old = w.spawn(owner, exit)?;
+        let target = w.spawn(enemy, at(5, 2))?;
+        let mut attackers = vec![target];
+        for pos in [at(4, 3), at(6, 3), at(4, 4), at(6, 4)] {
+            attackers.push(w.spawn(enemy, pos)?);
+        }
+        w.spawn(remote, at(28, 28))?;
+        w.enable_fog()?;
+        w.issue(owner, Command::Produce { unit: factory })?;
+        for _ in 1..w.vehicle_ticks(factory) {
+            w.step()?;
+        }
+        let mut views = [owner, enemy, remote].map(|viewer| {
+            let mut h = Headings::default();
+            h.observe(&w, viewer, layer);
+            (viewer, h)
+        });
+        // Both sides fire before casualties. The replacement uses the
+        // newly vacated north exit later in the very same tick.
+        w.issue(owner, Command::Attack { unit: old, target })?;
+        for unit in attackers {
+            w.issue(enemy, Command::Attack { unit, target: old })?;
+        }
+        w.step()?;
+        assert_eq!(
+            w.visual_shots_with_source(layer).find(|s| s.1 == exit),
+            Some((old, exit, at(5, 2), None))
+        );
+        assert!(w.unit(old).is_none());
+        let new = w.unit_at(exit).unwrap();
+        assert_ne!(new.id(), old);
+        assert_eq!(new.player(), owner);
+        for (viewer, h) in &mut views {
+            h.observe(&w, *viewer, layer);
+            if *viewer == remote {
+                assert!(!w.visible(*viewer, exit));
+                assert!(h.bursts().is_empty());
+                assert!(!h.units.contains_key(&new.id()));
+                continue;
+            }
+            assert_eq!(h.get(target).turret, bearing(at(5, 2), exit));
+            assert!(h.units.contains_key(&new.id()));
+            assert_eq!(h.get(new.id()), Facing::default());
+            assert_eq!(h.sample(new.id(), 0.), Facing::default());
+            assert_eq!(
+                h.bursts(),
+                &[Burst {
+                    tile: exit,
+                    kind: Casualty { survivor: None },
+                    age: 0,
+                    offset: 0.,
+                    scale: 1.,
+                }]
+            );
+        }
+        Ok(())
     }
 }

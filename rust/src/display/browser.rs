@@ -952,6 +952,7 @@ impl Picker for Menu {
 struct Browser<P> {
     menu: P,
     cursor: [f32; 2],
+    cursor_size: Option<PhysicalSize<u32>>,
     view: Option<(Arc<Window>, gpu::Gpu)>,
     app: Option<App>,
     error: Option<Box<dyn std::error::Error>>,
@@ -971,6 +972,7 @@ impl<P: Picker> Browser<P> {
         drop(gpu);
         let mut app = with_assets(ready);
         app.cursor = self.cursor;
+        app.cursor_size = self.cursor_size;
         app.attach(window)?;
         self.app = Some(app);
         Ok(())
@@ -981,6 +983,7 @@ impl<P: Picker> Browser<P> {
             return Ok(());
         };
         let size = window.inner_size();
+        update_cursor(&event, size, &mut self.cursor, &mut self.cursor_size);
         let canvas = || Canvas::new(size.width, size.height);
         let action = match event {
             WindowEvent::CloseRequested => Some(P::QUIT),
@@ -993,19 +996,12 @@ impl<P: Picker> Browser<P> {
                 self.menu.draw(&mut c);
                 return gpu.draw(&c);
             }
-            WindowEvent::CursorMoved { position, .. } => {
-                self.cursor = [position.x as f32, position.y as f32];
-                return Ok(());
-            }
-            WindowEvent::Focused(false) | WindowEvent::CursorLeft { .. } => {
-                self.cursor = [-1.; 2];
-                return Ok(());
-            }
+            WindowEvent::ScaleFactorChanged { .. } => None,
             WindowEvent::MouseInput {
                 button: MouseButton::Left,
                 state: ElementState::Pressed,
                 ..
-            } => self.menu.click(&canvas(), self.cursor),
+            } if self.cursor_size.is_some() => self.menu.click(&canvas(), self.cursor),
             WindowEvent::KeyboardInput {
                 event,
                 is_synthetic,
@@ -1104,7 +1100,8 @@ pub(crate) fn browse(options: Options) -> Result<Option<Match>> {
 fn open_picker(menu: impl Picker) -> Result<Option<Match>> {
     let mut browser = Browser {
         menu,
-        cursor: [0.; 2],
+        cursor: NO_CURSOR,
+        cursor_size: None,
         view: None,
         app: None,
         error: None,

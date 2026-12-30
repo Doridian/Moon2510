@@ -20,13 +20,19 @@ fn simultaneous_deaths_keep_both_layers_and_do_not_enter_the_checkpoint() {
     assert!(w.destructions().is_empty());
     w.step().unwrap();
     assert!(w.finished());
+    let ground = |id, layer, tile| Destruction {
+        id,
+        layer,
+        tile,
+        airborne: false,
+    };
     assert_eq!(
         w.destructions(),
         &[
-            (a, Layer::Surface, left),
-            (b, Layer::Tunnel, right),
-            (c, Layer::Surface, right),
-            (d, Layer::Tunnel, left),
+            ground(a, Layer::Surface, left),
+            ground(b, Layer::Tunnel, right),
+            ground(c, Layer::Surface, right),
+            ground(d, Layer::Tunnel, left),
         ]
     );
     let bytes = w.snapshot();
@@ -60,5 +66,13 @@ fn two_lethal_hits_report_one_death_at_the_post_movement_tile() {
     }
     w.step().unwrap();
     assert_eq!(w.shots().len(), 2);
-    assert_eq!(w.destructions(), &[(victim, Layer::Surface, to)]);
+    assert_eq!(
+        w.destructions(),
+        &[Destruction {
+            id: victim,
+            layer: Layer::Surface,
+            tile: to,
+            airborne: false
+        }]
+    );
 }

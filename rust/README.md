@@ -1742,6 +1742,7 @@ possible frame. Use a [replay range](#replay-a-turn-range) for an older fight.
 | **Enter** | Pause or play from the displayed tick. Playback continues into new turns after catching up. |
 | **Space** | When reviewing an older turn, return to the latest verified tick and pause. Otherwise read one new turn. |
 | **H** | Toggle the HUD. F12 captures the current view. |
+| **F1** | Pause at the displayed tick and show replay shortcuts. F1, Escape or a click closes help. Enter resumes. |
 
 The buttons below the map offer playback controls. The status strip
 shows how far back you are. Switching perspective uses the displayed

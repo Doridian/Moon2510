@@ -165,6 +165,15 @@ impl UnitId {
     }
 }
 
+/// Presentation-only location and occupied slot at the moment of destruction.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Destruction {
+    pub id: UnitId,
+    pub layer: Layer,
+    pub tile: Pos,
+    pub airborne: bool,
+}
+
 /// Player orders applied in deterministic slot and sequence order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Command {
@@ -815,9 +824,9 @@ pub struct World {
     projectile_impacts: Vec<ProjectileImpact>,
     shots: Vec<(Pos, Pos)>,
     underground_shots: Vec<(Pos, Pos)>,
-    // Sparse annotations in emission order, indexed within each layer.
-    beam_shots: Vec<(Layer, usize, Beam)>,
-    destructions: Vec<(UnitId, Layer, Pos)>,
+    // One source per direct shot, in emission order across both layers.
+    shot_sources: Vec<(Layer, UnitId, Option<Beam>)>,
+    destructions: Vec<Destruction>,
     shaft: Option<shaft::Shaft>,
     quake: Option<quake::Quake>,
     scout_wave: Option<scout::ScoutWave>,
@@ -890,7 +899,7 @@ impl World {
             projectile_impacts: Vec::new(),
             shots: Vec::new(),
             underground_shots: Vec::new(),
-            beam_shots: Vec::new(),
+            shot_sources: Vec::new(),
             destructions: Vec::new(),
             shaft: None,
             quake: None,
@@ -1117,27 +1126,28 @@ impl World {
         &self,
         layer: Layer,
     ) -> impl Iterator<Item = (Pos, Pos, Option<Beam>)> + '_ {
-        let beams = self
-            .beam_shots
+        self.visual_shots_with_source(layer)
+            .map(|(_, from, to, beam)| (from, to, beam))
+    }
+
+    /// Use the ID recorded when the gun fired. A launch can refill a
+    /// destroyed unit's tile before the renderer sees the completed tick.
+    /// Check visibility at both ends before drawing or aiming a weapon.
+    pub fn visual_shots_with_source(
+        &self,
+        layer: Layer,
+    ) -> impl Iterator<Item = (UnitId, Pos, Pos, Option<Beam>)> + '_ {
+        self.shot_sources
             .iter()
-            .copied()
-            .filter(move |&(z, _, _)| z == layer)
-            .peekable();
-        self.shots_on(layer)
-            .iter()
-            .enumerate()
-            .scan(beams, |beams, (i, &(from, to))| {
-                let beam = beams
-                    .next_if(|&(_, index, _)| index == i)
-                    .map(|(_, _, kind)| kind);
-                Some((from, to, beam))
-            })
+            .filter(move |&&(z, _, _)| z == layer)
+            .zip(self.shots_on(layer))
+            .map(|(&(_, id, beam), &(from, to))| (id, from, to, beam))
     }
 
     /// Combat deaths on the last tick in unit ID order, with the occupied
-    /// layer and final anchor. Apply fog at presentation time. These events
-    /// exclude building sales and are omitted from snapshots.
-    pub fn destructions(&self) -> &[(UnitId, Layer, Pos)] {
+    /// layer, final anchor and airborne flag. Apply fog at presentation time.
+    /// These events exclude building sales and are omitted from snapshots.
+    pub fn destructions(&self) -> &[Destruction] {
         &self.destructions
     }
 
@@ -1846,7 +1856,7 @@ impl World {
         }
         self.shots.clear();
         self.underground_shots.clear();
-        self.beam_shots.clear();
+        self.shot_sources.clear();
         self.projectile_impacts.clear();
         self.destructions.clear();
         if self.lc() && !self.lc7() && self.tick == 1 {
@@ -2053,9 +2063,11 @@ impl World {
                     Layer::Tunnel => &mut self.underground_shots,
                     Layer::Surface => &mut self.shots,
                 };
-                if let Effect::Beam(beam) = effect {
-                    self.beam_shots.push((unit.layer, shots.len(), beam));
-                }
+                let beam = match effect {
+                    Effect::Beam(kind) => Some(kind),
+                    _ => None,
+                };
+                self.shot_sources.push((unit.layer, id, beam));
                 shots.push((from, impact));
             }
             // Follow-up pulses do not spend ammunition or restart reload.
@@ -2093,12 +2105,18 @@ impl World {
         // Several volleys can hit the same hull. Record it once, before
         // completed sales use the same casualty cleanup as combat.
         if had_hits {
-            self.destructions.extend(
-                self.units
-                    .values()
-                    .filter(|u| u.hp == 0)
-                    .map(|u| (u.id, u.layer, u.pos)),
-            );
+            self.destructions
+                .extend(
+                    self.units
+                        .values()
+                        .filter(|u| u.hp == 0)
+                        .map(|u| Destruction {
+                            id: u.id,
+                            layer: u.layer,
+                            tile: u.pos,
+                            airborne: u.airborne(),
+                        }),
+                );
         }
         // Combat on the final countdown tick can still prevent a sale.
         self.tick_sales();

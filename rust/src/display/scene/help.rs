@@ -3,6 +3,7 @@ use super::{Canvas, GOLD, INK, MUTED, PAPER};
 
 const WIDTH: f32 = 1152.;
 const HEIGHT: f32 = 690.;
+const REPLAY_HEIGHT: f32 = 403.;
 const CARD_WIDTH: f32 = 364.;
 const CARD_HEIGHT: f32 = 273.;
 const LABEL: f32 = 150.;
@@ -105,6 +106,51 @@ const CARDS: [Card; 6] = [
     },
 ];
 
+const REPLAY_CARDS: [Card; 3] = [
+    Card {
+        title: "PLAYBACK & REVIEW",
+        accent: CYAN,
+        rows: [
+            ("ENTER", "Play / pause"),
+            ("SPACE", "One turn + pause"),
+            (", / .", "Prev / next tick"),
+            ("PGUP / PGDN", "Prev / next turn"),
+            ("TAB", "Toggle 8x"),
+            ("SHIFT+TAB", "Toggle 64x"),
+            ("F1", "Show / hide help"),
+            ("ESC", "Exit replay"),
+        ],
+    },
+    Card {
+        title: "CAMERA",
+        accent: 0xc7afff,
+        rows: [
+            ("ARROWS", "Pan view"),
+            ("MIDDLE DRAG", "Drag map"),
+            ("MINIMAP", "Click or drag"),
+            ("WHEEL/PINCH", "Zoom at pointer"),
+            ("+ / -", "Zoom at focus"),
+            ("HOME", "Center on side"),
+            ("F2", "Follow selection"),
+            ("F3", "Recent combat"),
+        ],
+    },
+    Card {
+        title: "VIEW & CAPTURE",
+        accent: MINT,
+        rows: [
+            ("[ / ]", "Prev / next side"),
+            ("LEFT CLICK", "Pick own vehicle"),
+            ("HOLD ALT", "Range / grid"),
+            ("L", "Surface / tunnel"),
+            ("H", "Hide / show HUD"),
+            ("F10", "Models / symbols"),
+            ("F11", "Fullscreen"),
+            ("F12", "PNG screenshot"),
+        ],
+    },
+];
+
 fn card(c: &mut Canvas, [x, y]: [f32; 2], card: &Card) {
     c.rect(x, y, CARD_WIDTH, CARD_HEIGHT, 0x14242e);
     c.rect(x, y, CARD_WIDTH, 36., 0x203442);
@@ -120,7 +166,7 @@ fn card(c: &mut Canvas, [x, y]: [f32; 2], card: &Card) {
     }
 }
 
-pub(in crate::display) fn draw(c: &mut Canvas) {
+fn panel(c: &mut Canvas, height: f32, title: &str, subtitle: &str, cards: &[Card]) -> [f32; 2] {
     // Canvas guarantees at least 1200 x 740 logical pixels. Center the
     // reference on wider or taller windows without stretching the font.
     let start = c.vertices.len();
@@ -129,27 +175,51 @@ pub(in crate::display) fn draw(c: &mut Canvas) {
         v.color[3] = 0.74;
     }
     let x = (c.w - WIDTH) * 0.5;
-    let y = (c.h - HEIGHT) * 0.5;
-    c.rect(x - 2., y - 2., WIDTH + 4., HEIGHT + 4., RULE);
-    c.rect(x, y, WIDTH, HEIGHT, INK);
+    let y = (c.h - height) * 0.5;
+    c.rect(x - 2., y - 2., WIDTH + 4., height + 4., RULE);
+    c.rect(x, y, WIDTH, height, INK);
     c.rect(x, y, WIDTH, 3., CYAN);
-    c.text(x + 20., y + 17., "SKIRMISH SHORTCUTS", 2.6, PAPER);
-    c.text(
-        x + 21.,
-        y + 49.,
-        "Groups override keys. 8 AA, 9 aircraft, 0 ships. F11 fullscreen. F12 screenshot.",
-        1.32,
-        MUTED,
-    );
-    c.rect(x + WIDTH - 316., y + 19., 296., 36., GOLD);
-    c.text(x + WIDTH - 298., y + 32., "F1 OR CLICK TO CLOSE", 1.45, INK);
+    c.text(x + 20., y + 17., title, 2.6, PAPER);
+    c.text(x + 21., y + 49., subtitle, 1.32, MUTED);
+    c.rect(x + WIDTH - 316., y + 10., 296., 36., GOLD);
+    c.text(x + WIDTH - 298., y + 23., "F1 OR CLICK TO CLOSE", 1.45, INK);
 
-    for (i, group) in CARDS.iter().enumerate() {
+    for (i, group) in cards.iter().enumerate() {
         let left = x + 18. + (i % 3) as f32 * (CARD_WIDTH + 12.);
         let top = y + 76. + (i / 3) as f32 * (CARD_HEIGHT + 14.);
         card(c, [left, top], group);
     }
-    c.rect(x + 18., y + 650., WIDTH - 36., 1., RULE);
+    c.rect(x + 18., y + height - 40., WIDTH - 36., 1., RULE);
+    [x, y]
+}
+
+pub(super) fn draw_replay(c: &mut Canvas) {
+    let [x, y] = panel(
+        c,
+        REPLAY_HEIGHT,
+        "REPLAY CONTROLS",
+        "20 ticks per second   /   5 ticks per turn   /   Up to 8 earlier turns",
+        &REPLAY_CARDS,
+    );
+    let top = y + REPLAY_HEIGHT - 24.;
+    c.text(x + 20., top, "IN REVIEW", TEXT_SIZE, GOLD);
+    c.text(
+        x + 150.,
+        top,
+        "Space jumps to the latest verified tick. Enter plays from the displayed tick.",
+        TEXT_SIZE,
+        PAPER,
+    );
+}
+
+pub(in crate::display) fn draw(c: &mut Canvas) {
+    let [x, y] = panel(
+        c,
+        HEIGHT,
+        "SKIRMISH SHORTCUTS",
+        "Groups override keys. 8 AA, 9 aircraft, 0 ships. F11 fullscreen. F12 screenshot.",
+        &CARDS,
+    );
     c.text(x + 20., y + 666., "LMB", TEXT_SIZE, CYAN);
     c.text(x + 68., y + 666., "Left mouse button", TEXT_SIZE, PAPER);
     c.text(x + 312., y + 666., "RMB", TEXT_SIZE, CYAN);
@@ -169,7 +239,7 @@ mod tests {
 
     #[test]
     fn labels_fit_without_shrinking_the_type() {
-        for group in &CARDS {
+        for group in CARDS.iter().chain(&REPLAY_CARDS) {
             assert!(15. + 9. * 1.65 * group.title.len() as f32 <= CARD_WIDTH - 12.);
             for (key, label) in group.rows {
                 assert!(
@@ -186,11 +256,16 @@ mod tests {
 
     #[test]
     fn overlay_fits_scaled_wide_and_tall_views_and_preserves_the_frame() {
+        check_bounds(draw, HEIGHT);
+        check_bounds(draw_replay, REPLAY_HEIGHT);
+    }
+
+    fn check_bounds(render: fn(&mut Canvas), panel_height: f32) {
         for (width, height) in [(1200, 740), (600, 370), (2560, 1080), (900, 1400)] {
             let mut c = Canvas::new(width, height);
             c.rect(0., 0., c.w, c.h, PAPER);
             let start = c.vertices.len();
-            draw(&mut c);
+            render(&mut c);
             assert!(c.vertices[..start].iter().all(|v| v.color[3] == 1.));
             assert!(
                 c.vertices[start..start + 6]
@@ -199,7 +274,7 @@ mod tests {
             );
             for v in &c.vertices[start + 6..] {
                 assert!(v.pos[0].abs() * c.w <= WIDTH + 4.01);
-                assert!(v.pos[1].abs() * c.h <= HEIGHT + 4.01);
+                assert!(v.pos[1].abs() * c.h <= panel_height + 4.01);
                 assert!(v.pos.iter().all(|p| p.abs() < 1.));
             }
         }

@@ -83,7 +83,7 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::world::{Building, Command, Land, Layer, Pos, tests::builder_recipe};
+    use crate::world::{Building, Command, Destruction, Land, Layer, Pos, tests::builder_recipe};
 
     const RED: Player = Player(0);
     const BLUE: Player = Player(1);
@@ -237,7 +237,15 @@ mod tests {
         for (game, credits, sales) in [(&mut w, 1400, 0), (&mut sold, 1450, 1)] {
             game.step().unwrap();
             if sales == 0 {
-                assert_eq!(game.destructions(), &[(target, Layer::Surface, p(6, 3))]);
+                assert_eq!(
+                    game.destructions(),
+                    &[Destruction {
+                        id: target,
+                        layer: Layer::Surface,
+                        tile: p(6, 3),
+                        airborne: false
+                    }]
+                );
             } else {
                 assert!(game.destructions().is_empty());
             }

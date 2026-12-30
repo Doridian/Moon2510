@@ -1587,7 +1587,11 @@ impl super::App {
         }
         self.draw_bookmarks(c, state);
         if self.help_open {
-            help::draw(c);
+            if self.watching() {
+                help::draw_replay(c);
+            } else {
+                help::draw(c);
+            }
             return;
         }
         if !self.results_hidden
@@ -1972,20 +1976,16 @@ impl super::App {
             }
         }
         let mut volley = BTreeMap::new();
-        for (from, to, beam) in world.visual_shots(view.layer) {
+        for (source, from, to, beam) in world.visual_shots_with_source(view.layer) {
             if super::facing::seen(world, player, view.layer, from)
                 && super::facing::seen(world, player, view.layer, to)
             {
                 let mut muzzle = None;
                 if !stacks.contains(&from)
-                    && let Some(unit) =
-                        world
-                            .visible_unit_at_on(player, view.layer, from)
-                            .or_else(|| {
-                                (view.layer == Layer::Surface)
-                                    .then(|| world.visible_aircraft_at(player, from))
-                                    .flatten()
-                            })
+                    && let Some(unit) = world.unit(source)
+                    && unit.layer() == view.layer
+                    && unit.occupies(from)
+                    && world.visible_unit(player, unit)
                     && let (center, size) = view.placement(unit, &stacks)
                     && view.symbol_visible(c, (center, size))
                 {

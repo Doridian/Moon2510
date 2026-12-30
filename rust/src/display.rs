@@ -77,6 +77,44 @@ fn toggle_fullscreen(window: &Window) {
     window.request_redraw();
 }
 
+const NO_CURSOR: [f32; 2] = [-1.; 2];
+
+// Mouse buttons have no coordinates. A position is usable only in the
+// physical viewport where it was sampled. Keep it on duplicate startup
+// resizes, but discard it on DPI changes even if the dimensions match.
+// Return true when any drag anchored to the old position must be dropped.
+fn update_cursor(
+    event: &WindowEvent,
+    size: PhysicalSize<u32>,
+    cursor: &mut [f32; 2],
+    sampled_at: &mut Option<PhysicalSize<u32>>,
+) -> bool {
+    let expired = sampled_at.is_some_and(|old| old != size)
+        || match event {
+            WindowEvent::Resized(new) => *sampled_at != Some(*new),
+            WindowEvent::ScaleFactorChanged { .. }
+            | WindowEvent::Focused(false)
+            | WindowEvent::CursorLeft { .. } => true,
+            _ => false,
+        };
+    if expired {
+        *cursor = NO_CURSOR;
+        *sampled_at = None;
+    }
+    if let WindowEvent::CursorMoved { position, .. } = event {
+        if !(0. ..f64::from(size.width)).contains(&position.x)
+            || !(0. ..f64::from(size.height)).contains(&position.y)
+        {
+            *cursor = NO_CURSOR;
+            *sampled_at = None;
+            return true;
+        }
+        *cursor = [position.x as f32, position.y as f32];
+        *sampled_at = Some(size);
+    }
+    expired
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Speed {
     Normal = 1,
@@ -130,6 +168,7 @@ struct App {
     phase: f32,
     camera: scene::Camera,
     cursor: [f32; 2],
+    cursor_size: Option<PhysicalSize<u32>>,
     selected: BTreeSet<UnitId>,
     groups: groups::Groups,
     assign_group: bool,
@@ -209,7 +248,8 @@ impl App {
             review_seed: review::Seed::default(),
             phase: 1.,
             camera,
-            cursor: [0.; 2],
+            cursor: NO_CURSOR,
+            cursor_size: None,
             selected: selected.into_iter().collect(),
             groups: Default::default(),
             assign_group: false,
@@ -805,9 +845,7 @@ impl App {
             && !self.viewing_results()
             && let Some(state) = &self.state
             && state.game.objective() == crate::Objective::None
-            && !state.auto
-            && !state.finished()
-            && state.playback.is_none()
+            && (self.watching() || (!state.auto && !state.finished() && state.playback.is_none()))
         {
             self.help_open = true;
             self.drag_start = None;
@@ -815,6 +853,7 @@ impl App {
             // A help panel must never block another player's turn.
             if state.peer.is_none() {
                 self.running = false;
+                self.inspecting_tick = self.watching();
             }
             return Ok(());
         }
@@ -1403,6 +1442,21 @@ impl App {
         Ok(())
     }
 
+    fn accept_pointer(&mut self, event: &WindowEvent, size: PhysicalSize<u32>) -> bool {
+        if update_cursor(event, size, &mut self.cursor, &mut self.cursor_size) {
+            self.panning_map = false;
+            self.grab = None;
+            self.drag_start = None;
+        }
+        self.cursor_size.is_some()
+            || !matches!(
+                event,
+                WindowEvent::MouseInput { .. }
+                    | WindowEvent::MouseWheel { .. }
+                    | WindowEvent::PinchGesture { .. }
+            )
+    }
+
     fn redraw(&mut self, size: PhysicalSize<u32>) -> Result<()> {
         // Input uses the last drawn sample, even between redraws.
         self.phase = self.motion_sample(presentation_time()).0;
@@ -1448,6 +1502,10 @@ impl ApplicationHandler for App {
             window.request_redraw();
             return;
         }
+        let size = window.inner_size();
+        if !self.accept_pointer(&event, size) {
+            return;
+        }
         let mut key_notice = None;
         let result = match event {
             WindowEvent::CloseRequested => {
@@ -1455,16 +1513,13 @@ impl ApplicationHandler for App {
                 return;
             }
             WindowEvent::Resized(size) => {
-                self.panning_map = false;
-                self.grab = None;
-                self.drag_start = None;
                 if let Some(gpu) = &mut self.gpu {
                     gpu.resize(size);
                 }
                 Ok(())
             }
             WindowEvent::RedrawRequested => {
-                if let Err(e) = self.redraw(window.inner_size()) {
+                if let Err(e) = self.redraw(size) {
                     self.fail(events, e);
                 }
                 return;
@@ -1520,23 +1575,21 @@ impl ApplicationHandler for App {
                     result
                 }
             }
-            WindowEvent::ScaleFactorChanged { .. } if self.rescue.is_some() => Ok(()),
+            WindowEvent::ScaleFactorChanged { .. } => {
+                window.request_redraw();
+                return;
+            }
             _ if self.rescue.is_some() => return,
-            WindowEvent::CursorMoved { position, .. } => {
-                self.cursor = [position.x as f32, position.y as f32];
+            WindowEvent::CursorMoved { .. } => {
                 if self.grab.is_some() {
-                    self.pan_board(window.inner_size());
+                    self.pan_board(size);
                 } else {
-                    self.pan_minimap(window.inner_size());
+                    self.pan_minimap(size);
                 }
                 window.request_redraw();
                 return;
             }
             WindowEvent::CursorLeft { .. } => {
-                self.panning_map = false;
-                self.grab = None;
-                self.drag_start = None;
-                self.cursor = [-1.; 2];
                 window.request_redraw();
                 return;
             }
@@ -1549,14 +1602,10 @@ impl ApplicationHandler for App {
                 return;
             }
             WindowEvent::Focused(false) => {
-                self.panning_map = false;
-                self.grab = None;
-                self.cursor = [-1.; 2];
                 self.shift = false;
                 self.show_range = false;
                 self.assign_group = false;
                 self.advance = None;
-                self.drag_start = None;
                 Ok(())
             }
             WindowEvent::MouseInput {
@@ -1571,7 +1620,7 @@ impl ApplicationHandler for App {
                 state,
                 ..
             } => {
-                self.middle_button(window.inner_size(), state.is_pressed());
+                self.middle_button(size, state.is_pressed());
                 Ok(())
             }
             WindowEvent::MouseInput { .. } if self.grab.is_some() => return,
@@ -1580,7 +1629,6 @@ impl ApplicationHandler for App {
                 state,
                 ..
             } => {
-                let size = window.inner_size();
                 if state.is_pressed() && self.step_pressed(size) {
                     if let Err(error) = self.step_once() {
                         self.fail(events, error);
@@ -1598,10 +1646,10 @@ impl ApplicationHandler for App {
             } => {
                 self.drag_start = None;
                 self.panning_map = false;
-                self.click(window.inner_size(), button)
+                self.click(size, button)
             }
             WindowEvent::PinchGesture { delta, .. } => {
-                self.scroll(window.inner_size(), delta as f32 / 1.14f32.ln());
+                self.scroll(size, delta as f32 / 1.14f32.ln());
                 Ok(())
             }
             WindowEvent::MouseWheel { delta, .. } => {
@@ -1609,7 +1657,7 @@ impl ApplicationHandler for App {
                     MouseScrollDelta::LineDelta(_, y) => y,
                     MouseScrollDelta::PixelDelta(p) => p.y as f32 / 40.,
                 };
-                self.scroll(window.inner_size(), dy);
+                self.scroll(size, dy);
                 Ok(())
             }
             _ => return,
@@ -3029,6 +3077,80 @@ mod tests {
         let w = app.state.as_ref().unwrap().game.world();
         assert_eq!(w.tick(), 5);
         assert_eq!(w.credits(Player(0)), 400);
+    }
+
+    #[test]
+    fn a_button_requires_a_position_in_the_current_viewport() -> Result<()> {
+        let mut app = client();
+        let small = PhysicalSize::new(1200, 740);
+        let large = PhysicalSize::new(2400, 1480);
+        let device_id = winit::event::DeviceId::dummy();
+        let moved = |x: f64, y: f64| WindowEvent::CursorMoved {
+            device_id,
+            position: (x, y).into(),
+        };
+        let press = WindowEvent::MouseInput {
+            device_id,
+            button: MouseButton::Right,
+            state: ElementState::Pressed,
+        };
+        assert!(!app.accept_pointer(&press, small));
+        app.accept_pointer(&moved(620., 375.), small);
+        app.accept_pointer(&WindowEvent::Resized(small), small);
+        assert!(app.accept_pointer(&press, small));
+        app.select_button(small, ElementState::Pressed)?;
+        assert!(app.drag_start.is_some());
+
+        // The old position would still be on the board, over another tile.
+        app.accept_pointer(&WindowEvent::Resized(large), large);
+        assert!(app.drag_start.is_none());
+        assert_eq!(app.cursor, NO_CURSOR);
+        assert!(!app.accept_pointer(&press, large));
+        assert!(app.inputs.is_empty());
+        app.accept_pointer(&moved(1240., 750.), large);
+        assert!(app.accept_pointer(&press, large));
+        app.click(large, MouseButton::Right)?;
+        assert!(matches!(
+            app.inputs.as_slice(),
+            [Command::Move {
+                to: Pos { x: 16, y: 8 },
+                ..
+            }]
+        ));
+        Ok(())
+    }
+
+    #[test]
+    fn a_late_resize_or_lost_pointer_cancels_camera_drags() {
+        let mut app = client();
+        let size = PhysicalSize::new(1200, 740);
+        let device_id = winit::event::DeviceId::dummy();
+        let moved = WindowEvent::CursorMoved {
+            device_id,
+            position: (620., 375.).into(),
+        };
+        app.accept_pointer(&moved, size);
+        app.middle_button(size, true);
+        assert!(app.grab.is_some());
+        // inner_size can change before the resize notification arrives.
+        app.accept_pointer(&WindowEvent::RedrawRequested, PhysicalSize::new(800, 500));
+        assert!(app.grab.is_none());
+        assert_eq!(app.cursor, NO_CURSOR);
+        for event in [
+            WindowEvent::Focused(false),
+            WindowEvent::CursorLeft { device_id },
+            WindowEvent::CursorMoved {
+                device_id,
+                position: (-1., 375.).into(),
+            },
+        ] {
+            app.accept_pointer(&moved, size);
+            app.panning_map = true;
+            app.accept_pointer(&event, size);
+            assert!(!app.panning_map);
+            assert!(app.cursor_size.is_none());
+            assert_eq!(app.cursor, NO_CURSOR);
+        }
     }
 
     #[test]

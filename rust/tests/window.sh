@@ -96,12 +96,14 @@ for suffix in 1 2; do
         sleep .1
     done
 done
+stage='resuming the graphical replay'
+# Escape dismisses replay help. It would quit if F1 did not open it.
+xdotool key F1 Escape Return
+wait "$review"
+# Wait for the writer before comparing files created with O_EXCL.
 # The restored battlefield must match, including the replay perspective.
 if cmp -s "moon-p0-t$past.png" "moon-p0-t$past-1.png"; then exit 1; fi
 cmp "moon-p0-t$past.png" "moon-p0-t$past-2.png"
-stage='resuming the graphical replay'
-xdotool key Return
-wait "$review"
 cmp host.trace review.trace
 cmp host.save review.save
 echo "Reviewed tick $past. Playback emitted each tick once and matched the host save."

@@ -129,6 +129,21 @@ as the finished building. The footprint and grid forecast remain the
 placement guides with or without model art. A legal site can lack a
 preview when a moving vehicle still overlaps it.
 
+## Same-tick replacement and input handling at rules 117
+
+Two Rust client bugs surfaced in skirmish review. A newly launched tank
+could inherit the shot and half-size pose of a unit killed on its exit
+tile that tick. Direct shots now retain the firing ID, and a death records
+whether the unit was airborne. Only a visible survivor in the opposite
+slot shares the blast tile. Snapshots omit both event lists.
+
+A stale physical pointer could send an otherwise valid order to the
+wrong tile after a window resize or DPI change. The map picker and game
+now wait for a new cursor position when the old coordinates expire.
+The replay shortcut panel pauses on the presented tick, including
+when opened from the hidden HUD. These changes leave rules and wire
+formats unchanged.
+
 ## Model detail at rules 117
 
 The 16-pixel threshold now uses each object's projected size. This
