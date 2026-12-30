@@ -119,6 +119,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib ed_construction_to_goal
       - name: Replay and resume the UCS surface route at every turn
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test waypoints
+      - name: Resume a plant relocation before its sale completes
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib interchange_plant_relocation
       - name: Resume and replay the first UCS defense wave
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib resume_and_replay_first_defense_wave
       - name: Compare four concurrent factories and the UCS3 reinforcement wave
@@ -293,6 +295,9 @@ jobs:
             cmp "$linux/builders.rec" "$peer/builders.rec"
             cmp "$linux/builders-mid.save" "$peer/builders-mid.save"
             cmp "$linux/builders.save" "$peer/builders.save"
+            for suffix in -start.world -mid.world .world .txt; do
+              cmp "$linux/relocation$suffix" "$peer/relocation$suffix"
+            done
             cmp "$linux/research-mid.save" "$peer/research-mid.save"
             cmp "$linux/research.txt" "$peer/research.txt"
             cmp "$linux/tutorial.rec" "$peer/tutorial.rec"

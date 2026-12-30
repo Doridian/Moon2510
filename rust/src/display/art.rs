@@ -468,27 +468,40 @@ impl Sprite<'_> {
         }
     }
 
-    fn bar_height(&self) -> f32 {
-        (2.4 * self.scale).clamp(1.5, 5.)
+    fn bar_height(&self, modeled_hull: bool) -> f32 {
+        (2.4 * self.scale).clamp(if modeled_hull { 2. } else { 1.5 }, 5.)
     }
 
     fn bar(&mut self, y: i32, fill: f32, color: u32) {
-        // At low zoom keep even a critically damaged unit's last pip visible.
+        self.strip(y, fill, color, None);
+    }
+
+    // Mesh textures and shadows can hide colors painted on the ground.
+    // Reserve the left end of the hull strip for a fixed owner swatch,
+    // separated from the variable health fill by a dark gutter.
+    fn strip(&mut self, y: i32, fill: f32, color: u32, owner: Option<u32>) {
         let [x, y] = self.at([5, y]);
-        let w = 22.0 * self.scale;
-        let h = self.bar_height();
+        let w = 22. * self.scale;
+        let h = self.bar_height(owner.is_some());
         self.canvas.rect(x - 1., y - 1., w + 2., h + 2., INK);
+        let mut start = 0.;
+        if let Some(tint) = owner {
+            let chip = (6. * self.scale).clamp(4., 12.).min(w * 0.4);
+            self.canvas.rect(x, y, chip, h, tint);
+            start = chip + self.scale.clamp(1.25, 2.);
+        }
+        // At low zoom keep even a critically damaged unit's last pip visible.
         if fill > 0. {
-            self.canvas.rect(x, y, (w * fill).max(1.), h, color);
+            self.canvas
+                .rect(x + start, y, ((w - start) * fill).max(1.), h, color);
         }
     }
 
     fn sale(&mut self, left: u8, modeled: bool) {
-        // Five seconds drain from right to left. Leave the stripe under
-        // a 3D model visible and keep a final pip until the payment tick.
+        // Five seconds drain from right to left. Keep a final pip until payment.
         let [x, y] = self.at([5, if modeled { 24 } else { 29 }]);
         let w = 22. * self.scale;
-        let h = self.bar_height();
+        let h = self.bar_height(false);
         self.canvas.rect(x - 1., y - 1., w + 2., h + 2., INK);
         self.canvas.rect(x, y, w, h, 0x643631);
         self.canvas
@@ -500,9 +513,9 @@ impl Sprite<'_> {
         }
     }
 
-    fn shield(&mut self, charge: u16, max: u16) {
+    fn shield(&mut self, charge: u16, max: u16, modeled: bool) {
         let [x, top] = self.at([5, 1]);
-        let h = self.bar_height();
+        let h = self.bar_height(modeled);
         // Leave a one-pixel separator even at minimum zoom. The blue
         // track remains when depleted so an empty shield is recognizable.
         let y = top + h + 1.;
@@ -576,7 +589,7 @@ pub(super) fn unit(
     } else if unit.is_aircraft() {
         icon.box_at(6, 28, 20, 2, 0xffcd71);
     }
-    if size >= 16. || selected || unit.hp() < unit.max_hp() || unit.shield_timer() != 0 {
+    if modeled || size >= 16. || selected || unit.hp() < unit.max_hp() || unit.shield_timer() != 0 {
         let hp = f32::from(unit.hp()) / f32::from(unit.max_hp());
         let health = if hp < 0.33 {
             0xff6545
@@ -585,9 +598,9 @@ pub(super) fn unit(
         } else {
             0x76e9ac
         };
-        icon.bar(1, hp, health);
+        icon.strip(1, hp, health, modeled.then(|| unit_color(unit)));
         if let Some((charge, max)) = unit.shield() {
-            icon.shield(charge, max);
+            icon.shield(charge, max, modeled);
         }
     }
     if crate::terminal::teammate(world, viewer, unit.player()) {
@@ -741,6 +754,75 @@ mod tests {
     }
 
     #[test]
+    fn modeled_owner_mark_stays_clear_of_badges_selection_and_production() -> crate::Result<()> {
+        let (mut w, _, base) = buildings(false)?;
+        w.issue(OWNER, Command::Produce { unit: base })?;
+        w.step()?;
+        w.issue(
+            OWNER,
+            Command::Power {
+                unit: base,
+                enabled: false,
+            },
+        )?;
+        let mut colors = Canvas::new(1200, 740);
+        colors.rect(0., 0., 1., 1., INK);
+        colors.rect(0., 0., 1., 1., team(OWNER));
+        for size in [16., 22., 32., 64.] {
+            for viewer in [OWNER, Player(1), Player(2)] {
+                let mut c = Canvas::new(1200, 740);
+                unit(
+                    &mut c,
+                    &w,
+                    w.unit(base).unwrap(),
+                    viewer,
+                    ([120., 120.], size),
+                    viewer == OWNER,
+                    true,
+                );
+                let v = &c.vertices;
+                assert!(v[..6].iter().all(|p| p.color == colors.vertices[0].color));
+                assert!(v[6..12].iter().all(|p| p.color == colors.vertices[6].color));
+                let [left, top] = v[6].pos;
+                let [right, bottom] = v[8].pos;
+                assert!((right - left) * c.w * 0.5 >= 3.99);
+                assert!((top - bottom) * c.h * 0.5 >= 1.99);
+                assert!((v[12].pos[0] - right) * c.w * 0.5 >= 1.);
+                for tri in v[12..].as_chunks::<3>().0 {
+                    assert!(
+                        tri.iter().all(|p| p.pos[0] >= right)
+                            || tri.iter().all(|p| p.pos[0] <= left)
+                            || tri.iter().all(|p| p.pos[1] >= top)
+                            || tri.iter().all(|p| p.pos[1] <= bottom),
+                        "covered owner mark at {size}px for {viewer:?}"
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn low_health_and_shields_leave_the_mesh_owner_visible() {
+        for size in [8., 16., 22., 32.] {
+            let mut c = Canvas::new(1200, 740);
+            let mut sprite = Sprite {
+                canvas: &mut c,
+                origin: [120., 120.],
+                scale: size / 32.,
+                flip: false,
+            };
+            sprite.strip(1, 0.001, 0xff6545, Some(team(Player(1))));
+            sprite.shield(50, 100, true);
+            sprite.bar(29, 1., TRAVEL);
+            let v = &c.vertices;
+            assert!(v[12].pos[0] > v[8].pos[0]);
+            assert!((v[13].pos[0] - v[12].pos[0]) * c.w * 0.5 >= 0.99);
+            assert!(v[18..].iter().all(|p| p.pos[1] <= v[8].pos[1]));
+        }
+    }
+
+    #[test]
     fn only_owner_sees_switches_and_sales_even_with_clear_vision() -> crate::Result<()> {
         let (online, plant, base) = buildings(false)?;
         let mut producing = online.clone();
@@ -861,7 +943,7 @@ mod tests {
                     flip: false,
                 };
                 sprite.bar(1, 1., 0x76e9ac);
-                sprite.shield(charge, 100);
+                sprite.shield(charge, 100, false);
                 // Each rectangle is six vertices, starting with the
                 // hull backing and fill, then shield backing and track.
                 let v = &canvas.vertices;

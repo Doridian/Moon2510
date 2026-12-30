@@ -134,6 +134,20 @@ impl World {
         Ok(())
     }
 
+    // For an already visible unit, the completed footprint is known.
+    // A builder's unfinished site is separate and can straddle the fog.
+    pub(crate) fn known_reservations<'a>(
+        &'a self,
+        viewer: Player,
+        unit: &'a Unit,
+    ) -> impl Iterator<Item = Pos> + 'a {
+        unit.tiles().chain(
+            unit.construction_tiles().filter(move |&at| {
+                unit.player == viewer || self.visible_on(viewer, unit.layer, at)
+            }),
+        )
+    }
+
     /// A sighting of any occupied tile reveals the entire structure.
     pub fn visible_unit(&self, viewer: Player, unit: &Unit) -> bool {
         // LC3 marks fixed emplacements on the map. Scouting those cells

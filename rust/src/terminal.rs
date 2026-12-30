@@ -1793,6 +1793,15 @@ fn commands_on(
             {
                 return Err(format!("Command {n}, target not visible"));
             }
+            // Gate validation distinguishes a real entrance from bare ground.
+            // Check knowledge on the departure layer before probing the tile.
+            if let Command::Enter { to, .. } = order
+                && world.tunnels_enabled()
+                && !preview.visible_on(player, layer, to)
+                && !preview.explored_on(player, layer, to)
+            {
+                return Err(format!("Command {n}, scout this tile on this layer first"));
+            }
         }
         if let Err(e) = preview.issue(player, order) {
             if e == moon2510::world::Error::Busy && preview.builder_skirmish() {
@@ -2831,6 +2840,48 @@ mod tests {
         let at = Pos { x: 11, y: 4 };
         assert_eq!(command("shaft 7 11 4"), Ok(Command::Shaft { unit, at }));
         assert_eq!(command("enter 7 11 4"), Ok(Command::Enter { unit, to: at }));
+    }
+
+    #[test]
+    fn enter_requires_a_known_tile_on_the_departure_layer() -> crate::Result<()> {
+        let mut w = tunnel_fixture();
+        let owner = Player(1);
+        let unit = UnitId::new(3).unwrap();
+        let to = Pos { x: 6, y: 6 };
+        // The player can see the underground exit, but the surface scout
+        // cannot use preflight to locate it from across the map.
+        w.spawn_tunnel(owner, to)?;
+        assert!(w.visible_on(owner, Layer::Tunnel, to));
+        assert!(!w.explored(owner, to));
+        let before = w.snapshot();
+        for line in ["stop 3, enter 3 6 6", "stop 3, enter 3 7 6"] {
+            assert_eq!(
+                commands(&w, owner, line).unwrap_err(),
+                "Command 2, scout this tile on this layer first"
+            );
+        }
+        assert_eq!(w.snapshot(), before);
+        for x in [12, 28] {
+            w.issue(
+                owner,
+                Command::Move {
+                    unit,
+                    to: Pos { x, y: 6 },
+                },
+            )?;
+            for _ in 0..16 {
+                w.step()?;
+            }
+            assert_eq!(w.unit(unit).unwrap().pos().x, x);
+            assert_eq!(w.visible(owner, to), x == 12);
+            assert!(w.explored(owner, to));
+            assert_eq!(
+                commands(&w, owner, "enter 3 6 6").unwrap(),
+                [Command::Enter { unit, to }]
+            );
+            assert!(commands(&w, owner, "enter 3 7 6").is_err());
+        }
+        Ok(())
     }
 
     #[test]

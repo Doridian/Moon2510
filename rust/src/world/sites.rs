@@ -89,8 +89,14 @@ impl World {
                     && u.id != builder.id
                     && (!preview || self.visible_unit(builder.player, u))
             })
-            .flat_map(Unit::reserved_tiles)
-            .any(|p| p == from || shape.contains(at, p))
+            .any(|u| {
+                let overlaps = |p| p == from || shape.contains(at, p);
+                if preview {
+                    self.known_reservations(builder.player, u).any(overlaps)
+                } else {
+                    u.reserved_tiles().any(overlaps)
+                }
+            })
         {
             return Err(Error::Occupied);
         }

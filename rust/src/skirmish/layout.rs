@@ -196,7 +196,12 @@ pub(super) fn placement(world: &World, builder: &Unit, building: Building) -> Op
         if unit.is_carrier() {
             continue;
         }
-        let cells = mask(p, unit.reserved_tiles().filter(|&pt| near(pt)));
+        let cells = mask(
+            p,
+            world
+                .known_reservations(builder.player(), unit)
+                .filter(|&pt| near(pt)),
+        );
         layout.free &= !cells;
         if unit.player() == builder.player()
             && let Some(kind) = unit.building()

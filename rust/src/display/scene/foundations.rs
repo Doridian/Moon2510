@@ -1,5 +1,5 @@
 //! Ground-level concrete and curb details for installed surface terrain.
-use super::{Canvas, Footprint, Player, Pos, View, World, art};
+use super::{Canvas, Footprint, Player, Pos, View, World, art, structure_visible};
 
 impl View {
     pub(super) fn concrete_foundations(&self, c: &mut Canvas, world: &World, player: Player) {
@@ -8,7 +8,8 @@ impl View {
             .visible_units_on(player, self.layer)
             .filter(|u| u.building().is_some())
         {
-            for tile in unit.tiles() {
+            let known = |at| structure_visible(world, player, unit.player(), self.layer, at);
+            for tile in unit.tiles().filter(|&at| known(at)) {
                 let center = self.center(tile);
                 if self.intersects(c, center) {
                     pad(
@@ -16,7 +17,7 @@ impl View {
                         center,
                         self.size,
                         tile,
-                        exposed(unit.footprint(), unit.pos(), tile),
+                        exposed(unit.footprint(), unit.pos(), tile, known),
                         art::unit_color(unit),
                     );
                 }
@@ -31,13 +32,13 @@ impl View {
     }
 }
 
-fn exposed(shape: Footprint, anchor: Pos, tile: Pos) -> [bool; 4] {
+fn exposed(shape: Footprint, anchor: Pos, tile: Pos, known: impl Fn(Pos) -> bool) -> [bool; 4] {
     [(0, -1), (1, 0), (0, 1), (-1, 0)].map(|(dx, dy)| {
         let (Some(x), Some(y)) = (tile.x.checked_add_signed(dx), tile.y.checked_add_signed(dy))
         else {
             return true;
         };
-        !shape.contains(anchor, Pos { x, y })
+        !known(Pos { x, y }) || !shape.contains(anchor, Pos { x, y })
     })
 }
 
@@ -140,27 +141,131 @@ mod tests {
         let anchor = Pos { x: 5, y: 5 };
         let right = Pos { x: 6, y: 5 };
         let below = Pos { x: 5, y: 6 };
-        assert_eq!(exposed(shape, anchor, anchor), [true, false, false, true]);
-        assert_eq!(exposed(shape, anchor, right), [true, true, true, false]);
-        assert_eq!(exposed(shape, anchor, below), [false, true, true, true]);
+        let edges = |at| exposed(shape, anchor, at, |_| true);
+        assert_eq!(edges(anchor), [true, false, false, true]);
+        assert_eq!(edges(right), [true, true, true, false]);
+        assert_eq!(edges(below), [false, true, true, true]);
+        assert_eq!(
+            exposed(shape, anchor, anchor, |at| at.x <= anchor.x),
+            [true, true, false, true]
+        );
         let mut c = Canvas::new(1200, 740);
         for tile in [anchor, right, below] {
             for size in [8., 22., 36., 64., 160.] {
                 c.vertices.clear();
-                pad(
-                    &mut c,
-                    [600., 370.],
-                    size,
-                    tile,
-                    exposed(shape, anchor, tile),
-                    0x48e6f4,
-                );
+                pad(&mut c, [600., 370.], size, tile, edges(tile), 0x48e6f4);
                 assert!(!c.vertices.is_empty());
                 assert!(c.vertices.iter().all(|v| {
                     v.pos[0].abs() * c.w <= size + 0.001 && v.pos[1].abs() * c.h <= size + 0.001
                 }));
             }
         }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_partial_plant_shows_a_contact_without_mesh_or_shadow() -> crate::Result<()> {
+        use crate::display::{App, models::Models, tests::client};
+        use moon2510::{
+            mission::Mission,
+            session::TICKS_PER_TURN,
+            skirmish,
+            turns::{Host, MachineId, OrderNo, OrderSource},
+            world::{Building, Command},
+        };
+
+        // Two dry starts with ore. P0 sees through row 19. The ED plant's
+        // northern tile is in sight while its anchor is one row beyond.
+        let data = crate::Archive::open(std::path::Path::new(&std::env::var("MOON_WD")?))?;
+        let mut level = b"LD\0\x03".to_vec();
+        for word in [16u32, 32, 0, 0, 0] {
+            level.extend(word.to_le_bytes());
+        }
+        let mut header = vec![0; 21]; // v7 name, land ID and liquid
+        header.extend(2u32.to_le_bytes());
+        header.extend([16, 0, 32, 0, 0, 0, 0, 0]);
+        let mut ore = [0; 16 * 32];
+        for y in [8u8, 21] {
+            ore[usize::from(y) * 16 + 9] = 1;
+            header.extend([1, 0, 0, 0, 9, y]);
+        }
+        header.extend([0; 14 * 6 + 8]);
+        level.extend([0; 4 * 16 * 32]);
+        level.extend(ore);
+        level.extend([0; 4 + 2 * 16 * 32]);
+        let mut state = client().state.unwrap();
+        state.game = skirmish::installed_builders(
+            Land::parse(&level, None)?,
+            &Mission::parse(&header, None)?,
+            &data.parameters()?,
+            2,
+            12,
+        )?
+        .with_fog()?;
+        let w = state.game.world();
+        let unit = w.units().find(|u| u.player() == Player(1)).unwrap().id();
+        let at = Pos { x: 9, y: 20 };
+        let tip = Pos { x: 9, y: 19 };
+        let building = Building::PowerPlant;
+        let ticks = w.construction_ticks(building).unwrap();
+        let mut host = Host::new(2)?;
+        let mut source = OrderSource::new(MachineId(1), OrderNo(0))?;
+        host.submit(source.issue(Command::Construct { unit, at, building })?)?;
+        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+            state.game.advance(host.seal()?)?;
+        }
+        let models = Models::builders(&data, &state.game)?;
+        let mut app = App::new(state);
+        app.model = Some(std::sync::Arc::new(models));
+        app.camera.focus = [9.5, 20.];
+        app.camera.zoom = 2.;
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        let plant = w.unit_at(at).unwrap();
+        let mesh = app.model.as_ref().unwrap().resolve(plant, w).unwrap();
+        assert_eq!(
+            super::super::partial_contact(w, state.player, plant),
+            Some(tip)
+        );
+        assert!(!w.visible(state.player, at));
+
+        let mut c = Canvas::new(1200, 740);
+        let view = app.camera.view(&c, w);
+        let boundary = view.center(at)[1] - 0.5 * view.size;
+        for concrete in [false, true] {
+            if concrete {
+                view.concrete_foundations(&mut c, w, state.player);
+            } else {
+                view.foundations(&mut c, w, state.player);
+            }
+            assert!(!c.vertices.is_empty());
+            assert!(
+                c.vertices
+                    .iter()
+                    .all(|v| (1. - v.pos[1]) * c.h * 0.5 <= boundary + 0.001)
+            );
+            c.vertices.clear();
+        }
+        app.frame(&mut c, state);
+        // The GPU uses this same instance list for both passes.
+        assert!(!c.placements.instances.contains_key(&mesh));
+        let health = [118_f32, 233., 172.].map(|n| n / 255.);
+        let bars: Vec<_> = c.vertices[c.placements.split..]
+            .iter()
+            .filter(|v| v.color[..3] == health)
+            .map(|v| [(1. + v.pos[0]) * c.w * 0.5, (1. - v.pos[1]) * c.h * 0.5])
+            .filter(|&[x, y]| {
+                (x - view.center(tip)[0]).abs() < view.size && (y - boundary).abs() < view.size
+            })
+            .collect();
+        assert_eq!(bars.len(), 6);
+        assert!(bars.iter().all(|p| p[1] < view.center(tip)[1]));
+
+        let mut owner = Canvas::new(1200, 740);
+        app.state.as_mut().unwrap().player = Player(1);
+        app.frame(&mut owner, app.state.as_ref().unwrap());
+        assert!(owner.placements.instances.contains_key(&mesh));
         Ok(())
     }
 

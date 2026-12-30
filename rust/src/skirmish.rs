@@ -63,6 +63,7 @@ pub use lc9::lc9_orders;
 pub use lc10::lc10_orders;
 mod patrol;
 mod relief;
+mod resume;
 #[cfg(test)]
 mod targeting;
 pub use conquest::conquest_orders;
@@ -266,6 +267,15 @@ fn build_order(world: &World, builder: &Unit, budget: u32) -> Option<(Command, u
                     1
                 }
     })?;
+    build_site(world, builder, budget, building)
+}
+
+fn build_site(
+    world: &World,
+    builder: &Unit,
+    budget: u32,
+    building: Building,
+) -> Option<(Command, u32)> {
     let cost = world.construction_cost(building)?;
     if budget < cost {
         return None;
@@ -318,12 +328,22 @@ fn build_order(world: &World, builder: &Unit, budget: u32) -> Option<(Command, u
         ) else {
             continue;
         };
+        let at = Pos { x, y };
         let cmd = Command::Construct {
             unit: builder.id(),
-            at: Pos { x, y },
+            at,
             building,
         };
-        if building == Building::Mine && world.mine_deposit(Pos { x, y }).is_none() {
+        if resume::basin(world) {
+            if world.can_place(builder.id(), building, at)
+                && (building != Building::Mine
+                    || world.visible_mine_deposit(builder.player(), at).is_some())
+            {
+                return Some((cmd, cost));
+            }
+            continue;
+        }
+        if building == Building::Mine && world.mine_deposit(at).is_none() {
             continue;
         }
         if world.clone().issue(builder.player(), cmd).is_ok() {
@@ -459,6 +479,7 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     let mut returning = Vec::new();
     let check_routes = objective == Objective::None && world.generic_skirmish();
     let mut budget = world.credits(player);
+    let priority = resume::priority(world, player);
     if check_routes && let Some((order, remaining)) = relief::funding(world, player) {
         commands.push(order);
         budget = remaining;
@@ -472,7 +493,7 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
         }
         let unit = actor.id();
         if actor.is_builder() {
-            if let Some((cmd, cost)) = build_order(world, actor, budget) {
+            if let Some((cmd, cost)) = resume::build(world, actor, budget, priority) {
                 if (waiting(5) || objective.is_ed1())
                     && matches!(
                         cmd,
@@ -488,6 +509,17 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                 budget -= cost;
             }
         } else if let Some((queued, _)) = actor.production() {
+            if priority != resume::Priority::Normal && actor.building() == Some(Building::Base) {
+                // An inherited repeat can spend the reserve as
+                // soon as the existing carrier leaves the queue.
+                if world.repeat_production(unit) {
+                    commands.push(Command::RepeatProduction {
+                        unit,
+                        enabled: false,
+                    });
+                }
+                continue;
+            }
             if queued != 0 || actor.building() == Some(Building::Base) && carriers >= 2 {
                 continue;
             }

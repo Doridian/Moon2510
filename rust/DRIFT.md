@@ -2,13 +2,32 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 112. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 113. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Builder recovery and sight at rules 113
+
+Rust could declare a draw with enough cash and ore to relocate a
+misplaced building, harvest and produce a tank. The estimate now
+allows a builder to reconnect multiple buildings by moving one plant.
+It assumes a suitable location exists. A blocked island or sites too
+far apart for one grid may still delay a draw. The Basin bot protects
+a viable first purchase on takeover. It cannot plan arbitrary sales
+and rebuilding sequences.
+
+Spotting one tile still identifies a completed structure in simulation.
+The tactical view now shows a contact on a known tile instead of projecting
+the entire model and shadow across the fog boundary. An unfinished site
+has separate visibility from its builder. Only sighted reservations affect
+an opponent's formation, path and placement previews. Actual occupancy
+still blocks movement and construction. The terminal checks for remembered
+or current sight before probing a tunnel gate. These are Rust fixes.
+They do not establish a C++ defect.
 
 ## Skirmish display at rules 112
 

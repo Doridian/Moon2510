@@ -1,7 +1,7 @@
 //! A second projection of the same visible tick as the board.
 use super::{
     ATTACK_MOVE, BOTTOM, Canvas, Command, GOLD, INK, MOVE, MUTED, OrderMarker, PAPER, PATROL,
-    Player, TOP, UNSEEN, UnitId, View, Visibility, World, art,
+    Player, TOP, UNSEEN, UnitId, View, Visibility, World, art, structure_visible,
 };
 use moon2510::{land::Land, mission::Layer, world::Pos};
 use std::collections::{BTreeMap, BTreeSet};
@@ -35,14 +35,6 @@ fn ground_color(land: &Land, x: u16, y: u16) -> u32 {
         0x394944, 0x586064, 0x474f52, 0x34433e, 0x405b43, 0x675e44, 0x554f42, 0x2c5042,
     ];
     base[usize::from(p.terrain & 7)] + u32::from(p.height / 512) * 0x030303
-}
-
-// Sighting one cell identifies the building, but the minimap must not
-// trace its remaining shape into the fog. LC3 remembers scouted emplacements.
-fn structure_visible(world: &World, player: Player, owner: Player, layer: Layer, at: Pos) -> bool {
-    owner == player
-        || world.visible_on(player, layer, at)
-        || world.lc3() && player == Player(1) && world.explored_on(player, layer, at)
 }
 
 pub(in crate::display) fn preview(c: &mut Canvas, land: &Land, [x, y]: [f32; 2], extent: f32) {

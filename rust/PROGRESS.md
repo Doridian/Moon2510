@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 112, world snapshot 112, save format 3 and TCP protocol 9 are in use.
+Rules 113, world snapshot 113, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,36 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Skirmish recovery and fog at rules 113
+
+- A builder can sell and replace a remote base or refinery, or move a
+  single plant to restore several connections. The draw test checks
+  whether the base can launch a carrier before counting its sale.
+  [Relocation tests](src/world/construction/relocation_tests.rs) cover
+  150 ore, 149 ore and losing both builders. At 150 the recovered
+  player buys a tank for 1,200 and has zero credits left.
+- The [native relocation exercise](src/world/construction/relocation_interchange.rs)
+  starts with both bases built. It records a checksum each tick and
+  restores halfway through the plant sale. CI compares the three world
+  snapshots and 222 trace lines and rotates the platforms that supply
+  the opening, checkpoint and expected result. Native rules 113
+  comparison pending.
+- The Basin bot can take over a displaced builder or a tight opening
+  budget. It can save for a first tank or stop a repeated carrier order
+  to finish the mining route. See [takeover tests](src/skirmish/resume.rs).
+- Formation destinations, construction previews, routes and scouting
+  share the per-tile view of a visible builder's site. Movement checks
+  actual collisions when committing each step. Terminal gate checks
+  require knowledge on the departure layer.
+- The tactical view clips partial buildings to known cells and uses a
+  contact symbol until the full footprint is visible. An unknown corner
+  cannot select a mixed terrain texture. Team colors now sit beside
+  modeled units' health bars above the mesh.
+- Linux passed the headless suite (983 tests), the additional relocation
+  interchange, 352 graphics tests, both Vulkan readbacks and strict
+  Clippy. Formatting passed on Mac. The installed partial-plant test
+  still needs local game data and a run on the Mac.
 
 ### Model texture filtering at rules 112
 

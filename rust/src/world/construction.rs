@@ -1743,3 +1743,9 @@ mod tests {
         assert!(!base_queues_fit(1, 0, u32::MAX));
     }
 }
+
+#[cfg(test)]
+mod relocation_tests;
+
+#[cfg(test)]
+mod relocation_interchange;

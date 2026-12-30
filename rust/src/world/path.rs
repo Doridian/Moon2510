@@ -57,25 +57,10 @@ impl World {
         player: Player,
         movers: &BTreeMap<Pos, T>,
     ) -> Vec<Vec<Pos>> {
-        let layer = domain.layer();
-        let mut blocked = vec![false; self.land.points().len()];
-        let air = domain == Domain::Air;
-        if !air {
-            self.mark_shaft(&mut blocked, layer, Some(player));
-        }
-        for unit in self
-            .visible_units_on(player, layer)
-            .filter(|u| u.airborne() == air)
-        {
-            if !movers.contains_key(&unit.pos) {
-                for p in unit.tiles() {
-                    blocked[self.index(p)] = true;
-                }
-            }
-            for at in unit.construction_tiles() {
-                blocked[self.index(at)] = true;
-            }
-        }
+        let mut blocked =
+            self.known_obstacles(player, domain.layer(), domain == Domain::Air, |at| {
+                movers.contains_key(&at)
+            });
         let mut regions = Vec::new();
         for &at in movers.keys() {
             if blocked[self.index(at)] {
@@ -126,7 +111,7 @@ impl World {
     pub(crate) fn scout(&self, unit: &Unit, marker: Option<Pos>, claimed: &[Pos]) -> Option<Pos> {
         let player = unit.player();
         let layer = unit.layer();
-        let occupied = self.known_obstacles(player, layer, unit.is_aircraft());
+        let occupied = self.known_obstacles(player, layer, unit.is_aircraft(), |_| false);
         let available = |at: Pos| !claimed.contains(&at) && !self.explored_on(player, layer, at);
         if let Some(goal) = marker.filter(|&p| available(p))
             && let Some((_, end)) = self.search(unit.domain(), unit.pos, &occupied, |p| p == goal)
@@ -148,17 +133,27 @@ impl World {
         }
     }
 
-    fn known_obstacles(&self, player: Player, layer: Layer, air: bool) -> Vec<bool> {
+    fn known_obstacles(
+        &self,
+        player: Player,
+        layer: Layer,
+        air: bool,
+        vacating: impl Fn(Pos) -> bool,
+    ) -> Vec<bool> {
         let mut occupied = vec![false; self.land.points().len()];
         if !air {
             self.mark_shaft(&mut occupied, layer, Some(player));
         }
-        for at in self
+        for unit in self
             .visible_units_on(player, layer)
             .filter(|u| u.airborne() == air)
-            .flat_map(Unit::reserved_tiles)
         {
-            occupied[self.index(at)] = true;
+            let leaving = vacating(unit.pos);
+            for at in self.known_reservations(player, unit) {
+                if !leaving || !unit.occupies(at) {
+                    occupied[self.index(at)] = true;
+                }
+            }
         }
         occupied
     }
@@ -293,7 +288,9 @@ impl World {
                 lanes[usize::from(unit.airborne())]
                     .views
                     .entry(unit.player.0)
-                    .or_insert_with(|| self.known_obstacles(unit.player, layer, unit.airborne()));
+                    .or_insert_with(|| {
+                        self.known_obstacles(unit.player, layer, unit.airborne(), |_| false)
+                    });
             }
         }
         let mut steps = Vec::new();
@@ -460,7 +457,114 @@ impl World {
 mod tests {
     use super::*;
     use crate::land::Land;
-    use crate::world::Command;
+    use crate::skirmish::formation;
+    use crate::world::{Building, Command, tests::builder_recipe};
+
+    #[test]
+    fn seeing_a_builder_does_not_disclose_a_hidden_site_to_formations_or_routes() {
+        let (us, them) = (Player(0), Player(1));
+        let mut w = World::new(Land::flat(32, 16).unwrap(), 12);
+        let builder = w.spawn(us, Pos { x: 1, y: 6 }).unwrap();
+        let enemy = w.spawn(them, Pos { x: 15, y: 5 }).unwrap();
+        let mut recipe = builder_recipe();
+        recipe.buildings[Building::Mine as usize].ticks = 30;
+        w.set_builders(recipe).unwrap();
+        w.enable_fog().unwrap();
+        let factory = Pos { x: 1, y: 5 };
+        for (building, at) in [
+            (Building::PowerPlant, Pos { x: 2, y: 6 }),
+            (Building::Factory, factory),
+        ] {
+            w.issue(
+                us,
+                Command::Construct {
+                    unit: builder,
+                    building,
+                    at,
+                },
+            )
+            .unwrap();
+            for _ in 0..w.construction_ticks(building).unwrap() {
+                w.step().unwrap();
+            }
+        }
+        let unit = w.unit_at(factory).unwrap().id();
+        w.issue(us, Command::Produce { unit }).unwrap();
+        for _ in 0..w.vehicle_ticks(unit) {
+            w.step().unwrap();
+        }
+        let start = Pos { x: 1, y: 4 };
+        let unit = w.unit_at(start).unwrap().id();
+        let to = Pos { x: 16, y: 5 };
+        let preview = |world: &World| formation(world, us, &[builder, unit], Pos { x: 16, y: 6 });
+        let orders = preview(&w);
+        assert!(orders.contains(&Command::Move { unit, to }));
+        assert!(w.visible_unit(us, w.unit(enemy).unwrap()));
+        assert!(!w.explored(us, to));
+        let mut clear = w.clone();
+        w.issue(
+            them,
+            Command::Construct {
+                unit: enemy,
+                building: Building::Mine,
+                at: to,
+            },
+        )
+        .unwrap();
+        assert_eq!(preview(&w), orders);
+        for world in [&mut w, &mut clear] {
+            world.issue(us, Command::Move { unit, to }).unwrap();
+        }
+        while !w.visible(us, to) {
+            w.step().unwrap();
+            clear.step().unwrap();
+            assert_eq!(w.unit(unit).unwrap().pos(), clear.unit(unit).unwrap().pos());
+            assert!(w.tick() < 20);
+        }
+        // The revealed reservation blocks the exact destination immediately.
+        let at = w.unit(unit).unwrap().pos();
+        assert_ne!(at, start);
+        w.step().unwrap();
+        clear.step().unwrap();
+        assert_eq!(w.unit(unit).unwrap().pos(), at);
+        assert_ne!(clear.unit(unit).unwrap().pos(), at);
+    }
+
+    #[test]
+    fn only_visible_tiles_of_an_unfinished_foundation_block_a_foreign_route() {
+        let (us, them) = (Player(0), Player(1));
+        let mut w = World::new(Land::flat(32, 16).unwrap(), 12);
+        w.spawn(us, Pos { x: 1, y: 4 }).unwrap();
+        let unit = w.spawn(them, Pos { x: 11, y: 4 }).unwrap();
+        let mut recipe = builder_recipe();
+        recipe.buildings[Building::Mine as usize].footprint =
+            crate::mesh::Footprint::decode(0xc000).unwrap();
+        w.set_builders(recipe).unwrap();
+        w.enable_fog().unwrap();
+        let at = Pos { x: 11, y: 5 };
+        let hidden = Pos { x: 12, y: 5 };
+        w.issue(
+            them,
+            Command::Construct {
+                unit,
+                building: Building::Mine,
+                at,
+            },
+        )
+        .unwrap();
+        assert!(w.visible(us, at) && !w.visible(us, hidden));
+        let blocked = |player| {
+            let known = w.known_obstacles(player, Layer::Surface, false, |_| false);
+            [at, hidden].map(|p| known[w.index(p)])
+        };
+        assert_eq!(blocked(us), [true, false]);
+        assert_eq!(blocked(them), [true, true]);
+        let builder = w.unit_at(Pos { x: 1, y: 4 }).unwrap().id();
+        let from = Pos { x: 12, y: 6 };
+        assert!(w.can_place_from(builder, from, Building::Factory, hidden));
+        assert!(!w.can_place_from(builder, from, Building::Factory, at));
+    }
+
     #[test]
     fn a_hidden_factory_does_not_stop_a_column_at_its_spawn() {
         let target = Pos { x: 59, y: 8 };

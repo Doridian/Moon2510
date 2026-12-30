@@ -49,7 +49,7 @@ pub(super) fn orders(world: &World, player: Player, scouts: &[UnitId]) -> Vec<Co
     // Keep the destinations distinct across groups so aircraft can land.
     let mut taken: BTreeSet<_> = world
         .visible_units(player)
-        .flat_map(|u| u.reserved_tiles())
+        .flat_map(|u| world.known_reservations(player, u))
         .collect();
     let mut commands = Vec::new();
     for ((domain, _), movers) in groups {

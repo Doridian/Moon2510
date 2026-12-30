@@ -2,6 +2,7 @@
 //! orientation used by tools/lnd.py without drawing from the world's RNG.
 use crate::Result;
 use moon2510::land::Land;
+use moon2510::world::{Player, Pos, World};
 use std::collections::BTreeMap;
 
 const SIDE: usize = 64;
@@ -15,6 +16,7 @@ pub(super) struct Terrain {
     pub pixels: Vec<u8>,
     width: usize,
     cells: Vec<Option<Corners>>,
+    uniform: [Vec<Corners>; 16],
 }
 
 impl Terrain {
@@ -36,6 +38,19 @@ impl Terrain {
             let (key, transform) = canonical(key);
             tiles.entry(key).or_default().push((index, transform));
         }
+        // Keep a small palette for fog edges. A cell that touches an
+        // unexplored grid point may use only the known northwest kind.
+        let uniform = std::array::from_fn(|kind| {
+            let key = (kind as u16 & 7) * 0o1111;
+            let flag = (kind as u16 & 8) << 9;
+            tiles
+                .get(&(key | flag))
+                .or_else(|| tiles.get(&key))
+                .into_iter()
+                .flatten()
+                .map(|&(index, own)| corners(index, own, 0))
+                .collect()
+        });
         let width = usize::from(land.width());
         let height = usize::from(land.height());
         let mut cells = vec![None; width * height];
@@ -59,10 +74,33 @@ impl Terrain {
             pixels,
             width,
             cells,
+            uniform,
         })
     }
 
-    pub fn cell(&self, x: u16, y: u16) -> Option<Corners> {
+    pub fn known_cell(&self, w: &World, player: Player, at: Pos) -> Option<Corners> {
+        let Pos { x, y } = at;
+        if !w.fog_enabled() {
+            return self.cell(x, y);
+        }
+        if x + 1 >= w.land().width() || y + 1 >= w.land().height() || !w.explored(player, at) {
+            return None;
+        }
+        if [(x + 1, y), (x + 1, y + 1), (x, y + 1)]
+            .into_iter()
+            .all(|(x, y)| w.explored(player, Pos { x, y }))
+        {
+            return self.cell(x, y);
+        }
+        let kind = usize::from(w.land().point(x, y)?.terrain & 15);
+        let options = &self.uniform[kind];
+        if options.is_empty() {
+            return None;
+        }
+        Some(options[(usize::from(x) * 7 + usize::from(y) * 13) % options.len()])
+    }
+
+    fn cell(&self, x: u16, y: u16) -> Option<Corners> {
         self.cells[usize::from(y) * self.width + usize::from(x)]
     }
 }
@@ -249,6 +287,56 @@ mod tests {
         assert!(atlas(&sheet).is_err());
         sheet[20..24].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(atlas(&sheet).is_err());
+    }
+
+    #[test]
+    fn atlas_edges_cannot_hint_at_an_unexplored_corner() {
+        use moon2510::world::Command;
+        let p = Player(0);
+        let at = Pos { x: 11, y: 4 };
+        let hidden = Pos { x: 12, y: 5 };
+        let mut sheet = Vec::new();
+        for value in [0x00584554_u32, 1, 0x03000002, 0x8888, 64, 64] {
+            sheet.extend(value.to_le_bytes());
+        }
+        sheet.extend(vec![255; SIDE * SIDE * 4]);
+        for kind in [3, 5] {
+            let mut data = b"LD\0\x03".to_vec();
+            for n in [32u32, 16, 0, 0, 0] {
+                data.extend(n.to_le_bytes());
+            }
+            let n = 32 * 16;
+            data.extend(vec![0; 3 * n]);
+            let mut terrain = vec![3; n];
+            terrain[5 * 32 + 12] = kind;
+            data.extend(terrain);
+            data.extend(vec![0; 3 * n + 4]);
+            let land = Land::parse(&data, None).unwrap();
+            let atlas = Terrain::build(&land, &[0o3333], &sheet).unwrap();
+            let mut w = World::new(land, 12);
+            let start = Pos { x: 1, y: 4 };
+            let unit = w.spawn(p, start).unwrap();
+            w.spawn(Player(1), Pos { x: 30, y: 14 }).unwrap();
+            w.enable_fog().unwrap();
+            assert!(w.visible(p, at) && !w.explored(p, hidden));
+            let uniform = Some(corners(0, 0, 0));
+            assert_eq!(atlas.known_cell(&w, p, at), uniform);
+            assert_eq!(atlas.known_cell(&w, p, hidden), None);
+            // The atlas lacks a mixed tile. Its absence becomes observable
+            // only after scouting, then stays known through the retreat.
+            for to in [Pos { x: 6, y: 4 }, start] {
+                w.issue(p, Command::Move { unit, to }).unwrap();
+                for _ in 0..6 {
+                    w.step().unwrap();
+                }
+                assert!(w.explored(p, hidden));
+                assert_eq!(w.visible(p, hidden), to != start);
+                assert_eq!(
+                    atlas.known_cell(&w, p, at),
+                    if kind == 3 { uniform } else { None }
+                );
+            }
+        }
     }
 
     #[test]

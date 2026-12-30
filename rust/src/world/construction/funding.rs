@@ -73,16 +73,47 @@ struct RouteBudget {
     after: u64,
     release: u64,
     mine: Option<Pos>,
-    powered: bool,
+    repairs: Repairs,
     relocation: Option<u64>,
+}
+
+#[derive(Default)]
+struct Repairs {
+    base: u64,
+    refinery: u64,
+    powered: bool,
+    // A single plant move can reconnect several sites. The second
+    // amount is already reserved for reconnecting the final factory.
+    plant: Option<(u64, u64)>,
 }
 
 impl RouteBudget {
     fn covers(&self, pos: Pos) -> bool {
-        self.powered
-            && self
-                .mine
-                .is_none_or(|mine| mine.distance(pos) <= harvest::MINE_REACH)
+        self.mine
+            .is_none_or(|mine| mine.distance(pos) <= harvest::MINE_REACH)
+    }
+
+    // Pay for the base before launching. After selling it we can pay
+    // for the refinery. A loaded carrier can unload at a powered refinery
+    // even when its mine is offline.
+    fn plans(&self, funds: u64) -> impl Iterator<Item = (u64, bool)> {
+        let r = &self.repairs;
+        let budget = |launch, docks, reserved, powered| {
+            let cash = funds.checked_sub(self.before + launch)? + self.base;
+            Some((
+                cash.checked_sub(self.after + docks)? + self.release + reserved,
+                powered,
+            ))
+        };
+        let fixed = budget(r.base, r.refinery, 0, r.powered);
+        let moved = r.plant.and_then(|(cost, reserved)| {
+            if r.base == 0 {
+                budget(0, cost, reserved, true)
+            } else {
+                budget(cost, 0, reserved, true)
+            }
+        });
+        fixed.into_iter().chain(moved)
     }
 }
 
@@ -102,7 +133,7 @@ impl Industry {
         prices.sum::<u64>() - retain
     }
 
-    fn mining(&self, w: &World, r: &Recipe, recipient: bool) -> Option<RouteBudget> {
+    fn mining(&self, w: &World, r: &Recipe, recipient: bool, reserved: u64) -> Option<RouteBudget> {
         use Building::*;
         let half = |k| u64::from(r.plan(k).price / 2);
         // A donor reduced to buildings may launch a carrier just to
@@ -124,16 +155,30 @@ impl Industry {
                 after: 0,
                 release: half(PowerPlant),
                 mine: None,
-                powered: false,
+                repairs: Repairs::default(),
                 relocation: None,
             });
         }
-        if !self.reachable(r, Refinery)
-            || !self.carrier && !self.producer(w, r, Base)
-            || self.at(Mine).is_none() && !self.builder
-        {
+        let base_offline = !self.carrier && !self.producer(w, r, Base);
+        let refinery_offline = !self.reachable(r, Refinery);
+        if !self.builder && (refinery_offline || base_offline || self.at(Mine).is_none()) {
             return None;
         }
+        let rebuild = |kind| u64::from(r.plan(kind).price.div_ceil(2));
+        let powered = self.reachable(r, Mine);
+        let repairs = Repairs {
+            base: if base_offline { rebuild(Base) } else { 0 },
+            refinery: if refinery_offline {
+                rebuild(Refinery)
+            } else {
+                0
+            },
+            powered,
+            plant: (self.builder
+                && self.at(PowerPlant).is_some()
+                && (base_offline || refinery_offline || !powered))
+                .then(|| (rebuild(PowerPlant), reserved)),
+        };
         let power = self.missing(r, PowerPlant);
         let launch = if self.carrier {
             0
@@ -158,9 +203,8 @@ impl Industry {
             after: self.missing(r, Mine) + self.missing(r, Refinery),
             release: cash + if recipient { power } else { half(PowerPlant) },
             mine: self.at(Mine),
-            powered: self.reachable(r, Mine),
-            relocation: (self.builder && self.at(Mine).is_some())
-                .then(|| u64::from(r.plan(Mine).price.div_ceil(2))),
+            repairs,
+            relocation: (self.builder && self.at(Mine).is_some()).then(|| rebuild(Mine)),
         })
     }
 }
@@ -202,7 +246,9 @@ impl World {
         ) {
             let proceeds = industry.proceeds(r, recipient);
             budget += proceeds;
-            if let Some(route) = industry.mining(self, r, recipient) {
+            if let Some(route) =
+                industry.mining(self, r, recipient, if recipient { relocate } else { 0 })
+            {
                 routes.push((proceeds, route));
             }
         }
@@ -218,7 +264,7 @@ impl World {
                     available = available - proceeds + route.spare;
                 }
             }
-            self.can_fund(&routes, selected, 0, available, needed, false)
+            self.can_fund(&routes, selected, 0, available, needed, Some(0))
         })
     }
 
@@ -229,64 +275,57 @@ impl World {
         used: u16,
         funds: u64,
         needed: u64,
-        depleted: bool,
+        // None means a mobile mine already claimed all remaining ore.
+        harvested: Option<u16>,
     ) -> bool {
         routes.iter().enumerate().any(|(i, (_, route))| {
             let bit = 1 << i;
-            if (selected & !used) & bit == 0 || funds < route.before {
+            if (selected & !used) & bit == 0 {
                 return false;
             }
-            let Some(balance) = (funds - route.before + route.base).checked_sub(route.after) else {
-                return false;
-            };
-            let remaining_ore = |mine| {
+            let remaining_ore = |mine, previous| {
                 self.ore_tiles(mine)
                     .filter(|&at| {
-                        !routes
-                            .iter()
-                            .enumerate()
-                            .any(|(j, (_, earlier))| used & (1 << j) != 0 && earlier.covers(at))
+                        !routes.iter().enumerate().any(|(j, (_, earlier))| {
+                            previous & (1u16 << j) != 0 && earlier.covers(at)
+                        })
                     })
                     .map(|at| u64::from(self.resources(at)))
                     .sum::<u64>()
             };
-            let total = balance + route.release;
-            if total >= needed {
-                return true;
-            }
-            let local = if !depleted && route.powered {
-                remaining_ore(route.mine)
-            } else {
-                0
-            };
-            if total + local >= needed
-                || self.can_fund(
-                    routes,
-                    selected,
-                    used | bit,
-                    total + local,
-                    needed,
-                    depleted,
-                )
-            {
-                return true;
-            }
-            // A builder can also sell a depleted mine and put its
-            // replacement near fresh ore. As for an unplaced mine,
-            // conservatively allow the remaining map once. Charge the
-            // replacement and never let another route spend that ore.
-            if depleted {
-                return false;
-            }
-            let Some(cost) = route.relocation else {
-                return false;
-            };
-            let remote = remaining_ore(None);
-            if remote <= local + cost {
-                return false;
-            }
-            let moved = total + remote - cost;
-            moved >= needed || self.can_fund(routes, selected, used | bit, moved, needed, true)
+            route.plans(funds).any(|(total, powered)| {
+                if total >= needed {
+                    return true;
+                }
+                let local = if let Some(previous) = harvested
+                    && powered
+                {
+                    remaining_ore(route.mine, previous)
+                } else {
+                    0
+                };
+                let claimed = if powered {
+                    harvested.map(|mask| mask | bit)
+                } else {
+                    harvested
+                };
+                if total + local >= needed
+                    || self.can_fund(routes, selected, used | bit, total + local, needed, claimed)
+                {
+                    return true;
+                }
+                // A rebuilt mine can reach fresh ore. Count the remaining
+                // map at most once, even when multiple players can move.
+                let (Some(previous), Some(cost)) = (harvested, route.relocation) else {
+                    return false;
+                };
+                let remote = remaining_ore(None, previous);
+                if remote <= local + cost {
+                    return false;
+                }
+                let moved = total + remote - cost;
+                moved >= needed || self.can_fund(routes, selected, used | bit, moved, needed, None)
+            })
         })
     }
 }

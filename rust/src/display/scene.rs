@@ -581,6 +581,27 @@ fn stack_tile(unit: &Unit, stacks: &BTreeSet<Pos>) -> Option<Pos> {
     unit.tiles().find(|at| stacks.contains(at))
 }
 
+// One sighted cell identifies a structure. Draw its footprint only where
+// the player can see it. LC3 remembers scouted emplacements.
+fn structure_visible(world: &World, player: Player, owner: Player, layer: Layer, at: Pos) -> bool {
+    owner == player
+        || world.visible_on(player, layer, at)
+        || world.lc3() && player == Player(1) && world.explored_on(player, layer, at)
+}
+
+// Called only for visible units. A partial structure gets a one-tile
+// contact on a known cell until the entire model and shadow fit in sight.
+fn partial_contact(world: &World, player: Player, unit: &Unit) -> Option<Pos> {
+    if !world.fog_enabled() || unit.player() == player || unit.footprint() == Footprint::SINGLE {
+        return None;
+    }
+    let known = |at| structure_visible(world, player, unit.player(), unit.layer(), at);
+    if unit.tiles().all(known) {
+        return None;
+    }
+    unit.tiles().find(|&at| known(at))
+}
+
 impl View {
     // Both the drag rectangle and the renderer must use the *visible*
     // occupants. A unit hidden by fog cannot shrink a friendly symbol.
@@ -645,7 +666,8 @@ impl View {
             .visible_units_on(player, self.layer)
             .filter(|u| u.footprint() != Footprint::SINGLE)
         {
-            for tile in unit.tiles() {
+            let known = |at| structure_visible(world, player, unit.player(), self.layer, at);
+            for tile in unit.tiles().filter(|&at| known(at)) {
                 let [x, y] = self.center(tile);
                 if !self.intersects(c, [x, y]) {
                     continue;
@@ -655,6 +677,7 @@ impl View {
                 for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
                     if let (Some(x), Some(y)) =
                         (tile.x.checked_add_signed(dx), tile.y.checked_add_signed(dy))
+                        && known(Pos { x, y })
                         && unit.occupies(Pos { x, y })
                     {
                         continue;
@@ -848,7 +871,9 @@ impl View {
                     bridge::draw(c, w, player, deck, [left, top], s);
                 } else if !border && point.water > point.height {
                     water::draw(c, w, player, at, [left, top], s);
-                } else if !border && let Some(uv) = terrain.and_then(|t| t.cell(x, y)) {
+                } else if !border
+                    && let Some(uv) = terrain.and_then(|t| t.known_cell(w, player, at))
+                {
                     c.textured_cell(left, top, s, uv, relief::corners(w, player, at, light));
                     if point.resources != 0 {
                         ore::draw(c, at, [left, top], s, point.resources);
@@ -988,7 +1013,11 @@ impl View {
                     let Some(t) = world.unit(target) else {
                         continue;
                     };
-                    (t.closest_tile(unit.pos()), 0xff806b)
+                    let contact = partial_contact(world, unit.player(), t);
+                    (
+                        contact.unwrap_or_else(|| t.closest_tile(unit.pos())),
+                        0xff806b,
+                    )
                 }
                 Command::Dispatch { .. }
                 | Command::Stop { .. }
@@ -1513,8 +1542,16 @@ impl super::App {
             view.foundations(c, world, player);
         }
         let stacks = view.stacks(world, player);
+        let placement = |unit: &Unit| {
+            if let Some(tile) = partial_contact(world, player, unit)
+                && stack_tile(unit, &stacks).is_none()
+            {
+                return (view.center(tile), view.size * 0.85);
+            }
+            view.placement(unit, &stacks)
+        };
         let visual = |u: &moon2510::world::Unit| {
-            if view.size < 16. {
+            if view.size < 16. || partial_contact(world, player, u).is_some() {
                 return None;
             }
             self.model.as_ref()?.resolve(u, world)
@@ -1534,13 +1571,6 @@ impl super::App {
                 {
                     hover::underlay(c, [x, y], size, team);
                 }
-                c.rect(
-                    x - size * 0.28,
-                    y + size * 0.375,
-                    size * 0.56,
-                    size * 0.065,
-                    art::unit_color(unit),
-                );
                 let model = &models.meshes[index];
                 c.placements
                     .instances
@@ -1581,7 +1611,7 @@ impl super::App {
                     1. - f32::from(left) / f32::from(total),
                 );
             }
-            let (at, size) = view.placement(unit, &stacks);
+            let (at, size) = placement(unit);
             if !view.symbol_visible(c, (at, size)) {
                 continue;
             }
@@ -1669,8 +1699,10 @@ impl super::App {
             let tile = self.hover_unit(world, player, pos, cursor[1] < view.center(pos)[1]);
             if let Some(unit) = view.hit(world, cursor, tile)
                 && !self.selected.contains(&unit.id())
+                && (unit.building().is_none()
+                    || structure_visible(world, player, unit.player(), view.layer, pos))
             {
-                let (at, size) = view.placement(unit, &stacks);
+                let (at, size) = placement(unit);
                 hover::mark(c, world, player, unit, at, size);
             }
         }
