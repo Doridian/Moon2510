@@ -80,7 +80,7 @@ fn setup(blocked: bool) -> Session {
     let mut points = [flank; 10];
     points[7] = Pos { x: 10, y: 9 };
     let jet = Combat {
-        travel: Travel::Vehicle { straight: 3 },
+        travel: Travel::vehicle(3),
         ..armed
     };
     Session::start_ed4(w, recipe, [armed, jet], id, points)

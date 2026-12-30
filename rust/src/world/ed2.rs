@@ -215,7 +215,7 @@ mod tests {
         w.set_initial_profile(tank, r.vehicle.combat, 100).unwrap();
         let builder = w.spawn(ed, Pos { x: 6, y: 6 }).unwrap();
         let mut gunship = r.vehicle;
-        gunship.combat.travel = Travel::Vehicle { straight: 7 };
+        gunship.combat.travel = Travel::vehicle(7);
         w.set_ed2(
             r,
             [r.vehicle.combat, r.vehicle.combat, gunship.combat],

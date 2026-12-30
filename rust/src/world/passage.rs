@@ -293,7 +293,7 @@ mod tests {
             .with_tunnel(23, 14);
         let points = [(5, 4), (5, 9), (5, 14), (23, 14), (25, 5)].map(|(x, y)| Pos { x, y });
         let craft = Combat {
-            travel: Travel::Vehicle { straight: 4 },
+            travel: Travel::vehicle(4),
             ..Combat::STOCK
         };
         Session::start_passage(land, 12, points[0], points, [Combat::STOCK, craft])

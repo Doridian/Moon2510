@@ -83,7 +83,7 @@ fn opening_on(size: u16) -> Session {
         },
         {
             let mut profiles = [armed(14); 6];
-            profiles[5].travel = Travel::Vehicle { straight: 7 };
+            profiles[5].travel = Travel::vehicle(7);
             profiles
         },
         points,
@@ -189,6 +189,7 @@ fn hovercraft(name: &str, dual: bool) {
     product.combat.max_hp = 317;
     product.combat.travel = Travel::Amphibious {
         straight: 7,
+        rough: 7,
         shallow: 8,
         deep: 10,
     };

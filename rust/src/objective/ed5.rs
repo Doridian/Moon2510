@@ -348,7 +348,7 @@ mod tests {
         let recipe = crate::world::tests::builder_recipe();
         let profiles = [0, 1, 2, 3].map(|armor| Combat {
             armor,
-            travel: Travel::Vehicle { straight: 3 },
+            travel: Travel::vehicle(3),
             ..recipe.vehicle.combat
         });
         let mut points = [Pos { x: 4, y: 2 }; 25];

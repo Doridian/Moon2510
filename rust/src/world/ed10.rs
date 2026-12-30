@@ -378,7 +378,7 @@ mod tests {
             ..Combat::STOCK
         };
         let plane = Combat {
-            travel: Travel::Vehicle { straight: 3 },
+            travel: Travel::vehicle(3),
             ..Combat::STOCK
         };
         for id in 1..=INITIAL {

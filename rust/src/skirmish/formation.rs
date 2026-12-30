@@ -193,7 +193,7 @@ mod tests {
             max_temperature: 0,
             electronics: None,
             shield: None,
-            travel: Travel::Vehicle { straight: 2 },
+            travel: Travel::vehicle(2),
             weapon: None,
         };
         let at = p(5, 4);
@@ -259,6 +259,7 @@ mod tests {
                 sight: 2,
                 travel: Travel::Amphibious {
                     straight: speed,
+                    rough: speed,
                     shallow: speed + 1,
                     deep,
                 },

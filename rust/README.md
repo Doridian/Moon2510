@@ -231,10 +231,16 @@ This creates a shared starting point. For an unexpected disconnect
 with different checkpoints on each computer, use
 [network recovery](#recover-from-a-disconnect).
 
-Installed vehicles take several ticks to cross a tile. A diagonal step
-takes 11/8 of the straight time, rounded down. Progress survives repeated
-move commands and saving mid-step. A blocked step can still delay a queue
-of units. Turning, slopes and weather do not affect travel time yet.
+Installed ground vehicles and hovercraft use the terrain they leave to
+time each step. On a dry rough tile, an EDUST1 takes 14 ticks to move
+straight, compared with 12 on normal ground. A diagonal takes 11/8 of
+that tile's straight time, rounded down. Hovercraft retain their separate
+water speeds. Progress survives repeated move commands and saving
+mid-step. A blocked step can still delay a queue of units. Turning,
+slopes and weather do not affect travel time yet.
+
+This change requires rules 118 on every peer. Use the matching older
+build to finish a rules 117 save or view its recording.
 
 After shooting at a target, installed weapons check again every 11 ticks
 while aiming at it. Reloading and magazine replenishment run independently.

@@ -30,7 +30,7 @@ fn launcher(w: &mut World) -> UnitId {
 // Fly one tile south. The aircraft hovers if a ground unit holds its pad.
 fn approach(w: &mut World, player: Player, to: Pos, health: u8) -> UnitId {
     let hull = Combat {
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
     let unit = w

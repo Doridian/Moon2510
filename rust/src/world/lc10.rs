@@ -365,7 +365,7 @@ mod tests {
             weapon: None,
         };
         let equipped = Combat {
-            travel: Travel::Vehicle { straight: 10 },
+            travel: Travel::vehicle(10),
             weapon: Some(Weapon {
                 damage: 40,
                 delay: 40,

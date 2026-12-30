@@ -23,7 +23,7 @@ fn opening(industry: bool) -> Session {
         weapon: None,
     };
     let armed = Combat {
-        travel: Travel::Vehicle { straight: 6 },
+        travel: Travel::vehicle(6),
         weapon: Some(Weapon {
             rounds: 1,
             damage: 120,

@@ -43,7 +43,7 @@ fn chase(name: &str, hp: u16) {
     let ground = [AIM, DODGE].map(|at| w.spawn_profile(blue, at, Combat::STOCK, 100).unwrap());
     let hull = Combat {
         max_hp: hp,
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
     let plane = w

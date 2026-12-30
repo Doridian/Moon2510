@@ -758,7 +758,7 @@ pub(super) mod tests {
         replacement.price = 721;
         replacement.ticks = 8;
         replacement.combat.max_hp = 303;
-        replacement.combat.travel = Travel::Vehicle { straight: 7 };
+        replacement.combat.travel = Travel::vehicle(7);
         (w, builder, replacement)
     }
 

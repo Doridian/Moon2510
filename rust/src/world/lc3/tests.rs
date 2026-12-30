@@ -376,7 +376,7 @@ fn play_artillery(overnight: bool) {
                 ED,
                 Pos { x: 27, y: 1 },
                 Combat {
-                    travel: Travel::Vehicle { straight: 7 },
+                    travel: Travel::vehicle(7),
                     ..Combat::STOCK
                 },
                 100,

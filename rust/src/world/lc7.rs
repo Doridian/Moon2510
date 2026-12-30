@@ -732,7 +732,7 @@ mod tests {
             },
         });
         let profiles = [Combat {
-            travel: Travel::Vehicle { straight: 2 },
+            travel: Travel::vehicle(2),
             ..armed
         }; 3];
         Session::start_lc7(
@@ -793,7 +793,7 @@ mod tests {
         let mut product = w.defender.unwrap();
         product.price = 311;
         product.ticks = 8;
-        product.combat.travel = Travel::Vehicle { straight: 2 };
+        product.combat.travel = Travel::vehicle(2);
         product.combat.max_hp = 317;
         let mut invalid = product;
         invalid.combat.shield = Some(Shield {

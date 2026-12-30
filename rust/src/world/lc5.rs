@@ -324,7 +324,7 @@ mod tests {
                 LC,
                 Pos { x: 5, y: 5 },
                 Combat {
-                    travel: Travel::Vehicle { straight: 2 },
+                    travel: Travel::vehicle(2),
                     ..Combat::STOCK
                 },
                 100,
@@ -353,7 +353,7 @@ mod tests {
         w.configure_aviation(gunner, None, AirWeapon::Shared)
             .unwrap();
         let profiles = [Combat {
-            travel: Travel::Vehicle { straight: 2 },
+            travel: Travel::vehicle(2),
             ..guard
         }; 9];
         Session::start_lc5(w, points, profiles)

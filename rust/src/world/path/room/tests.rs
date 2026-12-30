@@ -25,7 +25,7 @@ fn corridor(bay: Option<u16>) -> World {
 fn mover(w: &mut World, x: u16, straight: u16) -> UnitId {
     let id = w.spawn(US, lane(x)).unwrap();
     let mut c = w.unit(id).unwrap().combat;
-    c.travel = Travel::Vehicle { straight };
+    c.travel = Travel::vehicle(straight);
     w.set_initial_profile(id, c, 100).unwrap();
     id
 }

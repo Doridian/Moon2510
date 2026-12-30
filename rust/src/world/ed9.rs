@@ -282,11 +282,11 @@ mod tests {
         let weapon = Weapon::test_gun();
         let tank = Combat {
             weapon: Some(weapon),
-            travel: Travel::Vehicle { straight: 5 },
+            travel: Travel::vehicle(5),
             ..Combat::STOCK
         };
         let scout = Combat {
-            travel: Travel::Vehicle { straight: 3 },
+            travel: Travel::vehicle(3),
             ..Combat::STOCK
         };
         let mut points = [Pos { x: 8, y: 8 }; 22];

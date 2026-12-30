@@ -559,7 +559,7 @@ fn boxed_factory_skirmish(scout: bool) -> (World, UnitId, UnitId) {
     let open = w.spawn_factory(RED, pos(1, 1)).unwrap();
     if scout {
         let profile = Combat {
-            travel: Travel::Vehicle { straight: 2 },
+            travel: Travel::vehicle(2),
             ..Combat::STOCK
         };
         let id = w.spawn_profile(BLUE, pos(15, 15), profile, 100).unwrap();
@@ -1988,7 +1988,7 @@ fn builder_kill_cancels_only_the_victims_site_and_survives_terminal_restore() {
 fn traveling_vehicle(w: &mut World, at: Pos, straight: u16) -> UnitId {
     let id = w.spawn(RED, at).unwrap();
     let mut combat = w.unit(id).unwrap().combat;
-    combat.travel = Travel::Vehicle { straight };
+    combat.travel = Travel::vehicle(straight);
     w.set_initial_profile(id, combat, 100).unwrap();
     id
 }
@@ -2077,7 +2077,13 @@ fn invalid_speed_and_impossible_motion_cannot_enter_saves() {
     .unwrap();
     advance(&mut w, 10);
     let save = w.snapshot();
-    for (offset, value) in [(44, 0u16), (44, u16::MAX), (46, 11)] {
+    for (offset, value) in [
+        (44, 0u16),
+        (44, u16::MAX),
+        (46, 0),
+        (46, u16::MAX),
+        (48, 11),
+    ] {
         let mut bad = save.clone();
         bad[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
         assert!(World::restore(w.land().clone(), &bad).is_err());
@@ -2143,7 +2149,7 @@ pub(super) fn check_ed_factory_mounts(game: crate::session::Session) {
     let mut w = game.world().clone();
     let mut goal = game.objective();
     let mut selected = w.recipe.unwrap().vehicle;
-    selected.combat.travel = Travel::Vehicle { straight: 5 };
+    selected.combat.travel = Travel::vehicle(5);
     selected.price = 781;
     selected.ticks = 4;
     w.select_factory_design([11 << 16, 19 << 16], selected, false)
@@ -2388,7 +2394,7 @@ fn two_collectors_cannot_count_the_same_deposit_twice() {
         let mut w = World::new(Land::flat(16, 16).unwrap().with_deposit(4, 4, ore), 1);
         w.spawn_factory(RED, pos(2, 4)).unwrap();
         let scout = Combat {
-            travel: Travel::Vehicle { straight: 2 },
+            travel: Travel::vehicle(2),
             ..Combat::STOCK
         };
         w.spawn_profile(RED, pos(3, 5), scout, 100).unwrap();

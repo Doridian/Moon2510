@@ -43,7 +43,7 @@ fn opening_on(land: Land, pad: bool) -> Session {
         }),
     };
     let plane = Combat {
-        travel: crate::world::Travel::Vehicle { straight: 7 },
+        travel: crate::world::Travel::vehicle(7),
         ..soldier(30)
     };
     w.set_initial_profile(
@@ -104,7 +104,7 @@ fn landing_interchange() {
         .unwrap()
         .vehicle;
     tank.price = 721;
-    tank.combat.travel = crate::world::Travel::Vehicle { straight: 7 };
+    tank.combat.travel = crate::world::Travel::vehicle(7);
     let game = opening_on(Land::flat(32, 32).unwrap(), true).with_test_factory(ids, tank, false);
     let end = crate::interchange::mission_with_orders(game, "landing", 495, |g| {
         let w = g.world();

@@ -8,6 +8,7 @@ pub(crate) enum Travel {
     Instant,
     Vehicle {
         straight: u16,
+        rough: u16,
     },
     Ship {
         shallow: u16,
@@ -15,6 +16,7 @@ pub(crate) enum Travel {
     },
     Amphibious {
         straight: u16,
+        rough: u16,
         shallow: u16,
         deep: u16,
     },
@@ -42,6 +44,14 @@ impl Domain {
 }
 
 impl Travel {
+    /// Constant land timing for synthetic units and aircraft.
+    pub(crate) const fn vehicle(straight: u16) -> Self {
+        Self::Vehicle {
+            straight,
+            rough: straight,
+        }
+    }
+
     pub(crate) fn domain(self, layer: Layer) -> Domain {
         match (layer, self) {
             (_, Self::Ship { shallow, deep }) => Domain::Ship {
@@ -61,18 +71,22 @@ impl Travel {
         let valid = |n: u16| u32::from(n) * 11 / 8 <= u32::from(u16::MAX);
         match self {
             Self::Instant => true,
-            Self::Vehicle { straight } => straight != 0 && valid(straight),
+            Self::Vehicle { straight, rough } => {
+                straight != 0 && rough != 0 && valid(straight) && valid(rough)
+            }
             Self::Ship { shallow, deep } => {
                 (shallow != 0 || deep != 0) && valid(shallow) && valid(deep)
             }
             Self::Amphibious {
                 straight,
+                rough,
                 shallow,
                 deep,
             } => {
                 straight != 0
+                    && rough != 0
                     && (shallow != 0 || deep != 0)
-                    && [straight, shallow, deep].into_iter().all(valid)
+                    && [straight, rough, shallow, deep].into_iter().all(valid)
             }
         }
     }
@@ -108,7 +122,7 @@ impl Unit {
             Travel::Instant => 1,
             Travel::Ship { shallow: 0, deep } => deep,
             Travel::Ship { shallow, .. } => shallow,
-            Travel::Vehicle { straight } | Travel::Amphibious { straight, .. } => straight,
+            Travel::Vehicle { straight, .. } | Travel::Amphibious { straight, .. } => straight,
         }
     }
 
@@ -161,17 +175,26 @@ impl World {
     }
 
     pub fn step_ticks(&self, unit: &Unit) -> u16 {
-        if unit.layer == Layer::Surface
-            && let Travel::Amphibious { shallow, deep, .. } | Travel::Ship { shallow, deep } =
-                unit.combat.travel
+        if unit.layer != Layer::Surface || unit.is_aircraft() {
+            return unit.travel_ticks();
+        }
+        let travel = unit.combat.travel;
+        if let Travel::Amphibious { shallow, deep, .. } | Travel::Ship { shallow, deep } = travel
             && let Some(depth) = self.travel_depth(unit.domain(), unit.pos)
         {
-            match depth {
+            return match depth {
                 WaterDepth::Shallow => shallow,
                 WaterDepth::Deep => deep,
-            }
-        } else {
-            unit.travel_ticks()
+            };
+        }
+        // Timing belongs to the cell being left, including while the
+        // destination changes. A uniform profile needs no corner lookup.
+        match travel {
+            Travel::Vehicle { straight, rough }
+            | Travel::Amphibious {
+                straight, rough, ..
+            } if straight != rough && self.land.rough_ground(unit.pos.x, unit.pos.y) => rough,
+            _ => unit.travel_ticks(),
         }
     }
 
@@ -188,6 +211,57 @@ mod tests {
         mission::Bridge,
         world::{Combat, Player},
     };
+
+    // At tick 15 a normal diagonal would already be complete.
+    // The painted source requires 19 ticks.
+    #[test]
+    fn timed_movement_interchange_rough() {
+        use crate::{
+            interchange::mission_with_orders,
+            session::Session,
+            turns::{Host, MachineId, OrderSource},
+            world::Command,
+        };
+
+        let mut w = World::new(Land::arena(), 12);
+        let start = Pos { x: 15, y: 3 };
+        let to = Pos { x: 16, y: 2 };
+        let profile = Combat {
+            travel: Travel::Vehicle {
+                straight: 10,
+                rough: 14,
+            },
+            ..Combat::STOCK
+        };
+        let unit = w.spawn_profile(Player(0), start, profile, 100).unwrap();
+        w.spawn(Player(1), Pos { x: 2, y: 2 }).unwrap();
+        let game = Session::new(w, 2).unwrap().with_fog().unwrap();
+        mission_with_orders(game, "rough", 15, |game| {
+            let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+            let world = game.world();
+            let mover = world.unit(unit).unwrap();
+            match world.tick() {
+                0 => {
+                    let mut player =
+                        OrderSource::new(MachineId(0), game.next_sequences()[0]).unwrap();
+                    let order = player.issue(Command::Move { unit, to }).unwrap();
+                    assert!(host.submit(order).unwrap());
+                }
+                15 => {
+                    assert_eq!(mover.pos(), start);
+                    assert_eq!(mover.travel_progress(), 15);
+                    assert_eq!(world.diagonal_ticks(mover), 19);
+                }
+                20 => {
+                    assert_eq!(mover.pos(), to);
+                    assert_eq!(world.step_ticks(mover), 10);
+                    assert_eq!(mover.travel_progress(), 0);
+                }
+                _ => {}
+            }
+            host.seal().unwrap()
+        });
+    }
 
     #[test]
     fn ship_requires_surface_water_of_a_supported_depth() {

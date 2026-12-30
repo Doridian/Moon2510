@@ -24,7 +24,7 @@ fn vehicle(threshold: u16, recovers: bool) -> Combat {
     Combat {
         max_hp: 3000,
         armor: 100,
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         weapon: Some(beam(146)),
         electronics: Some(Electronics {
             threshold,
@@ -201,7 +201,7 @@ fn shield_absorbs_electrical_damage_and_pauses_recharge_while_offline() {
 #[test]
 fn vehicles_and_ships_resume_a_partial_step_at_the_threshold() {
     for (travel, x, destination) in [
-        (Travel::Vehicle { straight: 2 }, 5, 4),
+        (Travel::vehicle(2), 5, 4),
         (
             Travel::Ship {
                 shallow: 2,

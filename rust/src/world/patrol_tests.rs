@@ -33,7 +33,7 @@ fn patrol_anchors_at_acceptance_and_turns_around_without_an_idle_tick() {
     let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
     let tank = Combat {
         weapon: Some(Weapon::test_gun()),
-        travel: Travel::Vehicle { straight: 3 },
+        travel: Travel::vehicle(3),
         ..Combat::STOCK
     };
     let unit = w.spawn_profile(RED, p(2, 4), tank, 100).unwrap();
@@ -164,7 +164,7 @@ fn patrol_checks_eligibility_and_pays_for_each_departure_depth() {
     let mut w = World::new(Land::arena(), 12);
     let armed = Combat {
         weapon: Some(Weapon::test_gun()),
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
     let plane = w.spawn_profile(RED, p(3, 4), armed, 100).unwrap();

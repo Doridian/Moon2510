@@ -750,7 +750,7 @@ mod tests {
             }
         }
         let mut profiles = [Combat {
-            travel: Travel::Vehicle { straight: 1 },
+            travel: Travel::vehicle(1),
             weapon: Some(Weapon {
                 damage: 1000,
                 range: 1.into(),

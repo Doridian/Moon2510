@@ -548,7 +548,7 @@ mod tests {
                     max_temperature: 0,
                     electronics: None,
                     shield: None,
-                    travel: Travel::Vehicle { straight: 2 },
+                    travel: Travel::vehicle(2),
                 },
                 100,
             )

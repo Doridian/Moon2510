@@ -275,7 +275,7 @@ mod tests {
         let original = w.unit(tank).unwrap().combat;
         let mut product = w.defender.unwrap();
         product.price = 700;
-        product.combat.travel = Travel::Vehicle { straight: 4 };
+        product.combat.travel = Travel::vehicle(4);
         product.combat.weapon = Some(Weapon::test_gun());
         let ids = [12 << 16, 23 << 16];
         w.select_factory_design(ids, product, false).unwrap();

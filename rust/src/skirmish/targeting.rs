@@ -248,6 +248,7 @@ fn islands_have_separate_ground_routes_but_hovercraft_cross() {
         pos(8, 5),
         Travel::Amphibious {
             straight: 1,
+            rough: 1,
             shallow: 1,
             deep: 1,
         },
@@ -371,7 +372,7 @@ fn patrol_respects_islands_and_dry_aircraft_destinations() {
     use crate::world::AirWeapon;
     let mut w = channel(20);
     let tank = w.spawn(US, pos(29, 26)).unwrap();
-    let pilot = spawn(&mut w, pos(27, 28), Travel::Vehicle { straight: 1 });
+    let pilot = spawn(&mut w, pos(27, 28), Travel::vehicle(1));
     w.configure_aviation(pilot, Some(false), AirWeapon::None)
         .unwrap();
     w.spawn(THEM, pos(4, 3)).unwrap();

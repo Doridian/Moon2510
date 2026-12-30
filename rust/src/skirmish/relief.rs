@@ -95,7 +95,7 @@ mod tests {
             max_temperature: 0,
             armor: 0,
             sight: 2,
-            travel: Travel::Vehicle { straight: 2 },
+            travel: Travel::vehicle(2),
             shield: None,
             electronics: None,
             weapon: None,

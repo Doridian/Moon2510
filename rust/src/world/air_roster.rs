@@ -415,7 +415,7 @@ mod tests {
     fn ucs1_preserves_air_support_and_rejects_an_alternate_commander() {
         let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
         let chassis = Combat {
-            travel: Travel::Vehicle { straight: 5 },
+            travel: Travel::vehicle(5),
             ..Combat::STOCK
         };
         let plane = w

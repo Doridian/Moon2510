@@ -13,7 +13,7 @@ fn advance(w: &mut World, ticks: u8) {
 fn duel(rocket_selected: bool) -> (World, UnitId) {
     let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
     let mut original = builder_recipe();
-    original.vehicle.combat.travel = Travel::Vehicle { straight: 3 };
+    original.vehicle.combat.travel = Travel::vehicle(3);
     let mut selected = original.vehicle;
     let rocket = Weapon {
         effect: Effect::PointRocket(RocketKind::Original),

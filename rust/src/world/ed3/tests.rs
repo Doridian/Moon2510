@@ -50,7 +50,7 @@ fn setup(with_air: bool) -> (Session, UnitId, UnitId) {
         w.set_initial_profile(
             plane,
             Combat {
-                travel: Travel::Vehicle { straight: 8 },
+                travel: Travel::vehicle(8),
                 max_hp: 500,
                 ..plain
             },

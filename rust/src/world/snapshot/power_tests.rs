@@ -141,7 +141,7 @@ fn power_bit_never_aliases_flight_or_anti_air_tags() {
     let mut world = World::new(Land::flat(16, 16).unwrap(), 12);
     let profile = Combat {
         weapon: Some(Weapon::test_gun()),
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
     let unit = world

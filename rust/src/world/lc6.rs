@@ -415,7 +415,7 @@ mod tests {
             ..Weapon::test_gun()
         };
         let profiles = [Combat {
-            travel: Travel::Vehicle { straight: 2 },
+            travel: Travel::vehicle(2),
             weapon: Some(gun),
             ..Combat::STOCK
         }; 7];
@@ -424,7 +424,7 @@ mod tests {
                 .unwrap();
         }
         let scout = Combat {
-            travel: Travel::Vehicle { straight: 4 },
+            travel: Travel::vehicle(4),
             ..Combat::STOCK
         };
         let plane = w

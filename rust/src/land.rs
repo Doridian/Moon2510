@@ -4,6 +4,7 @@
 use crate::mission::Bridge;
 use std::{collections::BTreeMap, fmt};
 
+mod rough;
 mod water;
 pub(crate) use water::WaterDepth;
 

@@ -13,7 +13,7 @@ const TRACK: usize = 12;
 
 fn aircraft(w: &mut World, owner: Player, at: Pos) -> UnitId {
     let hull = Combat {
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
     let id = w.spawn_profile(owner, at, hull, 100).unwrap();

@@ -277,7 +277,7 @@ fn unarmed_vehicles_aircraft_and_factories_only_lose_shield_charge() {
             }
             "aircraft" => {
                 let flying = Combat {
-                    travel: Travel::Vehicle { straight: 2 },
+                    travel: Travel::vehicle(2),
                     weapon: Some(Weapon::test_gun()),
                     ..unarmed
                 };
@@ -330,7 +330,7 @@ fn taking_off_after_launch_exposes_the_ground_vehicle_behind_the_aircraft() {
             capacity: 40,
             period: 2,
         }),
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..tank(50, false)
     };
     let target = w.spawn_profile(BLUE, TARGET, plane, 100).unwrap();

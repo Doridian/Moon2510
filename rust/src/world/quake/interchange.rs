@@ -46,7 +46,7 @@ fn quake_interchange() {
     };
     w.set_initial_profile(tank, defender, 100).unwrap();
     let gun = Combat {
-        travel: Travel::Vehicle { straight: 13 },
+        travel: Travel::vehicle(13),
         weapon: Some(Weapon {
             rounds: 1,
             damage: 40,

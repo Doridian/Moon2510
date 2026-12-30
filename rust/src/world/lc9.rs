@@ -360,7 +360,7 @@ fn opening() -> crate::session::Session {
         burst_hold: None,
     };
     let equipped = Combat {
-        travel: Travel::Vehicle { straight: 10 },
+        travel: Travel::vehicle(10),
         weapon: Some(gun),
         ..plain
     };

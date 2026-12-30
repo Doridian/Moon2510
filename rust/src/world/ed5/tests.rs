@@ -14,7 +14,7 @@ fn setup() -> (World, UnitId, Recipe, [Combat; 4], [UnitId; 2]) {
     let profiles = [0, 1, 2, 3].map(|armor| Combat {
         armor,
         travel: if armor % 2 == 1 {
-            Travel::Vehicle { straight: 3 }
+            Travel::vehicle(3)
         } else {
             recipe.vehicle.combat.travel
         },
@@ -25,7 +25,7 @@ fn setup() -> (World, UnitId, Recipe, [Combat; 4], [UnitId; 2]) {
     w.configure_aviation(id, None, AirWeapon::Shared).unwrap();
     let unarmed = w.spawn(ALLY, Pos { x: 23, y: 23 }).unwrap();
     let support = Combat {
-        travel: Travel::Vehicle { straight: 6 },
+        travel: Travel::vehicle(6),
         ..recipe.carrier.combat
     };
     w.set_initial_profile(unarmed, support, 100).unwrap();

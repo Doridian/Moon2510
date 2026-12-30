@@ -323,9 +323,8 @@ impl<'a> Reader<'a> {
             if kinds.len() < 49 {
                 return Err(invalid("short vehicle entry"));
             }
-            // src/unitvalues.h VALUE_SPEEDS / VALUE_MOVES. Use straight
-            // travel on normal terrain for each domain. A flat surface
-            // with corner kind 3 maps to ground 0 (src/editorland.cpp).
+            // src/unitvalues.h VALUE_SPEEDS / VALUE_MOVES. Straight travel
+            // uses speed slots 0 and 2 on normal and rough land.
             let flags = word(38)?;
             let domain = (flags >> 3) & 7;
             let time = |n| u16::try_from(n).map_err(|_| invalid("vehicle travel overflow"));
@@ -337,21 +336,31 @@ impl<'a> Reader<'a> {
                 (0, 0)
             };
             let travel = match domain {
-                1 if shallow != 0 || deep != 0 => Travel::Amphibious {
-                    straight: time(word(31)?)?,
-                    shallow,
-                    deep,
-                },
+                0 | 1 => {
+                    let straight = time(word(31)?)?;
+                    // Rust keeps dry tiles traversable for custom profiles
+                    // with an unset rough speed. Water still requires its
+                    // own nonzero speed for each depth.
+                    let rough = match time(word(33)?)? {
+                        0 => straight,
+                        ticks => ticks,
+                    };
+                    if shallow != 0 || deep != 0 {
+                        Travel::Amphibious {
+                            straight,
+                            rough,
+                            shallow,
+                            deep,
+                        }
+                    } else {
+                        Travel::Vehicle { straight, rough }
+                    }
+                }
                 2 => Travel::Ship { shallow, deep },
-                0 | 1 => Travel::Vehicle {
-                    straight: time(word(31)?)?,
-                },
-                3..=5 => Travel::Vehicle {
-                    straight: time(word(37)?)?,
-                },
+                3..=5 => Travel::vehicle(time(word(37)?)?),
                 _ => return Err(invalid("unknown vehicle movement class")),
             };
-            if matches!(travel, Travel::Vehicle { straight: 0 }) && flags & 0x1000 != 0 {
+            if matches!(travel, Travel::Vehicle { straight: 0, .. }) && flags & 0x1000 != 0 {
                 // MOVES_PUT_ANYWHERE also marks stationary flags.
                 None
             } else if travel.valid() {
@@ -2926,20 +2935,20 @@ pub(crate) mod tests {
 
     #[test]
     fn travel_uses_the_hull_domain_and_checks_the_selected_time() {
-        let parse = |flags, normal, shallow, deep| {
+        let parse = |flags, normal, rough, shallow, deep| {
             let mut bytes = group(1);
             let mut hull = [0; 49];
             hull[0] = VEHICLE;
             hull[14] = 100;
-            hull[31..39].copy_from_slice(&[normal, 9, 14, 16, shallow, deep, 7, flags]);
+            hull[31..39].copy_from_slice(&[normal, 9, rough, 16, shallow, deep, 7, flags]);
             entry(&mut bytes, b"unit", &hull, None);
             bytes.extend([0; 8]);
             Parameters::parse(&bytes)
         };
-        for (flags, straight) in [(0x101, 10), (26, 7), (36, 7), (44, 7)] {
-            let params = parse(flags, 10, 15, 12).unwrap();
+        for (flags, straight, rough) in [(0x101, 10, 14), (26, 7, 7), (36, 7, 7), (44, 7, 7)] {
+            let params = parse(flags, 10, 14, 15, 12).unwrap();
             let profile = params.combat("unit", &[]).unwrap();
-            assert_eq!(profile.travel, Travel::Vehicle { straight });
+            assert_eq!(profile.travel, Travel::Vehicle { straight, rough });
             assert_eq!(
                 params.aircraft_rotor("unit"),
                 match flags {
@@ -2950,41 +2959,59 @@ pub(crate) mod tests {
             );
         }
         for (flags, normal) in [(0, 0), (0, 50_000), (0, 65_536), (48, 10)] {
-            assert!(parse(flags, normal, 15, 12).is_err());
+            assert!(parse(flags, normal, 14, 15, 12).is_err());
+        }
+        for rough in [50_000, 65_536] {
+            assert!(parse(0, 10, rough, 0, 0).is_err());
+            assert!(parse(8, 10, rough, 15, 12).is_err());
+            assert!(parse(16, 0, rough, 15, 12).is_ok());
+            assert!(parse(26, 0, rough, 0, 0).is_ok());
         }
         for (shallow, deep) in [(15, 12), (0, 12), (15, 0)] {
-            let ship = parse(16, 0, shallow.into(), deep.into()).unwrap();
+            let ship = parse(16, 0, 14, shallow.into(), deep.into()).unwrap();
             assert!(ship.is_ship("UNIT"));
             assert!(!ship.drives_on_land("unit"));
             assert_eq!(
                 ship.combat("unit", &[]).unwrap().travel,
                 Travel::Ship { shallow, deep }
             );
-            let params = parse(0x108, 10, shallow.into(), deep.into()).unwrap();
+            let params = parse(0x108, 10, 14, shallow.into(), deep.into()).unwrap();
             assert!(!params.is_ship("unit"));
             assert_eq!(
                 params.combat("unit", &[]).unwrap().travel,
                 Travel::Amphibious {
                     straight: 10,
+                    rough: 14,
                     shallow,
                     deep
                 }
             );
         }
-        assert!(parse(16, 10, 0, 0).is_err());
-        let dry = parse(8, 10, 0, 0).unwrap();
+        assert!(parse(16, 10, 14, 0, 0).is_err());
+        for flags in [0, 8] {
+            let dry = parse(flags, 10, 0, 0, 0).unwrap();
+            assert_eq!(dry.combat("unit", &[]).unwrap().travel, Travel::vehicle(10));
+        }
+        let hover = parse(8, 10, 0, 12, 0).unwrap();
         assert_eq!(
-            dry.combat("unit", &[]).unwrap().travel,
-            Travel::Vehicle { straight: 10 }
+            hover.combat("unit", &[]).unwrap().travel,
+            Travel::Amphibious {
+                straight: 10,
+                rough: 10,
+                shallow: 12,
+                deep: 0,
+            }
         );
         for (shallow, deep) in [(50_000, 0), (0, 50_000), (65_536, 1), (1, 65_536)] {
-            assert!(parse(8, 10, shallow, deep).is_err());
-            assert!(parse(16, 0, shallow, deep).is_err());
+            assert!(parse(8, 10, 14, shallow, deep).is_err());
+            assert!(parse(16, 0, 14, shallow, deep).is_err());
         }
-        let flag = parse(0x1100, 0, 15, 12).unwrap();
-        assert!(flag.kind("unit").is_some());
-        assert!(!flag.drives_on_land("unit"));
-        assert!(flag.combat("unit", &[]).is_err());
+        for rough in [0, 14] {
+            let flag = parse(0x1100, 0, rough, 15, 12).unwrap();
+            assert!(flag.kind("unit").is_some());
+            assert!(!flag.drives_on_land("unit"));
+            assert!(flag.combat("unit", &[]).is_err());
+        }
         let params = Parameters::parse(&fixture()).unwrap();
         assert_eq!(params.combat("a", &[]).unwrap().travel, Travel::Instant);
     }
@@ -3367,7 +3394,7 @@ pub(crate) mod tests {
             ("LCUBO2", false, 10),
         ] {
             assert_eq!(p.aircraft_rotor(name), Some(rotor));
-            assert_eq!(p.combat(name, &[])?.travel, Travel::Vehicle { straight });
+            assert_eq!(p.combat(name, &[])?.travel, Travel::vehicle(straight));
         }
         assert!(p.combat("UCSUCS", &["UCSCAA2".into()])?.weapon.is_none());
         assert_eq!(p.air_weapon(&["EDWMR3".into()])?, AirWeapon::Shared);
@@ -3390,20 +3417,28 @@ pub(crate) mod tests {
     fn installed_amphibious_profiles() -> io::Result<()> {
         let dir = std::env::var_os("MOON_WD").unwrap();
         let params = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
-        for (name, straight, water) in [("EDUHW1", 14, 16), ("LCUMO3", 9, 14), ("LCUCR3", 13, 13)] {
+        for (name, straight, rough, water) in [
+            ("EDUHW1", 14, 15, 16),
+            ("LCUMO3", 9, 9, 14),
+            ("LCUCR3", 13, 13, 13),
+        ] {
             assert_eq!(
                 params.combat(name, &[])?.travel,
                 Travel::Amphibious {
                     straight,
+                    rough,
                     shallow: water,
                     deep: water
                 }
             );
         }
-        assert_eq!(
-            params.combat("LCUTD", &[])?.travel,
-            Travel::Vehicle { straight: 12 }
-        );
+        for (name, straight, rough) in [("EDUST1", 12, 14), ("EDUBU1", 13, 14), ("LCUTD", 12, 12)] {
+            assert_eq!(
+                params.combat(name, &[])?.travel,
+                Travel::Vehicle { straight, rough },
+                "{name}"
+            );
+        }
         Ok(())
     }
 

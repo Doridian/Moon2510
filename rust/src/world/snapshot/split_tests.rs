@@ -11,7 +11,7 @@ fn opening() -> World {
         w.spawn(player, Pos { x, y: 6 }).unwrap();
     }
     let mut original = builder_recipe();
-    original.vehicle.combat.travel = Travel::Vehicle { straight: 2 };
+    original.vehicle.combat.travel = Travel::vehicle(2);
     w.set_installed_builders(original).unwrap();
     let mut chosen = original.vehicle;
     chosen.price = 600;

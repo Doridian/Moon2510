@@ -17,7 +17,7 @@ fn tunnel_interchange() {
     for id in [red, blue] {
         let mut profile = w.unit(id).unwrap().combat;
         profile.weapon = Some(Weapon::test_gun());
-        profile.travel = Travel::Vehicle { straight: 2 };
+        profile.travel = Travel::vehicle(2);
         w.set_initial_profile(id, profile, 100).unwrap();
     }
     let mut game = Session::new(w, 2).unwrap().with_fog().unwrap();

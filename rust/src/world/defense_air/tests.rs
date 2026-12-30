@@ -24,7 +24,7 @@ fn game() -> Session {
     let escort = Combat {
         max_hp: 900,
         weapon: Some(cannon),
-        travel: Travel::Vehicle { straight: 4 },
+        travel: Travel::vehicle(4),
         ..Combat::STOCK
     };
     let missile = Weapon {
@@ -37,7 +37,7 @@ fn game() -> Session {
     };
     let bomber = Combat {
         max_hp: 700,
-        travel: Travel::Vehicle { straight: 10 },
+        travel: Travel::vehicle(10),
         ..escort
     };
     for x in 1..=ESCORTS as u16 {

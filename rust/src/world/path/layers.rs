@@ -55,7 +55,7 @@ fn a_waiting_gate_order_retains_no_travel_progress() {
     let unit = w.spawn(US, lane(7)).unwrap();
     let blocker = w.spawn_tunnel(US, GATE).unwrap();
     let mut profile = w.unit(unit).unwrap().combat;
-    profile.travel = Travel::Vehicle { straight: 3 };
+    profile.travel = Travel::vehicle(3);
     w.set_initial_profile(unit, profile, 100).unwrap();
     let enter = Command::Enter { unit, to: GATE };
     w.issue(US, enter).unwrap();

@@ -36,7 +36,7 @@ fn exercise(main: bool, air: AirWeapon) -> (World, UnitId, UnitId) {
         max_temperature: 0,
         electronics: None,
         shield: None,
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         weapon: None,
     };
     let unit = world
@@ -173,7 +173,7 @@ fn liftoff_cancels_a_ground_chase_before_the_next_step() {
     let from = p(2, 4);
     let unit = w.spawn(GUNNER, from).unwrap();
     let mut combat = w.unit(unit).unwrap().combat;
-    combat.travel = Travel::Vehicle { straight: 2 };
+    combat.travel = Travel::vehicle(2);
     let target = w.spawn_profile(PILOT, p(11, 4), combat, 100).unwrap();
     w.configure_aviation(target, Some(false), AirWeapon::None)
         .unwrap();
@@ -256,7 +256,7 @@ fn coastal_factory(dry_width: usize) -> (World, UnitId) {
 
 fn scout_or_air_defense(w: &mut World, owner: Player, at: Pos, scout: bool) -> UnitId {
     let profile = Combat {
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
     let id = w.spawn_profile(owner, at, profile, 100).unwrap();

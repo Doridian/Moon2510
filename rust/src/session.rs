@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 117;
+pub const RULES: u32 = 118;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -1482,7 +1482,7 @@ fn factory_design_interchange() {
     selected.price = 721;
     selected.ticks = 8;
     selected.combat.max_hp = 303;
-    selected.combat.travel = Travel::Vehicle { straight: 7 };
+    selected.combat.travel = Travel::vehicle(7);
     let ids = [9 << 16, 13 << 16];
     s.world.select_factory_design(ids, selected, false).unwrap();
     let end = crate::interchange::mission_with_orders(s, "factorychoice", 15, |g| {

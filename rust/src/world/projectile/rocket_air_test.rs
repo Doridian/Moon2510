@@ -58,7 +58,7 @@ fn approach(primary: Weapon, air: AirWeapon, ground: Pos) -> (World, UnitId, Uni
             capacity: 15,
             period: 3,
         }),
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
     let tank = w.spawn_profile(BLUE, ground, hull, 100).unwrap();

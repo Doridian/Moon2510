@@ -14,7 +14,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x75";
+const VERSION: &[u8; 4] = b"M25\x76";
 const SPLIT_RECIPE: u8 = 6;
 const POWER_OFF: u8 = 0x80;
 const SELLING: u8 = 0x80;
@@ -1725,6 +1725,7 @@ impl Reader<'_> {
             0 => Travel::Instant,
             VEHICLE => Travel::Vehicle {
                 straight: u16::from_le_bytes(self.take()?),
+                rough: u16::from_le_bytes(self.take()?),
             },
             SHIP => Travel::Ship {
                 shallow: u16::from_le_bytes(self.take()?),
@@ -1732,6 +1733,7 @@ impl Reader<'_> {
             },
             AMPHIBIOUS => Travel::Amphibious {
                 straight: u16::from_le_bytes(self.take()?),
+                rough: u16::from_le_bytes(self.take()?),
                 shallow: u16::from_le_bytes(self.take()?),
                 deep: u16::from_le_bytes(self.take()?),
             },
@@ -2085,17 +2087,22 @@ pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     );
     match combat.travel {
         Travel::Instant => {}
-        Travel::Vehicle { straight } => bytes.extend(straight.to_le_bytes()),
+        Travel::Vehicle { straight, rough } => {
+            bytes.extend(straight.to_le_bytes());
+            bytes.extend(rough.to_le_bytes());
+        }
         Travel::Ship { shallow, deep } => {
             bytes.extend(shallow.to_le_bytes());
             bytes.extend(deep.to_le_bytes());
         }
         Travel::Amphibious {
             straight,
+            rough,
             shallow,
             deep,
         } => {
             bytes.extend(straight.to_le_bytes());
+            bytes.extend(rough.to_le_bytes());
             bytes.extend(shallow.to_le_bytes());
             bytes.extend(deep.to_le_bytes());
         }
@@ -2440,6 +2447,53 @@ mod tests {
     }
 
     #[test]
+    fn rough_time_binds_the_world_checksum_even_before_moving() {
+        let land = Land::flat(16, 16).unwrap();
+        let mut world = World::new(land.clone(), 12);
+        let id = world.spawn(Player(0), Pos { x: 2, y: 3 }).unwrap();
+        for amphibious in [false, true] {
+            let mut save = |rough| {
+                let travel = if amphibious {
+                    Travel::Amphibious {
+                        straight: 8,
+                        rough,
+                        shallow: 9,
+                        deep: 16,
+                    }
+                } else {
+                    Travel::Vehicle { straight: 8, rough }
+                };
+                let profile = Combat {
+                    travel,
+                    ..Combat::STOCK
+                };
+                world.set_initial_profile(id, profile, 100).unwrap();
+                let mut encoded = Vec::new();
+                write_combat(&mut encoded, profile);
+                assert_eq!(encoded[9..11], rough.to_le_bytes());
+                for invalid in [0u16, u16::MAX] {
+                    encoded[9..11].copy_from_slice(&invalid.to_le_bytes());
+                    assert!(Reader(&encoded).combat().is_err());
+                }
+                let bytes = world.snapshot();
+                let restored = World::restore(land.clone(), &bytes).unwrap();
+                assert_eq!(restored.unit(id).unwrap().combat.travel, travel);
+                assert_eq!(restored.snapshot(), bytes);
+                bytes
+            };
+            let a = save(8);
+            let b = save(264);
+            assert_ne!(crate::session::checksum(&a), crate::session::checksum(&b));
+            let mut old = a;
+            old[3] = 117;
+            assert!(matches!(
+                World::restore(land.clone(), &old),
+                Err(Error::UnsupportedSnapshot)
+            ));
+        }
+    }
+
+    #[test]
     fn ship_and_amphibious_profiles_have_one_encoding_per_depth_pair() {
         for (shallow, deep) in [(0, 16), (9, 0), (9, 16)] {
             for (travel, tag) in [
@@ -2447,6 +2501,7 @@ mod tests {
                 (
                     Travel::Amphibious {
                         straight: 8,
+                        rough: 12,
                         shallow,
                         deep,
                     },
@@ -2486,9 +2541,12 @@ mod tests {
                     assert!(Reader(&bad).combat().is_err());
                 }
                 if tag == AMPHIBIOUS {
-                    let mut bad = bytes.clone();
-                    bad[7] = 0;
-                    assert!(Reader(&bad).combat().is_err());
+                    assert_eq!(bytes[7..11], [8, 0, 12, 0]);
+                    for offset in [7, 9] {
+                        let mut bad = bytes.clone();
+                        bad[offset] = 0;
+                        assert!(Reader(&bad).combat().is_err());
+                    }
                 }
                 let water = bytes.len() - 4;
                 bytes[water..].fill(0);

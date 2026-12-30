@@ -2,13 +2,33 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 117. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 118. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Rough-ground travel at rules 118
+
+Rust now uses the ground under the moving unit to choose its step time.
+The [corner vote](src/land/rough.rs) follows `src/editorland.cpp` for
+painted kinds 5 and 6, including ties. Ground and hover hulls use PAR
+words 31 and 33 for ordinary and rough land. The installed stock catalog
+has positive rough times for all 73 mobile ground and hover profiles
+checked. Of these, 42 differ from the ordinary time.
+
+Rust changes time only on complete dry cells away from bridge decks.
+Air, tunnels, ships, water depths and the mixed shore keep their earlier
+timing. Slopes, cliffs, road overrides, formation speed, rank and weather
+remain separate gaps. Path choice and passability are unchanged. For
+custom data with a zero rough time, Rust falls back to the ordinary
+time. C++ can exclude ground when its speed entry is zero.
+
+World snapshots and session rules advance to 118. A peer, save or
+recording at 117 cannot join or resume at 118. The save container and
+TCP framing are unchanged.
 
 ## Choosing an opening vehicle
 

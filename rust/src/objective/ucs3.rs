@@ -386,7 +386,7 @@ mod tests {
                 .unwrap()
         });
         let planes = [2, 3, 4].map(|n| Combat {
-            travel: crate::world::Travel::Vehicle { straight: 2 },
+            travel: crate::world::Travel::vehicle(2),
             ..armed(n)
         });
         w.set_conquest(kit, planes).unwrap();

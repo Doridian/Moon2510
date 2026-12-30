@@ -171,7 +171,7 @@ fn stopping_to_fire_discards_partial_movement_time() {
             range: 2.into(),
             ..gun()
         }),
-        travel: Travel::Vehicle { straight: 4 },
+        travel: Travel::vehicle(4),
         ..Combat::STOCK
     };
     let from = p(3, 3);
@@ -217,7 +217,7 @@ fn stopping_to_fire_discards_partial_movement_time() {
 fn armed_ship_obeys_its_water_domain_but_aircraft_and_unarmed_units_cannot_guard() {
     let mut w = World::new(Land::arena(), 12);
     let armed = Combat {
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         weapon: Some(gun()),
         ..Combat::STOCK
     };

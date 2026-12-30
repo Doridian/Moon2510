@@ -68,7 +68,7 @@ fn exchange(
     w.configure_aviation(aa, None, anti_air).unwrap();
     let armored = Combat {
         armor: 25,
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
     let tank = w.spawn_profile(blue, aim, armored, 100).unwrap();

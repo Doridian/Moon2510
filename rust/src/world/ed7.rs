@@ -620,7 +620,7 @@ pub(super) mod tests {
             spawn(x);
         }
         let flight = Combat {
-            travel: Travel::Vehicle { straight: 2 },
+            travel: Travel::vehicle(2),
             ..Combat::STOCK
         };
         for n in 82..=83 {

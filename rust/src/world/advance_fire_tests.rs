@@ -169,7 +169,7 @@ fn advancing_anti_air_only_vehicle_pauses_for_a_plane_then_passes_the_ground_uni
         .unwrap();
     let tank = w.spawn(BLUE, AIM).unwrap();
     let plane = Combat {
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
     let target = w

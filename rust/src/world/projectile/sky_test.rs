@@ -29,7 +29,7 @@ fn armored() -> Combat {
             capacity: 15,
             period: 3,
         }),
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     }
 }
@@ -61,7 +61,7 @@ fn ufo_pair_passes_under_the_aircraft_and_bypasses_the_ground_shield() {
     let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
     let gun = Combat {
         weapon: Some(weapon(Effect::UfoPlasma, 2)),
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
     let unit = w.spawn_profile(RED, MUZZLE, gun, 100).unwrap();

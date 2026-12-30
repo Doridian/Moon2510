@@ -7,7 +7,7 @@ fn p(x: u16, y: u16) -> Pos {
 
 fn plane(w: &mut World, at: Pos, rotor: bool) -> UnitId {
     let mut profile = crate::world::tests::builder_recipe().vehicle.combat;
-    profile.travel = Travel::Vehicle { straight: 2 };
+    profile.travel = Travel::vehicle(2);
     let id = w.spawn_profile(PILOT, at, profile, 100).unwrap();
     w.configure_aviation(id, Some(rotor), AirWeapon::None)
         .unwrap();

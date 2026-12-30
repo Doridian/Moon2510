@@ -210,6 +210,7 @@ fn check_recordings(rockets_only: bool) {
             (Land::flat(32, 16).unwrap(), "obstacle"),
             (Land::flat(16, 16).unwrap(), "beamcancel"),
             (footprint_land(), "footprint"),
+            (Land::arena(), "rough"),
             (Land::arena(), "shore"),
             (Land::arena(), "fleet"),
             (Land::basin(), "blockade"),

@@ -15,7 +15,7 @@ fn waypoint(unit: UnitId, to: Pos) -> Command {
 fn tank() -> (World, UnitId) {
     let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
     let profile = Combat {
-        travel: Travel::Vehicle { straight: 3 },
+        travel: Travel::vehicle(3),
         weapon: Some(Weapon::test_gun()),
         ..Combat::STOCK
     };
@@ -141,7 +141,7 @@ fn replacement_orders_discard_the_tail_and_combat_orders_cannot_be_extended() {
 fn ship_can_return_to_its_origin_but_cannot_queue_dry_land() {
     let mut w = World::new(Land::arena(), 12);
     let scout = Combat {
-        travel: Travel::Vehicle { straight: 2 },
+        travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
     let plane = w.spawn_profile(RED, p(3, 4), scout, 100).unwrap();

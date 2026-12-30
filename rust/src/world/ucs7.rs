@@ -89,6 +89,7 @@ impl World {
             Layer::Surface,
             Travel::Amphibious {
                 straight: 1,
+                rough: 1,
                 shallow: 1,
                 deep: 1,
             },
@@ -803,7 +804,7 @@ mod tests {
         let mut bomber = r.vehicle;
         bomber.price = 250;
         bomber.ticks = 3;
-        bomber.combat.travel = Travel::Vehicle { straight: 2 };
+        bomber.combat.travel = Travel::vehicle(2);
         bomber.combat.weapon.as_mut().unwrap().delay = 2;
         bomber.combat.sight = 12;
         let mut profiles = [r.vehicle.combat; 7];

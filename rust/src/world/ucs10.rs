@@ -16,7 +16,7 @@ fn coalitionfinal_interchange() {
     };
     let armed = Combat {
         weapon: Some(Weapon::test_gun()),
-        travel: Travel::Vehicle { straight: 5 },
+        travel: Travel::vehicle(5),
         ..Combat::STOCK
     };
     let human = Player(1);

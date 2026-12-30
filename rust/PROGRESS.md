@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 364 rules 117 files at `41c35c8e` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52808524872). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 117 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52829764603) at `1c9b2578` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 117, world snapshot 117, save format 3 and TCP protocol 9 are in use.
+Rules 118, world snapshot 118, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,29 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Terrain-dependent movement at rules 118
+
+- The [movement code](src/world/travel.rs) charges the departure tile.
+  The [snapshot](src/world/snapshot.rs) binds both timings before the
+  first order. Half-finished steps use the same terrain after recovery.
+  The [drift log](DRIFT.md#rough-ground-travel-at-rules-118) records
+  remaining terrain differences.
+- The native matrix now compares `rough.rec`, both saves and a tick
+  trace in addition to `travel`. The new case saves at tick 15 during
+  a 19-tick diagonal. The normal diagonal takes only 13 ticks, so the
+  test catches restore code that assumes the base speed. Reproduce
+  with `MOON_TEST_OUTPUT` set to a fresh directory and
+  `cargo test --locked --lib timed_movement_interchange`.
+- Local installed smoke checks read 149 map pairs and 5,858 bridge
+  tiles, resumed 131 skirmishes and checked 4,152 units and factories in
+  103 deployments. Twelve units began on tiles with altered timings.
+  Host recovery, map selection, factory handoff and the eight focused
+  graphical checks passed. macOS passed strict Clippy, 1,068 headless
+  tests, 534 graphical client tests, 19 Metal checks and nine exports.
+  Run export tests separately from headless CLI builds sharing a Cargo
+  target directory. A simultaneous headless build overwrote the binary
+  during the first export run. Rules 118 still needs native comparison.
 
 ### Comparing factory vehicles in setup
 

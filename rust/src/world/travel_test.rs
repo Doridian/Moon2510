@@ -49,7 +49,7 @@ fn timed_movement_interchange() {
             max_hp: 100,
             armor: 0,
             sight: 2,
-            travel: Travel::Vehicle { straight },
+            travel: Travel::vehicle(straight),
             max_temperature: 0,
             electronics: None,
             shield: None,
@@ -210,7 +210,7 @@ fn offline_vehicle_keeps_pending_arrival_and_blocks_the_tile_until_recovery() {
         let owner = Player(0);
         let at = Pos { x: 4, y: 4 };
         let profile = Combat {
-            travel: Travel::Vehicle { straight: 3 },
+            travel: Travel::vehicle(3),
             electronics: Some(Electronics {
                 threshold: 3,
                 recovers: true,
@@ -262,6 +262,103 @@ fn offline_vehicle_keeps_pending_arrival_and_blocks_the_tile_until_recovery() {
     }
 }
 
+fn rough_shore(kind: u8) -> Land {
+    // Dry rough cells start at column 4. The next two bands are
+    // submerged, with the same paint as the dry bank.
+    const TERRAIN: usize = 32 + 3 * 256;
+    const WATER: usize = TERRAIN + 2 * 256 + 4;
+    let mut bytes = vec![0; WATER + 2 * 256];
+    bytes[0] = 16;
+    bytes[4] = 16;
+    for i in 0..256 {
+        let x = i % 16;
+        bytes[TERRAIN + i] = if x < 4 { 2 } else { kind };
+        let depth: u16 = match x {
+            0..=7 => 0,
+            8..=9 => 16,
+            _ => 256,
+        };
+        bytes[WATER + 2 * i..WATER + 2 * i + 2].copy_from_slice(&depth.to_le_bytes());
+    }
+    Land::parse(&bytes, None).unwrap()
+}
+
+#[test]
+fn rough_departure_survives_restore_beyond_the_normal_diagonal_time() {
+    let start = Pos { x: 4, y: 4 };
+    let profile = Combat {
+        travel: Travel::Vehicle {
+            straight: 4,
+            rough: 9,
+        },
+        ..Combat::STOCK
+    };
+    for kind in [5, 6] {
+        for (y, outward, back) in [(4, 9, 4), (5, 12, 5)] {
+            let mut w = World::new(rough_shore(kind), 12);
+            let unit = w.spawn_profile(Player(0), start, profile, 100).unwrap();
+            w.spawn(Player(1), Pos { x: 2, y: 13 }).unwrap();
+            let normal = Pos { x: 3, y };
+            let mut restored: Option<World> = None;
+            for (from, to, ticks) in [(start, normal, outward), (normal, start, back)] {
+                w.issue(Player(0), Command::Move { unit, to }).unwrap();
+                if let Some(copy) = &mut restored {
+                    copy.issue(Player(0), Command::Move { unit, to }).unwrap();
+                }
+                for elapsed in 0..ticks {
+                    let mover = w.unit(unit).unwrap();
+                    assert_eq!((mover.pos(), mover.travel_progress()), (from, elapsed));
+                    if elapsed == 8 {
+                        restored = Some(World::restore(w.land().clone(), &w.snapshot()).unwrap());
+                    }
+                    w.step().unwrap();
+                    if let Some(copy) = &mut restored {
+                        copy.step().unwrap();
+                        assert_eq!(copy.snapshot(), w.snapshot());
+                    }
+                }
+                let mover = w.unit(unit).unwrap();
+                assert_eq!((mover.pos(), mover.travel_progress()), (to, 0));
+            }
+        }
+    }
+}
+
+#[test]
+fn hovercraft_use_rough_time_only_on_the_dry_bank() {
+    let mut w = World::new(rough_shore(6), 12);
+    let profile = Combat {
+        travel: Travel::Amphibious {
+            straight: 4,
+            rough: 9,
+            shallow: 7,
+            deep: 11,
+        },
+        ..Combat::STOCK
+    };
+    let at = |x| Pos { x, y: 5 };
+    let unit = w.spawn_profile(Player(0), at(6), profile, 100).unwrap();
+    w.spawn(Player(1), at(1)).unwrap();
+    // The mixed shore at 7 has a dry anchor. The fully wet cell at
+    // 9 already reaches the deep band with its eastern corners.
+    for (x, straight, diagonal) in [(6, 9, 12), (7, 4, 5), (8, 7, 9), (9, 11, 15)] {
+        let mover = w.unit(unit).unwrap();
+        assert_eq!(mover.pos(), at(x));
+        assert_eq!(
+            (w.step_ticks(mover), w.diagonal_ticks(mover)),
+            (straight, diagonal)
+        );
+        let to = at(x + 1);
+        w.issue(Player(0), Command::Move { unit, to }).unwrap();
+        for _ in 1..straight {
+            w.step().unwrap();
+            assert_eq!(w.unit(unit).unwrap().pos(), at(x));
+        }
+        w.step().unwrap();
+        assert_eq!(w.unit(unit).unwrap().pos(), to);
+    }
+}
+
 fn shore_world() -> (World, UnitId) {
     let mut w = World::new(Land::arena(), 12);
     let id = w.spawn(Player(0), Pos { x: 7, y: 4 }).unwrap();
@@ -271,6 +368,7 @@ fn shore_world() -> (World, UnitId) {
         sight: 2,
         travel: Travel::Amphibious {
             straight: 5,
+            rough: 5,
             shallow: 8,
             deep: 13,
         },
@@ -298,14 +396,16 @@ fn flooded_tiles_require_the_deployed_hull_and_matching_liquid() {
     let land = w.land().clone();
     assert!(World::restore(land.clone().with_lava(true), &bytes).is_err());
     for travel in [
-        Travel::Vehicle { straight: 5 },
+        Travel::vehicle(5),
         Travel::Amphibious {
             straight: 5,
+            rough: 5,
             shallow: 8,
             deep: 0,
         },
         Travel::Amphibious {
             straight: 5,
+            rough: 5,
             shallow: 8,
             deep: 3,
         },
@@ -470,6 +570,7 @@ fn wet_spawn_checks_precede_id_allocation_and_survive_restore() {
     let mut hover = ship;
     hover.travel = Travel::Amphibious {
         straight: 5,
+        rough: 5,
         shallow: 7,
         deep: 11,
     };
