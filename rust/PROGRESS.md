@@ -75,6 +75,24 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Mirrored terrain and rules 124 verification
+
+- The [terrain test](src/display/terrain.rs) checks every ordered pair of
+  texture and cell keys with the same canonical corners. Before the fix
+  6,048 of 28,344 failed. All pass with reflection after rotation.
+  Compared Every Army at tick 7, camera (32, 19), zoom 2. The sand and
+  gravel edges near the eastern deposit now meet.
+- Strict Clippy, 556 client tests, 19 Metal checks and nine screenshot
+  exports passed. The prior [rules 122 comparison](https://github.com/Doridian/Moon2510/actions/runs/52843029996)
+  also passed the hosted mixed replay and recovery step.
+- At `89b4b7e2` all **177 installed library checks passed**.
+  Four live local TCP peers on macOS and Linux ARM64 matched the
+  uninterrupted fogged team run through tick 225, including saves
+  and replays. Hosting moved Mac to Linux at 40 and back at 80.
+  All 386 headless Linux ARM64 files matched the Mac byte for byte.
+  The Mac also produced the two graphical checks `presented.txt`
+  and `rescue.resume`. Native Windows live play remains untested.
+
 ### Keep painted rough timing in skirmishes at rules 124
 
 - Rules 123 passed 173 of 177 installed library checks. The four

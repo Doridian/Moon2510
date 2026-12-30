@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Reflected terrain textures at rules 124
+
+Rust used to flip the texture horizontally before rotation. That put
+sand and gravel on different corners of adjoining tiles in Every Army.
+Rust now follows the [C++ tile transforms](../src/tiles.cpp) and
+[texture coordinates](../src/grounddraw.cpp) by reversing corner order
+after rotation. The client still chooses decorative variants locally
+and uses a uniform known material along unscouted edges. This affects
+pixels only. No random state, path cost or terrain identity changed.
+
 ## Painted rough timing on scripted maps at rules 124
 
 Rules 118 applied the painted rough speed to scripted vehicles even

@@ -1,5 +1,5 @@
 //! Local, presentation-only tile selection. Match the four corners and
-//! orientation used by tools/lnd.py without drawing from the world's RNG.
+//! orientation used by tiles.cpp and grounddraw.cpp without drawing from the world's RNG.
 use crate::Result;
 use moon2510::land::Land;
 use moon2510::world::{Player, Pos, World};
@@ -124,16 +124,17 @@ fn corners(index: usize, own: usize, transform: usize) -> Corners {
     let right = left + (SIDE - 1) as f32 / WIDTH as f32;
     let bottom = top + (SIDE - 1) as f32 / HEIGHT as f32;
     let mut uv = [[left, top], [right, top], [right, bottom], [left, bottom]];
-    if (own ^ transform) & 4 != 0 {
-        uv.swap(0, 1);
-        uv.swap(2, 3);
-    }
     let turn = if own & 4 == 0 {
         own + 8 - transform
     } else {
         transform + 8 - own
     };
     uv.rotate_right(turn & 3);
+    // The reflected rows of the C++ UV table reverse the corner order
+    // after rotation. A horizontal flip first swaps the wrong two kinds.
+    if (own ^ transform) & 4 != 0 {
+        uv.reverse();
+    }
     uv
 }
 
@@ -261,8 +262,38 @@ mod tests {
         assert_eq!(canonical(0o3333), (0o3333, 0));
         let [a, b, c, d] = corners(511, 0, 0);
         assert_eq!(corners(511, 0, 1), [b, c, d, a]);
-        assert_eq!(corners(511, 0, 4), [b, a, d, c]);
+        assert_eq!(corners(511, 0, 4), [d, c, b, a]);
+        assert_eq!(corners(511, 0, 6), [b, a, d, c]);
         assert!(c[0] < 1. && c[1] < 1.);
+    }
+
+    #[test]
+    fn every_compatible_tile_maps_its_four_corners_to_the_cell_kinds() {
+        // Each key packs the NW, NE, SE and SW terrain kinds, three bits
+        // per corner. Read them back through the actual texture coordinates.
+        let mut groups = BTreeMap::<u16, Vec<(u16, usize)>>::new();
+        for raw in 0..=0xfff {
+            let (key, transform) = canonical(raw);
+            groups.entry(key).or_default().push((raw, transform));
+        }
+        let identity = corners(0, 0, 0);
+        let mut checked = 0;
+        let mut wrong = 0;
+        for variants in groups.values() {
+            for &(tile, own) in variants {
+                for &(cell, transform) in variants {
+                    let mut mapped = 0;
+                    for uv in corners(0, own, transform) {
+                        let i = identity.iter().position(|&p| p == uv).unwrap();
+                        mapped = mapped << 3 | ((tile >> (9 - 3 * i)) & 7);
+                    }
+                    checked += 1;
+                    wrong += usize::from(mapped != cell);
+                }
+            }
+        }
+        assert_eq!(checked, 28_344);
+        assert_eq!(wrong, 0);
     }
 
     #[test]
