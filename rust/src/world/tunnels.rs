@@ -109,7 +109,7 @@ impl World {
         // vehicles blocking each other's landings never pass through.
         let mut crossing = Vec::new();
         for u in self.units() {
-            if u.order() != Order::Enter(u.pos) {
+            if u.electronics_offline() || u.order() != Order::Enter(u.pos) {
                 continue;
             }
             let arrival = match u.layer {

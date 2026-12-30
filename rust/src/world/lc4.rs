@@ -409,6 +409,7 @@ impl World {
                     && WeaponRange::half_distance(other.closest_tile(at), at) <= 8
             }) {
                 hits.push(Volley {
+                    electric: false,
                     target: target.id,
                     damage: gun.damage,
                     rounds: gun.rounds,

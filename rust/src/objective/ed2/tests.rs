@@ -28,6 +28,7 @@ fn opening_on(land: Land, pad: bool) -> Session {
         max_hp: 150,
         armor: 0,
         sight: 4,
+        electronics: None,
         shield: None,
         weapon: Some(Weapon {
             rounds: 1,
@@ -73,6 +74,7 @@ fn opening_on(land: Land, pad: bool) -> Session {
                 sight: 2,
                 armor: 0,
                 weapon: None,
+                electronics: None,
                 shield: None,
                 travel: crate::world::Travel::Instant,
             },

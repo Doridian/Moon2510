@@ -204,6 +204,7 @@ mod tests {
                 deep: 13,
             },
             weapon: None,
+            electronics: None,
             shield: None,
         };
         let land = Land::arena();

@@ -16,6 +16,7 @@ fn timed_movement_interchange() {
             armor: 0,
             sight: 2,
             travel: Travel::Vehicle { straight },
+            electronics: None,
             shield: None,
             weapon: Some(Weapon {
                 rounds: 1,
@@ -137,6 +138,65 @@ fn timed_movement_interchange() {
     }
 }
 
+#[test]
+fn offline_vehicle_keeps_pending_arrival_and_blocks_the_tile_until_recovery() {
+    for fog in [false, true] {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        let owner = Player(0);
+        let at = Pos { x: 4, y: 4 };
+        let profile = Combat {
+            travel: Travel::Vehicle { straight: 3 },
+            electronics: Some(Electronics {
+                threshold: 3,
+                recovers: true,
+            }),
+            weapon: Some(Weapon::test_gun()),
+            ..Combat::STOCK
+        };
+        let unit = w.spawn_profile(owner, at, profile, 100).unwrap();
+        let behind = Pos { x: 3, y: 4 };
+        let follower = w.spawn(owner, behind).unwrap();
+        w.spawn(Player(1), Pos { x: 12, y: 12 }).unwrap();
+        if fog {
+            w.enable_fog().unwrap();
+        }
+        w.issue(
+            owner,
+            Command::Move {
+                unit,
+                to: Pos { x: 5, y: 4 },
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        let victim = w.units.get_mut(&unit).unwrap();
+        victim.take_volley(6, 5, 1);
+        victim.electric_hit(6);
+        // A formation may assign the vehicle its own tile. It must
+        // acknowledge arrival only after its electronics recover.
+        let order = Command::Move { unit, to: at };
+        w.issue(owner, order).unwrap();
+        w.issue(
+            owner,
+            Command::Move {
+                unit: follower,
+                to: at,
+            },
+        )
+        .unwrap();
+        for damage in [5, 4, 3] {
+            w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+            w.step().unwrap();
+            let u = w.unit(unit).unwrap();
+            assert_eq!(u.electronics(), Some((damage, 3)));
+            assert_eq!(u.command(), (damage > 3).then_some(order));
+            assert_eq!(u.travel_progress(), u16::from(damage > 3));
+            assert_eq!(u.pos(), at);
+            assert_eq!(w.unit(follower).unwrap().pos(), behind);
+        }
+    }
+}
+
 fn shore_world() -> (World, UnitId) {
     let mut w = World::new(Land::arena(), 12);
     let id = w.spawn(Player(0), Pos { x: 7, y: 4 }).unwrap();
@@ -149,6 +209,7 @@ fn shore_world() -> (World, UnitId) {
             shallow: 8,
             deep: 13,
         },
+        electronics: None,
         shield: None,
         weapon: None,
     };
@@ -317,6 +378,7 @@ fn gunboat() -> Combat {
             shallow: 7,
             deep: 11,
         },
+        electronics: None,
         shield: None,
         weapon: Some(Weapon {
             rounds: 1,

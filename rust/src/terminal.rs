@@ -210,6 +210,41 @@ pub(crate) fn supply_status(world: &World, u: &Unit, viewer: Player) -> Option<S
     )
 }
 
+fn electronics_line(
+    owner: Player,
+    viewer: Player,
+    (damage, limit): (u16, u16),
+    permanent: bool,
+) -> Option<String> {
+    if owner != viewer || damage == 0 {
+        return None;
+    }
+    let mut line = format!("ELECTRONIC DAMAGE {damage}   DISABLED ABOVE {limit}");
+    if damage == 1024 {
+        line.push_str("   SATURATED");
+    }
+    if permanent {
+        line.push_str("   FROZEN   NO RECOVERY");
+    } else {
+        if damage > limit {
+            line.push_str(&format!("   FROZEN {}T", damage - limit));
+        } else {
+            line.push_str("   ONLINE");
+        }
+        line.push_str("   -1/TICK");
+    }
+    Some(line)
+}
+
+pub(crate) fn electronics_status(unit: &Unit, viewer: Player) -> Option<String> {
+    electronics_line(
+        unit.player(),
+        viewer,
+        unit.electronics()?,
+        unit.electronics_permanent(),
+    )
+}
+
 /// A secondary launcher may have its own magazine and reload clock.
 /// A zero mechanical cooldown alone cannot guarantee a shot next tick.
 pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
@@ -1650,6 +1685,9 @@ fn draw_on(
         if let Some(status) = aa_status(u, player) {
             write!(out, "{status}  ")?;
         }
+        if let Some(status) = electronics_status(u, player) {
+            write!(out, "{status}  ")?;
+        }
         if let Some(supply) = supply_status(world, u, player) {
             write!(out, "{supply}  ")?;
         }
@@ -1716,7 +1754,7 @@ fn draw_on(
                     "online"
                 }
             )?,
-            None if u.player() == player && world.disabled(u) => {
+            None if u.player() == player && world.disabled(u) && !u.electronics_offline() => {
                 writeln!(out, "Outpost, disabled")?
             }
             None if world.repairer(u) => writeln!(out, "Repair crew")?,
@@ -1924,6 +1962,25 @@ pub(crate) fn aircraft_stack(
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    fn electronics_readout_is_private_and_resumes_at_equality() {
+        let owner = Player(1);
+        assert_eq!(electronics_line(owner, Player(0), (1024, 69), true), None);
+        assert_eq!(electronics_line(owner, owner, (0, 69), false), None);
+        let label =
+            |damage, permanent| electronics_line(owner, owner, (damage, 69), permanent).unwrap();
+        assert_eq!(
+            label(70, false),
+            "ELECTRONIC DAMAGE 70   DISABLED ABOVE 69   FROZEN 1T   -1/TICK"
+        );
+        assert_eq!(
+            label(69, false),
+            "ELECTRONIC DAMAGE 69   DISABLED ABOVE 69   ONLINE   -1/TICK"
+        );
+        assert!(label(1024, false).ends_with("SATURATED   FROZEN 955T   -1/TICK"));
+        assert!(label(1024, true).ends_with("SATURATED   FROZEN   NO RECOVERY"));
+    }
 
     #[test]
     fn mine_shows_both_powered_phases_and_ready_loads_during_blackouts() {

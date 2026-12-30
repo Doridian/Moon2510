@@ -216,7 +216,7 @@ impl World {
             .collect();
         for &(id, player, pos, carrier, load, at) in &routes {
             let slot = usize::from(player.0);
-            if busy.contains(&id) {
+            if busy.contains(&id) || self.units[&id].electronics_offline() {
                 continue;
             }
             let (deliver, collect) = if carrier {

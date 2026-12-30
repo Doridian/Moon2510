@@ -18,6 +18,7 @@ fn opening_on(size: u16) -> Session {
         armor: 0,
         sight: 3,
         travel: Travel::Instant,
+        electronics: None,
         shield: None,
         weapon: None,
     };

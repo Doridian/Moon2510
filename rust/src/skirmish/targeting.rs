@@ -35,6 +35,7 @@ fn spawn(w: &mut World, at: Pos, travel: Travel) -> UnitId {
             armor: 0,
             sight: 2,
             travel,
+            electronics: None,
             shield: None,
             weapon: Some(crate::world::Weapon::test_gun()),
         },

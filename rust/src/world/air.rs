@@ -160,6 +160,9 @@ impl World {
         let mut aircraft = 0u16;
         let mut guns = 0u16;
         for u in self.units() {
+            if u.electronics_permanent() {
+                continue;
+            }
             if u.can_attack_ground() || u.production().is_some() {
                 return false;
             }

@@ -76,7 +76,7 @@ fn daylight_interchange() {
     play_artillery(true)
 }
 
-fn beam_cruiser(w: &mut World) -> UnitId {
+fn beam_duel(w: &mut World) -> (UnitId, UnitId) {
     let cruiser = Combat {
         weapon: Some(Weapon {
             damage: 146,
@@ -94,28 +94,54 @@ fn beam_cruiser(w: &mut World) -> UnitId {
         }),
         ..Combat::STOCK
     };
-    w.spawn_profile(LC, Pos { x: 3, y: 2 }, cruiser, 100)
-        .unwrap()
+    let gunner = Combat {
+        max_hp: 200,
+        electronics: Some(Electronics {
+            threshold: 65,
+            recovers: true,
+        }),
+        weapon: Some(Weapon {
+            damage: 1,
+            delay: 2,
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    (
+        w.spawn_profile(LC, Pos { x: 3, y: 2 }, cruiser, 100)
+            .unwrap(),
+        w.spawn_profile(ED, Pos { x: 4, y: 2 }, gunner, 100)
+            .unwrap(),
+    )
 }
 
-fn check_beam(game: &Session, cruiser: UnitId, gun: UnitId, base: UnitId) {
-    let (hp, ammo) = match game.world().tick() {
+fn check_beam(game: &Session, cruiser: UnitId, gun: UnitId, gunner: UnitId) {
+    let (hp, damage, ammo, hits) = match game.world().tick() {
         // Redirect at +5. Neither the old target nor the new one
         // should take the remaining pulses of the first volley.
         85 | 90 => {
             assert_eq!(game.world().unit(gun).unwrap().hp(), 128);
-            ([200; 5], 6)
+            ([200; 5], [0; 5], 6, [0; 5])
         }
         // Fire again at 291, then restore at 295. The second and third
         // pulses deal 72 and 2 at +5 and +7 without another ammo debit.
-        295 => ([128; 5], 4),
-        300 => ([56, 56, 54, 54, 54], 4),
+        295 => ([128; 5], [72, 71, 70, 69, 68], 4, [1; 5]),
+        300 => ([56, 56, 54, 54, 54], [139, 138, 139, 138, 137], 4, [1; 5]),
+        // The gunner fires alongside the cruiser at 291. Its standing
+        // order resumes at equality on 372. Its frozen reload advances
+        // from two to one on that tick, so it fires on 373 and 375.
+        375 => ([54; 5], [66, 65, 64, 63, 62], 4, [1, 1, 2, 2, 3]),
         _ => return,
     };
     for (i, expected) in hp.into_iter().enumerate() {
         let w = game.frame(i);
-        assert_eq!(w.unit(base).unwrap().hp(), expected);
-        assert_eq!(w.unit(cruiser).unwrap().ammo(), Some((ammo, 8)));
+        let target = w.unit(gunner).unwrap();
+        assert_eq!(target.hp(), expected);
+        assert_eq!(target.electronics(), Some((damage[i], 65)));
+        assert_eq!(target.electronics_offline(), damage[i] > 65);
+        let shooter = w.unit(cruiser).unwrap();
+        assert_eq!(shooter.ammo(), Some((ammo, 8)));
+        assert_eq!(shooter.hp(), shooter.max_hp() - hits[i]);
     }
 }
 
@@ -149,7 +175,7 @@ fn play_artillery(overnight: bool) {
         w.configure_aviation(plane, Some(true), AirWeapon::None)
             .unwrap();
     }
-    let cruiser = (!overnight).then(|| beam_cruiser(&mut w));
+    let duel = (!overnight).then(|| beam_duel(&mut w));
     let armed = Combat {
         weapon: Some(Weapon {
             rounds: 1,
@@ -193,14 +219,25 @@ fn play_artillery(overnight: bool) {
             .unwrap();
         }
         let mut orders = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
-        if let Some(unit) = cruiser {
+        if let Some((unit, target)) = duel {
+            if tick == 290 {
+                let mut ed = OrderSource::new(MachineId(0), game.next_sequences()[0]).unwrap();
+                host.submit(
+                    ed.issue(Command::Attack {
+                        unit: target,
+                        target: unit,
+                    })
+                    .unwrap(),
+                )
+                .unwrap();
+            }
             let order = match tick {
                 80 => Some(Command::Attack {
                     unit,
                     target: guns[15],
                 }),
-                85 | 290 => Some(Command::Attack { unit, target: base }),
-                90 => Some(Command::Stop { unit }),
+                85 | 290 => Some(Command::Attack { unit, target }),
+                90 | 300 => Some(Command::Stop { unit }),
                 _ => None,
             };
             if let Some(order) = order {
@@ -228,8 +265,8 @@ fn play_artillery(overnight: bool) {
         let ticks = game.advance(turn.clone()).unwrap();
         tape.record(&turn, &ticks).unwrap();
         trace.extend(ticks);
-        if let Some(id) = cruiser {
-            check_beam(&game, id, guns[15], base);
+        if let Some((cruiser, gunner)) = duel {
+            check_beam(&game, cruiser, guns[15], gunner);
         }
         if overnight && [6335, 6340, 15420, 15425].contains(&game.world().tick()) {
             let w = game.world();
@@ -245,7 +282,10 @@ fn play_artillery(overnight: bool) {
                 unreachable!()
             };
             assert_eq!(goal.goals(), [1, 0]);
-            assert_eq!(game.world().conquest_counts(ED), (1, 1));
+            assert_eq!(
+                game.world().conquest_counts(ED),
+                (if overnight { 1 } else { 2 }, 1)
+            );
             assert_eq!(game.world().units().any(Unit::in_flight), !overnight);
             mid = game.save();
             game = Session::restore(land.clone(), &mid).unwrap();

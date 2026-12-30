@@ -1314,6 +1314,7 @@ impl super::App {
         let group = self.selected.len() > 1;
         let mut armed = 0;
         let mut aa = 0;
+        let mut frozen = 0;
         for unit in self
             .selected
             .iter()
@@ -1323,7 +1324,9 @@ impl super::App {
             if unit.anti_air_damage().is_some() || super::selection::ground_weapon(world, unit) {
                 armed += 1;
             }
-            if builders::air_defense(world, unit) {
+            if unit.electronics_offline() {
+                frozen += 1;
+            } else if builders::air_defense(world, unit) {
                 aa += 1;
             }
         }
@@ -1331,6 +1334,9 @@ impl super::App {
             let mut group = format!("{} SELECTED    {armed} ARMED", self.selected.len());
             if aa > 0 {
                 group.push_str(&format!("    {aa} CAN TARGET AIR"));
+            }
+            if frozen > 0 {
+                group.push_str(&format!("    {frozen} FROZEN"));
             }
             group
         } else {
@@ -1493,6 +1499,13 @@ impl super::App {
         {
             let scale = (510. / (9. * status.len() as f32)).min(1.25);
             c.text(660., y + 40., &status, scale, GOLD);
+        }
+        // Keep the damage countdown separate from ammunition, mine status
+        // and the selected unit's travel progress, which can all coexist.
+        if let Some(status) = selected.and_then(|u| crate::terminal::electronics_status(u, player))
+        {
+            let color = if frozen > 0 { 0xff7964 } else { GOLD };
+            c.text(24., y + 71., &status, 1.35, color);
         }
         // A distant stack should not replace the current mission controls.
         let stack_help = selected

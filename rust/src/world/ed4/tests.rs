@@ -17,6 +17,7 @@ fn setup(blocked: bool) -> Session {
         max_hp: 1000,
         sight: 5,
         armor: 0,
+        electronics: None,
         shield: None,
         travel: Travel::Instant,
         weapon: None,

@@ -33,6 +33,7 @@ fn exercise(main: bool, air: AirWeapon) -> (World, UnitId, UnitId) {
         max_hp: 500,
         armor: 0,
         sight: 5,
+        electronics: None,
         shield: None,
         travel: Travel::Vehicle { straight: 2 },
         weapon: None,

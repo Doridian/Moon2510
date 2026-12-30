@@ -4,8 +4,8 @@
 use crate::mesh::Footprint;
 use crate::session::{invalid, take};
 use crate::world::{
-    AirWeapon, Building, Combat, Magazine, Plan, Product, Recipe, Shield, Travel, Weapon,
-    WeaponRange,
+    AirWeapon, Building, Combat, Electronics, Magazine, Plan, Product, Recipe, Shield, Travel,
+    Weapon, WeaponRange,
 };
 use std::{collections::BTreeMap, io, sync::Arc};
 
@@ -1324,9 +1324,10 @@ impl Parameters {
         let Stats::Hull {
             max_hp,
             armor,
+            max_electronics,
+            recovers,
             travel,
             ref generator,
-            ..
         } = object.stats
         else {
             return Err(invalid("placement has no hull"));
@@ -1364,6 +1365,16 @@ impl Parameters {
             travel: travel.ok_or_else(|| invalid("stationary vehicle cannot move"))?,
             sight: object.sight,
             shield,
+            // CActive::own_take_shot caps damage at 1024 and requires a
+            // strict excess. Building disablement has separate power effects.
+            electronics: if object.kind & VEHICLE == VEHICLE && max_electronics < 1024 {
+                Some(Electronics {
+                    threshold: max_electronics as u16,
+                    recovers,
+                })
+            } else {
+                None
+            },
             weapon: None,
         };
         // Rank zero adds no bonus. Sight still considers every attachment
@@ -1635,6 +1646,13 @@ pub(crate) mod tests {
         assert_eq!((tank.price, tank.ticks), (2600, 2800));
         assert_eq!(tank.combat.shield.unwrap().capacity, 1800);
         assert_eq!(tank.combat.weapon.unwrap().damage, 240);
+        assert_eq!(
+            tank.combat.electronics,
+            Some(Electronics {
+                threshold: 400,
+                recovers: false,
+            })
+        );
         let mut p = p;
         set_ed_sale_ticks(&mut p, 51);
         assert!(p.ed7_loadout().is_err());
@@ -1650,6 +1668,60 @@ pub(crate) mod tests {
             .production = Some((u32::MAX, 1));
         assert!(p.ed7_recipe().is_err());
         assert!(p.ed_recipe().is_ok());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_vehicle_electronics() -> io::Result<()> {
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = crate::archive::Archive::open(std::path::Path::new(&wd))?;
+        let p = data.parameters()?;
+        for raider in p.ed1_raiders()? {
+            assert_eq!(
+                raider.combat.electronics,
+                Some(Electronics {
+                    threshold: 300,
+                    recovers: true,
+                })
+            );
+        }
+        assert_eq!(
+            p.combat(UCS7_SHIP, &[])?.electronics,
+            Some(Electronics {
+                threshold: 600,
+                recovers: false,
+            })
+        );
+        assert_eq!(p.combat("UCSUBS2", &[])?.electronics, None);
+        Ok(())
+    }
+
+    #[test]
+    fn vehicle_electronics_follow_threshold_and_recovery_bit() -> io::Result<()> {
+        for (kind, threshold, flags, expected) in [
+            (VEHICLE, 0, 2, Some((0, false))),
+            (BUILDER, 400, 3, Some((400, true))),
+            (VEHICLE, 1023, 1, Some((1023, true))),
+            (VEHICLE, 1024, 1, None),
+            (VEHICLE, u32::MAX, 0, None),
+            (BUILDING, 500, 1, None),
+        ] {
+            let mut bytes = group(1);
+            let mut hull = [0; 82];
+            hull[0] = kind;
+            hull[14] = 100;
+            hull[18] = threshold;
+            hull[19] = flags;
+            hull[31] = 1;
+            entry(&mut bytes, b"hull", &hull, None);
+            bytes.extend([0; 8]);
+            let combat = Parameters::parse(&bytes)?.combat("hull", &[])?;
+            assert_eq!(
+                combat.electronics.map(|e| (e.threshold, e.recovers)),
+                expected
+            );
+        }
         Ok(())
     }
 

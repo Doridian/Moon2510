@@ -386,6 +386,7 @@ mod tests {
             max_hp: 100,
             armor: 0,
             sight: 1,
+            electronics: None,
             shield: None,
             weapon: None,
         };
@@ -526,6 +527,7 @@ mod tests {
                     armor: 0,
                     sight: 5,
                     weapon: None,
+                    electronics: None,
                     shield: None,
                     travel: Travel::Vehicle { straight: 2 },
                 },
@@ -573,6 +575,7 @@ mod tests {
             max_hp: 100,
             armor: 0,
             sight: 2,
+            electronics: None,
             shield: None,
             weapon: Some(Weapon {
                 rounds: 1,

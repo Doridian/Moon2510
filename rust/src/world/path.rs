@@ -283,11 +283,12 @@ impl World {
         // IDs get first choice. All chasers see the target's start position.
         let factories = self.factories();
         let docks = self.all_docks();
+        // Offline units still occupy their tiles. Freeze the entire order,
+        // including arrival at a waypoint already in range.
+        let active = |u: &Unit| u.layer() == layer && !u.electronics_offline();
         if self.fog_enabled() {
             for unit in self.units().filter(|u| {
-                u.layer() == layer
-                    && u.order() != Order::Idle
-                    && u.travel_progress + 1 >= self.step_ticks(u)
+                active(u) && u.order() != Order::Idle && u.travel_progress + 1 >= self.step_ticks(u)
             }) {
                 lanes[usize::from(unit.airborne())]
                     .views
@@ -296,7 +297,7 @@ impl World {
             }
         }
         let mut steps = Vec::new();
-        for unit in self.units().filter(|u| u.layer() == layer) {
+        for unit in self.units().filter(|u| active(u)) {
             let order = unit.order();
             if order == Order::Idle
                 || unit.is_aircraft() && !unit.in_flight()
@@ -409,7 +410,7 @@ impl World {
         }
         let fog = self.fog_enabled();
         let route = self.ucs5_route();
-        for unit in self.units.values_mut().filter(|u| u.layer() == layer) {
+        for unit in self.units.values_mut().filter(|u| active(u)) {
             let arrived = match unit.order() {
                 Order::Move(to) => unit.pos == to,
                 Order::Rally(to) => {

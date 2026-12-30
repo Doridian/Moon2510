@@ -339,6 +339,7 @@ mod tests {
             max_hp: 1,
             armor: 0,
             sight: 1,
+            electronics: None,
             shield: None,
             weapon: None,
         };

@@ -42,6 +42,7 @@ impl World {
                         && u.construction().is_none()
                         && !self.shaft_busy(u.id())
                         && !self.quake_gun(u.id())
+                        && !u.electronics_offline()
                         && (u.order() == Order::Idle || going_to(u, from))
                 })
             {
@@ -76,6 +77,7 @@ impl World {
                 && u.construction().is_none()
                 && !self.shaft_busy(u.id())
                 && !self.quake_gun(u.id())
+                && !u.electronics_offline()
         })?;
         let idle = match other.order() {
             Order::Idle => true,

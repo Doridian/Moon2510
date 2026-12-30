@@ -359,6 +359,7 @@ mod tests {
             armor: 0,
             sight: 4,
             travel: Travel::Instant,
+            electronics: None,
             shield: None,
             weapon: None,
         };

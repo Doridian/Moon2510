@@ -69,6 +69,11 @@ LC electric beams hit at launch and five ticks later. Any remaining damage
 lands seven ticks after launch. Changing targets or losing sight cuts
 the beam short. Only the first hit spends ammunition.
 
+Electric hits through shields can disable armed ground vehicles and
+ships. The owner sees **FROZEN** and a countdown. Movement, weapon
+reload and shield recharge resume when the damage falls to the limit.
+Orders stay queued. Some vehicles cannot recover from 1,024 damage.
+
 **DUAL** means a single gun shares its reload across ground and air
 targets. **SEPARATE AA** has its own reload and magazine. **AIM HOLD**
 shows how many ticks remain before the next target check. The gun can

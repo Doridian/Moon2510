@@ -1,0 +1,70 @@
+//! Electrical damage on profiled ground combat vehicles (unitbase.cpp).
+use super::*;
+
+#[cfg(test)]
+mod tests;
+
+const SATURATED: u16 = 1024;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct Electronics {
+    pub threshold: u16,
+    pub recovers: bool,
+}
+
+impl Electronics {
+    pub(super) fn valid(self) -> bool {
+        self.threshold < SATURATED
+    }
+}
+
+impl Unit {
+    /// Accumulated damage and the last level at which the vehicle works.
+    pub fn electronics(&self) -> Option<(u16, u16)> {
+        let spec = self.combat.electronics?;
+        (self.flight.is_none()
+            && (self.combat.weapon.is_some() || self.anti_air_damage().is_some())
+            && matches!(
+                self.role,
+                Role::Vehicle {
+                    kind: VehicleKind::Profiled,
+                    ..
+                }
+            ))
+        .then_some((self.electronic_damage, spec.threshold))
+    }
+
+    pub fn electronics_offline(&self) -> bool {
+        self.electronic_damage != 0 && self.electronics().is_some_and(|(n, limit)| n > limit)
+    }
+
+    pub fn electronics_permanent(&self) -> bool {
+        self.electronic_damage == SATURATED && self.combat.electronics.is_some_and(|e| !e.recovers)
+    }
+
+    pub(super) fn recover_electronics(&mut self) {
+        if self.electronic_damage != 0 && !self.electronics_permanent() {
+            self.electronic_damage -= 1;
+        }
+    }
+
+    pub(super) fn electric_hit(&mut self, damage: u16) {
+        if self.electronics().is_some() {
+            self.electronic_damage = self.electronic_damage.saturating_add(damage).min(SATURATED);
+            if self.electronics_offline() {
+                self.check = None;
+            }
+        }
+    }
+
+    pub(super) fn valid_electronics(&self, tick: u64) -> bool {
+        self.electronic_damage == 0
+            || tick != 0
+                && self.electronics().is_some()
+                && self.electronic_damage <= SATURATED
+                // Penetrating pulses always cost at least as much hull HP.
+                // These hulls cannot repair, and recharge pauses when disabled.
+                && self.electronic_damage <= self.max_hp().saturating_sub(self.hp)
+                && (!self.electronics_offline() || self.check.is_none() && self.charge == 0)
+    }
+}

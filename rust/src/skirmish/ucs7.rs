@@ -123,12 +123,13 @@ pub fn ucs7_orders(w: &World, player: Player, mission: Ucs7) -> Vec<Command> {
 fn screen(w: &World, u: &Unit, mission: Ucs7, contacts: &[&Unit]) -> Option<Pos> {
     reserve(w, u, mission).or_else(|| {
         // In the north reverse exposed walkers toward the eastern flank
-        // while the rest of the column covers their withdrawal.
+        // before a beam can pin them down. The rest of the column
+        // covers their withdrawal.
         if mission.goals()[0] == 1
             && u.pos().x < 108
             && contacts
                 .iter()
-                .any(|e| e.weapon_damage().is_some() && e.firing_gap(u) <= 1)
+                .any(|e| e.weapon_damage().is_some() && e.firing_gap(u) <= 3)
         {
             let to = Pos {
                 x: u.pos().x + 1,

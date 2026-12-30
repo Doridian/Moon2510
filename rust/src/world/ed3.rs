@@ -64,6 +64,9 @@ impl World {
             .is_some_and(|s| s.kit.allies.contains(&u.id))
     }
     pub fn disabled(&self, u: &Unit) -> bool {
+        if u.electronics_offline() {
+            return true;
+        }
         if self.tutorial_ed2() {
             return self.salvage_disabled(u);
         }

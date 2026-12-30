@@ -13,6 +13,8 @@ mod defense;
 mod defense_air;
 mod design;
 mod economy;
+mod electronics;
+pub(crate) use electronics::Electronics;
 mod ed1;
 mod ed10;
 mod ed2;
@@ -251,6 +253,7 @@ pub(crate) struct Combat {
     pub sight: u8,
     pub travel: Travel,
     pub shield: Option<Shield>,
+    pub electronics: Option<Electronics>,
     pub weapon: Option<Weapon>,
 }
 
@@ -288,6 +291,7 @@ impl Weapon {
 }
 
 struct Volley {
+    electric: bool,
     target: UnitId,
     damage: u16,
     rounds: u16,
@@ -300,6 +304,7 @@ impl Combat {
         armor: 0,
         sight: 2,
         travel: Travel::Instant,
+        electronics: None,
         shield: None,
         weapon: None,
     };
@@ -315,6 +320,7 @@ impl Combat {
             && self.sight <= 31
             && self.travel.valid()
             && self.shield.is_none_or(Shield::valid)
+            && self.electronics.is_none_or(Electronics::valid)
             && self.weapon.is_none_or(|w| {
                 !factory
                     && w.damage > 0
@@ -339,6 +345,7 @@ pub struct Unit {
     hp: u16,
     charge: u16,
     shield_ticks: u8,
+    electronic_damage: u16,
     rounds: u16,
     ammo_ticks: u16,
     travel_progress: u16,
@@ -360,6 +367,7 @@ impl Unit {
         self.hp = combat.max_hp;
         self.charge = combat.shield.map_or(0, |s| s.capacity);
         self.shield_ticks = 0;
+        self.electronic_damage = 0;
         self.rounds = combat.magazine().map_or(0, |m| m.capacity);
         self.ammo_ticks = 0;
     }
@@ -1109,6 +1117,7 @@ impl World {
                 hp: role.max_hp(),
                 charge: 0,
                 shield_ticks: 0,
+                electronic_damage: 0,
                 rounds: 0,
                 ammo_ticks: 0,
                 travel_progress: 0,
@@ -1430,7 +1439,9 @@ impl World {
             return true;
         }
         if self.builder_skirmish() {
-            return !self.units().any(|u| u.weapon_damage().is_some())
+            return !self
+                .units()
+                .any(|u| u.weapon_damage().is_some() && !u.electronics_permanent())
                 && !self.players().any(|player| self.can_arm(player));
         }
         if self.units().any(|u| u.building().is_none()) {
@@ -1525,6 +1536,9 @@ impl World {
                     None
                 }
             });
+            for unit in self.units.values_mut() {
+                unit.recover_electronics();
+            }
             self.move_units();
             self.deliver_ammo();
             if self.tutorial_ed1() {
@@ -1584,8 +1598,10 @@ impl World {
 
     fn fire(&mut self) {
         for unit in self.units.values_mut() {
-            unit.recharge();
-            unit.refill_ammo();
+            if !unit.electronics_offline() {
+                unit.recharge();
+                unit.refill_ammo();
+            }
         }
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
@@ -1598,6 +1614,9 @@ impl World {
         let mut checks = BTreeMap::new();
         let powered = (self.scenario == Scenario::Lc && self.tick >= 94).then(|| self.lc_power().0);
         for (&id, unit) in &self.units {
+            if unit.electronics_offline() {
+                continue;
+            }
             let (target, from, guns) = match unit.role {
                 Role::Vehicle {
                     order: Order::Attack(target),
@@ -1657,6 +1676,7 @@ impl World {
                     m.strike(damage);
                 } else {
                     hits.push(Volley {
+                        electric: weapon.is_some_and(|w| w.electric_beam),
                         target,
                         damage,
                         rounds,
@@ -1680,8 +1700,12 @@ impl World {
         }
         // Commit all shots before casualties. Resolve expanding waves first,
         // then conventional hits in shooter ID order for armor and shields.
+        let mut electrical = Vec::new();
         for hit in hits {
             let target = self.units.get_mut(&hit.target).expect("live volley target");
+            if hit.electric && hit.damage > target.charge {
+                electrical.push((hit.target, hit.damage - target.charge));
+            }
             target.take_volley(hit.damage, hit.harm, hit.rounds);
         }
         let mut dead = BTreeSet::new();
@@ -1741,6 +1765,9 @@ impl World {
                 dead.insert(*id);
                 return false;
             }
+            if unit.electronics_offline() {
+                return true;
+            }
             unit.check = checks.remove(id);
             unit.air.tick(auxiliary_shots.contains(id));
             let fired = shooters.contains(id);
@@ -1767,6 +1794,17 @@ impl World {
             }
             true
         });
+        // All launches on this tick spend ammunition before a new
+        // disability can stop either gun, independent of shooter ID.
+        for (id, damage) in electrical {
+            // The scripted tunnel guns bind their reload to a moving
+            // blast front. They use their own clock.
+            if !self.quake_gun(id)
+                && let Some(unit) = self.units.get_mut(&id)
+            {
+                unit.electric_hit(damage);
+            }
+        }
         self.clear_dead_targets(&dead);
     }
 

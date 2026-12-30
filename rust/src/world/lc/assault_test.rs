@@ -17,6 +17,7 @@ fn opening(industry: bool) -> Session {
         armor: 0,
         sight: 10,
         travel: Travel::Instant,
+        electronics: None,
         shield: None,
         weapon: None,
     };

@@ -10,6 +10,7 @@ fn hull(max_hp: u16, sight: u8) -> Combat {
         max_hp,
         armor: 0,
         sight,
+        electronics: None,
         shield: None,
         weapon: None,
     }

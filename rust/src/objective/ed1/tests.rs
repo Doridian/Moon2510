@@ -58,6 +58,7 @@ fn opening(ambush: bool) -> (Session, Command) {
         max_hp: 150,
         armor: 0,
         sight: 2,
+        electronics: None,
         shield: None,
         weapon: None,
     };

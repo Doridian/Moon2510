@@ -513,11 +513,11 @@ pub(super) fn unit(
     {
         return;
     }
-    if unit
+    let no_power = unit
         .building()
         .is_some_and(|kind| kind != Building::PowerPlant)
-        && !world.powered(unit.id())
-    {
+        && !world.powered(unit.id());
+    if no_power || (unit.player() == viewer && unit.electronics_offline()) {
         icon.box_at(9, 7, 14, 19, INK);
         icon.bolt();
         icon.stroke([8, 7], [24, 25], 0xff6545);

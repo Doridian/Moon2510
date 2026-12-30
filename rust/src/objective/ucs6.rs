@@ -403,6 +403,7 @@ mod tests {
             travel: Travel::Instant,
             weapon: None,
             armor: 0,
+            electronics: None,
             shield: None,
         };
         let armed = Combat {

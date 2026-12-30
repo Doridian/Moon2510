@@ -15,6 +15,7 @@ fn start(pad: bool) -> Session {
         armor: 0,
         sight: 1,
         travel: Travel::Instant,
+        electronics: None,
         shield: None,
         weapon: None,
     };

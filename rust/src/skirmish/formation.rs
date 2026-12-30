@@ -190,6 +190,7 @@ mod tests {
             max_hp: 100,
             armor: 0,
             sight: 5,
+            electronics: None,
             shield: None,
             travel: Travel::Vehicle { straight: 2 },
             weapon: None,
@@ -260,6 +261,7 @@ mod tests {
                     shallow: speed + 1,
                     deep,
                 },
+                electronics: None,
                 shield: None,
                 weapon: None,
             };

@@ -56,7 +56,10 @@ pub fn ed10_orders(w: &World, player: Player, mission: Ed10) -> Vec<Command> {
                     || player == ED
                         && (e.weapon_damage().is_some()
                             || !w.fog_enabled()
-                            || u.pos().distance(e.pos()) <= 28)
+                            // Keep vehicles clearing their own stronghold.
+                            // Chasing distant buildings pulls the front apart
+                            // and leaves both depots active for the next wave.
+                            || u.pos().distance(e.pos()) <= 16)
             })
             .min_by_key(|e| {
                 (
@@ -127,7 +130,7 @@ pub fn ed10_orders(w: &World, player: Player, mission: Ed10) -> Vec<Command> {
     // Give the tanks time to reach both groups of buildings before the
     // first raid. Scout the briefing markers once with spare couriers
     // while the others continue supplying the advance.
-    if player == ED && w.fog_enabled() && w.tick() == 10_000 {
+    if player == ED && w.fog_enabled() && w.tick() == 9_000 {
         for (u, i) in own()
             .filter(|u| w.supply_payload(u.id()) == Some(500) && u.command().is_none())
             .zip([7, 9, 11, 3, 6, 0, 2])

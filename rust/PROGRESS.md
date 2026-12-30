@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52659032487) passed at rules 84. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52669953469) passed at rules 85. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -62,8 +62,29 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 85, world snapshot 85, save format 3 and TCP protocol 9 are in use.
+Rules 86, world snapshot 86, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Electrical shutdown at rules 86
+
+- [Vehicle electronics](DRIFT.md#electrical-shutdown-at-rules-86) can
+  pause movement, shields, ammunition and both mounts. The owner sees
+  the recovery time or a permanent outage. A skirmish can end in a draw
+  when neither side can ever fire again.
+- The [LC3 exchange](src/world/lc3/tests.rs) saves with both a live beam
+  and a disabled enemy. The gun comes online at 372 and fires at 373.
+  Save checks reject electrical damage beyond hull loss, an active
+  firing check during shutdown or a charged shield on a disabled unit.
+- With fog, ED10 lost all its guns after the first raid. Keeping attacks
+  on unarmed buildings local and scouting earlier led to victory at
+  16,880 with fog and 13,446 without it on seed 12.
+- The full ED and LC campaigns passed. In UCS7 the last walker fell
+  with twelve LC buildings left. Starting the retreat three tiles
+  before firing range kept the walkers alive. The installed mission
+  won at 141,774 with fog and 92,634 without it.
+- Mac and Linux passed strict Clippy and 583 library tests. The Mac
+  passed 103 graphics tests. All 246 files, 52 mixed replays, two
+  recovery checks, the 200-tick flight and three-peer ED6 match agreed.
 
 ### Electric beams at rules 85
 

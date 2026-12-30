@@ -11,12 +11,13 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x55";
+const VERSION: &[u8; 4] = b"M25\x56";
 // The low three bits of the damage byte are ammunition effects.
 const ELECTRIC_BEAM: u8 = 1 << 3;
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
+const ELECTRONICS: u8 = 128;
 
 impl World {
     /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
@@ -80,6 +81,9 @@ impl World {
             if unit.combat.shield.is_some() {
                 bytes.extend(unit.charge.to_le_bytes());
                 bytes.push(unit.shield_ticks);
+            }
+            if unit.combat.electronics.is_some() {
+                bytes.extend(unit.electronic_damage.to_le_bytes());
             }
             if unit.combat.magazine().is_some() {
                 bytes.extend(unit.rounds.to_le_bytes());
@@ -673,7 +677,9 @@ impl World {
             world.validate_air_roster(world.last_id)?;
         }
         for unit in world.units() {
-            if !world.valid_fire_check(unit)
+            if !unit.valid_electronics(world.tick)
+                || unit.electronic_damage != 0 && world.quake_gun(unit.id)
+                || !world.valid_fire_check(unit)
                 || !world.valid_flight(unit)
                 || unit.air.weapon != AirWeapon::None
                     && !world.ucs7()
@@ -1558,7 +1564,7 @@ impl Reader<'_> {
     pub(super) fn combat(&mut self) -> Result<Combat, Error> {
         let max_hp = u16::from_le_bytes(self.take()?);
         let [armor, sight, flags] = self.take()?;
-        if flags > 127 || flags & 1 == 0 && flags & (4 | 16) != 0 {
+        if flags & 1 == 0 && flags & (4 | 16) != 0 {
             return Err(Error::InvalidSnapshot);
         }
         let travel = match flags & (VEHICLE | AMPHIBIOUS | SHIP) {
@@ -1595,6 +1601,18 @@ impl Reader<'_> {
                     capacity: u16::from_le_bytes(self.take()?),
                     period: self.take::<1>()?[0],
                 })
+            } else {
+                None
+            },
+            electronics: if flags & ELECTRONICS != 0 {
+                let spec = super::Electronics {
+                    threshold: u16::from_le_bytes(self.take()?),
+                    recovers: self.flag()?,
+                };
+                if !spec.valid() {
+                    return Err(Error::InvalidSnapshot);
+                }
+                Some(spec)
             } else {
                 None
             },
@@ -1635,6 +1653,11 @@ impl Reader<'_> {
         } else {
             (0, 0)
         };
+        let electronic_damage = if combat.electronics.is_some() {
+            u16::from_le_bytes(self.take()?)
+        } else {
+            0
+        };
         let (rounds, ammo_ticks) = if combat.magazine().is_some() {
             (
                 u16::from_le_bytes(self.take()?),
@@ -1654,6 +1677,7 @@ impl Reader<'_> {
             combat,
             charge,
             shield_ticks,
+            electronic_damage,
             rounds,
             ammo_ticks,
             travel_progress: if combat.travel == Travel::Instant {
@@ -1822,6 +1846,11 @@ pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
             | (u8::from(combat.shield.is_some()) << 1)
             | (u8::from(combat.magazine().is_some()) << 2)
             | movement
+            | if combat.electronics.is_some() {
+                ELECTRONICS
+            } else {
+                0
+            }
             | (u8::from(combat.weapon.is_some_and(|w| w.burst_hold.is_some())) << 4),
     );
     match combat.travel {
@@ -1848,6 +1877,10 @@ pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
         bytes.extend(s.capacity.to_le_bytes());
         bytes.push(s.period);
     }
+    if let Some(spec) = combat.electronics {
+        bytes.extend(spec.threshold.to_le_bytes());
+        bytes.push(u8::from(spec.recovers));
+    }
 }
 
 #[cfg(test)]
@@ -1873,6 +1906,7 @@ mod tests {
                     armor: 25,
                     sight: 3,
                     travel,
+                    electronics: None,
                     shield: None,
                     weapon: None,
                 };
@@ -1886,8 +1920,8 @@ mod tests {
                     assert!(Reader(&bytes[..n]).combat().is_err());
                 }
                 // Reject mixed travel flags, zero land speed on hovercraft,
-                // and any travel time whose diagonal would overflow.
-                for flags in [tag | VEHICLE, AMPHIBIOUS | SHIP, 128] {
+                // missing electronics data and diagonal travel overflow.
+                for flags in [tag | VEHICLE, AMPHIBIOUS | SHIP, tag | ELECTRONICS] {
                     let mut bad = bytes.clone();
                     bad[4] = flags;
                     assert!(Reader(&bad).combat().is_err());

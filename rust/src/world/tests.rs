@@ -294,6 +294,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
         armor: 10,
         sight: 31,
         travel: Travel::Instant,
+        electronics: None,
         shield: None,
         weapon: Some(Weapon {
             rounds: 1,
@@ -840,6 +841,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
         armor: 0,
         sight: 2,
         travel: Travel::Instant,
+        electronics: None,
         shield: None,
         weapon: None,
     };
@@ -867,6 +869,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 armor: 15,
                 sight: 3,
                 travel: Travel::Instant,
+                electronics: None,
                 shield: None,
                 weapon: Some(Weapon {
                     rounds: 1,

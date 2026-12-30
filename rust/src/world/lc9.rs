@@ -344,6 +344,7 @@ fn technician_interchange() {
         armor: 0,
         sight: 4,
         travel: Travel::Instant,
+        electronics: None,
         shield: None,
         weapon: None,
     };

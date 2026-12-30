@@ -18,6 +18,7 @@ fn opening(crowded: bool) -> Session {
         max_hp: 100,
         sight: 8,
         armor: 0,
+        electronics: None,
         shield: None,
         travel: Travel::Instant,
         weapon: None,
