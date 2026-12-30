@@ -628,6 +628,10 @@ mod tests {
         opts.turns = Some(29);
         let joined = form.options(&opts)?;
         assert_eq!(joined.turns, Some(150));
+        assert!(matches!(
+            joined.settings,
+            crate::host_settings::Source::Preview { bots: 8 }
+        ));
         assert!(matches!(joined.mode, Mode::Join(addr) if addr == "192.0.2.8:2501"));
         assert!(joined.auto && joined.bots.is_empty());
         assert_eq!((joined.host_slot, joined.slot), (Some(1), Some(5)));
@@ -647,6 +651,7 @@ mod tests {
             form.config.address = "192.0.2.8".into();
             form.config.port = "2501".into();
             assert_eq!(form.options(&opts)?.turns, Some(29));
+            assert!(form.options(&opts)?.settings == crate::host_settings::Source::Manual);
         }
         form.adopt(&settings);
         form.apply(Input::Change(ROLE, true));

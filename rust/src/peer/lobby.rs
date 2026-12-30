@@ -4,12 +4,12 @@
 use super::recovery::{self, Negotiation, Offer, Recovery};
 use super::settings::{self, HostSettings, SkirmishMap};
 use super::{
-    Guests, HELLO_BYTES, Links, Peer, READY, TIMEOUT, configure, header, hello, invalid,
-    parse_header, state_checksum,
+    Guests, HELLO_BYTES, Links, PREVIEW_BYTES, PREVIEW_CHANGED, PREVIEW_JOIN, Peer, READY, TIMEOUT,
+    configure, header, hello, invalid, parse_header, state_checksum,
 };
 use crate::land::Land;
 use crate::objective::Objective;
-use crate::session::{Session, terrain_id};
+use crate::session::{Session, take, terrain_id};
 use crate::turns::MachineId;
 use crate::world::Player;
 use std::io::{self, Read, Write};
@@ -69,7 +69,7 @@ impl<'a> Lobby<'a> {
 
     /// Allow a guest to preview a new skirmish without joining. The caller
     /// supplies the original terrain source, seed and effective turn limit.
-    /// Serve previews and check their turn limits through `enqueue` and
+    /// Serve previews and check turn limits and bot slots through `enqueue` and
     /// `poll`. Blocking `admit` only accepts ordinary joins.
     pub fn with_settings(mut self, map: SkirmishMap, seed: u64, turns: u32) -> io::Result<Self> {
         if self.settings.is_some() || !self.pending.is_empty() || !self.guests.is_empty() {
@@ -132,7 +132,7 @@ impl<'a> Lobby<'a> {
     fn settings_reply(&mut self) -> Option<[u8; settings::REPLY_BYTES]> {
         let open = self.open_slots().fold(0, |mask, id| mask | (1 << id.0));
         let info = self.settings.as_mut()?;
-        info.bots = self.bots.iter().fold(0, |mask, id| mask | (1 << id.0));
+        info.bots = bot_mask(&self.bots);
         info.open = open;
         Some(settings::encode(info))
     }
@@ -208,8 +208,8 @@ impl<'a> Lobby<'a> {
             sent: 0,
             received: 0,
             input: [0; HELLO_BYTES],
-            turns: [0; 4],
-            turn_bytes: 0,
+            preview: [0; PREVIEW_BYTES],
+            preview_bytes: 0,
             offer: [0; recovery::OFFER],
             offered: 0,
             reply: None,
@@ -277,21 +277,25 @@ impl<'a> Lobby<'a> {
             );
         }
         let pending = &mut self.pending[i];
-        // The simulation checksum excludes the host's turn limit. A guest
-        // joining from a preview requires both to match, even after a restart.
+        // Check the host-controlled slots and turn limit on every preview
+        // join. Other guests may have filled open seats since the query.
         let preview = self
             .settings
             .as_ref()
-            .filter(|_| pending.input.starts_with(b"M25J"));
-        let magic = if preview.is_some() { *b"M25J" } else { magic };
+            .filter(|_| pending.input.starts_with(&PREVIEW_JOIN));
+        let magic = if preview.is_some() {
+            PREVIEW_JOIN
+        } else {
+            magic
+        };
         let (slot, other) = parse_header(&pending.input, self.host, self.host, self.count, magic)?;
         // Consume the complete join before a possible SLOT_TAKEN response.
         // Closing with unread bytes can reset the guest's connection.
         if preview.is_some()
             && !read_part(
                 &mut pending.stream,
-                &mut pending.turns,
-                &mut pending.turn_bytes,
+                &mut pending.preview,
+                &mut pending.preview_bytes,
             )?
         {
             return Ok(Progress::Pending);
@@ -302,10 +306,14 @@ impl<'a> Lobby<'a> {
                 if other != *state {
                     return Err(invalid("different starting state or map"));
                 }
-                if let Some(settings) = preview
-                    && u32::from_le_bytes(pending.turns) != settings.turns
-                {
-                    return Err(invalid("different turn limit from preview"));
+                if let Some(settings) = preview {
+                    let mut input = pending.preview.as_slice();
+                    let turns = u32::from_le_bytes(take(&mut input)?);
+                    let bots = u16::from_le_bytes(take(&mut input)?);
+                    if turns != settings.turns || bots != bot_mask(&self.bots) {
+                        let _ = pending.stream.write_all(&[PREVIEW_CHANGED]);
+                        return Err(invalid("different turn limit or bot slots from preview"));
+                    }
                 }
                 pending.stream.set_nonblocking(false)?;
             }
@@ -377,6 +385,10 @@ impl<'a> Lobby<'a> {
     }
 }
 
+fn bot_mask(bots: &[MachineId]) -> u16 {
+    bots.iter().fold(0, |mask, id| mask | (1 << id.0))
+}
+
 fn check_guest(bots: &[MachineId], slot: MachineId, stream: &mut TcpStream) -> io::Result<()> {
     if bots.contains(&slot) {
         let _ = stream.write_all(&[super::SLOT_TAKEN]);
@@ -409,8 +421,8 @@ struct Pending {
     sent: usize,
     received: usize,
     input: [u8; HELLO_BYTES],
-    turns: [u8; 4],
-    turn_bytes: usize,
+    preview: [u8; PREVIEW_BYTES],
+    preview_bytes: usize,
     offer: Offer,
     offered: usize,
     reply: Option<[u8; settings::REPLY_BYTES]>,
@@ -575,8 +587,10 @@ mod tests {
         for (opening, accepted) in [(&other, false), (&game, true)] {
             let (server, mut client) = sockets();
             lobby.enqueue(server, now).unwrap();
-            let mut request = header(guest, host, 3, *b"M25J", state_checksum(opening)).to_vec();
+            let mut request =
+                header(guest, host, 3, PREVIEW_JOIN, state_checksum(opening)).to_vec();
             request.extend(preview.turns.to_le_bytes());
+            request.extend(preview.bots.to_le_bytes());
             client.write_all(&request).unwrap();
             let result = admission(&mut lobby, now);
             if accepted {
@@ -818,7 +832,7 @@ mod tests {
 
     #[test]
     #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
-    fn preview_join_requires_the_original_state_and_turn_limit() {
+    fn preview_join_requires_the_original_state_limit_and_bot_mask() {
         let game = match_for(3);
         let host = MachineId(0);
         let guest = MachineId(1);
@@ -831,17 +845,20 @@ mod tests {
             .unwrap()
             .with_bots(&[MachineId(2)])
             .unwrap();
-        let join = |state| header(guest, host, 3, *b"M25J", state);
+        let join = |state| header(guest, host, 3, PREVIEW_JOIN, state);
+        let bots = 1u16 << 2;
 
-        // Even a matching map cannot compensate for a changed turn limit.
-        for (state, limit, reason) in [
-            (checksum, turns.swap_bytes(), "turn limit"),
-            (checksum ^ 1, turns, "starting state"),
+        for (state, limit, mask, reason) in [
+            (checksum, turns.swap_bytes(), bots, "turn limit"),
+            (checksum ^ 1, turns, bots, "starting state"),
+            (checksum, turns, 0, "bot slots"),
+            (checksum, turns, bots.swap_bytes(), "bot slots"),
         ] {
             let (server, mut client) = sockets();
             lobby.enqueue(server, now).unwrap();
             let mut request = join(state).to_vec();
             request.extend(limit.to_le_bytes());
+            request.extend(mask.to_le_bytes());
             client.write_all(&request).unwrap();
             let error = admission(&mut lobby, now).unwrap_err();
             assert!(error.to_string().contains(reason), "{error}");
@@ -852,15 +869,16 @@ mod tests {
         client.set_read_timeout(Some(TIMEOUT)).unwrap();
         lobby.enqueue(server, now).unwrap();
         client.write_all(&join(checksum)).unwrap();
-        for (i, byte) in turns.to_le_bytes().into_iter().enumerate() {
+        let fields = turns.to_le_bytes().into_iter().chain(bots.to_le_bytes());
+        for (i, byte) in fields.enumerate() {
             assert!(lobby.poll(now).is_empty());
             assert!(lobby.open_slots().eq([guest]));
-            assert_eq!(lobby.pending[0].turn_bytes, i);
+            assert_eq!(lobby.pending[0].preview_bytes, i);
             client.write_all(&[byte]).unwrap();
-            if i < 3 {
+            if i + 1 < PREVIEW_BYTES {
                 for _ in 0..2000 {
                     assert!(lobby.poll(now).is_empty());
-                    if lobby.pending[0].turn_bytes > i {
+                    if lobby.pending[0].preview_bytes > i {
                         break;
                     }
                     std::thread::sleep(Duration::from_millis(1));
@@ -881,12 +899,81 @@ mod tests {
 
     #[test]
     #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn changed_bot_seats_require_a_fresh_preview_but_other_guests_can_join() {
+        let game = match_for(4);
+        let now = Instant::now();
+        let host = MachineId(0);
+        let guest = MachineId(2);
+        let lobby_for = |bot| {
+            Lobby::new(host, &game)
+                .unwrap()
+                .with_bots(&[MachineId(bot)])
+                .unwrap()
+                .with_settings(SkirmishMap::Loose, 42, 50)
+                .unwrap()
+        };
+        let fetch = |lobby: &mut Lobby<'_>| {
+            let (server, client) = sockets();
+            lobby.enqueue(server, now).unwrap();
+            let query = std::thread::spawn(move || settings::query_settings(client));
+            finish_query(lobby, now);
+            query.join().unwrap().unwrap()
+        };
+        let join = |lobby: &mut Lobby<'_>, preview: HostSettings| {
+            let (server, client) = sockets();
+            lobby.enqueue(server, now).unwrap();
+            let opening = game.fork();
+            std::thread::spawn(move || {
+                Peer::join_preview(client, guest, host, &opening, preview.turns, preview.bots)
+            })
+        };
+        let old = fetch(&mut lobby_for(1));
+        assert_eq!(old.open, 0b1100);
+        // The replacement lobby has the same number of bots and P2 is
+        // still available. No settings query has yet reached this lobby.
+        let mut lobby = lobby_for(3);
+        let stale = join(&mut lobby, old);
+        assert!(
+            admission(&mut lobby, now)
+                .unwrap_err()
+                .to_string()
+                .contains("bot slots")
+        );
+        let error = stale.join().unwrap().err().unwrap();
+        assert!(
+            error.to_string().contains("Refresh host settings"),
+            "{error}"
+        );
+        assert!(lobby.open_slots().eq([MachineId(1), guest]));
+
+        let fresh = fetch(&mut lobby);
+        assert_eq!(fresh.open, 0b0110);
+        let (server, mut other) = sockets();
+        other
+            .write_all(&header(
+                MachineId(1),
+                host,
+                4,
+                *b"M25P",
+                state_checksum(&game),
+            ))
+            .unwrap();
+        assert_eq!(lobby.admit(server).unwrap(), MachineId(1));
+        let retry = join(&mut lobby, fresh);
+        assert_eq!(admission(&mut lobby, now).unwrap(), guest);
+        let owner = lobby.start().unwrap();
+        assert_eq!(owner.bots, [MachineId(3)]);
+        assert_eq!(retry.join().unwrap().unwrap().machine, guest);
+    }
+
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
     fn preview_join_needs_an_advertisement_and_cannot_extend_the_deadline() {
         let game = match_for(2);
         let host = MachineId(0);
         let guest = MachineId(1);
         let now = Instant::now();
-        let join = header(guest, host, 2, *b"M25J", state_checksum(&game));
+        let join = header(guest, host, 2, PREVIEW_JOIN, state_checksum(&game));
         for mut lobby in [
             Lobby::new(host, &game).unwrap(),
             Lobby::recovery(host, Recovery::new(&game)).unwrap(),
@@ -904,19 +991,29 @@ mod tests {
             .unwrap()
             .with_settings(SkirmishMap::Mission, 42, 99)
             .unwrap();
+        // The legacy limit-only preview must not bypass the roster check.
+        let (server, mut legacy) = sockets();
+        lobby.enqueue(server, now).unwrap();
+        let mut old = header(guest, host, 2, *b"M25J", state_checksum(&game)).to_vec();
+        old.extend(99u32.to_le_bytes());
+        legacy.write_all(&old).unwrap();
+        let error = admission(&mut lobby, now).unwrap_err();
+        assert!(error.to_string().contains("peer protocol"), "{error}");
+        assert!(lobby.open_slots().eq([guest]));
+
         let (server, mut client) = sockets();
         lobby.enqueue(server, now).unwrap();
         client.write_all(&join).unwrap();
-        client.write_all(&[99, 0, 0]).unwrap();
+        client.write_all(&[99, 0, 0, 0, 0]).unwrap();
         let almost = now + TIMEOUT - Duration::from_millis(1);
         for _ in 0..2000 {
             assert!(lobby.poll(almost).is_empty());
-            if lobby.pending[0].turn_bytes == 3 {
+            if lobby.pending[0].preview_bytes == 5 {
                 break;
             }
             std::thread::sleep(Duration::from_millis(1));
         }
-        assert_eq!(lobby.pending[0].turn_bytes, 3);
+        assert_eq!(lobby.pending[0].preview_bytes, 5);
         client.write_all(&[0]).unwrap();
         let mut result = lobby.poll(now + TIMEOUT);
         assert_eq!(

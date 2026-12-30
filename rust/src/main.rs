@@ -318,9 +318,22 @@ fn fresh_map(opts: &options::Options) -> Option<SkirmishMap> {
     }
 }
 
+enum LobbySettings {
+    Manual,
+    Advertise {
+        map: SkirmishMap,
+        seed: u64,
+        turns: u32,
+    },
+    Preview {
+        turns: u32,
+        bots: u16,
+    },
+}
+
 fn connect(
     mode: &Mode,
-    settings: Option<(SkirmishMap, u64, u32)>,
+    settings: LobbySettings,
     bots: &[u8],
     player: Player,
     host: MachineId,
@@ -353,7 +366,7 @@ fn connect(
         Mode::Host(addr) => match start {
             Start::Game(game) => {
                 let mut lobby = Lobby::new(host, &game)?;
-                if let Some((map, seed, turns)) = settings {
+                if let LobbySettings::Advertise { map, seed, turns } = settings {
                     lobby = lobby.with_settings(map, seed, turns)?;
                 }
                 let lobby = start_lobby(addr, host, lobby, bots, false, progress)?;
@@ -391,8 +404,8 @@ fn connect(
             let me = MachineId(player.0);
             match start {
                 Start::Game(game) => {
-                    let peer = if let Some((_, _, turns)) = settings {
-                        Peer::join_preview(stream, me, host, &game, turns)?
+                    let peer = if let LobbySettings::Preview { turns, bots } = settings {
+                        Peer::join_preview(stream, me, host, &game, turns, bots)?
                     } else {
                         Peer::join_host(stream, me, host, &game)?
                     };
@@ -1026,12 +1039,9 @@ fn prepare_observed(
         .then(|| host_settings::fetch(&mut opts, progress))
         .transpose()?;
     // Manual guests may still choose a local limit for a partial game.
-    let advertised =
-        if matches!(opts.mode, Mode::Host(_)) || opts.settings != host_settings::Source::Manual {
-            fresh_map(&opts)
-        } else {
-            None
-        };
+    let advertised = matches!(opts.mode, Mode::Host(_))
+        .then(|| fresh_map(&opts))
+        .flatten();
     let browsing = matches!(opts.map, Map::Browse(_));
     // A confirmed graphical setup already owns the frozen game.
     let file = if input.is_none() {
@@ -1194,6 +1204,9 @@ fn prepare_observed(
     }
     if let Some(settings) = preview {
         host_settings::verify(game, &settings)?;
+        opts.settings = host_settings::Source::Preview {
+            bots: settings.bots,
+        };
     }
     if game.next_sequences().len() < 2 && playback.is_none() {
         return Err("skirmish requires at least two machines".into());
@@ -1340,7 +1353,20 @@ fn prepare_observed(
             surface.map_or(default, Surface::turns)
         })
     };
-    let settings = advertised.map(|map| (map, opts.seed.unwrap_or(2510), remaining));
+    let settings = if let Some(map) = advertised {
+        LobbySettings::Advertise {
+            map,
+            seed: opts.seed.unwrap_or(2510),
+            turns: remaining,
+        }
+    } else if let host_settings::Source::Preview { bots } = opts.settings {
+        LobbySettings::Preview {
+            turns: remaining,
+            bots,
+        }
+    } else {
+        LobbySettings::Manual
+    };
     let connection = connect(
         &opts.mode, settings, &opts.bots, player, host, start, progress,
     );

@@ -10,6 +10,20 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Confirming bot assignments at rules 117
+
+A Rust guest could import a four-player arena with a bot in slot 1
+and still join slot 2 after the host restarted with bots in 1 and 3.
+The opening checksum omits controller assignments so a different host
+can resume the save. Preview joins now include the advertised turn
+limit (u32) and bot mask (u16) in little-endian order after the M25K
+header. A stale preview fails before admission. Another guest joining
+a different free seat remains valid.
+
+Use matching builds for preview joins. Older M25J preview greetings
+lack a mask and fail closed. Manual joins, recovery, save and replay
+bytes are unchanged. Independent terminal inspection reserves no seats.
+
 ## Required building footprints at rules 117
 
 With no mesh archive, the Rust loader previously assumed single-tile
@@ -793,10 +807,8 @@ with `!` require explicit selection. Both players must select the
 same construction mode.
 
 Both the graphical guest form and `join --from-host` copy the host's
-turn limit. A guest using that preview sends an M25J greeting with
-four extra bytes for the limit. The host checks it against the current
-opening before admitting the guest. This covers a host restarting on
-the same endpoint with a different limit. Manual joins retain the M25P
+turn limit and host-controlled bot slots. See the M25K update above.
+Manual joins retain the M25P
 greeting and can choose different local limits. The default
 uses the actual world type, including a restored builder skirmish.
 

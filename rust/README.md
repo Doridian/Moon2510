@@ -2197,6 +2197,9 @@ Previewing a fresh skirmish can switch between the built-in maps. It
 keeps local file paths and checks the terrain and starting state before
 changing the form. It leaves slots open until guests join, so two guests
 can see the same free slot. Refresh with **F** if another player takes it.
+If the host changes the turn limit or moves a host-controlled bot, the
+join also fails. Refresh and review the new settings before joining.
+Other guests can fill different seats without invalidating your preview.
 For saves, recovery or scripted games, agree on settings and slots manually.
 
 Click a field or use Tab. Typing replaces the selected address or port.
@@ -2226,7 +2229,8 @@ target/release/moon2510 join 127.0.0.1:2510 --from-host
 
 `--from-host` fetches the current settings again, checks the opening
 locally and asks for the lowest free slot. Add `--slot N` for a specific
-seat. If another player takes the seat, inspect again and retry.
+seat. If another player takes the seat or the turn limit or host bot
+assignments change during the join, inspect again and retry.
 You can still use `--window`, `--auto`, `--record`, `--autosave` and
 `--save`. Built-in maps need no flags.
 

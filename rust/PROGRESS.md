@@ -75,6 +75,15 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Joining the previewed roster
+
+- [Lobby](src/peer/lobby.rs) and [guest](src/peer.rs) now check the
+  host bot mask with the turn limit on M25K preview joins. Both **F**
+  and `join --from-host` keep that mask separate from the guest's
+  controllers. See [behavior and compatibility](DRIFT.md).
+- The Linux peer and host-bot tests passed, covering fragmented requests,
+  changed slots, retry, timeout and rejection of old preview greetings.
+
 ### Overlapping projectile launches
 
 - [Snapshot loading](src/world/projectile.rs) tracks the minimum refill

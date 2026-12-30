@@ -192,7 +192,11 @@ impl Config {
         // A remote limit belongs only to the current guest connection.
         if let Some(roster) = &self.roster {
             game.turns = Some(roster.turns);
-            game.settings = crate::host_settings::Source::Preview;
+            let bots = roster
+                .bots
+                .iter()
+                .fold(0u16, |mask, &slot| mask | (1 << slot));
+            game.settings = crate::host_settings::Source::Preview { bots };
         }
         game.auto = self.auto;
         game.setup = false;

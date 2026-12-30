@@ -11,8 +11,8 @@ use std::time::Duration;
 pub(super) enum Source {
     Manual,
     Query,
-    #[cfg(feature = "graphics")]
-    Preview,
+    // Host-controlled machines seen during setup, never local bot orders.
+    Preview { bots: u16 },
 }
 
 fn query(addr: &str, progress: &Progress) -> Result<HostSettings> {
