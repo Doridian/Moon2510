@@ -157,8 +157,14 @@ impl World {
                 Err(Error::NoResources)
             };
         }
-        // A stopped vehicle may still need to deliver a deposit's final load.
-        if self.resources(at) == 0 && (unit.cargo() == 0 || !self.remaining.contains_key(&at)) {
+        // New orders already require sight in issue(). A restored route
+        // may target a previously seen deposit depleted under fog. A
+        // loaded vehicle can still deliver the last load in either case.
+        let visible = self.visible(unit.player, at);
+        if !visible && !self.explored(unit.player, at)
+            || self.resources(at) == 0
+                && (!self.remaining.contains_key(&at) || visible && unit.cargo() == 0)
+        {
             return Err(Error::NoResources);
         }
         if !self
@@ -298,7 +304,8 @@ impl World {
             let stop = if carrier {
                 !docks[slot].iter().any(|d| d.mine.at == at) || empty && !self.mine_available(at)
             } else {
-                factories[slot].is_empty() || empty && self.remaining.get(&at) == Some(&0)
+                factories[slot].is_empty()
+                    || empty && self.remaining.get(&at) == Some(&0) && self.visible(player, at)
             };
             let unit = self.units.get_mut(&id).expect("vehicle still present");
             if stop && let Role::Vehicle { order, .. } = &mut unit.role {
@@ -335,5 +342,165 @@ fn hidden_ore_never_masks_a_visible_deposit_in_the_preview() {
             Some(if ore == 0 { visible } else { hidden })
         );
         assert_eq!(w.snapshot(), before);
+    }
+}
+
+#[cfg(test)]
+mod depletion {
+    use super::*;
+    use crate::land::Land;
+    use crate::world::{Command, UnitId};
+
+    const RED: Player = Player(0);
+    const BLUE: Player = Player(1);
+    const ORE: Pos = Pos { x: 23, y: 2 };
+
+    fn race(start: Pos) -> (World, UnitId, UnitId) {
+        let mut w = World::new(Land::arena(), 12);
+        w.spawn_factory(RED, Pos { x: 1, y: 1 }).unwrap();
+        let red = w.spawn(RED, start).unwrap();
+        w.spawn_factory(BLUE, Pos { x: 24, y: 3 }).unwrap();
+        let blue = w.spawn(BLUE, Pos { x: 24, y: 2 }).unwrap();
+        assert_eq!(w.resources(ORE), 160);
+        (w, red, blue)
+    }
+
+    fn harvest(unit: UnitId) -> Command {
+        Command::Harvest { unit, at: ORE }
+    }
+
+    fn reject_probe(w: &mut World, unit: UnitId) {
+        assert!(!w.visible(RED, ORE));
+        let before = w.snapshot();
+        assert_eq!(w.issue(RED, harvest(unit)), Err(Error::NoResources));
+        assert_eq!(w.snapshot(), before);
+    }
+
+    fn resume(w: &World) -> World {
+        let bytes = w.snapshot();
+        let restored = World::restore(w.land().clone(), &bytes).unwrap();
+        assert_eq!(restored.snapshot(), bytes);
+        restored
+    }
+
+    fn reject_route(w: &World, id: UnitId, at: Pos) {
+        let mut forged = w.clone();
+        let Role::Vehicle { order, .. } = &mut forged.units.get_mut(&id).unwrap().role else {
+            unreachable!()
+        };
+        *order = Order::Harvest(at);
+        assert!(matches!(
+            World::restore(w.land().clone(), &forged.snapshot()),
+            Err(Error::InvalidSnapshot)
+        ));
+    }
+
+    #[test]
+    fn hidden_depletion_keeps_the_route_until_the_scout_returns() {
+        let (mut w, red, blue) = race(Pos { x: 1, y: 2 });
+        // Crossing x=12 brings the ore into the outermost sight cell.
+        let scout = w.spawn(RED, Pos { x: 11, y: 2 }).unwrap();
+        let scout_to = |x| Command::Move {
+            unit: scout,
+            to: Pos { x, y: 2 },
+        };
+        w.enable_fog().unwrap();
+        assert!(!w.explored(RED, ORE));
+        reject_probe(&mut w, red);
+        reject_route(&w, red, ORE);
+        w.issue(RED, scout_to(12)).unwrap();
+        w.step().unwrap();
+        assert!(w.visible(RED, ORE));
+        w.issue(RED, harvest(red)).unwrap();
+        w.issue(RED, scout_to(11)).unwrap();
+        w.step().unwrap();
+        assert!(w.explored(RED, ORE));
+        reject_probe(&mut w, scout);
+        // The tile immediately west was scouted too, but never held ore.
+        reject_route(&w, red, Pos { x: 22, y: 2 });
+
+        let mut untouched = w.clone();
+        w.issue(BLUE, harvest(blue)).unwrap();
+        // Blue can unload without moving from the deposit.
+        for left in [60, 60, 0] {
+            w.step().unwrap();
+            untouched.step().unwrap();
+            assert_eq!(w.resources(ORE), left);
+            assert!(!w.visible(RED, ORE));
+            let worker = w.unit(red).unwrap();
+            assert_eq!(worker.command(), Some(harvest(red)));
+            assert_eq!(worker.pos(), untouched.unit(red).unwrap().pos());
+        }
+        reject_probe(&mut w, scout);
+        reject_probe(&mut w, red);
+        // Sight may also return after the harvesting phase of a tick.
+        let mut reinforced = w.clone();
+        reinforced.spawn(RED, Pos { x: 12, y: 2 }).unwrap();
+        assert!(reinforced.visible(RED, ORE));
+        assert_eq!(resume(&reinforced).unit(red).unwrap().command(), None);
+        reject_route(&reinforced, red, ORE);
+
+        let mut restored = resume(&w);
+        for game in [&mut w, &mut restored] {
+            game.step().unwrap();
+            assert!(!game.visible(RED, ORE));
+            assert_eq!(game.unit(red).unwrap().command(), Some(harvest(red)));
+            game.issue(RED, scout_to(12)).unwrap();
+            game.step().unwrap();
+            assert!(game.visible(RED, ORE));
+            assert_eq!(game.unit(red).unwrap().command(), None);
+        }
+        assert_eq!(restored.snapshot(), w.snapshot());
+    }
+
+    #[test]
+    fn visible_depletion_stops_empty_workers_but_the_final_load_is_delivered() {
+        let (mut w, red, blue) = race(Pos { x: 1, y: 2 });
+        w.issue(RED, harvest(red)).unwrap();
+        w.issue(BLUE, harvest(blue)).unwrap();
+        for _ in 0..3 {
+            w.step().unwrap();
+        }
+        assert_eq!(w.resources(ORE), 0);
+        assert_eq!(w.unit(red).unwrap().command(), None);
+        assert_eq!(w.unit(blue).unwrap().command(), Some(harvest(blue)));
+        assert_eq!(w.unit(blue).unwrap().cargo(), 60);
+        let mut restored = resume(&w);
+        restored.step().unwrap();
+        assert_eq!(restored.unit(blue).unwrap().command(), None);
+        assert_eq!(restored.unit(blue).unwrap().cargo(), 0);
+        assert_eq!(restored.income(BLUE), 160);
+    }
+
+    #[test]
+    fn a_returning_worker_cannot_detect_the_other_players_last_pickup() {
+        let (mut w, red, blue) = race(ORE);
+        w.enable_fog().unwrap();
+        w.issue(RED, harvest(red)).unwrap();
+        for _ in 0..13 {
+            w.step().unwrap();
+        }
+        assert_eq!(w.unit(red).unwrap().cargo(), 100);
+        assert_eq!(w.resources(ORE), 60);
+        reject_probe(&mut w, red);
+        w.issue(BLUE, harvest(blue)).unwrap();
+        w.step().unwrap();
+        assert_eq!(w.resources(ORE), 0);
+        reject_probe(&mut w, red);
+        let mut restored = resume(&w);
+        for _ in 0..16 {
+            restored.step().unwrap();
+            assert!(!restored.visible(RED, ORE));
+            assert_eq!(restored.unit(red).unwrap().command(), Some(harvest(red)));
+            if restored.unit(red).unwrap().cargo() == 0 {
+                break;
+            }
+        }
+        assert_eq!(restored.income(RED), 100);
+        assert_eq!(restored.income(BLUE), 60);
+        assert_eq!(
+            resume(&restored).unit(red).unwrap().command(),
+            Some(harvest(red))
+        );
     }
 }

@@ -274,8 +274,11 @@ to bring each other into range. With fog enabled they still scout.
 The turn limit defaults to 200. A limit or an unresolved blockade
 can leave a match in progress.
 
-Vehicles carry up to 100 ore. A harvesting order repeats until the deposit is
-empty. Each unit of ore earns one credit on delivery to a friendly factory.
+Vehicles carry up to 100 ore. To start harvesting, choose a deposit in
+sight. The route repeats until the vehicle is empty and the team can
+see that the deposit is exhausted. If the last ore is taken under fog,
+a worker can head back to check the site after delivering a load.
+Each unit of ore earns one credit on delivery to a friendly factory.
 Changing orders keeps the cargo. To resume delivery, order the vehicle to
 harvest again, even if it carried off the last load. Destroyed vehicles lose
 their cargo. Arena bots can order production, scout, attack and fund

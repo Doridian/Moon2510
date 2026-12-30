@@ -251,6 +251,17 @@ impl World {
         // An old attack order must not keep tracking a target behind the fog.
         let mut lost = Vec::new();
         for unit in self.units() {
+            // A new launch can reveal a dry deposit after harvesting.
+            // Cancel on that same frame so a save is always restorable.
+            if let Order::Harvest(at) = unit.order()
+                && (!unit.is_carrier() || self.tutorial_ucs())
+                && unit.cargo() == 0
+                && self.remaining.get(&at) == Some(&0)
+                && self.visible(unit.player, at)
+            {
+                lost.push(unit.id);
+                continue;
+            }
             let target = match unit.order() {
                 Order::Attack(id) => Some(id),
                 _ => unit.check.map(|c| c.target),
@@ -267,7 +278,7 @@ impl World {
             if let Some(unit) = self.units.get_mut(&id) {
                 unit.check = None;
                 if let Role::Vehicle { order, .. } = &mut unit.role
-                    && matches!(order, Order::Attack(_))
+                    && matches!(order, Order::Attack(_) | Order::Harvest(_))
                 {
                     *order = Order::Idle;
                     unit.travel_progress = 0;

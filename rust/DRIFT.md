@@ -2,13 +2,28 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 114. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 115. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Direct harvesting under fog at rules 115
+
+Rust used to cancel every empty worker's route the instant any player
+exhausted the deposit. That exposed hidden mining in the HUD and on
+the map. Now the worker's team must see the empty deposit. A new
+vehicle revealing it after production also cancels the route before
+saving. The final load can always be delivered. A worker which lost
+sight while unloading may travel back to find the site empty.
+
+New orders require sight as before. A restored route may target an
+explored deposit under fog, even if the ore is gone. Unscouted tiles
+and tiles that never held ore remain invalid. Routes between a mine
+and refinery keep their dock rules. This fixes a Rust information leak.
+The C++ harvesting behavior has not been compared for this case.
 
 ## Network exit and skirmish bots at rules 114
 

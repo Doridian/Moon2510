@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 114, world snapshot 114, save format 3 and TCP protocol 9 are in use.
+Rules 115, world snapshot 115, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,25 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Hidden ore depletion at rules 115
+
+- [Direct routes](src/world/harvest.rs) keep going when a rival takes
+  the last load under fog. [Vision](src/world/vision.rs) also cancels a
+  dry route revealed after production. World magic is now `M25\x73`.
+  Rules 114 recordings, saves and recovery files are incompatible.
+- [The interchange case](tests/ore_fog.rs) hides the deposit at (23, 2).
+  Player 1 exhausts it at tick 8. Player 0 saves an active route at 10
+  and cancels it on sight at 11. Replay and TCP rollback to 10 with the
+  other host must reproduce all five reveal ticks and the tick-15 save.
+  Run `cargo test --locked --test ore_fog` and
+  `cargo test --locked --lib world::harvest`. Both passed on Linux.
+- CI adds `ore-fog.rec`, `ore-fog.txt`, `ore-fog-mid.save` and
+  `ore-fog.save`. Expect 344 files per target. The last verified native
+  comparison in the table above used rules 114.
+- Linux passed 1,015 headless tests, 407 graphics tests and strict
+  Clippy for all targets and features. The installed-data cases are
+  still pending on a machine with the game files.
 
 ### Replay camera, closing the window and bot funding at rules 114
 
