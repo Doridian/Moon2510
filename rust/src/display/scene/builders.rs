@@ -1,4 +1,5 @@
 //! Local shortcuts and queue controls shared by builder modes.
+mod product;
 mod sale;
 use super::{Canvas, GOLD, INK, KeyCode, MUTED, PAPER, art};
 use crate::{Match, Result, display::App};
@@ -905,6 +906,7 @@ impl App {
             u.player(),
             enabled,
         );
+        product::draw(self, c, world, id);
         if let Some((cost, ticks)) = courier {
             production_button(
                 c,

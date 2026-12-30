@@ -1975,6 +1975,12 @@ During construction, your model rises from the foundation. An amber
 line marks the current height. F10 shows the scaffold symbol instead.
 You can still see the building take shape in a replay with `--no-hud`.
 
+In an installed builder skirmish, select your factory and hover over
+**B Add Vehicle** to inspect its design, even during a power outage.
+Range is in tiles. Volley is total damage before armor, across all shots.
+Delay is the weapon's base firing interval in ticks. A second is 20 ticks
+at normal speed. The figures also work with symbols and restored saves.
+
 At close zoom, a factory drawn as a symbol raises its shutter during
 the second half of production. The owner sees green lamps for work in
 progress, amber for a pause or outage and red for a blocked launch.

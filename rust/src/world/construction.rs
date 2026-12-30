@@ -2,6 +2,21 @@
 //! A site reserves its footprint and one future ID until completion or builder loss.
 use super::*;
 
+/// Ground vehicle as ordered from an installed skirmish factory.
+/// Read from the session's recipe, including on machines without the catalog.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FactoryProfile {
+    pub hp: u16,
+    pub armor: u16,
+    pub range_half_tiles: u16,
+    /// Unmitigated damage across all rounds in a volley.
+    pub damage: u16,
+    pub rounds: u16,
+    /// Nominal firing delay in simulation ticks.
+    pub delay: u8,
+    pub effect: &'static str,
+}
+
 /// Current allocations for one player in a builder skirmish.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PowerGrid {
@@ -423,6 +438,36 @@ impl World {
             self.recipe_for(unit.player)?
                 .product(unit.building() == Some(Building::Base)),
         )
+    }
+
+    pub fn factory_profile(&self, viewer: Player, factory: UnitId) -> Option<FactoryProfile> {
+        let unit = self.unit(factory)?;
+        if self.scenario != Scenario::InstalledBuilders
+            || !unit.is_factory()
+            || unit.player != viewer
+        {
+            return None;
+        }
+        let combat = self.production_plan(factory)?.combat;
+        let weapon = combat.weapon?;
+        let effect = match weapon.effect {
+            Effect::Direct => "DIRECT",
+            Effect::Beam(Beam::Electric) => "ELECTRIC",
+            Effect::Beam(Beam::Thermal) => "HEAT",
+            Effect::Ion(_) => "ION",
+            Effect::PointRocket(_) => "ROCKET",
+            Effect::Plasma | Effect::UfoPlasma => "PLASMA",
+            Effect::AirPlasma | Effect::GuidedAir => return None,
+        };
+        Some(FactoryProfile {
+            hp: combat.max_hp,
+            armor: u16::from(combat.armor),
+            range_half_tiles: weapon.range.half_tiles(),
+            damage: weapon.damage,
+            rounds: weapon.rounds,
+            delay: weapon.delay,
+            effect,
+        })
     }
 
     pub fn vehicle_ticks(&self, producer: UnitId) -> u16 {

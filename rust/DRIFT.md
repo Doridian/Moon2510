@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Inspecting an installed skirmish factory
+
+The Rust factory card shows the owner's saved ground product. It uses
+the same per-slot plan as production, including matches with allied
+players using different guns. Local data supplies a name if available.
+The card reports nominal stats. Range excludes the firing tolerance,
+and reloads or burst checks can lengthen the time between volleys.
+There is still no mid-match designer in this mode.
+
 ## Confirming bot assignments at rules 117
 
 A Rust guest could import a four-player arena with a bot in slot 1

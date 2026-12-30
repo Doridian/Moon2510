@@ -75,6 +75,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Factory vehicle inspection
+
+- Hover over **B Add Vehicle** in an installed builder skirmish. The
+  [card](src/display/scene/builders/product.rs) gets the weapon and
+  hull from [the saved production plan](src/world/construction.rs).
+  Only the owner gets a profile. No changes to orders or rules 117.
+- `skirmish_factory_design_interchange` checks the restored queue
+  against the spawned vehicle, including exact half-tile range, armor
+  and rounds per volley. Linux passed this check. The installed
+  Every Army test requires local WDFiles.
+
 ### Joining the previewed roster
 
 - [Lobby](src/peer/lobby.rs) and [guest](src/peer.rs) now check the

@@ -656,6 +656,15 @@ pub(super) mod tests {
                     1105 => {
                         assert_eq!(w.credits(p), balance - product(p).price());
                         assert_eq!(unit(true).production(), Some((1, product(p).ticks() - 305)));
+                        let id = unit(true).id();
+                        let profile = w.factory_profile(p, id).unwrap();
+                        assert_eq!(profile.damage, product(p).damage());
+                        assert_eq!(w.factory_profile(p, unit(false).id()), None);
+                        for other in w.players().filter(|&other| other != p) {
+                            assert_eq!(w.factory_profile(other, id), None);
+                        }
+                        let loaded = Session::restore(w.land().clone(), &game.save()).unwrap();
+                        assert_eq!(loaded.world().factory_profile(p, id), Some(profile));
                         continue;
                     }
                     1110 => {
@@ -683,6 +692,21 @@ pub(super) mod tests {
                 .units()
                 .find(|u| u.player() == p && u.building().is_none() && !u.is_builder())
                 .unwrap();
+            let factory = end
+                .world()
+                .units()
+                .find(|u| u.player() == p && u.is_factory())
+                .unwrap();
+            let profile = end.world().factory_profile(p, factory.id()).unwrap();
+            assert_eq!(profile.hp, vehicle.max_hp());
+            assert_eq!(profile.armor, u16::from(vehicle.armor()));
+            assert_eq!(
+                profile.range_half_tiles,
+                vehicle.weapon_range().half_tiles()
+            );
+            assert_eq!(profile.delay, vehicle.fire_delay());
+            assert_eq!(Some(profile.damage), vehicle.weapon_damage());
+            assert_eq!(profile.rounds, vehicle.combat.weapon.unwrap().rounds);
             assert_eq!(vehicle.max_hp(), product(p).max_hp());
             assert_eq!(vehicle.weapon_damage(), Some(product(p).damage()));
             assert_eq!(end.world().credits(p), balance - product(p).price());
