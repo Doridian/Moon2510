@@ -75,6 +75,15 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Local control after a multiplayer save
+
+- Use `play --load FILE --slot N` with the original terrain flags to
+  resume a skirmish as a saved player. The default remains P0. The
+  window's setup screen already has a side selector.
+- [Local slot tests](tests/local_slot.rs) check that P3 can pause its
+  own production while allied units remain outside its control. Invalid
+  slots and scripted saves reject the override.
+
 ### Resuming a Flat map from the skirmish window
 
 - A windowed guest could fetch a headless host's default Flat map but

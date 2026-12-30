@@ -1268,6 +1268,18 @@ fn prepare_observed(
         slot
     } else if matches!(opts.mode, Mode::Join(_)) {
         options::join_slot(opts.slot, host.0, game.next_sequences().len())?
+    } else if matches!(opts.mode, Mode::Play)
+        && let Some(slot) = opts.slot
+    {
+        // Local control is independent of the host slot. Check the restored
+        // objective too, since a mission can share terrain with a skirmish.
+        if game.objective() != Objective::None {
+            return Err("play --slot requires a skirmish save".into());
+        }
+        if !world.players().any(|p| p.0 == slot) {
+            return Err(format!("player {slot} is absent from this save").into());
+        }
+        slot
     } else {
         host.0
     });

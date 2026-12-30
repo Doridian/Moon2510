@@ -1780,6 +1780,12 @@ target/release/moon2510 play --load match.save --browse "$WD"
 target/release/moon2510 replay match.rec --builders --browse "$WD" --trace
 ```
 
+To resume locally as a particular skirmish player, pass `--slot N` to
+`play --load`. For example, `play --arena --load match.save --slot 3`
+gives you P3's units and vision. Bots take the other sides. Without
+`--slot`, local skirmish play defaults to P0. Scripted games keep their
+assigned side.
+
 Inspection verifies each recorded turn or the latest recoverable
 checkpoint before printing anything to standard output. To compare
 two players' files, compare **Rules**, **Terrain**, **Tick** and

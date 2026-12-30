@@ -80,6 +80,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --teams 0,1,0,1               New skirmish team IDs (0 to 15) in player slot order
                                 Sets --players if omitted. Use at least two teams.
   --slot N                      Guest ID (required for 3+ players unless using --from-host)
+                                With play --load, control this saved skirmish player (default 0).
   --host-slot N                 Host player ID on all peers (default 0, scripted games 1)
   --bots 1,3                    Give these skirmish slots to host-controlled bots
                                 Host or skirmish setup only. Use distinct IDs from 0 to 15.
@@ -714,7 +715,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                     opts.ed4_cargo = Some(amount);
                 }
             }
-            "--slot" => opts.slot = Some(value()?.parse()?),
+            "--slot" if opts.slot.is_none() || matches!(opts.mode, Mode::Join(_)) => {
+                opts.slot = Some(value()?.parse()?)
+            }
             "--placements" => opts.placements = Some(value()?),
             "--auto" => opts.auto = true,
             "--detour" => opts.detour = true,
@@ -957,8 +960,18 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         let option = if opts.setup { "skirmish" } else { "--window" };
         return Err(format!("{option} needs a build with --features graphics").into());
     }
-    if opts.slot.is_some() && !matches!(opts.mode, Mode::Join(_)) {
-        return Err("--slot only applies to join".into());
+    if let Some(slot) = opts.slot
+        && !matches!(opts.mode, Mode::Join(_))
+    {
+        if !matches!(opts.mode, Mode::Play)
+            || opts.load.is_none()
+            || matches!(opts.map, Map::Campaign(..) | Map::Surface(..))
+        {
+            return Err("--slot requires join or play --load with a skirmish save".into());
+        }
+        if slot >= 16 {
+            return Err("--slot must be between 0 and 15".into());
+        }
     }
     if opts.builders
         && !opts.setup
@@ -2070,6 +2083,34 @@ mod tests {
             let mut parts = args.split_whitespace().map(str::to_owned);
             assert!(parse(parts.next().unwrap(), parts).is_err(), "{args}");
         }
+    }
+
+    #[test]
+    fn local_slot_requires_a_saved_skirmish_and_does_not_change_guest_rules() {
+        let args = |line: &str| {
+            let mut args = line.split_whitespace().map(str::to_owned);
+            parse(args.next().unwrap(), args)
+        };
+        let local = args("play --slot 3 --builders --load game").unwrap();
+        assert_eq!(local.slot, Some(3));
+        assert_eq!(local.host_slot, None);
+        for line in [
+            "play --slot 0",
+            "play --load game --slot 16",
+            "play --load game --slot 1 --slot 2",
+            "play --load game --slot 1 --host-slot 0",
+            "play --load game --slot 1 --ucs data",
+            "demo --load game --slot 1",
+            "host addr --load game --slot 1",
+        ] {
+            assert!(args(line).is_err(), "{line}");
+        }
+        let guest = args("join addr --load game --slot 0 --host-slot 2").unwrap();
+        assert_eq!(
+            join_slot(guest.slot, guest.host_slot.unwrap(), 3).unwrap(),
+            0
+        );
+        assert!(join_slot(guest.slot, 0, 3).is_err());
     }
 
     #[test]
