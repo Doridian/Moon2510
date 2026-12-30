@@ -24,6 +24,13 @@ impl Weapon {
     pub(super) fn valid_harm(self) -> bool {
         match self.effect {
             Effect::Direct => self.harm <= 7,
+            Effect::PointRocket => {
+                self.harm == 2
+                    && (1..=4).contains(&self.rounds)
+                    && self.damage.is_multiple_of(self.rounds)
+                    && self.burst_hold == Some(0)
+                    && self.range.half_tiles().is_multiple_of(2)
+            }
             Effect::UfoPlasma => {
                 self.harm == 3
                     && self.rounds == 2

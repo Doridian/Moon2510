@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 104, world snapshot 104, save format 3 and TCP protocol 9 are in use.
+Rules 105, world snapshot 105, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,21 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Point rockets in skirmishes at rules 105
+
+- [Ground](src/world/projectile/rocket_test.rs) and [anti-air](src/world/projectile/rocket_air_test.rs)
+  tests check missed shots, landing, separate and shared launchers,
+  shields, armor, posthumous hits and expiry. The installed update
+  has 69 eligible mounts. Campaign rocket timing stays unchanged.
+- Mac and Linux passed strict Clippy, 739 library, 68 terminal and
+  221 graphical tests. The 55 comparison files matched. Each platform's
+  [recording](src/world/projectile/rocket_exchange.rs) resumed with
+  the other's save at tick 15 with two rockets airborne. The live
+  four-player host change matched all 225 ticks.
+- On Mac the original and updated parameters each passed 149 map and
+  terrain pairs, 131 skirmish resumes and 4,152 objects loaded across
+  103 generic deployments. These checks use local archives only.
 
 ### Skirmish results
 

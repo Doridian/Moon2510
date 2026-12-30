@@ -5,6 +5,12 @@ use super::*;
 #[cfg(test)]
 mod plasma_test;
 #[cfg(test)]
+mod rocket_air_test;
+#[cfg(test)]
+mod rocket_exchange;
+#[cfg(test)]
+mod rocket_test;
+#[cfg(test)]
 mod sky_test;
 #[cfg(test)]
 mod tests;
@@ -14,6 +20,16 @@ mod tests;
 pub enum ProjectileKind {
     Ion,
     Plasma,
+    Rocket,
+}
+
+// The target slot determines what the projectile can hit. Only a
+// separate mount has its own ammunition and firing interval.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RocketPath {
+    Ground,
+    SharedAir,
+    SeparateAir,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,11 +40,13 @@ enum Payload {
     Ufo,
     AntiAir,
     TwinAntiAir,
+    Rocket(RocketPath, u8),
 }
 
 impl Payload {
     fn kind(self) -> ProjectileKind {
         match self {
+            Self::Rocket(..) => ProjectileKind::Rocket,
             Self::Ion(_) => ProjectileKind::Ion,
             Self::Plasma | Self::TwinPlasma | Self::Ufo | Self::AntiAir | Self::TwinAntiAir => {
                 ProjectileKind::Plasma
@@ -36,8 +54,20 @@ impl Payload {
         }
     }
 
-    fn of(gun: Weapon) -> Option<Self> {
+    fn of(gun: Weapon, unit: &Unit, air: bool) -> Option<Self> {
         match (gun.effect, gun.rounds) {
+            (Effect::PointRocket, 1..=4) => {
+                let path = if air {
+                    match unit.air.weapon {
+                        AirWeapon::Shared => RocketPath::SharedAir,
+                        AirWeapon::Separate(_) => RocketPath::SeparateAir,
+                        AirWeapon::None => return None,
+                    }
+                } else {
+                    RocketPath::Ground
+                };
+                Some(Self::Rocket(path, gun.rounds as u8))
+            }
             (Effect::Ion(speed), 1) => Some(Self::Ion(speed)),
             (Effect::Plasma, 1) => Some(Self::Plasma),
             (Effect::Plasma, 2) => Some(Self::TwinPlasma),
@@ -50,6 +80,7 @@ impl Payload {
 
     fn speed(self) -> u32 {
         match self {
+            Self::Rocket(..) => 60,
             Self::Ion(speed) => speed.units(),
             Self::Plasma | Self::TwinPlasma => 120,
             Self::Ufo => 64,
@@ -59,17 +90,25 @@ impl Payload {
 
     fn rounds(self) -> u16 {
         match self {
+            Self::Rocket(_, rounds) => u16::from(rounds),
             Self::TwinPlasma | Self::TwinAntiAir | Self::Ufo => 2,
             Self::Plasma | Self::AntiAir | Self::Ion(_) => 1,
         }
     }
 
     fn anti_air(self) -> bool {
-        matches!(self, Self::AntiAir | Self::TwinAntiAir)
+        self.separate() || matches!(self, Self::Rocket(RocketPath::SharedAir, _))
+    }
+
+    fn separate(self) -> bool {
+        matches!(
+            self,
+            Self::AntiAir | Self::TwinAntiAir | Self::Rocket(RocketPath::SeparateAir, _)
+        )
     }
 
     fn mount(self, unit: &Unit) -> Option<Weapon> {
-        if self.anti_air() {
+        if self.separate() {
             unit.air.separate()
         } else {
             unit.combat.weapon
@@ -78,6 +117,7 @@ impl Payload {
 
     fn effect(self) -> Effect {
         match self {
+            Self::Rocket(..) => Effect::PointRocket,
             Self::Ion(speed) => Effect::Ion(speed),
             Self::Plasma | Self::TwinPlasma => Effect::Plasma,
             Self::Ufo => Effect::UfoPlasma,
@@ -102,7 +142,7 @@ pub(super) struct Shot {
 const HALF_TILE: u32 = 128;
 
 impl Shot {
-    pub(super) fn launch(unit: &Unit, from: Pos, aim: Pos, gun: Weapon) -> Self {
+    pub(super) fn launch(unit: &Unit, from: Pos, aim: Pos, gun: Weapon, air: bool) -> Self {
         Self {
             source: unit.id,
             owner: unit.player,
@@ -112,7 +152,7 @@ impl Shot {
             range: gun.range,
             damage: gun.damage,
             age: 0,
-            payload: Payload::of(gun).expect("validated projectile"),
+            payload: Payload::of(gun, unit, air).expect("validated projectile"),
         }
     }
 
@@ -125,7 +165,14 @@ impl Shot {
     }
 
     fn lifetime(self) -> u32 {
-        let distance = u32::from(self.range.half_tiles()) * HALF_TILE;
+        let distance = if matches!(self.payload, Payload::Rocket(..)) {
+            // Rocket travel extends beyond firing range. The C++ table
+            // rounds the extra half range down in whole tiles first.
+            let tiles = u32::from(self.range.tiles());
+            (tiles + tiles / 2) * (2 * HALF_TILE)
+        } else {
+            u32::from(self.range.half_tiles()) * HALF_TILE
+        };
         (distance + distance / 3) / self.payload.speed()
     }
 
@@ -152,7 +199,13 @@ impl Shot {
         let Some(launch) = w.tick.checked_sub(u64::from(self.age)) else {
             return false;
         };
-        if launch == 0
+        if !self
+            .payload
+            .effect()
+            .projectile(w.generic_skirmish() || w.builder_skirmish())
+            || matches!(self.payload, Payload::Rocket(..))
+                && !self.range.half_tiles().is_multiple_of(2)
+            || launch == 0
             || w.lc9_is_ion(self.source)
             || self.source.get() > w.last_id
             || self.damage == 0
@@ -175,13 +228,13 @@ impl Shot {
         let Some(gun) = self.payload.mount(unit) else {
             return false;
         };
-        let (reload, rounds, timer) = if self.payload.anti_air() {
+        let (reload, rounds, timer) = if self.payload.separate() {
             (unit.air.reload, unit.air.rounds, unit.air.ammo_ticks)
         } else {
             (unit.reload_ticks(), unit.rounds, unit.ammo_ticks)
         };
         unit.player == self.owner
-            && Payload::of(gun) == Some(self.payload)
+            && Payload::of(gun, unit, self.payload.anti_air()) == Some(self.payload)
             && gun.range == self.range
             && gun.damage == self.damage
             && launch >= w.first_vehicle_fire_tick(unit)
@@ -243,7 +296,11 @@ impl World {
                     target: unit.id,
                     damage: shot.damage,
                     rounds: shot.payload.rounds(),
-                    harm: if shot.payload == Payload::Ufo { 3 } else { 5 },
+                    harm: match shot.payload {
+                        Payload::Ufo => 3,
+                        Payload::Rocket(..) => 2,
+                        _ => 5,
+                    },
                 });
                 return false;
             }
@@ -266,6 +323,16 @@ impl World {
                 Payload::Ufo => 4,
                 Payload::AntiAir => 5,
                 Payload::TwinAntiAir => 6,
+                // Keep the one-byte payload. Four possible volley sizes
+                // per path, encoded as the low two bits plus one.
+                Payload::Rocket(path, count) => {
+                    let base = match path {
+                        RocketPath::Ground => 8,
+                        RocketPath::SharedAir => 12,
+                        RocketPath::SeparateAir => 16,
+                    };
+                    base + (count - 1)
+                }
             });
             bytes.extend(s.source.get().to_le_bytes());
             bytes.extend([s.owner.0, u8::from(s.layer == Layer::Tunnel)]);
@@ -300,6 +367,14 @@ impl World {
                     [4] => Payload::Ufo,
                     [5] => Payload::AntiAir,
                     [6] => Payload::TwinAntiAir,
+                    [tag @ 8..=19] => {
+                        let path = match tag {
+                            8..=11 => RocketPath::Ground,
+                            12..=15 => RocketPath::SharedAir,
+                            _ => RocketPath::SeparateAir,
+                        };
+                        Payload::Rocket(path, (tag & 3) + 1)
+                    }
                     _ => return Err(Error::InvalidSnapshot),
                 },
                 source: r.id()?,
@@ -322,7 +397,7 @@ impl World {
             }
             // One order can launch only one volley a tick. A separate
             // anti-air mount has its own cooldown between those launches.
-            let mount = (shot.source, shot.payload.anti_air());
+            let mount = (shot.source, shot.payload.separate());
             if let Some(older) = last_launch.insert(mount, shot) {
                 let delay = self
                     .unit(shot.source)
@@ -330,7 +405,8 @@ impl World {
                     .map_or(1, |gun| gun.delay);
                 if older.age - shot.age < u16::from(delay)
                     || older.owner != shot.owner
-                    || older.payload != shot.payload
+                    || older.payload.effect() != shot.payload.effect()
+                    || older.payload.rounds() != shot.payload.rounds()
                     || older.range != shot.range
                     || older.damage != shot.damage
                 {

@@ -553,14 +553,16 @@ impl View {
         if !self.intersects(c, head) {
             return;
         }
-        // At launch and on entry from fog the dot gives no bearing.
+        // At launch and on entry from fog the marker gives no bearing.
         let r = (self.size * 0.16).clamp(3., 8.);
         let (streak, glow, core) = match kind {
             ProjectileKind::Ion => (0x6846de, 0x8250ff, 0xdfffff),
             ProjectileKind::Plasma => (0xcf1954, 0xff4566, 0xfff49a),
+            ProjectileKind::Rocket => (0x9e6548, 0xff931f, 0xfff4d8),
         };
-        if previous != current && world.visible_on(player, layer, previous) {
-            let tail = self.center(previous);
+        let tail = (previous != current && world.visible_on(player, layer, previous))
+            .then(|| self.center(previous));
+        if let Some(tail) = tail {
             c.line(tail, head, r, streak);
             c.line(tail, head, r * 0.45, core);
         }
@@ -575,6 +577,23 @@ impl View {
                     let right = [x + radius, y];
                     c.tri(left, [x, y - radius], right, color);
                     c.tri(left, right, [x, y + radius], color);
+                }
+                ProjectileKind::Rocket => {
+                    if let Some([a, b]) = tail {
+                        let (dx, dy) = (x - a, y - b);
+                        let scale = radius / dx.hypot(dy);
+                        let (u, v) = (dx * scale, dy * scale);
+                        c.tri(
+                            [x + 1.6 * u, y + 1.6 * v],
+                            [x - u - v, y - v + u],
+                            [x - u + v, y - v - u],
+                            color,
+                        );
+                    } else {
+                        let half = radius * 0.45;
+                        c.rect(x - radius, y - half, radius * 2., half * 2., color);
+                        c.rect(x - half, y - radius, half * 2., radius * 2., color);
+                    }
                 }
             }
         }
@@ -2372,7 +2391,9 @@ mod tests {
         let player = Player(0);
         let mut camera = Camera::new(&w, player);
         camera.layer = Layer::Tunnel;
-        let view = camera.view(&Canvas::new(1200, 740), &w);
+        let canvas = Canvas::new(1200, 740);
+        let view = camera.view(&canvas, &w);
+        let tail_x = 2. * view.center(Pos { x: 10, y: 6 })[0] / canvas.w - 1.;
         let draw = |layer, from, to, kind| {
             let mut c = Canvas::new(1200, 740);
             let at = |x| Pos { x, y: 6 };
@@ -2384,18 +2405,36 @@ mod tests {
         };
         // Both scouts see x=11. Only the surface scout sees x=12.
         assert!(w.visible(player, Pos { x: 12, y: 6 }));
-        for kind in [ProjectileKind::Ion, ProjectileKind::Plasma] {
+        let kinds = [
+            ProjectileKind::Ion,
+            ProjectileKind::Plasma,
+            ProjectileKind::Rocket,
+        ];
+        for kind in kinds {
             assert!(draw(Layer::Surface, 10, 11, kind).is_empty());
             assert!(draw(Layer::Tunnel, 11, 12, kind).is_empty());
             let launch = draw(Layer::Tunnel, 11, 11, kind);
             assert!(!launch.is_empty());
             assert_eq!(draw(Layer::Tunnel, 12, 11, kind), launch);
-            assert!(draw(Layer::Tunnel, 10, 11, kind).len() > launch.len());
+            // A visible streak reaches the previous cell, regardless of the
+            // number of triangles used to draw the head at launch.
+            let moving = draw(Layer::Tunnel, 10, 11, kind);
+            assert!(
+                moving
+                    .iter()
+                    .any(|(pos, _)| (pos[0] - tail_x).abs() < 0.0001)
+            );
+            assert!(launch.iter().all(|(pos, _)| pos[0] > tail_x));
         }
-        let ion = draw(Layer::Tunnel, 11, 11, ProjectileKind::Ion);
-        let plasma = draw(Layer::Tunnel, 11, 11, ProjectileKind::Plasma);
-        assert_ne!(ion[0].0, plasma[0].0);
-        assert_ne!(ion[0].1, plasma[0].1);
+        for from in [10, 11] {
+            let trails = kinds.map(|kind| draw(Layer::Tunnel, from, 11, kind));
+            for (i, a) in trails.iter().enumerate() {
+                for b in &trails[..i] {
+                    assert_ne!(a[0].1, b[0].1);
+                    assert!(a.iter().map(|v| v.0).ne(b.iter().map(|v| v.0)));
+                }
+            }
+        }
     }
 
     #[test]

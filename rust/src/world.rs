@@ -358,14 +358,18 @@ pub(crate) enum Effect {
     Plasma,
     UfoPlasma,
     AirPlasma,
+    PointRocket,
 }
 
 impl Effect {
-    fn projectile(self) -> bool {
-        matches!(
-            self,
-            Self::Ion(_) | Self::Plasma | Self::AirPlasma | Self::UfoPlasma
-        )
+    // Scripted missions and their paired integral turrets still resolve
+    // point rockets immediately. Only skirmishes launch these in flight.
+    fn projectile(self, skirmish: bool) -> bool {
+        (skirmish && self == Self::PointRocket)
+            || matches!(
+                self,
+                Self::Ion(_) | Self::Plasma | Self::AirPlasma | Self::UfoPlasma
+            )
     }
 }
 
@@ -1878,9 +1882,17 @@ impl World {
             for _ in 0..guns {
                 if let Some(m) = self.golan.as_mut().filter(|m| m.hits_hq(id, target)) {
                     m.strike(damage);
-                } else if let Some(gun) = weapon.filter(|w| w.effect.projectile()) {
-                    self.projectiles
-                        .push(projectile::Shot::launch(unit, from, impact, gun));
+                } else if let Some(gun) = weapon.filter(|w| {
+                    w.effect
+                        .projectile(self.generic_skirmish() || self.builder_skirmish())
+                }) {
+                    self.projectiles.push(projectile::Shot::launch(
+                        unit,
+                        from,
+                        impact,
+                        gun,
+                        enemy.airborne(),
+                    ));
                     continue;
                 } else {
                     hits.push(Volley {

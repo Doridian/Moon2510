@@ -331,6 +331,7 @@ mod tests {
             jammer.pos,
             Pos { x: 5, y: 7 },
             gun,
+            false,
         ));
         assert!(matches!(restore(&w), Err(Error::InvalidSnapshot)));
     }

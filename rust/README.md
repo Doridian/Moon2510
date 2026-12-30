@@ -1605,6 +1605,15 @@ keep their orders. Orange chevrons mark your destinations. Press A,
 Escape or Backspace to leave targeting mode. Backspace after a click
 undoes the whole unsent formation order.
 
+## Skirmish rockets
+
+Orange trails mark point-fired SR1 and MR1 rockets from the updated
+installed weapon table. The launcher aims at the target's current tile.
+Moving clear or landing before impact can avoid the shot. Another enemy
+on the same path and at the same altitude can still take the hit. A
+launcher assigned to both ground and air targets shares its ammunition
+and cooldown. An independent anti-air launcher reloads separately.
+
 ## Skirmish results
 
 After a win or draw, the window shows each player's surviving vehicles,

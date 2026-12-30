@@ -81,6 +81,8 @@ jobs:
             --trace --save resumed.save >> resumed.txt
           diff -u verified/ticks.txt resumed.txt
           diff -q verified/final.save resumed.save
+      - name: Resume with skirmish rockets in flight
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib rocket_interchange
       - name: Resume during an ore delivery and factory production
         run: |
           play() {
@@ -291,7 +293,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort cover lc assault artillery daylight travel capacity sites tunnel quake bombers convoy expansion breakout rescue capture pact radar dam blockade airlift orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice builderchoice walker pad relay freight landing hover dual cargo shore fleet alliance flight; do
+            for scenario in raid siege escort cover lc assault artillery daylight travel capacity sites tunnel quake bombers convoy expansion breakout rescue capture pact radar dam blockade airlift orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice builderchoice rockets walker pad relay freight landing hover dual cargo shore fleet alliance flight; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done

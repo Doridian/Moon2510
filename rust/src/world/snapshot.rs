@@ -11,12 +11,13 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x68";
+const VERSION: &[u8; 4] = b"M25\x69";
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
 const AIR_PLASMA: u8 = 0x38;
 const UFO_PLASMA: u8 = 0xc8;
+const POINT_ROCKET: u8 = 0xe0;
 const ORIGINAL_ION: u8 = 1 << 7;
 const ION: u8 = 1 << 5;
 const ELECTRIC_BEAM: u8 = 1 << 3;
@@ -1573,6 +1574,7 @@ impl Reader<'_> {
                 PLASMA => Effect::Plasma,
                 AIR_PLASMA => Effect::AirPlasma,
                 UFO_PLASMA => Effect::UfoPlasma,
+                POINT_ROCKET => Effect::PointRocket,
                 _ => return Err(Error::InvalidSnapshot),
             },
             burst_hold: if flags & 16 != 0 {
@@ -1920,6 +1922,7 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
         Effect::Plasma => PLASMA,
         Effect::AirPlasma => AIR_PLASMA,
         Effect::UfoPlasma => UFO_PLASMA,
+        Effect::PointRocket => POINT_ROCKET,
     };
     bytes.extend([w.delay, w.harm | effect]);
     if let Some(hold) = w.burst_hold {
@@ -2113,6 +2116,10 @@ mod tests {
             (Effect::AirPlasma, 0, 1, 5, 0x38),
             (Effect::AirPlasma, 0, 2, 5, 0x38),
             (Effect::UfoPlasma, 0, 2, 3, 0xc8),
+            (Effect::PointRocket, 0, 1, 2, 0xe0),
+            (Effect::PointRocket, 0, 2, 2, 0xe0),
+            (Effect::PointRocket, 0, 3, 2, 0xe0),
+            (Effect::PointRocket, 0, 4, 2, 0xe0),
             (Effect::Beam(Beam::Electric), 9, 1, 5, 0x08),
             (Effect::Beam(Beam::Thermal), 21, 1, 5, 0x10),
         ];
@@ -2133,13 +2140,49 @@ mod tests {
             assert_eq!(input.mount().unwrap(), gun);
             assert!(input.0.is_empty());
             // Try every reserved tag with all eight harm values and each
-            // legal firing profile, including both zero-hold round counts.
+            // legal firing profile, including all zero-hold round counts.
             for byte in 0..=u8::MAX {
                 if cases.iter().any(|&(.., known)| known == byte & 0xf8) {
                     continue;
                 }
                 bytes[8] = byte;
                 assert!(Reader(&bytes).mount().is_err(), "accepted {byte:#04x}");
+            }
+        }
+    }
+
+    #[test]
+    fn point_rocket_mounts_require_whole_tiles_and_equal_damage_per_round() {
+        for rounds in [0, 1, 2, 3, 4, 5, u16::MAX] {
+            for damage in 120..=123 {
+                for half in [1, 2, 5, 6, 509, 510] {
+                    let range = crate::world::WeaponRange::from_half_tiles(half).unwrap();
+                    for burst_hold in [None, Some(0), Some(1)] {
+                        for harm in 0..=7 {
+                            let gun = Weapon {
+                                effect: Effect::PointRocket,
+                                harm,
+                                rounds,
+                                damage,
+                                range,
+                                burst_hold,
+                                ..Weapon::test_gun()
+                            };
+                            let mut bytes = Vec::new();
+                            write_mount(&mut bytes, gun);
+                            let valid = harm == 2
+                                && (1..=4).contains(&rounds)
+                                && damage.is_multiple_of(rounds)
+                                && burst_hold == Some(0)
+                                && half.is_multiple_of(2);
+                            assert_eq!(
+                                Reader(&bytes).mount().ok(),
+                                valid.then_some(gun),
+                                "{gun:?}"
+                            );
+                        }
+                    }
+                }
             }
         }
     }

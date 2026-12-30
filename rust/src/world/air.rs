@@ -16,7 +16,7 @@ impl Weapon {
     pub(super) fn valid_anti_air(self) -> bool {
         matches!(
             self.effect,
-            Effect::Direct | Effect::Beam(_) | Effect::AirPlasma
+            Effect::Direct | Effect::Beam(_) | Effect::AirPlasma | Effect::PointRocket
         ) && self.valid()
     }
 }

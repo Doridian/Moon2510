@@ -44,7 +44,7 @@ impl LcSite {
         c.valid(self.guns == 0)
             && c.travel == Travel::Instant
             // LC sites use the synchronized, immediate firing path.
-            && c.weapon.is_none_or(|gun| !gun.effect.projectile())
+            && c.weapon.is_none_or(|gun| !gun.effect.projectile(false))
             && self.guns <= 2
             && (self.guns != 0) == c.weapon.is_some()
             && (self.guns == 0 || self.kind == 0)

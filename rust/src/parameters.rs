@@ -201,6 +201,7 @@ enum Stats {
     },
     Shot {
         kind: Option<u32>,
+        subkind: Option<u32>,
         speed: Option<u32>,
         harms_area: Option<u32>,
         radius: Option<u32>,
@@ -440,6 +441,7 @@ impl<'a> Reader<'a> {
             }
             Stats::Shot {
                 kind: values[21],
+                subkind: values[22],
                 speed: values[27],
                 harms_area: values[30],
                 radius: values[31],
@@ -1463,6 +1465,7 @@ impl Parameters {
         }
         let Some(Stats::Shot {
             kind: shot_kind,
+            subkind,
             speed,
             harms_area,
             radius,
@@ -1481,6 +1484,21 @@ impl Parameters {
             (Some(3), 3, 8, 5) => Effect::Beam(Beam::Electric),
             (Some(1 | 3), ..) => {
                 return Err(invalid("unsupported beam firing mode, duration or harm"));
+            }
+            // Shot::aim_at_object sends only subkind 1 to a fixed point.
+            // SR2..4 and MR2..4 track their targets even at the same speed.
+            (Some(6), 6, 0, 2)
+                if *subkind == Some(1)
+                    && (*speed, *harms_area, *radius) == (Some(60), Some(0), Some(1))
+                    && *targets == (GROUND | AIR)
+                    && matches!((*mode, *count), (0, 1) | (1, 2..=4) | (2, 1..=2)) =>
+            {
+                Effect::PointRocket
+            }
+            // Earlier SR1/MR1 (40), LCHC (55) and ship artillery (160)
+            // keep their existing direct damage until their flight is modeled.
+            (Some(6), ..) if *subkind == Some(1) && !matches!(speed, Some(40 | 55 | 160)) => {
+                return Err(invalid("unsupported point rocket flight or mount"));
             }
             // Parameters.wd and the first two updates use 64 units per
             // tick. Update21.wd increases both ion rounds to 80.
@@ -2509,6 +2527,75 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn point_rockets_require_matching_selected_round_and_mount() -> io::Result<()> {
+        let load = |mount, flight| -> io::Result<Weapon> {
+            let [kind, targets, mode, shots]: [u32; 4] = mount;
+            let [subkind, speed, burst, area, radius, harm]: [u32; 6] = flight;
+            let mut bytes = group(3);
+            let mut gun = [0; 37];
+            gun[0] = WEAPON;
+            gun[23] = shots;
+            gun[26..33].copy_from_slice(&[kind, targets, 8, 0, mode, 12, 1]);
+            entry(&mut bytes, b"launcher", &gun, Some(b"ordinary"));
+            let mut shot = [0; 36];
+            shot[0] = AMMUNITION;
+            shot[33] = 20;
+            entry(&mut bytes, b"ordinary", &shot, None);
+            shot[21..23].copy_from_slice(&[6, subkind]);
+            shot[27..33].copy_from_slice(&[speed, burst, 0, area, radius, harm]);
+            entry(&mut bytes, b"rocket", &shot, None);
+            bytes.extend([0; 8]);
+            let p = Parameters::parse(&bytes)?;
+            let stats = &p.object("launcher").unwrap().stats;
+            let domain = GROUND | AIR;
+            assert_eq!(p.weapon(stats, domain)?.unwrap().effect, Effect::Direct);
+            Ok(p.weapon_with_ammo(stats, domain, Some("rocket"))?.unwrap())
+        };
+        let rocket = [1, 60, 0, 0, 1, 2];
+        for (mode, shots, rounds) in [
+            (0, 4, 1),
+            (1, 2, 2),
+            (1, 3, 3),
+            (1, 4, 4),
+            (2, 2, 1),
+            (2, 4, 2),
+        ] {
+            let gun = load([6, 3, mode, shots], rocket)?;
+            assert_eq!(gun.effect, Effect::PointRocket);
+            assert_eq!((gun.rounds, gun.damage, gun.harm), (rounds, 20 * rounds, 2));
+            assert_eq!((gun.burst_hold, gun.delay), (Some(0), 12));
+        }
+        let pair = [6, 3, 1, 2];
+        for (subkind, speed) in [(1, 40), (2, 60), (3, 60), (4, 60)] {
+            let gun = load(pair, [subkind, speed, 0, 0, 1, 2])?;
+            assert_eq!(gun.effect, Effect::Direct);
+            assert_eq!((gun.rounds, gun.damage, gun.harm), (2, 40, 2));
+        }
+        for bad in [
+            [4, 3, 1, 2],
+            [6, 1, 1, 2],
+            [6, 2, 1, 2],
+            [6, 3, 1, 1],
+            [6, 3, 1, 5],
+            [6, 3, 2, 6],
+            [6, 3, 3, 2],
+        ] {
+            assert!(load(bad, rocket).is_err(), "{bad:?}");
+        }
+        for bad in [
+            [1, 59, 0, 0, 1, 2],
+            [1, 60, 1, 0, 1, 2],
+            [1, 60, 0, 1, 1, 2],
+            [1, 60, 0, 0, 2, 2],
+            [1, 60, 0, 0, 1, 3],
+            [1, 60, 0, 0, 1, 10],
+        ] {
+            assert!(load(pair, bad).is_err(), "{bad:?}");
+        }
+        Ok(())
+    }
+
+    #[test]
     fn selected_ion_round_requires_a_single_unheld_shot() -> io::Result<()> {
         let load = |mount, flight, text: Option<usize>| -> io::Result<Weapon> {
             let (firing, mode, shots, burst, harm) = mount;
@@ -2869,12 +2956,67 @@ pub(crate) mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_point_rockets_match_placements_and_design_levels() -> io::Result<()> {
+        use crate::mission::{Layer, Location, Placement};
+        let dir = std::env::var_os("MOON_WD").unwrap();
+        let p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
+        let placement = Placement {
+            at: Location {
+                x: 1,
+                y: 1,
+                layer: Layer::Surface,
+            },
+            facing: 0,
+            player: 0,
+            entry: "UCSUHL3".into(),
+            parts: vec!["UCSWBMR3".into()],
+            hp: 100,
+            electronics: 100,
+            shield: -1,
+            links: [None; 2],
+        };
+        let placed = p.placed_combat(&placement)?.weapon.unwrap();
+        assert_eq!(p.air_weapon(&placement.parts)?, AirWeapon::Shared);
+        assert_eq!(placed.effect, Effect::PointRocket);
+        assert_eq!((placed.rounds, placed.damage, placed.harm), (1, 76, 2));
+        let ids = ["UCSUHL3", "UCSWBMR3"].map(|key| {
+            p.design_levels()
+                .find(|(_, _, _, name)| name.eq_ignore_ascii_case(key))
+                .unwrap()
+                .0
+        });
+        let levels = p.installed_ground_designs(ids)?.collect::<Vec<_>>();
+        assert_eq!(levels.len(), 4);
+        for (design, ammo) in levels
+            .iter()
+            .zip(["MIS_MR1", "MIS_MR2", "MIS_MR3", "MIS_MR4"])
+        {
+            assert!(design.can_attack_air() && design.ammo.eq_ignore_ascii_case(ammo));
+            let gun = design.product.combat.weapon.unwrap();
+            if ammo == "MIS_MR1" {
+                assert_eq!(gun, placed);
+            } else {
+                assert_eq!(gun.effect, Effect::Direct, "{ammo}");
+            }
+        }
+        for key in ["LCWHC1", "LCCAA1", "EDWSPECIAL", "LCWAA1"] {
+            let gun = p
+                .weapon(&p.object(key).unwrap().stats, GROUND | AIR)?
+                .unwrap();
+            assert_eq!(gun.effect, Effect::Direct, "{key}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_projectile_counts() -> io::Result<()> {
         let dir = std::env::var_os("MOON_WD").unwrap();
         let p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
         let mut counts = [0; 5];
         let mut electric_beams = 0;
         let mut thermal_beams = 0;
+        let mut point_rockets = [0; 5];
         let mut ion_guns = 0;
         let mut plasma_guns = 0;
         let mut air_plasma = 0;
@@ -2892,6 +3034,12 @@ pub(crate) mod tests {
             match gun.effect {
                 Effect::Beam(Beam::Electric) => electric_beams += 1,
                 Effect::Beam(Beam::Thermal) => thermal_beams += 1,
+                Effect::PointRocket => {
+                    point_rockets[usize::from(gun.rounds)] += 1;
+                    assert_eq!((gun.harm, gun.burst_hold), (2, Some(0)));
+                    assert_eq!(p.weapon(&object.stats, AIR)?, Some(gun));
+                    assert_eq!(p.weapon(&object.stats, GROUND)?, Some(gun));
+                }
                 Effect::Ion(_) => ion_guns += 1,
                 Effect::Plasma => plasma_guns += 1,
                 Effect::AirPlasma => air_plasma += 1,
@@ -2902,6 +3050,7 @@ pub(crate) mod tests {
         assert_eq!(counts, [0, 122, 65, 4, 9]);
         assert_eq!(electric_beams, 11);
         assert_eq!(thermal_beams, 15);
+        assert_eq!(point_rockets, [0, 42, 23, 1, 3]);
         assert_eq!(ion_guns, 8);
         assert_eq!(plasma_guns, 15);
         assert_eq!((air_plasma, ufo_plasma), (2, 1));
