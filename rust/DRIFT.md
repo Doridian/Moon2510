@@ -24,6 +24,13 @@ A stationary guard can repair. Excess points are discarded.
 Rust uses the base rate without influence multipliers. Scripted maps
 keep their existing damage and repair logic. This change does not add
 repair trucks or transfer the ability to generic factory products.
+Electrical damage recovers independently. On a full-strength 72-point
+hit just before a three-point repair, the next tick leaves 71 electrical
+damage and only 69 HP missing. An early implementation rejected that
+valid save. [Snapshot validation](src/world/electronics.rs) now counts
+the two excess points alongside ion damage. It keeps the previous
+bound on unaccounted damage without assuming a repair occurred.
+
 The world snapshot records the rate and rejects an empty rate table,
 an ineligible vehicle or a rate above maximum HP. Use the matching
 build for older recordings and saves.

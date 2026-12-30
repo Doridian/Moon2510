@@ -123,7 +123,7 @@ impl World {
             }
             if unit.combat.electronics.is_some() {
                 bytes.extend(unit.electronic_damage.to_le_bytes());
-                bytes.extend(unit.ion_damage.to_le_bytes());
+                bytes.extend(unit.independent_damage.to_le_bytes());
             }
             if unit.combat.max_temperature != 0 {
                 bytes.extend(unit.temperature.to_le_bytes());
@@ -1880,7 +1880,7 @@ impl Reader<'_> {
         } else {
             (0, 0)
         };
-        let (electronic_damage, ion_damage) = if combat.electronics.is_some() {
+        let (electronic_damage, independent_damage) = if combat.electronics.is_some() {
             (
                 u16::from_le_bytes(self.take()?),
                 u16::from_le_bytes(self.take()?),
@@ -1915,7 +1915,7 @@ impl Reader<'_> {
             charge,
             shield_ticks,
             electronic_damage,
-            ion_damage,
+            independent_damage,
             temperature,
             cooling,
             rounds,

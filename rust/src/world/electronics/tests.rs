@@ -388,3 +388,26 @@ fn restore_accepts_a_recharging_shield_only_after_electronics_recover() {
     reject_change(&w, target, |u| u.electronic_damage = 61);
     step(&mut w);
 }
+
+#[test]
+fn hull_repair_can_leave_more_electrical_damage_than_missing_hp() {
+    let (mut w, unit, target) = duel(beam(146), vehicle(500, true));
+    w.set_self_repair(target, 3).unwrap();
+    w.issue(ATTACKER, Command::Stop { unit }).unwrap();
+    for _ in 0..14 {
+        step(&mut w);
+    }
+    w.issue(ATTACKER, Command::Attack { unit, target }).unwrap();
+    step(&mut w);
+    assert_eq!(w.units[&target].electronic_damage, 72);
+    step(&mut w);
+    let victim = &w.units[&target];
+    assert_eq!(victim.electronic_damage, 71);
+    assert_eq!(victim.max_hp() - victim.hp(), 69);
+    assert_eq!(victim.independent_damage, 2);
+    reject_change(&w, target, |u| u.independent_damage -= 1);
+    step(&mut w);
+    assert_eq!(w.units[&target].independent_damage, 1);
+    step(&mut w);
+    assert_eq!(w.units[&target].independent_damage, 0);
+}

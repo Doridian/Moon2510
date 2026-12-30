@@ -536,7 +536,9 @@ pub struct Unit {
     temperature: u16,
     cooling: u8,
     electronic_damage: u16,
-    ion_damage: u16,
+    // Electronics damage no longer backed by missing hull HP, from
+    // ion strikes or subsequent hull repair. Included in electronic_damage.
+    independent_damage: u16,
     rounds: u16,
     ammo_ticks: u16,
     travel_progress: u16,
@@ -561,7 +563,7 @@ impl Unit {
         self.temperature = floor;
         self.cooling = 0;
         self.electronic_damage = 0;
-        self.ion_damage = 0;
+        self.independent_damage = 0;
         self.rounds = combat.magazine().map_or(0, |m| m.capacity);
         self.ammo_ticks = 0;
     }
@@ -1437,7 +1439,7 @@ impl World {
                 temperature: 0,
                 cooling: 0,
                 electronic_damage: 0,
-                ion_damage: 0,
+                independent_damage: 0,
                 rounds: 0,
                 ammo_ticks: 0,
                 travel_progress: 0,

@@ -75,6 +75,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Electrical damage after hull repairs
+
+- [A tick-16 save](src/world/electronics/tests.rs) rejected by the first
+  local implementation now restores. The electronics field covers the
+  part of a hit that hull repair has already healed. Dropping one point
+  of that excess still fails validation. All 31 electronics checks and
+  17 repair checks passed.
+- Rules 126 first shipped together with this fix. Skip the intermediate
+  local commits `1f951249` and `d77de126` for standalone matches.
+
 ### Repair rate in unit details
 
 - Only the owner sees `REPAIR +N/16T` in the terminal and skirmish

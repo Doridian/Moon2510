@@ -59,6 +59,10 @@ impl World {
                 && u.flight == flight
             {
                 u.hp = u.hp.saturating_add(u.self_repair).min(u.max_hp());
+                // A repair restores only hull HP. Preserve the exact excess
+                // of electrical damage over the remaining hull damage.
+                let excess = u.electronic_damage.saturating_sub(u.max_hp() - u.hp);
+                u.independent_damage = u.independent_damage.max(excess);
             }
         }
     }

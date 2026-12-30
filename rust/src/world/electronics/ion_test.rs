@@ -68,7 +68,7 @@ fn a_launch_cannot_already_have_damaged_electronics() {
     let (mut w, _, target) = duel(100, tank(500, false));
     step(&mut w);
     let victim = w.units.get_mut(&target).unwrap();
-    victim.ion_damage = 10;
+    victim.independent_damage = 10;
     victim.electronic_damage = 10;
     assert!(matches!(
         World::restore(w.land().clone(), &w.snapshot()),
@@ -195,17 +195,17 @@ fn ion_damage_only_accounts_for_the_remaining_room_after_an_electric_hit() {
         step(&mut w);
         let u = w.unit(target).unwrap();
         assert_eq!(u.electronics(), Some((damage, 500)));
-        assert_eq!(u.ion_damage, 0);
+        assert_eq!(u.independent_damage, 0);
     }
     step(&mut w);
     // The electric hit cost 72 HP. Three points recovered before impact.
     let u = w.unit(target).unwrap();
     assert_eq!(u.max_hp() - u.hp(), 72);
     assert_eq!(u.electronics(), Some((1024, 500)));
-    assert_eq!(u.ion_damage, 955);
+    assert_eq!(u.independent_damage, 955);
     for invalid in [951, 1025] {
         let mut bad = w.clone();
-        bad.units.get_mut(&target).unwrap().ion_damage = invalid;
+        bad.units.get_mut(&target).unwrap().independent_damage = invalid;
         assert!(matches!(
             World::restore(w.land().clone(), &bad.snapshot()),
             Err(Error::InvalidSnapshot)
@@ -214,7 +214,7 @@ fn ion_damage_only_accounts_for_the_remaining_room_after_an_electric_hit() {
     step(&mut w);
     let u = w.unit(target).unwrap();
     assert_eq!(u.electronics(), Some((1023, 500)));
-    assert_eq!(u.ion_damage, 954);
+    assert_eq!(u.independent_damage, 954);
 }
 
 #[test]
@@ -412,7 +412,7 @@ fn original_and_updated_ion_travel_survive_midflight_saves() {
         for tick in 1..=impact {
             step(&mut w);
             assert_eq!(
-                w.units[&target].ion_damage > 0,
+                w.units[&target].independent_damage > 0,
                 tick == impact,
                 "{speed:?} at {tick}"
             );

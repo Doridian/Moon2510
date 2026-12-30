@@ -32,7 +32,7 @@ impl Unit {
         let previous = self.electronic_damage;
         self.electric_hit(damage);
         // Attribute only the new points, including on a saturated hull.
-        self.ion_damage += self.electronic_damage - previous;
+        self.independent_damage += self.electronic_damage - previous;
     }
 
     /// Accumulated damage and the last level at which the vehicle works.
@@ -61,9 +61,9 @@ impl Unit {
     pub(super) fn recover_electronics(&mut self) {
         if self.electronic_damage != 0 && !self.electronics_permanent() {
             self.electronic_damage -= 1;
-            // Retire the ion contribution first. The remaining conventional
+            // Retire independent damage first. The remaining conventional
             // electrical damage is still bounded by actual hull damage.
-            self.ion_damage = self.ion_damage.saturating_sub(1);
+            self.independent_damage = self.independent_damage.saturating_sub(1);
         }
     }
 
@@ -78,15 +78,17 @@ impl Unit {
 
     pub(super) fn valid_electronics(&self, tick: u64) -> bool {
         // A shot launched on tick one cannot move before tick two.
-        if self.ion_damage > self.electronic_damage || self.ion_damage > 0 && tick < 2 {
+        if self.independent_damage > self.electronic_damage
+            || self.independent_damage > 0 && tick < 2
+        {
             return false;
         }
         self.electronic_damage == 0
             || tick != 0
                 && self.electronics().is_some()
                 && self.electronic_damage <= SATURATED
-                // Only ion damage is independent of hull HP.
-                && self.electronic_damage - self.ion_damage <= self.max_hp().saturating_sub(self.hp)
+                // Ion hits and actual repairs account for any excess.
+                && self.electronic_damage - self.independent_damage <= self.max_hp().saturating_sub(self.hp)
                 && (!self.electronics_offline() || self.check.is_none() && self.charge == 0)
     }
 }
