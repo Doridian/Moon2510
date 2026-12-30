@@ -415,7 +415,8 @@ This deployment skips underground units and other buildings.
 To see those 3D models when loading or replaying, pass the original
 `--mission "$WD" NAME` again and omit `--placements`. The client uses
 the saved unit data for play and checks the local mission for matching
-artwork. Incompatible rosters fall back to tactical symbols.
+artwork. Vehicles built during play use the side of their owner's
+first supported opening factory for their model. Incompatible rosters fall back to tactical symbols.
 
 Try `demo --mission "$WD" '!ds_lcmission2' --placements "$WD" --fog --seed 12`
 for aircraft and anti-air combat. Move an aircraft to take off. Rotors

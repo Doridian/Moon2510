@@ -735,6 +735,9 @@ impl Models {
                 ));
             }
         }
+        if objective == Objective::None {
+            products.extend(builders::placed_products(&params, game.world(), &roster));
+        }
         Self::load_catalog(data, params, roster, products, art)
     }
 
@@ -929,7 +932,7 @@ impl Models {
             let (owner, index) = self.initial.get(&unit.id())?;
             return (*owner == unit.player()).then_some(*index);
         }
-        // Builder catalogs contain only per-slot products. Slot zero is
+        // Skirmish catalogs contain only per-slot products. Slot zero is
         // a regular owner there, not a scripted reinforcement.
         let product = if matches!(self.products.first(), Some((Product::Skirmish(..), _))) {
             Product::Skirmish(unit.player(), builders::Kind::for_unit(unit))

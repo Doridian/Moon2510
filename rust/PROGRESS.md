@@ -75,6 +75,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Models for vehicles produced during a placed skirmish
+
+The window now resolves each owner's stock tank from the side of their
+first supported opening factory in unit ID order. The installed Aegean
+Sea test produces vehicles for four owners (UCS, ED, LC, UCS) and checks
+fresh and restored games with fog on and off. Run the ignored graphics
+tests matching `placement_test` with `MOON_WD` set.
+
 ### Restoring the artwork of a placed skirmish
 
 - A replay or restored skirmish can use the mission name to reconstruct

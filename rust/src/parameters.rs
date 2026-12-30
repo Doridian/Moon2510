@@ -1666,9 +1666,15 @@ impl Parameters {
     }
 
     pub fn is_factory(&self, name: &str) -> bool {
+        self.factory_side(name).is_some()
+    }
+
+    /// Original faction of a placed vehicle factory, independent of its owner slot.
+    pub fn factory_side(&self, name: &str) -> Option<u32> {
         // BUILDING_FACTORY and BUILDING_FACTORY_LC (src/buildingkind.h).
         self.object(name)
-            .is_some_and(|o| o.kind & BUILDING == BUILDING && matches!(o.purpose, Some(6 | 0x21)))
+            .filter(|o| o.kind & BUILDING == BUILDING && matches!(o.purpose, Some(6 | 0x21)))
+            .map(|o| o.side)
     }
 
     pub fn is_ship(&self, name: &str) -> bool {

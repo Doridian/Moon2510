@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Factory launches on placement maps
+
+Generic factories produce a stock Rust tank. It used to appear as a
+symbol even when the opening units had models. The window now uses
+the factory side in Parameters.wd for a local model. A player with
+several factory types gets one design from the first supported
+factory in the opening roster. Changing the model has no effect on
+combat, production choices or the network state.
+
 ## Placement artwork after loading at rules 126
 
 Previously a fresh Rust placement game could use local 3D models,

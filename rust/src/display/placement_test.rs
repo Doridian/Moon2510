@@ -1,7 +1,19 @@
-//! Installed placement art must survive the replay's checkpoint-only launch.
+//! Installed placement art must survive replay and checkpoint loads.
+use super::models::{Model, Models};
 use super::{App, Canvas, with_assets};
 use crate::{Result, options, prepare};
 use moon2510::{session::Session, turns::Host};
+
+fn assert_same_model(a: &Model, b: &Model) {
+    assert!(a.vertices == b.vertices);
+    assert_eq!(a.bounds, b.bounds);
+    assert_eq!(a.batches.len(), b.batches.len());
+    for ((range, texture), (other, image)) in a.batches.iter().zip(&b.batches) {
+        assert_eq!(range, other);
+        assert_eq!(texture.size, image.size);
+        assert!(texture.pixels == image.pixels);
+    }
+}
 
 #[test]
 #[ignore = "set MOON_WD to the installed WDFiles directory"]
@@ -74,14 +86,7 @@ fn installed_mare_nectaris_placement_models_survive_replay() -> Result<()> {
     let after = restored.model.as_ref().unwrap();
     assert_eq!(before.meshes.len(), after.meshes.len());
     for (a, b) in before.meshes.iter().zip(&after.meshes) {
-        assert!(a.vertices == b.vertices);
-        assert_eq!(a.bounds, b.bounds);
-        assert_eq!(a.batches.len(), b.batches.len());
-        for ((range, texture), (other, image)) in a.batches.iter().zip(&b.batches) {
-            assert_eq!(range, other);
-            assert_eq!(texture.size, image.size);
-            assert!(texture.pixels == image.pixels);
-        }
+        assert_same_model(a, b);
     }
 
     let draw = |app: &mut App| {
@@ -104,5 +109,102 @@ fn installed_mare_nectaris_placement_models_survive_replay() -> Result<()> {
     let mut check = Session::restore(state.game.world().land().clone(), &opening)?;
     assert_eq!(reader.advance(&mut check)?, Some(ticks));
     assert_eq!(check.save(), reference.save());
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to the installed WDFiles directory"]
+fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
+    use moon2510::{
+        deployment::Deployment,
+        land::Land,
+        session::TICKS_PER_TURN,
+        skirmish,
+        turns::{MachineId, OrderNo, OrderSource},
+        world::Command,
+    };
+    let dir = std::env::var("MOON_WD")?;
+    let data = crate::Archive::open(std::path::Path::new(&dir))?;
+    let (mission, land) = data.mission("aegeansea")?;
+    let deployment = Deployment::read(land.clone(), &mission, &data.parameters()?, 12)?;
+    assert_eq!(deployment.slots(), &[1, 2, 3, 4]);
+    let opening = deployment.start(4)?;
+    let models = Models::load(&data, &opening, &mission)?;
+    let initial: Vec<_> = opening
+        .world()
+        .units()
+        .map(|u| (u.id(), models.resolve(u, opening.world())))
+        .collect();
+    let last = initial.iter().map(|&(id, _)| id).max().unwrap();
+
+    // Aegean Sea has UCS, ED, LC and UCS factories in slot order.
+    // Compare against independently selected stock tanks, including the
+    // owner textures on the two otherwise identical UCS hulls.
+    let stock = skirmish::start_match(Land::flat(32, 32)?, 4, None, 12)?;
+    let mut starts = mission.starts().to_vec();
+    for (start, side) in starts.iter_mut().zip([1, 2, 3, 1]) {
+        start.race = side;
+    }
+    let reference = Models::stock(&data, &stock, &starts)?;
+    let mut previous = None;
+    for fog in [false, true] {
+        let game = Session::restore(land.clone(), &opening.save())?;
+        let mut game = if fog { game.with_fog()? } else { game };
+        let mut host = Host::new(4)?;
+        let mut ticks = 0;
+        for player in game.world().players() {
+            let unit = game
+                .world()
+                .units()
+                .find(|u| u.player() == player && u.is_factory())
+                .expect("placed factory")
+                .id();
+            let mut source = OrderSource::new(MachineId(player.0), OrderNo(0))?;
+            host.submit(source.issue(Command::Produce { unit })?)?;
+            ticks = ticks.max(usize::from(game.world().vehicle_ticks(unit)));
+        }
+        for _ in 0..ticks.div_ceil(TICKS_PER_TURN) {
+            game.advance(host.seal()?)?;
+        }
+        let saved = game.save();
+        let restored = Session::restore(land.clone(), &saved)?;
+        let reloaded = Models::load(&data, &restored, &mission)?;
+        let w = restored.world();
+        for &(id, index) in &initial {
+            let u = w.unit(id).expect("opening roster");
+            assert_eq!(reloaded.resolve(u, w), index);
+        }
+        let mut indices = Vec::new();
+        for owner in w.players() {
+            let tank = w
+                .visible_units(owner)
+                .find(|u| u.id() > last && u.player() == owner)
+                .expect("newly launched tank");
+            let live = game.world().unit(tank.id()).unwrap();
+            let index = models
+                .visible_index(live, game.world(), owner)
+                .expect("live tank art");
+            assert!(!indices.contains(&index), "owners shared tank art");
+            indices.push(index);
+            for viewer in w.players().filter(|&p| w.visible_unit(p, tank)) {
+                assert_eq!(reloaded.visible_index(tank, w, viewer), Some(index));
+            }
+            let expected = stock
+                .world()
+                .units()
+                .find(|u| u.player() == owner && !u.is_factory())
+                .expect("stock tank");
+            let expected = reference.resolve(expected, stock.world()).unwrap();
+            assert_same_model(&models.meshes[index], &reference.meshes[expected]);
+            assert_same_model(&models.meshes[index], &reloaded.meshes[index]);
+        }
+        assert_eq!(indices.len(), 4);
+        if let Some(clear) = &previous {
+            assert_eq!(clear, &indices);
+        } else {
+            previous = Some(indices);
+        }
+        assert_eq!(restored.save(), saved);
+    }
     Ok(())
 }

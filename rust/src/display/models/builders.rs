@@ -1,5 +1,5 @@
-//! Skirmish art follows the owner and unit type. No unit comes from the
-//! source mission's roster, even when loading a late checkpoint.
+//! Skirmish art follows the owner and unit type. A placement match
+//! retains the opening roster and uses stock vehicles for later launches.
 mod rig;
 use super::{
     Appearance, Archive, Artwork, Building, ED_BUILDER, Models, Parameters, Player, Product,
@@ -50,6 +50,15 @@ enum StockArt {
 }
 
 impl StockArt {
+    fn vehicle(self, params: &Parameters, world: &World) -> std::io::Result<Appearance> {
+        let (hull, gun) = match self {
+            Self::Ucs => ucs_product(params, world)?,
+            Self::Ed => return ed_product(params, world),
+            Self::Lc => lc_product(params, world)?,
+        };
+        Ok(design(hull, Some(gun)))
+    }
+
     // start_match numbers the active entries in order, even if the map
     // skips slots. A checkpoint can have more players than the local map.
     fn for_owner(starts: &[Start], owner: Player) -> Self {
@@ -59,6 +68,36 @@ impl StockArt {
             _ => Self::Ed,
         }
     }
+}
+
+// Placement slots are compacted after omitting inactive owners. Use the
+// actual factory in the opening roster, including any since destroyed.
+// The save does not name the producer of a surviving tank. Keep one
+// design per owner, in initial ID order, as for other stock launches.
+pub(super) fn placed_products(
+    params: &Parameters,
+    world: &World,
+    roster: &super::Roster,
+) -> Vec<(Product, Appearance)> {
+    let mut catalog = Vec::new();
+    let mut assigned = [false; 16];
+    for (_, owner, factory) in roster {
+        let used = &mut assigned[usize::from(owner.0)];
+        if *used {
+            continue;
+        }
+        let side = match params.factory_side(&factory.hull) {
+            Some(1) => StockArt::Ucs,
+            Some(2) => StockArt::Ed,
+            Some(3) => StockArt::Lc,
+            _ => continue,
+        };
+        if let Ok(vehicle) = side.vehicle(params, world) {
+            catalog.push((Product::Skirmish(*owner, Kind::Vehicle), vehicle));
+            *used = true;
+        }
+    }
+    catalog
 }
 
 impl Models {
@@ -73,20 +112,12 @@ impl Models {
         let mut catalog = Vec::new();
         let mut factories = Vec::new();
         for owner in world.players() {
-            let (vehicle, factory) = match StockArt::for_owner(starts, owner) {
-                StockArt::Ucs => {
-                    let (hull, gun) = ucs_product(&params, world)?;
-                    (design(hull, Some(gun)), UCS_FACTORY)
-                }
-                StockArt::Ed => (
-                    ed_product(&params, world)?,
-                    params.ed_building_design(Building::Factory)?,
-                ),
-                StockArt::Lc => {
-                    let (hull, gun) = lc_product(&params, world)?;
-                    // BUILDING_FACTORY_LC in src/buildingkind.h.
-                    (design(hull, Some(gun)), "LCBBF")
-                }
+            let side = StockArt::for_owner(starts, owner);
+            let vehicle = side.vehicle(&params, world)?;
+            let factory = match side {
+                StockArt::Ucs => UCS_FACTORY,
+                StockArt::Ed => params.ed_building_design(Building::Factory)?,
+                StockArt::Lc => "LCBBF",
             };
             catalog.push((Product::Skirmish(owner, Kind::Vehicle), vehicle));
             factories.push((
