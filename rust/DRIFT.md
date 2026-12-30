@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 100. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 101. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,22 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Skirmish attack-move at rules 101
+
+The [C++ order table](../src/commandtypes.cpp#L46-L49) distinguishes
+point attack, movement, hold and patrol. Rust adds a single skirmish
+order for advancing and guarding. It never fires at empty terrain or
+chases a retreating contact. Ships and armed ground units keep the
+destination while [choosing targets](src/world/firing.rs) on their own
+layer. A valid firing cycle keeps its target. Otherwise the nearest
+visible hostile in range wins, with unit ID breaking ties. Distance
+uses the nearest occupied tile on the target.
+
+Movement considers contacts before stepping. Firing checks again after
+movement and sight updates. Losing sight breaks a beam and preserves
+the route. A stopped guard returns to idle. Aircraft still require
+explicit movement and targeting orders.
 
 ## Skirmish production and draws at rules 100
 

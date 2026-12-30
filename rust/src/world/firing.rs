@@ -155,6 +155,30 @@ impl Unit {
 }
 
 impl World {
+    // Evaluate again after movement and visibility refresh. No target ID
+    // travels with the route, so an unseen or retreating unit cannot pull
+    // a column away from its destination. Preserve a valid firing cycle.
+    pub(super) fn advance_target(&self, unit: &Unit) -> Option<UnitId> {
+        let in_range = |target: &Unit| {
+            target.layer == unit.layer
+                && self.hostile(unit.player, target.player)
+                && unit.can_attack(target)
+                && unit.reaches_target_from(unit.pos, target)
+                && self.visible_unit(unit.player, target)
+        };
+        if let Some(check) = unit.check
+            && let Some(target) = self.unit(check.target)
+            && in_range(target)
+            && check.separate == (target.airborne() && unit.air.separate().is_some())
+        {
+            return Some(check.target);
+        }
+        self.units()
+            .filter(|target| in_range(target))
+            .min_by_key(|target| (unit.pos.distance(target.closest_tile(unit.pos)), target.id))
+            .map(Unit::id)
+    }
+
     pub(super) fn valid_fire_check(&self, u: &Unit) -> bool {
         let Some(check) = u.check else { return true };
         let (gun, reload) = if check.separate {
@@ -176,6 +200,12 @@ impl World {
                 order: Order::Attack(id),
                 ..
             } if id == check.target => self.first_vehicle_fire_tick(u),
+            Role::Vehicle {
+                order: Order::AttackMove(_),
+                ..
+            } if self.hostile(u.player, target.player) && u.can_attack(target) => {
+                self.first_vehicle_fire_tick(u)
+            }
             Role::Lc(..) => 94,
             _ => return false,
         };

@@ -82,6 +82,7 @@ struct App {
     shift: bool,
     drag_start: Option<[f32; 2]>,
     placing: Option<Building>,
+    attack_move: bool,
     orbital: Option<Orbital>,
     gift_to: Option<crate::Player>,
     inputs: Vec<Command>,
@@ -136,6 +137,7 @@ impl App {
             shift: false,
             drag_start: None,
             placing: None,
+            attack_move: false,
             orbital: None,
             gift_to: None,
             inputs: Vec::new(),
@@ -286,6 +288,7 @@ impl App {
             return Err(format!("Need {cost} credits").into());
         }
         self.placing = Some(building);
+        self.attack_move = false;
         Ok(())
     }
 
@@ -367,6 +370,13 @@ impl App {
         let Some(pos) = view.pick(&c, world, cursor) else {
             return Ok(());
         };
+        // Attack move targets the tile, regardless of who occupies it.
+        // Resolve it before ordinary target, harvest and Shift-click rules.
+        if self.attack_move && button == MouseButton::Right {
+            self.group_order(GroupOrder::AttackMove(pos))?;
+            self.attack_move = false;
+            return Ok(());
+        }
         if button == MouseButton::Right
             && let Some(building) = self.orbital
         {
@@ -461,6 +471,7 @@ impl App {
         }
         if button == MouseButton::Left {
             self.placing = None;
+            self.attack_move = false;
             self.orbital = None;
             let friendly = hit.filter(|u| u.player() == state.player);
             selection::toggle(&mut self.selected, world, friendly, self.shift);
@@ -583,6 +594,18 @@ impl App {
     }
 
     fn command_key(&mut self, key: KeyCode) -> Result<()> {
+        if self.attack_move {
+            match key {
+                KeyCode::KeyA | KeyCode::Backspace | KeyCode::Escape => {
+                    self.attack_move = false;
+                    return Ok(());
+                }
+                KeyCode::Home | KeyCode::KeyL | KeyCode::KeyE | KeyCode::KeyS => {
+                    self.attack_move = false
+                }
+                _ => {}
+            }
+        }
         if matches!(
             key,
             KeyCode::KeyL | KeyCode::KeyE | KeyCode::Digit1 | KeyCode::KeyG
@@ -667,6 +690,7 @@ impl App {
                 self.queue(&[Command::Produce { unit }])?;
             }
             KeyCode::KeyC => self.order_courier()?,
+            KeyCode::KeyA => self.begin_attack_move()?,
             KeyCode::KeyX | KeyCode::KeyV => self.production_key(key)?,
             KeyCode::KeyB => {
                 if let Some(state) = &self.state
@@ -794,6 +818,10 @@ impl App {
             });
             if self.selected.is_empty() {
                 self.placing = None;
+            }
+            if self.attack_move && (state.finished() || !self.can_attack_move(world, state.player))
+            {
+                self.attack_move = false;
             }
             if state.finished() {
                 self.running = false;
@@ -972,12 +1000,18 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = [position.x as f32, position.y as f32];
-                if self.drag_start.is_some() || self.placing.is_some() || self.orbital.is_some() {
+                if self.drag_start.is_some()
+                    || self.placing.is_some()
+                    || self.orbital.is_some()
+                    || self.attack_move
+                {
                     window.request_redraw();
                 }
                 return;
             }
-            WindowEvent::CursorLeft { .. } if self.placing.is_some() || self.orbital.is_some() => {
+            WindowEvent::CursorLeft { .. }
+                if self.placing.is_some() || self.orbital.is_some() || self.attack_move =>
+            {
                 self.cursor = [-1.; 2];
                 window.request_redraw();
                 return;
@@ -991,6 +1025,7 @@ impl ApplicationHandler for App {
             WindowEvent::Focused(false) => {
                 self.shift = false;
                 self.assign_group = false;
+                self.attack_move = false;
                 self.drag_start = None;
                 Ok(())
             }
@@ -1021,7 +1056,7 @@ impl ApplicationHandler for App {
                 let PhysicalKey::Code(key) = event.physical_key else {
                     return;
                 };
-                if key == KeyCode::Escape && !self.bookmarks.open {
+                if key == KeyCode::Escape && !self.bookmarks.open && !self.attack_move {
                     events.exit();
                     return;
                 }

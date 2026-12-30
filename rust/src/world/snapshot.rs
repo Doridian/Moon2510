@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x64";
+const VERSION: &[u8; 4] = b"M25\x65";
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
@@ -27,7 +27,8 @@ const SHIP: u8 = 64;
 const ELECTRONICS: u8 = 128;
 
 impl World {
-    /// Little endian, ascending unit ID. Order tags follow src/commandnumbers.h.
+    /// Little endian, ascending unit ID. Order tags are local to the snapshot
+    /// format. Attack move shares tag 23 with the Rust turn codec.
     pub fn snapshot(&self) -> Vec<u8> {
         let mut bytes =
             Vec::with_capacity(32 + 16 * 8 + self.units.len() * 24 + 5 * self.remaining.len());
@@ -204,6 +205,11 @@ impl World {
                 Order::Idle => bytes.push(5),
                 Order::Enter(to) => {
                     bytes.push(10);
+                    bytes.extend(to.x.to_le_bytes());
+                    bytes.extend(to.y.to_le_bytes());
+                }
+                Order::AttackMove(to) => {
+                    bytes.push(23);
                     bytes.extend(to.x.to_le_bytes());
                     bytes.extend(to.y.to_le_bytes());
                 }
@@ -1675,6 +1681,7 @@ impl Reader<'_> {
         Ok(match self.take()? {
             [5] => Order::Idle,
             [7] => Order::Move(self.pos()?),
+            [23] => Order::AttackMove(self.pos()?),
             [10] => Order::Enter(self.pos()?),
             [9] => Order::Rally(self.pos()?),
             [8] => Order::Attack(self.id()?),
@@ -1970,6 +1977,46 @@ pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::world::Command;
+
+    #[test]
+    fn attack_move_survives_restore_in_transit_and_on_guard() {
+        let land = Land::flat(16, 16).unwrap();
+        let mut world = World::new(land.clone(), 12);
+        let unit = world.spawn(Player(0), Pos { x: 1, y: 4 }).unwrap();
+        world.spawn(Player(1), Pos { x: 15, y: 15 }).unwrap();
+        let to = Pos { x: 3, y: 4 };
+        let order = Command::AttackMove { unit, to };
+        world.issue(Player(0), order).unwrap();
+        world.step().unwrap();
+        assert_ne!(world.unit(unit).unwrap().pos(), to);
+        let moving = world.snapshot();
+        let tag = moving
+            .windows(5)
+            .position(|bytes| bytes == [23, 3, 0, 4, 0])
+            .unwrap();
+        for (offset, value) in [(tag, 24), (tag + 1, 16), (tag + 3, 16)] {
+            let mut bad = moving.clone();
+            bad[offset] = value;
+            assert!(matches!(
+                World::restore(land.clone(), &bad),
+                Err(Error::InvalidSnapshot)
+            ));
+        }
+        let mut resumed = World::restore(land.clone(), &moving).unwrap();
+        assert_eq!(resumed.snapshot(), moving);
+        world.step().unwrap();
+        resumed.step().unwrap();
+        assert_eq!(world.unit(unit).unwrap().pos(), to);
+        assert_eq!(world.snapshot(), resumed.snapshot());
+        let mut guard = World::restore(land, &resumed.snapshot()).unwrap();
+        for _ in 0..5 {
+            guard.step().unwrap();
+            world.step().unwrap();
+            assert_eq!(guard.unit(unit).unwrap().command(), Some(order));
+            assert_eq!(guard.snapshot(), world.snapshot());
+        }
+    }
 
     #[test]
     fn shot_tags_are_exclusive_and_preserve_the_ammunition_effects() {

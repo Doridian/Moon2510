@@ -126,7 +126,11 @@ impl Headings {
                     .find_map(|at| shots.get(&at).map(|&to| bearing(at, to)))
             };
             let destination = match order {
-                Some(Command::Move { to, .. } | Command::Enter { to, .. }) if pos != to => Some(to),
+                Some(
+                    Command::Move { to, .. }
+                    | Command::AttackMove { to, .. }
+                    | Command::Enter { to, .. },
+                ) if pos != to => Some(to),
                 _ => None,
             };
             let pose = self.units.entry(u.id()).or_insert_with(|| {

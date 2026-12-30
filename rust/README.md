@@ -60,6 +60,7 @@ display effects and stay out of saves and tick checksums.
 | 9 | Cycle through aircraft you can control |
 | Ctrl + 0–9 | Assign the skirmish selection to a group. Use an empty selection to clear it. Command also works on macOS. |
 | 0–9 or Shift + 0–9 | Recall a group and center the camera, or add its vehicles to the selection with Shift. Unassigned digits keep their usual shortcuts. |
+| A, then right click | Attack-move selected skirmish combat vehicles and guard their destinations |
 | S | Stop selected vehicles |
 | Backspace | Cancel placement or undo the last unsent gesture, including a whole group order |
 | Space | Commit one turn and pause |
@@ -1498,6 +1499,19 @@ Provide the same terrain
 when loading or replaying. Omit `--placements` because the starting units are
 already in the file. Rules and formats are versioned independently of C++.
 The Rust client cannot join C++ peers or read their saves and recordings.
+
+## Skirmish attack-move
+
+Select an armed ground vehicle or ship, press **A** and right click
+a tile. It stops to fire at visible enemies in range, resumes the route
+when clear and guards the destination until you give another order.
+To guard in place, right click its current tile after pressing A.
+In the terminal use `advance UNIT X Y` and `stop UNIT`.
+
+Groups use formation positions. Aircraft, builders and unarmed units
+keep their orders. Orange chevrons mark your destinations. Press A,
+Escape or Backspace to leave targeting mode. Backspace after a click
+undoes the whole unsent formation order.
 
 ## Skirmish production
 

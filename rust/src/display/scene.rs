@@ -41,6 +41,7 @@ pub(super) const PAPER: u32 = 0xe0efed;
 pub(super) const MUTED: u32 = 0x93aebd;
 pub(super) const GOLD: u32 = 0xffcc59;
 const ORE_IN_RANGE: u32 = 0x76e9ac;
+const ATTACK_MOVE: u32 = 0xff985e;
 const TOP: f32 = 64.;
 const BOTTOM: f32 = 90.;
 const UNSEEN: u32 = 0x0f1b27;
@@ -679,6 +680,25 @@ impl View {
         }
     }
 
+    // Four chevrons mark a position even when no enemy is visible there.
+    fn advance_marker(&self, c: &mut Canvas, pos: Pos) {
+        let [x, y] = self.center(pos);
+        let r = (self.size * 0.43).max(6.);
+        for (width, color) in [(4., INK), (2., ATTACK_MOVE)] {
+            for [u, v] in [[1., 0.], [0., 1.], [-1., 0.], [0., -1.]] {
+                let tip = [x + u * r * 0.56, y + v * r * 0.56];
+                for side in [-0.35, 0.35] {
+                    c.line(
+                        [x + (u + v * side) * r, y + (v - u * side) * r],
+                        tip,
+                        width,
+                        color,
+                    );
+                }
+            }
+        }
+    }
+
     fn orders(
         &self,
         c: &mut Canvas,
@@ -698,6 +718,7 @@ impl View {
                     continue;
                 }
                 Command::Move { to, .. } => (to, 0x75efff),
+                Command::AttackMove { to, .. } => (to, ATTACK_MOVE),
                 Command::Rally { to: Some(to), .. } => (to, GOLD),
                 Command::Rally { to: None, .. } => continue,
                 Command::Enter { to, .. } => (to, tunnels::ACCESS),
@@ -757,6 +778,10 @@ impl View {
                     c.line(at(d), at((d + 6.).min(end)), 1.8, color);
                     d += 11.;
                 }
+            }
+            if matches!(order, Command::AttackMove { .. }) {
+                self.advance_marker(c, to);
+                continue;
             }
             let r = size * 0.43;
             if matches!(order, Command::Rally { .. }) {
@@ -822,6 +847,7 @@ fn visible_orders(
             | Command::Shaft { unit, .. }
             | Command::Enter { unit, .. }
             | Command::Move { unit, .. }
+            | Command::AttackMove { unit, .. }
             | Command::Construct { unit, .. }
             | Command::Harvest { unit, .. }
             | Command::Stop { unit } => {
@@ -1132,6 +1158,11 @@ impl super::App {
             }
         }
         view.orders(c, world, &orders, &stacks);
+        if self.attack_move
+            && let Some(to) = view.pick(c, world, self.cursor.map(|v| v / c.scale))
+        {
+            view.advance_marker(c, to);
+        }
         self.placement(c, &view, state);
         self.orbital_sites(c, &view, state);
         if lc::research_defense(world) && player == Player(1) {
@@ -1610,6 +1641,14 @@ impl super::App {
         {
             let scale = (510. / (9. * status.len() as f32)).min(1.25);
             c.text(660., y + 40., &status, scale, GOLD);
+        } else if !state.auto && !self.attack_move && self.can_attack_move(world, player) {
+            c.text(
+                660.,
+                y + 40.,
+                "A  ATTACK MOVE    RMB SET DESTINATION",
+                1.25,
+                GOLD,
+            );
         }
         // Keep the damage countdown separate from ammunition, mine status
         // and the selected unit's travel progress, which can all coexist.
@@ -1626,7 +1665,9 @@ impl super::App {
             && view
                 .pick(c, world, self.cursor.map(|v| v / c.scale))
                 .is_some_and(|p| stacks.contains(&p));
-        let mut help = if stack_help
+        let mut help = if self.attack_move {
+            "ATTACK MOVE   RMB DESTINATION   HOLD AND FIRE IN RANGE   A OR ESC CANCEL".into()
+        } else if stack_help
             && armed == 0
             && (group || selected.is_some_and(|u| u.building().is_none()))
             && !state.auto
@@ -1880,7 +1921,7 @@ impl super::App {
             y + 55.,
             line,
             (1150. / (9. * line.len() as f32)).min(1.32),
-            if self.notice.is_some() || self.placing.is_some() {
+            if self.notice.is_some() || self.placing.is_some() || self.attack_move {
                 GOLD
             } else {
                 MUTED
@@ -2111,6 +2152,8 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             }
             Some(Command::Attack { target, .. }) => format!("ATTACK #{}", target.get()),
             Some(Command::Move { to, .. }) => format!("MOVE {},{}", to.x, to.y),
+            Some(Command::AttackMove { to, .. }) if u.pos() == to => "HOLD AND ATTACK".into(),
+            Some(Command::AttackMove { to, .. }) => format!("ATTACK MOVE {},{}", to.x, to.y),
             Some(Command::Enter { to, .. }) => format!("ENTER {},{}", to.x, to.y),
             Some(Command::Shaft { at, .. }) => format!("SHAFT {},{} QUEUED", at.x, at.y),
             Some(Command::Construct { building, .. }) => {
@@ -2496,6 +2539,37 @@ mod tests {
         app.key(KeyCode::Backspace)?;
         assert!(app.inputs.is_empty());
         assert!(marker(&app, Player(0)));
+        Ok(())
+    }
+
+    #[test]
+    fn attack_move_marker_is_private_and_persists_on_arrival() -> crate::Result<()> {
+        let mut world = World::new(Land::flat(16, 16)?, 12);
+        let owner = Player(0);
+        let to = Pos { x: 4, y: 4 };
+        let unit = world.spawn(owner, to)?;
+        world.spawn(Player(1), Pos { x: 6, y: 4 })?;
+        let order = Command::AttackMove { unit, to };
+        let selected = Some(unit);
+        assert!(visible_orders(&world, Player(1), selected, &[order]).is_empty());
+        assert_eq!(
+            visible_orders(&world, owner, selected, &[order])[&unit],
+            order
+        );
+        world.issue(owner, order)?;
+        world.step()?;
+        assert!(visible_orders(&world, Player(1), selected, &[]).is_empty());
+        let active = visible_orders(&world, owner, selected, &[]);
+        assert_eq!(active[&unit], order);
+        assert!(selected_text(&world, selected, Some(order)).contains("HOLD AND ATTACK"));
+        let mut c = Canvas::new(1200, 740);
+        let view = Camera::new(&world, owner).view(&c, &world);
+        view.orders(&mut c, &world, &active, &BTreeSet::new());
+        assert!(!c.vertices.is_empty());
+        c.vertices.clear();
+        let stopped = visible_orders(&world, owner, selected, &[Command::Stop { unit }]);
+        view.orders(&mut c, &world, &stopped, &BTreeSet::new());
+        assert!(c.vertices.is_empty());
         Ok(())
     }
 

@@ -80,6 +80,7 @@ impl App {
         self.camera.following = None;
         self.drag_start = None;
         self.placing = None;
+        self.attack_move = false;
         self.orbital = None;
         true
     }

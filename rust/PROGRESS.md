@@ -9,15 +9,15 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 29 December 2026
 
-About **69%** of the full port is playable and tested, with a rough range
-of **57–74%**. This estimate weighs shared systems, campaign coverage and
+About **70%** of the full port is playable and tested, with a rough range
+of **58–75%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52689120783) passed at rules 96. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52690705092) passed at rules 97. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, local and network setup, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 100, world snapshot 100, save format 3 and TCP protocol 9 are in use.
+Rules 101, world snapshot 101, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,22 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Skirmish attack-move at rules 101
+
+- [Attack-move and guard](README.md#skirmish-attack-move) work with
+  formations, ship movement, fog, shared sight, beams and separate
+  anti-air weapons. [Combat tests](src/world/advance_fire_tests.rs)
+  restore between ticks while firing and losing contact.
+- [Three TCP peers](tests/advance_peer.rs) restored at tick 15 during
+  a fight. A rolled-back gift applied once on resubmission. Each save
+  and tick report agreed with the uninterrupted run. [Mixed replay](tests/advance.rs)
+  covers friendly bypass, the first kill, arrival and a later attack.
+- Strict Clippy, 701 library tests and 161 graphical tests passed on both
+  Mac and Linux. The two platforms matched all 279 outputs and the
+  live four-peer run through tick 225 with interrupted admission and
+  host migration. A rules 100 host rejected rules 101 guests before play.
+  Native Windows cross-OS live play remains open.
 
 ### Concurrent recovery admission at rules 100
 

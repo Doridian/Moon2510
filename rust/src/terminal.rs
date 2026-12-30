@@ -1353,6 +1353,23 @@ fn read_at(
     }
     if world
         .units()
+        .any(|u| u.player() == player && world.can_attack_move(u.id()))
+    {
+        writeln!(
+            out,
+            "advance UNIT X Y sends an armed ground vehicle or ship to X,Y."
+        )?;
+        writeln!(
+            out,
+            "It stops to fire at visible enemies in range, then resumes its route."
+        )?;
+        writeln!(
+            out,
+            "It guards the destination until you give another order or use stop UNIT."
+        )?;
+    }
+    if world
+        .units()
         .any(|u| u.player() == player && world.skirmish_producer(u.id()))
     {
         writeln!(
@@ -1511,6 +1528,14 @@ fn command(input: &str) -> Result<Command, &'static str> {
                     y: coord(y)?,
                 },
             },
+            ["advance", unit, x, y] => Command::AttackMove {
+                unit: id(unit)?,
+                to: Pos {
+                    x: coord(x)?,
+                    y: coord(y)?,
+                },
+            },
+            ["advance", ..] => return Err("expected advance UNIT X Y"),
             ["move", unit, x, y] => Command::Move {
                 unit: id(unit)?,
                 to: Pos {
@@ -1584,6 +1609,7 @@ fn commands_on(
             // Do not reveal hidden IDs through distinct owner/lookup errors.
             let unit = match order {
                 Command::Move { unit, .. }
+                | Command::AttackMove { unit, .. }
                 | Command::Shaft { unit, .. }
                 | Command::Enter { unit, .. }
                 | Command::Stop { unit }
@@ -1822,6 +1848,12 @@ fn draw_on(
         }
         if let Some(transfer) = transfer_status(world, u, player) {
             write!(out, "{transfer}  ")?;
+        }
+        if u.player() == player
+            && let Some(Command::AttackMove { to, .. }) = u.command()
+        {
+            let action = if u.pos() == to { "Guard" } else { "Advance" };
+            write!(out, "{action} {},{}  ", to.x, to.y)?;
         }
         if u.player() == player && world.skirmish_producer(u.id()) {
             let repeat = if world.repeat_production(u.id()) {
@@ -2583,6 +2615,42 @@ mod tests {
     }
 
     #[test]
+    fn advance_shows_private_route_then_guard_until_stopped() -> crate::Result<()> {
+        let owner = Player(0);
+        let ally = Player(1);
+        let enemy = Player(2);
+        let mut world = World::new(Land::flat(32, 16)?, 12);
+        let unit = world.spawn(owner, Pos { x: 3, y: 4 })?;
+        world.spawn_factory(ally, Pos { x: 2, y: 4 })?;
+        world.spawn(enemy, Pos { x: 28, y: 4 })?;
+        let game = crate::Session::new(world, 3)?.with_teams(&[0, 0, 1])?;
+        let mut w = game.world().clone();
+        let mut out = Vec::new();
+        let orders = read_turn(&w, owner, &b"advance 1 4 4\n"[..], &mut out)?.unwrap();
+        assert!(String::from_utf8(out)?.contains("advance UNIT X Y"));
+        let to = Pos { x: 4, y: 4 };
+        assert_eq!(orders, [Command::AttackMove { unit, to }]);
+        assert_eq!(w.unit(unit).unwrap().command(), None);
+        w.issue(owner, orders[0])?;
+        for status in ["Advance 4,4", "Guard 4,4"] {
+            for viewer in [owner, ally, enemy] {
+                let mut out = Vec::new();
+                read_turn(&w, viewer, &b"\n"[..], &mut out)?;
+                let text = String::from_utf8(out)?;
+                assert_eq!(text.matches("Vehicle, cargo").count(), 2);
+                assert_eq!(text.contains(status), viewer == owner);
+                assert_eq!(text.contains("advance UNIT X Y"), viewer != ally);
+            }
+            w.step()?;
+        }
+        w.issue(owner, command("stop 1").unwrap())?;
+        let mut out = Vec::new();
+        draw(&w, owner, &mut out)?;
+        assert!(!String::from_utf8(out)?.contains("Guard 4,4"));
+        Ok(())
+    }
+
+    #[test]
     fn rally_orders_queue_with_production_and_clear_without_stopping_it() -> crate::Result<()> {
         let mut w = game();
         let player = Player(0);
@@ -2757,6 +2825,11 @@ mod tests {
         }
         assert!(commands(&w, player, "attack 1 2").is_ok());
         assert!(commands(&w, player, "move 1 16 3").is_ok());
+        assert!(commands(&w, player, "advance 1 16 3").is_ok());
+        assert_eq!(
+            commands(&w, player, "advance 3 5 7").unwrap_err(),
+            commands(&w, player, "advance 999 5 7").unwrap_err()
+        );
     }
 
     #[test]
@@ -3223,6 +3296,11 @@ mod tests {
             "attack 1 2",
             "move 1 -1 2",
             "move 1 2 16",
+            "advance 1 5",
+            "advance 0 5 7",
+            "advance 2 5 7",
+            "advance 1 -1 7",
+            "advance 1 5 16",
             "stop 3",
             "stop 1,",
             "stop 1 now",

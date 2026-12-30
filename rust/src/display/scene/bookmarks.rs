@@ -88,6 +88,7 @@ impl App {
         }
         self.running = false;
         self.drag_start = None;
+        self.attack_move = false;
         self.bookmarks.open = true;
         self.bookmarks.message = None;
         self.bookmarks.pending = action;

@@ -263,7 +263,9 @@ impl World {
         for id in lost {
             if let Some(unit) = self.units.get_mut(&id) {
                 unit.check = None;
-                if let Role::Vehicle { order, .. } = &mut unit.role {
+                if let Role::Vehicle { order, .. } = &mut unit.role
+                    && matches!(order, Order::Attack(_))
+                {
                     *order = Order::Idle;
                     unit.travel_progress = 0;
                 }

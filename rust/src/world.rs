@@ -181,6 +181,11 @@ pub enum Command {
         unit: UnitId,
         to: Pos,
     },
+    /// Advance, engage visible hostiles in range and guard the destination.
+    AttackMove {
+        unit: UnitId,
+        to: Pos,
+    },
     Attack {
         unit: UnitId,
         target: UnitId,
@@ -220,6 +225,7 @@ enum Order {
     Enter(Pos),
     Idle,
     Move(Pos),
+    AttackMove(Pos),
     // Scripted reinforcements can approach a blocked destination.
     Rally(Pos),
     Attack(UnitId),
@@ -521,6 +527,7 @@ impl Unit {
             Order::Idle => None,
             Order::Enter(to) => Some(Command::Enter { unit, to }),
             Order::Move(to) | Order::Rally(to) => Some(Command::Move { unit, to }),
+            Order::AttackMove(to) => Some(Command::AttackMove { unit, to }),
             Order::Attack(target) => Some(Command::Attack { unit, target }),
             Order::Harvest(at) => Some(Command::Harvest { unit, at }),
         }
@@ -1261,6 +1268,21 @@ impl World {
         self.set_initial_profile(unit, profile, percent)
     }
 
+    /// Ground and naval combatants can keep a route during combat. Aircraft
+    /// have their own landing orders, and builders and carriers never fire.
+    pub fn can_attack_move(&self, id: UnitId) -> bool {
+        self.unit(id)
+            .is_some_and(|unit| self.eligible_to_advance(unit))
+    }
+
+    fn eligible_to_advance(&self, unit: &Unit) -> bool {
+        (self.generic_skirmish() || self.builder_skirmish())
+            && matches!(unit.role, Role::Vehicle { .. })
+            && !unit.is_aircraft()
+            && !unit.is_carrier()
+            && (unit.can_attack_ground() || unit.anti_air_damage().is_some())
+    }
+
     fn validate_order(&self, unit: &Unit, order: Order) -> Result<(), Error> {
         if self.tutorial_ed2()
             && order != Order::Idle
@@ -1396,7 +1418,12 @@ impl World {
             Order::Enter(to) if !self.gates.contains(&to) || !unit.can_enter() => {
                 Err(Error::Blocked)
             }
-            Order::Move(to) | Order::Rally(to) if !self.can_stand(unit, to) => Err(Error::Blocked),
+            Order::AttackMove(_) if !self.eligible_to_advance(unit) => Err(Error::WrongUnitType),
+            Order::Move(to) | Order::Rally(to) | Order::AttackMove(to)
+                if !self.can_stand(unit, to) =>
+            {
+                Err(Error::Blocked)
+            }
             Order::Harvest(at) => self.validate_harvest(unit, at),
             Order::Attack(target) => {
                 let enemy = self.unit(target).ok_or(Error::UnknownUnit)?;
@@ -1476,6 +1503,7 @@ impl World {
             Command::Stop { unit } => (unit, Order::Idle),
             Command::Enter { unit, to } => (unit, Order::Enter(to)),
             Command::Move { unit, to } => (unit, Order::Move(to)),
+            Command::AttackMove { unit, to } => (unit, Order::AttackMove(to)),
             Command::Attack { unit, target } => (unit, Order::Attack(target)),
         };
         let unit = self.unit(id).ok_or(Error::UnknownUnit)?;
@@ -1758,6 +1786,15 @@ impl World {
                     order: Order::Attack(target),
                     ..
                 } => (target, unit.pos, 1),
+                Role::Vehicle {
+                    order: Order::AttackMove(_),
+                    ..
+                } => {
+                    let Some(target) = self.advance_target(unit) else {
+                        continue;
+                    };
+                    (target, unit.pos, 1)
+                }
                 Role::Lc(site, _)
                     if site.guns > 0 && powered.as_ref().is_some_and(|p| p.contains(&id)) =>
                 {
@@ -1986,3 +2023,8 @@ pub(crate) mod tests;
 
 #[cfg(test)]
 mod travel_test;
+
+#[cfg(test)]
+mod advance_fire_tests;
+#[cfg(test)]
+mod advance_tests;

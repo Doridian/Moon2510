@@ -306,6 +306,7 @@ impl World {
                 continue;
             }
             if matches!(order, Order::Enter(to) if unit.pos == to)
+                || matches!(order, Order::AttackMove(to) if unit.pos == to || self.advance_target(unit).is_some())
                 || matches!(order, Order::Attack(target) if self.attack_position(unit,unit.pos,&self.units[&target]))
             {
                 // Waiting on a gate or firing cannot bank movement time.
@@ -364,7 +365,7 @@ impl World {
                     rally_range(unit, to, known, self.raid.as_ref()),
                     known,
                 ),
-                Order::Move(to) | Order::Enter(to) => self
+                Order::Move(to) | Order::AttackMove(to) | Order::Enter(to) => self
                     .next_step(unit.domain(), unit.pos, &[to], 0, known)
                     .or_else(|| self.make_room(unit, to, known, requests)),
                 Order::Harvest(to) => self.next_step(unit.domain(), unit.pos, &[to], 0, known),
