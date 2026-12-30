@@ -1,0 +1,275 @@
+use crate::world::*;
+
+const LC: Player = Player(0);
+const ENEMY: Player = Player(1);
+
+fn duel(shield: Option<Shield>) -> (World, UnitId, UnitId) {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
+    let gun = Combat {
+        sight: 1,
+        weapon: Some(Weapon {
+            electric_beam: true,
+            burst_hold: Some(9),
+            delay: 21,
+            range: 8.into(),
+            harm: 5,
+            damage: 146,
+            rounds: 2,
+            // Empty on launch, still empty when the next firing check runs.
+            magazine: Some(Magazine {
+                capacity: 2,
+                cost: 2,
+                period: 40,
+            }),
+        }),
+        ..Combat::STOCK
+    };
+    let armor = Combat {
+        max_hp: 300,
+        armor: 100,
+        shield,
+        ..Combat::STOCK
+    };
+    let unit = w.spawn_profile(LC, Pos { x: 3, y: 3 }, gun, 100).unwrap();
+    let target = w
+        .spawn_profile(ENEMY, Pos { x: 4, y: 3 }, armor, 100)
+        .unwrap();
+    w.issue(LC, Command::Attack { unit, target }).unwrap();
+    (w, unit, target)
+}
+
+// Check every transition against an independent continuation from a save.
+fn step(w: &mut World) {
+    let before = w.snapshot();
+    let mut restored = World::restore(w.land().clone(), &before).unwrap();
+    assert_eq!(restored.snapshot(), before);
+    w.step().unwrap();
+    restored.step().unwrap();
+    assert_eq!(restored.snapshot(), w.snapshot());
+}
+
+#[test]
+fn lcwhl2_splits_each_round_and_spends_ammo_only_on_launch() {
+    let (mut w, unit, target) = duel(None);
+    // Each 73-point round contributes 36, 36 and 1. The final two
+    // points would disappear if the volley were divided as a whole.
+    for elapsed in 0u8..=31 {
+        w.issue(LC, Command::Attack { unit, target }).unwrap();
+        step(&mut w);
+        let damage = match elapsed {
+            0..=4 => 72,
+            5..=6 => 144,
+            _ => 146,
+        };
+        assert_eq!(w.unit(target).unwrap().hp(), 300 - damage);
+        let gun = w.unit(unit).unwrap();
+        assert_eq!(gun.ammo(), Some((0, 2)));
+        assert_eq!(gun.ammo_timer(), 40 - u16::from(elapsed));
+        assert_eq!(gun.reload_ticks(), 21u8.saturating_sub(elapsed));
+    }
+}
+
+#[test]
+fn shield_recharges_between_pulses_and_excess_bypasses_full_armor() {
+    let (mut w, _, target) = duel(Some(Shield {
+        capacity: 100,
+        period: 3,
+    }));
+    // One shield point returns before the second pulse and another
+    // before the remainder. Only 43 + 1 points reach the hull.
+    for (charge, hp) in [
+        (28, 300),
+        (28, 300),
+        (28, 300),
+        (29, 300),
+        (29, 300),
+        (0, 257),
+        (1, 257),
+        (0, 256),
+    ] {
+        step(&mut w);
+        let victim = w.unit(target).unwrap();
+        assert_eq!(victim.shield(), Some((charge, 100)));
+        assert_eq!(victim.hp(), hp);
+    }
+}
+
+#[test]
+fn stopping_or_switching_drops_unpaid_damage_instead_of_redirecting_it() {
+    for switch in [false, true] {
+        let (mut w, unit, target) = duel(None);
+        let other = w.spawn(ENEMY, Pos { x: 5, y: 3 }).unwrap();
+        let full = w.unit(other).unwrap().hp();
+        let until = if switch { 6 } else { 5 };
+        for _ in 0..until {
+            step(&mut w);
+        }
+        let command = if switch {
+            Command::Attack {
+                unit,
+                target: other,
+            }
+        } else {
+            Command::Stop { unit }
+        };
+        w.issue(LC, command).unwrap();
+        for _ in until..10 {
+            step(&mut w);
+        }
+        assert_eq!(w.unit(target).unwrap().hp(), if switch { 156 } else { 228 });
+        assert_eq!(w.unit(other).unwrap().hp(), full);
+        assert_eq!(w.unit(unit).unwrap().reload_ticks(), 12);
+    }
+}
+
+#[test]
+fn target_leaving_sight_ends_the_beam_while_still_in_range() {
+    let (mut w, unit, target) = duel(None);
+    w.enable_fog().unwrap();
+    step(&mut w);
+    w.issue(
+        ENEMY,
+        Command::Move {
+            unit: target,
+            to: Pos { x: 10, y: 3 },
+        },
+    )
+    .unwrap();
+    for _ in 0..8 {
+        step(&mut w);
+    }
+    let gun = w.unit(unit).unwrap();
+    let victim = w.unit(target).unwrap();
+    assert!(gun.reaches_target_from(gun.pos(), victim));
+    assert!(!w.visible_unit(LC, victim));
+    assert_eq!(victim.hp(), 228);
+    assert_eq!(gun.command(), None);
+    assert_eq!(gun.fire_check_ticks(), 0);
+}
+
+#[test]
+fn destroyed_gun_cannot_finish_an_earlier_beam() {
+    let (mut w, unit, target) = duel(None);
+    // Keep combat running after the shooter dies.
+    w.spawn(LC, Pos { x: 1, y: 7 }).unwrap();
+    let counter = Combat {
+        weapon: Some(Weapon {
+            damage: 200,
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    let enemy = w
+        .spawn_profile(ENEMY, Pos { x: 3, y: 2 }, counter, 100)
+        .unwrap();
+    step(&mut w);
+    w.issue(
+        ENEMY,
+        Command::Attack {
+            unit: enemy,
+            target: unit,
+        },
+    )
+    .unwrap();
+    step(&mut w);
+    assert!(w.unit(unit).is_none());
+    assert!(!w.finished());
+    for _ in 0..7 {
+        step(&mut w);
+    }
+    assert_eq!(w.unit(target).unwrap().hp(), 228);
+}
+
+#[test]
+fn second_pulse_kills_target_and_clears_the_remaining_burst() {
+    let (mut w, unit, target) = duel(None);
+    w.set_initial_hp(target, 25).unwrap();
+    let other = w.spawn(ENEMY, Pos { x: 5, y: 3 }).unwrap();
+    for _ in 0..5 {
+        step(&mut w);
+    }
+    assert_eq!(w.unit(target).unwrap().hp(), 3);
+    step(&mut w);
+    assert!(w.unit(target).is_none());
+    let gun = w.unit(unit).unwrap();
+    assert_eq!(gun.command(), None);
+    assert_eq!(gun.fire_check_ticks(), 0);
+    let full = w.unit(other).unwrap().hp();
+    w.issue(
+        LC,
+        Command::Attack {
+            unit,
+            target: other,
+        },
+    )
+    .unwrap();
+    for _ in 0..3 {
+        step(&mut w);
+    }
+    assert_eq!(w.unit(other).unwrap().hp(), full);
+}
+
+#[test]
+fn restore_rejects_malformed_beams_and_premature_pulses() {
+    let (mut world, gun, _) = duel(None);
+    step(&mut world);
+    // Tick one cannot already be five ticks into a burst, even if
+    // the forged reload and fire-check countdown agree with each other.
+    let mut hidden = world.clone();
+    hidden
+        .units
+        .get_mut(&gun)
+        .unwrap()
+        .check
+        .as_mut()
+        .unwrap()
+        .skip = 10;
+    assert!(World::restore(hidden.land().clone(), &hidden.snapshot()).is_err());
+    let mut early = world.clone();
+    let unit = early.units.get_mut(&gun).unwrap();
+    unit.check.as_mut().unwrap().skip -= 5;
+    let Role::Vehicle { reload, .. } = &mut unit.role else {
+        unreachable!()
+    };
+    *reload -= 5;
+    assert!(World::restore(early.land().clone(), &early.snapshot()).is_err());
+    for (hold, harm) in [(None, 5), (Some(8), 5), (Some(9), 4), (Some(9), 0x85)] {
+        let mut invalid = world.clone();
+        let unit = invalid.units.get_mut(&gun).unwrap();
+        unit.check = None;
+        let weapon = unit.combat.weapon.as_mut().unwrap();
+        weapon.burst_hold = hold;
+        weapon.harm = harm;
+        assert!(World::restore(invalid.land().clone(), &invalid.snapshot()).is_err());
+    }
+}
+
+#[test]
+fn restore_checks_the_whole_ammunition_cost_of_a_live_beam() {
+    let (mut world, gun, _) = duel(None);
+    for age in 0..=8 {
+        step(&mut world);
+        for (rounds, timer) in [(2, 0), (1, 40), (0, 39 - age)] {
+            let mut invalid = world.clone();
+            let u = invalid.units.get_mut(&gun).unwrap();
+            u.rounds = rounds;
+            u.ammo_ticks = timer;
+            assert!(World::restore(invalid.land().clone(), &invalid.snapshot()).is_err());
+        }
+    }
+    // A fast magazine may refill completely before the final pulse.
+    let (mut fast, unit, _) = duel(None);
+    let w = fast
+        .units
+        .get_mut(&unit)
+        .unwrap()
+        .combat
+        .weapon
+        .as_mut()
+        .unwrap();
+    w.magazine.as_mut().unwrap().period = 2;
+    for _ in 0..9 {
+        step(&mut fast);
+    }
+    assert_eq!(fast.unit(unit).unwrap().ammo(), Some((2, 2)));
+}

@@ -356,6 +356,7 @@ fn technician_interchange() {
             rounds: 1,
             harm: 2,
             magazine: None,
+            electric_beam: false,
             burst_hold: None,
         }),
         ..plain

@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52657075502) passed at rules 82. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52659032487) passed at rules 84. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -62,8 +62,23 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 84, world snapshot 84, save format 3 and TCP protocol 9 are in use.
+Rules 85, world snapshot 85, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Electric beams at rules 85
+
+- [LC electric beams](DRIFT.md#electric-beams-at-rules-85) split damage
+  over three ticks. The LC3 interchange saves between pulses. Restore
+  checks the mount, remaining reload and ammunition spent. ED7 and ED10
+  reject guns that would use both a courier and an internal refill.
+- The ED10 bot stalled under fog after combat timing changed. Spare
+  helicopters now start scouting at tick 10,000 using known contacts.
+  The installed mission finished at 17,587 with fog and 13,143 without.
+  All six campaign CLI tests and ten installed recovery tests passed.
+- Strict Clippy and 568 library tests passed on Mac and Linux, plus
+  102 graphics tests on Mac. The 246 generated files matched, as did
+  52 mixed replays, two recovery checks and all 200 ticks of a live
+  flight match with two changes of host.
 
 ### Carrier reservations at rules 84
 

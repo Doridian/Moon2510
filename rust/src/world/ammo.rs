@@ -76,6 +76,21 @@ impl Magazine {
         }
     }
 
+    // An ongoing burst proves a launch happened exactly this many
+    // ticks ago. Spending adds cost * period ticks to a running refill.
+    // Each subsequent tick removes one until the magazine fills.
+    pub(super) fn covers_burst(self, rounds: u16, ticks: u16, age: u8) -> bool {
+        let period = u64::from(self.period);
+        let age = u64::from(age);
+        let minimum = u64::from(self.cost) * period;
+        if rounds == self.capacity {
+            return age >= minimum;
+        }
+        let pending = u64::from(self.capacity.saturating_sub(rounds).saturating_sub(1)) * period
+            + u64::from(ticks);
+        (minimum..=u64::from(self.capacity) * period).contains(&(pending + age))
+    }
+
     pub(super) fn spend(self, rounds: &mut u16, ticks: &mut u16) {
         *rounds -= self.cost;
         // A new shot never restarts a refill already in progress.
@@ -110,6 +125,7 @@ mod tests {
         let mut combat = w.unit(unit).unwrap().combat;
         combat.weapon = Some(Weapon {
             rounds: 1,
+            electric_beam: false,
             burst_hold: None,
             damage: 1,
             range: 2.into(),

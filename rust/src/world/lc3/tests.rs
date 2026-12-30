@@ -76,6 +76,49 @@ fn daylight_interchange() {
     play_artillery(true)
 }
 
+fn beam_cruiser(w: &mut World) -> UnitId {
+    let cruiser = Combat {
+        weapon: Some(Weapon {
+            damage: 146,
+            rounds: 2,
+            delay: 21,
+            range: 32.into(),
+            harm: 5,
+            electric_beam: true,
+            burst_hold: Some(9),
+            magazine: Some(Magazine {
+                capacity: 8,
+                cost: 2,
+                period: 512,
+            }),
+        }),
+        ..Combat::STOCK
+    };
+    w.spawn_profile(LC, Pos { x: 3, y: 2 }, cruiser, 100)
+        .unwrap()
+}
+
+fn check_beam(game: &Session, cruiser: UnitId, gun: UnitId, base: UnitId) {
+    let (hp, ammo) = match game.world().tick() {
+        // Redirect at +5. Neither the old target nor the new one
+        // should take the remaining pulses of the first volley.
+        85 | 90 => {
+            assert_eq!(game.world().unit(gun).unwrap().hp(), 128);
+            ([200; 5], 6)
+        }
+        // Fire again at 291, then restore at 295. The second and third
+        // pulses deal 72 and 2 at +5 and +7 without another ammo debit.
+        295 => ([128; 5], 4),
+        300 => ([56, 56, 54, 54, 54], 4),
+        _ => return,
+    };
+    for (i, expected) in hp.into_iter().enumerate() {
+        let w = game.frame(i);
+        assert_eq!(w.unit(base).unwrap().hp(), expected);
+        assert_eq!(w.unit(cruiser).unwrap().ammo(), Some((ammo, 8)));
+    }
+}
+
 fn play_artillery(overnight: bool) {
     let mut w = plain();
     let land = w.land().clone();
@@ -106,6 +149,7 @@ fn play_artillery(overnight: bool) {
         w.configure_aviation(plane, Some(true), AirWeapon::None)
             .unwrap();
     }
+    let cruiser = (!overnight).then(|| beam_cruiser(&mut w));
     let armed = Combat {
         weapon: Some(Weapon {
             rounds: 1,
@@ -113,6 +157,7 @@ fn play_artillery(overnight: bool) {
             delay: 2,
             range: 32.into(),
             harm: 2,
+            electric_beam: false,
             burst_hold: None,
             magazine: None,
         }),
@@ -130,7 +175,7 @@ fn play_artillery(overnight: bool) {
     let (name, last_gun, checkpoint, finish_base, victory) = if overnight {
         ("daylight", 705, 6335, 15410, 15421)
     } else {
-        ("artillery", 80, 295, 295, 496)
+        ("artillery", 95, 295, 300, 496)
     };
     for tick in (0..victory).step_by(5) {
         let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
@@ -147,6 +192,24 @@ fn play_artillery(overnight: bool) {
             )
             .unwrap();
         }
+        let mut orders = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+        if let Some(unit) = cruiser {
+            let order = match tick {
+                80 => Some(Command::Attack {
+                    unit,
+                    target: guns[15],
+                }),
+                85 | 290 => Some(Command::Attack { unit, target: base }),
+                90 => Some(Command::Stop { unit }),
+                _ => None,
+            };
+            if let Some(order) = order {
+                host.submit(orders.issue(order).unwrap()).unwrap();
+            }
+            if matches!(tick, 80 | 290 | 295) {
+                game.capture_frames();
+            }
+        }
         let target = match tick {
             5..=75 => Some(guns[tick / 5 - 1]),
             t if t == last_gun => Some(guns[15]),
@@ -158,7 +221,6 @@ fn play_artillery(overnight: bool) {
             let enemy = w.unit(target).unwrap();
             assert!(!w.visible(LC, enemy.pos()));
             assert!(w.visible_unit(LC, enemy));
-            let mut orders = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
             host.submit(orders.issue(Command::Attack { unit, target }).unwrap())
                 .unwrap();
         }
@@ -166,6 +228,9 @@ fn play_artillery(overnight: bool) {
         let ticks = game.advance(turn.clone()).unwrap();
         tape.record(&turn, &ticks).unwrap();
         trace.extend(ticks);
+        if let Some(id) = cruiser {
+            check_beam(&game, id, guns[15], base);
+        }
         if overnight && [6335, 6340, 15420, 15425].contains(&game.world().tick()) {
             let w = game.world();
             let dark = matches!(w.tick(), 6340 | 15420);

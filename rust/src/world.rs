@@ -264,6 +264,8 @@ pub(crate) struct Weapon {
     /// Imported weapons poll after this many sustained-shot ticks.
     /// None keeps the synthetic per-tick checks.
     pub burst_hold: Option<u8>,
+    /// LC electric beams divide one volley into three timed pulses.
+    pub electric_beam: bool,
     pub magazine: Option<Magazine>,
     /// Low three harm_kinds bits from AmmunitionValues.
     pub harm: u8,
@@ -278,6 +280,7 @@ impl Weapon {
             range: 3.into(),
             delay: 5,
             harm: 2,
+            electric_beam: false,
             burst_hold: None,
             magazine: None,
         }
@@ -321,7 +324,7 @@ impl Combat {
                     && w.delay > 0
                     && w.burst_hold
                         .is_none_or(|n| n <= w.delay && n <= Weapon::MAX_HOLD)
-                    && w.harm <= 7
+                    && w.valid_harm()
                     && w.magazine.is_none_or(Magazine::valid)
             })
     }
@@ -1630,10 +1633,17 @@ impl World {
             if let Some(check) = check {
                 checks.insert(id, check);
             }
-            if !fire {
+            let weapon = auxiliary.or(unit.combat.weapon);
+            let (damage, rounds, harm) = if let Some(beam) = weapon.filter(|gun| gun.electric_beam)
+            {
+                let pulse = beam.beam_damage(check);
+                if pulse == 0 && !fire {
+                    continue;
+                }
+                (pulse, beam.rounds, beam.harm)
+            } else if !fire {
                 continue;
-            }
-            let (damage, rounds, harm) = if let Some(weapon) = auxiliary.or(unit.combat.weapon) {
+            } else if let Some(weapon) = weapon {
                 (weapon.damage, weapon.rounds, weapon.harm)
             } else {
                 // Random() in src/natives_mission.cpp. One draw per arena shot.
@@ -1657,6 +1667,10 @@ impl World {
                     Layer::Tunnel => self.underground_shots.push((from, impact)),
                     Layer::Surface => self.shots.push((from, impact)),
                 }
+            }
+            // Follow-up pulses do not spend ammunition or restart reload.
+            if !fire {
+                continue;
             }
             if auxiliary.is_some() {
                 auxiliary_shots.insert(id);

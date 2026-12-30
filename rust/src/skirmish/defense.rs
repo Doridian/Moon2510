@@ -576,6 +576,7 @@ mod tests {
             shield: None,
             weapon: Some(Weapon {
                 rounds: 1,
+                electric_beam: false,
                 burst_hold: None,
                 damage: 50,
                 range: 20.into(),

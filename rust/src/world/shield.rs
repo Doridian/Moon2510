@@ -119,6 +119,7 @@ mod tests {
         world.set_initial_profile(target, profile, 100).unwrap();
         profile.shield = None;
         profile.weapon = Some(Weapon {
+            electric_beam: false,
             burst_hold: None,
             magazine: None,
             damage: 2,

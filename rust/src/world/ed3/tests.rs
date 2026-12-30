@@ -38,6 +38,7 @@ fn setup(with_air: bool) -> (Session, UnitId, UnitId) {
             delay: 5,
             range: 8.into(),
             harm: 2,
+            electric_beam: false,
             burst_hold: None,
             magazine: None,
         }),

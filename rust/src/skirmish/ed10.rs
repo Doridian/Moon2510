@@ -124,10 +124,10 @@ pub fn ed10_orders(w: &World, player: Player, mission: Ed10) -> Vec<Command> {
             }
         }
     }
-    // Keep the supply helicopters with the advance until the assault has
-    // reached the northern installations. Scout the briefing markers once
-    // before the first wave using only unassigned, fully loaded aircraft.
-    if player == ED && w.fog_enabled() && w.tick() == 12_000 {
+    // Give the tanks time to reach both groups of buildings before the
+    // first raid. Scout the briefing markers once with spare couriers
+    // while the others continue supplying the advance.
+    if player == ED && w.fog_enabled() && w.tick() == 10_000 {
         for (u, i) in own()
             .filter(|u| w.supply_payload(u.id()) == Some(500) && u.command().is_none())
             .zip([7, 9, 11, 3, 6, 0, 2])

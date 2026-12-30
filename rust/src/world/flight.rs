@@ -24,6 +24,10 @@ pub(super) struct Flight {
 }
 
 impl Flight {
+    fn spin_ticks(self) -> u8 {
+        if self.rotor { SPIN } else { 0 }
+    }
+
     pub(super) fn cruising() -> Self {
         Self {
             rotor: false,
@@ -112,6 +116,18 @@ impl Unit {
 }
 
 impl World {
+    // Skirmish aircraft start grounded. They can fire on the first tick
+    // in Flying, one tick after reaching full height. Scripted aircraft
+    // may arrive already cruising.
+    pub(super) fn first_vehicle_fire_tick(&self, u: &Unit) -> u64 {
+        if self.generic_skirmish()
+            && let Some(f) = u.flight
+        {
+            return u64::from(f.spin_ticks() + HEIGHT) + 1;
+        }
+        1
+    }
+
     pub fn visible_aircraft_at(&self, viewer: Player, at: Pos) -> Option<&Unit> {
         self.units()
             .find(|u| u.airborne() && u.pos == at && self.visible_unit(viewer, u))
@@ -167,7 +183,7 @@ impl World {
 impl Unit {
     pub(super) fn minimum_flight_ticks(&self) -> u64 {
         let Some(f) = self.flight else { return 0 };
-        let spin = if f.rotor { SPIN } else { 0 };
+        let spin = f.spin_ticks();
         let first = match f.phase {
             Grounded => 0,
             SpinUp => f.elapsed,

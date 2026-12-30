@@ -203,7 +203,7 @@ enum Stats {
         distance: u32,
         damage: u32,
         burst: u32,
-        harm: u8,
+        harm: u32,
     },
     Other,
 }
@@ -436,7 +436,7 @@ impl<'a> Reader<'a> {
                 distance: word(29)?,
                 damage: word(33)?,
                 burst: word(28)?,
-                harm: (word(32)? & 7) as u8,
+                harm: word(32)?,
             }
         } else {
             Stats::Other
@@ -1439,6 +1439,7 @@ impl Parameters {
             return Ok(None);
         }
         let Some(Stats::Shot {
+            kind: shot_kind,
             distance: extra,
             damage: hit,
             burst,
@@ -1448,6 +1449,14 @@ impl Parameters {
         else {
             return Err(invalid("weapon references invalid ammunition"));
         };
+        // Shot::choose_tick_function uses the selected ammunition, while
+        // Weapon::fire uses the mount's firing kind to schedule the burst.
+        let electric_beam = *shot_kind == Some(3);
+        if electric_beam && (*kind, *burst, *harm) != (3, 8, 5) {
+            return Err(invalid(
+                "unsupported electric beam firing mode, duration or harm",
+            ));
+        }
         // Weapon::weapon_range scales kinds 8 and 17 by 3/4, with half
         // a tile of tolerance.
         let range = WeaponRange::from_parameters(
@@ -1497,8 +1506,9 @@ impl Parameters {
             range,
             delay: delay as u8,
             burst_hold: Some(hold as u8),
+            electric_beam,
             damage: volley as u16,
-            harm: *harm,
+            harm: (*harm & 7) as u8,
         }))
     }
 
@@ -2293,6 +2303,50 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn electric_beams_require_matching_selected_ammunition_and_firing_mode() -> io::Result<()> {
+        let mut bytes = group(7);
+        let mut gun = [0; 37];
+        gun[0] = WEAPON;
+        gun[26..33].copy_from_slice(&[3, 1, 6, 0, 0, 12, 1]);
+        entry(&mut bytes, b"beam", &gun, Some(b"ordinary"));
+        gun[26] = 1;
+        entry(&mut bytes, b"other", &gun, Some(b"electric"));
+        for (name, kind, burst, harm) in [
+            ("ordinary", 12, 8, 5),
+            ("electric", 3, 8, 5),
+            ("long", 3, 9, 5),
+            ("wrong_harm", 3, 8, 4),
+            ("extra_bits", 3, 8, 13),
+        ] {
+            let mut round = [0; 36];
+            round[0] = AMMUNITION;
+            round[21] = kind;
+            round[28] = burst;
+            round[32] = harm;
+            round[33] = 73;
+            entry(&mut bytes, name.as_bytes(), &round, None);
+        }
+        bytes.extend([0; 8]);
+        let p = Parameters::parse(&bytes)?;
+        let beam = &p.object("beam").unwrap().stats;
+        let ordinary = p.weapon(beam, GROUND)?.unwrap();
+        assert!(!ordinary.electric_beam);
+        let electric = p.weapon_with_ammo(beam, GROUND, Some("electric"))?.unwrap();
+        assert_eq!(
+            electric,
+            Weapon {
+                electric_beam: true,
+                ..ordinary
+            }
+        );
+        for key in ["long", "wrong_harm", "extra_bits"] {
+            assert!(p.weapon_with_ammo(beam, GROUND, Some(key)).is_err());
+        }
+        assert!(p.weapon(&p.object("other").unwrap().stats, GROUND).is_err());
+        Ok(())
+    }
+
+    #[test]
     fn projectile_count_matches_the_ammunition_mode() -> io::Result<()> {
         let mut bytes = armed_fixture(false, 18, b"round");
         bytes.truncate(bytes.len() - 8);
@@ -2448,6 +2502,7 @@ pub(crate) mod tests {
         let dir = std::env::var_os("MOON_WD").unwrap();
         let p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
         let mut counts = [0; 5];
+        let mut electric_beams = 0;
         for object in p.entries.values().flatten() {
             let Some(gun) = p.weapon(&object.stats, GROUND | AIR)? else {
                 continue;
@@ -2458,8 +2513,16 @@ pub(crate) mod tests {
                 assert_eq!(magazine.cost, gun.rounds);
             }
             counts[usize::from(gun.rounds)] += 1;
+            electric_beams += usize::from(gun.electric_beam);
         }
         assert_eq!(counts, [0, 122, 65, 4, 9]);
+        assert_eq!(electric_beams, 11);
+        let beam = p
+            .weapon(&p.object("LCWHL2").unwrap().stats, GROUND)?
+            .unwrap();
+        assert!(beam.electric_beam);
+        assert_eq!((beam.rounds, beam.damage, beam.harm), (2, 146, 5));
+        assert_eq!((beam.burst_hold, beam.delay), (Some(9), 21));
         for (key, rounds, total) in [
             ("EDWSR1", 1, 20),
             ("EDWSR3", 2, 40),

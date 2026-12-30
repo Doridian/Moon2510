@@ -65,6 +65,10 @@ of units. Turning, slopes and weather do not affect travel time yet.
 After shooting at a target, installed weapons check again every 11 ticks
 while aiming at it. Reloading and magazine replenishment run independently.
 Turret turning and projectile travel are instantaneous.
+LC electric beams hit at launch and five ticks later. Any remaining damage
+lands seven ticks after launch. Changing targets or losing sight cuts
+the beam short. Only the first hit spends ammunition.
+
 **DUAL** means a single gun shares its reload across ground and air
 targets. **SEPARATE AA** has its own reload and magazine. **AIM HOLD**
 shows how many ticks remain before the next target check. The gun can

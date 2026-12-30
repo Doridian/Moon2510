@@ -17,6 +17,7 @@ fn gun(damage: u16) -> Weapon {
         delay: 40,
         range: 8.into(),
         harm: 2,
+        electric_beam: false,
         burst_hold: Some(3),
         magazine: Some(Magazine {
             capacity: 4,
@@ -100,6 +101,67 @@ fn takeoff_and_landing_recheck_target_class() {
             w = World::restore(Land::arena(), &save).unwrap();
         }
         assert_eq!(w.unit(target).unwrap().hp(), if ground { 487 } else { 493 });
+    }
+}
+
+#[test]
+fn skirmish_beam_cannot_start_before_the_shooter_finishes_takeoff() {
+    let beam = Weapon {
+        rounds: 2,
+        harm: 5,
+        electric_beam: true,
+        burst_hold: Some(9),
+        ..gun(146)
+    };
+    for (rotor, launch) in [(false, 9), (true, 31)] {
+        for air in [
+            AirWeapon::None,
+            AirWeapon::Shared,
+            AirWeapon::Separate(beam),
+        ] {
+            let (mut w, unit, target) = exercise(true, AirWeapon::None);
+            w.units.get_mut(&unit).unwrap().combat.weapon = Some(beam);
+            w.configure_aviation(unit, Some(rotor), air).unwrap();
+            if air != AirWeapon::None {
+                // The target takes off immediately, then hovers over water.
+                w.configure_aviation(target, Some(false), AirWeapon::None)
+                    .unwrap();
+                w.issue(
+                    PILOT,
+                    Command::Move {
+                        unit: target,
+                        to: p(10, 4),
+                    },
+                )
+                .unwrap();
+            }
+            w.issue(GUNNER, Command::Attack { unit, target }).unwrap();
+            for _ in 1..launch {
+                w.step().unwrap();
+                assert!(w.shots().is_empty());
+            }
+            for elapsed in 0..=8 {
+                w.step().unwrap();
+                let shooter = w.unit(unit).unwrap();
+                assert_eq!(shooter.fire_check_ticks(), 19 - elapsed);
+                assert_eq!(
+                    shooter.check.unwrap().separate,
+                    air == AirWeapon::Separate(beam)
+                );
+                let save = w.snapshot();
+                w = World::restore(Land::arena(), &save).unwrap();
+                assert_eq!(w.snapshot(), save);
+                if elapsed > 0 {
+                    // Cruise itself is legal here. Only the beam's launch
+                    // predates cruise, with reload and ammunition consistent.
+                    let mut early = w.clone();
+                    early.tick -= 1;
+                    assert!(early.valid_flight(early.unit(unit).unwrap()));
+                    assert!(World::restore(Land::arena(), &early.snapshot()).is_err());
+                }
+            }
+            assert_eq!(w.unit(target).unwrap().hp(), 354);
+        }
     }
 }
 

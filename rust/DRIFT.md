@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 84. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 85. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,27 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Electric beams at rules 85
+
+The eleven installed LC electric mounts use weapon, firing and ammunition
+kind 3, an eight-tick burst and damage type 5. The
+[shot timer](../src/shot.cpp#L536-L559) and
+[beam update](../src/groundobjects.cpp#L473-L493) inform the Rust
+[pulse calculation](src/world/firing.rs). Rust fixes first contact to
+the firing tick across all cell orders. Each projectile deals half its
+damage rounded down at launch and again five ticks later. Tick seven
+delivers any remainder. A paired 73-point mount deals 72, 72 and 2.
+Shields absorb each pulse separately and residual damage bypasses armor.
+
+Only launch spends ammunition and starts the reload. Losing the target,
+changing orders or losing the shooter cancels outstanding damage.
+[Tests](src/world/firing/beam_test.rs) cover cancellation, recharging
+shields and restoring a live beam. In LC3 the shot at tick 291 must
+survive the tick 295 checkpoint to hit again at 296 and 298. This
+mechanic excludes ED ion weapons (kind 12) and thermal beams.
+ED10 starts scouting 2,000 ticks earlier to keep the bot from waiting
+indefinitely for contacts under fog.
 
 ## ED carrier reservations at rules 84
 
@@ -692,7 +713,7 @@ exception for duplicate integral LC mounts.
 | Mounted weapons in [vehicle.cpp](../src/vehicle.cpp#L1020-L1037) | C++ can fire several compatible guns. Rust selects the first supported ground gun and shares it for air if possible, otherwise the first supported AA gun. Additional mounts remain open. | Equip two cannons and a child launcher. Save after one fires and inspect each reload and magazine. |
 | Unarmed hulls in [deployment.rs](src/deployment.rs) | **Corrected in rules 40.** C++ needs an installed weapon. Imported Rust trucks and ships with empty loadouts now stay unarmed after a save. Only synthetic arena vehicles and generic factory products keep the random gun. | Run `empty_placement_moves_and_delivers_ore_without_gaining_a_gun` and `only_arena_units_roll_damage_even_with_otherwise_identical_stats`. Check the cargo order survives and only the arena shooter advances the RNG. |
 | First shot and supply in [weapon.cpp](../src/weapon.cpp#L1658-L1676) | C++ initializes loading and requests external ammunition. Rust starts ready, tracks self-refilling magazines and assumes external supplies are available except on the ED7 and ED10 defenders described above. | Compare first-hit ticks for a new reinforcement and an initial unit. Fire a 100-round EDWAA1 without resupply and check the 26th four-round volley. |
-| Impact in [weapon.cpp](../src/weapon.cpp#L1314-L1351) and [unitbase.cpp](../src/unitbase.cpp#L647-L676) | C++ can check intervening units, heat and electronics. Rust resolves direct hits immediately with armor and shields. Beam duration, obstruction and general electronic disablement remain open. | Place a friendly unit in a straight shot's path. Separately try an electronics-only hit on an unshielded vehicle. |
+| Impact in [weapon.cpp](../src/weapon.cpp#L1314-L1351) and [unitbase.cpp](../src/unitbase.cpp#L647-L676) | C++ can check intervening units, heat and electronics. Rust splits LC electric hits across three pulses. Other direct hits resolve immediately. Thermal effects, obstruction and general electronic disablement remain open. | Place a friendly unit in a straight shot's path. Separately try an electronics-only hit on an unshielded vehicle. |
 | Armor per projectile | **Corrected in rules 39.** The earlier Rust combined hit gave EDWAA1 75 damage against 25% armor. Four hits now deal 72. Each gun still starts one reload. | Run `installed_anti_air_damage_uses_per_projectile_rounding` and `aviation_interchange`. The latter saves between takeoff and the next burst. |
 | Dry terrain in [vehicleway.cpp](../src/vehicleway.cpp) | Rust uses one dry speed and separate shallow and deep water timings. C++ can vary speed or block passage by terrain class. | Cross adjacent dry classes with different costs, including one with zero speed. Compare the route and arrival tick. |
 | Aircraft in [vehicleflight.cpp](../src/vehicleflight.cpp) and [weapon.cpp](../src/weapon.cpp#L1533-L1549) | C++ has multiple height bands and most weapons use height in range checks. Rust permits one airborne slot above one surface slot, uses planar range and supports flight in generic deployments and selected scripted missions. See the [mission checks](src/world/flight.rs). Early campaign aircraft can still follow surface routes. | Fly over a moving vehicle, abort a landing, save on ascent and approach the AA range boundary at two heights. Check [flight tests](src/world/flight/tests.rs). |

@@ -4,10 +4,33 @@
 //! Turret alignment and projectile flight remain instantaneous.
 use super::{Order, Role, Unit, UnitId, Weapon, World};
 
+#[cfg(test)]
+mod beam_test;
+
 const SKIP: u8 = 10;
+const ELECTRIC_HOLD: u8 = 9;
 
 impl Weapon {
     pub(crate) const MAX_HOLD: u8 = u8::MAX - SKIP;
+
+    pub(super) fn valid_harm(self) -> bool {
+        self.harm <= 7
+            && (!self.electric_beam || self.harm == 5 && self.burst_hold == Some(ELECTRIC_HOLD))
+    }
+
+    // Shot::tick_as_beam, src/shot.cpp. Split each projectile, then
+    // combine the rounds. The last frame pays only the rounding remainder.
+    // A failed firing check starts at SKIP and cannot produce a pulse.
+    pub(super) fn beam_damage(self, check: Option<FireCheck>) -> u16 {
+        let Some(c) = check else { return 0 };
+        let per_round = self.damage / self.rounds;
+        let pulse = match SKIP + ELECTRIC_HOLD - c.skip {
+            0 | 5 => per_round / 2,
+            7 => per_round % 2,
+            _ => 0,
+        };
+        pulse * self.rounds
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -94,13 +117,39 @@ impl World {
             Role::Vehicle {
                 order: Order::Attack(id),
                 ..
-            } if id == check.target => 1,
+            } if id == check.target => self.first_vehicle_fire_tick(u),
             Role::Lc(..) => 94,
             _ => return false,
         };
-        (1..=SKIP + hold).contains(&check.skip)
-            && self.tick >= start + u64::from(SKIP.saturating_sub(check.skip))
-            && (check.skip <= SKIP || reload == weapon.delay - hold + (check.skip - SKIP))
+        if !(1..=SKIP + hold).contains(&check.skip) {
+            return false;
+        }
+        let age = if check.skip > SKIP {
+            let elapsed = SKIP + hold - check.skip;
+            let (rounds, timer) = if check.separate {
+                (u.air.rounds, u.air.ammo_ticks)
+            } else {
+                (u.rounds, u.ammo_ticks)
+            };
+            if weapon.delay.checked_sub(elapsed) != Some(reload)
+                || weapon
+                    .magazine
+                    .is_some_and(|m| !m.covers_burst(rounds, timer, elapsed))
+            {
+                return false;
+            }
+            elapsed
+        } else {
+            // With a sustained gun a ten-tick check can only be a
+            // failed launch (reload already advanced) or the tail of
+            // an older burst. It cannot carry a fresh full reload.
+            let elapsed = SKIP - check.skip;
+            if reload > weapon.delay.saturating_sub(elapsed + u8::from(hold != 0)) {
+                return false;
+            }
+            elapsed
+        };
+        self.tick >= start + u64::from(age)
             && (!u.is_aircraft() || u.in_flight())
             && check.separate == (target.airborne() && u.air.separate().is_some())
             && target.layer == u.layer
@@ -126,6 +175,7 @@ mod tests {
             range: 8.into(),
             delay,
             harm: 2,
+            electric_beam: false,
             burst_hold: Some(hold),
             magazine: (period > 0).then_some(Magazine {
                 capacity: 1,

@@ -99,7 +99,18 @@ impl Supply {
         Self::clip_for(self.mission, self.product, u, air)
     }
     fn clip_for(mission: Scenario, product: Option<Clip>, u: &Unit, air: bool) -> Option<Clip> {
-        if u.player != HUMAN || u.combat.weapon.is_none() || u.building().is_some() {
+        if u.player != HUMAN || u.building().is_some() {
+            return None;
+        }
+        // An autonomous mount pays from its own magazine. Its partner
+        // can still need deliveries, even on a fixed opening defender.
+        let primary = u.combat.weapon?;
+        let gun = match (air, u.air.weapon) {
+            (true, AirWeapon::None) => return None,
+            (true, AirWeapon::Separate(gun)) => gun,
+            _ => primary,
+        };
+        if gun.magazine.is_some() {
             return None;
         }
         match mission {
@@ -476,6 +487,55 @@ mod tests {
         }
         w
     }
+
+    const AUTONOMOUS: Magazine = Magazine {
+        capacity: 1,
+        cost: 1,
+        period: 2,
+    };
+
+    #[test]
+    fn ed7_autonomous_primary_keeps_external_launcher_and_rejects_double_debt() {
+        let mut w = battle();
+        let tank = id(87);
+        let u = w.units.get_mut(&tank).unwrap();
+        let mut combat = u.combat;
+        combat.weapon.as_mut().unwrap().magazine = Some(AUTONOMOUS);
+        u.equip(combat);
+        u.spend_ammo();
+        let s = w.supply.as_mut().unwrap();
+        s.debit(u, false);
+        s.debit(u, true);
+        assert_eq!(w.units[&tank].ammo(), Some((0, 1)));
+        assert_eq!(w.supply_capacity(tank, false), None);
+        assert_eq!(w.supply_capacity(tank, true), Some(100));
+        assert_eq!(w.supply_stock(tank), Some([0, 2]));
+
+        let mut saved = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        saved.supply.as_mut().unwrap().spent.insert(tank, [2, 2]);
+        assert!(World::restore(saved.land().clone(), &saved.snapshot()).is_err());
+    }
+
+    #[test]
+    fn ed10_autonomous_launcher_keeps_external_paired_cannons() {
+        let mut tank = battle().units[&id(87)].clone();
+        tank.id = id(35);
+        let mut s = Supply::ed10(Workshop::new(Combat::STOCK));
+        assert_eq!(s.clip(&tank, true), Some(STANDARD));
+        tank.air.weapon = AirWeapon::Separate(Weapon {
+            magazine: Some(AUTONOMOUS),
+            ..Weapon::test_gun()
+        });
+        tank.air.rounds = AUTONOMOUS.capacity;
+        tank.air.tick(true);
+        s.debit(&tank, true);
+        assert_eq!(tank.anti_air_ammo(), Some((0, 1)));
+        assert_eq!(s.clip(&tank, true), None);
+        assert!(s.spent.is_empty());
+        s.debit(&tank, false);
+        assert_eq!(s.spent[&tank.id], [4, 0]);
+    }
+
     #[test]
     fn deliveries_retain_independent_deficits_and_cargo_on_restore() {
         let mut w = battle();

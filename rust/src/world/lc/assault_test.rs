@@ -29,6 +29,7 @@ fn opening(industry: bool) -> Session {
             range: 8.into(),
             harm: 2,
             magazine: None,
+            electric_beam: false,
             burst_hold: None,
         }),
         ..plain

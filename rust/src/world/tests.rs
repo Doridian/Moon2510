@@ -297,6 +297,7 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
         shield: None,
         weapon: Some(Weapon {
             rounds: 1,
+            electric_beam: false,
             burst_hold: None,
             magazine: None,
             damage: 40,
@@ -869,6 +870,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 shield: None,
                 weapon: Some(Weapon {
                     rounds: 1,
+                    electric_beam: false,
                     burst_hold: None,
                     magazine: None,
                     damage: 29,

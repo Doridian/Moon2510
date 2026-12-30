@@ -11,7 +11,9 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x54";
+const VERSION: &[u8; 4] = b"M25\x55";
+// The low three bits of the damage byte are ammunition effects.
+const ELECTRIC_BEAM: u8 = 1 << 3;
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -1494,13 +1496,14 @@ impl Reader<'_> {
     }
 
     pub(super) fn weapon(&mut self, flags: u8) -> Result<Weapon, Error> {
-        Ok(Weapon {
+        let mut weapon = Weapon {
             rounds: u16::from_le_bytes(self.take()?),
             damage: u16::from_le_bytes(self.take()?),
             range: super::WeaponRange::from_half_tiles(u16::from_le_bytes(self.take()?))
                 .ok_or(Error::InvalidSnapshot)?,
             delay: self.take::<1>()?[0],
             harm: self.take::<1>()?[0],
+            electric_beam: false,
             burst_hold: if flags & 16 != 0 {
                 Some(self.take::<1>()?[0])
             } else {
@@ -1515,7 +1518,13 @@ impl Reader<'_> {
             } else {
                 None
             },
-        })
+        };
+        weapon.electric_beam = weapon.harm & ELECTRIC_BEAM != 0;
+        weapon.harm &= !ELECTRIC_BEAM;
+        if !weapon.valid_harm() {
+            return Err(Error::InvalidSnapshot);
+        }
+        Ok(weapon)
     }
 
     fn aviation(&mut self, tag: u8) -> Result<(Option<Flight>, AirDefense), Error> {
@@ -1784,7 +1793,10 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
     bytes.extend(w.rounds.to_le_bytes());
     bytes.extend(w.damage.to_le_bytes());
     bytes.extend(w.range.half_tiles().to_le_bytes());
-    bytes.extend([w.delay, w.harm]);
+    bytes.extend([
+        w.delay,
+        w.harm | if w.electric_beam { ELECTRIC_BEAM } else { 0 },
+    ]);
     if let Some(hold) = w.burst_hold {
         bytes.push(hold);
     }

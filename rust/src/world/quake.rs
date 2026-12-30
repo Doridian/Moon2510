@@ -260,6 +260,7 @@ mod tests {
             damage: 40,
             range: WeaponRange::from_parameters(5, true).unwrap(),
             delay: 40,
+            electric_beam: false,
             burst_hold: Some(0),
             magazine: Some(Magazine {
                 capacity: rounds,

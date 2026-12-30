@@ -31,6 +31,7 @@ fn opening_on(land: Land, pad: bool) -> Session {
         shield: None,
         weapon: Some(Weapon {
             rounds: 1,
+            electric_beam: false,
             burst_hold: None,
             damage,
             range: 10.into(),

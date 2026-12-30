@@ -345,6 +345,7 @@ mod tests {
         let armed = |damage| Combat {
             weapon: Some(Weapon {
                 rounds: 1,
+                electric_beam: false,
                 burst_hold: None,
                 magazine: None,
                 damage,

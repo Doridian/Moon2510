@@ -16,6 +16,7 @@ fn game() -> Session {
         damage: 5,
         range: 16.into(),
         delay: 7,
+        electric_beam: false,
         burst_hold: None,
         magazine: None,
         harm: 2,
@@ -30,6 +31,7 @@ fn game() -> Session {
         rounds: 3,
         damage: 60,
         delay: 26,
+        electric_beam: false,
         burst_hold: Some(0),
         ..cannon
     };

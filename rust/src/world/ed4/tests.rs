@@ -28,6 +28,7 @@ fn setup(blocked: bool) -> Session {
             range: 3.into(),
             delay: 5,
             harm: 2,
+            electric_beam: false,
             burst_hold: None,
             magazine: None,
         }),
