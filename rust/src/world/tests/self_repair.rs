@@ -21,6 +21,7 @@ fn repair_rates_are_limited_to_eligible_placements_at_tick_zero() {
     assert!(w.set_self_repair(unit, 101).is_err());
     assert_eq!(w.units[&unit].self_repair(), 0);
     w.set_self_repair(unit, 100).unwrap();
+    assert!(w.set_initial_profile(unit, Combat::STOCK, 100).is_err());
     w.step().unwrap();
     assert!(w.set_self_repair(unit, 1).is_err());
     assert_eq!(w.units[&unit].self_repair(), 100);
@@ -167,6 +168,41 @@ fn timed_movement_interchange_repair() {
         w.set_self_repair(factory, 1).unwrap();
     }
     let to = pos(5, 3);
+    // Share one mid-flight save between the native interchange and the
+    // four-peer live test. Stopping the guns cannot recall the salvo.
+    let rocket = Weapon {
+        effect: Effect::PointRocket(RocketKind::Updated),
+        rounds: 2,
+        damage: 18,
+        range: 4.into(),
+        delay: 30,
+        burst_hold: Some(0),
+        harm: RocketKind::Updated.harm(),
+        magazine: None,
+    };
+    let launcher = w
+        .spawn_profile(
+            RED,
+            pos(2, 1),
+            Combat {
+                weapon: Some(rocket),
+                ..vehicle()
+            },
+            100,
+        )
+        .unwrap();
+    w.set_linked_guns(launcher, 4).unwrap();
+    let target = w
+        .spawn_profile(
+            BLUE,
+            pos(6, 1),
+            Combat {
+                armor: 25,
+                ..vehicle()
+            },
+            100,
+        )
+        .unwrap();
     let game = Session::new(w, 4)
         .unwrap()
         .with_teams(&[0, 1, 0, 1])
@@ -176,12 +212,22 @@ fn timed_movement_interchange_repair() {
     let end = mission_with_orders(game, "repair", 15, |game| {
         let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
         let w = game.world();
-        if w.tick() == 0 {
+        let order = match w.tick() {
+            0 => Some(Command::Move { unit: moving, to }),
+            10 => Some(Command::Attack {
+                unit: launcher,
+                target,
+            }),
+            15 => {
+                assert_eq!(w.projectile_trails().count(), 1);
+                assert_eq!(w.unit(target).unwrap().hp(), 100);
+                Some(Command::Stop { unit: launcher })
+            }
+            _ => None,
+        };
+        if let Some(order) = order {
             let mut source = OrderSource::new(MachineId(0), game.next_sequences()[0]).unwrap();
-            assert!(
-                host.submit(source.issue(Command::Move { unit: moving, to }).unwrap())
-                    .unwrap()
-            );
+            assert!(host.submit(source.issue(order).unwrap()).unwrap());
         }
         assert_eq!(
             w.unit(parked).unwrap().hp(),
@@ -196,6 +242,7 @@ fn timed_movement_interchange_repair() {
             .filter(|u| u.is_factory())
             .all(|u| u.hp() == 152)
     );
+    assert_eq!(end.world().unit(target).unwrap().hp(), 52);
     assert_eq!(end.world().unit(parked).unwrap().hp(), 64);
     assert_eq!(end.world().unit(moving).unwrap().pos(), to);
     assert_eq!(end.world().unit(moving).unwrap().hp(), 50);

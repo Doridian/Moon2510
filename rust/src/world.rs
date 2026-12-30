@@ -523,6 +523,7 @@ impl Weapon {
 
 #[derive(Clone, Debug)]
 pub struct Unit {
+    linked_guns: u8,
     self_repair: u16,
     power_off: bool,
     sell_ticks: u8,
@@ -603,7 +604,28 @@ impl Unit {
         }
     }
 
-    /// Fixed damage before armor. Arena vehicles roll each shot.
+    /// Number of identical primary mounts sharing a firing cycle.
+    /// Ammunition and damage describe a single mount.
+    pub fn linked_guns(&self) -> u8 {
+        self.linked_guns
+    }
+
+    fn accepts_linked_guns(&self, count: u8) -> bool {
+        (2..=4).contains(&count)
+            && matches!(
+                self.role,
+                Role::Vehicle {
+                    kind: VehicleKind::Profiled,
+                    ..
+                }
+            )
+            && self
+                .combat
+                .weapon
+                .is_some_and(|w| matches!(w.effect, Effect::Beam(_) | Effect::PointRocket(_)))
+    }
+
+    /// Fixed damage per mount before armor. Arena vehicles roll each shot.
     pub fn weapon_damage(&self) -> Option<u16> {
         self.combat.weapon.map(|w| w.damage)
     }
@@ -620,6 +642,7 @@ impl Unit {
         same_role
             && self.combat == other.combat
             && self.self_repair == other.self_repair
+            && self.linked_guns == other.linked_guns
             && self.air.weapon == other.air.weapon
             && self.flight.map(|f| f.rotor) == other.flight.map(|f| f.rotor)
     }
@@ -1426,6 +1449,7 @@ impl World {
         self.units.insert(
             id,
             Unit {
+                linked_guns: 1,
                 self_repair: 0,
                 power_off: false,
                 sell_ticks: 0,
@@ -1456,6 +1480,18 @@ impl World {
         Ok(id)
     }
 
+    pub(crate) fn set_linked_guns(&mut self, id: UnitId, count: u8) -> Result<(), Error> {
+        if self.tick != 0 || !self.generic_skirmish() {
+            return Err(Error::InvalidProfile);
+        }
+        let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
+        if !unit.accepts_linked_guns(count) {
+            return Err(Error::InvalidProfile);
+        }
+        unit.linked_guns = count;
+        Ok(())
+    }
+
     pub(crate) fn set_initial_profile(
         &mut self,
         unit: UnitId,
@@ -1478,7 +1514,9 @@ impl World {
         {
             return Err(Error::InvalidProfile);
         }
-        if placed.is_ship() {
+        if placed.is_ship()
+            || (placed.linked_guns != 1 || placed.self_repair != 0) && placed.combat != combat
+        {
             return Err(Error::InvalidProfile);
         }
         placed.equip_initial(combat, percent, floor);
@@ -2133,6 +2171,13 @@ impl World {
             // Identical integral mounts share aim and recharge, but shields
             // and armor absorb each hit separately.
             let effect = weapon.map_or(Effect::Direct, |w| w.effect);
+            // A rocket path carries its own mount count until impact.
+            // Beams deliver one independent hit per mount on every pulse.
+            let guns = if auxiliary.is_none() && matches!(effect, Effect::Beam(_)) {
+                guns * unit.linked_guns
+            } else {
+                guns
+            };
             for _ in 0..guns {
                 if let Some(m) = self.golan.as_mut().filter(|m| m.hits_hq(id, target)) {
                     m.strike(damage);

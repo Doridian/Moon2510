@@ -1410,7 +1410,7 @@ impl Parameters {
         } else {
             None
         };
-        // A vehicle currently fires one ground weapon. Search its slots in
+        // Resolve the primary ground weapon. Search the vehicle's slots in
         // mission order, including equipment on a mount (src/objectfiles.cpp).
         let mut profile = Combat {
             max_hp,
@@ -1443,6 +1443,38 @@ impl Parameters {
             }
         }
         Ok(profile)
+    }
+
+    /// Identical primary mounts share one weapon profile and firing cycle.
+    /// Unknown or compound slots may hide another gun, so keep them separate.
+    pub(crate) fn linked_guns(&self, parts: &[String], combat: Combat) -> u8 {
+        if !(2..=4).contains(&parts.len())
+            || !matches!(
+                combat.weapon.map(|gun| gun.effect),
+                Some(Effect::Beam(_) | Effect::PointRocket(_))
+            )
+        {
+            return 1;
+        }
+        let mut first: Option<&str> = None;
+        let mut count = 0;
+        for part in parts {
+            if part.contains('@') {
+                return 1;
+            }
+            match self.kind(part) {
+                Some(WEAPON) => {
+                    if first.is_some_and(|key| !key.eq_ignore_ascii_case(part)) {
+                        return 1;
+                    }
+                    first = Some(part);
+                    count += 1;
+                }
+                Some(_) => {}
+                None => return 1,
+            }
+        }
+        count.max(1)
     }
 
     /// Placements retain the first ground gun for ground attacks. A dual

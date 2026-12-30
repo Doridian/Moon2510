@@ -2,13 +2,31 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 126. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 127. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Repeated beam and rocket mounts at rules 127
+
+[C++ iterates over the vehicle's weapons](../src/vehicle.cpp#L1020-L1037).
+Rust used a single ground gun even for Mare Nectaris vehicles with
+four identical rocket launchers. The resulting raw volley was 40
+instead of 160. In generic placements, two to four identical beam or
+point rocket mounts now share a target, firing cycle and per-gun
+ammunition count. Each gun's damage goes through defenses separately.
+One projectile path represents the simultaneous rockets, retaining
+their count across saves and launcher destruction. A shared air
+attack uses the same count. A separate air weapon fires on its own.
+
+The [placement tests](src/deployment/mount_test.rs) cover the installed
+map and exclusions. Mixed weapons, compound slots, unknown parts,
+other ammunition types and scripted rosters keep their previous
+behavior. Individual aiming, staggered fire and independent magazines
+for repeated mounts remain open.
 
 ## Factory launches on placement maps
 
@@ -2342,7 +2360,7 @@ exception for duplicate integral LC mounts.
 
 | Area and C++ reference | Rust behavior | Check |
 | --- | --- | --- |
-| Mounted weapons in [vehicle.cpp](../src/vehicle.cpp#L1020-L1037) | C++ can fire several compatible guns. Rust selects the first supported ground gun and shares it for air if possible, otherwise the first supported AA gun. Additional mounts remain open. | Equip two cannons and a child launcher. Save after one fires and inspect each reload and magazine. |
+| Mounted weapons in [vehicle.cpp](../src/vehicle.cpp#L1020-L1037) | C++ can fire several compatible guns. Rust selects the first supported ground gun and shares it for air if possible, otherwise the first supported AA gun. Matching beams and point rockets can fire together in generic placements. Mixed mounts remain open. | Equip two cannons and a child launcher. Save after one fires and inspect each reload and magazine. |
 | Unarmed hulls in [deployment.rs](src/deployment.rs) | **Corrected in rules 40.** C++ needs an installed weapon. Imported Rust trucks and ships with empty loadouts now stay unarmed after a save. Only synthetic arena vehicles and generic factory products keep the random gun. | Run `empty_placement_moves_and_delivers_ore_without_gaining_a_gun` and `only_arena_units_roll_damage_even_with_otherwise_identical_stats`. Check the cargo order survives and only the arena shooter advances the RNG. |
 | First shot and supply in [weapon.cpp](../src/weapon.cpp#L1658-L1676) | C++ initializes loading and requests external ammunition. Rust starts ready, tracks self-refilling magazines and assumes external supplies are available except on the ED7 and ED10 defenders described above. | Compare first-hit ticks for a new reinforcement and an initial unit. Fire a 100-round EDWAA1 without resupply and check the 26th four-round volley. |
 | Impact in [weapon.cpp](../src/weapon.cpp#L1314-L1351) and [unitbase.cpp](../src/unitbase.cpp#L647-L676) | C++ can check intervening units, heat and electronics. Rust splits electric and thermal beams into pulses. Other direct hits resolve immediately. Armed ground vehicles can lose electronics. Obstruction and other shutdown targets remain open. | Place a friendly unit in a straight shot's path. Separately try an electronics-only hit on an unshielded vehicle. |

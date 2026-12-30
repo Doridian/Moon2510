@@ -190,6 +190,7 @@ impl World {
             }
             let placed = &opening.units[&u.id];
             u.self_repair == placed.self_repair
+                && u.linked_guns == placed.linked_guns
                 && (u.is_factory()
                     || matches!(
                         u.role,

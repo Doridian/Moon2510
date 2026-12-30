@@ -1,3 +1,4 @@
+mod linked_guns;
 mod self_repair;
 use super::*;
 

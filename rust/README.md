@@ -264,7 +264,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 126 on every peer. Finish older saves and view older
+Use rules 127 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -403,10 +403,12 @@ taking off or landing and while disabled. A stationary guard can repair
 before firing. On your own units, `REPAIR +3/16T` means the hull
 can restore three HP on each 16-tick pulse. Vehicles
 use their first supported ground weapon, with range, damage and reload time
-resolved from the mount and ammunition. The displayed damage is the raw
-total for one volley. Its rounds arrive together. Shields absorb damage
-first when the ammunition allows it, then armor reduces each penetrating
-round separately. An imported vehicle with no supported weapon can move
+resolved from the mount and ammunition. When two to four identical
+beam guns or point rocket launchers fill separate slots, they fire
+together. Your unit details show the count, for example `4 LINKED GUNS`.
+Damage and ammunition are per gun. Shields absorb damage first when
+the ammunition allows it, then armor reduces each penetrating round
+separately. An imported vehicle with no supported weapon can move
 and scout. Eligible ground units can also haul ore. In a mixed group,
 only units with a compatible weapon receive the attack order. The random
 gun belongs to synthetic skirmish units, including generic factory products.
@@ -2601,7 +2603,8 @@ The [test](tests/live_docker.py) builds this checkout twice. It copies
 `Cargo.toml`, `Cargo.lock` and `src` to a temporary container. The second
 command also generates and copies a four-player checkpoint from the
 native repair test. It resumes at tick 15, with four damaged factories
-due to repair on the next tick.
+due to repair on the next tick and a salvo from four linked launchers
+already in flight.
 The default image is `rust:1-slim-trixie`. Use `--image` to select a
 different Linux Rust image with the same Cargo layout. Docker may
 download the image and dependencies. No installed game data is needed.

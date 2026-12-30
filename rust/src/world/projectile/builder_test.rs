@@ -101,6 +101,7 @@ fn dead_builder_launchers_keep_their_owners_weapon_and_delay() {
         };
         reject(|s| s.owner = BLUE);
         reject(|s| s.damage += 2);
+        reject(|s| s.guns = 2);
         reject(|s| s.range = 9.into());
         reject(|s| s.payload = Payload::Rocket(RocketKind::Updated, RocketPath::Ground, 1));
         reject(|s| s.payload = Payload::Rocket(RocketKind::Original, RocketPath::Ground, 2));

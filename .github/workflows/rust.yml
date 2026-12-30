@@ -55,7 +55,8 @@ jobs:
         run: cargo test --locked --features graphics --bin moon2510 offscreen_triangle -- --ignored --test-threads=1 --nocapture
 
       - name: Check verified mid-turn PNG and RGBA frame exports
-        timeout-minutes: 3
+        # Software Vulkan took 171 seconds plus a 10-second link on Ubuntu.
+        timeout-minutes: 5
         run: cargo test --locked --features graphics --test screenshot -- --include-ignored --test-threads=1
       - name: Capture a running network game under Xvfb and compare all ticks
         timeout-minutes: 3
@@ -409,7 +410,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort cover lc assault artillery daylight travel repair rough cliffs slope deck depth screen capacity sites obstacle beamcancel footprint tunnel quake bombers convoy expansion breakout rescue capture pact radar dam blockade airlift orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice builderchoice rockets rocketmix guided guidedkill ore-fog walker pad relay freight landing hover dual cargo shore fleet alliance flight; do
+            for scenario in raid siege escort cover lc assault artillery daylight travel repair rough cliffs slope deck depth screen capacity sites obstacle beamcancel footprint tunnel quake bombers convoy expansion breakout rescue capture pact radar dam blockade airlift orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice builderchoice rockets rocketmix linked guided guidedkill ore-fog walker pad relay freight landing hover dual cargo shore fleet alliance flight; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done

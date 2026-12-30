@@ -3,19 +3,21 @@ use moon2510::parameters::Parameters;
 
 fn parameters(repair: u32) -> crate::Result<Parameters> {
     let mut bytes = b"PAR\0".to_vec();
-    for n in [0u32, 1, u32::MAX, 0, 1, 3] {
+    for n in [0u32, 1, u32::MAX, 0, 1, 5] {
         bytes.extend(n.to_le_bytes());
     }
-    let mut entry = |name: &[u8], fields: &[u32], weapon: bool| {
+    let mut entry = |name: &[u8], fields: &[u32], ammo: Option<&[u8]>| {
         bytes.extend((name.len() as u32).to_le_bytes());
         bytes.extend(name);
         bytes.extend(0u32.to_le_bytes());
         bytes.extend((fields.len() as u32).to_le_bytes());
-        bytes.extend((0..fields.len()).map(|i| u8::from(i == 24 && weapon)));
+        bytes.extend((0..fields.len()).map(|i| u8::from(i == 24 && ammo.is_some())));
         for (i, field) in fields.iter().enumerate() {
-            if weapon && i == 24 {
-                bytes.extend(5u32.to_le_bytes());
-                bytes.extend(b"round");
+            if i == 24
+                && let Some(round) = ammo
+            {
+                bytes.extend((round.len() as u32).to_le_bytes());
+                bytes.extend(round);
             } else {
                 bytes.extend(field.to_le_bytes());
             }
@@ -27,32 +29,42 @@ fn parameters(repair: u32) -> crate::Result<Parameters> {
     boat[15] = repair;
     boat[21] = 2;
     boat[35..39].copy_from_slice(&[7, 8, 4, 16]);
-    entry(b"boat", &boat, false);
+    entry(b"boat", &boat, None);
     let mut gun = [0; 37];
     gun[0] = 0x102;
     gun[14] = 3;
     gun[23] = 1;
     gun[25..35].copy_from_slice(&[u32::MAX, 6, 3, 8, 0, 0, 12, 1, 0, 0]);
-    entry(b"gun", &gun, true);
+    entry(b"gun", &gun, Some(b"round"));
     let mut shell = [0; 36];
     shell[0] = 0x10401;
     shell[21..23].copy_from_slice(&[6, 1]);
     shell[27..33].copy_from_slice(&[60, 0, 0, 0, 1, 2]);
     shell[33] = 18;
-    entry(b"round", &shell, false);
+    entry(b"round", &shell, None);
+    let mut beam = [0; 37];
+    beam[0] = 0x102;
+    beam[26..35].copy_from_slice(&[3, 1, 6, 0, 0, 12, 0, 40, 10]);
+    entry(b"beam", &beam, Some(b"pulse"));
+    let mut pulse = [0; 36];
+    pulse[0] = 0x10401;
+    pulse[21] = 3;
+    pulse[28] = 8;
+    pulse[32..34].copy_from_slice(&[5, 60]);
+    entry(b"pulse", &pulse, None);
     bytes.extend([0; 8]);
     Ok(Parameters::parse(&bytes)?)
 }
 
 pub(crate) fn ship_fixture() -> crate::Result<crate::Session> {
-    fleet(0, &[(12, 11), (19, 20)])
+    fleet(0, " # gun", &[(12, 11), (19, 20)])
 }
 
 pub(crate) fn repair_fleet() -> crate::Result<crate::Session> {
-    Ok(fleet(3, &[(12, 11), (19, 20), (25, 26)])?.with_teams(&[0, 0, 1])?)
+    Ok(fleet(3, " # beam beam beam", &[(12, 11), (19, 20), (25, 26)])?.with_teams(&[0, 0, 1])?)
 }
 
-fn fleet(repair: u32, starts: &[(u8, u8)]) -> crate::Result<crate::Session> {
+fn fleet(repair: u32, mounts: &str, starts: &[(u8, u8)]) -> crate::Result<crate::Session> {
     let params = parameters(repair)?;
     let mut sea = vec![0; 32 + 5 * 32 * 16 + 4];
     sea[0] = 32;
@@ -85,7 +97,7 @@ fn fleet(repair: u32, starts: &[(u8, u8)]) -> crate::Result<crate::Session> {
     }
     map.extend(vec![0; (16 - starts.len()) * 6 + 4]); // inactive slots, no grid edits or script points
     for (slot, &(x, escort)) in starts.iter().enumerate() {
-        for (at, y, gun) in [(x, 7, " # gun"), (escort, 9, "")] {
+        for (at, y, gun) in [(x, 7, mounts), (escort, 9, "")] {
             let line = format!("{at},{y},0,0,{slot},100,0,0,-1 boat{gun}");
             map.extend((line.len() as u32).to_le_bytes());
             map.extend(line.as_bytes());

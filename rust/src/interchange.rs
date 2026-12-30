@@ -133,7 +133,7 @@ fn check_recordings(rockets_only: bool) {
             }
         };
         if rockets_only {
-            for name in ["rockets", "rocketmix"] {
+            for name in ["rockets", "rocketmix", "linked"] {
                 check(
                     Land::flat(32, 32).unwrap(),
                     name,

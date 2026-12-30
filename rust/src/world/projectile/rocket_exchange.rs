@@ -20,6 +20,7 @@ fn rocket(kind: RocketKind, rounds: u16, range: u8) -> Weapon {
 fn rocket_interchange() {
     let hp = exchange(
         "rockets",
+        1,
         rocket(RocketKind::Updated, 4, 4),
         None,
         AirWeapon::Separate(rocket(RocketKind::Updated, 2, 4)),
@@ -32,6 +33,7 @@ fn rocket_interchange() {
 fn rocket_interchange_original_and_heavy() {
     let hp = exchange(
         "rocketmix",
+        1,
         rocket(RocketKind::Heavy, 1, 5),
         Some(rocket(RocketKind::Original, 3, 5)),
         AirWeapon::Shared,
@@ -40,8 +42,22 @@ fn rocket_interchange_original_and_heavy() {
     assert_eq!(hp, (91, 82));
 }
 
+#[test]
+fn rocket_interchange_linked() {
+    let hp = exchange(
+        "linked",
+        4,
+        rocket(RocketKind::Updated, 2, 4),
+        None,
+        AirWeapon::Separate(rocket(RocketKind::Updated, 2, 4)),
+    );
+    // Four pairs of hits reach the replacement tank after the checkpoint.
+    assert_eq!(hp, (52, 88));
+}
+
 fn exchange(
     name: &str,
+    guns: u8,
     ground_gun: Weapon,
     primary: Option<Weapon>,
     anti_air: AirWeapon,
@@ -60,6 +76,9 @@ fn exchange(
     let ground = w
         .spawn_profile(red, pos(muzzle, 12), launcher, 100)
         .unwrap();
+    if guns > 1 {
+        w.set_linked_guns(ground, guns).unwrap();
+    }
     let air = Combat {
         weapon: primary,
         ..Combat::STOCK

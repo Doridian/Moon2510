@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 126, world snapshot 126, save format 3 and TCP protocol 9 are in use.
+Rules 127, world snapshot 127, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,33 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Linked weapons on placement maps at rules 127
+
+- Reproduce with `cargo test --locked --lib linked`, then run
+  `cargo test --locked --lib installed_mare_nectaris_links -- --ignored`
+  with `MOON_WD` set. Each of the three LCUFG3s has four LCWSR3
+  launchers. Each launcher fires two rounds of 20 before defenses.
+- The `linked` interchange recording resumes while the rockets are in
+  flight. Move the original target away and the replacement tank takes
+  eight 9-point hits reduced to 6 each by armor. It ends at 52 HP.
+  The separate air weapon still fires a single pair.
+- The live `--repair` test also resumes with four linked launchers'
+  rockets in flight. The owner can see the gun count in both clients.
+  See [drift](DRIFT.md) for the remaining mixed-loadout limits.
+- This build passed 1,146 ordinary headless checks, 179 installed
+  release library checks, strict Clippy, 571 graphical client tests,
+  20 Metal checks and nine screenshot tests. Four live peers on Mac
+  and Docker Linux (ARM64, then emulated x86-64) switched hosts at
+  ticks 55 and 95, finishing at 145. Each leg's traces, recordings,
+  saves and recovery files matched. Native Windows live play is open.
+- On [rules 126](https://github.com/Doridian/Moon2510/actions/runs/52852462224)
+  all nine Vulkan screenshot checks passed in 171 seconds. With
+  compilation the step took 181 seconds, exceeding its three-minute
+  limit and skipping the Xvfb check. Allow five minutes for this step.
+- Downloaded both Windows and Linux results from
+  [rules 125](https://github.com/Doridian/Moon2510/actions/runs/52850711623).
+  Each of the 391 files matched the local Mac set byte for byte.
 
 ### Models for vehicles produced during a placed skirmish
 

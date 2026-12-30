@@ -45,6 +45,15 @@ fn until(w: &mut World, tick: u64) {
 }
 
 fn approach(primary: Weapon, air: AirWeapon, ground: Pos) -> (World, UnitId, UnitId, UnitId) {
+    approach_with_guns(primary, air, ground, 1)
+}
+
+fn approach_with_guns(
+    primary: Weapon,
+    air: AirWeapon,
+    ground: Pos,
+    guns: u8,
+) -> (World, UnitId, UnitId, UnitId) {
     let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
     let launcher = Combat {
         weapon: Some(primary),
@@ -52,6 +61,9 @@ fn approach(primary: Weapon, air: AirWeapon, ground: Pos) -> (World, UnitId, Uni
     };
     let unit = w.spawn_profile(RED, MUZZLE, launcher, 100).unwrap();
     w.configure_aviation(unit, None, air).unwrap();
+    if guns > 1 {
+        w.set_linked_guns(unit, guns).unwrap();
+    }
     let hull = Combat {
         armor: 25,
         shield: Some(Shield {
@@ -89,6 +101,31 @@ fn hits(w: &World, id: UnitId, rounds: u16) {
     assert_eq!(u.hp(), 100 - 6 * rounds);
     assert_eq!(u.shield(), Some((15, 15)));
     assert_eq!(u.shield_timer(), 0);
+}
+
+#[test]
+fn only_a_shared_air_mount_inherits_the_linked_ground_guns() {
+    let gun = rocket(RocketKind::Updated, 2, 5);
+    for (air, guns) in [(AirWeapon::Shared, 3), (AirWeapon::Separate(gun), 1)] {
+        let (mut w, unit, tank, plane) = approach_with_guns(gun, air, AIM, 3);
+        w.issue(
+            RED,
+            Command::Attack {
+                unit,
+                target: plane,
+            },
+        )
+        .unwrap();
+        until(&mut w, 11);
+        assert_eq!(w.projectiles.len(), 1);
+        assert_eq!(w.projectiles[0].guns, guns);
+        w.issue(RED, Command::Stop { unit }).unwrap();
+        until(&mut w, 26);
+        hits(&w, plane, 2 * u16::from(guns));
+        hits(&w, tank, 0);
+        assert_eq!(w.projectile_impacts().len(), 1);
+        assert!(w.projectile_impacts()[0].airborne);
+    }
 }
 
 #[test]

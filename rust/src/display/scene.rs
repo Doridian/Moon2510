@@ -2419,11 +2419,17 @@ impl super::App {
             group
         } else {
             let mut details = selected_text(world, selected, action);
-            if let Some(repair) =
-                selected.and_then(|id| crate::terminal::repair_status(world.unit(id)?, player))
-            {
-                details.push_str("  ");
-                details.push_str(&repair);
+            if let Some(unit) = selected.and_then(|id| world.unit(id)) {
+                for status in [
+                    crate::terminal::repair_status(unit, player),
+                    crate::terminal::linked_gun_status(unit, player),
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    details.push_str("  ");
+                    details.push_str(&status);
+                }
             }
             if let Some(m) = marker {
                 m.describe(&mut details);
@@ -3358,7 +3364,8 @@ mod tests {
     }
 
     #[test]
-    fn only_the_owner_sees_self_repair_in_selected_hull_stats() -> crate::Result<()> {
+    fn only_the_owner_sees_self_repair_and_linked_guns_in_selected_hull_stats() -> crate::Result<()>
+    {
         let mut state = crate::display::tests::client().state.unwrap();
         state.game = crate::terminal::repair_fleet()?;
         state.player = Player(0);
@@ -3379,7 +3386,7 @@ mod tests {
             app.frame(&mut frame, state);
             let (text, offset) = if viewer == Player(0) {
                 let stats = selected_text(world, Some(id), None);
-                (format!("{stats}  REPAIR +3/16T"), 8.)
+                (format!("{stats}  REPAIR +3/16T  3 LINKED GUNS"), 8.)
             } else {
                 ("NO SELECTION".into(), 19.)
             };

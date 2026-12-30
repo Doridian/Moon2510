@@ -144,6 +144,102 @@ fn rockets_bypass_shields_but_armor_rounds_down_each_hit_separately() {
 }
 
 #[test]
+fn linked_rockets_share_one_path_but_armor_rounds_down_each_round() {
+    let defender = Combat {
+        max_hp: 500,
+        armor: 50,
+        shield: Some(Shield {
+            capacity: 150,
+            period: 3,
+        }),
+        ..Combat::STOCK
+    };
+    for (kind, rounds, guns, flight, tag) in [
+        (Original, 2, 2, 22, 21),
+        (Updated, 4, 4, 15, 11),
+        (Heavy, 1, 3, 16, 32),
+    ] {
+        let (mut w, unit, target) = duel(rocket(kind, rounds), defender);
+        w.set_linked_guns(unit, guns).unwrap();
+        w.issue(RED, Command::Attack { unit, target }).unwrap();
+        step(&mut w);
+        assert_eq!(w.projectile_trails().count(), 1);
+        assert_eq!(w.unit(unit).unwrap().ammo(), Some((4 - rounds, 4)));
+        let mut bytes = Vec::new();
+        w.write_projectiles(&mut bytes);
+        assert_eq!(bytes[4], tag | ((guns - 1) << 6));
+        reject(&w, |w| w.projectiles[0].guns = 1);
+        w.issue(RED, Command::Stop { unit }).unwrap();
+        for _ in 0..flight {
+            step(&mut w);
+        }
+        assert_eq!(w.projectile_impacts().len(), 1);
+        assert_eq!(w.projectile_trails().count(), 0);
+        let hit = w.unit(target).unwrap();
+        let damage = if kind == Heavy { 31 } else { 15 };
+        assert_eq!(hit.hp(), 500 - damage * rounds * u16::from(guns));
+        assert_eq!(hit.shield(), Some((150, 150)));
+    }
+}
+
+#[test]
+fn linked_volleys_retain_the_same_mount_count_after_the_launcher_dies() {
+    let counter = Combat {
+        max_hp: 500,
+        weapon: Some(Weapon {
+            damage: 100,
+            range: 4.into(),
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    let gun = Weapon {
+        delay: 5,
+        ..rocket(Original, 1)
+    };
+    let (mut w, unit, target) = duel(gun, counter);
+    w.set_linked_guns(unit, 3).unwrap();
+    let fire = Command::Attack { unit, target };
+    w.issue(RED, fire).unwrap();
+    step(&mut w);
+    w.issue(RED, Command::Stop { unit }).unwrap();
+    for _ in 1..gun.delay {
+        step(&mut w);
+    }
+    w.issue(RED, fire).unwrap();
+    w.issue(
+        BLUE,
+        Command::Attack {
+            unit: target,
+            target: unit,
+        },
+    )
+    .unwrap();
+    step(&mut w);
+    assert!(w.unit(unit).is_none());
+    assert_eq!(w.projectiles.len(), 2);
+    reject(&w, |w| w.projectiles[0].guns = 2);
+    w = restore(&w);
+    while w.tick() < 23 {
+        step(&mut w);
+    }
+    assert_eq!(w.unit(target).unwrap().hp(), 500 - 3 * 31);
+    assert_eq!(w.projectiles.len(), 1);
+    // No second volley or living launcher remains to refute these tags.
+    for payload in [
+        Payload::Plasma,
+        Payload::Rocket(Original, RocketPath::SeparateAir, 1),
+    ] {
+        reject(&w, |w| w.projectiles[0].payload = payload);
+    }
+    for _ in 0..gun.delay {
+        step(&mut w);
+    }
+    assert_eq!(w.unit(target).unwrap().hp(), 500 - 6 * 31);
+    assert_eq!(restore(&w).winner(), Some(BLUE));
+}
+
+#[test]
 fn heavy_rocket_bypasses_both_armor_and_shields_but_cannot_target_aircraft() {
     let gun = rocket(Heavy, 1);
     assert!(gun.valid());

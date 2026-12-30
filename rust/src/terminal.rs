@@ -352,6 +352,11 @@ pub(crate) fn repair_status(unit: &Unit, viewer: Player) -> Option<String> {
     (unit.player() == viewer && rate != 0).then(|| format!("REPAIR +{rate}/16T"))
 }
 
+pub(crate) fn linked_gun_status(unit: &Unit, viewer: Player) -> Option<String> {
+    let count = unit.linked_guns();
+    (unit.player() == viewer && count > 1).then(|| format!("{count} LINKED GUNS"))
+}
+
 /// A secondary launcher may have its own magazine and reload clock.
 /// A zero mechanical cooldown alone cannot guarantee a shot next tick.
 pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
@@ -2121,6 +2126,9 @@ fn draw_on(
         if let Some(status) = repair_status(u, player) {
             write!(out, "{status}  ")?;
         }
+        if let Some(status) = linked_gun_status(u, player) {
+            write!(out, "{status}  ")?;
+        }
         if let Some(supply) = supply_status(world, u, player) {
             write!(out, "{supply}  ")?;
         }
@@ -2898,11 +2906,12 @@ mod tests {
         assert_eq!(rows.matches("Unarmed ship").count(), 2);
         assert!(!rows.contains("cargo"));
         assert!(!rows.contains("REPAIR"));
+        assert!(!rows.contains("LINKED GUNS"));
         Ok(())
     }
 
     #[test]
-    fn self_repair_rate_is_private_even_with_all_ships_visible() -> crate::Result<()> {
+    fn self_repair_and_linked_guns_are_private_even_with_all_ships_visible() -> crate::Result<()> {
         let game = repair_fleet()?;
         let world = game.world();
         assert!(teammate(world, Player(0), Player(1)));
@@ -2917,6 +2926,11 @@ mod tests {
             for row in rows {
                 let own = row.split_whitespace().nth(1) == Some(side.as_str());
                 assert_eq!(row.contains("REPAIR +3/16T"), own, "{row}");
+                assert_eq!(
+                    row.contains("3 LINKED GUNS"),
+                    own && row.ends_with("Armed ship"),
+                    "{row}"
+                );
             }
         }
         Ok(())

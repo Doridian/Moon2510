@@ -158,6 +158,21 @@ impl Payload {
         }
     }
 
+    fn primary_rocket(self) -> bool {
+        matches!(
+            self,
+            Self::Rocket(_, RocketPath::Ground | RocketPath::SharedAir, _)
+        )
+    }
+
+    fn guns(self, unit: &Unit) -> u8 {
+        if self.primary_rocket() {
+            unit.linked_guns()
+        } else {
+            1
+        }
+    }
+
     fn effect(self) -> Effect {
         match self {
             Self::Rocket(kind, ..) => Effect::PointRocket(kind),
@@ -179,6 +194,7 @@ pub(super) struct Shot {
     aim: Pos,
     range: WeaponRange,
     damage: u16,
+    guns: u8,
     age: u16,
     payload: Payload,
     track: Option<guided::Track>,
@@ -197,6 +213,7 @@ impl Shot {
     }
 
     pub(super) fn launch(unit: &Unit, from: Pos, aim: Pos, gun: Weapon, enemy: &Unit) -> Self {
+        let payload = Payload::of(gun, unit, enemy.airborne()).expect("validated projectile");
         Self {
             source: unit.id,
             owner: unit.player,
@@ -205,8 +222,9 @@ impl Shot {
             aim,
             range: gun.range,
             damage: gun.damage,
+            guns: payload.guns(unit),
             age: 0,
-            payload: Payload::of(gun, unit, enemy.airborne()).expect("validated projectile"),
+            payload,
             track: (gun.effect == Effect::GuidedAir)
                 .then(|| guided::Track::launch(from, aim, enemy.id())),
         }
@@ -277,6 +295,7 @@ impl Shot {
             .payload
             .effect()
             .projectile(w.generic_skirmish() || w.builder_skirmish())
+            || self.guns > 1 && !(w.generic_skirmish() && self.payload.primary_rocket())
             || matches!(self.payload, Payload::Rocket(..) | Payload::Guided)
                 && !self.range.half_tiles().is_multiple_of(2)
             || launch == 0
@@ -317,6 +336,7 @@ impl Shot {
         };
         unit.player == self.owner
             && Payload::of(gun, unit, self.payload.anti_air()) == Some(self.payload)
+            && self.guns == self.payload.guns(unit)
             && gun.range == self.range
             && gun.damage == self.damage
             && launch >= w.first_vehicle_fire_tick(unit)
@@ -329,7 +349,7 @@ impl Shot {
 }
 
 impl World {
-    /// One collision per volley that hit on the last tick, in launch order.
+    /// One collision per launch that hit on the last tick, in launch order.
     /// Apply fog at the impact cell. Snapshots omit these presentation events.
     pub fn projectile_impacts(&self) -> &[ProjectileImpact] {
         &self.projectile_impacts
@@ -403,18 +423,22 @@ impl World {
                 && unit.id != shot.source
                 && self.hostile(shot.owner, unit.player)
             {
-                hits.push(Volley {
-                    effect: shot.payload.effect(),
-                    target: unit.id,
-                    damage: shot.damage,
-                    rounds: shot.payload.rounds(),
-                    harm: match shot.payload {
-                        Payload::Ufo => 3,
-                        Payload::Guided => 2,
-                        Payload::Rocket(kind, ..) => kind.harm(),
-                        _ => 5,
-                    },
-                });
+                // Identical rockets follow one path. Resolve each gun's
+                // rounds separately, including armor rounding and shields.
+                for _ in 0..shot.guns {
+                    hits.push(Volley {
+                        effect: shot.payload.effect(),
+                        target: unit.id,
+                        damage: shot.damage,
+                        rounds: shot.payload.rounds(),
+                        harm: match shot.payload {
+                            Payload::Ufo => 3,
+                            Payload::Guided => 2,
+                            Payload::Rocket(kind, ..) => kind.harm(),
+                            _ => 5,
+                        },
+                    });
+                }
                 self.projectile_impacts.push(ProjectileImpact {
                     layer: shot.layer,
                     tile: at,
@@ -434,7 +458,7 @@ impl World {
         }
         bytes.extend((self.projectiles.len() as u32).to_le_bytes());
         for s in &self.projectiles {
-            bytes.push(match s.payload {
+            let tag = match s.payload {
                 Payload::Ion(IonSpeed::Updated) => 0,
                 Payload::Ion(IonSpeed::Original) => 3,
                 Payload::Plasma => 1,
@@ -458,7 +482,10 @@ impl World {
                     };
                     base + offset + (count - 1)
                 }
-            });
+            };
+            // The low six bits retain the original payload tag. A single
+            // gun leaves the existing encoding unchanged.
+            bytes.push(tag | ((s.guns - 1) << 6));
             bytes.extend(s.source.get().to_le_bytes());
             bytes.extend([s.owner.0, u8::from(s.layer == Layer::Tunnel)]);
             for n in [
@@ -491,15 +518,16 @@ impl World {
         let mut previous = None;
         let mut launchers = BTreeMap::new();
         for _ in 0..count {
-            let payload = match r.take()? {
-                [0] => Payload::Ion(IonSpeed::Updated),
-                [3] => Payload::Ion(IonSpeed::Original),
-                [1] => Payload::Plasma,
-                [2] => Payload::TwinPlasma,
-                [4] => Payload::Ufo,
-                [5] => Payload::AntiAir,
-                [6] => Payload::TwinAntiAir,
-                [tag @ 8..=31] => {
+            let [tag] = r.take()?;
+            let payload = match tag & 0x3f {
+                0 => Payload::Ion(IonSpeed::Updated),
+                3 => Payload::Ion(IonSpeed::Original),
+                1 => Payload::Plasma,
+                2 => Payload::TwinPlasma,
+                4 => Payload::Ufo,
+                5 => Payload::AntiAir,
+                6 => Payload::TwinAntiAir,
+                tag @ 8..=31 => {
                     let (kind, offset) = if tag < 20 {
                         (RocketKind::Updated, tag - 8)
                     } else {
@@ -514,12 +542,13 @@ impl World {
                 }
                 // LCHC has only a single ground round. Reject all
                 // other combinations even when the launcher is gone.
-                [32] => Payload::Rocket(RocketKind::Heavy, RocketPath::Ground, 1),
-                [33] => Payload::Guided,
+                32 => Payload::Rocket(RocketKind::Heavy, RocketPath::Ground, 1),
+                33 => Payload::Guided,
                 _ => return Err(Error::InvalidSnapshot),
             };
             let shot = Shot {
                 payload,
+                guns: (tag >> 6) + 1,
                 source: r.id()?,
                 owner: Player(r.take::<1>()?[0]),
                 layer: if r.flag()? {
@@ -568,6 +597,7 @@ impl World {
                 if older.age - shot.age < u16::from(delay)
                     || older.payload.effect() != shot.payload.effect()
                     || older.payload.rounds() != shot.payload.rounds()
+                    || older.guns != shot.guns
                     || older.range != shot.range
                     || older.damage != shot.damage
                 {

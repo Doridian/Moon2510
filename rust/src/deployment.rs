@@ -97,6 +97,7 @@ struct Spawn {
     builder: bool,
     hp: u8,
     self_repair: u16,
+    linked_guns: u8,
     combat: Combat,
     rotor: Option<bool>,
     air: AirWeapon,
@@ -176,6 +177,14 @@ impl Deployment {
             if campaign.is_some() && !factory && combat.weapon.is_none() {
                 continue;
             }
+            let (air, linked_guns) = if !factory && campaign.is_none() {
+                (
+                    params.air_weapon(&object.parts)?,
+                    params.linked_guns(&object.parts, combat),
+                )
+            } else {
+                (AirWeapon::None, 1)
+            };
             let spawn = Spawn {
                 owner: object.player,
                 at,
@@ -189,11 +198,8 @@ impl Deployment {
                 },
                 combat,
                 rotor,
-                air: if !factory && campaign.is_none() {
-                    params.air_weapon(&object.parts)?
-                } else {
-                    AirWeapon::None
-                },
+                air,
+                linked_guns,
                 design: Appearance {
                     hull: object.entry.clone(),
                     parts: std::array::from_fn(|i| object.parts.get(i).cloned()),
@@ -449,10 +455,11 @@ impl Deployment {
     }
 
     // These tutorials reuse generic placement selection before attaching
-    // their scripts. Keep skirmish repair out of their opening state.
+    // their scripts. Keep skirmish repair and linked guns out of their opening state.
     fn deploy_tutorial(mut self) -> io::Result<(World, Roster)> {
         for spawn in &mut self.spawns {
             spawn.self_repair = 0;
+            spawn.linked_guns = 1;
         }
         self.deploy(2)
     }
@@ -496,12 +503,19 @@ impl Deployment {
                     .set_self_repair(id, spawn.self_repair)
                     .map_err(setup)?;
             }
+            if spawn.linked_guns > 1 {
+                self.world
+                    .set_linked_guns(id, spawn.linked_guns)
+                    .map_err(setup)?;
+            }
             roster.push((id, player, spawn.design));
         }
         Ok((self.world, roster))
     }
 }
 
+#[cfg(test)]
+mod mount_test;
 #[cfg(test)]
 mod repair_test;
 #[cfg(test)]
