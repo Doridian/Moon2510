@@ -1196,7 +1196,9 @@ fn check_delivery(wd: &Path, dir: &Path, mission: u8, frontier: u32, last_peer: 
     }
 }
 
-const ED8_CAPTURE_FRONTIER: u32 = 52_265;
+// The first capture lands on the last tick of a turn. Recover from
+// the preceding boundary so both replacement hosts must simulate it.
+const ED8_CAPTURE_FRONTIER: u32 = 56_100;
 
 fn check_ed8_capture(wd: &Path, dir: &Path, last_peer: usize) {
     use moon2510::{
@@ -1223,15 +1225,14 @@ fn check_ed8_capture(wd: &Path, dir: &Path, last_peer: usize) {
         assert_eq!(owners(game.world()), neutral);
         game.capture_frames();
         assert!(replay.advance(&mut game).unwrap().is_some());
-        assert_eq!(game.frame(0).tick(), 52_266);
-        assert_eq!(owners(game.frame(0)), neutral);
-        assert_eq!(game.frame(1).tick(), 52_267);
-        let captured = owners(game.frame(1));
+        for frame in 0..4 {
+            assert_eq!(owners(game.frame(frame)), neutral);
+        }
+        assert_eq!(game.frame(4).tick(), 56_105);
+        let captured = owners(game.frame(4));
         assert_eq!(captured.iter().filter(|&&p| p == Player(1)).count(), 1);
         assert_eq!(captured.iter().filter(|&&p| p == Player(2)).count(), 3);
-        for frame in 2..5 {
-            assert_eq!(owners(game.frame(frame)), captured);
-        }
+        assert_eq!(owners(game.world()), captured);
         assert!(game.save() == after);
     }
 }

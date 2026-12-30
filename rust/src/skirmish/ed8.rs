@@ -270,7 +270,7 @@ mod tests {
             assert_eq!(m.outcome(), Some(true));
             results.push(m.result_tick());
         }
-        assert_eq!(results, [Some(52_570), Some(67_518)]);
+        assert_eq!(results, [Some(56_408), Some(54_792)]);
         Ok(())
     }
 }

@@ -2,13 +2,39 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 123. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 124. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Painted rough timing on scripted maps at rules 124
+
+Rules 118 applied the painted rough speed to scripted vehicles even
+though slope, deck and shore speeds remained skirmish-only. Replaying
+the four affected installed assaults with only this speed disabled
+for scripts restored the ED8 open-map win and LC10 completion. Rust
+now uses the same [land timing policy](src/world/travel.rs) for all
+four terrain overrides. Skirmishes keep them. Scripted vehicles use
+ordinary land timing and keep water depth timing. This deliberate
+difference from C++ stays in place until the campaign terrain review.
+
+| Scenario | Rules 123 | Rules 124 |
+| --- | --- | --- |
+| ED6 with fog | Won at 30,652 | Won at 30,854 with both trucks parked |
+| ED8 with fog | Won at 46,914 | First transfer at 56,105 and victory at 56,408 |
+| ED8 without fog | Lost at 58,112 | Won at 54,792 |
+| LC8 with fog | Won at 90,114 | Won at 98,808 with all 14 waves |
+| LC10 with fog | Unfinished at 96,000 | Won at 92,299 |
+
+The [ED8](src/scriptcheck/ed8.rs) and [LC8](src/scriptcheck/lc8.rs)
+script comparisons confirm the new fogged results. Their old timing
+fixtures predate other simulation changes. Disabling rough speed alone
+does not reproduce those older ticks. The recovery test now checks four
+neutral frames before the first transfer on the fifth tick. Use matching
+rules and snapshot 124 on all peers. Save format 3 and TCP 9 are unchanged.
 
 ## Scouted cliffs on the minimap at rules 123
 

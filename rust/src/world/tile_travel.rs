@@ -93,7 +93,7 @@ impl World {
             TileTerrain::Cliff
         } else if self.enforces_relief() && self.land.slope(x, y) {
             TileTerrain::Slope
-        } else if self.land.rough_ground(x, y) {
+        } else if self.enforces_relief() && self.land.rough_ground(x, y) {
             TileTerrain::Rough
         } else {
             TileTerrain::Ground

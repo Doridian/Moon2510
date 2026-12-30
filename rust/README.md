@@ -251,7 +251,8 @@ On imported skirmish maps, a dry cell is a slope if its corners differ
 by 94 through 179 height units. Steeper cells and cells with all four
 corners painted as blocked stop ground movement and construction.
 Slate ledges appear once all four corners have been explored. Scripted
-missions keep their original Rust placement rules.
+missions keep their original Rust placement rules and use the hull's
+ordinary land speed on painted rough ground. Water depth still matters.
 
 When a skirmish vehicle has different travel times on the terrain
 it can cross, it looks for the quickest route in ticks. Ties favor
@@ -259,7 +260,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 123 on every peer. Finish older saves and view older
+Use rules 124 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks

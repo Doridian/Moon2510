@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 121 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52839780479) at `a66ed314` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 122 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52843029996) at `d428b2bb` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 123, world snapshot 123, save format 3 and TCP protocol 9 are in use.
+Rules 124, world snapshot 124, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,23 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Keep painted rough timing in skirmishes at rules 124
+
+- Rules 123 passed 173 of 177 installed library checks. The four
+  affected missions now pass with and without fog. Separate release
+  tests checked all four against the installed scripts. ED8 also
+  passed [three-peer recovery](tests/recovery_cli.rs) across the first
+  center transfer at tick 56,105. See [drift](DRIFT.md) for results.
+- Strict Clippy, 1,111 headless tests and 555 client tests passed.
+  Recheck the optional installed sweep after shared movement or
+  combat changes with `MOON_WD` set to the local archive directory.
+
+```sh
+cargo test --release --locked --lib -- --ignored installed_
+cargo test --release --locked --bin moon2510 -- --ignored installed_verify_ed6 installed_verify_ed8 installed_verify_lc8 installed_verify_lc10
+cargo test --release --locked --test recovery_cli installed_ed8_capture_recovery -- --ignored
+```
 
 ### Minimap cliffs at rules 123
 

@@ -271,8 +271,8 @@ impl World {
             | Travel::Amphibious {
                 straight, rough, ..
             } if straight != rough
-                && (self.enforces_relief() && self.land.slope(at.x, at.y)
-                    || self.land.rough_ground(at.x, at.y)) =>
+                && self.enforces_relief()
+                && (self.land.slope(at.x, at.y) || self.land.rough_ground(at.x, at.y)) =>
             {
                 rough
             }
@@ -317,6 +317,12 @@ mod tests {
         assert_eq!(w.step_ticks_at(&mover, shallow), 8);
         assert_eq!(w.step_ticks_at(&mover, deep), 13);
         assert_eq!(w.step_ticks(&mover), 6);
+        // Campaign deployments retain their own land policy before and
+        // after mission binding. Amphibious depth remains independent.
+        let script = World::for_script(w.land().clone(), 12);
+        assert_eq!(script.step_ticks_at(&mover, rough), 6);
+        assert_eq!(script.step_ticks_at(&mover, shallow), 8);
+        assert_eq!(script.step_ticks_at(&mover, deep), 13);
         mover.combat.travel = Travel::Vehicle {
             straight: 6,
             rough: 9,
@@ -324,6 +330,7 @@ mod tests {
             shore: 0,
         };
         assert!(mover.variable_travel());
+        assert_eq!(script.step_ticks_at(&mover, rough), 6);
         mover.layer = Layer::Tunnel;
         assert!(!mover.variable_travel());
         assert_eq!(w.step_ticks_at(&mover, rough), 6);
