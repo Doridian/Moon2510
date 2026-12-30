@@ -14,7 +14,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x7c";
+const VERSION: &[u8; 4] = b"M25\x7d";
 const SPLIT_RECIPE: u8 = 6;
 const POWER_OFF: u8 = 0x80;
 const SELLING: u8 = 0x80;
@@ -2569,7 +2569,7 @@ mod tests {
                 assert_ne!(crate::session::checksum(&a), crate::session::checksum(&b));
             }
             let mut old = a;
-            old[3] = 123;
+            old[3] = 124;
             assert!(matches!(
                 World::restore(land.clone(), &old),
                 Err(Error::UnsupportedSnapshot)

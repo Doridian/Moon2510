@@ -48,15 +48,15 @@ fn nearest_hostile_wins_then_lowest_id_and_casualties_release_the_route() {
     let unit = w.spawn(RED, from).unwrap();
     let own = w.spawn(RED, p(5, 6)).unwrap();
     let ally = w.spawn(Player(2), p(7, 6)).unwrap();
-    // The oldest surface enemy is farther away. The two nearer enemies tie in
-    // Chebyshev distance even though the diagonal costs more gun range.
+    // North is two gun tiles away. The older southern enemy wins the
+    // three-tile tie with the diagonal once the northern enemy falls.
     let far = w.spawn_profile(BLUE, p(6, 9), Combat::STOCK, 1).unwrap();
     let diagonal = w.spawn_profile(BLUE, p(4, 4), Combat::STOCK, 1).unwrap();
     let north = w.spawn_profile(BLUE, p(6, 4), Combat::STOCK, 1).unwrap();
     w.set_teams(&[0, 1, 0]).unwrap();
     let order = Command::AttackMove { unit, to: p(6, 12) };
     w.issue(RED, order).unwrap();
-    for (target, at) in [(diagonal, p(4, 4)), (north, p(6, 4)), (far, p(6, 9))] {
+    for (target, at) in [(north, p(6, 4)), (far, p(6, 9)), (diagonal, p(4, 4))] {
         for _ in 0..w.unit(unit).unwrap().reload_ticks().saturating_sub(1) {
             step(&mut w);
             assert!(w.shots().is_empty());
@@ -71,6 +71,42 @@ fn nearest_hostile_wins_then_lowest_id_and_casualties_release_the_route() {
     assert_eq!(w.unit(unit).unwrap().pos(), p(6, 7));
     for id in [own, ally, below] {
         assert_eq!(w.unit(id).unwrap().hp(), VEHICLE_HP);
+    }
+}
+
+#[test]
+fn guard_advance_and_patrol_rank_by_half_tiles_then_id() {
+    let mut base = field();
+    let from = p(4, 4);
+    let profile = Combat {
+        weapon: Some(gun()),
+        ..Combat::STOCK
+    };
+    let unit = base.spawn_profile(RED, from, profile, 100).unwrap();
+    let to = p(4, 12);
+    // Four diagonal steps cost six gun tiles. Five east and one south
+    // cost only five and a half. Six due east ties the diagonal exactly.
+    let diagonal = p(8, 8);
+    let nearer = p(9, 5);
+    let east = p(10, 4);
+    for order in [
+        Command::AttackMove { unit, to: from },
+        Command::AttackMove { unit, to },
+        Command::Patrol { unit, to },
+    ] {
+        for (first, second, expected) in [
+            (diagonal, nearer, nearer),
+            (diagonal, east, diagonal),
+            (east, diagonal, east),
+        ] {
+            let mut w = base.clone();
+            w.spawn(BLUE, first).unwrap();
+            w.spawn(BLUE, second).unwrap();
+            w.issue(RED, order).unwrap();
+            step(&mut w);
+            assert_eq!(w.shots(), &[(from, expected)]);
+            assert_eq!(w.unit(unit).unwrap().command(), Some(order));
+        }
     }
 }
 

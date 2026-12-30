@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 124, world snapshot 124, save format 3 and TCP protocol 9 are in use.
+Rules 125, world snapshot 125, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,16 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Guard, attack-move and patrol targeting at rules 125
+
+- [Target selection](src/world/firing.rs) now measures targets in half
+  tiles like firing range. Keep valid firing cycles and resolve true ties
+  by unit ID. The change can alter damage and casualty order.
+- [Order tests](src/world/advance_tests.rs) check both spawn orders on
+  ties and a diagonal that looks nearer in grid steps. The [interchange
+  test](tests/advance.rs) records `guard.rec`, `guard-mid.save` and
+  `guard.save` for replay and recovery across native platforms.
 
 ### Orienting ridge textures
 

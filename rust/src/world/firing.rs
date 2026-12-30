@@ -2,7 +2,7 @@
 //! Weapon::look_at_target_again (src/weapon.cpp). While aiming at a target
 //! skip ten ticks after each check, even a failed ammunition or reload check.
 //! Turret alignment is instantaneous. The world advances shots separately.
-use super::{Beam, Effect, Order, Role, Unit, UnitId, Weapon, World};
+use super::{Beam, Effect, Order, Role, Unit, UnitId, Weapon, WeaponRange, World};
 
 #[cfg(test)]
 mod beam_interchange;
@@ -215,7 +215,10 @@ impl World {
         }
         self.units()
             .filter(|target| in_range(target))
-            .min_by_key(|target| (unit.pos.distance(target.closest_tile(unit.pos)), target.id))
+            .min_by_key(|target| {
+                let at = target.closest_tile(unit.pos);
+                (WeaponRange::half_distance(unit.pos, at), target.id)
+            })
             .map(Unit::id)
     }
 

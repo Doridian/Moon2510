@@ -262,7 +262,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 124 on every peer. Finish older saves and view older
+Use rules 125 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -1953,6 +1953,10 @@ Select an armed ground vehicle or ship, press **A** and right click
 a tile. It stops to fire at visible enemies in range, resumes the route
 when clear and guards the destination until you give another order.
 Press **W** to have each selected combatant defend its own tile.
+Guards, patrols and advancing units use gun distance to pick the
+nearest visible enemy in range. Count one tile for a straight step
+and one and a half for a diagonal. Lower unit ID breaks an exact tie.
+An active firing cycle keeps its target while it remains valid.
 This uses the last confirmed position, which can be a few ticks
 ahead of the animation. The hold marker stays with the vehicle as
 it moves on screen. Backspace undoes the whole unsent order.

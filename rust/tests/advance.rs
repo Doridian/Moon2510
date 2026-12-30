@@ -119,7 +119,6 @@ fn interchange_advance_resumes_after_combat_and_guards_the_destination() {
 
     let recording = tape.finish().unwrap();
     let saved = game.save();
-    verify(&recording, &mid, &saved);
     let mut released = Session::restore(Land::arena(), &saved)
         .unwrap()
         .world()
@@ -133,17 +132,62 @@ fn interchange_advance_resumes_after_combat_and_guards_the_destination() {
     assert_eq!(released.unit(reserve).unwrap().hp(), hp);
     assert!(guarding.unit(reserve).unwrap().hp() < hp);
 
+    interchange("advance", &recording, &mid, &saved);
+}
+
+#[test]
+fn interchange_guard_ranks_by_gun_distance_before_and_after_reload() {
+    let mut w = World::new(Land::arena(), 12);
+    let owner = Player(0);
+    let enemy = Player(1);
+    let to = pos(6, 0);
+    let unit = w.spawn(owner, to).unwrap();
+    // The oldest enemy is three gun tiles away. The diagonal is also
+    // three, but looks just as close as the south target in grid steps.
+    let east = w.spawn(enemy, pos(9, 0)).unwrap();
+    let diagonal = w.spawn(enemy, pos(4, 2)).unwrap();
+    let south = w.spawn(enemy, pos(6, 2)).unwrap();
+    let mut game = Session::new(w, 2).unwrap().with_fog().unwrap();
+    let mut tape = Recorder::start(Vec::new(), &game).unwrap();
+    for i in 0..MID_TURNS {
+        turn(
+            &mut game,
+            &mut tape,
+            (i == 0).then_some((owner, Command::AttackMove { unit, to })),
+        );
+    }
+    let mid = game.save();
+    game = Session::restore(Land::arena(), &mid).unwrap();
+    assert!(game.world().unit(south).unwrap().hp() < 100);
+    for id in [east, diagonal] {
+        assert_eq!(game.world().unit(id).unwrap().hp(), 100);
+    }
+    for _ in 0..20 {
+        turn(&mut game, &mut tape, None);
+        if game.world().unit(east).unwrap().hp() < 100 {
+            break;
+        }
+    }
+    assert!(game.world().unit(south).is_none());
+    assert!(game.world().unit(east).unwrap().hp() < 100);
+    assert_eq!(game.world().unit(diagonal).unwrap().hp(), 100);
+    assert_eq!(game.world().unit(unit).unwrap().pos(), to);
+    interchange("guard", &tape.finish().unwrap(), &mid, &game.save());
+}
+
+fn interchange(name: &str, recording: &[u8], mid: &[u8], saved: &[u8]) {
+    verify(recording, mid, saved);
     if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
         let dir = PathBuf::from(dir);
-        fs::write(dir.join("advance.rec"), &recording).unwrap();
-        fs::write(dir.join("advance-mid.save"), &mid).unwrap();
-        fs::write(dir.join("advance.save"), &saved).unwrap();
+        fs::write(dir.join(format!("{name}.rec")), recording).unwrap();
+        fs::write(dir.join(format!("{name}-mid.save")), mid).unwrap();
+        fs::write(dir.join(format!("{name}.save")), saved).unwrap();
     }
     if let Some(paths) = native::native_outputs() {
         let [source, checkpoint, reference] = native::roles(&paths);
-        let input = fs::read(source.join("advance.rec")).unwrap();
-        let resume = fs::read(checkpoint.join("advance-mid.save")).unwrap();
-        let expected = fs::read(reference.join("advance.save")).unwrap();
+        let input = fs::read(source.join(format!("{name}.rec"))).unwrap();
+        let resume = fs::read(checkpoint.join(format!("{name}-mid.save"))).unwrap();
+        let expected = fs::read(reference.join(format!("{name}.save"))).unwrap();
         assert_eq!(input, recording);
         assert_eq!(resume, mid);
         assert_eq!(expected, saved);

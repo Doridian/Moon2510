@@ -2,13 +2,30 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 124. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 125. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Skirmish guard targets at rules 125
+
+The [C++ nearest search](../src/unitsearch.cpp#L303-L310) measures
+distance in three dimensions. On level ground the longest axis counts
+in full and the shorter one at half length. Rust used the longest axis
+alone when choosing among targets already inside gun range. A diagonal
+enemy four tiles east and four south could win over an enemy five east
+and one south, even though the second is half a gun tile closer.
+
+[Automatic fire](src/world/firing.rs) now uses the same integer half
+tiles as weapon reach and considers the closest occupied tile. Height
+still does not affect this ranking. Lower unit ID breaks a tie.
+Existing firing cycles, explicit attack orders and strategic bot choices
+keep their previous priorities. The [guard replay](tests/advance.rs)
+tests a shorter shot followed by an equal-distance choice after reload.
+Earlier snapshots, saves, peers and recordings need their matching build.
 
 ## Ridge textures at rules 124
 
