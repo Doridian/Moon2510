@@ -2,6 +2,8 @@
 use super::{PathBuf, Result, Surface};
 
 pub(super) const HELP: &str = "Moon2510 | Rust skirmish
+  moon2510 skirmish             Open local skirmish setup (requires graphics)
+                                Defaults to --arena. Use --builders for the basin.
   moon2510 demo                 Run bots to victory or the turn limit
   moon2510 play                 Command your side against bots
   moon2510 host IP:PORT         Accept trusted peers
@@ -124,7 +126,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --window                      Open the tactical view (graphics feature)
   --trace                       Print tick, world hash and order hash
 
-Default map is a flat 32 x 16 grid. TCP has no authentication or encryption.";
+Outside skirmish setup the default map is a flat 32 x 16 grid.
+TCP has no authentication or encryption.";
 
 #[derive(Clone)]
 pub(super) enum Mode {
@@ -187,6 +190,7 @@ pub(super) enum Map {
 #[derive(Clone)]
 pub(super) struct Options {
     pub(super) mode: Mode,
+    pub(super) setup: bool,
     pub(super) map: Map,
     pub(super) seed: Option<u64>,
     pub(super) turns: Option<u32>,
@@ -232,9 +236,10 @@ impl Options {
 
 pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Result<Options> {
     let mut param = || args.next().ok_or("missing address or path");
+    let setup = first == "skirmish";
     let mode = match first.as_str() {
         "demo" => Mode::Demo,
-        "play" => Mode::Play,
+        "play" | "skirmish" => Mode::Play,
         "host" => Mode::Host(param()?),
         "join" => Mode::Join(param()?),
         "replay" => Mode::Replay(param()?),
@@ -242,6 +247,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     };
     let mut opts = Options {
         mode,
+        setup,
         map: Map::Flat,
         seed: None,
         turns: None,
@@ -271,7 +277,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         autosave: None,
         recover: None,
         trace: false,
-        window: false,
+        window: setup,
     };
     while let Some(flag) = args.next() {
         let mut value = || {
@@ -279,9 +285,20 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 .ok_or_else(|| format!("missing value for {flag}"))
         };
         match flag.as_str() {
-            "--host-slot" => opts.host_slot = Some(value()?.parse()?),
+            // Local setup shares these options with direct launches.
             "--builders" if !opts.builders => opts.builders = true,
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
+            "--players" => opts.players = Some(value()?.parse()?),
+            "--teams" if opts.teams.is_none() => opts.teams = Some(team_ids(&value()?)?),
+            "--seed" => opts.seed = Some(value()?.parse()?),
+            "--turns" => opts.turns = Some(value()?.parse()?),
+            "--record" => opts.record = Some(value()?),
+            "--save" => opts.save = Some(value()?),
+            "--trace" => opts.trace = true,
+            "--window" => opts.window = true,
+            "--fog" => opts.fog = true,
+            _ if opts.setup => return Err(format!("skirmish setup does not accept {flag}").into()),
+            "--host-slot" => opts.host_slot = Some(value()?.parse()?),
             "--journal" if opts.journal.is_none() => opts.journal = Some(value()?.into()),
             "--save-journal" if opts.save_journal.is_none() => {
                 opts.save_journal = Some(value()?.into())
@@ -436,24 +453,18 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--factory-design" if opts.factory_design.is_none() => {
                 opts.factory_design = Some([value()?, value()?]);
             }
-            "--players" => opts.players = Some(value()?.parse()?),
-            "--teams" if opts.teams.is_none() => opts.teams = Some(team_ids(&value()?)?),
             "--slot" => opts.slot = Some(value()?.parse()?),
             "--placements" => opts.placements = Some(value()?),
-            "--seed" => opts.seed = Some(value()?.parse()?),
-            "--turns" => opts.turns = Some(value()?.parse()?),
-            "--record" => opts.record = Some(value()?),
-            "--save" => opts.save = Some(value()?),
             "--load" => opts.load = Some(value()?),
             "--autosave" => opts.autosave = Some(value()?.into()),
             "--recover" => opts.recover = Some(value()?.into()),
-            "--trace" => opts.trace = true,
-            "--window" => opts.window = true,
             "--auto" => opts.auto = true,
             "--detour" => opts.detour = true,
-            "--fog" => opts.fog = true,
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
         }
+    }
+    if opts.setup && !opts.builders {
+        opts.map = Map::Arena;
     }
     if let Some(teams) = &opts.teams {
         if matches!(
@@ -559,7 +570,8 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         );
     }
     if opts.window && !cfg!(feature = "graphics") {
-        return Err("--window needs a build with --features graphics".into());
+        let option = if opts.setup { "skirmish" } else { "--window" };
+        return Err(format!("{option} needs a build with --features graphics").into());
     }
     if opts.slot.is_some() && !matches!(opts.mode, Mode::Join(_)) {
         return Err("--slot only applies to join".into());
@@ -604,6 +616,65 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_skirmish_setup_requires_graphics_and_defaults_to_arena() {
+        let direct = parse("play".into(), std::iter::empty()).unwrap();
+        assert!(!direct.setup && !direct.window && matches!(direct.map, Map::Flat));
+        let setup = |args: &str| {
+            parse(
+                "skirmish".into(),
+                args.split_whitespace().map(str::to_owned),
+            )
+        };
+        if !cfg!(feature = "graphics") {
+            let error = setup("").err().unwrap().to_string();
+            assert!(error.contains("skirmish") && error.contains("--features graphics"));
+            return;
+        }
+        let o = setup("").unwrap();
+        assert!(o.setup && o.window && matches!(o.mode, Mode::Play));
+        assert!(!o.builders && matches!(o.map, Map::Arena));
+        let o = setup("--builders --teams 1,2,1,2 --fog --seed 123").unwrap();
+        assert!(o.builders && o.fog && matches!(o.map, Map::Flat));
+        assert_eq!(o.players, Some(4));
+        assert_eq!(o.teams, Some(vec![1, 2, 1, 2]));
+        assert_eq!(o.seed, Some(123));
+        let o = setup("--window --arena --players 3 --trace --record rec --save game --turns 60")
+            .unwrap();
+        assert!(o.setup && o.window && o.trace && matches!(o.map, Map::Arena));
+        assert_eq!(o.players, Some(3));
+        assert_eq!(o.turns, Some(60));
+        assert_eq!(o.record.as_deref(), Some("rec"));
+        assert_eq!(o.save.as_deref(), Some("game"));
+    }
+
+    #[test]
+    fn local_skirmish_setup_rejects_other_modes_and_invalid_presets() {
+        for args in [
+            "--mission data map",
+            "--land map",
+            "--browse data",
+            "--campaign data name",
+            "--ed1 data",
+            "--load file",
+            "--recover state",
+            "--autosave state",
+            "--slot 1",
+            "--host-slot 1",
+            "--auto",
+            "--builders --arena",
+            "--builders --players 5",
+            "--players 1",
+            "--teams 0,1 --players 3",
+        ] {
+            let result = parse(
+                "skirmish".into(),
+                args.split_whitespace().map(str::to_owned),
+            );
+            assert!(result.is_err(), "{args}");
+        }
+    }
 
     #[test]
     fn skirmish_teams_follow_player_slot_order() {

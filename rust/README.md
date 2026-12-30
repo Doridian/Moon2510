@@ -12,10 +12,23 @@ installation. The included test arena needs no installation.
 From `rust/` with stable Rust and the native linker for your platform, run
 
 ```sh
+cargo run --locked --features graphics -- skirmish
 cargo run --locked --features graphics -- demo --window --arena --seed 12
 cargo run --locked --features graphics -- play --window --arena
 cargo run --locked --release --features graphics -- play --window --browse "$WD" --fog
 ```
+
+The **skirmish** screen needs no installation. Choose Arena for 2 to 16
+players or Basin for 2 to 4 builders. Click the arrows, or use Up and
+Down to select a setting and Left and Right to change it. You can pick
+two alternating teams, enable fog, change the seed and watch the bots
+or command player 0. Press Enter to start or Escape to exit.
+
+The setup preview shows terrain and player starts even with fog enabled.
+Fog takes effect in the match. Pass `skirmish --teams 0,0,1,1 --fog`
+to start with a custom team layout. Changing the player count resets
+custom teams to alternating sides. Basin caps the count at four. Direct
+`play` and `demo` launches skip this menu.
 
 Set `WD` to your local WDFiles directory for the mission browser. Click a
 mission or use arrows or number keys to select it. Press Enter to launch

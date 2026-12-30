@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Local skirmish setup
+
+- Run `cargo run --locked --features graphics -- skirmish` from `rust/`.
+  The [setup screen](src/display/browser/setup.rs) uses the same match
+  initializer as direct launches. The preview uses actual placements and
+  cannot open a recording. File errors leave the user in the menu.
+- The window shows synthetic Arena and Basin starts. Network matches
+  still use `host` and `join`. There is no graphical network lobby yet.
+- Tests compare direct and menu opening saves, verify selection at
+  different window sizes and check start labels through 16 players.
+  The local layout was inspected using an offscreen CPU rendering.
+
 ### Assembly points and team draws at rules 96
 
 - [Skirmish rally points](README.md#skirmish-rally-points) work at

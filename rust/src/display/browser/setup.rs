@@ -1,0 +1,403 @@
+//! Configure a local game before creating its recording or opening the match.
+mod preview;
+
+use super::{
+    ACTIVE, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Map, Mode, Options, PANEL, PAPER, Picker,
+};
+use crate::{Prepared, Result};
+use moon2510::session::Session;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Action {
+    Focus(bool),
+    Change(usize, bool),
+    Start,
+    Quit,
+}
+
+const LABELS: [&str; 6] = ["Map", "Players", "Teams", "Fog of war", "Control", "Seed"];
+const START: [f32; 4] = [742., 637., 418., 64.];
+const BACK: [f32; 4] = [40., 637., 215., 64.];
+
+fn row(i: usize) -> [f32; 4] {
+    [40., 112. + 73. * i as f32, 650., 62.]
+}
+
+pub(super) struct Setup {
+    opts: Options,
+    game: Session,
+    focus: usize,
+    error: Option<String>,
+}
+
+impl Setup {
+    pub(super) fn new(mut opts: Options) -> Result<Self> {
+        opts.players.get_or_insert(2);
+        opts.seed.get_or_insert(2510);
+        Ok(Self {
+            game: Self::preview(&opts)?,
+            opts,
+            focus: 0,
+            error: None,
+        })
+    }
+
+    fn preview(opts: &Options) -> Result<Session> {
+        // Use the exact match initializer, including placement, teams and fog.
+        // These options are restricted to fresh local games by the parser.
+        let mut local = opts.clone();
+        local.record = None;
+        Ok(crate::prepare(local)?.state.game)
+    }
+
+    fn value(&self, index: usize) -> String {
+        let opts = &self.opts;
+        match index {
+            0 if opts.builders => "Basin / Builders".into(),
+            0 => "Arena".into(),
+            1 => self.game.next_sequences().len().to_string(),
+            2 => match &opts.teams {
+                None => "Free for all".into(),
+                Some(ids) if alternating(ids) => "Two sides".into(),
+                Some(_) => "Custom".into(),
+            },
+            3 if opts.fog => "On".into(),
+            3 => "Off".into(),
+            4 if matches!(opts.mode, Mode::Demo) => "Watch bots".into(),
+            4 => "Play as P0".into(),
+            _ => opts.seed.unwrap_or(2510).to_string(),
+        }
+    }
+
+    fn change(&mut self, index: usize, next: bool) -> Result<()> {
+        let mut opts = self.opts.clone();
+        let count = opts.players.unwrap_or(2);
+        match index {
+            0 => {
+                opts.builders = !opts.builders;
+                opts.map = if opts.builders { Map::Flat } else { Map::Arena };
+                if opts.builders && count > 4 {
+                    resize(&mut opts, 4);
+                }
+            }
+            1 => {
+                let max = if opts.builders { 4 } else { 16 };
+                let n = if next {
+                    if count == max { 2 } else { count + 1 }
+                } else if count == 2 {
+                    max
+                } else {
+                    count - 1
+                };
+                resize(&mut opts, n);
+            }
+            2 => {
+                opts.teams = if opts.teams.is_some() {
+                    None
+                } else {
+                    Some(sides(count))
+                };
+            }
+            3 => opts.fog = !opts.fog,
+            4 => {
+                opts.mode = if matches!(opts.mode, Mode::Demo) {
+                    Mode::Play
+                } else {
+                    Mode::Demo
+                }
+            }
+            _ => {
+                let seed = opts.seed.unwrap_or(2510);
+                opts.seed = Some(if next {
+                    seed.wrapping_add(1)
+                } else {
+                    seed.wrapping_sub(1)
+                });
+            }
+        }
+        let game = Self::preview(&opts)?;
+        self.game = game;
+        self.opts = opts;
+        Ok(())
+    }
+}
+
+fn sides(n: u8) -> Vec<u8> {
+    (0..n).map(|slot| slot % 2).collect()
+}
+
+fn alternating(ids: &[u8]) -> bool {
+    ids.iter()
+        .enumerate()
+        .all(|(i, &id)| usize::from(id) == i % 2)
+}
+
+fn resize(opts: &mut Options, count: u8) {
+    opts.players = Some(count);
+    if opts.teams.is_some() {
+        opts.teams = Some(sides(count));
+    }
+}
+
+impl Picker for Setup {
+    type Input = Action;
+    const QUIT: Action = Action::Quit;
+
+    fn key(&self, key: KeyCode) -> Option<Action> {
+        Some(match key {
+            KeyCode::Escape => Action::Quit,
+            KeyCode::Enter | KeyCode::NumpadEnter => Action::Start,
+            KeyCode::ArrowUp => Action::Focus(false),
+            KeyCode::ArrowDown | KeyCode::Tab => Action::Focus(true),
+            KeyCode::ArrowLeft => Action::Change(self.focus, false),
+            KeyCode::ArrowRight | KeyCode::Space => Action::Change(self.focus, true),
+            _ => return None,
+        })
+    }
+
+    fn click(&self, c: &Canvas, [x, y]: [f32; 2]) -> Option<Action> {
+        let x = x / c.scale - (c.w - 1200.) * 0.5;
+        let y = y / c.scale - (c.h - 740.) * 0.5;
+        let hit = |[l, t, w, h]: [f32; 4]| (l..l + w).contains(&x) && (t..t + h).contains(&y);
+        if hit(START) {
+            return Some(Action::Start);
+        }
+        if hit(BACK) {
+            return Some(Action::Quit);
+        }
+        (0..LABELS.len())
+            .find(|&i| hit(row(i)))
+            .map(|i| Action::Change(i, !(235. ..289.).contains(&x)))
+    }
+
+    fn apply(&mut self, action: Action) -> Option<Prepared> {
+        let result = match action {
+            Action::Focus(next) => {
+                let n = LABELS.len();
+                self.focus = (self.focus + if next { 1 } else { n - 1 }) % n;
+                return None;
+            }
+            Action::Change(index, next) => {
+                self.focus = index;
+                self.change(index, next).map(|()| None)
+            }
+            Action::Start => crate::prepare(self.opts.clone()).map(Some),
+            Action::Quit => return None,
+        };
+        match result {
+            Ok(game) => {
+                self.error = None;
+                game
+            }
+            Err(e) => {
+                self.error = Some(e.to_string());
+                None
+            }
+        }
+    }
+
+    fn draw(&self, c: &mut Canvas) {
+        let x = (c.w - 1200.) * 0.5;
+        let y = (c.h - 740.) * 0.5;
+        c.rect(0., 0., c.w, c.h, INK);
+        c.text(x + 40., y + 35., "SKIRMISH", 3.4, PAPER);
+        c.text(x + 40., y + 78., "LOCAL MATCH", 1.5, CYAN);
+        preview::draw(c, &self.game, [x + 730., y + 86.]);
+        for (i, label) in LABELS.into_iter().enumerate() {
+            let [l, t, w, h] = row(i);
+            let focus = i == self.focus;
+            let highlight = if focus { GOLD } else { CYAN };
+            c.rect(x + l, y + t, w, h, if focus { ACTIVE } else { PANEL });
+            if focus {
+                c.rect(x + l, y + t, 4., h, GOLD);
+            }
+            c.text(
+                x + l + 20.,
+                y + t + 23.,
+                label,
+                1.8,
+                if focus { PAPER } else { MUTED },
+            );
+            for (at, sign) in [(235., "<"), (630., ">")] {
+                c.rect(x + at, y + t + 7., 54., h - 14., INK);
+                c.text(x + at + 17., y + t + 22., sign, 2.2, highlight);
+            }
+            let value = self.value(i);
+            let scale = (320. / (9. * value.len() as f32)).min(2.);
+            c.text(
+                x + 460. - 4.5 * scale * value.len() as f32,
+                y + t + 31. - 4. * scale,
+                &value,
+                scale,
+                PAPER,
+            );
+        }
+        let hint = if self.opts.builders {
+            "Start with a builder. Power a base and train a force."
+        } else {
+            "Start with a factory, a vehicle and 500 credits."
+        };
+        c.text(x + 40., y + 565., hint, 1.35, PAPER);
+        if let Some(error) = &self.error {
+            c.text(
+                x + 40.,
+                y + 596.,
+                &error.chars().take(52).collect::<String>(),
+                1.35,
+                GOLD,
+            );
+        } else {
+            let note = if self
+                .opts
+                .teams
+                .as_ref()
+                .is_some_and(|ids| !alternating(ids))
+            {
+                "Changing player count resets custom teams."
+            } else if self.opts.teams.is_some() {
+                if self.opts.players == Some(2) {
+                    "Increase Players to 3 or more for allies."
+                } else {
+                    "Allies share sight and can send credits."
+                }
+            } else {
+                "Select Teams for two alternating sides."
+            };
+            c.text(x + 40., y + 596., note, 1.35, MUTED);
+        }
+        for ([l, t, w, h], label, bg, fg) in [
+            (BACK, "ESC  EXIT", ACTIVE, PAPER),
+            (START, "ENTER  START MATCH", GOLD, INK),
+        ] {
+            c.rect(x + l, y + t, w, h, bg);
+            c.text(
+                x + l + w * 0.5 - 9. * label.len() as f32,
+                y + t + 24.,
+                label,
+                2.,
+                fg,
+            );
+        }
+        c.text(
+            x + 285.,
+            y + 663.,
+            "UP/DOWN SELECT    < > CHANGE",
+            1.55,
+            MUTED,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use moon2510::world::Player;
+    fn setup(args: &str) -> Setup {
+        Setup::new(
+            crate::options::parse("skirmish".into(), args.split_whitespace().map(String::from))
+                .unwrap(),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn setup_reproduces_direct_launch_and_keeps_custom_teams_until_resize() {
+        let mut menu = setup("--teams 15,1,1,15,3 --seed 12 --fog");
+        let direct = crate::options::parse(
+            "play".into(),
+            "--window --arena --teams 15,1,1,15,3 --seed 12 --fog"
+                .split_whitespace()
+                .map(String::from),
+        )
+        .unwrap();
+        let expected = crate::prepare(direct).unwrap().state.game.save();
+        assert_eq!(menu.game.save(), expected);
+        assert_eq!(menu.game.world().team(Player(0)), Some(15));
+        menu.apply(Action::Change(4, true));
+        let launch = menu.apply(Action::Start).unwrap().state;
+        assert!(launch.auto);
+        assert_eq!(launch.game.save(), expected);
+        menu.apply(Action::Change(0, true));
+        assert!(menu.game.world().builder_skirmish());
+        assert_eq!(menu.opts.teams.as_deref(), Some(&[0, 1, 0, 1][..]));
+        let match_state = menu.apply(Action::Start).unwrap().state;
+        assert_eq!(menu.game.save(), match_state.game.save());
+        assert_eq!(match_state.remaining, 4000);
+    }
+
+    #[test]
+    fn setup_changes_are_repeatable_at_both_map_limits() {
+        let mut menu = setup("--seed 0");
+        let initial = menu.game.save();
+        menu.apply(Action::Change(2, true));
+        assert_eq!(menu.game.next_sequences().len(), 2);
+        menu.apply(Action::Change(1, false));
+        assert_eq!(menu.game.next_sequences().len(), 16);
+        menu.apply(Action::Change(1, true));
+        menu.apply(Action::Change(2, true));
+        menu.apply(Action::Change(5, false));
+        assert_eq!(menu.opts.seed, Some(u64::MAX));
+        menu.apply(Action::Change(5, true));
+        assert_eq!(menu.game.save(), initial);
+        menu.apply(Action::Change(0, true));
+        menu.apply(Action::Change(1, false));
+        assert_eq!(menu.game.next_sequences().len(), 4);
+        menu.apply(Action::Change(1, true));
+        assert_eq!(menu.game.next_sequences().len(), 2);
+        menu.apply(Action::Change(3, true));
+        assert!(menu.game.world().fog_enabled());
+        assert_eq!(
+            menu.game.save(),
+            menu.apply(Action::Start).unwrap().state.game.save()
+        );
+    }
+
+    #[test]
+    fn setup_pointer_and_keyboard_hit_the_same_controls() {
+        let mut menu = setup("--players 16 --seed 18446744073709551615");
+        assert_eq!(menu.key(KeyCode::Enter), Some(Action::Start));
+        assert_eq!(menu.key(KeyCode::Escape), Some(Action::Quit));
+        menu.apply(Action::Focus(false));
+        assert_eq!(menu.key(KeyCode::ArrowRight), Some(Action::Change(5, true)));
+        menu.apply(Action::Focus(true));
+        assert_eq!(menu.key(KeyCode::ArrowLeft), Some(Action::Change(0, false)));
+        for (w, h) in [(1200, 740), (900, 1200), (3200, 1500)] {
+            let mut c = Canvas::new(w, h);
+            menu.draw(&mut c);
+            assert!(
+                c.vertices
+                    .iter()
+                    .all(|v| v.pos.into_iter().all(|p| (-1.001..=1.001).contains(&p)))
+            );
+            let click = |x: f32, y: f32| {
+                menu.click(
+                    &c,
+                    [
+                        (x + (c.w - 1200.) * 0.5) * c.scale,
+                        (y + (c.h - 740.) * 0.5) * c.scale,
+                    ],
+                )
+            };
+            for i in 0..LABELS.len() {
+                assert_eq!(click(250., row(i)[1] + 20.), Some(Action::Change(i, false)));
+                assert_eq!(click(660., row(i)[1] + 20.), Some(Action::Change(i, true)));
+            }
+            assert_eq!(click(900., 675.), Some(Action::Start));
+            assert_eq!(click(45., 675.), Some(Action::Quit));
+            assert_eq!(click(720., 300.), None);
+        }
+    }
+
+    #[test]
+    fn setup_preview_cannot_create_a_recording() {
+        let mut opts = setup("").opts;
+        // Creating a recording here would fail because this is a directory.
+        opts.record = Some(".".into());
+        let mut menu = Setup::new(opts).unwrap();
+        menu.change(3, true).unwrap();
+        let opening = menu.game.save();
+        assert!(menu.apply(Action::Start).is_none());
+        assert!(menu.error.is_some());
+        assert_eq!(menu.game.save(), opening);
+    }
+}

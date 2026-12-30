@@ -105,6 +105,14 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## Starting skirmishes
+
+Rust's [local setup screen](src/display/browser/setup.rs) previews the
+two built-in maps including player starts. The preset teams alternate
+by slot. The command line also accepts custom teams. The screen does
+not implement the C++ network lobby, map catalog or faction choices.
+This client-only change keeps rules and snapshots at version 96.
+
 ## Assembly points and team draws at rules 96
 
 C++ [set_assembly_point](../src/buildingorder.cpp#L67-L82) accepts

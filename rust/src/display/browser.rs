@@ -1,7 +1,8 @@
-//! Local, direct launches only. No match exists until a mission is confirmed.
+//! Local launch screens share a window with the resulting game.
 mod cargo;
 mod factory;
 mod research;
+mod setup;
 use super::scene::{GOLD, INK, MUTED, PAPER, minimap};
 use super::*;
 use crate::{
@@ -882,15 +883,71 @@ impl Menu {
 
 // Keep one native window and one event loop through the hand-off. The tactical
 // renderer needs a fresh texture atlas, so release the menu surface first.
-struct Browser {
-    menu: Menu,
+trait Picker {
+    type Input: PartialEq;
+    const QUIT: Self::Input;
+    fn draw(&self, c: &mut Canvas);
+    fn key(&self, key: KeyCode) -> Option<Self::Input>;
+    fn click(&self, c: &Canvas, cursor: [f32; 2]) -> Option<Self::Input>;
+    fn apply(&mut self, input: Self::Input) -> Option<crate::Prepared>;
+}
+
+impl Picker for Menu {
+    type Input = Action;
+    const QUIT: Action = Action::Quit;
+
+    fn draw(&self, c: &mut Canvas) {
+        self.draw(c);
+    }
+    fn key(&self, key: KeyCode) -> Option<Action> {
+        self.key(key)
+    }
+    fn click(&self, c: &Canvas, cursor: [f32; 2]) -> Option<Action> {
+        self.click(c, cursor)
+    }
+
+    fn apply(&mut self, action: Action) -> Option<crate::Prepared> {
+        match action {
+            Action::Factory => self.toggle_factory(),
+            Action::Vehicle(index) => {
+                if let Some(panel) = &mut self.factory {
+                    panel.select(index);
+                }
+            }
+            Action::UseDesign => self.use_design(),
+            Action::Research => self.toggle_research(),
+            Action::Project(index) => {
+                if let Some(panel) = &mut self.research {
+                    panel.select(index);
+                }
+            }
+            Action::Order(order) => self.order(order),
+            Action::Cargo(amount) => self.set_cargo(amount),
+            Action::Carriers(count) => self.set_carriers(count),
+            Action::Select(i) => self.select(i),
+            Action::Launch | Action::Skirmish => match self.prepare(action == Action::Skirmish) {
+                Err(e) => self.error = Some(e.to_string()),
+                Ok(ready) => {
+                    self.preview = Err(String::new());
+                    self.library = None;
+                    return Some(ready);
+                }
+            },
+            Action::Quit => {}
+        }
+        None
+    }
+}
+
+struct Browser<P> {
+    menu: P,
     cursor: [f32; 2],
     view: Option<(Arc<Window>, gpu::Gpu)>,
     app: Option<App>,
     error: Option<Box<dyn std::error::Error>>,
 }
 
-impl Browser {
+impl<P: Picker> Browser<P> {
     fn open(&mut self, events: &ActiveEventLoop) -> Result<()> {
         let window = App::make_window(events)?;
         let gpu = gpu::Gpu::new(window.clone(), None, None)?;
@@ -906,7 +963,7 @@ impl Browser {
         let size = window.inner_size();
         let canvas = || Canvas::new(size.width, size.height);
         let action = match event {
-            WindowEvent::CloseRequested => Some(Action::Quit),
+            WindowEvent::CloseRequested => Some(P::QUIT),
             WindowEvent::Resized(size) => {
                 gpu.resize(size);
                 None
@@ -936,47 +993,23 @@ impl Browser {
             _ => return Ok(()),
         };
         window.request_redraw();
-        match action {
-            Some(Action::Quit) => events.exit(),
-            Some(Action::Factory) => self.menu.toggle_factory(),
-            Some(Action::Vehicle(index)) => {
-                if let Some(panel) = &mut self.menu.factory {
-                    panel.select(index);
-                }
+        if let Some(action) = action {
+            if action == P::QUIT {
+                events.exit();
+            } else if let Some(ready) = self.menu.apply(action) {
+                let window = window.clone();
+                self.view = None;
+                let mut app = with_assets(ready);
+                app.cursor = self.cursor;
+                app.attach(window)?;
+                self.app = Some(app);
             }
-            Some(Action::UseDesign) => self.menu.use_design(),
-            Some(Action::Research) => self.menu.toggle_research(),
-            Some(Action::Project(index)) => {
-                if let Some(panel) = &mut self.menu.research {
-                    panel.select(index);
-                }
-            }
-            Some(Action::Order(order)) => self.menu.order(order),
-            Some(Action::Cargo(amount)) => self.menu.set_cargo(amount),
-            Some(Action::Carriers(count)) => self.menu.set_carriers(count),
-            Some(Action::Select(i)) => self.menu.select(i),
-            Some(action @ (Action::Launch | Action::Skirmish)) => {
-                match self.menu.prepare(action == Action::Skirmish) {
-                    Err(e) => self.menu.error = Some(e.to_string()),
-                    Ok(ready) => {
-                        let window = window.clone();
-                        self.view = None;
-                        self.menu.preview = Err(String::new());
-                        self.menu.library = None;
-                        let mut app = with_assets(ready);
-                        app.cursor = self.cursor;
-                        app.attach(window)?;
-                        self.app = Some(app);
-                    }
-                }
-            }
-            _ => {}
         }
         Ok(())
     }
 }
 
-impl ApplicationHandler for Browser {
+impl<P: Picker> ApplicationHandler for Browser<P> {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if let Some(app) = &mut self.app {
             app.resumed(events);
@@ -1007,6 +1040,9 @@ impl ApplicationHandler for Browser {
 }
 
 pub(crate) fn browse(options: Options) -> Result<Option<Match>> {
+    if options.setup {
+        return open_picker(setup::Setup::new(options)?);
+    }
     let (entries, home) = if let Map::Campaign(dir, name) = &options.map {
         match campaigns::resolve(
             dir.clone(),
@@ -1023,8 +1059,12 @@ pub(crate) fn browse(options: Options) -> Result<Option<Match>> {
     } else {
         (Vec::new(), None)
     };
+    open_picker(Menu::new(options, entries, home)?)
+}
+
+fn open_picker(menu: impl Picker) -> Result<Option<Match>> {
     let mut browser = Browser {
-        menu: Menu::new(options, entries, home)?,
+        menu,
         cursor: [0.; 2],
         view: None,
         app: None,
