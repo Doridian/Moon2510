@@ -1,5 +1,6 @@
 //! Skirmish art follows the owner and unit type. No unit comes from the
 //! source mission's roster, even when loading a late checkpoint.
+mod rig;
 use super::{
     Appearance, Archive, Artwork, Building, ED_BUILDER, Models, Parameters, Player, Product,
     Result, Session, UCS_FACTORY, Unit, design, ed_product, lc_product, ucs_product,
@@ -12,6 +13,8 @@ pub(super) enum Kind {
     Constructor,
     Structure(Building),
     Carrier,
+    LoadedCarrier,
+    LoadedVehicle,
     Vehicle,
 }
 
@@ -108,6 +111,28 @@ impl Models {
             None => params.ed_vehicle_design(false)?,
         };
         Ok(design(hull, Some(gun)))
+    }
+
+    pub(in crate::display) fn visible_index(
+        &self,
+        unit: &Unit,
+        world: &World,
+        viewer: Player,
+    ) -> Option<usize> {
+        // Match the cargo visibility of tactical symbols. A visible hauler
+        // under fog does not reveal its load to another player.
+        if (unit.player() == viewer || !world.fog_enabled()) && unit.cargo() > 0 {
+            let loaded = if unit.is_carrier() {
+                Kind::LoadedCarrier
+            } else {
+                Kind::LoadedVehicle
+            };
+            let key = Product::Skirmish(unit.player(), loaded);
+            if let Some((_, index)) = self.products.iter().find(|(product, _)| *product == key) {
+                return Some(*index);
+            }
+        }
+        self.resolve(unit, world)
     }
 
     pub(in crate::display) fn preview_index(

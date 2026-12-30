@@ -10,9 +10,22 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Procedural skirmish models
+
+Rust draws original tracked vehicles and industrial buildings on its
+built-in maps. The tank has a rotating weapon and muzzle. Arena tanks
+carry visible ore on their rear deck. The carrier
+has empty and loaded variants. With fog enabled, allies and opponents
+see the empty version even when the tile is visible. The mine and
+factory use the same construction shader as bundled structures. Their
+geometry and colors have no effect on placement or simulation. Installed
+games retain their own model catalogs.
+
 ## Built-in Basin artwork
 
-Basin uses the repository's EDBBA base, EDBPP power plant and EDBRE
+Basin recolors the SideColorB stripes with the same slot palette as the
+HUD and vehicles, keeping the mask shading and alpha. Installed maps
+keep their own color images. Basin uses the repository's EDBBA base, EDBPP power plant and EDBRE
 refinery models without a WD installation. The EDSLOT and EDBT detail
 surfaces have generated local materials when their textures are absent.
 Other missing textures disable just that model. Basin keeps single-tile

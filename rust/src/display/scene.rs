@@ -1801,7 +1801,7 @@ impl super::App {
             if size >= 16.
                 && let Some(models) = models
                 && partial_contact(world, player, unit).is_none()
-                && let Some(index) = models.resolve(unit, world)
+                && let Some(index) = models.visible_index(unit, world, player)
             {
                 let mut instance = models.meshes[index].instance(c.model_rect(at, size), facing());
                 if unit.airborne() {

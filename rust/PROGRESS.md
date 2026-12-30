@@ -17,10 +17,10 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 359 rules 117 files at `916f9d50` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52795141867). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 363 rules 117 files at `256c3f2d` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52798924555). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
-| Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
+| Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain. | Complete menus, more production choices, rendering and audio. |
 
 See [current work](#current-work) for the rules version and recent checks.
 Run `campaigns "$WD"` to inspect the registered maps. Each main campaign
@@ -74,6 +74,42 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Native files at rules 117
+
+Downloaded [the three artifacts from 256c3f2d](https://github.com/Doridian/Moon2510/actions/runs/52798924555).
+All 363 files per target matched byte for byte, including `footprint.txt`,
+`footprint.rec`, `footprint-mid.save` and `footprint.save`. This comparison
+predates the latest display work and the duplicated mesh names in the
+fixture. It does not exercise a live Windows host.
+
+### Built-in vehicles, mine and factory
+
+- The [vehicle and building meshes](src/display/models/builders/rig.rs)
+  use the same wgpu projection, lighting, shadow and construction code
+  as installed models. Each model has a single palette texture. Basin
+  now draws every unit and building type in 3D with the repository
+  pack. Arena uses the tank and factory. F10 keeps the symbol path.
+- The tank muzzle follows the rotating part. Empty and loaded haulers
+  have the same bounds. Fog hides loads even from allies. Tests check
+  the model indices and the symbols against the same visibility rule.
+  The 16-player Arena test checks all 32 initial models.
+- To watch the construction sequence, run a graphics build with
+  `demo --builders --players 4 --fog --seed 12 --turns 40 --record yard.rec`
+  then `replay yard.rec --builders --window --camera 9 9 5`. The four-player
+  export test checks every tick and the final save against symbol mode.
+- The model and symbol paths agree on cargo visibility. The tank also
+  has a loaded model for Arena. The slot tint on the three bundled
+  structures comes from the same palette as the vehicles and HUD.
+- Linux passed 504 graphics tests, 15 model and Vulkan checks, nine
+  export tests and strict Clippy. The 16-player Arena and four-player
+  Basin captures matched their original saves. The [live window test](tests/window.sh)
+  on Xvfb and Lavapipe matched all 160 ticks between a headless host,
+  a graphical guest and replay. Reviewing tick 9 then resuming kept
+  the final save identical.
+- [The earlier 4d42688c comparison](https://github.com/Doridian/Moon2510/actions/runs/52796548722/job/163436363850)
+  passed the Linux and Windows byte and stream checks. The pending
+  Apple job was cancelled, so the required three-way check failed.
 
 ### Basin without game data
 

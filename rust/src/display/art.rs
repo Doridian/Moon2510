@@ -1094,6 +1094,16 @@ mod tests {
         }
         let tank = w.unit(unit).unwrap();
         assert!(tank.cargo() > 0 && w.visible_unit(viewer, tank));
+        let mut models = crate::display::models::Models::default();
+        models.add_skirmish_models(&w);
+        for player in [OWNER, viewer] {
+            let index = |world: &World| {
+                models
+                    .visible_index(world.unit(unit).unwrap(), world, player)
+                    .unwrap()
+            };
+            assert_eq!(index(&empty) != index(&w), player == OWNER);
+        }
         for size in [9., 16., 32., 64.] {
             for player in [OWNER, viewer] {
                 let draw = |world| picture(world, unit, player, size, false);
@@ -1684,7 +1694,15 @@ mod tests {
         for fog in [false, true] {
             let (mut w, _, base) = buildings(fog)?;
             let (unit, empty) = load_carrier(&mut w, base)?;
+            let mut models = crate::display::models::Models::default();
+            models.add_skirmish_models(&w);
             for viewer in [OWNER, Player(1), Player(2)] {
+                let index = |world: &World| {
+                    models
+                        .visible_index(world.unit(unit).unwrap(), world, viewer)
+                        .unwrap()
+                };
+                assert_eq!(index(&w) != index(&empty), !fog || viewer == OWNER);
                 for (size, modeled) in [(9., false), (16., false), (32., false), (64., true)] {
                     let view = |w: &World| picture(w, unit, viewer, size, modeled);
                     let loaded = view(&w);

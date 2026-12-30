@@ -1702,7 +1702,11 @@ fn load_assets(ready: crate::Prepared, create: fn(Match) -> App) -> App {
             }
         }
     });
-    let model = model.or_else(|| models::Models::basin(&state.game).map(Arc::new));
+    let model = if wd_dir.is_none() {
+        models::Models::built_in(&state.game).map(Arc::new)
+    } else {
+        model
+    };
     let factory_keys = data
         .as_ref()
         .and_then(|data| scene::factory_keys(data, &state))

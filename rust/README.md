@@ -489,9 +489,14 @@ cargo run --locked --release --features graphics -- demo --builders --players 4 
 cargo run --locked --release --features graphics -- play --builders --players 3 --fog --window
 ```
 
-With the repository model pack, Basin displays a 3D base, power plant
-and refinery. **F10** toggles tactical symbols. Set `MOON_MODELS=off`
-to start without the pack. Each player can choose independently.
+Basin has 3D constructors, haulers, tanks, mines and factories. The
+repository model pack adds the base, power plant and refinery. Arena
+uses the same tanks and factories. Zoom in to see turrets aim or
+carriers fill with ore. With fog enabled, only the owner sees the load.
+
+Press **F10** to switch between models and tactical symbols. Set
+`MOON_MODELS=off` to start these built-in maps with symbols. Each
+player can choose independently.
 
 Use `--builders` on every peer, including when resuming or replaying.
 Start with two to four players. Each starts with a builder and 1,500
