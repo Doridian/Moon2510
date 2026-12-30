@@ -2,13 +2,27 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 130. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 131. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Brief retreats at rules 131
+
+[C++ checks the timer before range](../src/weapon.cpp#L1692-L1726).
+Rust used to clear the timer on the first tick out of range. A gun
+with a five-tick reload could fire on ticks 1 and 7 if its target
+retreated and came back, bypassing the normal ten skipped ticks.
+
+[Explicit skirmish attacks](src/world/firing.rs) now finish that
+countdown when the same visible target retreats. The same gun can
+fire again on tick 12. Rust starts no new checks while out of range.
+C++ can reset the timer before retesting range and facing. Guards,
+patrols, changes to a separate anti-air mount, interrupted beam
+pulses and scripted battles keep the previous rules.
 
 ## Direct hits on airborne units
 

@@ -1,4 +1,4 @@
-//! Stationary sustained fire, Weapon::fire_when_ready and
+//! Sustained fire, Weapon::fire_when_ready and
 //! Weapon::look_at_target_again (src/weapon.cpp). While aiming at a target
 //! skip ten ticks after each check, even a failed ammunition or reload check.
 //! Turret alignment is instantaneous. The world advances shots separately.
@@ -8,6 +8,8 @@ use super::{Beam, Effect, Order, Role, Unit, UnitId, Weapon, WeaponRange, World}
 mod beam_interchange;
 #[cfg(test)]
 mod beam_test;
+#[cfg(test)]
+mod chase_test;
 
 const SKIP: u8 = 10;
 
@@ -88,6 +90,15 @@ pub(super) struct FireCheck {
     pub target: UnitId,
     pub separate: bool,
     pub skip: u8,
+}
+
+impl FireCheck {
+    fn after_tick(self) -> Option<Self> {
+        (self.skip > 1).then_some(Self {
+            skip: self.skip - 1,
+            ..self
+        })
+    }
 }
 
 impl Unit {
@@ -173,14 +184,7 @@ impl Unit {
             .check
             .filter(|c| c.target == target && c.separate == separate)
         {
-            return (
-                false,
-                (c.skip > 1).then_some(FireCheck {
-                    target,
-                    separate,
-                    skip: c.skip - 1,
-                }),
-            );
+            return (false, c.after_tick());
         }
         let skip = SKIP + if ready { hold } else { 0 };
         (
@@ -195,6 +199,22 @@ impl Unit {
 }
 
 impl World {
+    // Weapon::fire_when_ready counts down before testing range. A visible
+    // retreat cannot restart a pending check on the same explicit target.
+    // An active burst still ends immediately and a chase never starts a check.
+    pub(super) fn chase_check(&self, unit: &Unit, target: &Unit) -> Option<FireCheck> {
+        let check = unit.check?;
+        if check.skip > SKIP
+            || !(self.generic_skirmish() || self.builder_skirmish())
+            || unit.order() != Order::Attack(check.target)
+            || check.target != target.id
+            || check.separate != (target.airborne() && unit.air.separate().is_some())
+        {
+            return None;
+        }
+        check.after_tick()
+    }
+
     // Evaluate again after movement and visibility refresh. No target ID
     // travels with the route, so an unseen or retreating unit cannot pull
     // a column away from its destination. Preserve a valid firing cycle.
@@ -316,13 +336,28 @@ impl World {
                 && matches!(weapon.effect, Effect::Beam(_));
             elapsed + u8::from(skirmish && hold != 0 && !screened)
         };
+        // An out-of-range check must already have counted down at least
+        // once. Only the target could move on the first tick after the
+        // check. Each later tick can add at most two diagonal steps.
+        let chasing = || {
+            if !skirmish
+                || u.order() != Order::Attack(check.target)
+                || check.skip >= SKIP
+                || target.building().is_some()
+            {
+                return false;
+            }
+            let steps = 2 * u32::from(SKIP - check.skip) - 1;
+            WeaponRange::half_distance(u.pos, target.pos)
+                <= u32::from(weapon.range.half_tiles()) + 1 + 3 * steps
+        };
         self.tick >= start + u64::from(min_age)
             && (!u.is_aircraft() || u.in_flight())
             && check.separate == (target.airborne() && u.air.separate().is_some())
             && target.layer == u.layer
             && target.player != u.player
             && self.visible_unit(u.player, target)
-            && u.reaches_target_from(u.closest_tile(target.pos), target)
+            && (u.reaches_target_from(u.closest_tile(target.pos), target) || chasing())
     }
 }
 

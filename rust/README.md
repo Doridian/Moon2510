@@ -279,12 +279,15 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 130 on every peer. Finish older saves and view older
+Use rules 131 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
 while aiming at it. Reloading and magazine replenishment run independently.
-Turret animation never delays firing.
+Turret animation never delays firing. In skirmishes an explicit
+attack keeps its remaining target check when a visible opponent briefly
+moves out of range. Changing targets or switching to a separate anti-air
+weapon starts a new check. A beam still stops when its target escapes.
 
 In skirmishes, both starting factory guns and ground-based thermal
 and electric beams check the line of fire against surface units.

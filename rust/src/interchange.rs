@@ -215,6 +215,7 @@ fn check_recordings(rockets_only: bool) {
             (Land::flat(32, 16).unwrap(), "obstacle"),
             (Land::flat(16, 16).unwrap(), "beamcancel"),
             (Land::flat(16, 16).unwrap(), "beamcover"),
+            (Land::flat(16, 16).unwrap(), "chase"),
             (footprint_land(), "footprint"),
             (Land::arena(), "rough"),
             (cliffs::level(180, 3), "cliffs"),

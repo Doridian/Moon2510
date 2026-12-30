@@ -373,6 +373,14 @@ fn target_leaving_range_does_not_shorten_the_reload() {
     assert!(!gun.reaches_target_from(gun.pos(), w.unit(target).unwrap()));
     assert_eq!(gun.fire_check_ticks(), 0);
     assert_eq!(gun.reload_ticks(), 20);
+    // A chase can retain the ordinary countdown, never a live pulse.
+    let mut forged = w.clone();
+    forged.units.get_mut(&unit).unwrap().check = Some(FireCheck {
+        target,
+        separate: false,
+        skip: 18,
+    });
+    assert!(World::restore(forged.land().clone(), &forged.snapshot()).is_err());
     step(&mut w);
 }
 

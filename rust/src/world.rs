@@ -2176,10 +2176,13 @@ impl World {
             }
             let enemy = &self.units[&target];
             let impact = enemy.closest_tile(from);
-            if (unit.is_aircraft() && !unit.in_flight())
-                || !unit.can_attack(enemy)
-                || !unit.range_against(enemy).includes(from, impact)
-            {
+            if (unit.is_aircraft() && !unit.in_flight()) || !unit.can_attack(enemy) {
+                continue;
+            }
+            if !unit.range_against(enemy).includes(from, impact) {
+                if let Some(check) = self.chase_check(unit, enemy) {
+                    checks.insert(id, check);
+                }
                 continue;
             }
             let auxiliary = unit.air.separate().filter(|_| enemy.airborne());
