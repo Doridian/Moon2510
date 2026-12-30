@@ -62,8 +62,22 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 80, world snapshot 80, save format 3 and TCP protocol 9 are in use.
+Rules 81, world snapshot 81, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### ED5 and ED9 mining at rules 81
+
+- [Builder grants and carrier orders](DRIFT.md#ed5-and-ed9-mining-at-rules-81)
+  cover both missions. Tests restore a load during the ED5 cutscene and
+  a sale after the ED9 radar objective. Both reject a forged later grant.
+- ED5 won at tick 33,420 after five waves. ED9 reached all four goals
+  at 4,794. The installed ED campaign, three recovery tests, four UI
+  tests and the custom factory check passed.
+- Linux and Apple silicon passed strict Clippy and 531 library tests.
+  All 246 generated files, 51 mixed replay tests and two recovery tests
+  matched. The live Mac to Linux to Mac handoff matched for 200 ticks.
+  A separate run combining native Windows and Linux files at rules 78
+  with local Mac files passed the same 53 tests.
 
 ### ED2 and ED4 mining at rules 80
 

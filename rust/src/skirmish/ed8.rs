@@ -2,12 +2,18 @@
 //! to the centers shown by the second briefing.
 use crate::objective::Ed8;
 use crate::turns::ORDERS_PER_MACHINE;
-use crate::world::{Command, Player, Pos, World};
+use crate::world::{Command, Player, Pos, Unit, World};
 const ED: Player = Player(1);
 #[cfg(test)]
 const ENEMY: Player = Player(0);
 
-pub(super) fn capture(w: &World, commands: &mut Vec<Command>, points: impl Iterator<Item = Pos>) {
+// Return only unassigned workers. A unit already parked beside its
+// target needs no move order but must stay idle until the capture poll.
+pub(super) fn capture<'a>(
+    w: &'a World,
+    commands: &mut Vec<Command>,
+    points: impl Iterator<Item = Pos>,
+) -> Vec<&'a Unit> {
     let mut workers = w
         .units()
         .filter(|u| u.player() == ED && (u.is_carrier() || u.is_builder()))
@@ -54,6 +60,7 @@ pub(super) fn capture(w: &World, commands: &mut Vec<Command>, points: impl Itera
             commands.push(c)
         }
     }
+    workers
 }
 
 pub fn ed8_orders(w: &World, player: Player, m: Ed8) -> Vec<Command> {
@@ -64,7 +71,7 @@ pub fn ed8_orders(w: &World, player: Player, m: Ed8) -> Vec<Command> {
     let mut searches = vec![];
     if player == ED {
         if m.enabled()[2] {
-            capture(w, &mut commands, (10..14).filter_map(|i| w.ed8_point(i)))
+            capture(w, &mut commands, (10..14).filter_map(|i| w.ed8_point(i)));
         } else {
             super::ed6::economy(w, &mut commands, 75);
             if w.ed8_armed() >= 20 {

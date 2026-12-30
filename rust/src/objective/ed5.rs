@@ -285,7 +285,11 @@ impl Ed5 {
             || w.ed5_switched() != (self.contact() && t >= self.ambush + SWITCH)
             || w.ed5_builder_granted() != relief
             || !w.valid_ed5_arrivals(self.ambush, relief.then_some(self.builder + GRANT + PERIOD))
-            || relief && (!self.contact() || !early(self.builder) || self.vehicle_loss)
+            || relief
+                && (!self.contact()
+                    || !early(self.builder)
+                    || self.vehicle_loss
+                    || w.ed_delivered(u64::from(self.builder)).is_err())
             || self.target.is_some() != (relief && t >= self.builder + GRANT + PERIOD)
             || (self.vehicle_loss || self.building_loss || relief || self.defeated != 0)
                 && w.lost_units() == 0
@@ -315,10 +319,108 @@ impl Ed5 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::land::Land;
+    use crate::objective::Objective;
+    use crate::session::Session;
+    use crate::turns::{MachineId, OrderSource, Turn};
+    use crate::world::{AirWeapon, Building, Combat, Command, Travel};
+
     #[test]
     fn reinforcement_size_uses_the_allied_army() {
         for (ally, enemy, n) in [(0, 50, 2), (5, 0, 2), (9, 2, 3), (70, 5, 14)] {
             assert_eq!(triples(ally, enemy), n);
         }
+    }
+
+    #[test]
+    fn mine_progress_must_fit_the_builder_grant_even_during_the_cutscene() {
+        let land = Land::flat(32, 32).unwrap().with_deposit(21, 6, 8);
+        let mut w = World::new(land.clone(), 3);
+        let hq = [(ENEMY, 2), (ALLY, 6)].map(|(owner, x)| {
+            w.hostile_outpost(
+                owner,
+                Pos { x, y: 2 },
+                false,
+                crate::mesh::Footprint::SINGLE,
+            )
+            .unwrap()
+        });
+        let recipe = crate::world::tests::builder_recipe();
+        let profiles = [0, 1, 2, 3].map(|armor| Combat {
+            armor,
+            travel: Travel::Vehicle { straight: 3 },
+            ..recipe.vehicle.combat
+        });
+        let mut points = [Pos { x: 4, y: 2 }; 25];
+        points[4] = Pos { x: 20, y: 8 };
+        points[5] = Pos { x: 7, y: 4 };
+        let mut gun = recipe.vehicle.combat;
+        gun.weapon.as_mut().unwrap().damage = 1000;
+        let unit = w.spawn_profile(HUMAN, points[3], gun, 100).unwrap();
+        w.configure_aviation(unit, None, AirWeapon::Shared).unwrap();
+        let mut game = Session::start_ed5(
+            w,
+            recipe,
+            profiles,
+            profiles[2].weapon.unwrap(),
+            recipe.carrier.combat,
+            hq,
+            points,
+        )
+        .unwrap();
+        let mut source = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+        let mut turn = |g: &mut Session, command: Option<Command>| {
+            g.advance(Turn {
+                number: g.next_turn(),
+                orders: command
+                    .map(|c| source.issue(c).unwrap())
+                    .into_iter()
+                    .collect(),
+            })
+            .unwrap();
+        };
+        while !game.world().ed5_builder_granted() {
+            let w = game.world();
+            assert!(w.tick() < 1100);
+            let attack = if w.tick() >= 615 {
+                let from = w.unit(unit).unwrap().pos();
+                w.units()
+                    .filter(|u| w.ed5_ambusher(u).is_some())
+                    .min_by_key(|u| (from.distance(u.pos()), u.id()))
+                    .map(|u| Command::Attack {
+                        unit,
+                        target: u.id(),
+                    })
+            } else {
+                None
+            };
+            turn(&mut game, attack);
+        }
+        // The builder can start both sites before controls lock on tick +21.
+        let unit = game.world().units().find(|u| u.is_builder()).unwrap().id();
+        for (building, x) in [(Building::PowerPlant, 19), (Building::Mine, 21)] {
+            turn(
+                &mut game,
+                Some(Command::Construct {
+                    unit,
+                    building,
+                    at: Pos { x, y: 8 },
+                }),
+            );
+        }
+        for _ in 0..32 {
+            turn(&mut game, None);
+        }
+        let bytes = game.save();
+        let restored = Session::restore(land, &bytes).unwrap();
+        assert_eq!(restored.save(), bytes);
+        assert_eq!(restored.world().ed_mining(), Some((163, 8)));
+        let Objective::Ed5(mut d) = restored.objective() else {
+            panic!()
+        };
+        assert!(!d.controls());
+        // A later, otherwise legal grant poll leaves too little time to extract ore.
+        d.builder += POLL;
+        assert!(Objective::decode(&d.encode(), restored.world()).is_err());
     }
 }

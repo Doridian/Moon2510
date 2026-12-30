@@ -1227,6 +1227,13 @@ impl Parameters {
     }
 
     pub(crate) fn timed_ed_recipe(&self) -> io::Result<Recipe> {
+        self.validate_ed_timing()?;
+        self.ed_recipe()
+    }
+
+    // ED9 shares the ED7 heavy tank but uses the same mine and refinery
+    // timing as the earlier missions. Check these independently of the tank.
+    pub(crate) fn validate_ed_timing(&self) -> io::Result<()> {
         // Building::tick_mine only puts a load on the dock when one of
         // the two carrier bits in VALUE_DOCKS is set (src/unitvalues.h).
         let mine = self.ed_building(Building::Mine)?;
@@ -1243,7 +1250,7 @@ impl Parameters {
         {
             return Err(invalid("unsupported ED refinery sale duration"));
         }
-        self.ed_recipe()
+        Ok(())
     }
 
     pub(crate) fn ed_recipe(&self) -> io::Result<Recipe> {

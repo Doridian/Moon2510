@@ -9,9 +9,10 @@ pub fn ed9_orders(w: &World, player: Player, m: Ed9) -> Vec<Command> {
         return vec![];
     }
     let mut orders = vec![];
+    let mut spare = Vec::new();
     if player == ED {
         if m.enabled()[2] {
-            super::ed8::capture(w, &mut orders, w.ed9_point(2).into_iter());
+            spare = super::ed8::capture(w, &mut orders, w.ed9_point(2).into_iter());
         } else if let Some(at) = w.ed9_point(25) {
             for (i, id) in w.ed9_radars().into_iter().enumerate() {
                 let Some(u) = id.and_then(|id| w.unit(id)) else {
@@ -48,6 +49,9 @@ pub fn ed9_orders(w: &World, player: Player, m: Ed9) -> Vec<Command> {
                 orders.push(c);
             }
         }
+    }
+    if !spare.is_empty() {
+        super::haul_ore(w, spare, &mut orders);
     }
     orders
 }

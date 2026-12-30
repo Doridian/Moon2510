@@ -244,6 +244,10 @@ mod tests {
             .find(|u| u.building() == Some(Building::Mine))
             .unwrap();
         let mine = site.pos();
+        let refinery = w.units().find(|u| u.building() == Some(Building::Refinery));
+        assert!(economy_help(Some(site)).is_some_and(|s| s.contains("DIG 160 + LIFT 32")));
+        assert!(economy_help(refinery).is_some_and(|s| s.contains("5 CR PER POWERED TICK")));
+        assert!(economy_help(w.unit(carrier)).is_none());
         let guide = app.mission_guide(state).unwrap();
         assert_eq!(guide.target, Some(mine));
         let status = crate::terminal::mine_status(w, site, HUMAN).ok_or("missing mine status")?;

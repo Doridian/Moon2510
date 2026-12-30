@@ -400,7 +400,7 @@ pub fn prompt(game: &crate::Session, player: Player) -> io::Result<Option<Vec<Co
                 if let Some(p) = w.ed9_point(2) {
                     writeln!(
                         out,
-                        "Park a builder or carrier beside the headquarters at {},{}.",
+                        "Park an idle builder or carrier beside the headquarters at {},{}. Use stop ID to end a hauling order.",
                         p.x, p.y
                     )?;
                 }
@@ -2225,9 +2225,10 @@ mod tests {
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_ed_pad_help_only_on_eligible_builders() -> crate::Result<()> {
+        use crate::Surface::{Ed2, Ed4, Ed5, Ed9};
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = crate::Archive::open(&wd)?;
-        for map in [crate::Surface::Ed2, crate::Surface::Ed4] {
+        for map in [Ed2, Ed4, Ed5, Ed9] {
             let (mission, land) = data.mission(map.name())?;
             let game = map.start(&data, land, &mission, 12)?;
             let game = if map.supports_pad() {
@@ -2235,11 +2236,11 @@ mod tests {
             } else {
                 game
             };
-            for side in [Player(0), Player(1)] {
+            for side in game.world().players() {
                 let mut out = Vec::new();
                 read_turn(game.world(), side, &b"\n"[..], &mut out)?;
                 let text = String::from_utf8(out)?;
-                let eligible = map == crate::Surface::Ed2 && side == Player(1);
+                let eligible = matches!(map, Ed2 | Ed5 | Ed9) && side == Player(1);
                 assert_eq!(text.contains("160 powered ticks"), side == Player(1));
                 assert_eq!(
                     text.contains("5 credits per powered tick"),

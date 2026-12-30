@@ -379,15 +379,91 @@ mod tests {
         assert!(matches!(g,Objective::Ed9(e) if e.outcome()==Some(false)&&e.goals()==[2,0,0,0]));
         resume(&mut w, &mut g);
     }
-    #[test]
-    fn capture_needs_both_radars_and_an_idle_constructor() {
-        let (mut w, mut g) = opening();
+    fn positioned() -> (World, Objective) {
+        let (mut w, g) = opening();
         for (index, id) in w.ed9_radars().map(Option::unwrap).into_iter().enumerate() {
             w.units.get_mut(&id).unwrap().pos = Pos {
                 x: 5 + index as u16,
                 y: 6,
             };
         }
+        (w, g)
+    }
+
+    #[test]
+    fn ed9_mining_cannot_precede_the_constructor_grant() {
+        let (mut w, mut g) = positioned();
+        let mine = Pos { x: 9, y: 7 };
+        w.land = Arc::new(w.land().clone().with_deposit(10, 5, 8));
+        advance(&mut w, &mut g, 1358);
+        assert!(matches!(g, Objective::Ed9(e) if e.controls()));
+        let builder = w.constructor_id.unwrap();
+        let step = |w: &mut World, g: &mut Objective| {
+            let before = g.before_battle(w);
+            w.step().unwrap();
+            g.after_battle(w, before);
+        };
+        for (building, at) in [
+            (Building::PowerPlant, Pos { x: 7, y: 8 }),
+            (Building::Base, Pos { x: 8, y: 7 }),
+            (Building::Mine, mine),
+            (Building::Refinery, Pos { x: 9, y: 8 }),
+        ] {
+            w.issue(
+                HUMAN,
+                Command::Construct {
+                    unit: builder,
+                    building,
+                    at,
+                },
+            )
+            .unwrap();
+            for _ in 0..2 {
+                step(&mut w, &mut g);
+            }
+        }
+        let base = w
+            .units()
+            .find(|u| u.player() == HUMAN && u.production().is_some())
+            .unwrap()
+            .id();
+        w.issue(HUMAN, Command::Produce { unit: base }).unwrap();
+        for _ in 0..2 {
+            step(&mut w, &mut g);
+        }
+        let unit = w.units().find(|u| u.is_carrier()).unwrap().id();
+        w.issue(HUMAN, Command::Harvest { unit, at: mine }).unwrap();
+        // Four powered ticks elapsed while building the refinery and carrier.
+        for _ in 4..World::ED_EXTRACTION_TICKS {
+            step(&mut w, &mut g);
+        }
+        assert_eq!(w.ed_mining(), Some((160, 8)));
+        resume(&mut w, &mut g);
+        // A later radar poll is legal in isolation, but moving placement
+        // forward by one poll leaves too little time to extract this load.
+        let mut forged = g.encode();
+        forged[4..8].copy_from_slice(&824u32.to_le_bytes());
+        assert!(Objective::decode(&forged, &w).is_err());
+        for _ in 0..60 {
+            step(&mut w, &mut g);
+            if w.income(HUMAN) == 25 {
+                break;
+            }
+        }
+        assert_eq!(w.ed_refining(), Some((1, 5)));
+        assert_eq!(w.income(HUMAN), 25);
+        resume(&mut w, &mut g);
+        for _ in 0..46 {
+            step(&mut w, &mut g);
+        }
+        assert_eq!(w.income(HUMAN), 250);
+        assert_eq!(w.ed_refining(), None);
+        resume(&mut w, &mut g);
+    }
+
+    #[test]
+    fn capture_needs_both_radars_and_an_idle_constructor() {
+        let (mut w, mut g) = positioned();
         advance(&mut w, &mut g, 1346);
         assert!(!w.has_constructor());
         resume(&mut w, &mut g);

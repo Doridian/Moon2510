@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 80. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 81. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,6 +105,16 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## ED5 and ED9 mining at rules 81
+
+The constructor arrives during the mission. Save validation counts the
+earliest possible mining time from that grant. In ED5, construction
+and mining already underway continue during the scripted pause in
+player orders. In ED9, the pilot reserves a worker for headquarters
+capture even when it is already parked beside its target. Spare carriers
+can use existing mines and refineries on either map. These orders do
+not change construction priorities.
+
 ## ED2 and ED4 mining at rules 80
 
 [Timed harvesting](src/world/economy.rs) now applies on ED1, ED2 and
@@ -113,7 +123,7 @@ from an imported vehicle without any local vehicle production. ED4
 already has a plant and two bases. ED2 must build a landing zone for
 imports. Save checks allow for these different starting conditions.
 The mission grants and factory choices do not change EDBMI or EDBRE
-timing. Other ED maps still use the earlier immediate transfers.
+timing. At rules 80 the other ED maps still use immediate transfers.
 
 ## ED1 mining at rules 79
 

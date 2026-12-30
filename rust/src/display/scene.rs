@@ -1491,8 +1491,8 @@ impl super::App {
             self.producer_panel(c, world, producer, state.peer.is_none());
             return;
         }
-        // ED1 shows its mine in the goal bar. Leave ED2 and ED4's combat
-        // guides intact and use the space beside refinery sales instead.
+        // ED1 shows its mine in the goal bar. Other missions keep their
+        // objective visible and show mine progress beside refinery sales.
         if world.timed_ed_economy()
             && !world.ed1()
             && player == Player(1)
@@ -1550,8 +1550,12 @@ impl super::App {
                 "BRIEFING   ORDERS PAUSED"
             } else if player != Player(1) {
                 "LC   DEFEND THE SECTOR"
+            } else if let Some(hint) = ed1::economy_help(selected) {
+                hint
+            } else if goal.enabled()[2] && selected.is_some_and(Unit::is_carrier) {
+                "RMB MINE TO HAUL   S STOP   PARK IDLE BESIDE HQ TO CAPTURE"
             } else if goal.enabled()[2] {
-                "1 BUILDER   PARK BESIDE HQ TO CAPTURE"
+                "1 BUILDER   4 CARRIER   PARK IDLE BESIDE HQ TO CAPTURE"
             } else {
                 "7 CYCLE RADARS   GUIDE BOTH TO THE MARKER"
             }

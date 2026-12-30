@@ -6,6 +6,9 @@ use crate::{
     world::{Player, World},
 };
 use std::io;
+
+const BUILDER_DELAY: u32 = 624;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Ed9 {
     tick: u32,
@@ -50,8 +53,8 @@ impl Ed9 {
         }
     }
     pub fn timers(self) -> [u32; 4] {
-        let reveal =
-            (3..710).contains(&self.tick) || self.placed != 0 && self.tick < self.placed + 624;
+        let reveal = (3..710).contains(&self.tick)
+            || self.placed != 0 && self.tick < self.placed + BUILDER_DELAY;
         let wave = if self.tick >= 6200 && !self.stopped {
             17700 + ((self.tick - 6200) / 11500) * 11500
         } else {
@@ -110,7 +113,7 @@ impl Ed9 {
                         self.placed = t
                     }
                 }
-            } else if t == self.placed + 624 {
+            } else if t == self.placed + BUILDER_DELAY {
                 w.ed9_builder()
             } else if poll(t, self.placed + 637) {
                 if std::mem::take(&mut self.dirty) && w.conquest_counts(HUMAN) == (0, 0) {
@@ -199,7 +202,10 @@ impl Ed9 {
                 .is_none_or(|n| n >= TICKS_PER_TURN as u64)
             || self.placed > t
             || self.placed != 0 && !poll(self.placed, 723)
-            || w.has_constructor() != (self.placed != 0 && t >= self.placed + 624)
+            || w.has_constructor() != (self.placed != 0 && t >= self.placed + BUILDER_DELAY)
+            || w.has_constructor()
+                && w.ed_delivered(u64::from(self.placed + BUILDER_DELAY))
+                    .is_err()
             || self.decision > t
             || (self.result == 0) != (self.decision == 0)
             || self.dirty && (self.result != 0 || w.lost_units() == 0)

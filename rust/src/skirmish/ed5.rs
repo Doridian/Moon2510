@@ -97,6 +97,9 @@ pub fn ed5_orders(w: &World, player: Player, m: Ed5) -> Vec<Command> {
         }
     }
     commands.truncate(ORDERS_PER_MACHINE as usize);
+    if player == ED && w.ed5_builder_granted() {
+        super::haul_ore(w, own(), &mut commands);
+    }
     commands
 }
 

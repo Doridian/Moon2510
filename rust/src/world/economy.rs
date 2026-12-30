@@ -16,6 +16,6 @@ pub(super) const SALE: u32 = 250;
 
 impl World {
     pub fn timed_ed_economy(&self) -> bool {
-        self.ed1() || self.ed2() || self.ed4()
+        self.ed1() || self.ed2() || self.ed4() || self.ed5() || self.ed9()
     }
 }

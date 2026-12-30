@@ -152,6 +152,9 @@ impl World {
         let Some(recipe) = self.recipe.filter(|_| self.factory_race() == Some(2)) else {
             return Ok(false);
         };
+        if self.timed_ed_economy() {
+            params.validate_ed_timing()?;
+        }
         if let Some(d) = &self.demolition
             && params.air_weapon(&["EDWHL3".into(), "EDWSR3".into()])?
                 != AirWeapon::Separate(d.launcher)
@@ -188,8 +191,6 @@ impl World {
                 return Ok(false);
             }
             default
-        } else if self.timed_ed_economy() {
-            params.timed_ed_recipe()?
         } else {
             params.ed_recipe()?
         };
@@ -474,7 +475,9 @@ mod tests {
                 continue;
             }
             assert!(game.world().matches_default_factory_design(&params)?);
-            if matches!(n, 1 | 2 | 4) {
+            let timed = matches!(n, 1 | 2 | 4 | 5 | 9);
+            assert_eq!(game.world().timed_ed_economy(), timed);
+            if timed {
                 assert!(open(land.clone(), &mission, &changed, &data, 12).is_err());
                 assert!(
                     game.world()
@@ -525,7 +528,7 @@ mod tests {
             assert!(w.matches_factory_economy(&params)?);
             // A custom product replaces only the vehicle. The installed
             // mine and refinery timing must still match after restore.
-            if matches!(n, 1 | 2 | 4) {
+            if timed {
                 assert!(w.matches_factory_economy(&changed).is_err());
             } else {
                 assert!(w.matches_factory_economy(&changed)?);

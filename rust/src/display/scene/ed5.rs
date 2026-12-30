@@ -72,6 +72,8 @@ pub(super) fn help(goal: Ed5, player: Player, selected: Option<&Unit>) -> &'stat
         "2 ARMY   3 SUPPORT   5 VISIBLE TARGET   RMB MOVE OR ATTACK"
     } else if !goal.contact() {
         "2 ARMY   5 SCOUT POINT   RMB MOVE"
+    } else if let Some(hint) = super::ed1::economy_help(selected) {
+        hint
     } else if selected.is_some_and(Unit::is_carrier) {
         "RMB MINE TO HAUL   4 NEXT CARRIER   S STOP"
     } else if goal.enemy_ai() {

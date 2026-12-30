@@ -334,6 +334,36 @@ pub fn mission_bot(game: &Session, player: Player) -> Vec<Command> {
     orders(game.world(), player, game.objective())
 }
 
+/// Use an existing ED ore route after reserving workers for mission orders.
+/// A stopped carrier can still deliver its cargo after the last pickup.
+fn haul_ore<'a>(
+    world: &World,
+    workers: impl IntoIterator<Item = &'a Unit>,
+    commands: &mut Vec<Command>,
+) {
+    let own = || world.units().filter(|u| u.player() == Player(1));
+    let Some(mine) = own().find(|u| u.building() == Some(Building::Mine)) else {
+        return;
+    };
+    if !own().any(|u| u.building() == Some(Building::Refinery)) {
+        return;
+    }
+    let at = mine.pos();
+    let available = world.mine_available(at);
+    for u in workers {
+        if commands.len() >= ORDERS_PER_MACHINE as usize {
+            break;
+        }
+        if u.player() == Player(1)
+            && u.is_carrier()
+            && u.command().is_none()
+            && (available || u.cargo() != 0)
+        {
+            commands.push(Command::Harvest { unit: u.id(), at });
+        }
+    }
+}
+
 fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     let ed = world.ed_campaign();
     let marker = match objective {
@@ -533,6 +563,73 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
 mod tests {
     use super::*;
     use crate::turns::{Host, MachineId, OrderNo, OrderSource};
+
+    #[test]
+    fn parked_capture_worker_leaves_the_last_load_for_a_spare_carrier() {
+        // Exercise the two planners with a single timed mine and two
+        // carriers, without playing the entire radar mission.
+        let ed = Player(1);
+        let hq = Pos { x: 22, y: 12 };
+        let mine = Pos { x: 13, y: 11 };
+        let mut w = World::new(Land::flat(32, 32).unwrap().with_deposit(13, 9, 3), 12);
+        let recipe = crate::world::tests::builder_recipe();
+        let gun = recipe.vehicle.combat;
+        w.outpost(hq, false, crate::mesh::Footprint::SINGLE)
+            .unwrap();
+        w.spawn_profile(ed, Pos { x: 1, y: 1 }, gun, 100).unwrap();
+        w.set_ed1(recipe, [gun, gun, recipe.carrier.combat])
+            .unwrap();
+        w.step().unwrap();
+        w.deploy_constructor(Pos { x: 12, y: 12 });
+        let unit = w.units().find(|u| u.is_builder()).unwrap().id();
+        for (building, at) in [
+            (Building::PowerPlant, Pos { x: 11, y: 12 }),
+            (Building::Base, Pos { x: 12, y: 11 }),
+            (Building::Mine, mine),
+            (Building::Refinery, Pos { x: 13, y: 12 }),
+        ] {
+            w.issue(ed, Command::Construct { unit, at, building })
+                .unwrap();
+            w.step().unwrap();
+            w.step().unwrap();
+        }
+        let base = w
+            .units()
+            .find(|u| u.player() == ed && u.building() == Some(Building::Base))
+            .unwrap()
+            .id();
+        for _ in 0..2 {
+            w.issue(ed, Command::Produce { unit: base }).unwrap();
+            w.step().unwrap();
+            w.step().unwrap();
+        }
+        let [worker, spare]: [_; 2] = w
+            .units()
+            .filter(|u| u.is_carrier())
+            .map(Unit::id)
+            .collect::<Vec<_>>()
+            .try_into()
+            .unwrap();
+        let to = Pos { x: 21, y: 12 };
+        w.issue(ed, Command::Move { unit: worker, to }).unwrap();
+        for _ in 0..World::ED_MINE_TICKS {
+            w.step().unwrap();
+        }
+        assert_eq!(w.unit(worker).unwrap().pos(), to);
+        assert_eq!(w.mine_deposit(mine), None);
+        assert_eq!(w.ed_mining(), Some((World::ED_MINE_TICKS, 3)));
+        let mut orders = vec![];
+        let idle = ed8::capture(&w, &mut orders, [hq].into_iter());
+        haul_ore(&w, idle, &mut orders);
+        assert_eq!(
+            orders,
+            [Command::Harvest {
+                unit: spare,
+                at: mine
+            }]
+        );
+        w.issue(ed, orders[0]).unwrap();
+    }
 
     #[test]
     fn scouts_choose_the_same_route_when_unseen_enemies_change_position() {

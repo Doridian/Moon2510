@@ -175,7 +175,7 @@ impl Session {
         let profiles = wave.map(|r| r.combat);
         let session = Self::start_ed5(
             world,
-            params.ed_recipe()?,
+            params.timed_ed_recipe()?,
             profiles,
             launcher,
             builder,

@@ -1663,11 +1663,10 @@ impl World {
             target.take_volley(hit.damage, hit.harm, hit.rounds);
         }
         let mut dead = BTreeSet::new();
+        let timed = self.timed_ed_economy();
         self.units.retain(|id, unit| {
             if unit.hp == 0 {
-                if matches!(self.scenario, Scenario::Ed1 | Scenario::Ed2 | Scenario::Ed4)
-                    && unit.player == Player(1)
-                {
+                if timed && unit.player == Player(1) {
                     match unit.building() {
                         Some(Building::Refinery) => self.ed_sales.lose(),
                         Some(Building::Mine) => self.ed_mine.lose(),

@@ -753,6 +753,8 @@ defend the allied buildings. Destroy thirteen enemy vehicles to receive a
 constructor. Orders pause during briefings. Press 1 to select the builder
 and 5 to locate the objective. Destroy the rebel base while at least one
 allied building survives. The campaign receives your remaining credits.
+If you build a mine and refinery, spare carriers on automatic orders
+start hauling. [Mining and payment timing](#ed-mission-1) also applies here.
 
 For TCP play use three peers. Slot 1 commands the relief force, slot 0 the
 rebels and slot 2 the allies. Each slot has its own sight and command timing.
@@ -858,7 +860,9 @@ cargo run --locked --release -- verify-ed9 "$WD"
 Use 7 to cycle the two radar vehicles. Bring both to the marker and
 keep them alive until the script confirms their arrival. Press 1 for
 the builder once it arrives. Move beside the headquarters and let the
-builder stop to capture it. Destroying the headquarters loses the mission.
+builder stop to capture it. An idle carrier can also capture it. Stop the
+carrier's mining order and leave it beside the headquarters until the
+mission recognizes the capture. Destroying the headquarters loses the mission.
 TCP uses three peers. Slot 1 escorts, slot 0 attacks and slot 2 is neutral.
 If you delay the capture, the first enemy wave arrives at tick 17,700.
 Its size depends on your surviving armed vehicles. All ten anti-air
