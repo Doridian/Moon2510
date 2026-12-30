@@ -2,6 +2,8 @@
 use super::{Canvas, Player, Pos, Vertex, Visibility, World};
 use std::f32::consts::TAU;
 
+mod ripples;
+
 type Color = [f32; 4];
 
 fn depth(w: &World, player: Player, at: Pos, dx: i16, dy: i16) -> Option<u16> {
@@ -35,10 +37,14 @@ fn shade(depths: [Option<u16>; 4], x: f32, y: f32, lava: bool) -> Color {
     // abyss color so even much deeper channels keep a little variation.
     let d = sum as f32 / count.max(1) as f32;
     let t = d / (d + 256.) * if bank { 0.28 } else { 1. };
-    let glint = (x * 0.83 + y * 1.53).sin() * 0.022 + (x * 1.18 - y * 0.51).cos() * 0.016;
     if lava {
+        let glint = (x * 0.83 + y * 1.53).sin() * 0.022 + (x * 1.18 - y * 0.51).cos() * 0.016;
         [0.43 + 0.55 * t + glint, 0.10 + 0.19 * t + glint, 0.045, 1.]
     } else {
+        // Keep broad variations in the water color below the frequency
+        // of the tile mesh. Fine specular detail comes from the wavelets.
+        let swell = (x * 0.47 + y * 0.79 + (y * 0.46).cos()).sin();
+        let glint = swell * 0.016 + (x * 0.73 - y * 0.31).cos() * 0.011;
         [
             0.19 - 0.15 * t + glint,
             0.52 - 0.39 * t + glint,
@@ -72,10 +78,17 @@ fn crest(c: &mut Canvas, [x, y]: [f32; 2], [dx, dy]: [f32; 2], width: f32, color
     }
 }
 
-// Split a wet tile into four quadrants. In each, trace a half bank, a
+#[derive(Clone, Copy)]
+enum Bank {
+    Water,
+    Land,
+}
+
+// Split a shore tile into four quadrants. In each, trace a half bank, a
 // rounded inlet between two banks, or a cape around a dry diagonal. The
 // last case carries the wash between perpendicular banks on adjacent tiles.
 fn shore(
+    bank: Bank,
     c: &mut Canvas,
     at: Pos,
     [x, y]: [f32; 2],
@@ -83,21 +96,34 @@ fn shore(
     sides: [Option<u16>; 4],
     diagonals: [Option<u16>; 4],
 ) {
+    let across = |d| match bank {
+        Bank::Water => d == Some(0),
+        Bank::Land => matches!(d, Some(1..)),
+    };
     for i in 0..4 {
-        let a = sides[i] == Some(0);
-        let b = sides[(i + 3) % 4] == Some(0);
-        if !a && !b && diagonals[i] != Some(0) {
+        let a = across(sides[i]);
+        let b = across(sides[(i + 3) % 4]);
+        if !a && !b && !across(diagonals[i]) {
             continue;
         }
         // Rotate one northwest quadrant clockwise. Each axis points
-        // inwards, so every triangle stays on the water side of the line.
+        // inwards, so neither side ever paints into another cell.
         let rotate = |u, v| match i {
             0 => [u, v],
             1 => [1. - v, u],
             2 => [1. - u, 1. - v],
             _ => [v, 1. - u],
         };
-        let screen = |[u, v]: [f32; 2]| [x + u * size, y + v * size];
+        let emit = |c: &mut Canvas, [u, v]: [f32; 2], color| {
+            super::ground::vertex(c, at, [x + u * size, y + v * size], [u, v], color);
+        };
+        let sand = |[u, v]: [f32; 2]| {
+            let px = f32::from(at.x) + u;
+            let py = f32::from(at.y) + v;
+            let fleck = (px * 8.17 - py * 7.43).cos();
+            let grain = 0.04 * fleck;
+            ([0.54 + grain, 0.46 + grain, 0.29, 1.], fleck)
+        };
         let section = |t: f32| {
             let s = 1. - t;
             let profile = |d: f32| match (a, b) {
@@ -112,26 +138,57 @@ fn shore(
             let px = f32::from(at.x) + u;
             let py = f32::from(at.y) + v;
             let swell = (px * 3.13 + py * 2.81).sin();
-            let fleck = (px * 8.17 - py * 7.43).cos();
+            let (color, fleck) = sand([u, v]);
             let width = 0.145 + swell * 0.036 + fleck * 0.023;
             let grain = 0.04 * fleck;
-            [
-                (0., [0.54 + grain, 0.46 + grain, 0.29, 0.91]),
-                (width * 0.65, [0.39, 0.48, 0.36, 0.76]),
-                (width, [0.72, 0.85, 0.76, 0.48 + 0.18 * fleck]),
-                (width + 0.15, [0.35, 0.72, 0.66, 0.]),
-            ]
-            .map(|(d, color)| (screen(profile(d)), color))
+            let rim = (0., color);
+            match bank {
+                Bank::Water => [
+                    rim,
+                    (width * 0.65, [0.39, 0.48, 0.36, 0.76]),
+                    (width, [0.72, 0.85, 0.76, 0.48 + 0.18 * fleck]),
+                    (width + 0.15, [0.35, 0.72, 0.66, 0.]),
+                ],
+                // Carry the damp sand over the dry rim. Fade into the
+                // local ground texture well before the walkable center.
+                Bank::Land => [
+                    rim,
+                    (width * 0.43, [0.62 + grain, 0.54 + grain, 0.35, 0.74]),
+                    (width, [0.73, 0.64, 0.43, 0.37 + 0.12 * swell]),
+                    (width + 0.13, [0.7, 0.6, 0.41, 0.]),
+                ],
+            }
+            .map(|(d, color)| (profile(d), color))
         };
         let steps = if a == b { 4 } else { 2 };
         let mut prev = section(0.);
         for j in 1..=steps {
             let next = section(j as f32 / steps as f32);
             if a && b {
-                // Fill the small pocket behind the curved inlet.
-                vertex(c, screen(rotate(0., 0.)), [0.54, 0.46, 0.29, 0.91]);
-                vertex(c, prev[0].0, prev[0].1);
-                vertex(c, next[0].0, next[0].1);
+                // Match the quarter-tile samples of the two straight
+                // banks sharing this corner, including their sand tint.
+                let corner = rotate(0., 0.);
+                let put = |c: &mut Canvas, uv| emit(c, uv, sand(uv).0);
+                let first = prev[0];
+                let last = next[0];
+                if j == 1 || j == steps {
+                    let mid = if j == 1 {
+                        rotate(0.25, 0.)
+                    } else {
+                        rotate(0., 0.25)
+                    };
+                    put(c, mid);
+                    emit(c, first.0, first.1);
+                    emit(c, last.0, last.1);
+                    put(c, mid);
+                    let inner = if j == 1 { last } else { first };
+                    emit(c, inner.0, inner.1);
+                    put(c, corner);
+                } else {
+                    put(c, corner);
+                    emit(c, first.0, first.1);
+                    emit(c, last.0, last.1);
+                }
             }
             for k in 0..3 {
                 for (pos, color) in [
@@ -142,12 +199,29 @@ fn shore(
                     next[k + 1],
                     prev[k + 1],
                 ] {
-                    vertex(c, pos, color);
+                    emit(c, pos, color);
                 }
             }
             prev = next;
         }
     }
+}
+
+pub(super) fn beach(
+    c: &mut Canvas,
+    w: &World,
+    player: Player,
+    at: Pos,
+    origin: [f32; 2],
+    size: f32,
+) {
+    if size < 16. || w.land().is_lava() || depth(w, player, at, 0, 0) != Some(0) {
+        return;
+    }
+    let sample = |(dx, dy)| depth(w, player, at, dx, dy);
+    let sides = [(0, -1), (1, 0), (0, 1), (-1, 0)].map(sample);
+    let diagonals = [(-1, -1), (1, -1), (1, 1), (-1, 1)].map(sample);
+    shore(Bank::Land, c, at, origin, size, sides, diagonals);
 }
 
 pub(super) fn draw(
@@ -173,31 +247,63 @@ pub(super) fn draw(
         ([x + u * size, y + v * size], color)
     });
 
-    // Match the C++ 4096-tick loop. Only move the interior of a visible
-    // tile so shared edges never change against an explored neighbour.
-    let tick = if w.visible(player, at) {
-        w.tick() & 4095
-    } else {
-        0
-    };
-    let phase = tick as f32 * (TAU / 4096.);
-    let px = f32::from(at.x) + 0.5;
-    let py = f32::from(at.y) + 0.5;
-    let wave = (px * 1.4 + py * 2.2 + phase * if lava { 7. } else { 23. }).sin();
     if size < 16. {
         for i in [0, 1, 2, 0, 2, 3] {
             vertex(c, corners[i].0, corners[i].1);
         }
         return;
     }
+    // Match the C++ 4096-tick loop. Remembered water stays still.
+    let visible = w.visible(player, at);
+    let tick = if visible { w.tick() & 4095 } else { 0 };
+    let phase = tick as f32 * (TAU / 4096.);
+    let px = f32::from(at.x) + 0.5;
+    let py = f32::from(at.y) + 0.5;
+    let wave = if lava {
+        (px * 1.4 + py * 2.2 + phase * 7.).sin()
+    } else {
+        (px * 0.71 + py * 1.29 + phase * 17.).sin()
+    };
     let mut center = shade([Some(d); 4], px, py, lava);
-    for ch in &mut center[..3] {
-        *ch += wave * 0.017;
+    // A deep center surrounded by four pale corners draws an X in
+    // every one-cell channel. Blend the shared samples through the
+    // center and leave only the moving highlight local to this cell.
+    for (channel, value) in center[..3].iter_mut().enumerate() {
+        if lava {
+            *value += wave * 0.017;
+        } else {
+            *value =
+                corners.iter().map(|(_, color)| color[channel]).sum::<f32>() * 0.25 + wave * 0.004;
+        }
     }
     for i in 0..4 {
         vertex(c, corners[i].0, corners[i].1);
         vertex(c, corners[(i + 1) % 4].0, corners[(i + 1) % 4].1);
         vertex(c, [x + 0.5 * size, y + 0.5 * size], center);
+    }
+
+    if !lava {
+        // Both tiles must see the same strip of open water around a
+        // shared edge. At a bank or fog boundary both ends taper locally.
+        let links = [(-1, 3, 0, 3), (1, 1, 1, 2)].map(|(dx, side, north, south)| {
+            visible
+                && [
+                    sides[0],
+                    sides[2],
+                    sides[side],
+                    diagonals[north],
+                    diagonals[south],
+                ]
+                .into_iter()
+                .all(|d| matches!(d, Some(1..)))
+                && at
+                    .x
+                    .checked_add_signed(dx)
+                    .is_some_and(|x| w.visible(player, Pos { x, y: at.y }))
+        });
+        ripples::draw(c, at, [x, y], size, phase, links);
+        shore(Bank::Water, c, at, [x, y], size, sides, diagonals);
+        return;
     }
 
     let key = u32::from(at.x) | u32::from(at.y) << 16;
@@ -206,13 +312,9 @@ pub(super) fn draw(
         bits = bits.wrapping_mul(1664525).wrapping_add(1013904223);
         (bits >> 16) as f32 / 65536.
     };
-    let shine = if lava {
-        [1., 0.76, 0.21, 0.85]
-    } else {
-        [0.80, 0.96, 0.89, 0.54]
-    };
+    let shine = [1., 0.76, 0.21, 0.85];
     for (i, side) in sides.into_iter().enumerate() {
-        if !lava || side != Some(0) {
+        if side != Some(0) {
             continue;
         }
         let [a, b] = corners[i].0;
@@ -234,10 +336,9 @@ pub(super) fn draw(
         usize::from(sample() > 0.36)
     };
     for i in 0..count {
-        let drift = (sample() * TAU + phase * if lava { 11. } else { 35. }).sin();
+        let drift = (sample() * TAU + phase * 11.).sin();
         let u = 0.26 + sample() * 0.48 + 0.045 * drift;
         let v = (i as f32 + 0.3 + sample() * 0.4) / count as f32 + 0.035 * wave;
-        let slope = if lava { 0.13 } else { 0.034 };
         let mut color = shine;
         color[3] *= 0.36 + 0.19 * drift;
         crest(
@@ -245,14 +346,11 @@ pub(super) fn draw(
             [x + u * size, y + v * size],
             [
                 size * (0.09 + sample() * 0.11),
-                size * slope * (sample() - 0.5),
+                size * 0.13 * (sample() - 0.5),
             ],
             (size * 0.012).clamp(0.6, 1.4),
             color,
         );
-    }
-    if !lava {
-        shore(c, at, [x, y], size, sides, diagonals);
     }
 }
 
@@ -300,6 +398,19 @@ mod tests {
     }
 
     #[test]
+    fn a_narrow_channel_has_no_dark_center_spot() -> crate::Result<()> {
+        let w = lake()?;
+        let mut c = Canvas::new(1200, 740);
+        draw(&mut c, &w, Player(0), Pos { x: 16, y: 5 }, [0., 0.], 96.);
+        let fan = c.vertices[..12].as_chunks::<3>().0;
+        for ch in 0..3 {
+            let mean = fan.iter().map(|tri| tri[0].color[ch]).sum::<f32>() * 0.25;
+            assert!((fan[0][2].color[ch] - mean).abs() < 0.0041);
+        }
+        Ok(())
+    }
+
+    #[test]
     fn a_dry_diagonal_rounds_the_corner_and_matches_both_banks() {
         // One dry cell surrounded clockwise by three wet cells.
         // Use logical coordinates. Canvas::new scales a physical 128px
@@ -312,6 +423,7 @@ mod tests {
         let wet = Some(256);
         let dry = Some(0);
         shore(
+            Bank::Water,
             &mut cape,
             Pos { x: 4, y: 4 },
             [64., 64.],
@@ -320,6 +432,7 @@ mod tests {
             [dry, wet, wet, wet],
         );
         shore(
+            Bank::Water,
             &mut north,
             Pos { x: 4, y: 3 },
             [64., 0.],
@@ -328,6 +441,7 @@ mod tests {
             [wet; 4],
         );
         shore(
+            Bank::Water,
             &mut west,
             Pos { x: 3, y: 4 },
             [0., 64.],
@@ -359,6 +473,54 @@ mod tests {
     }
 
     #[test]
+    fn sand_blends_into_known_land_without_crossing_the_fog() -> crate::Result<()> {
+        let mut w = lake()?;
+        let viewer = Player(0);
+        let mut c = Canvas {
+            w: 128.,
+            h: 128.,
+            ..Canvas::new(1200, 740)
+        };
+        // The inlet at x=10 and straight bank at x=11 meet at a tile edge.
+        for x in [10, 11] {
+            c.vertices.clear();
+            let dry = Pos { x, y: 2 };
+            let wet = Pos { x, y: 3 };
+            for (at, size) in [(dry, 15.), (wet, 64.), (Pos { x: 2, y: 1 }, 64.)] {
+                beach(&mut c, &w, viewer, at, [0., 0.], size);
+                assert!(c.vertices.is_empty());
+            }
+            beach(&mut c, &w, viewer, dry, [0., 0.], 64.);
+            assert!(!c.vertices.is_empty());
+            assert!(
+                c.vertices
+                    .iter()
+                    .all(|v| (-1.0..=0.).contains(&v.pos[0]) && (0.0..0.5).contains(&v.pos[1]))
+            );
+            let mut sea = Canvas {
+                w: 128.,
+                h: 128.,
+                ..Canvas::new(1200, 740)
+            };
+            draw(&mut sea, &w, viewer, wet, [0., 64.], 64.);
+            for v in c.vertices.iter().filter(|v| v.pos[1] == 0.) {
+                assert!(
+                    sea.vertices
+                        .iter()
+                        .any(|p| p.pos == v.pos && p.color == v.color && p.uv == v.uv)
+                );
+            }
+        }
+        w.enable_fog()?;
+        c.vertices.clear();
+        let hidden = Pos { x: 17, y: 4 };
+        assert!(!w.explored(viewer, hidden));
+        beach(&mut c, &w, viewer, hidden, [0., 0.], 64.);
+        assert!(c.vertices.is_empty());
+        Ok(())
+    }
+
+    #[test]
     fn no_wash_on_dry_unseen_or_missing_ground() -> crate::Result<()> {
         let mut w = lake()?;
         w.enable_fog()?;
@@ -373,6 +535,7 @@ mod tests {
             draw(&mut c, &w, player, at, [0., 0.], 32.);
         }
         shore(
+            Bank::Water,
             &mut c,
             Pos { x: 12, y: 3 },
             [0., 0.],

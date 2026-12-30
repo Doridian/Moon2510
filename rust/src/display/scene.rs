@@ -19,6 +19,7 @@ mod ed7;
 mod fog;
 mod foundations;
 pub(super) mod gifts;
+mod ground;
 mod help;
 mod hover;
 mod lc;
@@ -867,19 +868,22 @@ impl View {
                 let b = w.land().border();
                 let border =
                     x < b || y < b || x >= w.land().width() - b || y >= w.land().height() - b;
-                if !border && let Some(deck) = w.land().bridge(x, y) {
+                if border {
+                    art::border(c, [left, top], s);
+                } else if let Some(deck) = w.land().bridge(x, y) {
                     bridge::draw(c, w, player, deck, [left, top], s);
-                } else if !border && point.water > point.height {
+                } else if point.water > point.height {
                     water::draw(c, w, player, at, [left, top], s);
-                } else if !border
-                    && let Some(uv) = terrain.and_then(|t| t.known_cell(w, player, at))
-                {
-                    c.textured_cell(left, top, s, uv, relief::corners(w, player, at, light));
+                } else {
+                    if let Some(uv) = terrain.and_then(|t| t.known_cell(w, player, at)) {
+                        c.textured_cell(left, top, s, uv, relief::corners(w, player, at, light));
+                    } else {
+                        ground::draw(c, w, player, at, [left, top], s);
+                    }
+                    water::beach(c, w, player, at, [left, top], s);
                     if point.resources != 0 {
                         ore::draw(c, at, [left, top], s, point.resources);
                     }
-                } else {
-                    art::tile(c, point, [left, top], s, border, x, y);
                 }
                 if w.passage_bridge(at) {
                     c.rect(left + 0.1 * s, top, 0.8 * s, s, 0x877e60);
@@ -1891,7 +1895,7 @@ impl super::App {
             25.
         };
         c.rect(25., title - 6., 5., 26., team);
-        c.text(45., title - 3., "MOON2510", 2.8, PAPER);
+        c.text(45., title - 3., "MOON2510", 2.6, PAPER);
         c.light_icon(world, title);
         if let Some(gift) = self.gift(state) {
             gift.draw(c, world, player);

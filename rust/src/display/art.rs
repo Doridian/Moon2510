@@ -1,9 +1,6 @@
 //! Procedural map symbols in screen space. Nothing here advances the world.
 use super::Canvas;
-use moon2510::{
-    land::Point,
-    world::{Building, Player, Unit, World},
-};
+use moon2510::world::{Building, Player, Unit, World};
 
 const INK: u32 = 0x09171e;
 pub(super) const SHIELD: u32 = 0x55bbff;
@@ -41,80 +38,18 @@ fn shade(rgb: u32, delta: i32) -> u32 {
     channel(16) << 16 | channel(8) << 8 | channel(0)
 }
 
-pub(super) fn tile(
-    canvas: &mut Canvas,
-    point: Point,
-    origin: [f32; 2],
-    size: f32,
-    border: bool,
-    x: u16,
-    y: u16,
-) {
-    // Mix the coordinates locally. Scrolling and zooming leave the details in place.
-    let key = (u32::from(x) << 16) | u32::from(y);
-    let noise = (key ^ key.rotate_right(13)).wrapping_mul(0x9e37_79b9);
-    let noise = (noise ^ (noise >> 16)).wrapping_mul(0x85eb_ca6b);
-    let wet = point.water > point.height;
-    let base = if border {
-        0x15232a
-    } else if wet {
-        let depth = i32::from(point.water - point.height);
-        shade(0x1a4b63, -(depth / 48).min(19))
-    } else {
-        let ground = [
-            0x39403b, 0x39454c, 0x303e47, 0x293f3c, 0x30483a, 0x4d483a, 0x494137, 0x254339,
-        ][usize::from(point.terrain & 7)];
-        let elevation = (i32::from(point.height) - 2048) / 64;
-        shade(ground, elevation.clamp(-12, 22))
-    };
-    let ground = shade(base, (noise >> 29) as i32 - 3);
-    let [u, v] = origin;
-    canvas.rect(u, v, size, size, ground);
-    if size < 8.0 {
-        return;
+pub(super) fn border(canvas: &mut Canvas, origin: [f32; 2], size: f32) {
+    let [x, y] = origin;
+    canvas.rect(x, y, size, size, 0x15232a);
+    if size >= 8. {
+        let mut tile = Sprite {
+            canvas,
+            origin,
+            scale: size / 32.,
+            flip: false,
+        };
+        tile.stroke([10, 22], [22, 10], 0x213139);
     }
-    if size >= 16.0 {
-        let edge = shade(ground, -8);
-        canvas.rect(u, v + size - 1.0, size, 1.0, edge);
-        canvas.rect(u + size - 1.0, v, 1.0, size, edge);
-    }
-    let mut tile = Sprite {
-        canvas,
-        origin,
-        scale: size / 32.0,
-        flip: false,
-    };
-    let a = 6 + ((noise >> 8) & 15) as i32;
-    let b = 7 + ((noise >> 16) & 15) as i32;
-    if border {
-        tile.stroke([10, 22], [22, 10], shade(ground, 10));
-    } else if wet {
-        if noise & 4 == 0 {
-            tile.box_at(a - 3, b, 9, 1, shade(ground, 23));
-            tile.box_at(a, b + 3, 4, 1, shade(ground, 13));
-        }
-    } else if point.resources > 0 {
-        ore(canvas, origin, size, point.resources);
-    } else if size >= 16.0 && (noise >> 24) & 3 == 0 {
-        // Scattered rock facets and their leeward shadows.
-        tile.face([a, b], [a + 5, b - 3], [a + 8, b + 2], shade(ground, -10));
-        tile.face([a, b], [a + 5, b - 3], [a + 3, b + 1], shade(ground, 13));
-        tile.box_at(a - 3, b + 3, 2, 1, shade(ground, 10));
-    }
-}
-
-pub(super) fn ore(canvas: &mut Canvas, origin: [f32; 2], size: f32, resources: u8) {
-    let mut tile = Sprite {
-        canvas,
-        origin,
-        scale: size / 32.,
-        flip: false,
-    };
-    let peak = 10 - i32::from(resources / 48);
-    tile.face([5, 23], [17, peak], [26, 24], 0x73482b);
-    tile.face([6, 21], [17, peak], [15, 22], 0xffbb43);
-    tile.face([15, 22], [17, peak], [23, 20], 0xe27b29);
-    tile.face([20, 23], [25, 14], [27, 22], 0xffda77);
 }
 
 // One design grid of 32 × 32 for all zoom levels. The light comes from above.

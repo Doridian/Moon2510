@@ -1,7 +1,7 @@
 //! A failed network turn must never be submitted a second time. Retain
 //! just the confirmed recovery data so closing the sockets immediately
 //! lets every remaining peer detect the disconnect.
-use super::{Canvas, quicksave, rescue_panel};
+use super::{Canvas, ElementState, MouseButton, WindowEvent, quicksave, rescue_panel};
 use crate::{Match, Objective, Result};
 use std::path::Path;
 
@@ -13,6 +13,8 @@ pub(super) struct Rescue {
     error: String,
     status: Option<String>,
     saved: bool,
+    cursor: Option<[f32; 2]>,
+    button: Option<[f32; 4]>,
 }
 
 impl Rescue {
@@ -31,7 +33,39 @@ impl Rescue {
             error: error.to_owned(),
             status: None,
             saved: false,
+            cursor: None,
+            button: None,
         }))
+    }
+
+    // Never reuse the match cursor or a button from a previous window size.
+    // Only a left press on the displayed button can trigger an export.
+    pub(super) fn pointer(&mut self, event: &WindowEvent, directory: &Path) -> bool {
+        match event {
+            WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
+                self.cursor = None;
+                self.button = None;
+            }
+            WindowEvent::Focused(_) | WindowEvent::CursorLeft { .. } => self.cursor = None,
+            WindowEvent::CursorMoved { position, .. } => {
+                self.cursor = Some([position.x as f32, position.y as f32]);
+            }
+            WindowEvent::MouseInput {
+                button: MouseButton::Left,
+                state: ElementState::Pressed,
+                ..
+            } => {
+                if let (Some([x, y]), Some([left, top, right, bottom])) = (self.cursor, self.button)
+                    && (left..right).contains(&x)
+                    && (top..bottom).contains(&y)
+                {
+                    self.save_in(directory);
+                    return true;
+                }
+            }
+            _ => {}
+        }
+        false
     }
 
     pub(super) fn save_in(&mut self, directory: &Path) {
@@ -49,6 +83,7 @@ impl Rescue {
             ) {
                 Ok(name) => {
                     self.saved = true;
+                    self.button = None;
                     format!("Saved {name}")
                 }
                 Err(error) => error.to_string(),
@@ -56,8 +91,8 @@ impl Rescue {
         );
     }
 
-    pub(super) fn draw(&self, canvas: &mut Canvas) {
-        rescue_panel::draw(
+    pub(super) fn draw(&mut self, canvas: &mut Canvas) {
+        self.button = rescue_panel::draw(
             canvas,
             self.player,
             self.tick,

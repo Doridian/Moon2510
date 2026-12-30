@@ -75,6 +75,28 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Ground, water and recovery controls at rules 113
+
+- Missing terrain tiles and the built-in Arena use a shared corner palette
+  and local slope shading. The shader adds detail at fixed map positions
+  and fades finer bands as the camera zooms out. The offscreen triangle
+  test pans across the same ground samples on linear and sRGB targets
+  with and without a terrain atlas.
+- Water and sand meet at matching quarter-tile samples, including curved
+  inlets. Wavelets can span adjacent visible open water. They taper at
+  shorelines and fog boundaries. A remembered lake stays still.
+  The center color of a narrow channel is the mean of the corners
+  with a small animated highlight.
+- Setup, play and recovery ignore synthetic key presses on refocus.
+  The disconnect panel can export by mouse or F7. The TCP recovery
+  test clicks the actual button at two physical resolutions, retries
+  after a failed write and rejoins under a new host using those bytes.
+  No changes to the protocol, session or save format.
+- Linux passed 361 graphics tests, strict Clippy, two Vulkan readbacks
+  and a separate Arena render at 1× and 2.75× zoom. Formatting passed
+  on Mac. The readbacks check color encoding and camera alignment.
+  Live focus and pointer behavior still need desktop playtesting.
+
 ### Skirmish recovery and fog at rules 113
 
 - A builder can sell and replace a remote base or refinery, or move a
@@ -87,8 +109,9 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   starts with both bases built. It records a checksum each tick and
   restores halfway through the plant sale. CI compares the three world
   snapshots and 222 trace lines and rotates the platforms that supply
-  the opening, checkpoint and expected result. Native rules 113
-  comparison pending.
+  the opening, checkpoint and expected result. All 332 files from the
+  [Windows and Linux builds](https://github.com/Doridian/Moon2510/actions/runs/52729867626)
+  matched byte for byte. The Apple silicon comparison is pending.
 - The Basin bot can take over a displaced builder or a tight opening
   budget. It can save for a first tank or stop a repeated carrier order
   to finish the mining route. See [takeover tests](src/skirmish/resume.rs).

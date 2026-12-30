@@ -997,15 +997,23 @@ impl<P: Picker> Browser<P> {
                 self.cursor = [position.x as f32, position.y as f32];
                 return Ok(());
             }
+            WindowEvent::Focused(false) | WindowEvent::CursorLeft { .. } => {
+                self.cursor = [-1.; 2];
+                return Ok(());
+            }
             WindowEvent::MouseInput {
                 button: MouseButton::Left,
                 state: ElementState::Pressed,
                 ..
             } => self.menu.click(&canvas(), self.cursor),
-            WindowEvent::KeyboardInput { event, .. }
-                if event.state.is_pressed() && !event.repeat =>
-            {
-                let PhysicalKey::Code(key) = event.physical_key else {
+            WindowEvent::KeyboardInput {
+                event,
+                is_synthetic,
+                ..
+            } => {
+                let Some(key) =
+                    shortcut_key(event.physical_key, event.state, event.repeat, is_synthetic)
+                else {
                     return Ok(());
                 };
                 self.menu.key(key)
@@ -1129,6 +1137,30 @@ mod tests {
             preview: Ok(Land::arena()),
             error: None,
         }
+    }
+
+    #[test]
+    fn refocusing_setup_with_enter_or_escape_held_does_nothing() -> Result<()> {
+        let opts = crate::parse("skirmish".into(), ["--arena"].into_iter().map(String::from))?;
+        let menu = setup::Setup::new(opts)?;
+        for (code, action) in [
+            (KeyCode::Enter, setup::Action::Start),
+            (KeyCode::NumpadEnter, setup::Action::Start),
+            (KeyCode::Escape, setup::Action::Quit),
+        ] {
+            let press = |synthetic| {
+                shortcut_key(
+                    PhysicalKey::Code(code),
+                    ElementState::Pressed,
+                    false,
+                    synthetic,
+                )
+                .and_then(|key| menu.key(key))
+            };
+            assert_eq!(press(true), None);
+            assert_eq!(press(false), Some(action));
+        }
+        Ok(())
     }
 
     #[test]

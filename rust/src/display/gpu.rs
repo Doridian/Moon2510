@@ -86,9 +86,47 @@ struct Shadow {
     return Varyings(vec4f(point, pos.z, 1.0), vec4f(light, 1.0), vec3f(uv, 1.0));
 }
 
+// Generated terrain uses map coordinates. Neither the camera position
+// nor the simulation RNG participates in surface detail.
+fn grain(cell: vec2i) -> f32 {
+    let k = bitcast<vec2u>(cell);
+    var h = k.x * 0x9e3779b9u + k.y * 0x85ebca6bu;
+    h = (h ^ (h >> 16u)) * 0x7feb352du;
+    h = (h ^ (h >> 15u)) * 0x846ca68bu;
+    return f32(h >> 8u) / 8388608.0 - 1.0;
+}
+
+fn octave(p: vec2f, footprint: f32) -> f32 {
+    // Fade the finest band before its lattice becomes subpixel.
+    if footprint >= 1.0 { return 0.0; }
+    let at = vec2i(floor(p));
+    let f = fract(p);
+    let t = f * f * (3.0 - 2.0 * f);
+    let north = mix(grain(at), grain(at + vec2i(1,0)), t.x);
+    let south = mix(grain(at + vec2i(0,1)), grain(at + vec2i(1,1)), t.x);
+    return mix(north, south, t.y) * (1.0 - smoothstep(0.4, 1.0, footprint));
+}
+
+fn ground(base: vec3f, p: vec2f, footprint: f32) -> vec3f {
+    let q = vec2f(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6);
+    let broad = octave(q * 1.65, footprint * 1.65);
+    let drift = octave(p * 4.3, footprint * 4.3);
+    let seams = octave(q * vec2f(6.0, 13.0) + drift, footprint * 13.0);
+    let chips = octave(p * 26.5, footprint * 26.5);
+    let grit = octave(q * 57.0, footprint * 57.0);
+    let detail = 0.09 * broad + 0.06 * drift + 0.10 * seams + 0.12 * chips + 0.13 * grit;
+    return base * (vec3f(1.0 + detail) + vec3f(0.05, 0.01, -0.05) * broad);
+}
+
 fn paint(v: Varyings) -> vec4f {
     let dx = dpdx(v.uv.xy);
     let dy = dpdy(v.uv.xy);
+    // Ground starts at -2. Plain UI triangles carry -1 and model
+    // vertices use a positive tag even for wrapping negative UVs.
+    if v.uv.z < -1.5 {
+        let p = vec2f(-2.0 - v.uv.x, v.uv.y);
+        return vec4f(ground(v.color.rgb, p, max(length(dx), length(dy))), v.color.a);
+    }
     if v.uv.z < 0.0 {
         return v.color;
     }
@@ -642,6 +680,40 @@ fn offscreen_triangle() -> Result<()> {
         renderer.draw(&target, &vertices, placement)?;
         let frame = read_frame(&renderer, &target)?;
         assert_eq!(&frame[at..at + 4], [0, 0, 255, 255]);
+        // The ground pattern must pan with the map. Exercise the same
+        // coordinates on opposite triangle halves, with or without an atlas.
+        let mut sample = |offset: f32| -> Result<Vec<u8>> {
+            let surface = [
+                (-1., 1.),
+                (-1., -1.),
+                (1., -1.),
+                (-1., 1.),
+                (1., -1.),
+                (1., 1.),
+            ]
+            .map(|(x, y)| Vertex {
+                pos: [x, y],
+                color: [0.5, 0.5, 0.5, 1.],
+                uv: [-4. - offset - (x + 1.) * 0.125, 3. + (1. - y) * 0.125],
+            });
+            renderer.draw(&target, &surface, None)?;
+            read_frame(&renderer, &target)
+        };
+        let left = sample(0.)?;
+        let right = sample(0.125)?;
+        let mut range = (u8::MAX, 0u8);
+        for y in 0..16 {
+            for x in 0..8 {
+                let index = (y * 16 + x) * 4;
+                let value = left[index + 32];
+                assert!(value.abs_diff(right[index]) <= 1);
+                range = (range.0.min(value), range.1.max(value));
+            }
+        }
+        assert!(
+            range.1 - range.0 > 8,
+            "missing terrain detail on {format:?}"
+        );
     }
     Ok(())
 }

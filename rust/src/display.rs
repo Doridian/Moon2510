@@ -46,6 +46,20 @@ fn presentation_time() -> Instant {
     Instant::now()
 }
 
+// Windows and X11 replay held keys as fresh, non-repeating presses on
+// focus gain. They describe keyboard state, not orders for this window.
+fn shortcut_key(
+    key: PhysicalKey,
+    state: ElementState,
+    repeat: bool,
+    synthetic: bool,
+) -> Option<KeyCode> {
+    match key {
+        PhysicalKey::Code(code) if state.is_pressed() && !repeat && !synthetic => Some(code),
+        _ => None,
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Speed {
     Normal = 1,
@@ -1308,7 +1322,7 @@ impl App {
         // Input uses the last drawn sample, even between redraws.
         self.phase = self.motion_sample(presentation_time()).0;
         let mut c = Canvas::new(size.width, size.height);
-        if let Some(rescue) = &self.rescue {
+        if let Some(rescue) = &mut self.rescue {
             rescue.draw(&mut c);
         } else if let Some(state) = &self.state {
             self.frame(&mut c, state);
@@ -1340,6 +1354,12 @@ impl ApplicationHandler for App {
         let Some(window) = self.window.clone() else {
             return;
         };
+        if let Some(rescue) = &mut self.rescue
+            && rescue.pointer(&event, std::path::Path::new("."))
+        {
+            window.request_redraw();
+            return;
+        }
         let mut key_notice = None;
         let result = match event {
             WindowEvent::CloseRequested => {
@@ -1361,21 +1381,51 @@ impl ApplicationHandler for App {
                 }
                 return;
             }
-            WindowEvent::KeyboardInput { event, .. } if self.rescue.is_some() => {
-                if event.state.is_pressed() && !event.repeat {
-                    match event.physical_key {
-                        PhysicalKey::Code(KeyCode::Escape) => events.exit(),
-                        PhysicalKey::Code(KeyCode::F7) => {
-                            if let Some(rescue) = &mut self.rescue {
-                                rescue.save_in(std::path::Path::new("."));
-                                window.request_redraw();
-                            }
+            WindowEvent::KeyboardInput {
+                event,
+                is_synthetic,
+                ..
+            } => {
+                let Some(key) =
+                    shortcut_key(event.physical_key, event.state, event.repeat, is_synthetic)
+                else {
+                    return;
+                };
+                if let Some(rescue) = &mut self.rescue {
+                    match key {
+                        KeyCode::Escape => events.exit(),
+                        KeyCode::F7 => {
+                            rescue.save_in(std::path::Path::new("."));
+                            window.request_redraw();
                         }
                         _ => {}
                     }
+                    return;
                 }
-                return;
+                if key == KeyCode::Escape
+                    && !self.help_open
+                    && !self.bookmarks.open
+                    && self.advance.is_none()
+                {
+                    events.exit();
+                    return;
+                }
+                // Invalid input can be corrected. A failed turn can include
+                // a desync or a recording I/O error and must stop the match.
+                if key == KeyCode::Space && !self.bookmarks.open && !self.help_open {
+                    if let Err(error) = self.step_once() {
+                        self.fail(events, error);
+                        return;
+                    }
+                    Ok(())
+                } else {
+                    self.notice = None;
+                    let result = self.key(key);
+                    key_notice = self.notice.take();
+                    result
+                }
             }
+            WindowEvent::ScaleFactorChanged { .. } if self.rescue.is_some() => Ok(()),
             _ if self.rescue.is_some() => return,
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = [position.x as f32, position.y as f32];
@@ -1466,35 +1516,6 @@ impl ApplicationHandler for App {
                 };
                 self.scroll(window.inner_size(), dy);
                 Ok(())
-            }
-            WindowEvent::KeyboardInput { event, .. }
-                if event.state.is_pressed() && !event.repeat =>
-            {
-                let PhysicalKey::Code(key) = event.physical_key else {
-                    return;
-                };
-                if key == KeyCode::Escape
-                    && !self.help_open
-                    && !self.bookmarks.open
-                    && self.advance.is_none()
-                {
-                    events.exit();
-                    return;
-                }
-                // Invalid input can be corrected. A failed turn can include
-                // a desync or a recording I/O error and must stop the match.
-                if key == KeyCode::Space && !self.bookmarks.open && !self.help_open {
-                    if let Err(error) = self.step_once() {
-                        self.fail(events, error);
-                        return;
-                    }
-                    Ok(())
-                } else {
-                    self.notice = None;
-                    let result = self.key(key);
-                    key_notice = self.notice.take();
-                    result
-                }
             }
             _ => return,
         };
@@ -1610,6 +1631,40 @@ mod tests {
             detour: false,
             trace: crate::Trace::Off,
         })
+    }
+
+    #[test]
+    fn shortcuts_require_a_fresh_physical_press() {
+        use ElementState::{Pressed, Released};
+        for code in [
+            KeyCode::Escape,
+            KeyCode::F7,
+            KeyCode::Enter,
+            KeyCode::Space,
+            KeyCode::KeyU,
+        ] {
+            let key = PhysicalKey::Code(code);
+            assert_eq!(shortcut_key(key, Pressed, false, false), Some(code));
+            assert_eq!(shortcut_key(key, Pressed, false, true), None);
+            assert_eq!(shortcut_key(key, Pressed, true, false), None);
+            assert_eq!(shortcut_key(key, Released, false, false), None);
+        }
+        let unknown = PhysicalKey::Unidentified(winit::keyboard::NativeKeyCode::Unidentified);
+        assert_eq!(shortcut_key(unknown, Pressed, false, false), None);
+    }
+
+    #[test]
+    fn refocusing_with_u_held_does_not_pause_production() -> Result<()> {
+        let mut app = client();
+        let key = PhysicalKey::Code(KeyCode::KeyU);
+        for synthetic in [true, false] {
+            assert!(app.inputs.is_empty());
+            if let Some(code) = shortcut_key(key, ElementState::Pressed, false, synthetic) {
+                app.key(code)?;
+            }
+        }
+        assert_eq!(app.inputs, [Command::PauseProduction { paused: true }]);
+        Ok(())
     }
 
     #[test]

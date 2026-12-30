@@ -44,6 +44,8 @@ fn lines(message: &str, limit: usize) -> Vec<String> {
     result
 }
 
+// Return the visible export button in physical cursor coordinates. The
+// panel shifts vertically with the number of diagnostic lines.
 pub(super) fn draw(
     c: &mut Canvas,
     player: u8,
@@ -51,7 +53,7 @@ pub(super) fn draw(
     error: &str,
     status: Option<&str>,
     saved: bool,
-) {
+) -> Option<[f32; 4]> {
     let mut reason = lines(error, 4);
     if reason.is_empty() {
         reason.push("The network turn could not finish.".into());
@@ -86,19 +88,23 @@ pub(super) fn draw(
 
     // Keep the recovery instructions stationary across retries and success.
     let action = y + 154. + diagnostic_height;
-    if saved {
+    let button = if saved {
         c.text(left, action + 9., "RECOVERY FILE", 1.95, MINT);
+        None
     } else {
-        c.rect(left, action, 72., 36., GOLD);
-        c.text(left + 18., action + 10., "F7", 2., INK);
+        let width = 208.;
+        let height = 40.;
+        c.rect(left, action, width, height, GOLD);
+        c.text(left + 15., action + 12., "EXPORT  F7", 2., INK);
         c.text(
-            left + 94.,
-            action + 11.,
-            "Export a .resume file to the working directory.",
+            left + width + 20.,
+            action + 13.,
+            "Save .resume in the working directory.",
             1.85,
             PAPER,
         );
-    }
+        Some([left, action, left + width, action + height].map(|v| v * c.scale))
+    };
     for (i, row) in feedback.iter().enumerate() {
         c.text(
             left,
@@ -127,6 +133,7 @@ pub(super) fn draw(
     c.rect(left, action + 236., 76., 32., 0x294153);
     c.text(left + 14., action + 245., "ESC", 1.8, PAPER);
     c.text(left + 92., action + 245., "Close", 1.8, MUTED);
+    button
 }
 
 #[cfg(test)]
@@ -154,7 +161,8 @@ mod tests {
                 (None, true),
             ] {
                 let mut c = Canvas::new(w, h);
-                draw(&mut c, 15, u64::MAX, &long, status, saved);
+                let button = draw(&mut c, 15, u64::MAX, &long, status, saved);
+                assert_eq!(button.is_some(), !saved);
                 let mut sample = Canvas::new(w, h);
                 sample.rect(0., 0., 1., 1., if saved { MINT } else { GOLD });
                 let foreground = &c.vertices[6..];

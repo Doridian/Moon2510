@@ -1,6 +1,9 @@
 //! A failed exchange leaves exactly one exportable recovery point. Exercise
 //! the graphical client's worker without opening a window or starting a GPU.
-use super::tests::client;
+use super::{
+    Canvas, ElementState, MouseButton, PhysicalSize, WindowEvent, rescue::Rescue, scene::GOLD,
+    tests::client,
+};
 use crate::Result;
 use moon2510::peer::{Peer, Recovery};
 use moon2510::replay::{Recorder, Replay};
@@ -10,9 +13,69 @@ use moon2510::world::{Command, Player};
 use std::fs;
 use std::io;
 use std::net::{TcpListener, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::Duration;
+use winit::event::DeviceId;
+
+// Locate the actual gold rectangle on the rendered panel, independently
+// of the input handler and the length of the platform's socket error.
+fn point_at_export(rescue: &mut Rescue, size: PhysicalSize<u32>) -> WindowEvent {
+    let mut c = Canvas::new(size.width, size.height);
+    rescue.draw(&mut c);
+    let mut sample = Canvas::new(1, 1);
+    sample.rect(0., 0., 1., 1., GOLD);
+    let button = c
+        .vertices
+        .as_chunks::<6>()
+        .0
+        .iter()
+        .find(|rect| rect[0].color == sample.vertices[0].color)
+        .expect("export button");
+    let [x, y] = button[0].pos;
+    let [u, v] = button[2].pos;
+    WindowEvent::CursorMoved {
+        device_id: DeviceId::dummy(),
+        position: (
+            (2. + x + u) * 0.25 * size.width as f32,
+            (2. - y - v) * 0.25 * size.height as f32,
+        )
+            .into(),
+    }
+}
+
+fn export_by_mouse(rescue: &mut Rescue, dir: &Path) -> io::Result<()> {
+    let mouse = |button, state| WindowEvent::MouseInput {
+        device_id: DeviceId::dummy(),
+        button,
+        state,
+    };
+    let press = mouse(MouseButton::Left, ElementState::Pressed);
+    let target = point_at_export(rescue, PhysicalSize::new(800, 500));
+    assert!(!rescue.pointer(&press, dir));
+    assert!(!rescue.pointer(&target, dir));
+    assert!(!rescue.pointer(&mouse(MouseButton::Right, ElementState::Pressed), dir));
+    assert!(!rescue.pointer(&mouse(MouseButton::Left, ElementState::Released), dir));
+    assert!(!rescue.pointer(&WindowEvent::Focused(false), dir));
+    assert!(!rescue.pointer(&press, dir));
+    assert!(!rescue.pointer(&WindowEvent::Focused(true), dir));
+    assert!(!rescue.pointer(&target, dir));
+    assert!(rescue.pointer(&press, &dir.join("missing")));
+    assert!(fs::read_dir(dir)?.next().is_none());
+
+    // The failed write leaves the button active, but a resize invalidates
+    // its bounds until the next redraw. The old position now misses it.
+    let size = PhysicalSize::new(2560, 1080);
+    assert!(!rescue.pointer(&WindowEvent::Resized(size), dir));
+    assert!(!rescue.pointer(&target, dir));
+    assert!(!rescue.pointer(&press, dir));
+    let wide = point_at_export(rescue, size);
+    assert!(!rescue.pointer(&press, dir));
+    assert!(!rescue.pointer(&wide, dir));
+    assert!(rescue.pointer(&press, dir));
+    assert!(!rescue.pointer(&press, dir));
+    Ok(())
+}
 
 fn sockets() -> io::Result<(TcpStream, TcpStream)> {
     let timeout = Duration::from_secs(5);
@@ -86,9 +149,7 @@ fn disconnected_host_exports_only_confirmed_orders_and_rejoins_as_guest() -> Res
     assert!(fs::read_dir(&dir)?.next().is_none());
 
     let rescue = app.rescue.as_mut().unwrap();
-    rescue.save_in(&dir.join("missing"));
-    assert!(fs::read_dir(&dir)?.next().is_none());
-    rescue.save_in(&dir);
+    export_by_mouse(rescue, &dir)?;
     let name = format!("moon-p0-t{}.resume", remote.world().tick());
     let bytes = fs::read(dir.join(&name))?;
     assert_eq!(bytes, backup.encode()?);

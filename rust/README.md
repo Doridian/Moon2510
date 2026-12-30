@@ -140,7 +140,7 @@ display effects and stay out of saves and tick checksums.
 | F3 in skirmishes | Center on the most recent visible shot marked by a coral pulse on the minimap. |
 | F1 in manual skirmishes | Open the shortcut guide. Close with F1, Escape or a click. Local games pause and stay paused. Network turns continue. |
 | F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
-| F7 | Export a recovery file after a network skirmish stops unexpectedly |
+| F7 or click Export | Export a recovery file after a network skirmish stops unexpectedly |
 | F8 | Write the confirmed skirmish turn to a new save file |
 | F5 or F9 | Save or restore the selected local bookmark. Restoring leaves the game paused. |
 | Home | Recenter on your side or follow the mission vehicle in a demo |
@@ -2065,10 +2065,10 @@ reach only some players. Use recovery files when a common save is unavailable.
 
 ### Recover from a disconnect
 
-If the graphical skirmish shows **Network turn stopped**, press **F7**
-before closing the window. This writes a new file such as
+If the graphical skirmish shows **Network turn stopped**, click **Export**
+or press **F7** before closing the window. This writes a new file such as
 `moon-p0-t35.resume` in the working directory. You can retry a failed
-write. After success, repeated presses leave the file alone. Each player
+write. After success, the button disappears and F7 leaves the file alone. Each player
 can export their own file, even without a previous `--autosave` option.
 Use `--autosave` for protection if the entire process closes.
 

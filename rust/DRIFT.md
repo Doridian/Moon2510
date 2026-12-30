@@ -10,6 +10,20 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Terrain and recovery controls at rules 113
+
+Arena and dry cells without installed art use a local palette and
+procedural shading. Unknown terrain heights and materials cannot
+affect a visible edge. The shoreline fades onto dry ground. Waves
+stop at the boundary of current sight. Neither the visible edge of
+the water nor its animation changes the passability of any cell.
+Model UVs, the installed terrain atlas and map coordinates for generated
+ground use distinct sampling paths. Pixel colors may vary across GPUs.
+
+The Rust client ignores synthetic key presses when a window regains
+focus. A network player can click Export after a disconnect to save the
+same confirmed state as F7. Host changes still require an explicit rejoin.
+
 ## Builder recovery and sight at rules 113
 
 Rust could declare a draw with enough cash and ore to relocate a
