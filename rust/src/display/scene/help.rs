@@ -57,8 +57,8 @@ const CARDS: [Card; 6] = [
             ("+ / -", "Zoom at focus"),
             ("HOME", "Center on side"),
             ("F2 / F3", "Follow / combat"),
-            ("MAP LMB", "Pan or drag"),
-            ("MAP RMB", "Move or rally"),
+            ("MAP LMB/RMB", "Pan / give order"),
+            ("F10", "Models / symbols"),
         ],
     },
     Card {

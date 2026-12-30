@@ -149,6 +149,51 @@ mod tests {
     use moon2510::{land::Land, skirmish, world::Pos};
 
     #[test]
+    fn tactical_toggle_keeps_orders_selection_and_uploaded_catalog() -> Result<()> {
+        use crate::display::{App, Canvas, KeyCode, tests::client};
+        use moon2510::world::Command;
+        use std::sync::Arc;
+        let mut app = client();
+        let unit = app.single().unwrap();
+        app.queue(&[Command::Stop { unit }])?;
+        let draw = |app: &App| {
+            let mut c = Canvas::new(1280, 768);
+            app.frame(&mut c, app.state.as_ref().unwrap());
+            c.placements.instances
+        };
+        let state = app.state.as_ref().unwrap();
+        let saved = state.game.save();
+        let designs = [(Kind::Vehicle, design("tank", Some("gun")))];
+        let models = Arc::new(Models::catalog(
+            Vec::new(),
+            products(&state.game, &designs),
+            |_, _| {
+                Ok(Model {
+                    vertices: Vec::new(),
+                    bounds: [0., 0., 0., 1.],
+                    muzzles: Vec::new(),
+                    batches: Vec::new(),
+                })
+            },
+            |_, _| None,
+        ));
+        app.key(KeyCode::F10)?;
+        assert!(!app.symbols_only);
+        app.model = Some(models.clone());
+        let original = draw(&app);
+        assert!(!original.is_empty());
+        app.key(KeyCode::F10)?;
+        assert!(draw(&app).is_empty());
+        app.key(KeyCode::F10)?;
+        assert_eq!(draw(&app), original);
+        assert!(Arc::ptr_eq(&models, app.model.as_ref().unwrap()));
+        assert_eq!(app.single(), Some(unit));
+        assert_eq!(app.inputs, [Command::Stop { unit }]);
+        assert_eq!(app.state.as_ref().unwrap().game.save(), saved);
+        Ok(())
+    }
+
+    #[test]
     fn stock_art_uses_active_start_order_and_defaults_to_ed() {
         let starts = [(2, 3), (5, 1), (9, 2), (12, 0), (15, 99)].map(|(slot, race)| Start {
             slot,

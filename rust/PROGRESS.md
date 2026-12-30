@@ -75,6 +75,20 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Tactical display switch at rules 115
+
+- F10 toggles the [draw list](src/display/scene.rs) between the normal
+  model catalogue and procedural symbols. Mesh buffers stay resident.
+  Disabling a mesh also disables its muzzle sockets and projected shadow.
+- [The synthetic catalogue test](src/display/models/builders.rs) toggles
+  twice with a stop queued. Verify instances disappear and return with
+  the same placement, the same asset allocation and no change in save,
+  selection or order. The installed design test repeats the check with
+  real ED vehicles when the local archives are available.
+- On Linux, 414 graphics tests, four Vulkan checks, both screenshot
+  tests on Lavapipe and strict Clippy passed. The installed test
+  remains pending.
+
 ### Close-up fallback buildings at rules 115
 
 - [Factory](src/display/art/factory.rs) shutters open in the second half

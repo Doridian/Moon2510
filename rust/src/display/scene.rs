@@ -1654,11 +1654,18 @@ impl super::App {
             }
             view.placement(unit, &stacks)
         };
+        // Keep uploaded meshes resident. Placements, contact shadows
+        // and muzzle positions all use the same presentation choice.
+        let models = self
+            .model
+            .as_deref()
+            .filter(|_| !self.symbols_only && view.size >= 16.);
         let visual = |u: &moon2510::world::Unit| {
-            if view.size < 16. || partial_contact(world, player, u).is_some() {
+            let models = models?;
+            if partial_contact(world, player, u).is_some() {
                 return None;
             }
-            self.model.as_ref()?.resolve(u, world)
+            models.resolve(u, world)
         };
         // Draw the silhouette at ground level before the model pass. A
         // second occupant already provides a reference for a stacked plane.
@@ -1692,9 +1699,7 @@ impl super::App {
                 }
             }
         }
-        if let Some(models) = &self.model
-            && view.size >= 16.
-        {
+        if let Some(models) = models {
             for unit in world.visible_units_on(player, view.layer) {
                 let ([x, y], size) = view.placement(unit, &stacks);
                 if !view.symbol_visible(c, ([x, y], size)) {
@@ -1872,7 +1877,7 @@ impl super::App {
                 {
                     let facing = self.headings.get(unit.id());
                     if let Some(index) = visual(unit)
-                        && let Some(models) = &self.model
+                        && let Some(models) = models
                     {
                         let ordinal = volley.entry(unit.id()).or_insert(0);
                         muzzle = models.meshes[index]
@@ -3278,6 +3283,14 @@ mod tests {
             let mut canvas = Canvas::new(1280, 768);
             app.frame(&mut canvas, state);
             assert!(canvas.placements.instances.contains_key(&after));
+            app.symbols_only = true;
+            let mut symbols = Canvas::new(1280, 768);
+            app.frame(&mut symbols, state);
+            assert!(symbols.placements.instances.is_empty());
+            app.symbols_only = false;
+            let mut again = Canvas::new(1280, 768);
+            app.frame(&mut again, state);
+            assert_eq!(canvas.placements.instances, again.placements.instances);
         }
         Ok(())
     }

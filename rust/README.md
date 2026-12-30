@@ -149,6 +149,7 @@ display effects and stay out of saves and tick checksums.
 | F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
 | F7 or click Export | Export a recovery file after a network skirmish stops unexpectedly |
 | F8 | Write the confirmed skirmish turn to a new save file |
+| F10 | Switch between 3D models and tactical symbols during play or replay |
 | F5 or F9 | Save or restore the selected local bookmark. Restoring leaves the game paused. |
 | Home | Recenter on your side or follow the mission vehicle in a demo |
 | Arrow keys or middle drag | Pan the board |
@@ -1843,7 +1844,12 @@ builder dies give no construction refund.
 
 ## Reading the tactical view
 
-At close zoom, a factory without a 3D model raises its shutter during
+Press **F10** to compare the installed models with tactical symbols
+without changing the camera or selection. Press it again to use models
+where available. Terrain stays the same. At distant zoom, or with no
+models loaded, the game always draws symbols.
+
+At close zoom, a factory drawn as a symbol raises its shutter during
 the second half of production. The owner sees green lamps for work in
 progress, amber for a pause or outage and red for a blocked launch.
 The radar sweep on a base is decorative. It does not indicate sight range.

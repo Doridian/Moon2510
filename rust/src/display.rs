@@ -104,6 +104,7 @@ struct App {
     gpu: Option<gpu::Gpu>,
     terrain: Option<Arc<terrain::Terrain>>,
     model: Option<Arc<models::Models>>,
+    symbols_only: bool,
     factory_key: Option<String>,
     headings: facing::Headings,
     phase: f32,
@@ -168,6 +169,7 @@ impl App {
             gpu: None,
             terrain: None,
             model: None,
+            symbols_only: false,
             factory_key: None,
             headings,
             phase: 1.,
@@ -787,6 +789,22 @@ impl App {
             return Ok(());
         }
         if self.viewing_results() {
+            return Ok(());
+        }
+        if key == KeyCode::F10 {
+            self.notice = Some(
+                if self.model.is_none() {
+                    "TACTICAL SYMBOLS   NO MODELS LOADED"
+                } else {
+                    self.symbols_only = !self.symbols_only;
+                    if self.symbols_only {
+                        "TACTICAL SYMBOLS"
+                    } else {
+                        "MODELS AT CLOSE ZOOM"
+                    }
+                }
+                .into(),
+            );
             return Ok(());
         }
         if matches!(key, KeyCode::F2 | KeyCode::F3) {

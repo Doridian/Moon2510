@@ -18,7 +18,10 @@ the owner's confirmed queue, power and pause state. Other players see
 a closed shutter even with team vision. The radar dish sweeps on a
 fixed eight-second cycle, and refinery highlights follow the sun.
 Neither effect consults orders, ore reserves or the random generator.
-These are Rust presentation choices. Installed meshes still take priority.
+These are Rust presentation choices. Installed meshes take priority
+unless F10 selects symbols. The switch affects meshes, shadows and
+muzzle positions together. It is local to the window and is absent
+from saves, orders and recordings.
 
 ## Direct harvesting under fog at rules 115
 
