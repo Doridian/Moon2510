@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 102. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 103. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,17 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Skirmish patrols at rules 103
+
+[C++ CommandPatrol](../src/natives_command.cpp#L191-L201) forwards
+three coordinates to the [patrol command](../src/commandtypes.cpp#L49).
+Rust uses two endpoints on the unit’s current layer. The starting tile
+is fixed when the order takes effect. [Patrol tests](src/world/patrol_tests.rs)
+check that reaching either endpoint swaps the destination before firing
+on that tick. The unit keeps its route through combat and loss of sight.
+Both tiles must be legal and distinct. A blocked route can wait
+indefinitely. Temporary traffic does not trigger an island draw.
 
 ## Skirmish attack-move at rules 101
 

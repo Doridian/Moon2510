@@ -1,5 +1,5 @@
 //! Selection is local. Peers and replays receive ordinary per-unit commands.
-use super::{App, Canvas, ElementState, MouseButton, PhysicalSize, Result};
+use super::{Advance, App, Canvas, ElementState, MouseButton, PhysicalSize, Result};
 use moon2510::mission::Layer;
 use moon2510::skirmish;
 use moon2510::turns::ORDERS_PER_MACHINE;
@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 
 pub(super) enum GroupOrder {
     Move(Pos),
-    AttackMove(Pos),
+    Advance(Advance, Pos),
     Attack(UnitId),
     Stop,
 }
@@ -158,7 +158,7 @@ impl App {
             return self.click(size, MouseButton::Left);
         };
         self.placing = None;
-        self.attack_move = false;
+        self.advance = None;
         self.orbital = None;
         self.selected
             .retain(|&id| self.shift && world.unit(id).is_some_and(vehicle));
@@ -189,7 +189,7 @@ impl App {
         })
     }
 
-    pub(super) fn begin_attack_move(&mut self) -> Result<()> {
+    pub(super) fn begin_advance(&mut self, kind: Advance) -> Result<()> {
         let Some(state) = &self.state else {
             return Ok(());
         };
@@ -197,11 +197,11 @@ impl App {
             return Ok(());
         }
         if !self.can_attack_move(self.visible_world(state), state.player) {
-            return Err("Select an armed vehicle for attack move".into());
+            return Err("Select an armed vehicle for this order".into());
         }
         self.drag_start = None;
         self.placing = None;
-        self.attack_move = true;
+        self.advance = Some(kind);
         Ok(())
     }
 
@@ -227,7 +227,7 @@ impl App {
                     && !world.shaft_busy(u.id())
             })
             .filter(|u| match order {
-                GroupOrder::AttackMove(_) => world.can_attack_move(u.id()),
+                GroupOrder::Advance(..) => world.can_attack_move(u.id()),
                 GroupOrder::Attack(target) => {
                     world.unit(target).is_some_and(|t| can_fire(world, u, t))
                 }
@@ -244,16 +244,20 @@ impl App {
                 .map(|unit| Command::Attack { unit, target })
                 .collect(),
             GroupOrder::Move(at) => skirmish::formation(world, state.player, &units, at),
-            GroupOrder::AttackMove(to) => {
+            GroupOrder::Advance(kind, to) => {
+                let command = |unit, to| match kind {
+                    Advance::AttackMove => Command::AttackMove { unit, to },
+                    Advance::Patrol => Command::Patrol { unit, to },
+                };
                 if let [unit] = units.as_slice() {
-                    vec![Command::AttackMove { unit: *unit, to }]
+                    vec![command(*unit, to)]
                 } else {
                     let mut formation = skirmish::formation(world, state.player, &units, to);
                     for order in &mut formation {
                         let Command::Move { unit, to } = *order else {
                             return Err("Unexpected formation order".into());
                         };
-                        *order = Command::AttackMove { unit, to };
+                        *order = command(unit, to);
                     }
                     formation
                 }
@@ -375,9 +379,9 @@ mod tests {
         let building = w.units().find(|u| u.is_factory()).unwrap().id();
         app.selected.extend([building, enemy]);
         app.key(KeyCode::KeyA)?;
-        assert!(app.attack_move);
+        assert_eq!(app.advance, Some(super::Advance::AttackMove));
         app.click(SIZE, MouseButton::Right)?;
-        assert!(!app.attack_move);
+        assert!(app.advance.is_none());
         assert_eq!(app.inputs.len(), 2);
         for (actual, movement) in app.inputs.iter().zip(moves) {
             let Command::Move { unit, to } = movement else {
@@ -388,6 +392,36 @@ mod tests {
         app.key(KeyCode::Backspace)?;
         assert!(app.inputs.is_empty());
         assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        Ok(())
+    }
+
+    #[test]
+    fn patrol_replaces_the_pending_cursor_and_undo_clears_the_route_group() -> crate::Result<()> {
+        let (mut app, units, _) = squad();
+        point(&mut app, 23, 5);
+        let state = app.state.as_ref().unwrap();
+        let expected = skirmish::formation(
+            app.visible_world(state),
+            state.player,
+            &units,
+            Pos { x: 23, y: 5 },
+        );
+        app.key(KeyCode::KeyA)?;
+        app.key(KeyCode::KeyQ)?;
+        assert_eq!(app.advance, Some(super::Advance::Patrol));
+        app.click(SIZE, MouseButton::Right)?;
+        assert_eq!(app.inputs.len(), 2);
+        for (actual, movement) in app.inputs.iter().zip(expected) {
+            let Command::Move { unit, to } = movement else {
+                panic!("expected a move")
+            };
+            assert_eq!(*actual, Command::Patrol { unit, to });
+        }
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
+        app.key(KeyCode::KeyQ)?;
+        app.key(KeyCode::KeyQ)?;
+        assert!(app.advance.is_none());
         Ok(())
     }
 
@@ -406,16 +440,16 @@ mod tests {
         for key in [KeyCode::Escape, KeyCode::KeyA, KeyCode::Backspace] {
             app.key(KeyCode::KeyA)?;
             app.key(key)?;
-            assert!(!app.attack_move);
+            assert!(app.advance.is_none());
             assert_eq!(app.inputs, [order]);
         }
         app.key(KeyCode::KeyA)?;
         left_click(&mut app, 4, 5);
-        assert!(!app.attack_move);
+        assert!(app.advance.is_none());
         assert!(app.key(KeyCode::KeyA).is_err());
         app.selected = [enemy].into();
         assert!(app.key(KeyCode::KeyA).is_err());
-        assert!(!app.attack_move);
+        assert!(app.advance.is_none());
         assert_eq!(app.inputs, [order]);
         Ok(())
     }

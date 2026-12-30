@@ -99,6 +99,7 @@ display effects and stay out of saves and tick checksums.
 | Ctrl + 0–9 | Assign the skirmish selection to a group. Use an empty selection to clear it. Command also works on macOS. |
 | 0–9 or Shift + 0–9 | Recall a group and center the camera, or add its vehicles to the selection with Shift. Unassigned digits keep their usual shortcuts. |
 | A, then right click | Attack-move selected skirmish combat vehicles and guard their destinations |
+| Q, then right click | Patrol between the starting position and the selected tile |
 | S | Stop selected vehicles |
 | Backspace | Cancel placement or undo the last unsent gesture, including a whole group order |
 | Space | Commit one turn and pause |
@@ -1586,6 +1587,19 @@ Groups use formation positions. Aircraft, builders and unarmed units
 keep their orders. Orange chevrons mark your destinations. Press A,
 Escape or Backspace to leave targeting mode. Backspace after a click
 undoes the whole unsent formation order.
+
+## Skirmish patrols
+
+Press **Q** and right click a different tile, or enter `patrol UNIT X Y`
+in the terminal. Armed ground vehicles and ships travel back and forth
+from their positions when the order takes effect. They pause to fire
+like attack-move units, then continue on the same leg. Violet arrows
+show your units’ current destinations. A group patrol uses formation
+positions at the far end.
+
+Press Q again, Escape or Backspace to cancel targeting. A switches
+to attack-move. Backspace after a click undoes the unsent group order.
+Use **S** or `stop UNIT` to end an active patrol.
 
 ## Skirmish production
 

@@ -201,7 +201,7 @@ impl World {
                 ..
             } if id == check.target => self.first_vehicle_fire_tick(u),
             Role::Vehicle {
-                order: Order::AttackMove(_),
+                order: Order::AttackMove(_) | Order::Patrol { .. },
                 ..
             } if self.hostile(u.player, target.player) && u.can_attack(target) => {
                 self.first_vehicle_fire_tick(u)

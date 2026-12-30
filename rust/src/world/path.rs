@@ -306,7 +306,9 @@ impl World {
                 continue;
             }
             if matches!(order, Order::Enter(to) if unit.pos == to)
-                || matches!(order, Order::AttackMove(to) if unit.pos == to || self.advance_target(unit).is_some())
+                || matches!(order, Order::AttackMove(to) if unit.pos == to)
+                || matches!(order, Order::AttackMove(_) | Order::Patrol { .. })
+                    && self.advance_target(unit).is_some()
                 || matches!(order, Order::Attack(target) if self.attack_position(unit,unit.pos,&self.units[&target]))
             {
                 // Waiting on a gate or firing cannot bank movement time.
@@ -365,7 +367,10 @@ impl World {
                     rally_range(unit, to, known, self.raid.as_ref()),
                     known,
                 ),
-                Order::Move(to) | Order::AttackMove(to) | Order::Enter(to) => self
+                Order::Move(to)
+                | Order::AttackMove(to)
+                | Order::Patrol { to, .. }
+                | Order::Enter(to) => self
                     .next_step(unit.domain(), unit.pos, &[to], 0, known)
                     .or_else(|| self.make_room(unit, to, known, requests)),
                 Order::Harvest(to) => self.next_step(unit.domain(), unit.pos, &[to], 0, known),
@@ -413,7 +418,7 @@ impl World {
         let route = self.ucs5_route();
         for unit in self.units.values_mut().filter(|u| active(u)) {
             let arrived = match unit.order() {
-                Order::Move(to) => unit.pos == to,
+                Order::Move(to) | Order::Patrol { to, .. } => unit.pos == to,
                 Order::Rally(to) => {
                     let Lane {
                         views, occupied, ..
@@ -433,9 +438,10 @@ impl World {
             if arrived
                 && let Role::Vehicle { order, .. } | Role::Builder { order, .. } = &mut unit.role
             {
-                // Only the scripted rally carries a second waypoint.
+                // Reverse patrols on arrival, before this tick can be saved.
                 // A replacement order, including Stop, cancels the route.
                 *order = match (unit.player, *order, route) {
+                    (_, Order::Patrol { to, back }, _) => Order::Patrol { to: back, back: to },
                     (Player(0), Order::Rally(p), Some((via, to))) if p == via => Order::Rally(to),
                     _ => Order::Idle,
                 };

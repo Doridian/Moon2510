@@ -9,18 +9,18 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 29 December 2026
 
-About **70%** of the full port is playable and tested, with a rough range
-of **58–75%**. This estimate weighs shared systems, campaign coverage and
+About **71%** of the full port is playable and tested, with a rough range
+of **60–76%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52692371824) passed at rules 100. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52696521427) passed at rules 102. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
-| Client | Terminal and wgpu tactical view, local and network setup, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
+| Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
 
 See [current work](#current-work) for the rules version and recent checks.
 Run `campaigns "$WD"` to inspect the registered maps. Each main campaign
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 102, world snapshot 102, save format 3 and TCP protocol 9 are in use.
+Rules 103, world snapshot 103, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,18 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Skirmish patrols at rules 103
+
+- [Patrol](README.md#skirmish-patrols) works in the terminal and window.
+  Command tag 24 sends one destination. Snapshots store both endpoints
+  in travel order. [Interchange tests](tests/patrol.rs) issue the order
+  after moving, reverse at ticks 17 and 29 and restore at tick 20.
+- Mac and Linux passed strict Clippy, 723 library tests, 64 terminal
+  tests and 211 graphical tests. All 46 exchange files matched.
+  In a fogged two-player match Linux took over from Mac at tick 15
+  during the return trip. All 45 ticks, recovery checkpoints, recordings
+  and final saves matched the uninterrupted run.
 
 ### Portable skirmish saves
 

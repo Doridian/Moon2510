@@ -419,7 +419,7 @@ impl App {
             .and_then(|id| choices.find(|u| u.id() > id))
             .unwrap_or(first);
         self.selected = [next.id()].into();
-        self.attack_move = false;
+        self.advance = None;
         if self.camera.layer != next.layer() {
             self.camera.layer = next.layer();
             self.headings

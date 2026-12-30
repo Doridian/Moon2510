@@ -129,6 +129,7 @@ impl Headings {
                 Some(
                     Command::Move { to, .. }
                     | Command::AttackMove { to, .. }
+                    | Command::Patrol { to, .. }
                     | Command::Enter { to, .. },
                 ) if pos != to => Some(to),
                 _ => None,
@@ -224,6 +225,22 @@ mod tests {
         fresh.observe(&restored, me, Layer::Surface);
         assert_eq!(fresh.get(unit).turret, 0.);
         assert_eq!(fresh.get(unit).hull, REST);
+    }
+
+    #[test]
+    fn a_patrol_only_reveals_its_initial_bearing_to_its_owner() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(32, 32)?, 17);
+        let owner = Player(0);
+        let unit = w.spawn(owner, at(3, 8))?;
+        w.spawn(Player(1), at(12, 6))?;
+        w.issue(owner, Command::Patrol { unit, to: at(7, 8) })?;
+        let mut poses = Headings::default();
+        poses.observe(&w, owner, Layer::Surface);
+        assert_eq!(poses.get(unit).hull, FRAC_PI_2);
+        poses.observe(&w, Player(1), Layer::Surface);
+        assert!(poses.units.contains_key(&unit));
+        assert_eq!(poses.get(unit), Facing::default());
+        Ok(())
     }
 
     #[test]

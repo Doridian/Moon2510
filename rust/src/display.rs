@@ -68,6 +68,12 @@ struct Canvas {
     placements: models::Placements,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Advance {
+    AttackMove,
+    Patrol,
+}
+
 struct App {
     window: Option<Arc<Window>>,
     gpu: Option<gpu::Gpu>,
@@ -83,7 +89,7 @@ struct App {
     shift: bool,
     drag_start: Option<[f32; 2]>,
     placing: Option<Building>,
-    attack_move: bool,
+    advance: Option<Advance>,
     orbital: Option<Orbital>,
     gift_to: Option<crate::Player>,
     inputs: Vec<Command>,
@@ -139,7 +145,7 @@ impl App {
             shift: false,
             drag_start: None,
             placing: None,
-            attack_move: false,
+            advance: None,
             orbital: None,
             gift_to: None,
             inputs: Vec::new(),
@@ -291,7 +297,7 @@ impl App {
             return Err(format!("Need {cost} credits").into());
         }
         self.placing = Some(building);
-        self.attack_move = false;
+        self.advance = None;
         Ok(())
     }
 
@@ -373,11 +379,13 @@ impl App {
         let Some(pos) = view.pick(&c, world, cursor) else {
             return Ok(());
         };
-        // Attack move targets the tile, regardless of who occupies it.
+        // Both movement orders target the tile, regardless of who occupies it.
         // Resolve it before ordinary target, harvest and Shift-click rules.
-        if self.attack_move && button == MouseButton::Right {
-            self.group_order(GroupOrder::AttackMove(pos))?;
-            self.attack_move = false;
+        if let Some(kind) = self.advance
+            && button == MouseButton::Right
+        {
+            self.group_order(GroupOrder::Advance(kind, pos))?;
+            self.advance = None;
             return Ok(());
         }
         if button == MouseButton::Right
@@ -474,7 +482,7 @@ impl App {
         }
         if button == MouseButton::Left {
             self.placing = None;
-            self.attack_move = false;
+            self.advance = None;
             self.orbital = None;
             let friendly = hit.filter(|u| u.player() == state.player);
             selection::toggle(&mut self.selected, world, friendly, self.shift);
@@ -605,14 +613,18 @@ impl App {
     }
 
     fn command_key(&mut self, key: KeyCode) -> Result<()> {
-        if self.attack_move {
+        if let Some(active) = self.advance {
+            let toggle = matches!(
+                (active, key),
+                (Advance::AttackMove, KeyCode::KeyA) | (Advance::Patrol, KeyCode::KeyQ)
+            );
             match key {
-                KeyCode::KeyA | KeyCode::Backspace | KeyCode::Escape => {
-                    self.attack_move = false;
+                _ if toggle || matches!(key, KeyCode::Backspace | KeyCode::Escape) => {
+                    self.advance = None;
                     return Ok(());
                 }
                 KeyCode::Home | KeyCode::KeyL | KeyCode::KeyE | KeyCode::KeyS => {
-                    self.attack_move = false
+                    self.advance = None
                 }
                 _ => {}
             }
@@ -701,7 +713,8 @@ impl App {
                 self.queue(&[Command::Produce { unit }])?;
             }
             KeyCode::KeyC => self.order_courier()?,
-            KeyCode::KeyA => self.begin_attack_move()?,
+            KeyCode::KeyA => self.begin_advance(Advance::AttackMove)?,
+            KeyCode::KeyQ => self.begin_advance(Advance::Patrol)?,
             KeyCode::KeyX | KeyCode::KeyV => self.production_key(key)?,
             KeyCode::KeyB => {
                 if let Some(state) = &self.state
@@ -830,9 +843,10 @@ impl App {
             if self.selected.is_empty() {
                 self.placing = None;
             }
-            if self.attack_move && (state.finished() || !self.can_attack_move(world, state.player))
+            if self.advance.is_some()
+                && (state.finished() || !self.can_attack_move(world, state.player))
             {
-                self.attack_move = false;
+                self.advance = None;
             }
             if state.finished() {
                 self.running = false;
@@ -1019,14 +1033,14 @@ impl ApplicationHandler for App {
                 if self.drag_start.is_some()
                     || self.placing.is_some()
                     || self.orbital.is_some()
-                    || self.attack_move
+                    || self.advance.is_some()
                 {
                     window.request_redraw();
                 }
                 return;
             }
             WindowEvent::CursorLeft { .. }
-                if self.placing.is_some() || self.orbital.is_some() || self.attack_move =>
+                if self.placing.is_some() || self.orbital.is_some() || self.advance.is_some() =>
             {
                 self.cursor = [-1.; 2];
                 window.request_redraw();
@@ -1041,7 +1055,7 @@ impl ApplicationHandler for App {
             WindowEvent::Focused(false) => {
                 self.shift = false;
                 self.assign_group = false;
-                self.attack_move = false;
+                self.advance = None;
                 self.drag_start = None;
                 Ok(())
             }
@@ -1072,7 +1086,7 @@ impl ApplicationHandler for App {
                 let PhysicalKey::Code(key) = event.physical_key else {
                     return;
                 };
-                if key == KeyCode::Escape && !self.bookmarks.open && !self.attack_move {
+                if key == KeyCode::Escape && !self.bookmarks.open && self.advance.is_none() {
                     events.exit();
                     return;
                 }

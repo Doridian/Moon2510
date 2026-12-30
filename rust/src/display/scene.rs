@@ -27,7 +27,7 @@ mod ucs8;
 mod ucs9;
 mod waypoint;
 
-use super::{Canvas, KeyCode, Speed, Vertex, art, terrain};
+use super::{Advance, Canvas, KeyCode, Speed, Vertex, art, terrain};
 use font8x8::{BASIC_FONTS, UnicodeFonts};
 use minimap::Minimap;
 use moon2510::mesh::Footprint;
@@ -42,6 +42,7 @@ pub(super) const MUTED: u32 = 0x93aebd;
 pub(super) const GOLD: u32 = 0xffcc59;
 const ORE_IN_RANGE: u32 = 0x76e9ac;
 const ATTACK_MOVE: u32 = 0xff985e;
+const PATROL: u32 = 0xceacff;
 const TOP: f32 = 64.;
 const BOTTOM: f32 = 90.;
 const UNSEEN: u32 = 0x0f1b27;
@@ -680,10 +681,23 @@ impl View {
         }
     }
 
-    // Four chevrons mark a position even when no enemy is visible there.
-    fn advance_marker(&self, c: &mut Canvas, pos: Pos) {
+    fn advance_marker(&self, c: &mut Canvas, pos: Pos, mode: Advance) {
         let [x, y] = self.center(pos);
         let r = (self.size * 0.43).max(6.);
+        // Opposing arrows distinguish a round trip even without color.
+        if mode == Advance::Patrol {
+            for (width, color) in [(4., INK), (2., PATROL)] {
+                for d in [r, -r] {
+                    let row = y - d * 0.4;
+                    let tip = [x + d, row];
+                    c.line([x - d, row], tip, width, color);
+                    for side in [-0.38, 0.38] {
+                        c.line([x + d * 0.56, row + r * side], tip, width, color);
+                    }
+                }
+            }
+            return;
+        }
         for (width, color) in [(4., INK), (2., ATTACK_MOVE)] {
             for [u, v] in [[1., 0.], [0., 1.], [-1., 0.], [0., -1.]] {
                 let tip = [x + u * r * 0.56, y + v * r * 0.56];
@@ -719,6 +733,7 @@ impl View {
                 }
                 Command::Move { to, .. } => (to, 0x75efff),
                 Command::AttackMove { to, .. } => (to, ATTACK_MOVE),
+                Command::Patrol { to, .. } => (to, PATROL),
                 Command::Rally { to: Some(to), .. } => (to, GOLD),
                 Command::Rally { to: None, .. } => continue,
                 Command::Enter { to, .. } => (to, tunnels::ACCESS),
@@ -779,9 +794,16 @@ impl View {
                     d += 11.;
                 }
             }
-            if matches!(order, Command::AttackMove { .. }) {
-                self.advance_marker(c, to);
-                continue;
+            match order {
+                Command::AttackMove { .. } => {
+                    self.advance_marker(c, to, Advance::AttackMove);
+                    continue;
+                }
+                Command::Patrol { .. } => {
+                    self.advance_marker(c, to, Advance::Patrol);
+                    continue;
+                }
+                _ => {}
             }
             let r = size * 0.43;
             if matches!(order, Command::Rally { .. }) {
@@ -848,6 +870,7 @@ fn visible_orders(
             | Command::Enter { unit, .. }
             | Command::Move { unit, .. }
             | Command::AttackMove { unit, .. }
+            | Command::Patrol { unit, .. }
             | Command::Construct { unit, .. }
             | Command::Harvest { unit, .. }
             | Command::Stop { unit } => {
@@ -1158,10 +1181,10 @@ impl super::App {
             }
         }
         view.orders(c, world, &orders, &stacks);
-        if self.attack_move
+        if let Some(mode) = self.advance
             && let Some(to) = view.pick(c, world, self.cursor.map(|v| v / c.scale))
         {
-            view.advance_marker(c, to);
+            view.advance_marker(c, to, mode);
         }
         self.placement(c, &view, state);
         self.orbital_sites(c, &view, state);
@@ -1641,11 +1664,11 @@ impl super::App {
         {
             let scale = (510. / (9. * status.len() as f32)).min(1.25);
             c.text(660., y + 40., &status, scale, GOLD);
-        } else if !state.auto && !self.attack_move && self.can_attack_move(world, player) {
+        } else if !state.auto && self.advance.is_none() && self.can_attack_move(world, player) {
             c.text(
                 660.,
                 y + 40.,
-                "A  ATTACK MOVE    RMB SET DESTINATION",
+                "A ATTACK MOVE   Q PATROL   RMB DESTINATION",
                 1.25,
                 GOLD,
             );
@@ -1665,8 +1688,14 @@ impl super::App {
             && view
                 .pick(c, world, self.cursor.map(|v| v / c.scale))
                 .is_some_and(|p| stacks.contains(&p));
-        let mut help = if self.attack_move {
-            "ATTACK MOVE   RMB DESTINATION   HOLD AND FIRE IN RANGE   A OR ESC CANCEL".into()
+        let mut help = if let Some(mode) = self.advance {
+            match mode {
+                Advance::AttackMove => {
+                    "ATTACK MOVE   RMB DESTINATION   HOLD AND FIRE IN RANGE   A OR ESC CANCEL"
+                }
+                Advance::Patrol => "PATROL   RMB ENDPOINT   MOVE BACK AND FORTH   Q OR ESC CANCEL",
+            }
+            .into()
         } else if stack_help
             && armed == 0
             && (group || selected.is_some_and(|u| u.building().is_none()))
@@ -1921,7 +1950,7 @@ impl super::App {
             y + 55.,
             line,
             (1150. / (9. * line.len() as f32)).min(1.32),
-            if self.notice.is_some() || self.placing.is_some() || self.attack_move {
+            if self.notice.is_some() || self.placing.is_some() || self.advance.is_some() {
                 GOLD
             } else {
                 MUTED
@@ -2154,6 +2183,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             Some(Command::Move { to, .. }) => format!("MOVE {},{}", to.x, to.y),
             Some(Command::AttackMove { to, .. }) if u.pos() == to => "HOLD AND ATTACK".into(),
             Some(Command::AttackMove { to, .. }) => format!("ATTACK MOVE {},{}", to.x, to.y),
+            Some(Command::Patrol { to, .. }) => format!("PATROL TO {},{}", to.x, to.y),
             Some(Command::Enter { to, .. }) => format!("ENTER {},{}", to.x, to.y),
             Some(Command::Shaft { at, .. }) => format!("SHAFT {},{} QUEUED", at.x, at.y),
             Some(Command::Construct { building, .. }) => {
@@ -2566,6 +2596,49 @@ mod tests {
         let view = Camera::new(&world, owner).view(&c, &world);
         view.orders(&mut c, &world, &active, &BTreeSet::new());
         assert!(!c.vertices.is_empty());
+        c.vertices.clear();
+        let stopped = visible_orders(&world, owner, selected, &[Command::Stop { unit }]);
+        view.orders(&mut c, &world, &stopped, &BTreeSet::new());
+        assert!(c.vertices.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn patrol_marker_and_hud_follow_the_owners_current_leg() -> crate::Result<()> {
+        let mut world = World::new(Land::flat(32, 32)?, 12);
+        let owner = Player(0);
+        let start = Pos { x: 4, y: 4 };
+        let to = Pos { x: 7, y: 4 };
+        let unit = world.spawn(owner, start)?;
+        world.spawn(Player(1), Pos { x: 28, y: 28 })?;
+        let order = Command::Patrol { unit, to };
+        let selected = Some(unit);
+        assert!(visible_orders(&world, Player(1), selected, &[order]).is_empty());
+        let queued = visible_orders(&world, owner, selected, &[order]);
+        assert_eq!(queued[&unit], order);
+        assert!(selected_text(&world, selected, Some(order)).contains("PATROL TO 7,4"));
+        world.issue(owner, order)?;
+        for _ in 0..16 {
+            world.step()?;
+            if world.unit(unit).unwrap().command() != Some(order) {
+                break;
+            }
+        }
+        assert!(visible_orders(&world, Player(1), selected, &[]).is_empty());
+        let active = visible_orders(&world, owner, selected, &[]);
+        assert_eq!(active[&unit], Command::Patrol { unit, to: start });
+        assert!(selected_text(&world, selected, Some(active[&unit])).contains("PATROL TO 4,4"));
+        let mut c = Canvas::new(1200, 740);
+        let view = Camera::new(&world, owner).view(&c, &world);
+        view.orders(&mut c, &world, &active, &BTreeSet::new());
+        let mut expected = Canvas::new(1200, 740);
+        view.advance_marker(&mut expected, start, Advance::Patrol);
+        assert!(!expected.vertices.is_empty());
+        assert!(c.vertices.windows(expected.vertices.len()).any(|row| {
+            row.iter()
+                .zip(&expected.vertices)
+                .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+        }));
         c.vertices.clear();
         let stopped = visible_orders(&world, owner, selected, &[Command::Stop { unit }]);
         view.orders(&mut c, &world, &stopped, &BTreeSet::new());

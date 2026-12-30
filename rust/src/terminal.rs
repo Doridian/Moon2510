@@ -1357,15 +1357,19 @@ fn read_at(
     {
         writeln!(
             out,
-            "advance UNIT X Y sends an armed ground vehicle or ship to X,Y."
+            "advance UNIT X Y sends an armed ground vehicle or ship to guard X,Y."
         )?;
         writeln!(
             out,
-            "It stops to fire at visible enemies in range, then resumes its route."
+            "patrol UNIT X Y sends it back and forth between its current tile and X,Y."
         )?;
         writeln!(
             out,
-            "It guards the destination until you give another order or use stop UNIT."
+            "Both orders pause to fire at visible enemies in range, then resume."
+        )?;
+        writeln!(
+            out,
+            "Use stop UNIT or give another order to end either route."
         )?;
     }
     if world
@@ -1536,6 +1540,14 @@ fn command(input: &str) -> Result<Command, &'static str> {
                 },
             },
             ["advance", ..] => return Err("expected advance UNIT X Y"),
+            ["patrol", unit, x, y] => Command::Patrol {
+                unit: id(unit)?,
+                to: Pos {
+                    x: coord(x)?,
+                    y: coord(y)?,
+                },
+            },
+            ["patrol", ..] => return Err("expected patrol UNIT X Y"),
             ["move", unit, x, y] => Command::Move {
                 unit: id(unit)?,
                 to: Pos {
@@ -1610,6 +1622,7 @@ fn commands_on(
             let unit = match order {
                 Command::Move { unit, .. }
                 | Command::AttackMove { unit, .. }
+                | Command::Patrol { unit, .. }
                 | Command::Shaft { unit, .. }
                 | Command::Enter { unit, .. }
                 | Command::Stop { unit }
@@ -1849,11 +1862,15 @@ fn draw_on(
         if let Some(transfer) = transfer_status(world, u, player) {
             write!(out, "{transfer}  ")?;
         }
-        if u.player() == player
-            && let Some(Command::AttackMove { to, .. }) = u.command()
-        {
-            let action = if u.pos() == to { "Guard" } else { "Advance" };
-            write!(out, "{action} {},{}  ", to.x, to.y)?;
+        if u.player() == player {
+            match u.command() {
+                Some(Command::AttackMove { to, .. }) => {
+                    let action = if u.pos() == to { "Guard" } else { "Advance" };
+                    write!(out, "{action} {},{}  ", to.x, to.y)?;
+                }
+                Some(Command::Patrol { to, .. }) => write!(out, "Patrol {},{}  ", to.x, to.y)?,
+                _ => {}
+            }
         }
         if u.player() == player && world.skirmish_producer(u.id()) {
             let repeat = if world.repeat_production(u.id()) {
@@ -2640,6 +2657,7 @@ mod tests {
                 assert_eq!(text.matches("Vehicle, cargo").count(), 2);
                 assert_eq!(text.contains(status), viewer == owner);
                 assert_eq!(text.contains("advance UNIT X Y"), viewer != ally);
+                assert_eq!(text.contains("patrol UNIT X Y"), viewer != ally);
             }
             w.step()?;
         }
@@ -2647,6 +2665,34 @@ mod tests {
         let mut out = Vec::new();
         draw(&w, owner, &mut out)?;
         assert!(!String::from_utf8(out)?.contains("Guard 4,4"));
+        Ok(())
+    }
+
+    #[test]
+    fn patrol_shows_only_the_owner_each_destination_until_stopped() -> crate::Result<()> {
+        let owner = Player(0);
+        let ally = Player(1);
+        let mut w = team_fixture()?.world().clone();
+        let unit = UnitId::new(1).unwrap();
+        let to = Pos { x: 4, y: 3 };
+        let orders = read_turn(&w, owner, &b"patrol 1 4 3\n"[..], io::sink())?.unwrap();
+        assert_eq!(orders, [Command::Patrol { unit, to }]);
+        assert_eq!(w.unit(unit).unwrap().command(), None);
+        w.issue(owner, orders[0])?;
+        for status in ["Patrol 4,3", "Patrol 3,3", "Patrol 4,3"] {
+            for viewer in [owner, ally] {
+                let mut out = Vec::new();
+                draw(&w, viewer, &mut out)?;
+                let text = String::from_utf8(out)?;
+                assert!(text.contains("a1"));
+                assert_eq!(text.contains(status), viewer == owner);
+            }
+            w.step()?;
+        }
+        w.issue(owner, command("stop 1").unwrap())?;
+        let mut out = Vec::new();
+        draw(&w, owner, &mut out)?;
+        assert!(!String::from_utf8(out)?.contains("Patrol "));
         Ok(())
     }
 
@@ -2825,11 +2871,11 @@ mod tests {
         }
         assert!(commands(&w, player, "attack 1 2").is_ok());
         assert!(commands(&w, player, "move 1 16 3").is_ok());
-        assert!(commands(&w, player, "advance 1 16 3").is_ok());
-        assert_eq!(
-            commands(&w, player, "advance 3 5 7").unwrap_err(),
-            commands(&w, player, "advance 999 5 7").unwrap_err()
-        );
+        for route in ["advance", "patrol"] {
+            assert!(commands(&w, player, &format!("{route} 1 16 3")).is_ok());
+            let error = |id| commands(&w, player, &format!("{route} {id} 5 7")).unwrap_err();
+            assert_eq!(error(3), error(999));
+        }
     }
 
     #[test]
@@ -3301,6 +3347,11 @@ mod tests {
             "advance 2 5 7",
             "advance 1 -1 7",
             "advance 1 5 16",
+            "patrol 1 5",
+            "patrol 0 5 7",
+            "patrol 2 5 7",
+            "patrol 1 -1 7",
+            "patrol 1 5 16",
             "stop 3",
             "stop 1,",
             "stop 1 now",

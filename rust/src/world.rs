@@ -189,6 +189,11 @@ pub enum Command {
         unit: UnitId,
         to: Pos,
     },
+    /// Travel between the current position at acceptance and a waypoint.
+    Patrol {
+        unit: UnitId,
+        to: Pos,
+    },
     Attack {
         unit: UnitId,
         target: UnitId,
@@ -229,6 +234,7 @@ enum Order {
     Idle,
     Move(Pos),
     AttackMove(Pos),
+    Patrol { to: Pos, back: Pos },
     // Scripted reinforcements can approach a blocked destination.
     Rally(Pos),
     Attack(UnitId),
@@ -531,6 +537,7 @@ impl Unit {
             Order::Enter(to) => Some(Command::Enter { unit, to }),
             Order::Move(to) | Order::Rally(to) => Some(Command::Move { unit, to }),
             Order::AttackMove(to) => Some(Command::AttackMove { unit, to }),
+            Order::Patrol { to, .. } => Some(Command::Patrol { unit, to }),
             Order::Attack(target) => Some(Command::Attack { unit, target }),
             Order::Harvest(at) => Some(Command::Harvest { unit, at }),
         }
@@ -1423,7 +1430,17 @@ impl World {
             Order::Enter(to) if !self.gates.contains(&to) || !unit.can_enter() => {
                 Err(Error::Blocked)
             }
-            Order::AttackMove(_) if !self.eligible_to_advance(unit) => Err(Error::WrongUnitType),
+            Order::AttackMove(_) | Order::Patrol { .. } if !self.eligible_to_advance(unit) => {
+                Err(Error::WrongUnitType)
+            }
+            Order::Patrol { to, back }
+                if to == back
+                    || to == unit.pos
+                    || !self.can_stand(unit, to)
+                    || !self.can_stand(unit, back) =>
+            {
+                Err(Error::Blocked)
+            }
             Order::Move(to) | Order::Rally(to) | Order::AttackMove(to)
                 if !self.can_stand(unit, to) =>
             {
@@ -1509,6 +1526,10 @@ impl World {
             Command::Enter { unit, to } => (unit, Order::Enter(to)),
             Command::Move { unit, to } => (unit, Order::Move(to)),
             Command::AttackMove { unit, to } => (unit, Order::AttackMove(to)),
+            Command::Patrol { unit, to } => {
+                let back = self.unit(unit).ok_or(Error::UnknownUnit)?.pos;
+                (unit, Order::Patrol { to, back })
+            }
             Command::Attack { unit, target } => (unit, Order::Attack(target)),
         };
         let unit = self.unit(id).ok_or(Error::UnknownUnit)?;
@@ -1795,7 +1816,7 @@ impl World {
                     ..
                 } => (target, unit.pos, 1),
                 Role::Vehicle {
-                    order: Order::AttackMove(_),
+                    order: Order::AttackMove(_) | Order::Patrol { .. },
                     ..
                 } => {
                     let Some(target) = self.advance_target(unit) else {
@@ -2036,3 +2057,5 @@ mod travel_test;
 mod advance_fire_tests;
 #[cfg(test)]
 mod advance_tests;
+#[cfg(test)]
+mod patrol_tests;

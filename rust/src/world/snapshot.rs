@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x66";
+const VERSION: &[u8; 4] = b"M25\x67";
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
@@ -28,7 +28,7 @@ const ELECTRONICS: u8 = 128;
 
 impl World {
     /// Little endian, ascending unit ID. Order tags are local to the snapshot
-    /// format. Attack move shares tag 23 with the Rust turn codec.
+    /// format. Attack move and patrol share tags 23 and 24 with the turn codec.
     pub fn snapshot(&self) -> Vec<u8> {
         let mut bytes =
             Vec::with_capacity(32 + 16 * 8 + self.units.len() * 24 + 5 * self.remaining.len());
@@ -212,6 +212,13 @@ impl World {
                     bytes.push(23);
                     bytes.extend(to.x.to_le_bytes());
                     bytes.extend(to.y.to_le_bytes());
+                }
+                Order::Patrol { to, back } => {
+                    bytes.push(24);
+                    for point in [to, back] {
+                        bytes.extend(point.x.to_le_bytes());
+                        bytes.extend(point.y.to_le_bytes());
+                    }
                 }
                 Order::Move(to) | Order::Rally(to) => {
                     bytes.push(if matches!(order, Order::Rally(_)) {
@@ -1682,6 +1689,10 @@ impl Reader<'_> {
             [5] => Order::Idle,
             [7] => Order::Move(self.pos()?),
             [23] => Order::AttackMove(self.pos()?),
+            [24] => Order::Patrol {
+                to: self.pos()?,
+                back: self.pos()?,
+            },
             [10] => Order::Enter(self.pos()?),
             [9] => Order::Rally(self.pos()?),
             [8] => Order::Attack(self.id()?),
@@ -1980,6 +1991,80 @@ mod tests {
     use crate::world::Command;
 
     #[test]
+    fn patrol_preserves_both_endpoints_and_reverses_on_the_arrival_tick() {
+        let land = Land::flat(16, 16).unwrap();
+        let mut w = World::new(land.clone(), 12);
+        let home = Pos { x: 2, y: 3 };
+        let far = Pos { x: 5, ..home };
+        let unit = w.spawn(Player(0), home).unwrap();
+        w.spawn(Player(1), Pos { x: 15, y: 15 }).unwrap();
+        w.issue(Player(0), Command::Patrol { unit, to: far })
+            .unwrap();
+        let mut resumed = World::restore(land.clone(), &w.snapshot()).unwrap();
+        for (x, to, back) in [
+            (3, far, home),
+            (4, far, home),
+            (5, home, far),
+            (4, home, far),
+            (3, home, far),
+            (2, far, home),
+            (3, far, home),
+        ] {
+            w.step().unwrap();
+            resumed.step().unwrap();
+            let bytes = w.snapshot();
+            assert_eq!(resumed.snapshot(), bytes);
+            resumed = World::restore(land.clone(), &bytes).unwrap();
+            let vehicle = resumed.unit(unit).unwrap();
+            assert_eq!(vehicle.pos(), Pos { x, ..home });
+            assert_eq!(vehicle.order(), Order::Patrol { to, back });
+            assert_eq!(resumed.snapshot(), bytes);
+        }
+    }
+
+    #[test]
+    fn patrol_rejects_truncated_invalid_or_ineligible_routes() {
+        let land = Land::flat(16, 16).unwrap();
+        let mut w = World::new(land.clone(), 12);
+        let back = Pos { x: 2, y: 3 };
+        let to = Pos { x: 5, ..back };
+        let unit = w.spawn(Player(0), back).unwrap();
+        let start = Pos { x: 15, y: 15 };
+        let scout = w
+            .spawn_profile(Player(1), start, Combat::STOCK, 100)
+            .unwrap();
+        w.issue(Player(0), Command::Patrol { unit, to }).unwrap();
+        w.step().unwrap();
+        let bytes = w.snapshot();
+        World::restore(land.clone(), &bytes).unwrap();
+        let payload = [24, 5, 0, 3, 0, 2, 0, 3, 0];
+        let tag = bytes
+            .windows(payload.len())
+            .position(|b| b == payload)
+            .unwrap();
+        for end in 0..payload.len() {
+            assert!(Reader(&payload[..end]).order().is_err());
+        }
+        let reject = |bad: &[u8]| {
+            assert!(matches!(
+                World::restore(land.clone(), bad),
+                Err(Error::InvalidSnapshot)
+            ));
+        };
+        // Out-of-map coordinates on either leg, then coincident endpoints.
+        for (offset, value) in [(1, 16), (3, 16), (5, 16), (7, 16), (5, 5)] {
+            let mut bad = bytes.clone();
+            bad[tag + offset] = value;
+            reject(&bad);
+        }
+        let Role::Vehicle { order, .. } = &mut w.units.get_mut(&scout).unwrap().role else {
+            unreachable!()
+        };
+        *order = Order::Patrol { to, back: start };
+        reject(&w.snapshot());
+    }
+
+    #[test]
     fn attack_move_survives_restore_in_transit_and_on_guard() {
         let land = Land::flat(16, 16).unwrap();
         let mut world = World::new(land.clone(), 12);
@@ -1995,7 +2080,7 @@ mod tests {
             .windows(5)
             .position(|bytes| bytes == [23, 3, 0, 4, 0])
             .unwrap();
-        for (offset, value) in [(tag, 24), (tag + 1, 16), (tag + 3, 16)] {
+        for (offset, value) in [(tag, 25), (tag + 1, 16), (tag + 3, 16)] {
             let mut bad = moving.clone();
             bad[offset] = value;
             assert!(matches!(
