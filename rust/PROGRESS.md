@@ -75,6 +75,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Selecting a vehicle type
+
+- Double click in a manual skirmish to select matching vehicles whose
+  centers are on the board. Hold Shift to add them. Only owned vehicles
+  on this layer participate. [Selection tests](src/display/selection.rs)
+  cover timing, panning, selection and pending orders. The filter uses
+  simulation profiles independently of the selected model pack.
+- Rules 125 passed all 177 installed release library checks. The native
+  Mac run produced 391 comparison files including the new guard replay.
+
 ### Heat on visible models
 
 - Finished models turn redder near the thermal limit for their owner.

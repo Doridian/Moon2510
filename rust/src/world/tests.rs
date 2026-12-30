@@ -18,6 +18,80 @@ fn advance(world: &mut World, ticks: u32) {
 }
 
 #[test]
+fn vehicle_type_separates_roles_even_with_identical_combat_profiles() {
+    let mut w = world();
+    let arena = w.spawn(RED, pos(1, 1)).unwrap();
+    let plain = w.spawn_profile(RED, pos(2, 1), Combat::STOCK, 100).unwrap();
+    let carrier = w.place_vehicle(RED, pos(3, 1), true).unwrap();
+    let factory = w.spawn_factory(RED, pos(4, 1)).unwrap();
+    let (builders, builder, _) = construction_world();
+    let roles = [
+        &w.units[&arena],
+        &w.units[&plain],
+        &w.units[&carrier],
+        &builders.units[&builder],
+    ];
+    for (i, a) in roles.iter().enumerate() {
+        for (j, b) in roles.iter().enumerate() {
+            assert_eq!(a.combat, b.combat);
+            assert_eq!(a.same_vehicle_type(b), i == j);
+        }
+    }
+    let site = &w.units[&factory];
+    assert!(!site.same_vehicle_type(site));
+}
+
+#[test]
+fn vehicle_type_compares_equipment_across_damage_reload_and_takeoff() {
+    let mut w = World::new(Land::arena(), 12);
+    let gun = Weapon::test_gun();
+    let profile = Combat {
+        travel: Travel::vehicle(4),
+        weapon: Some(gun),
+        ..Combat::STOCK
+    };
+    let mut deploy = |x, rotor, weapon| {
+        let id = w.spawn_profile(RED, pos(x, 2), profile, 100).unwrap();
+        w.configure_aviation(id, rotor, weapon).unwrap();
+        id
+    };
+    let ground = deploy(1, None, AirWeapon::None);
+    let dual = deploy(2, None, AirWeapon::Shared);
+    let flak = deploy(3, None, AirWeapon::Separate(gun));
+    let plane = deploy(4, Some(false), AirWeapon::None);
+    let rotor = deploy(5, Some(true), AirWeapon::None);
+    let wingman = deploy(6, Some(false), AirWeapon::None);
+    let ship = Combat {
+        travel: Travel::Ship {
+            shallow: 4,
+            deep: 4,
+        },
+        ..profile
+    };
+    let boat = w.spawn_profile(RED, pos(10, 4), ship, 100).unwrap();
+    for (a, b) in [
+        (ground, boat),
+        (ground, dual),
+        (dual, flak),
+        (ground, plane),
+        (plane, rotor),
+    ] {
+        assert!(!w.units[&a].same_vehicle_type(&w.units[&b]));
+    }
+    let mut flying = w.units[&wingman].clone();
+    flying.flight = Some(Flight::cruising());
+    flying.hp -= 1;
+    let Role::Vehicle { reload, order, .. } = &mut flying.role else {
+        unreachable!()
+    };
+    *reload = gun.delay;
+    *order = Order::Move(pos(9, 2));
+    assert!(flying.same_vehicle_type(&w.units[&plane]));
+    flying.combat.weapon.as_mut().unwrap().damage += 1;
+    assert!(!flying.same_vehicle_type(&w.units[&plane]));
+}
+
+#[test]
 fn public_placements_update_fog_before_the_next_tick_or_save() {
     let mut w = world();
     w.spawn(RED, pos(0, 0)).unwrap();

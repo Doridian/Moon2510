@@ -140,6 +140,7 @@ display effects and stay out of saves and tick checksums.
 | Control | Action |
 | --- | --- |
 | Left click | Select one of your vehicles or buildings |
+| Double click your vehicle | Select your matching vehicles in view on this layer in a manual skirmish. Hold Shift to add them. |
 | Drag with the left button | Select your vehicles in a rectangle |
 | Shift and left click or drag | Toggle a vehicle or add vehicles to the selection |
 | Left click or drag on the minimap | Pan without changing selection or issuing an order |
@@ -161,6 +162,7 @@ display effects and stay out of saves and tick checksums.
 | 0–9 or Shift + 0–9 | Recall a group and center the camera, or add its vehicles to the selection with Shift. Unassigned digits keep their usual shortcuts. |
 | A, then right click | Attack-move selected skirmish combat vehicles and guard their destinations |
 | Q, then right click | Patrol between the starting position and the selected tile |
+| W | Hold position with the selected skirmish combat vehicles |
 | S | Stop selected vehicles |
 | Backspace | Cancel placement or undo the last unsent gesture, including a whole group order |
 | Space | Commit one turn and pause |

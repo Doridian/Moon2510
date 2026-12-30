@@ -25,9 +25,9 @@ const CARDS: [Card; 6] = [
         accent: CYAN,
         rows: [
             ("LMB", "Select one unit"),
+            ("DOUBLE LMB", "Same type here"),
             ("LMB DRAG", "Box select"),
-            ("SHIFT+LMB", "Toggle vehicle"),
-            ("SHIFT+DRAG", "Add vehicles"),
+            ("SHIFT+LMB", "Toggle / add box"),
             ("CTRL+0-9", "Assign group"),
             ("0-9", "Recall + center"),
             ("SHIFT+0-9", "Add group"),

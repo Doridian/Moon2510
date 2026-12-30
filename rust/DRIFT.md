@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Selecting matching vehicles at rules 125
+
+[C++ selection](../src/selection.cpp#L1194-L1239) groups visible vehicles
+by chassis and first attachment IDs. Rust saves store the resolved
+profiles. A double click in a manual skirmish compares the role,
+combat stats, anti-air equipment and flight type. Two different designs
+with the same profile may therefore match. Damage, reload and orders
+never affect the comparison. Both clicks must hit the same vehicle
+within 400 ms. The second click adds or replaces the group locally.
+
 ## Local heat warning at rules 125
 
 [C++ model lighting](../src/scenemeshes.cpp#L275-L296) adds red ambient

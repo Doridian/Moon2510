@@ -6,6 +6,39 @@ use moon2510::turns::ORDERS_PER_MACHINE;
 use moon2510::world::{Command, Player, Pos, Unit, UnitId, World};
 use std::collections::BTreeSet;
 
+use std::time::{Duration, Instant};
+
+#[derive(Default)]
+pub(super) struct Clicks {
+    pressed: Option<Instant>,
+    previous: Option<(Instant, UnitId, [f32; 2], bool)>,
+}
+
+impl Clicks {
+    // Match the 200 ms click and 400 ms pair windows from input.cpp.
+    // Require the same vehicle, even if another crosses under the pointer.
+    pub(super) fn release(&mut self, id: UnitId, at: [f32; 2], shift: bool, now: Instant) -> bool {
+        let previous = self.previous.take();
+        if !self
+            .pressed
+            .take()
+            .is_some_and(|start| now.duration_since(start) <= Duration::from_millis(200))
+        {
+            return false;
+        }
+        if let Some((last, unit, [x, y], adding)) = previous
+            && id == unit
+            && shift == adding
+            && now.duration_since(last) <= Duration::from_millis(400)
+            && (x - at[0]).abs().max((y - at[1]).abs()) < 5.
+        {
+            return true;
+        }
+        self.previous = Some((now, id, at, shift));
+        false
+    }
+}
+
 pub(super) enum GroupOrder {
     Move(Pos),
     Waypoint(Pos),
@@ -222,6 +255,7 @@ impl App {
         if button == ElementState::Pressed {
             self.drag_start = None;
             if view.on_board(&c, cursor) {
+                self.clicks.pressed = Some(super::presentation_time());
                 self.drag_start = Some(self.cursor);
                 return Ok(());
             }
@@ -237,6 +271,7 @@ impl App {
         let Some([left, top, right, bottom]) = rect else {
             return self.click(size, MouseButton::Left);
         };
+        self.clicks = Clicks::default();
         self.placing = None;
         self.advance = None;
         self.orbital = None;
@@ -419,6 +454,59 @@ mod tests {
         app.select_button(SIZE, ElementState::Released).unwrap();
         assert_eq!(app.selected, BTreeSet::from([a, b]));
         (app, [a, b], enemy)
+    }
+
+    #[test]
+    fn repeated_click_requires_two_short_clicks_on_the_same_vehicle() {
+        let (_, [a, b], _) = squad();
+        let base = crate::display::presentation_time();
+        let mut clicks = Clicks::default();
+        let mut click = |start, end, id, x, shift| {
+            clicks.pressed = Some(base + Duration::from_millis(start));
+            clicks.release(id, [x, 40.], shift, base + Duration::from_millis(end))
+        };
+        assert!(!click(0, 200, a, 10., false));
+        assert!(click(400, 600, a, 14., false));
+        assert!(!click(650, 680, a, 10., false));
+        assert!(!click(700, 901, a, 10., false));
+        assert!(!click(910, 930, a, 10., false));
+        assert!(!click(1300, 1331, a, 10., false));
+        assert!(!click(1340, 1360, b, 10., false));
+        assert!(!click(1370, 1390, b, 15., false));
+        assert!(!click(1400, 1420, b, 15., true));
+        assert!(click(1430, 1450, b, 15., true));
+    }
+
+    #[test]
+    fn double_click_selects_matching_vehicles_in_view_and_leaves_orders_alone() -> crate::Result<()>
+    {
+        let (mut app, [a, b], _) = squad();
+        app.key(KeyCode::KeyW)?;
+        let orders = app.inputs.clone();
+        let saved = app.state.as_ref().unwrap().game.save();
+        left_click(&mut app, 3, 5);
+        assert_eq!(app.single(), Some(a));
+        left_click(&mut app, 3, 5);
+        assert_eq!(app.selected, BTreeSet::from([a, b]));
+        assert_eq!(app.inputs, orders);
+        assert!(app.state.as_ref().unwrap().game.save() == saved);
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
+        // Place the left edge of the view between the two tanks.
+        app.camera.zoom = 5.;
+        let state = app.state.as_ref().unwrap();
+        let (c, view, _) = app.pointer(SIZE, state.game.world());
+        app.camera.focus = [
+            4.5 + c.w * 0.5
+                / (view.center(Pos { x: 1, y: 0 })[0] - view.center(Pos { x: 0, y: 0 })[0]),
+            5.5,
+        ];
+        let (_, view, _) = app.pointer(SIZE, state.game.world());
+        assert!(!view.on_board(&c, view.center(Pos { x: 3, y: 5 })));
+        left_click(&mut app, 5, 5);
+        left_click(&mut app, 5, 5);
+        assert_eq!(app.single(), Some(b));
+        Ok(())
     }
 
     #[test]

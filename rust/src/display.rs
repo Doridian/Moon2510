@@ -188,6 +188,7 @@ struct App {
     inspecting_tick: bool,
     review_back: usize,
     drag_start: Option<[f32; 2]>,
+    clicks: selection::Clicks,
     panning_map: bool,
     grab: Option<(moon2510::mission::Layer, [f32; 2])>,
     placing: Option<Building>,
@@ -271,6 +272,7 @@ impl App {
             inspecting_tick: false,
             review_back: 0,
             drag_start: None,
+            clicks: selection::Clicks::default(),
             panning_map: false,
             grab: None,
             placing: None,
@@ -514,6 +516,8 @@ impl App {
     }
 
     fn click(&mut self, size: PhysicalSize<u32>, button: MouseButton) -> Result<()> {
+        // Consume the prior press even if this click belongs to a panel.
+        let mut clicks = std::mem::take(&mut self.clicks);
         if self.replay_clean() {
             return Ok(());
         }
@@ -748,6 +752,33 @@ impl App {
             self.advance = None;
             self.orbital = None;
             let friendly = hit.filter(|u| u.player() == state.player);
+            if let Some(unit) = friendly
+                && unit.building().is_none()
+                && !state.auto
+                && state.playback.is_none()
+                && state.game.objective() == crate::Objective::None
+                && !state.finished()
+            {
+                let repeated = clicks.release(unit.id(), cursor, self.shift, presentation_time());
+                self.clicks = clicks;
+                if repeated {
+                    let stacks = view.stacks(world, state.player);
+                    self.selected.retain(|&id| {
+                        self.shift && world.unit(id).is_some_and(|u| u.building().is_none())
+                    });
+                    self.selected.insert(unit.id());
+                    for other in world.units().filter(|u| {
+                        u.player() == state.player
+                            && u.layer() == unit.layer()
+                            && unit.same_vehicle_type(u)
+                    }) {
+                        if view.on_board(&c, view.placement(other, &stacks).0) {
+                            self.selected.insert(other.id());
+                        }
+                    }
+                    return Ok(());
+                }
+            }
             selection::toggle(&mut self.selected, world, friendly, self.shift);
         } else if button == MouseButton::Right && self.selected.len() > 1 {
             let order = hit
@@ -862,6 +893,7 @@ impl App {
         ) {
             return Ok(());
         }
+        self.clicks = selection::Clicks::default();
         if key == KeyCode::F12 {
             return self.capture_window();
         }
@@ -1488,7 +1520,19 @@ impl App {
     }
 
     fn accept_pointer(&mut self, event: &WindowEvent, size: PhysicalSize<u32>) -> bool {
+        if matches!(
+            event,
+            WindowEvent::MouseWheel { .. }
+                | WindowEvent::PinchGesture { .. }
+                | WindowEvent::MouseInput {
+                    button: MouseButton::Middle | MouseButton::Right,
+                    ..
+                }
+        ) {
+            self.clicks = selection::Clicks::default();
+        }
         if update_cursor(event, size, &mut self.cursor, &mut self.cursor_size) {
+            self.clicks = selection::Clicks::default();
             self.panning_map = false;
             self.grab = None;
             self.drag_start = None;
@@ -1675,6 +1719,7 @@ impl ApplicationHandler for App {
                 ..
             } => {
                 if state.is_pressed() && self.step_pressed(size) {
+                    self.clicks = selection::Clicks::default();
                     if let Err(error) = self.step_once() {
                         self.fail(events, error);
                         return;

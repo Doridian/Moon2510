@@ -604,6 +604,21 @@ impl Unit {
         self.combat.weapon.map(|w| w.damage)
     }
 
+    /// Compare the deployed vehicle designs for selection. Skirmish saves
+    /// retain resolved profiles in place of chassis and attachment IDs.
+    /// The caller filters by owner, layer and visibility.
+    pub fn same_vehicle_type(&self, other: &Self) -> bool {
+        let same_role = match (&self.role, &other.role) {
+            (Role::Vehicle { kind: a, .. }, Role::Vehicle { kind: b, .. }) => a == b,
+            (Role::Builder { .. }, Role::Builder { .. }) => true,
+            _ => false,
+        };
+        same_role
+            && self.combat == other.combat
+            && self.air.weapon == other.air.weapon
+            && self.flight.map(|f| f.rotor) == other.flight.map(|f| f.rotor)
+    }
+
     pub fn is_carrier(&self) -> bool {
         matches!(
             self.role,
