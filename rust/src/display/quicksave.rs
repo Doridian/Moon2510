@@ -31,36 +31,51 @@ impl App {
         if bytes.len() > MAX_SAVE {
             return Err("Checkpoint exceeds the save size limit".into());
         }
-        let stem = format!("moon-p{}-t{}", state.player.0, state.game.world().tick());
-        // Each participant may share a folder with another running client.
-        // Let exclusive creation decide which name is free.
-        for index in 0..NAMES_PER_TICK {
-            let name = if index == 0 {
-                format!("{stem}.save")
-            } else {
-                format!("{stem}-{index}.save")
-            };
-            // Keep the requested end-of-match filename available even
-            // through a directory alias or on a case-insensitive volume.
-            if state
-                .save
-                .as_deref()
-                .and_then(|path| Path::new(path).file_name())
-                .is_some_and(|leaf| leaf.eq_ignore_ascii_case(std::ffi::OsStr::new(&name)))
-            {
-                continue;
-            }
-            match write_new(&directory.join(&name), &bytes) {
-                Ok(()) => {
-                    self.notice = Some(format!("Saved {name}"));
-                    return Ok(());
-                }
-                Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
-                Err(e) => return Err(format!("Could not save {name}: {e}").into()),
-            }
-        }
-        Err("All quicksave names for this turn are taken".into())
+        let name = export_in(
+            directory,
+            state.save.as_deref(),
+            state.player.0,
+            state.game.world().tick(),
+            false,
+            &bytes,
+        )?;
+        self.notice = Some(format!("Saved {name}"));
+        Ok(())
     }
+}
+
+pub(super) fn export_in(
+    directory: &Path,
+    reserved: Option<&str>,
+    slot: u8,
+    tick: u64,
+    recovery: bool,
+    bytes: &[u8],
+) -> Result<String> {
+    let stem = format!("moon-p{slot}-t{tick}");
+    let extension = if recovery { "resume" } else { "save" };
+    let reserved = reserved.and_then(|path| Path::new(path).file_name());
+    // Each participant may share a folder with another running client.
+    // Let exclusive creation decide which name is free.
+    for index in 0..NAMES_PER_TICK {
+        let name = if index == 0 {
+            format!("{stem}.{extension}")
+        } else {
+            format!("{stem}-{index}.{extension}")
+        };
+        // Keep the requested end-of-match filename available even
+        // through a directory alias or on a case-insensitive volume.
+        if reserved.is_some_and(|leaf| leaf.eq_ignore_ascii_case(std::ffi::OsStr::new(&name))) {
+            continue;
+        }
+        match write_new(&directory.join(&name), bytes) {
+            Ok(()) => return Ok(name),
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("Could not save {name}: {e}").into()),
+        }
+    }
+    let kind = if recovery { "recovery" } else { "quicksave" };
+    Err(format!("All {kind} names for this turn are taken").into())
 }
 
 #[cfg(test)]
@@ -84,6 +99,24 @@ mod tests {
         let result = test(&dir);
         fs::remove_dir_all(dir)?;
         result
+    }
+
+    #[test]
+    fn recovery_exports_skip_existing_and_reserved_names() -> Result<()> {
+        in_dir("resume", |dir| {
+            let first = export_in(dir, None, 15, 42, true, b"first")?;
+            assert_eq!(first, "moon-p15-t42.resume");
+            let reserved = Some("./MOON-P15-T42-1.RESUME");
+            let next = export_in(dir, reserved, 15, 42, true, b"next")?;
+            assert_eq!(next, "moon-p15-t42-2.resume");
+            assert!(!dir.join("moon-p15-t42-1.resume").exists());
+            assert_eq!(fs::read(dir.join(first))?, b"first");
+            assert_eq!(fs::read(dir.join(next))?, b"next");
+            let save = export_in(dir, None, 15, 42, false, b"save")?;
+            assert_eq!(save, "moon-p15-t42.save");
+            assert_eq!(fs::read_dir(dir)?.count(), 3);
+            Ok(())
+        })
     }
 
     #[test]

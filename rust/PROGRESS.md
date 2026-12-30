@@ -75,6 +75,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Saving after a disconnect
+
+- The [graphical client](README.md#recover-from-a-disconnect) offers
+  F7 on a failed network turn. A [loopback test](src/display/rescue_test.rs)
+  drops the guest with a cancellation pending, then uses the exported
+  recovery to rejoin under a new host. The failed cancellation never
+  spends a sequence number.
+- Mac and Linux passed strict Clippy, 784 library, 82 terminal and
+  263 graphical tests. All 80 comparison files matched. A live match
+  used each platform's graphical recovery at tick 5, changed hosts
+  at tick 20 and matched continuous play through tick 65.
+- Offscreen wgpu checks on Mac exposed a local Bookmarks overlap
+  with the clock and production control. The corrected layout has
+  independent hitboxes. The disconnect panel was also rendered offscreen.
+
 ### Pausing production at rules 109
 
 - [Production pause](README.md#skirmish-production) belongs to a

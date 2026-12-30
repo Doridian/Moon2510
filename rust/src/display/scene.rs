@@ -1583,12 +1583,17 @@ impl super::App {
         } else {
             (title, 2.)
         };
+        let (clock_width, status_left) = if bookmarks::enabled(state) {
+            (128., 1038.)
+        } else {
+            (146., 942.)
+        };
         let tick = format!("TICK {:05}", world.tick());
         c.text(
             793.,
             time_y,
             &tick,
-            (146. / (9. * tick.len() as f32)).min(1.6),
+            (clock_width / (9. * tick.len() as f32)).min(1.6),
             MUTED,
         );
         let status = if at_limit && !done {
@@ -1645,7 +1650,7 @@ impl super::App {
                 format!("{mode} {}X", self.speed as u32)
             }
         };
-        let scale = ((c.w - 968.) / (9. * status.len() as f32)).min(max_scale);
+        let scale = ((c.w - 26. - status_left) / (9. * status.len() as f32)).min(max_scale);
         c.text(
             c.w - 26. - status.len() as f32 * 9. * scale,
             time_y,

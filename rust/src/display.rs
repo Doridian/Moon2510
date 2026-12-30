@@ -10,6 +10,10 @@ mod idle;
 mod light;
 mod models;
 mod quicksave;
+mod rescue;
+mod rescue_panel;
+#[cfg(test)]
+mod rescue_test;
 mod scene;
 mod selection;
 mod terrain;
@@ -100,7 +104,8 @@ struct App {
     save_after_exchange: bool,
     results_hidden: bool,
     state: Option<Match>,
-    exchange: Option<JoinHandle<std::result::Result<Match, String>>>,
+    exchange: Option<JoinHandle<(Match, std::result::Result<(), String>)>>,
+    rescue: Option<rescue::Rescue>,
     next: Instant,
     frame_index: usize,
     running: bool,
@@ -160,6 +165,7 @@ impl App {
             speed: Speed::Normal,
             state: Some(state),
             exchange: None,
+            rescue: None,
             next: presentation_time() + Duration::from_millis(500),
             frame_index: TICKS_PER_TURN,
             error: None,
@@ -907,8 +913,8 @@ impl App {
                 .take()
                 .expect("the peer belongs to the current match");
             self.exchange = Some(std::thread::spawn(move || {
-                state.advance(commands).map_err(|e| e.to_string())?;
-                Ok(state)
+                let result = state.advance(commands).map_err(|e| e.to_string());
+                (state, result)
             }));
             if let Some(window) = &self.window {
                 window.set_title("Moon2510 | Waiting for peers");
@@ -1040,18 +1046,45 @@ impl App {
         Ok(())
     }
 
-    fn poll(&mut self, events: &ActiveEventLoop) -> Result<()> {
-        if let Some(job) = self.exchange.take_if(|job| job.is_finished()) {
-            self.state = Some(job.join().map_err(|_| "network worker stopped")??);
+    fn finish_exchange(&mut self) -> Result<()> {
+        let job = self.exchange.take().ok_or("no pending network turn")?;
+        let (state, result) = job.join().map_err(|_| "network worker stopped")?;
+        if let Err(message) = result {
+            let rescue = rescue::Rescue::capture(&state, &message)
+                .map_err(|e| format!("{message}. Could not capture recovery data: {e}"))?;
+            let Some(rescue) = rescue else {
+                return Err(message.into());
+            };
+            self.running = false;
+            self.save_after_exchange = false;
+            self.error = Some(message.into());
+            self.rescue = Some(rescue);
             if let Some(window) = &self.window {
-                window.set_title("Moon2510");
+                window.set_title("Moon2510 | Network turn stopped");
+                window.request_redraw();
             }
-            self.after_turn();
-            if std::mem::take(&mut self.save_after_exchange)
-                && let Err(e) = self.quicksave()
-            {
-                self.notice = Some(e.to_string());
-            }
+            return Ok(());
+        }
+        self.state = Some(state);
+        if let Some(window) = &self.window {
+            window.set_title("Moon2510");
+        }
+        self.after_turn();
+        if std::mem::take(&mut self.save_after_exchange)
+            && let Err(e) = self.quicksave()
+        {
+            self.notice = Some(e.to_string());
+        }
+        Ok(())
+    }
+
+    fn poll(&mut self, events: &ActiveEventLoop) -> Result<()> {
+        if self.exchange.as_ref().is_some_and(|job| job.is_finished()) {
+            self.finish_exchange()?;
+        }
+        if self.rescue.is_some() {
+            events.set_control_flow(ControlFlow::Wait);
+            return Ok(());
         }
         self.present(presentation_time())?;
         if self.frame_index == TICKS_PER_TURN
@@ -1097,12 +1130,16 @@ impl App {
     }
 
     fn redraw(&mut self, size: PhysicalSize<u32>) -> Result<()> {
-        if let Some(state) = &self.state {
-            let mut c = Canvas::new(size.width, size.height);
+        let mut c = Canvas::new(size.width, size.height);
+        if let Some(rescue) = &self.rescue {
+            rescue.draw(&mut c);
+        } else if let Some(state) = &self.state {
             self.frame(&mut c, state);
-            if let Some(gpu) = &mut self.gpu {
-                gpu.draw(&c)?;
-            }
+        } else {
+            return Ok(());
+        }
+        if let Some(gpu) = &mut self.gpu {
+            gpu.draw(&c)?;
         }
         Ok(())
     }
@@ -1145,6 +1182,22 @@ impl ApplicationHandler for App {
                 }
                 return;
             }
+            WindowEvent::KeyboardInput { event, .. } if self.rescue.is_some() => {
+                if event.state.is_pressed() && !event.repeat {
+                    match event.physical_key {
+                        PhysicalKey::Code(KeyCode::Escape) => events.exit(),
+                        PhysicalKey::Code(KeyCode::F7) => {
+                            if let Some(rescue) = &mut self.rescue {
+                                rescue.save_in(std::path::Path::new("."));
+                                window.request_redraw();
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                return;
+            }
+            _ if self.rescue.is_some() => return,
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = [position.x as f32, position.y as f32];
                 if self.drag_start.is_some()

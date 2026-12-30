@@ -41,7 +41,7 @@ pub(in crate::display) struct Bookmarks {
     message: Option<String>,
 }
 
-fn enabled(state: &Match) -> bool {
+pub(super) fn enabled(state: &Match) -> bool {
     state.peer.is_none()
         && state.recovery.is_none()
         && state.recording.is_none()
@@ -52,7 +52,13 @@ fn launcher(state: &Match) -> [f32; 4] {
     let second_line = state.game.objective() != crate::Objective::None
         || state.game.world().builder_skirmish()
         || state.game.world().team(state.player).is_some();
-    [818., if second_line { 6. } else { 19. }, 114., 24.]
+    // The clock ends at x=921. Leave the status its own column and
+    // keep the production button below this one, including its hitbox.
+    if state.game.world().can_pause_production(state.player) && !state.auto {
+        [928., if second_line { 1. } else { 17. }, 102., 15.]
+    } else {
+        [928., if second_line { 6. } else { 19. }, 102., 24.]
+    }
 }
 
 fn origin(c: &Canvas) -> [f32; 2] {
@@ -235,7 +241,7 @@ impl App {
         }
         let [x, y, w, h] = launcher(state);
         c.rect(x, y, w, h, BUTTON);
-        c.text(x + 8., y + 7., "BOOKMARKS", 1.22, ACCENT);
+        c.text(x + 6., y + (h - 9.) * 0.5, "BOOKMARKS", 1.1, ACCENT);
         let b = &self.bookmarks;
         if !b.open {
             return;
@@ -408,6 +414,24 @@ mod tests {
         assert_eq!(saved(&app), expected);
         let state = app.state.as_ref().unwrap();
         assert_eq!(app.visible_world(state).tick(), TICKS_PER_TURN as u64 + 1);
+        Ok(())
+    }
+
+    #[test]
+    fn launcher_clears_clock_production_and_status() -> Result<()> {
+        let mut state = client().state.unwrap();
+        for game in [
+            client().state.unwrap().game,
+            crate::terminal::team_fixture()?,
+            moon2510::skirmish::builders(2, 12)?,
+        ] {
+            state.game = game;
+            let [x, y, w, h] = launcher(&state);
+            let pause =
+                super::super::production_pause_box(state.game.world(), state.player).unwrap();
+            assert!(x > 793. + 128. && x + w < 1038.);
+            assert!(y + h < pause[1]);
+        }
         Ok(())
     }
 

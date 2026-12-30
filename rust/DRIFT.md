@@ -276,6 +276,15 @@ screen holds a copy of the recovery file it read. Cancelling a failed
 connection and retrying uses that same copy. Reopen setup to load a
 different one.
 
+## Recovery after a stopped graphical match
+
+The Rust [disconnect panel](src/display/rescue.rs) keeps the last
+confirmed recovery data in memory when a network turn fails during a
+skirmish. It releases the sockets immediately. Export is explicit and
+the process still reports the original error on exit. A pending F8
+request never writes an unconfirmed state. F7 exports a recovery file
+for normal rollback negotiation. There is no automatic reconnection.
+
 ## Manual saves
 
 The Rust F8 save belongs to the computer that requested it. It contains

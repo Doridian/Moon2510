@@ -81,6 +81,10 @@ jobs:
             --trace --save resumed.save >> resumed.txt
           diff -u verified/ticks.txt resumed.txt
           diff -q verified/final.save resumed.save
+      - name: Export a graphical recovery file after a lost peer
+        run: |
+          MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 display::rescue_test
+          test -s verified/rescue.resume
       - name: Resume with skirmish rockets in flight
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib rocket_interchange
       - name: Resume during an ore delivery and factory production

@@ -124,6 +124,7 @@ display effects and stay out of saves and tick checksums.
 | Enter | Run or pause |
 | Tab or Shift+Tab | Toggle 8× or 64× playback in a local game or replay. Actual speed depends on simulation load. |
 | F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
+| F7 | Export a recovery file after a network skirmish stops unexpectedly |
 | F8 | Write the confirmed skirmish turn to a new save file |
 | F5 or F9 | Save or restore the selected local bookmark. Restoring leaves the game paused. |
 | Home | Recenter on your side or follow the mission vehicle in a demo |
@@ -1931,6 +1932,16 @@ including slot 0. A disconnect ends the connection. A lost confirmation can
 reach only some players. Use recovery files when a common save is unavailable.
 
 ### Recover from a disconnect
+
+If the graphical skirmish shows **Network turn stopped**, press **F7**
+before closing the window. This writes a new file such as
+`moon-p0-t35.resume` in the working directory. You can retry a failed
+write. After success, repeated presses leave the file alone. Each player
+can export their own file, even without a previous `--autosave` option.
+Use `--autosave` for protection if the entire process closes.
+
+Press Escape and restart with `--recover`. A failed order batch is
+discarded. Check the agreed tick and reissue any orders that rolled back.
 
 For an Arena recovery, each player can reopen the network form with
 `skirmish --recover p0.resume --autosave p0-next.resume`, substituting
