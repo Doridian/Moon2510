@@ -1822,7 +1822,7 @@ impl super::App {
             c.text(
                 660.,
                 y + 40.,
-                "A ATTACK MOVE   Q PATROL   RMB DESTINATION",
+                "A ATTACK MOVE   Q PATROL   W HOLD POSITION",
                 1.25,
                 GOLD,
             );
@@ -2068,6 +2068,9 @@ impl super::App {
             help.push_str("   8 NEXT AA");
         }
         if !state.auto && self.placing.is_none() && self.orbital.is_none() {
+            if self.advance.is_none() && state.game.objective() == crate::Objective::None {
+                help.push_str("   I NEXT IDLE");
+            }
             if self.advance.is_none()
                 && self.selected.iter().any(|&id| {
                     world.unit(id).is_some_and(|u| u.player() == player) && world.can_waypoint(id)

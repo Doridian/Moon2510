@@ -10,6 +10,7 @@ pub(super) enum GroupOrder {
     Move(Pos),
     Waypoint(Pos),
     Advance(Advance, Pos),
+    Hold,
     Attack(UnitId),
     Stop,
 }
@@ -235,7 +236,13 @@ impl App {
         if state.auto || state.finished() {
             return Ok(());
         }
-        let world = self.visible_world(state);
+        // Holding targets the tile where the next turn starts. An earlier
+        // presentation frame could otherwise send a moving unit backwards.
+        let world = if matches!(order, GroupOrder::Hold) {
+            state.game.world()
+        } else {
+            self.visible_world(state)
+        };
         let units: Vec<_> = self
             .selected
             .iter()
@@ -251,7 +258,7 @@ impl App {
             })
             .filter(|u| match order {
                 GroupOrder::Waypoint(_) => world.can_waypoint(u.id()),
-                GroupOrder::Advance(..) => world.can_attack_move(u.id()),
+                GroupOrder::Advance(..) | GroupOrder::Hold => world.can_attack_move(u.id()),
                 GroupOrder::Attack(target) => {
                     world.unit(target).is_some_and(|t| can_fire(world, u, t))
                 }
@@ -279,6 +286,14 @@ impl App {
                     Advance::Patrol => Command::Patrol { unit, to },
                 })?
             }
+            GroupOrder::Hold => units
+                .into_iter()
+                .filter_map(|unit| world.unit(unit))
+                .map(|u| Command::AttackMove {
+                    unit: u.id(),
+                    to: u.pos(),
+                })
+                .collect(),
             GroupOrder::Stop => units
                 .into_iter()
                 .map(|unit| Command::Stop { unit })
@@ -548,6 +563,55 @@ mod tests {
         app.key(KeyCode::Backspace)?;
         assert!(app.inputs.is_empty());
         assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        Ok(())
+    }
+
+    #[test]
+    fn hold_guards_each_eligible_tile_and_undo_restores_pending_moves() -> crate::Result<()> {
+        let (mut app, units, enemy) = squad();
+        app.group_order(GroupOrder::Move(Pos { x: 17, y: 9 }))?;
+        let moves = app.inputs.clone();
+        assert_eq!(moves.len(), 2);
+        let w = app.state.as_ref().unwrap().game.world();
+        let factory = w.units().find(|u| u.is_factory()).unwrap().id();
+        let expected = units.map(|unit| Command::AttackMove {
+            unit,
+            to: w.unit(unit).unwrap().pos(),
+        });
+        app.selected.extend([factory, enemy]);
+        app.key(KeyCode::KeyW)?;
+        assert_eq!(app.inputs[moves.len()..], expected);
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(app.inputs, moves);
+        app.selected = [factory, enemy].into();
+        assert!(app.group_order(GroupOrder::Hold).is_err());
+        assert_eq!(app.inputs, moves);
+        Ok(())
+    }
+
+    #[test]
+    fn hold_uses_the_confirmed_position_during_turn_playback() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(32, 16)?, 4);
+        let unit = w.spawn(Player(0), Pos { x: 3, y: 5 })?;
+        w.spawn(Player(1), Pos { x: 27, y: 5 })?;
+        let mut state = client().state.unwrap();
+        state.game = Session::new(w, 2)?;
+        let mut app = App::new(state);
+        app.queue(&[Command::Move {
+            unit,
+            to: Pos { x: 16, y: 5 },
+        }])?;
+        app.submit()?;
+        let state = app.state.as_ref().unwrap();
+        let to = state.game.world().unit(unit).unwrap().pos();
+        assert_ne!(app.visible_world(state).unit(unit).unwrap().pos(), to);
+        app.key(KeyCode::KeyW)?;
+        let hold = Command::AttackMove { unit, to };
+        assert_eq!(app.inputs, [hold]);
+        app.submit()?;
+        let guard = app.state.as_ref().unwrap().game.world().unit(unit).unwrap();
+        assert_eq!(guard.pos(), to);
+        assert_eq!(guard.command(), Some(hold));
         Ok(())
     }
 

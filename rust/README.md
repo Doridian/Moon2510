@@ -1630,8 +1630,14 @@ The Rust client cannot join C++ peers or read their saves and recordings.
 Select an armed ground vehicle or ship, press **A** and right click
 a tile. It stops to fire at visible enemies in range, resumes the route
 when clear and guards the destination until you give another order.
-To guard in place, right click its current tile after pressing A.
-In the terminal use `advance UNIT X Y` and `stop UNIT`.
+Press **W** to have each selected combatant defend its own tile.
+This uses the last confirmed position, which can be a few ticks
+ahead of the animation. Backspace undoes the whole unsent order.
+In the terminal use `advance UNIT X Y`, `hold UNIT` and `stop UNIT`.
+
+Press **I** to find your next idle vehicle or builder. **Shift+I**
+cycles backward. Units with a pending order stay off the list until
+you undo it or the turn is confirmed. Guards and patrols remain on duty.
 
 Groups use formation positions. Aircraft, builders and unarmed units
 keep their orders. Orange chevrons mark your destinations. Press A,

@@ -6,6 +6,7 @@ pub(super) use browser::browse;
 mod facing;
 mod gpu;
 mod groups;
+mod idle;
 mod light;
 mod models;
 mod quicksave;
@@ -799,6 +800,17 @@ impl App {
             KeyCode::KeyC => self.order_courier()?,
             KeyCode::KeyA => self.begin_advance(Advance::AttackMove)?,
             KeyCode::KeyQ => self.begin_advance(Advance::Patrol)?,
+            KeyCode::KeyI => self.next_idle()?,
+            KeyCode::KeyW
+                if self.state.as_ref().is_some_and(|s| {
+                    s.game.objective() == crate::Objective::None && !s.auto && !s.finished()
+                }) =>
+            {
+                self.group_order(GroupOrder::Hold)?;
+                self.advance = None;
+                self.drag_start = None;
+                self.placing = None;
+            }
             KeyCode::KeyX => self.cancel_order()?,
             KeyCode::KeyV => self.production_key(key)?,
             KeyCode::KeyB => {

@@ -1427,7 +1427,14 @@ fn read_at(
             out,
             "Both orders pause to fire at visible enemies in range, then resume."
         )?;
-        writeln!(out, "Use stop UNIT or move UNIT X Y to end either route.")?;
+        writeln!(
+            out,
+            "hold UNIT guards its current tile and fires at visible enemies in range."
+        )?;
+        writeln!(
+            out,
+            "Use stop UNIT or move UNIT X Y to end any of these orders."
+        )?;
     }
     if world
         .units()
@@ -1507,7 +1514,10 @@ fn orbital_name(building: Orbital) -> &'static str {
     }
 }
 
-fn command(input: &str) -> Result<Command, &'static str> {
+fn parse_command(
+    input: &str,
+    owned_position: impl FnOnce(UnitId) -> Option<Pos>,
+) -> Result<Command, &'static str> {
     let id = |s: &str| {
         s.parse()
             .ok()
@@ -1599,6 +1609,12 @@ fn command(input: &str) -> Result<Command, &'static str> {
                 },
             },
             ["advance", ..] => return Err("expected advance UNIT X Y"),
+            ["hold", unit] => {
+                let unit = id(unit)?;
+                let to = owned_position(unit).ok_or("unknown player unit")?;
+                Command::AttackMove { unit, to }
+            }
+            ["hold", ..] => return Err("expected hold UNIT"),
             ["patrol", unit, x, y] => Command::Patrol {
                 unit: id(unit)?,
                 to: Pos {
@@ -1657,6 +1673,13 @@ fn commands_on(
     if line.is_empty() {
         return Ok(Vec::new());
     }
+    // Anchor hold to the confirmed tile, even after an earlier order in this batch.
+    let owned_position = |id| {
+        world
+            .unit(id)
+            .filter(|u| u.player() == player && u.layer() == layer)
+            .map(Unit::pos)
+    };
     // Try the entire batch on a private copy. Two build requests can each
     // be affordable alone while the pair would overdraw the same account.
     let mut preview = world.clone();
@@ -1678,7 +1701,8 @@ fn commands_on(
                 .ok_or("Invalid ID")?,
             }
         } else {
-            let cmd = command(text).map_err(|e| format!("Command {n}, {e}"))?;
+            let cmd =
+                parse_command(text, owned_position).map_err(|e| format!("Command {n}, {e}"))?;
             if world.tutorial_ed2() && matches!(cmd, Command::Produce { .. }) {
                 return Err("Use sell ID after recycling".into());
             }
@@ -2281,6 +2305,10 @@ pub(crate) fn aircraft_stack(
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    fn command(input: &str) -> Result<Command, &'static str> {
+        parse_command(input, |_| None)
+    }
 
     fn duel_results(mut w: World, a: UnitId, b: UnitId) -> crate::Result<Vec<String>> {
         w.issue(Player(0), Command::Attack { unit: a, target: b })?;
@@ -2928,6 +2956,7 @@ mod tests {
                 assert_eq!(text.matches("Vehicle, cargo").count(), 2);
                 assert_eq!(text.contains(status), viewer == owner);
                 assert_eq!(text.contains("advance UNIT X Y"), viewer != ally);
+                assert_eq!(text.contains("hold UNIT"), viewer != ally);
                 assert_eq!(text.contains("patrol UNIT X Y"), viewer != ally);
                 assert_eq!(text.contains("waypoint UNIT X Y"), viewer != ally);
             }
@@ -2937,6 +2966,58 @@ mod tests {
         let mut out = Vec::new();
         draw(&w, owner, &mut out)?;
         assert!(!String::from_utf8(out)?.contains("Guard 4,4"));
+        Ok(())
+    }
+
+    #[test]
+    fn hold_guards_the_confirmed_tile_even_after_another_move() -> crate::Result<()> {
+        let mut w = game();
+        let owner = Player(0);
+        let unit = UnitId::new(1).unwrap();
+        let destination = Pos { x: 7, y: 4 };
+        let moving = Command::Move {
+            unit,
+            to: destination,
+        };
+        w.issue(owner, moving)?;
+        w.step()?;
+        let at = w.unit(unit).unwrap().pos();
+        assert_ne!(at, destination);
+        let mut out = Vec::new();
+        let input = b"move 1 7 4, hold 1\n";
+        let orders = read_turn(&w, owner, &input[..], &mut out)?.unwrap();
+        assert!(String::from_utf8(out)?.contains("hold UNIT"));
+        let guard = Command::AttackMove { unit, to: at };
+        assert_eq!(orders, [moving, guard]);
+        assert_eq!(w.unit(unit).unwrap().command(), Some(moving));
+        for order in orders {
+            w.issue(owner, order)?;
+        }
+        w.step()?;
+        assert_eq!(w.unit(unit).unwrap().pos(), at);
+        assert_eq!(w.unit(unit).unwrap().command(), Some(guard));
+        Ok(())
+    }
+
+    #[test]
+    fn hold_never_resolves_other_players_or_other_layers() -> crate::Result<()> {
+        let owner = Player(0);
+        let game = team_fixture()?;
+        // Teammate, visible enemy, hidden enemy and absent ID all fail alike.
+        for id in [3, 4, 5, 999] {
+            let line = format!("stop 1, hold {id}");
+            assert_eq!(
+                commands(game.world(), owner, &line).unwrap_err(),
+                "Command 2, unknown player unit"
+            );
+        }
+        let w = tunnel_fixture();
+        for (layer, line) in [(Layer::Surface, "hold 2"), (Layer::Tunnel, "hold 1")] {
+            assert_eq!(
+                commands_on(&w, owner, layer, line).unwrap_err(),
+                "Command 1, unknown player unit"
+            );
+        }
         Ok(())
     }
 
@@ -3205,7 +3286,7 @@ mod tests {
         assert!(!view.contains("b3"));
         assert_eq!(view.matches("Vehicle, cargo").count(), 2);
         assert!(view.lines().any(|s| s.contains("  ?  ?")));
-        for cmd in ["attack 1", "stop"] {
+        for cmd in ["attack 1", "stop", "hold"] {
             let error = |id| commands(&w, player, &format!("{cmd} {id}")).unwrap_err();
             assert_eq!(error(3), error(999));
         }
@@ -3687,6 +3768,11 @@ mod tests {
             "advance 2 5 7",
             "advance 1 -1 7",
             "advance 1 5 16",
+            "hold",
+            "hold 0",
+            "hold 2",
+            "hold 3",
+            "hold 1 5 7",
             "patrol 1 5",
             "patrol 0 5 7",
             "patrol 2 5 7",

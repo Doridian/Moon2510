@@ -75,6 +75,15 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Holding position and finding idle vehicles
+
+- **W** orders selected skirmish combatants to hold their own tiles.
+  **I** and **Shift+I** cycle idle vehicles, including builders.
+  The terminal accepts `hold UNIT`. See [attack-move](README.md#skirmish-attack-move).
+- No new order encoding. Mac and Linux passed strict Clippy, 775
+  library, 79 terminal and 253 graphics tests. All 75 files matched
+  and exchanged recording, recovery and replay checks passed.
+
 ### Finding saved skirmish terrain
 
 - All three native platforms passed the [rules 106 comparison](https://github.com/Doridian/Moon2510/actions/runs/52704423368).

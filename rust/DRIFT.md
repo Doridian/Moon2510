@@ -160,6 +160,14 @@ on that tick. The unit keeps its route through combat and loss of sight.
 Both tiles must be legal and distinct. A blocked route can wait
 indefinitely. Temporary traffic does not trigger an island draw.
 
+## Hold position and idle selection
+
+Rust translates Hold into an attack-move to each eligible vehicle's
+own tile at the last confirmed turn. It does not assign formation
+offsets. Local [idle selection](src/display/idle.rs) checks the same
+turn and ignores pending issuers until confirmation or undo. It
+centers on the displayed position. Selection never enters the replay.
+
 ## Skirmish attack-move at rules 101
 
 The [C++ order table](../src/commandtypes.cpp#L46-L49) distinguishes
