@@ -62,6 +62,49 @@ jobs:
         timeout-minutes: 3
         run: bash tests/window.sh
 
+  windows-live:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    concurrency:
+      group: rust-${{ github.ref }}-windows-live
+      cancel-in-progress: ${{ github.ref_type == 'branch' }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: rust
+    env:
+      RUSTUP_TOOLCHAIN: stable
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare native Windows and static Linux clients
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-musl
+          rustc -vV
+          if ((rustc -vV) -notcontains 'host: x86_64-pc-windows-msvc') { throw 'Expected MSVC' }
+      - name: Check Linux and Windows over shared loopback with both systems hosting
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          # A small, disposable WSL 1 filesystem. No VM, Docker or external listener.
+          $archive = Join-Path $env:RUNNER_TEMP 'alpine.tar.gz'
+          $install = Join-Path $env:RUNNER_TEMP 'moon-linux'
+          $url = 'https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/x86_64/alpine-minirootfs-3.23.4-x86_64.tar.gz'
+          curl.exe --retry 3 -fsSL $url -o $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '85498865362aa7ebececa0d725a2f2e4db7ac4e4b2850b8df21645afa0d03ee3') {
+            throw 'Unexpected Alpine root filesystem'
+          }
+          wsl.exe --import MoonLive $install $archive --version 1
+          try {
+            wsl.exe --distribution MoonLive --cd / --exec uname -a
+            python -I tests/live_docker.py --wsl MoonLive --repair
+            python -I tests/live_docker.py --wsl MoonLive --auto-join
+          } finally {
+            wsl.exe --unregister MoonLive
+          }
+
   native:
     # A capacity queue on one platform must not hold up the other builds.
     concurrency:

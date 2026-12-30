@@ -1,4 +1,4 @@
-"""Four live peers on this host and Linux under Docker Desktop."""
+"""Four live peers on this host and Linux under Docker Desktop or WSL 1."""
 
 import argparse
 from contextlib import contextmanager
@@ -38,10 +38,10 @@ def terminal_trace(data):
     return b"".join(re.findall(rb"(?m)^(?:P0 > )?(\d+ [0-9a-f]{16} [0-9a-f]{16}\n)", data))
 
 
-def build_local():
+def build_local(*options):
     # Respect Cargo config and CARGO_TARGET_DIR, including nonstandard layouts.
     messages = subprocess.check_output(
-        [*BUILD, "--message-format=json-render-diagnostics"], cwd=ROOT, timeout=900
+        [*BUILD, *options, "--message-format=json-render-diagnostics"], cwd=ROOT, timeout=900
     )
     for line in messages.splitlines():
         msg = json.loads(line)
@@ -52,7 +52,7 @@ def build_local():
 
 @contextmanager
 def linux_client(image):
-    # The Linux host needs a fixed port inside the container. Docker chooses
+    # The container host needs a fixed port inside the container. Docker chooses
     # an unused loopback port on the desktop. Never mount the working tree.
     container = subprocess.check_output(
         ["docker", "run", "--rm", "--detach", "--cpus=4", "--publish", f"127.0.0.1::{PORT}",
@@ -82,6 +82,34 @@ def linux_client(image):
                        stdout=subprocess.DEVNULL, timeout=30, check=True)
 
 
+def copy_to_wsl(prefix, path):
+    with path.open("rb") as source:
+        subprocess.run([*prefix, "tee", path.name], stdin=source, stdout=subprocess.DEVNULL,
+                       timeout=30, check=True)
+
+
+@contextmanager
+def wsl_client(distro):
+    # WSL 1 shares Windows loopback. Keep Linux files on the distro filesystem
+    # so both builds exercise their own native save/rename implementation.
+    target = "x86_64-unknown-linux-musl"
+    binary = Path(build_local("--target", target))
+    wsl = ["wsl.exe", "--distribution", distro, "--cd"]
+    work = subprocess.check_output(
+        [*wsl, "/", "--exec", "mktemp", "-d", "/tmp/moon.XXXXXXXX"],
+        text=True, timeout=60,
+    ).strip()
+    if not re.fullmatch(r"/tmp/moon\.[a-zA-Z0-9]{8}", work):
+        raise RuntimeError(f"Unexpected WSL directory {work!r}")
+    prefix = [*wsl, work, "--exec"]
+    try:
+        copy_to_wsl(prefix, binary)
+        subprocess.run([*prefix, "chmod", "700", binary.name], check=True, timeout=30)
+        yield [*prefix, "./" + binary.name], None, None
+    finally:
+        subprocess.run([*wsl, "/", "--exec", "rm", "-r", work], check=True, timeout=30)
+
+
 def wait_for_host(process, log):
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
@@ -97,7 +125,7 @@ def wait_for_host(process, log):
 
 def play_leg(folder, clients, published, leg, host, turns, opening):
     auto_join = leg == 0 and opening.guest is not None
-    # Even slots run natively. Odd slots run inside the same Linux container.
+    # Even slots run natively. Odd slots run under Linux.
     jobs = []
 
     def launch(slot, address):
@@ -133,12 +161,12 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
         return child, log
 
     try:
-        bind = f"0.0.0.0:{PORT}" if host % 2 else "127.0.0.1:0"
+        bind = f"0.0.0.0:{PORT}" if host % 2 and published else "127.0.0.1:0"
         port = wait_for_host(*launch(host, bind))
         for slot in reversed(range(4)):
             if slot == host:
                 continue
-            if slot % 2 == host % 2:
+            if not published or slot % 2 == host % 2:
                 address = f"127.0.0.1:{port}"
             elif host % 2:
                 address = published
@@ -180,7 +208,7 @@ def trace_for(client, folder, terrain, args, script=None):
     return terminal_trace(result.stdout) if script is not None else result.stdout
 
 
-def repair_start(folder, container):
+def repair_start(folder, container, remote):
     # Use the same checkpoint as the native interchange job. Only generated
     # game state crosses into the container, never a local game installation.
     subprocess.run(
@@ -189,8 +217,11 @@ def repair_start(folder, container):
         check=True, timeout=900,
     )
     start = folder / "repair-mid.save"
-    subprocess.run(["docker", "cp", str(start), f"{container}:/game/{start.name}"],
-                   check=True, timeout=30)
+    if container is None:
+        copy_to_wsl(remote[:-1], start)
+    else:
+        subprocess.run(["docker", "cp", str(start), f"{container}:/game/{start.name}"],
+                       check=True, timeout=30)
     load = ("--load", start.name)
     return Opening(options=load, guest=load, tick=15)
 
@@ -247,7 +278,7 @@ def verify(folder, clients, published_address, opening):
             for slot in (1, 2, 3):
                 name = f"{leg}-{slot}.{ext}"
                 if slot % 2 and ext != "trace":
-                    # docker exec streams stdout directly. Read binary artifacts
+                    # Both launchers stream stdout directly. Read binary artifacts
                     # without a pseudo-terminal or local text-mode conversion.
                     data = subprocess.check_output([*linux[:-1], "cat", name], timeout=30)
                 else:
@@ -275,6 +306,7 @@ def verify(folder, clients, published_address, opening):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", default="rust:1-slim-trixie", help="Linux Rust build image")
+    parser.add_argument("--wsl", metavar="DISTRO", help="use a local WSL 1 distro instead of Docker")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--repair", action="store_true",
                       help="join the shared four-player repair checkpoint automatically at tick 15")
@@ -287,6 +319,8 @@ if __name__ == "__main__":
                            "designs using local Levels.wd, "
                            "Parameters.wd and Meshes.wd")
     args = parser.parse_args()
+    if args.wsl and (args.mare or args.factory):
+        parser.error("--wsl supports only the synthetic arena")
     if args.mare or args.factory:
         endpoint = subprocess.check_output(
             ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
@@ -297,12 +331,13 @@ if __name__ == "__main__":
             parser.error("--mare and --factory require a local Docker socket")
     local = build_local()
     with TemporaryDirectory(prefix="moon-live-") as work:
-        with linux_client(args.image) as (remote, published_address, container):
+        guest = wsl_client(args.wsl) if args.wsl else linux_client(args.image)
+        with guest as (remote, published_address, container):
             if args.mare or args.factory:
                 opening = installed_start(Path(work), container, args.mare or args.factory,
                                           args.factory is not None)
             elif args.repair:
-                opening = repair_start(Path(work), container)
+                opening = repair_start(Path(work), container, remote)
             else:
                 opening = Opening(guest=() if args.auto_join else None)
             verify(Path(work), ([local], remote), published_address, opening)

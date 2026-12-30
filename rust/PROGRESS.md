@@ -75,6 +75,22 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Windows live test at rules 130
+
+- [Windows CI](../.github/workflows/rust.yml) runs two native MSVC
+  peers and two Linux musl peers under WSL 1, all over loopback.
+  The [harness](tests/live_docker.py) switches hosts twice and
+  checks the same files and traces as the Docker Desktop matches.
+  It covers both a fresh opening and a shared tick 15 checkpoint.
+- The Mac client and the static x86-64 musl build on emulated
+  Linux passed the repair match through tick 145. Mac and Linux
+  ARM64 also passed after the harness changes. Check the
+  `windows-live` job before claiming Windows coverage. A different
+  physical Windows host over a LAN remains a separate check.
+- The rules 129 Windows and Linux sets matched all 407 files
+  generated on this Mac. Regenerating the rules 130 set after
+  the shared lobby work preserved all 411 files.
+
 ### Shared save previews at rules 130
 
 - Use `join ADDRESS --from-host --load FILE` or F on the loaded guest

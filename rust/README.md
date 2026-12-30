@@ -2692,6 +2692,24 @@ match one uninterrupted local run. The test needs Docker Desktop's
 `host.docker.internal` connection back to a loopback listener.
 It removes the container and scratch files on exit.
 
+On native x64 Windows, the same harness can pair the MSVC client with
+a static Linux build on WSL 1. Use an existing WSL 1 distribution with
+`mktemp`, `tee`, `chmod`, `cat` and `rm`. For example, in PowerShell
+with a distribution named `Alpine` run
+
+```powershell
+rustup target add x86_64-unknown-linux-musl
+$env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = "rust-lld"
+python -I tests/live_docker.py --wsl Alpine --repair
+python -I tests/live_docker.py --wsl Alpine --auto-join
+```
+
+This uses shared loopback and separate filesystems. WSL 1 shares
+the Windows kernel. The test covers live cross-build play on one
+machine. Use Docker Desktop for the installed map checks below.
+The Windows CI job imports a temporary Alpine filesystem for this
+test and unregisters it afterwards.
+
 To exercise an installed map, run
 `python3 -I tests/live_docker.py --mare "$WD"` with the local Docker
 socket. It copies only `Levels.wd` and `Parameters.wd` from the named
