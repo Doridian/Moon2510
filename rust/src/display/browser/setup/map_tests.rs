@@ -182,6 +182,13 @@ fn check_stock_models(app: &mut crate::display::App, tanks: usize) {
 #[test]
 #[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
 fn installed_stock_models_follow_production_and_resume_without_a_mission_roster() -> Result<()> {
+    for member in ["levels/Every Army.mis", "x_wien"] {
+        stock_round_trip(member)?;
+    }
+    Ok(())
+}
+
+fn stock_round_trip(member: &str) -> Result<()> {
     use moon2510::{
         session::TICKS_PER_TURN,
         turns::{Host, MachineId, OrderNo, OrderSource},
@@ -191,15 +198,18 @@ fn installed_stock_models_follow_production_and_resume_without_a_mission_roster(
     let options = |extra: &[&str]| {
         crate::options::parse(
             "skirmish".into(),
-            ["--mission", &dir, "levels/Every Army.mis"]
+            ["--mission", &dir, member]
                 .into_iter()
                 .chain(extra.iter().copied())
                 .map(String::from),
         )
     };
     let mut menu = Setup::new(options(&["--players", "4", "--seed", "712", "--fog"])?)?;
-    let ready = menu.apply(Action::Start).expect("start standard skirmish");
+    let ready = menu
+        .apply(Action::Start)
+        .unwrap_or_else(|| panic!("{member} launch failed {:?}", menu.error));
     assert!(ready.mission.is_none());
+    assert_eq!(ready.stock_member.as_deref(), Some(member));
     let mut app = crate::display::with_assets(ready);
     check_stock_models(&mut app, 1);
     let game = &mut app.state.as_mut().unwrap().game;
@@ -233,6 +243,7 @@ fn installed_stock_models_follow_production_and_resume_without_a_mission_roster(
         .apply(Action::Start)
         .expect("resume standard skirmish");
     assert!(ready.mission.is_none());
+    assert_eq!(ready.stock_member.as_deref(), Some(member));
     let mut app = crate::display::with_assets(ready);
     check_stock_models(&mut app, 2);
     assert_eq!(app.state.as_ref().unwrap().game.save(), save);

@@ -71,6 +71,19 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
     assert!(selected_text(w, Some(tank), None).contains("DUAL"));
     assert!(selected_text(w, Some(plane), None).contains("FLYING ALT 8/8"));
 
+    let mut rings = Canvas::new(1200, 740);
+    view.weapon_reach(&mut rings, w, Player(1), w.unit(tank).unwrap());
+    for color in [GOLD, MOVE] {
+        let rgb = [16_u32, 8, 0].map(|shift| ((color >> shift) & 255) as f32 / 255.);
+        assert!(rings.vertices.iter().any(|v| v.color[..3] == rgb));
+    }
+    app.selected.clear();
+    for (upper, id) in [(true, plane), (false, tank)] {
+        assert_eq!(
+            app.hover_unit(w, Player(0), at, upper).map(Unit::id),
+            Some(id)
+        );
+    }
     let size = PhysicalSize::new(1200, 740);
     for (cursor, id) in [(top, plane), (bottom, tank)] {
         app.cursor = cursor;

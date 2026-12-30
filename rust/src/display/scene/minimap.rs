@@ -99,6 +99,33 @@ impl Minimap {
             .then_some([(x - self.x) / self.scale, (y - self.y) / self.scale])
     }
 
+    pub(super) fn reticle(&self, c: &mut Canvas, cursor: [f32; 2], land: &Land) {
+        let Some([u, v]) = self.focus(cursor) else {
+            return;
+        };
+        // Snap as for a terrain order, keeping camera drags continuous.
+        // Neither layer gives feedback about occupants or traversability.
+        let [x, y] = self.center(Pos {
+            x: (u as u16).min(land.width() - 1),
+            y: (v as u16).min(land.height() - 1),
+        });
+        // Keep the unit or order marker visible in the center and trim the
+        // outer ticks to the dark inset of the frame, including at corners.
+        for (dx, dy, room) in [
+            (-1., 0., x - self.x),
+            (1., 0., self.x + self.w - x),
+            (0., -1., y - self.y),
+            (0., 1., self.y + self.h - y),
+        ] {
+            let end = (room + PAD - 2.).min(10.);
+            if end >= 7. {
+                let at = |d: f32| [x + d * dx, y + d * dy];
+                c.line(at(4.5), at(end), 3.5, INK);
+                c.line(at(5.25), at(end - 0.75), 1.75, GOLD);
+            }
+        }
+    }
+
     fn terrain(&self, c: &mut Canvas, world: &World, player: Player, layer: Layer) {
         let land = world.land();
         if layer == Layer::Tunnel {
@@ -469,6 +496,62 @@ mod tests {
                 ]
             })
             .collect()
+    }
+
+    #[test]
+    fn reticle_snaps_to_the_order_tile_without_terrain_or_layer_feedback() {
+        let arena = Land::arena();
+        let tunnels = crate::terminal::tunnel_fixture();
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, &arena);
+        let [x, y] = map.center(Pos { x: 11, y: 4 });
+        let cursor = [x - map.scale * 0.45, y + map.scale * 0.45];
+        // Panning retains the precise focus, even within one tile.
+        assert_ne!(map.focus(cursor), map.focus([x, y]));
+        map.reticle(&mut c, cursor, &arena);
+        assert_eq!(squares(&c, GOLD).len(), 4);
+        assert_eq!(squares(&c, INK).len(), 4);
+        for vertex in &c.vertices {
+            let dx = (1. + vertex.pos[0]) * c.w * 0.5 - x;
+            let dy = (1. - vertex.pos[1]) * c.h * 0.5 - y;
+            assert!((4.49..=10.01).contains(&dx.abs().max(dy.abs())));
+        }
+        // Deep water and an open tunnel at the same coordinates look alike.
+        let mut other = Canvas::new(1200, 740);
+        Minimap::new(&other, tunnels.land()).reticle(&mut other, [x, y], tunnels.land());
+        assert_eq!(c.vertices.len(), other.vertices.len());
+        for (a, b) in c.vertices.iter().zip(&other.vertices) {
+            assert_eq!((a.pos, a.color), (b.pos, b.color));
+        }
+    }
+
+    #[test]
+    fn reticle_ignores_the_frame_and_stays_inside_it_at_every_corner() {
+        for (w, h) in [(16, 256), (256, 16), (256, 256)] {
+            let land = Land::flat(w, h).unwrap();
+            let mut c = Canvas::new(800, 500);
+            let map = Minimap::new(&c, &land);
+            for cursor in [
+                [map.x - 1., map.y],
+                [map.x, map.y - 1.],
+                [map.x + map.w, map.y],
+                [map.x, map.y + map.h],
+            ] {
+                assert!(map.contains(cursor));
+                map.reticle(&mut c, cursor, &land);
+                assert!(c.vertices.is_empty());
+            }
+            for x in [map.x, map.x + map.w - 0.01] {
+                for y in [map.y, map.y + map.h - 0.01] {
+                    c.vertices.clear();
+                    map.reticle(&mut c, [x, y], &land);
+                    assert!(squares(&c, GOLD).len() >= 2);
+                    assert!(c.vertices.iter().all(|v| {
+                        map.contains([(v.pos[0] + 1.) * c.w * 0.5, (1. - v.pos[1]) * c.h * 0.5])
+                    }));
+                }
+            }
+        }
     }
 
     #[test]

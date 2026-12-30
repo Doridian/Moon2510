@@ -2,8 +2,9 @@
 //! source mission's roster, even when loading a late checkpoint.
 use super::{
     Appearance, Archive, Artwork, Building, ED_BUILDER, Models, Parameters, Player, Product,
-    Result, Session, Unit, design, ed_product,
+    Result, Session, UCS_FACTORY, Unit, design, ed_product, lc_product, ucs_product,
 };
+use moon2510::mission::Start;
 use moon2510::world::World;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -38,29 +39,61 @@ fn products(game: &Session, shared: &[(Kind, Appearance)]) -> Vec<(Product, Appe
     products
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum StockArt {
+    Ucs,
+    Ed,
+    Lc,
+}
+
+impl StockArt {
+    // start_match numbers the active entries in order, even if the map
+    // skips slots. A checkpoint can have more players than the local map.
+    fn for_owner(starts: &[Start], owner: Player) -> Self {
+        match starts.get(usize::from(owner.0)).map(|s| s.race) {
+            Some(1) => Self::Ucs,
+            Some(3) => Self::Lc,
+            _ => Self::Ed,
+        }
+    }
+}
+
 impl Models {
-    /// Stock skirmishes have synthetic rules. Borrow the same two ED
-    /// designs for every player, preserving the stock combat profile.
-    pub fn stock(data: &Archive, game: &Session) -> Result<Self> {
+    /// Map race hints select local art only. Initial units and later
+    /// launches share a design and keep their stock combat profiles.
+    pub fn stock(data: &Archive, game: &Session, starts: &[Start]) -> Result<Self> {
         let world = game.world();
         if !world.stock_skirmish() {
             return Err("expected a standard skirmish".into());
         }
         let params = data.parameters()?;
-        let shared = [
-            (Kind::Vehicle, ed_product(&params, world)?),
-            (
-                Kind::Structure(Building::Factory),
-                design(params.ed_building_design(Building::Factory)?, None),
-            ),
-        ];
-        Self::load_catalog(
-            data,
-            params,
-            Vec::new(),
-            products(game, &shared),
-            &Artwork::discover(),
-        )
+        let mut catalog = Vec::new();
+        let mut factories = Vec::new();
+        for owner in world.players() {
+            let (vehicle, factory) = match StockArt::for_owner(starts, owner) {
+                StockArt::Ucs => {
+                    let (hull, gun) = ucs_product(&params, world)?;
+                    (design(hull, Some(gun)), UCS_FACTORY)
+                }
+                StockArt::Ed => (
+                    ed_product(&params, world)?,
+                    params.ed_building_design(Building::Factory)?,
+                ),
+                StockArt::Lc => {
+                    let (hull, gun) = lc_product(&params, world)?;
+                    // BUILDING_FACTORY_LC in src/buildingkind.h.
+                    (design(hull, Some(gun)), "LCBBF")
+                }
+            };
+            catalog.push((Product::Skirmish(owner, Kind::Vehicle), vehicle));
+            factories.push((
+                Product::Skirmish(owner, Kind::Structure(Building::Factory)),
+                design(factory, None),
+            ));
+        }
+        // Give every player's vehicles priority under the mesh budget.
+        catalog.extend(factories);
+        Self::load_catalog(data, params, Vec::new(), catalog, &Artwork::discover())
     }
 
     // Keep the HUD and the catalog on the same saved design. In a mixed
@@ -114,6 +147,22 @@ mod tests {
     use super::super::Model;
     use super::*;
     use moon2510::{land::Land, skirmish, world::Pos};
+
+    #[test]
+    fn stock_art_uses_active_start_order_and_defaults_to_ed() {
+        let starts = [(2, 3), (5, 1), (9, 2), (12, 0), (15, 99)].map(|(slot, race)| Start {
+            slot,
+            race,
+            x: 0,
+            y: 0,
+        });
+        assert_eq!(StockArt::for_owner(&starts, Player(0)), StockArt::Lc);
+        assert_eq!(StockArt::for_owner(&starts, Player(1)), StockArt::Ucs);
+        for slot in [2, 3, 4, 5, 15] {
+            assert_eq!(StockArt::for_owner(&starts, Player(slot)), StockArt::Ed);
+        }
+        assert_eq!(StockArt::for_owner(&[], Player(0)), StockArt::Ed);
+    }
 
     #[test]
     fn slots_resolve_shared_designs_by_owner_and_kind_even_with_reused_ids() -> Result<()> {

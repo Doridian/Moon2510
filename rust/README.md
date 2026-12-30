@@ -53,6 +53,8 @@ cargo run --locked --release --features graphics -- skirmish --land my-map.lnd
 
 By default you start with a factory and a vehicle. They use
 standard skirmish rules without scripted placements or objectives.
+On installed maps the starting slot selects local UCS, ED or LC artwork.
+The choice changes neither unit stats nor the price of new vehicles.
 The preview shows the actual starting positions, including any
 adjustments to reach dry land. The setup screen verifies the map again
 before starting. Reopen setup if you replace the files.
@@ -139,7 +141,10 @@ display effects and stay out of saves and tick checksums.
 | F8 | Write the confirmed skirmish turn to a new save file |
 | F5 or F9 | Save or restore the selected local bookmark. Restoring leaves the game paused. |
 | Home | Recenter on your side or follow the mission vehicle in a demo |
-| Arrows and scroll wheel or +/- | Pan and zoom |
+| Arrow keys or middle drag | Pan the board |
+| Wheel or pinch | Zoom toward the pointer up to 5×. While following a unit, keep it centered. |
+| +/- | Zoom around the camera focus |
+| Hold Alt or Option | Show weapon range for one selected vehicle |
 | Escape | Close the window |
 
 A group holds either mobile units or one building. If members split
@@ -1751,6 +1756,19 @@ step. Click or drag over the vehicle where you see it. Shift and right
 click still targets the terrain beneath it. Fast playback skips the
 intermediate positions. At close zoom, smoke indicates a unit below
 33% hull. Visible combat deaths give a brief flash and sparks.
+
+Hover brackets mark visible units. For a stack, point at the upper half
+for the aircraft or the lower half for the ground unit. With a selection,
+the brackets follow the right-click target, including a weapon that can
+only engage one of the two. On the minimap, a gold reticle means the
+selection can take terrain orders. The game checks the destination when
+you issue the order.
+
+Hold Alt or Option to see the tiles in range from your vehicle's current
+simulation position. A solid gold line marks ground reach. Short cyan
+dashes mark anti-air reach. The outline includes the same diagonal
+tolerance used for shooting. It does not check ammo, cooldown, vision or
+whether a target is present.
 
 The minimap draws the visible parts of buildings or a hollow square
 when the footprint is too small. It shows ore deposits in gold and

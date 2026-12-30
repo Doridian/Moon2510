@@ -993,6 +993,8 @@ struct Prepared {
     wd_dir: Option<PathBuf>,
     #[cfg(feature = "graphics")]
     mission: Option<Mission>,
+    #[cfg(feature = "graphics")]
+    stock_member: Option<String>,
 }
 
 fn prepare(opts: options::Options) -> Result<Prepared> {
@@ -1053,6 +1055,11 @@ fn prepare_observed(
     };
     #[cfg(feature = "graphics")]
     let want_visuals = surface.is_some() || opts.placements.is_some();
+    #[cfg(feature = "graphics")]
+    let stock_member = match &opts.map {
+        Map::Mission(_, name) if !builders && !want_visuals => Some(name.clone()),
+        _ => None,
+    };
     let restoring =
         opts.recover.is_some() || opts.load.is_some() || matches!(opts.mode, Mode::Replay(_));
     let checkpoint_map = (restoring && input.is_none()).then(|| opts.map.clone());
@@ -1362,6 +1369,8 @@ fn prepare_observed(
         wd_dir,
         #[cfg(feature = "graphics")]
         mission: mission.filter(|_| want_visuals),
+        #[cfg(feature = "graphics")]
+        stock_member,
     })
 }
 

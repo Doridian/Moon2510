@@ -10,11 +10,18 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
-## Skirmish display at rules 111
+## Skirmish display at rules 112
 
-Standard skirmishes have no faction deployment roster. The Rust client
-uses ED tank and factory meshes in each player's colors as stand-ins.
-These models have no effect on collision, vision, weapon range or cost.
+Standard skirmishes use the faction hints of the local map's active starts
+in player order. Missing and unknown hints use ED models. Two peers with
+different art can see different vehicles and factories. All use the same
+stock rules for collision, vision, weapon range and cost. The ED builder
+mode still selects vehicles from the saved production designs.
+
+Pointer zoom, middle drag, hover brackets and the Alt range overlay are
+local controls. The range outline measures geometric reach from the last
+confirmed tile, even while movement is being drawn. It does not reveal
+targets or predict shots. Building guns have no overlay.
 At distant zoom the client uses tactical symbols. Right clicks on the
 minimap deliberately target terrain. Attack and harvest orders that
 require an explicit target use the main view. The amber sale bar and red

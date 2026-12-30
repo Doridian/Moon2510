@@ -75,6 +75,28 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Camera and faction artwork at rules 112
+
+- Wheel and pinch zoom toward the pointer up to 5×. Middle drag pans.
+  The minimap reticle and right click share the selection checks in
+  `display/scene/map_orders.rs`. Hover brackets respect sight and
+  air/ground targeting. A dark disk helps selected meshes stand out.
+- Hold Alt or Option on one vehicle to inspect firing reach. The two
+  read-only queries on `Unit` use the same half-tile checks as combat.
+  Test diagonal boundaries, dual mounts, different layers and fog.
+- Standard skirmish models use local faction hints in active start order.
+  `installed_stock_models_follow_production_and_resume_without_a_mission_roster`
+  checks Every Army and x_wien through production, fog and restore.
+  Builder and campaign model selection are unchanged.
+- Mac passed 331 graphics tests, 16 installed and GPU tests, strict Clippy
+  and formatting. Checked Metal readback for all three starts on x_wien.
+  Pointer tests use synthetic events and coordinates at two display scales.
+  Test actual trackpad gestures on hardware.
+- Linux passed 331 graphics tests, strict Clippy and both Vulkan checks.
+  A separate local build with the in-progress model pack loader passed
+  the 331 graphics tests, pack loading and the two installed factory
+  model tests. The pack and loader are separate work in progress.
+
 ### Per-player skirmish factories at rules 112
 
 - [Choose designs](README.md#skirmish-factory-choice) with D and 0–3 or

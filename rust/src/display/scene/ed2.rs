@@ -263,6 +263,7 @@ mod tests {
             state,
             wd_dir: Some(wd),
             mission: Some(mission),
+            stock_member: None,
         });
         let key = format!("{hull} + {gun}");
         assert_eq!(app.factory_key.as_deref(), Some(key.as_str()));

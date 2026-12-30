@@ -90,6 +90,39 @@ pub(super) fn toggle(
 }
 
 impl App {
+    fn visible_pair<'a>(
+        &self,
+        world: &'a World,
+        player: Player,
+        at: Pos,
+        upper: bool,
+    ) -> [Option<&'a Unit>; 2] {
+        let ground = world.visible_unit_at_on(player, self.camera.layer, at);
+        let air = if self.camera.layer == Layer::Surface {
+            world.visible_aircraft_at(player, at)
+        } else {
+            None
+        };
+        if upper { [air, ground] } else { [ground, air] }
+    }
+
+    pub(super) fn hover_unit<'a>(
+        &self,
+        world: &'a World,
+        player: Player,
+        at: Pos,
+        upper: bool,
+    ) -> Option<&'a Unit> {
+        if self.selected.is_empty() {
+            self.visible_pair(world, player, at, upper)
+                .into_iter()
+                .flatten()
+                .next()
+        } else {
+            self.click_unit(world, player, at, upper, MouseButton::Right)
+        }
+    }
+
     // A stack draws the airborne unit above its ground neighbor. Prefer
     // the clicked half, then try the other visible slot for this gesture.
     pub(super) fn click_unit<'a>(
@@ -100,15 +133,11 @@ impl App {
         upper: bool,
         button: MouseButton,
     ) -> Option<&'a Unit> {
-        let ground = world.visible_unit_at_on(player, self.camera.layer, at);
-        if self.camera.layer != Layer::Surface {
-            return ground;
-        }
-        let air = world.visible_aircraft_at(player, at);
-        let (Some(air), Some(ground)) = (air, ground) else {
-            return air.or(ground);
+        let [first, second] = self.visible_pair(world, player, at, upper);
+        let (Some(a), Some(b)) = (first, second) else {
+            return first.or(second);
         };
-        let pair = if upper { [air, ground] } else { [ground, air] };
+        let pair = [a, b];
         if button == MouseButton::Left {
             return pair.into_iter().find(|u| u.player() == player);
         }

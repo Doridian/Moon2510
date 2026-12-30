@@ -17,10 +17,14 @@ mod ed7;
 mod fog;
 mod foundations;
 pub(super) mod gifts;
+mod hover;
 mod lc;
+mod map_orders;
 pub(super) mod minimap;
+mod navigation;
 pub(super) mod orbit;
 mod ore;
+mod reach;
 mod relief;
 mod results;
 mod sites;
@@ -1454,6 +1458,11 @@ impl super::App {
         let view = self.board_view(c, world);
         c.rect(0., 0., c.w, c.h, INK);
         view.terrain(c, world, player, self.terrain.as_deref());
+        if self.show_range
+            && let Some(unit) = selected.and_then(|id| world.unit(id))
+        {
+            view.weapon_reach(c, world, player, unit);
+        }
         let orders = visible_orders(world, player, self.selected.iter().copied(), &self.inputs);
         for at in world.gates() {
             let pos = view.center(at);
@@ -1510,6 +1519,12 @@ impl super::App {
                     continue;
                 }
                 let Some(index) = visual(unit) else { continue };
+                if self.selected.contains(&unit.id())
+                    && unit.player() == player
+                    && unit.building().is_none()
+                {
+                    hover::underlay(c, [x, y], size, team);
+                }
                 c.rect(
                     x - size * 0.28,
                     y + size * 0.375,
@@ -1631,6 +1646,25 @@ impl super::App {
             }
             view.center(pos)
         };
+        let cursor = self.cursor.map(|v| v / c.scale);
+        let hovering = self.grab.is_none()
+            && self.drag_start.is_none()
+            && !self.panning_map
+            && !self.bookmarks.open
+            && self.placing.is_none()
+            && self.orbital.is_none();
+        if hovering
+            && self.advance.is_none()
+            && let Some(pos) = view.pick(c, world, cursor)
+        {
+            let tile = self.hover_unit(world, player, pos, cursor[1] < view.center(pos)[1]);
+            if let Some(unit) = view.hit(world, cursor, tile)
+                && !self.selected.contains(&unit.id())
+            {
+                let (at, size) = view.placement(unit, &stacks);
+                hover::mark(c, world, player, unit, at, size);
+            }
+        }
         let mut volley = BTreeMap::new();
         for &(from, to) in world.shots_on(view.layer) {
             if super::facing::seen(world, player, view.layer, from)
@@ -1734,6 +1768,9 @@ impl super::App {
             map.draw(c, world, player, &view, &stacks);
             if state.game.objective() == crate::Objective::None {
                 map.orders(c, world, player, view.layer, &orders);
+                if hovering && self.map_order_available(state) {
+                    map.reticle(c, cursor, world.land());
+                }
             }
             for mark in &supply {
                 mark.draw(c, map.center(mark.at), 0.85);

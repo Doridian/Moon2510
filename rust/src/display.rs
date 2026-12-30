@@ -95,8 +95,10 @@ struct App {
     groups: groups::Groups,
     assign_group: bool,
     shift: bool,
+    show_range: bool,
     drag_start: Option<[f32; 2]>,
     panning_map: bool,
+    grab: Option<(moon2510::mission::Layer, [f32; 2])>,
     placing: Option<Building>,
     advance: Option<Advance>,
     orbital: Option<Orbital>,
@@ -155,8 +157,10 @@ impl App {
             groups: Default::default(),
             assign_group: false,
             shift: false,
+            show_range: false,
             drag_start: None,
             panning_map: false,
+            grab: None,
             placing: None,
             advance: None,
             orbital: None,
@@ -462,15 +466,7 @@ impl App {
             }
             // The map is a terrain target only. Do not inspect units or
             // resources under a dot, or place a structure through the map.
-            if button != MouseButton::Right
-                || self.placing.is_some()
-                || self.orbital.is_some()
-                || self.selected.is_empty()
-                || state.auto
-                || state.playback.is_some()
-                || state.finished()
-                || state.game.objective() != crate::Objective::None
-            {
+            if button != MouseButton::Right || !self.map_order_available(state) {
                 return Ok(());
             }
             moon2510::world::Pos {
@@ -696,23 +692,24 @@ impl App {
     }
 
     fn zoom(&mut self, factor: f32) {
-        self.camera.zoom = (self.camera.zoom * factor).clamp(0.4, 3.);
-    }
-
-    fn scroll(&mut self, size: PhysicalSize<u32>, dy: f32) {
-        if self.bookmarks.open || self.viewing_results() {
-            return;
-        }
-        if let Some(state) = &self.state {
-            let (_, view, cursor) = self.pointer(size, self.visible_world(state));
-            if view.over_minimap(cursor) {
-                return;
-            }
-        }
-        self.zoom(1.14f32.powf(dy));
+        self.camera.zoom = self.camera.scaled(factor);
     }
 
     fn key(&mut self, key: KeyCode) -> Result<()> {
+        if matches!(
+            key,
+            KeyCode::ShiftLeft
+                | KeyCode::ShiftRight
+                | KeyCode::ControlLeft
+                | KeyCode::ControlRight
+                | KeyCode::SuperLeft
+                | KeyCode::SuperRight
+                | KeyCode::AltLeft
+                | KeyCode::AltRight
+        ) {
+            return Ok(());
+        }
+        self.grab = None;
         if self.bookmarks.open || matches!(key, KeyCode::F5 | KeyCode::F6 | KeyCode::F9) {
             return self.bookmark_key(key);
         }
@@ -1232,6 +1229,7 @@ impl ApplicationHandler for App {
             }
             WindowEvent::Resized(size) => {
                 self.panning_map = false;
+                self.grab = None;
                 self.drag_start = None;
                 if let Some(gpu) = &mut self.gpu {
                     gpu.resize(size);
@@ -1262,41 +1260,50 @@ impl ApplicationHandler for App {
             _ if self.rescue.is_some() => return,
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = [position.x as f32, position.y as f32];
-                if self.pan_minimap(window.inner_size())
-                    || self.drag_start.is_some()
-                    || self.placing.is_some()
-                    || self.orbital.is_some()
-                    || self.advance.is_some()
-                {
-                    window.request_redraw();
+                if self.grab.is_some() {
+                    self.pan_board(window.inner_size());
+                } else {
+                    self.pan_minimap(window.inner_size());
                 }
+                window.request_redraw();
                 return;
             }
-            WindowEvent::CursorLeft { .. }
-                if self.panning_map
-                    || self.placing.is_some()
-                    || self.orbital.is_some()
-                    || self.advance.is_some() =>
-            {
+            WindowEvent::CursorLeft { .. } => {
                 self.panning_map = false;
+                self.grab = None;
+                self.drag_start = None;
                 self.cursor = [-1.; 2];
                 window.request_redraw();
                 return;
             }
             WindowEvent::ModifiersChanged(modifiers) => {
                 self.shift = modifiers.state().shift_key();
+                self.show_range = modifiers.state().alt_key();
+                window.request_redraw();
                 self.assign_group = modifiers.state().control_key()
                     || cfg!(target_os = "macos") && modifiers.state().super_key();
                 return;
             }
             WindowEvent::Focused(false) => {
                 self.panning_map = false;
+                self.grab = None;
+                self.cursor = [-1.; 2];
                 self.shift = false;
+                self.show_range = false;
                 self.assign_group = false;
                 self.advance = None;
                 self.drag_start = None;
                 Ok(())
             }
+            WindowEvent::MouseInput {
+                button: MouseButton::Middle,
+                state,
+                ..
+            } => {
+                self.middle_button(window.inner_size(), state.is_pressed());
+                Ok(())
+            }
+            WindowEvent::MouseInput { .. } if self.grab.is_some() => return,
             WindowEvent::MouseInput {
                 button: MouseButton::Left,
                 state,
@@ -1310,6 +1317,10 @@ impl ApplicationHandler for App {
                 self.drag_start = None;
                 self.panning_map = false;
                 self.click(window.inner_size(), button)
+            }
+            WindowEvent::PinchGesture { delta, .. } => {
+                self.scroll(window.inner_size(), delta as f32 / 1.14f32.ln());
+                Ok(())
             }
             WindowEvent::MouseWheel { delta, .. } => {
                 let dy = match delta {
@@ -1392,7 +1403,15 @@ fn with_assets(ready: crate::Prepared) -> App {
         } else if state.game.objective() == crate::Objective::None
             && state.game.world().stock_skirmish()
         {
-            models::Models::stock(data, &state.game)
+            // A restored match can have a frozen start and no deployment
+            // roster. Use only local artwork hints from the same map.
+            let map = ready
+                .stock_member
+                .as_deref()
+                .and_then(|name| data.mission(name).ok())
+                .filter(|(_, land)| land == state.game.world().land());
+            let starts = map.as_ref().map_or(&[][..], |(m, _)| m.starts());
+            models::Models::stock(data, &state.game, starts)
         } else {
             return None;
         };
@@ -1436,7 +1455,7 @@ mod tests {
         client_on(Land::flat(32, 16).unwrap())
     }
 
-    fn client_on(land: Land) -> App {
+    pub(super) fn client_on(land: Land) -> App {
         App::new(Match {
             save: None,
             history: Default::default(),

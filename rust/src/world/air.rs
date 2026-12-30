@@ -89,6 +89,13 @@ impl Unit {
     pub fn anti_air_damage(&self) -> Option<u16> {
         self.anti_air().map(|w| w.damage)
     }
+    /// Geometric reach from the current tile, independent of ammo, reload,
+    /// visibility and the presence of a target.
+    pub fn anti_air_reaches(&self, at: Pos) -> bool {
+        self.anti_air()
+            .is_some_and(|w| w.range.includes(self.pos, at))
+    }
+
     pub fn anti_air_range(&self) -> Option<u16> {
         self.anti_air().map(|w| w.range.tiles())
     }
