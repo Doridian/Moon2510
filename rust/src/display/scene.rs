@@ -21,6 +21,7 @@ mod fog;
 mod foundations;
 pub(super) mod gifts;
 mod ground;
+mod ground_shadow;
 mod help;
 mod hover;
 mod lc;
@@ -1649,7 +1650,7 @@ impl super::App {
                 }
             }
         }
-        if self.terrain.is_some() && view.layer == Layer::Surface {
+        if view.layer == Layer::Surface {
             view.concrete_foundations(c, world, player);
         } else {
             view.foundations(c, world, player);
@@ -1672,9 +1673,10 @@ impl super::App {
         // Draw the silhouette at ground level before the model pass. A
         // second occupant already provides a reference for a stacked plane.
         if view.layer == Layer::Surface {
-            for unit in world.units().filter(|u| {
-                u.airborne() && u.layer() == view.layer && world.visible_unit(player, u)
-            }) {
+            for unit in world.visible_units_on(player, view.layer) {
+                if unit.building().is_some() || unit.is_ship() {
+                    continue;
+                }
                 if stacks.contains(&unit.pos())
                     || view.survivors.contains_key(&unit.id())
                     || visual(unit).is_some()
@@ -1682,15 +1684,21 @@ impl super::App {
                     continue;
                 }
                 let (at, size) = placement(unit);
-                if view.symbol_visible(c, (at, size)) {
+                if !view.symbol_visible(c, (at, size)) {
+                    continue;
+                }
+                let heading = self.headings.get(unit.id()).hull;
+                if unit.airborne() {
                     let lift = f32::from(unit.altitude()) / 64.;
                     air_shadow::draw(
                         c,
                         [at[0], at[1] + lift * view.size],
                         view.size,
                         unit.altitude(),
-                        self.headings.get(unit.id()).hull,
+                        heading,
                     );
+                } else if !unit.is_aircraft() {
+                    ground_shadow::draw(c, at, size, heading, unit.is_carrier());
                 }
             }
         }

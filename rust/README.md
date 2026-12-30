@@ -401,7 +401,9 @@ beside the level archive. Missing artwork falls back to procedural terrain.
 Terrain lighting follows the slopes and time of day. Water and lava show
 depth, and ripples stop when a tile leaves sight. Ore clusters shrink as
 deposits run out. Visible 3D models cast shadows within their footprints.
-Concrete pads on textured maps leave walkable corners open.
+Concrete pads leave walkable corners open on both built-in and installed
+maps. At close zoom a tracked vehicle or hauler without a 3D model casts
+a short shadow in the direction opposite the sun.
 The renderer filters between smaller copies of model textures at a
 distance to reduce shimmer. Terrain tiles use seven levels, down to one
 pixel per tile. Filtering stays within the selected tile even at a seam.
@@ -455,6 +457,11 @@ and a free exit at each producer. Each side can maintain one of each
 building. The last remaining side wins. If no armed units survive and
 no player could afford to field one, the game declares a draw. The draw
 check estimates possible income. Impassable routes can still stall play.
+
+A bot taking over a mine with no visible ore in reach will reserve
+enough credits for a plant, factory and tank when it can. It counts ore
+already loaded on its haulers toward a shortfall. Keep the route clear
+so the final shipment can get through.
 
 ## Starting from a campaign
 
@@ -2161,8 +2168,10 @@ MOON_ARCHIVES=/path/to/WDFiles/Levels.wd MOON_PARAMETERS=/path/to/WDFiles/Parame
 ```
 
 The offscreen checks need a GPU or software Vulkan. Linux CI uses Mesa
-Lavapipe with generated test textures. The final three checks
-use the player's installation. For multiple archives use the platform path separator.
+Lavapipe with generated test textures. It also renders a Basin match
+with two construction sites, checks the scaffold and completed plant
+against the fogged enemy site, and compares the save with headless play.
+The final three checks use the player's installation. For multiple archives use the platform path separator.
 Set `MOON_PARAMETERS` to the WDFiles directory to include installed updates.
 The example above loads the original rules alone. A single update archive
 can lack meshes that deployments need. Omit `MOON_PARAMETERS` to test

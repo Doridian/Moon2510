@@ -59,10 +59,29 @@ pub(super) fn priority(w: &World, player: Player) -> Priority {
         missing(Base) + carrier
     };
     let mine = missing(Mine);
-    let startup = plant + trucks + mine + missing(Refinery);
-    // An existing mine can service a loaded hauler after the final
-    // pickup. Probe only a missing site, using the normal visible layout.
-    if cash >= plant + factory + tank
+    let refinery = missing(Refinery);
+    let startup = plant + trucks + mine + refinery;
+    let launch = plant + factory + tank;
+    // A completed mine may be misplaced or exhausted. A last load can
+    // still pay for the launch, but buying another hauler cannot help.
+    if site(Mine).is_some_and(|u| w.visible_mine_deposit(player, u.pos()).is_none()) {
+        if cash >= launch {
+            return Vehicle;
+        }
+        let cargo: u64 = own()
+            .filter(|u| u.is_carrier())
+            .map(|u| u64::from(u.cargo()))
+            .sum();
+        if cash + cargo >= launch + refinery {
+            if refinery == 0 {
+                return Vehicle;
+            }
+            if cash >= plant + refinery {
+                return Ore;
+            }
+        }
+    }
+    if cash >= launch
         && (cash < startup
             || mine != 0
                 && pending.is_none()
@@ -178,6 +197,63 @@ mod tests {
         takeover(&mut w, 18);
         assert_eq!(w.credits(ALLY), teammate);
         assert_eq!(w.credits(P), 0);
+        assert!(own(&w).any(|u| u.weapon_damage().is_some()));
+    }
+
+    #[test]
+    fn a_misplaced_mine_does_not_consume_the_launch_budget() {
+        let mut w = game();
+        let unit = own(&w).find(|u| u.is_builder()).unwrap().id();
+        let to = Pos { x: 8, y: 8 };
+        w.issue(P, Command::Move { unit, to }).unwrap();
+        for _ in 0..TICKS_PER_TURN {
+            w.step().unwrap();
+        }
+        let at = Pos { x: 7, y: 7 };
+        w.issue(
+            P,
+            Command::Construct {
+                unit,
+                building: Mine,
+                at,
+            },
+        )
+        .unwrap();
+        for _ in 0..w.construction_ticks(Mine).unwrap() {
+            w.step().unwrap();
+        }
+        assert!(w.visible_mine_deposit(P, at).is_none());
+        leave(&mut w, 450);
+        takeover(&mut w, 18);
+        assert_eq!(w.credits(P), 0);
+        assert!(own(&w).any(|u| u.weapon_damage().is_some()));
+        assert!(!own(&w).any(|u| u.building() == Some(Base) || u.is_carrier()));
+    }
+
+    #[test]
+    fn a_stopped_last_load_funds_a_tank_instead_of_another_carrier() {
+        let mut w = game();
+        leave(&mut w, 475);
+        takeover(&mut w, 14);
+        let at = own(&w).find(|u| u.building() == Some(Mine)).unwrap().pos();
+        let unit = own(&w).find(|u| u.is_carrier()).unwrap().id();
+        w.issue(P, Command::Harvest { unit, at }).unwrap();
+        for _ in 0..500 {
+            w.step().unwrap();
+            if w.visible_mine_deposit(P, at).is_none() {
+                break;
+            }
+        }
+        assert!(w.visible_mine_deposit(P, at).is_none());
+        assert_eq!(w.unit(unit).unwrap().cargo(), 80);
+        w.issue(P, Command::Stop { unit }).unwrap();
+        leave(&mut w, 300);
+        let income = w.income(P);
+        assert!(bot(&w, P).contains(&Command::Harvest { unit, at }));
+        takeover(&mut w, 16);
+        assert_eq!(w.income(P), income + 80);
+        assert_eq!(w.credits(P), 30);
+        assert_eq!(own(&w).filter(|u| u.is_carrier()).count(), 1);
         assert!(own(&w).any(|u| u.weapon_damage().is_some()));
     }
 

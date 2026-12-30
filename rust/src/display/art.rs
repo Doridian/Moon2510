@@ -84,7 +84,7 @@ impl VehicleArmament {
 
 // Project map bearings back onto the tactical grid, undoing the correction
 // for the mesh camera pitch in facing::bearing.
-fn projected_step(scale: f32, bearing: f32) -> [f32; 2] {
+pub(super) fn projected_step(scale: f32, bearing: f32) -> [f32; 2] {
     let (east, north) = bearing.sin_cos();
     let down = -north * SIN;
     let step = scale / east.hypot(down);

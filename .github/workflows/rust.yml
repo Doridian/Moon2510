@@ -47,7 +47,7 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           cargo test --locked --features graphics --bin moon2510 --no-run
-      - name: Check terrain filtering, color conversion and shadows
+      - name: Check terrain, model shadows and skirmish fog on Vulkan
         timeout-minutes: 3
         run: cargo test --locked --features graphics --bin moon2510 offscreen_triangle -- --ignored --test-threads=1 --nocapture
 

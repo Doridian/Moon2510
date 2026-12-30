@@ -10,6 +10,18 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Taking over a dry mine at rules 114
+
+The Basin bot once counted a completed mine as a usable source of
+credits, even if there was no visible deposit in reach. With 450 credits
+it could spend 385 on a plant, base, refinery and hauler and strand the
+remaining 65. It now reserves the plant, factory and tank first. If a
+final shipment makes up a shortfall it also counts cargo on its own
+haulers, including a stopped one. It can prioritize an affordable
+refinery to unload the cargo. The estimate assumes the route is open.
+The bot uses visible deposits only. As with other host choices, the
+resulting orders go into the recording. Existing turns replay unchanged.
+
 ## Visibility and tactical effects at rules 114
 
 A building can be identified by one sighted tile. The client now uses
@@ -44,7 +56,11 @@ The number of drawn tubes does not specify the volley count. A dual
 weapon shows the ground gun. The selection panel gives its air range.
 The sprite muzzle anchors visible direct-fire tracers. Flight collision
 still uses the simulation grid. The aircraft's ground shadow is a small
-procedural silhouette, omitted over a second occupant.
+procedural silhouette, omitted over a second occupant. Ground symbols
+use a soft shadow sized to a tracked chassis or truck. It uses the
+observed heading and daylight, independently of cargo. Synthetic surface
+maps now use the same concrete pads as installed maps. These effects
+stay local to the renderer.
 
 ## Dedicated anti-air tracking at rules 114
 

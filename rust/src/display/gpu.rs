@@ -3,6 +3,8 @@
 
 #[cfg(test)]
 mod atlas_test;
+#[cfg(test)]
+mod board_test;
 mod mip;
 mod model;
 
@@ -827,7 +829,7 @@ fn offscreen_triangle_projected_shadow() -> Result<()> {
 }
 
 #[cfg(test)]
-fn installed_target(app: &super::App) -> Result<(Renderer, wgpu::Texture)> {
+fn board_target(app: &super::App) -> Result<(Renderer, wgpu::Texture)> {
     let instance = wgpu::Instance::default();
     let adapter = block_on(instance.request_adapter(&Default::default()))?;
     let format = TextureFormat::Rgba8Unorm;
@@ -838,7 +840,7 @@ fn installed_target(app: &super::App) -> Result<(Renderer, wgpu::Texture)> {
         app.model.as_ref().map(|m| m.meshes.as_slice()),
     )?;
     let target = renderer.device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("installed tactical frame"),
+        label: Some("tactical frame"),
         size: wgpu::Extent3d {
             width: 1280,
             height: 768,
@@ -871,7 +873,7 @@ fn installed_air_stack_offscreen() -> Result<()> {
     app.model = Some(Arc::new(models));
     app.camera.focus = [at.x as f32 + 0.5, at.y as f32 + 0.5];
     app.camera.zoom = 3.;
-    let (mut renderer, target) = installed_target(&app)?;
+    let (mut renderer, target) = board_target(&app)?;
     let state = app.state.as_ref().unwrap();
     let w = state.game.world();
     let mut canvas = Canvas::new(target.width(), target.height());
@@ -908,7 +910,7 @@ fn installed_air_stack_offscreen() -> Result<()> {
 #[ignore = "requires a GPU adapter and MOON_WD"]
 fn installed_command_offscreen() -> Result<()> {
     let mut app = super::tests::installed_defense()?;
-    let (mut renderer, target) = installed_target(&app)?;
+    let (mut renderer, target) = board_target(&app)?;
     let mut last = 0;
     for zoom in [1., 3.] {
         app.camera.zoom = zoom;
@@ -983,7 +985,7 @@ fn installed_conquest_offscreen() -> Result<()> {
         &mission,
     )?));
     app.terrain = Some(Arc::new(terrain::Terrain::load(&data, w.land())?));
-    let (mut renderer, target) = installed_target(&app)?;
+    let (mut renderer, target) = board_target(&app)?;
     let mut batched = false;
     for unit in [
         w.units().find(|u| u.player() == state.player).unwrap(),
@@ -1060,7 +1062,7 @@ fn verify_ucs_visibility(surface: crate::Surface) -> Result<()> {
         &mission,
     )?));
     app.terrain = Some(Arc::new(terrain::Terrain::load(&data, w.land())?));
-    let (mut renderer, target) = installed_target(&app)?;
+    let (mut renderer, target) = board_target(&app)?;
     for side in [Player(1), Player(0), Player(2)] {
         let unit = w.units().find(|u| u.player() == side).unwrap();
         app.camera.following = None;
@@ -1093,7 +1095,7 @@ fn installed_facing_offscreen() -> Result<()> {
         .index(w.unit(app.single().unwrap()).unwrap())
         .unwrap();
     let model = &models.meshes[index];
-    let (mut renderer, target) = installed_target(&app)?;
+    let (mut renderer, target) = board_target(&app)?;
     let cameras = [
         Facing {
             hull: 0.,

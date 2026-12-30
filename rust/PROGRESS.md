@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 332 rules 113 files matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52729867626). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 336 rules 114 files at `58815e52` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52737218733). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -75,11 +75,46 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Basin bot takeover and display checks at rules 114
+
+- [Bot budget](src/skirmish/resume.rs) reserves the first tank when
+  a completed mine has no visible ore in reach. The two new scenarios
+  restore after every turn and compare bot commands and snapshots.
+  A misplaced mine at (7,7) leaves 450 credits to launch. A stopped
+  carrier supplies the last 80 on top of 300, leaving 30 after launch
+  when the plant is already built. No change to simulation rules.
+- [Vulkan construction test](src/display/gpu/board_test.rs) orders two
+  plants across the map. The camera checks a visible scaffold at tick 19,
+  a finished plant at tick 20 and the other player's site under fog.
+  It compares the tick reports and final save with a headless control.
+- Linux passed 849 library tests, 396 window tests, the two-peer guided
+  handoff, both guided replays and strict Clippy. All four offscreen
+  checks passed on both hardware Vulkan and Mesa Lavapipe. The earlier native
+  comparison at `58815e52` passed, including mixed-platform recovery.
+  At [`0d7deee1`](https://github.com/Doridian/Moon2510/actions/runs/52740531578)
+  all 340 files match on Windows and Linux. Recheck Apple silicon when
+  the runner finishes.
+
+### Skirmish rendering at rules 114
+
+- `08c28318` added the skirmish list and tracked vehicles. `0d7deee1`
+  added visible-cell picking, minimap channels and selections, airborne
+  destruction effects and worker headings. Linux passed 395 window tests,
+  strict Clippy and the three Vulkan checks. Offscreen playback of the
+  lethal shot (180 frames) and four-player Basin (220 frames) matched the
+  headless final saves. The installed archive tests still need local data.
+- [Chassis shadows](src/display/scene/ground_shadow.rs) use the visible
+  bearing, light direction and chassis type. They are omitted in tunnels,
+  on stacked tiles and for 3D models. Synthetic surface maps use the
+  same concrete pads as textured maps.
+
 ### Fog, minimap and stacked casualties at rules 114
 
 - The [rules 114 matrix](https://github.com/Doridian/Moon2510/actions/runs/52737218733)
-  produced 336 matching files on Apple silicon and native Windows
-  before the lethal replay was added. Compare Linux when available.
+  produced 336 matching files on native Apple silicon, x86-64 Linux
+  and Windows MSVC at `58815e52`. Compared all three downloaded bundles
+  with `diff -rq`. This covers the original guided replay. Check the
+  new lethal replay separately starting with `0d7deee1`.
 - [Partial building test](src/display/scene/foundations.rs) places an
   enemy plant across the sight limit. Clicking the hidden tile must
   give no target. Only the visible tip may identify the plant.
@@ -138,8 +173,7 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
 - Linux passed 999 headless tests, 379 graphics tests, the guided
   graphical replay, two-peer TCP recovery, three Vulkan checks and
   strict Clippy. A separate GPU replay of all 180 frames produced the
-  same final save. The native rules 114 comparison and the installed
-  launcher tests remain open. The Vulkan job runs independently so
+  same final save. The installed launcher tests remain open. The Vulkan job runs independently so
   driver setup cannot delay native cross-play checks.
 - Reproduce from `rust/` with a new, empty output directory.
 

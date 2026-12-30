@@ -1,4 +1,4 @@
-//! Ground-level concrete and curb details for installed surface terrain.
+//! Ground-level concrete and curb details for the surface layer.
 use super::{Canvas, Footprint, Player, Pos, View, World, art, structure_visible};
 
 impl View {
