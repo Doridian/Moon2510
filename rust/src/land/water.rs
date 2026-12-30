@@ -169,22 +169,19 @@ mod tests {
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_mission_water_excludes_ground_bridges_and_lava() -> std::io::Result<()> {
-        use crate::{
-            archive::Archive,
-            world::{Pos, World},
-        };
+        use crate::archive::Archive;
         let dir = std::env::var_os("MOON_WD").unwrap();
         let data = Archive::open(std::path::Path::new(&dir))?;
         for name in data.missions() {
             let (mission, land) = data.mission(name)?;
             assert_eq!(land.is_lava(), mission.is_lava());
-            let world = World::new(land, 0);
-            let land = world.land();
             let b = land.border();
             let (mut ground, mut shallow, mut deep) = (0, 0, 0);
             for y in b..land.height() - b {
                 for x in b..land.width() - b {
-                    let dry = world.standable(Pos { x, y });
+                    // A dry cliff blocks ground vehicles without becoming water.
+                    let anchor = land.point(x, y).unwrap();
+                    let dry = anchor.height >= anchor.water || land.bridge(x, y).is_some();
                     let depth = land.water_depth(x, y);
                     let complete = x + 1 < land.width() && y + 1 < land.height();
                     assert_eq!(

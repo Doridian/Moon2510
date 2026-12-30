@@ -2043,7 +2043,7 @@ fn draw_on(
                     // Map bounds are public. A dry cliff can depend on
                     // elevations across the edge of explored terrain.
                     _ if !interior_x.contains(&x) || !interior_y.contains(&y) => "#",
-                    _ if world.explored_corners(player, at) && !world.standable(at) => "#",
+                    _ if world.known_cliff(player, at) => "#",
                     _ if !visible => ",",
                     Some(_) if world.resources(at) > 0 => "+",
                     _ => ".",

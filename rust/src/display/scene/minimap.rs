@@ -10,8 +10,9 @@ const PAD: f32 = 6.;
 const EXTENT: f32 = 168.;
 const DECK: u32 = 0xe1c993;
 const ORE: u32 = 0xffb53f;
+const CLIFF: u32 = 0xb2a58e;
 const LAVA: u32 = 0xd74712;
-const MAX_SHORE_RUNS: usize = 4096;
+const MAX_DETAIL_RUNS: usize = 4096;
 const MAX_ORDER_MARKERS: usize = 24;
 const STRUCTURE_SIZE: f32 = 6.6;
 
@@ -23,79 +24,102 @@ pub(super) struct Minimap {
     scale: f32,
 }
 
-fn ground_color(land: &Land, x: u16, y: u16) -> u32 {
+#[cfg(test)]
+mod cliff_test;
+#[cfg(test)]
+mod ridge_test;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Paint {
+    Ground(u32),
+    Detail(u32),
+}
+
+impl Paint {
+    fn color(self) -> u32 {
+        match self {
+            Self::Ground(rgb) | Self::Detail(rgb) => rgb,
+        }
+    }
+
+    fn dim(self) -> Self {
+        let rgb = (self.color() & 0xfefefe) >> 1;
+        match self {
+            Self::Ground(_) => Self::Ground(rgb),
+            Self::Detail(_) => Self::Detail(rgb),
+        }
+    }
+}
+
+fn ground_color(land: &Land, x: u16, y: u16) -> Paint {
     let b = land.border();
     if x < b || y < b || x >= land.width() - b || y >= land.height() - b {
-        return 0x192932;
+        return Paint::Ground(0x192932);
     }
     let p = land.points()[usize::from(y) * usize::from(land.width()) + usize::from(x)];
     if p.water > p.height {
-        return if land.is_lava() { LAVA } else { 0x23618c };
+        return Paint::Detail(if land.is_lava() { LAVA } else { 0x23618c });
     }
     let base = [
         0x394944, 0x586064, 0x474f52, 0x34433e, 0x405b43, 0x675e44, 0x554f42, 0x2c5042,
     ];
-    base[usize::from(p.terrain & 7)] + u32::from(p.height / 512) * 0x030303
+    Paint::Ground(base[usize::from(p.terrain & 7)] + u32::from(p.height / 512) * 0x030303)
 }
 
-// Split a mixed surface sample into a dry background and wet scanlines.
-// The sample fits inside a single known vision cell. Never sample across
-// its boundary, even for the last tile in a one-tile channel.
-fn shore(
-    land: &Land,
+// Keep narrow channels and ridges at tile resolution within each coarse
+// sample. All its anchors belong to the same four-tile vision cell.
+fn sample(
     [x, y]: [u16; 2],
     step: u16,
-    shade: &impl Fn(u16, u16) -> u32,
+    shade: &impl Fn(u16, u16) -> Paint,
     runs: &mut Vec<(u16, u16, u16, u32)>,
 ) -> u32 {
-    let color = shade(x, y);
-    if step == 1 || color == UNSEEN {
-        return color;
+    let first = shade(x, y);
+    if step == 1 || first == Paint::Ground(UNSEEN) {
+        return first.color();
     }
-    let b = land.border();
-    let mut dry = None;
-    let mut wet = None;
-    let mut count = 0;
+    let mut ground = None;
     let start = runs.len();
     for row in y..y + step {
-        let mut left = None;
-        for col in x..=x + step {
-            let flooded = col < x + step
-                && col >= b
-                && row >= b
-                && col < land.width() - b
-                && row < land.height() - b
-                && land.point(col, row).is_some_and(|p| p.water > p.height);
-            if flooded {
-                wet.get_or_insert_with(|| shade(col, row));
-                left.get_or_insert(col);
-                count += 1;
+        let mut left = x;
+        let mut paint = shade(x, row);
+        for col in x + 1..=x + step {
+            let end = col == x + step;
+            let next = if end { first } else { shade(col, row) };
+            if !end && next == paint {
                 continue;
             }
-            if col < x + step {
-                dry.get_or_insert_with(|| shade(col, row));
+            match paint {
+                Paint::Ground(rgb) => {
+                    ground.get_or_insert(rgb);
+                }
+                Paint::Detail(rgb) => runs.push((left, row, col - left, rgb)),
             }
-            if let (Some(u), Some(rgb)) = (left.take(), wet) {
-                runs.push((u, row, col - u, rgb));
-            }
+            left = col;
+            paint = next;
         }
     }
-    let (Some(dry), Some(wet)) = (dry, wet) else {
+    // Uniform water and cliff blocks need only their background quad.
+    if ground.is_none() && runs[start..].iter().all(|r| r.3 == first.color()) {
         runs.truncate(start);
-        return color;
-    };
-    if runs.len() <= MAX_SHORE_RUNS {
-        return dry;
+        return first.color();
     }
-    // Pathological coastlines (e.g. a checkerboard) get the coverage
-    // average rather than allocating a rectangle for every wet tile.
-    runs.truncate(start);
+    let base = ground.unwrap_or(first.color());
+    if runs.len() <= MAX_DETAIL_RUNS {
+        return base;
+    }
+    // A checkerboard would otherwise need a rectangle per tile. Blend
+    // the remaining samples by area without drawing beyond the fog cell.
     let area = u32::from(step * step);
+    let detail = &runs[start..];
+    let count: u32 = detail.iter().map(|r| u32::from(r.2)).sum();
     let mut mixed = 0;
     for shift in [0, 8, 16] {
         let channel = |rgb: u32| (rgb >> shift) & 255u32;
-        mixed |= ((channel(wet) * count + channel(dry) * (area - count)) / area) << shift;
+        let sum: u32 = detail.iter().map(|r| channel(r.3) * u32::from(r.2)).sum();
+        mixed |= ((sum + channel(base) * (area - count)) / area) << shift;
     }
+    runs.truncate(start);
     mixed
 }
 
@@ -198,18 +222,24 @@ impl Minimap {
         if layer == Layer::Tunnel {
             self.draw_ground(c, land, layer, |x, y| {
                 let at = Pos { x, y };
-                match Visibility::on(world, player, layer, at) {
+                Paint::Ground(match Visibility::on(world, player, layer, at) {
                     Visibility::Visible => super::tunnels::ground(world, at),
                     Visibility::Explored => (super::tunnels::ground(world, at) & 0xfefefe) >> 1,
                     Visibility::Unseen => UNSEEN,
-                }
+                })
             });
             return;
         }
-        let ground = |x, y| ground_color(land, x, y);
+        let ground = |x, y| {
+            if world.known_cliff(player, Pos { x, y }) {
+                Paint::Detail(CLIFF)
+            } else {
+                ground_color(land, x, y)
+            }
+        };
         let shade = |x, y| match Visibility::at(world, player, Pos { x, y }) {
-            Visibility::Unseen => UNSEEN,
-            Visibility::Explored => (ground(x, y) & 0xfefefe) >> 1,
+            Visibility::Unseen => Paint::Ground(UNSEEN),
+            Visibility::Explored => ground(x, y).dim(),
             Visibility::Visible => ground(x, y),
         };
         self.draw_ground(c, land, layer, shade);
@@ -277,7 +307,7 @@ impl Minimap {
         c: &mut Canvas,
         land: &Land,
         layer: Layer,
-        shade: impl Fn(u16, u16) -> u32,
+        shade: impl Fn(u16, u16) -> Paint,
     ) {
         // Bound the sampling cost on large levels. Merge equal neighbours
         // along each scanline to avoid drawing a quad for every tile.
@@ -294,12 +324,12 @@ impl Minimap {
         let mut runs = Vec::new();
         for y in (0..land.height()).step_by(usize::from(step)) {
             let mut start = 0;
-            let mut color = shore(land, [0, y], step, &shade, &mut runs);
+            let mut color = sample([0, y], step, &shade, &mut runs);
             for x in (step..=land.width()).step_by(usize::from(step)) {
                 let next = if x == land.width() {
                     u32::MAX
                 } else {
-                    shore(land, [x, y], step, &shade, &mut runs)
+                    sample([x, y], step, &shade, &mut runs)
                 };
                 if next == color {
                     continue;
@@ -970,7 +1000,7 @@ mod tests {
         let land = flooded_map(256, |x, y| (x + y).is_multiple_of(2))?;
         let mut c = Canvas::new(1200, 740);
         preview(&mut c, &land, [600., 370.], EXTENT);
-        assert!(c.vertices.len() <= 6 * (64 * 64 + MAX_SHORE_RUNS));
+        assert!(c.vertices.len() <= 6 * (64 * 64 + MAX_DETAIL_RUNS));
         // Half water, half dry. A top-left point sample would show only blue.
         assert!(!squares(&c, 0x2e5568).is_empty());
         Ok(())

@@ -75,6 +75,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Minimap cliffs at rules 123
+
+- The board, terminal and minimap share [known cliff checks](src/world/tile_travel.rs).
+  Fine runs preserve narrow ridges and channels inside a single fog cell.
+  The [minimap tests](src/display/scene/minimap) exercise scouting,
+  withdrawal, two-tile ridges and clipping at three window scales.
+- Strict Clippy, 1,111 headless tests, 555 client tests, 19 Metal checks,
+  nine screenshot tests and 18 terrain checks including the installed
+  water sweep passed. Reviewed a tick 7 Metal frame on Every Army.
+- The 384 files produced locally for rules 122 matched the corresponding
+  Windows MSVC and Linux x86-64 outputs byte for byte.
+- The optional installed assault sweep exposed differences in ED6, ED8,
+  LC8 and LC10. Keep the victory, fog, restoration and capture checks
+  intact while investigating. Additional campaign coverage stays deferred.
+
 ### Live skirmish controls at rules 123
 
 - Confirmed game state gates input. The displayed tick controls the

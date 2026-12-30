@@ -2184,8 +2184,11 @@ tile. The alert disappears if the impact tile leaves sight.
 The minimap draws the visible parts of buildings or a hollow square
 when the footprint is too small. With fog enabled, aim at a visible
 part of a building to attack it. Ore deposits appear in gold and lava
-in orange. White outlines mark your selected vehicles at their last
-confirmed positions. Orders appear as destination markers. Nearby markers share space
+in orange. Tan stone marks a cliff that blocks ground vehicles. In fog,
+you need to scout all four corners of the tile to see this marker.
+A bridge stays visible over a cliff. White outlines mark selected
+vehicles on the displayed tick. Orders appear as destination markers.
+Nearby markers share space
 and the map shows up to 24, prioritizing pending orders. Use the main
 view to target a unit, harvest ore or place buildings.
 

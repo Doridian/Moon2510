@@ -51,6 +51,17 @@ impl World {
             .all(|(x, y)| self.explored(viewer, Pos { x, y }))
     }
 
+    /// Dry barriers known to the viewer. A deck can span a steep cell.
+    pub fn known_cliff(&self, viewer: Player, at: Pos) -> bool {
+        let b = self.land.border();
+        (b..self.land.width() - b).contains(&at.x)
+            && (b..self.land.height() - b).contains(&at.y)
+            && self.enforces_relief()
+            && self.land.cliff(at.x, at.y)
+            && !self.standable(at)
+            && self.explored_corners(viewer, at)
+    }
+
     /// Terrain the viewer already explored, for one of their surface units.
     pub fn known_travel(&self, viewer: Player, unit: UnitId, at: Pos) -> Option<TileTravel> {
         let u = self.unit(unit)?;

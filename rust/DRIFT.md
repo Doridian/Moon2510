@@ -10,6 +10,22 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Scouted cliffs on the minimap at rules 123
+
+A dry rise of 180 can block a vehicle while both elevations still fall
+in one minimap color band. The Rust map now marks these barriers in tan
+once all corners are known. It dims remembered cliffs, excludes bridge
+decks and keeps the previous scripted placement policy. The map picker
+still previews the terrain without a match. The installed water check
+now compares water height and deck coverage independently of whether
+a ground vehicle can stand there.
+
+The C++ [ground classification](../src/groundtiles.cpp) blocks mixed
+lava shores. Rust still allows a dry anchor there. The surveyed lobby
+map with the lava flag, `x_teufel`, has no wet interior anchors.
+The difference matters for custom levels and explicit loads of hidden
+missions with actual lava. Revisit it with campaign terrain.
+
 ## Live HUD timing at rules 123
 
 Rust confirms a whole turn before presenting its ticks. The HUD used

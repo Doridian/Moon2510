@@ -100,13 +100,7 @@ pub(super) fn cliff(
     [left, top]: [f32; 2],
     size: f32,
 ) {
-    // A known anchor alone cannot disclose the other three corners used
-    // by the simulation. Use the same knowledge as Terrain::known_cell.
-    if x + 1 >= w.land().width()
-        || y + 1 >= w.land().height()
-        || w.fog_enabled() && !w.explored_corners(player, at)
-        || w.standable(at)
-    {
+    if !w.known_cliff(player, at) {
         return;
     }
 

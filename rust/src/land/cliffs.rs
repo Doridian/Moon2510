@@ -91,6 +91,7 @@ mod tests {
         let loaded = World::restore(land.clone(), &save).unwrap();
         assert_eq!(loaded.snapshot(), save);
         assert!(loaded.standable(at));
+        assert!(!loaded.known_cliff(Player(0), at));
         assert!(crate::session::Session::new(loaded, 2).is_err());
 
         // A normal skirmish snapshot must satisfy placement again after
@@ -111,5 +112,7 @@ mod tests {
         let loaded = World::restore(bridged, &regular.snapshot()).unwrap();
         assert!(loaded.standable(at));
         assert!(!loaded.standable(Pos { x: 8, y: 7 }));
+        assert!(!loaded.known_cliff(Player(0), at));
+        assert!(loaded.known_cliff(Player(0), Pos { x: 8, y: 7 }));
     }
 }
