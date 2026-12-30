@@ -1,10 +1,10 @@
-//! A failed exchange leaves exactly one exportable recovery point. Exercise
-//! the graphical client's worker without opening a window or starting a GPU.
+//! Exercise the graphical client's network worker without opening a window
+//! or starting a GPU.
 use super::{
-    Canvas, ElementState, MouseButton, PhysicalSize, WindowEvent, rescue::Rescue, scene::GOLD,
-    tests::client,
+    App, Canvas, ElementState, MouseButton, PhysicalSize, WindowEvent, rescue::Rescue, result,
+    scene::GOLD, tests::client,
 };
-use crate::Result;
+use crate::{RecoveryFile, Result};
 use moon2510::peer::{Peer, Recovery};
 use moon2510::replay::{Recorder, Replay};
 use moon2510::session::{Session, TICKS_PER_TURN};
@@ -89,9 +89,109 @@ fn sockets() -> io::Result<(TcpStream, TcpStream)> {
     Ok((host, guest))
 }
 
+fn connected() -> Result<(App, Peer, Session)> {
+    let mut app = client();
+    let state = app.state.as_mut().unwrap();
+    let land = state.game.world().land().clone();
+    let remote = Session::restore(land, &state.game.save())?;
+    let (server, link) = sockets()?;
+    let guest = thread::scope(|scope| -> io::Result<_> {
+        let joining = scope.spawn(|| Peer::join(link, MachineId(1), &remote));
+        state.peer = Some(Peer::host(vec![server], &state.game)?);
+        joining.join().unwrap()
+    })?;
+    Ok((app, guest, remote))
+}
+
+fn wait_for_worker(app: &App) {
+    let worker = app.exchange.as_ref().unwrap();
+    for _ in 0..2000 {
+        if worker.is_finished() {
+            return;
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+    panic!("network worker did not finish");
+}
+
+#[test]
+fn closing_before_the_next_poll_keeps_the_confirmed_turn() -> Result<()> {
+    let (mut app, mut guest, mut remote) = connected()?;
+    let dir = std::env::temp_dir().join(format!("moon-close-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    let path = dir.join("host.rec");
+    let autosave = dir.join("host.resume");
+    let state = app.state.as_mut().unwrap();
+    let remaining = state.remaining;
+    state.recording = Some(Recorder::start(
+        io::BufWriter::new(fs::File::create_new(&path)?),
+        &state.game,
+    )?);
+    state.recovery = Some(RecoveryFile::create(
+        autosave.clone(),
+        state.peer.as_ref().unwrap(),
+        &state.game,
+    )?);
+    let unit = app.single().unwrap();
+    app.queue(&[Command::Stop { unit }])?;
+    app.running = true;
+    app.submit()?;
+    let ticks = guest.advance(&mut remote, &[])?;
+    wait_for_worker(&app);
+    assert!(app.state.is_none());
+
+    // Exit directly, without another poll or presentation pass.
+    let mut state = result(app)?;
+    assert_eq!(state.game.save(), remote.save());
+    assert_eq!(state.game.next_sequences(), &[OrderNo(1), OrderNo(0)]);
+    assert_eq!(state.remaining, remaining - 1);
+    assert_eq!(fs::read(&autosave)?, guest.encode_recovery(&remote)?);
+    drop(state.recording.take().unwrap().finish()?);
+    let bytes = fs::read(path)?;
+    let land = remote.world().land().clone();
+    let (mut played, mut replay) = Replay::open(land, bytes.as_slice())?;
+    assert_eq!(replay.advance(&mut played)?, Some(ticks));
+    assert!(replay.advance(&mut played)?.is_none());
+    assert_eq!(played.save(), remote.save());
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn closing_does_not_wait_for_a_missing_guest_proposal() -> Result<()> {
+    let (mut app, mut guest, mut remote) = connected()?;
+    app.submit()?;
+    assert!(!app.exchange.as_ref().unwrap().is_finished());
+    let Err(error) = result(app) else {
+        panic!("an unconfirmed turn was returned");
+    };
+    assert_eq!(error.to_string(), "closed during unconfirmed network turn");
+    // Only now let the worker finish. Waiting for it on close would have
+    // timed out the host socket and prevented this exchange.
+    guest.advance(&mut remote, &[])?;
+    Ok(())
+}
+
+#[test]
+fn closing_after_a_failed_exchange_preserves_the_network_error() -> Result<()> {
+    let (mut app, guest, _) = connected()?;
+    app.submit()?;
+    drop(guest);
+    wait_for_worker(&app);
+    let Err(error) = result(app) else {
+        panic!("failed turn was returned");
+    };
+    assert!(
+        error
+            .to_string()
+            .contains("peer disconnected after local tick 0")
+    );
+    Ok(())
+}
+
 #[test]
 fn disconnected_host_exports_only_confirmed_orders_and_rejoins_as_guest() -> Result<()> {
-    let mut app = client();
+    let (mut app, mut guest, mut remote) = connected()?;
     let state = app.state.as_mut().unwrap();
     let land = state.game.world().land().clone();
     let mut tape = Recorder::start(Vec::new(), &state.game)?;
@@ -105,14 +205,6 @@ fn disconnected_host_exports_only_confirmed_orders_and_rejoins_as_guest() -> Res
             .id()
     });
     let buy = |unit| Command::Produce { unit };
-    let mut remote = Session::restore(land.clone(), &state.game.save())?;
-    let (server, link) = sockets()?;
-    let mut guest = thread::scope(|scope| -> io::Result<_> {
-        let joining = scope.spawn(|| Peer::join(link, MachineId(1), &remote));
-        state.peer = Some(Peer::host(vec![server], &state.game)?);
-        joining.join().unwrap()
-    })?;
-
     app.running = true;
     app.queue(&[buy(ours)])?;
     app.submit()?;

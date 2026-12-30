@@ -972,11 +972,7 @@ fn run() -> Result<()> {
 
 fn play(opts: options::Options) -> Result<Option<Match>> {
     #[cfg(feature = "graphics")]
-    if let Some((tick, path)) = opts.screenshot.clone() {
-        return display::screenshot(prepare(opts)?, tick, Path::new(&path)).map(Some);
-    }
-    #[cfg(feature = "graphics")]
-    if opts.window {
+    if opts.window || opts.screenshot.is_some() {
         if matches!(opts.mode, Mode::Host(_) | Mode::Join(_))
             || opts.setup
             || (matches!(opts.map, Map::Browse(_))
@@ -986,7 +982,9 @@ fn play(opts: options::Options) -> Result<Option<Match>> {
         {
             return display::browse(opts);
         }
-        return display::run(prepare(opts)?).map(Some);
+        let camera = opts.camera;
+        let screenshot = opts.screenshot.clone();
+        return display::run(prepare(opts)?, camera, screenshot).map(Some);
     }
     prepare(opts)?.state.terminal().map(Some)
 }
@@ -1224,6 +1222,17 @@ fn prepare_observed(
         .is_some_and(|amount| world.ucs7_cargo() != amount)
     {
         return Err("transport requires campaign UCS7".into());
+    }
+    if let Some((x, y, _)) = opts.camera {
+        let land = world.land();
+        if x >= land.width() || y >= land.height() {
+            return Err(format!(
+                "--camera tile ({x}, {y}) is outside the {} by {} replay map",
+                land.width(),
+                land.height()
+            )
+            .into());
+        }
     }
     let default_slot = u8::from(game.objective() != Objective::None);
     let host = MachineId(opts.host_slot.unwrap_or(default_slot));

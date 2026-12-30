@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 336 rules 114 files at `58815e52` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52737218733). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 340 rules 114 files at `9b1df389` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52742955677). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -74,6 +74,24 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Replay camera, closing the window and bot funding at rules 114
+
+- The [replay camera](README.md#export-one-replay-frame) accepts an
+  initial tile and zoom. [CLI tests](tests/screenshot.rs) check a larger
+  player 0 base, a hidden player 1 base and both map bounds. Traces
+  and saves must be independent of the view.
+- [Loopback tests](src/display/rescue_test.rs) close a window after a
+  successful exchange, while waiting for a guest and after a disconnect.
+  Check the first case against the guest save, autosave and recording.
+- [Allied funding](src/skirmish/relief.rs) covers unarmed donors and a
+  boxed factory. [Basin](src/skirmish/resume.rs) exercises a dry mine
+  under construction with 350 credits left and a productive alternative.
+- Linux passed 853 library tests, 407 graphics tests including all
+  three shutdown cases, both CLI screenshot tests on Lavapipe and
+  strict Clippy. The camera also passed the two headless parser tests
+  and four offscreen tests. With the player 1 camera at (54, 54) at
+  4×, capturing tick 151 reproduced the original tick-220 save.
 
 ### Replay perspectives and fog at rules 114
 

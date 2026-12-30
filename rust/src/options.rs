@@ -162,6 +162,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 with --window, --from-tick and --to-tick.
   --perspective N               View a skirmish replay from player N (0 to 15).
                                 Requires --window or --screenshot.
+  --camera X Y ZOOM             Start a replay centered on zero-based tile X Y.
+                                Use zoom 0.4 to 5.0 with --window or --screenshot.
   --record FILE                 Write a new recording
   --save FILE                   Write a new checkpoint on exit
   --load FILE                   Resume a checkpoint using the same terrain
@@ -291,6 +293,7 @@ pub(super) struct Options {
     pub(super) to_tick: Option<u64>,
     pub(super) screenshot: Option<(u64, String)>,
     pub(super) perspective: Option<u8>,
+    pub(super) camera: Option<(u16, u16, f32)>,
     pub(super) players: Option<u8>,
     pub(super) teams: Option<Vec<u8>>,
     pub(super) bots: Vec<u8>,
@@ -370,6 +373,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         to_tick: None,
         screenshot: None,
         perspective: None,
+        camera: None,
         players: None,
         teams: None,
         bots: Vec::new(),
@@ -432,6 +436,28 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--bots" if opts.bots.is_empty() => opts.bots = bot_slots(&value()?)?,
             "--seed" => opts.seed = Some(value()?.parse()?),
             "--turns" => opts.turns = Some(value()?.parse()?),
+            "--camera" => {
+                if !matches!(opts.mode, Mode::Replay(_)) {
+                    return Err("--camera only applies to replay".into());
+                }
+                if opts.camera.is_some() {
+                    return Err("duplicate --camera".into());
+                }
+                let tile = |s: &str| {
+                    s.parse::<u16>()
+                        .ok()
+                        .filter(|_| s.bytes().all(|b| b.is_ascii_digit()))
+                        .ok_or("--camera requires unsigned decimal tile coordinates")
+                };
+                let x = tile(&value()?)?;
+                let y = tile(&value()?)?;
+                let zoom = value()?
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|z| (0.4..=5.).contains(z))
+                    .ok_or("--camera requires a zoom from 0.4 to 5.0")?;
+                opts.camera = Some((x, y, zoom as f32));
+            }
             "--perspective" => {
                 if !matches!(opts.mode, Mode::Replay(_)) {
                     return Err("--perspective only applies to replay".into());
@@ -646,8 +672,13 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--from-tick must not exceed --to-tick".into());
     }
-    if opts.perspective.is_some() && !opts.window && opts.screenshot.is_none() {
-        return Err("--perspective requires --window or --screenshot".into());
+    if !opts.window && opts.screenshot.is_none() {
+        if opts.camera.is_some() {
+            return Err("--camera requires --window or --screenshot".into());
+        }
+        if opts.perspective.is_some() {
+            return Err("--perspective requires --window or --screenshot".into());
+        }
     }
     if let Some((_, output)) = &opts.screenshot {
         if opts.window || opts.from_tick.is_some() || opts.to_tick.is_some() {
@@ -895,6 +926,85 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replay_camera_accepts_zoom_limits_and_both_graphical_outputs() {
+        let replay =
+            |args: &str| parse("replay".into(), args.split_whitespace().map(str::to_owned));
+        assert_eq!(replay("rec").unwrap().camera, None);
+        for (args, camera) in [
+            ("rec --camera 0 001 0.4 --window --from-tick 5", (0, 1, 0.4)),
+            ("rec --window --camera 65535 0 5.0", (65535, 0, 5.)),
+            (
+                "rec --perspective 2 --screenshot 7 frame.png --camera 8 12 1.25",
+                (8, 12, 1.25),
+            ),
+        ] {
+            let result = replay(args);
+            if cfg!(feature = "graphics") {
+                assert_eq!(result.unwrap().camera, Some(camera));
+            } else {
+                assert!(
+                    result
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("--features graphics")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn camera_rejects_bad_coordinates_zoom_and_non_graphical_replays() {
+        let reject = |mode: &str, args: &[&str]| {
+            let error = parse(mode.into(), args.iter().copied().map(str::to_owned))
+                .err()
+                .unwrap()
+                .to_string();
+            assert!(error.contains("--camera"), "{mode} {args:?} {error}");
+        };
+        for coordinate in ["", " ", "-1", "+1", "1.5", "65536", "１２"] {
+            reject(
+                "replay",
+                &["rec", "--window", "--camera", coordinate, "1", "1"],
+            );
+            reject(
+                "replay",
+                &["rec", "--window", "--camera", "1", coordinate, "1"],
+            );
+        }
+        for zoom in [
+            "",
+            " ",
+            "x",
+            "0",
+            "-1",
+            "0.399999999",
+            "5.00000001",
+            "NaN",
+            "inf",
+            "-inf",
+            "1e999",
+        ] {
+            reject("replay", &["rec", "--window", "--camera", "1", "1", zoom]);
+        }
+        for args in [
+            "replay rec --window --camera",
+            "replay rec --window --camera 1",
+            "replay rec --camera 1 2 --window",
+            "replay rec --window --camera 1 2 1 --camera 1 2 1",
+            "replay rec --camera 1 2 1 --trace",
+            "play --window --camera 1 2 1",
+            "demo --window --camera 1 2 1",
+            "skirmish --camera 1 2 1",
+            "host addr --window --camera 1 2 1",
+            "join addr --window --camera 1 2 1",
+        ] {
+            let mut words = args.split_whitespace();
+            reject(words.next().unwrap(), &words.collect::<Vec<_>>());
+        }
+    }
 
     #[test]
     fn replay_perspective_accepts_any_player_id_with_graphical_output() {

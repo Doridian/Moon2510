@@ -1083,7 +1083,7 @@ pub(crate) fn browse(options: Options) -> Result<Option<Match>> {
             &options.history,
         )? {
             Launch::Active(map) => {
-                return run(crate::prepare_with_active(options, Some(map))?).map(Some);
+                return run(crate::prepare_with_active(options, Some(map))?, None, None).map(Some);
             }
             Launch::Offered(entries, home) => (entries, home),
         }

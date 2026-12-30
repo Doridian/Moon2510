@@ -97,6 +97,8 @@ enum Advance {
     Patrol,
 }
 
+type ExchangeResult = (Match, std::result::Result<(), String>);
+
 struct App {
     window: Option<Arc<Window>>,
     gpu: Option<gpu::Gpu>,
@@ -128,7 +130,7 @@ struct App {
     save_after_exchange: bool,
     results_hidden: bool,
     state: Option<Match>,
-    exchange: Option<JoinHandle<(Match, std::result::Result<(), String>)>>,
+    exchange: Option<JoinHandle<ExchangeResult>>,
     rescue: Option<rescue::Rescue>,
     next: Instant,
     frame_index: usize,
@@ -1229,9 +1231,22 @@ impl App {
         Ok(())
     }
 
-    fn finish_exchange(&mut self) -> Result<()> {
+    fn join_exchange(&mut self) -> Result<ExchangeResult> {
         let job = self.exchange.take().ok_or("no pending network turn")?;
-        let (state, result) = job.join().map_err(|_| "network worker stopped")?;
+        job.join().map_err(|_| "network worker stopped".into())
+    }
+
+    fn accept_turn(&mut self, state: Match) {
+        self.state = Some(state);
+        if std::mem::take(&mut self.save_after_exchange)
+            && let Err(e) = self.quicksave()
+        {
+            self.notice = Some(e.to_string());
+        }
+    }
+
+    fn finish_exchange(&mut self) -> Result<()> {
+        let (state, result) = self.join_exchange()?;
         if let Err(message) = result {
             let rescue = rescue::Rescue::capture(&state, &message)
                 .map_err(|e| format!("{message}. Could not capture recovery data: {e}"))?;
@@ -1248,16 +1263,11 @@ impl App {
             }
             return Ok(());
         }
-        self.state = Some(state);
+        self.accept_turn(state);
         if let Some(window) = &self.window {
             window.set_title("Moon2510");
         }
         self.after_turn();
-        if std::mem::take(&mut self.save_after_exchange)
-            && let Err(e) = self.quicksave()
-        {
-            self.notice = Some(e.to_string());
-        }
         Ok(())
     }
 
@@ -1351,6 +1361,9 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        if events.exiting() {
+            return;
+        }
         let Some(window) = self.window.clone() else {
             return;
         };
@@ -1524,7 +1537,10 @@ impl ApplicationHandler for App {
     }
 
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
-        if let Err(e) = self.poll(events) {
+        // Some backends still dispatch this callback after a close request.
+        if !events.exiting()
+            && let Err(e) = self.poll(events)
+        {
             self.fail(events, e);
         }
     }
@@ -1532,18 +1548,19 @@ impl ApplicationHandler for App {
 
 /// Capture a single presented tick without opening a window. Walk all
 /// preceding frames so headings, fog history and transient hits match play.
-pub(super) fn screenshot(
-    ready: crate::Prepared,
-    wanted: u64,
-    path: &std::path::Path,
-) -> Result<Match> {
-    let start = ready.state.game.world().tick();
+fn screenshot(mut app: App, wanted: u64, path: &std::path::Path) -> Result<Match> {
+    let start = app
+        .state
+        .as_ref()
+        .expect("offline replay")
+        .game
+        .world()
+        .tick();
     if wanted < start {
         return Err(
             format!("requested tick {wanted} is before replay checkpoint at tick {start}").into(),
         );
     }
-    let mut app = with_assets(ready);
     let mut tick = start;
     while tick < wanted {
         let state = app.state.as_mut().expect("offline replay");
@@ -1577,8 +1594,24 @@ pub(super) fn screenshot(
     Ok(state)
 }
 
-pub(super) fn run(ready: crate::Prepared) -> Result<Match> {
+pub(super) fn run(
+    ready: crate::Prepared,
+    camera: Option<(u16, u16, f32)>,
+    capture: Option<(u64, String)>,
+) -> Result<Match> {
     let mut app = with_assets(ready);
+    if let Some((x, y, zoom)) = camera {
+        // A replay can begin following a unit. Release it like a manual
+        // pan so its next move can't pull the requested tile off screen.
+        app.camera.focus = [f32::from(x) + 0.5, f32::from(y) + 0.5];
+        app.camera.zoom = zoom;
+        app.camera.following = None;
+        app.camera.subject = None;
+        app.selected.clear();
+    }
+    if let Some((tick, path)) = capture {
+        return screenshot(app, tick, std::path::Path::new(&path));
+    }
     EventLoop::new()?.run_app(&mut app)?;
     result(app)
 }
@@ -1642,9 +1675,16 @@ fn with_assets(ready: crate::Prepared) -> App {
     app
 }
 
-fn result(app: App) -> Result<Match> {
+fn result(mut app: App) -> Result<Match> {
     if let Some(e) = app.error {
         return Err(e);
+    }
+    // The worker may have committed between the last poll and shutdown.
+    // Collect that turn without presenting another frame or waiting on TCP.
+    if app.exchange.as_ref().is_some_and(JoinHandle::is_finished) {
+        let (state, status) = app.join_exchange()?;
+        status?;
+        app.accept_turn(state);
     }
     app.state
         .ok_or_else(|| "closed during unconfirmed network turn".into())

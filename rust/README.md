@@ -278,7 +278,8 @@ Vehicles carry up to 100 ore. A harvesting order repeats until the deposit is
 empty. Each unit of ore earns one credit on delivery to a friendly factory.
 Changing orders keeps the cargo. To resume delivery, order the vehicle to
 harvest again, even if it carried off the last load. Destroyed vehicles lose
-their cargo. The current bot orders production and attacks only.
+their cargo. Arena bots can order production, scout, attack and fund
+a teammate's launch. They do not order harvesting.
 
 ## Use installed levels
 
@@ -1696,8 +1697,18 @@ use that player's fog and team vision. This also works with `--window`.
 The ID must be present in the recording. Scripted missions use their
 designated player.
 
-The client presents the
-preceding ticks to recover movement, firing and impact history, then
+Add `--camera 9 9 4` to inspect tile (9, 9) at 4× in a window or PNG.
+Use zero-based map coordinates and a zoom between 0.4 and 5 inclusive.
+The camera starts on the viewer's home layer, with no selection or
+automatic tracking. It stays within the map near an edge. Panning to
+an unseen base leaves it hidden. For example, to inspect a Basin start, run
+
+```sh
+cargo run --locked --features graphics -- demo --builders --players 4 --fog --seed 12 --turns 44 --record basin.rec
+cargo run --locked --features graphics -- replay basin.rec --builders --perspective 1 --camera 54 54 4 --screenshot 151 yard.png
+```
+
+The client presents the preceding ticks to recover movement, firing and impact history, then
 verifies the entire recording before creating the file. Use a fresh
 filename. A graphics adapter or software Vulkan is required. Local art
 and GPU filtering can change the appearance between machines.

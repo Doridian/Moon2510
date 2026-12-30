@@ -10,12 +10,27 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Network exit and skirmish bots at rules 114
+
+The Rust window collects a finished network exchange on shutdown. A
+confirmed turn can now reach the final recording and save even if no
+frame was drawn after confirmation. A pending exchange still fails
+immediately on close. Recovery starts at the last confirmed checkpoint.
+
+Unarmed scouts no longer prevent the skirmish bot from helping a
+teammate pay for one launch. Any ground or anti-air gun on a mobile
+unit still blocks that fallback. On Basin the bot also checks a mine
+under construction for visible ore before it spends its launch budget
+on a carrier. These choices affect future commands from a host bot.
+Recordings keep the original commands.
+
 ## Replay images at rules 114
 
 The Rust command `replay --screenshot` captures one absolute tick of
 a verified Rust recording. It uses the opening camera and the selected
 player's view. For skirmishes `--perspective` picks a recorded player
-before building the camera and visual history. Explored tiles now
+before building the camera and visual history. `--camera` changes initial
+framing and clears selection and tracking. Explored tiles now
 blend toward the same fog color as the edge of a visible tile. Sight,
 movement and ore discovery are unchanged. A replay starting from a
 checkpoint cannot recover pre-checkpoint

@@ -1,4 +1,4 @@
-//! Recover the cost of one launch when only buildings remain.
+//! Recover the cost of one launch when the team has no armed vehicles.
 //! Every bot plans from the same turn.
 use super::{Command, Player, World};
 
@@ -11,8 +11,13 @@ pub(super) fn funding(world: &World, player: Player) -> Option<(Command, u32)> {
         .visible_units(player)
         .filter(|u| u.player() == player || team.is_some() && world.team(u.player()) == team)
     {
-        // A mobile teammate can still affect the outcome without a gift.
-        unit.building()?;
+        // The only player with credits may have just an unarmed scout.
+        // Keep the reserve while any teammate can fight.
+        if unit.building().is_none()
+            && (unit.can_attack_ground() || unit.anti_air_damage().is_some())
+        {
+            return None;
+        }
         if !unit.is_factory() {
             continue;
         }
@@ -74,7 +79,7 @@ mod tests {
     use super::*;
     use crate::land::Land;
     use crate::skirmish::bot;
-    use crate::world::{BUILD_TICKS, Pos, UnitId, VEHICLE_COST};
+    use crate::world::{AirWeapon, BUILD_TICKS, Combat, Pos, Travel, UnitId, VEHICLE_COST, Weapon};
 
     const FIRST: Player = Player(0);
     const SECOND: Player = Player(1);
@@ -82,6 +87,60 @@ mod tests {
 
     fn give(to: Player, amount: u32) -> Command {
         Command::Give { to, amount }
+    }
+
+    fn scout(w: &mut World, player: Player, at: Pos) -> UnitId {
+        let hull = Combat {
+            max_hp: 100,
+            max_temperature: 0,
+            armor: 0,
+            sight: 2,
+            travel: Travel::Vehicle { straight: 2 },
+            shield: None,
+            electronics: None,
+            weapon: None,
+        };
+        w.spawn_profile(player, at, hull, 100).unwrap()
+    }
+
+    #[test]
+    fn unarmed_donor_funds_one_allied_vehicle_after_restore() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        let site = w.spawn_factory(FIRST, Pos { x: 1, y: 1 }).unwrap();
+        let donor = scout(&mut w, SECOND, Pos { x: 8, y: 8 });
+        scout(&mut w, BLOCKED, Pos { x: 12, y: 12 });
+        w.set_teams(&[0, 0, 1]).unwrap();
+        w.issue(FIRST, give(SECOND, u32::MAX)).unwrap();
+        assert!(!w.finished());
+        assert_eq!(w.credits(FIRST), 0);
+        let payment = give(FIRST, VEHICLE_COST);
+        assert_eq!(bot(&w, SECOND), [payment]);
+
+        let mut armed = w.clone();
+        armed.spawn(FIRST, Pos { x: 4, y: 3 }).unwrap();
+        assert!(bot(&armed, SECOND).is_empty());
+        let mut guard = w.clone();
+        guard
+            .configure_aviation(donor, None, AirWeapon::Separate(Weapon::test_gun()))
+            .unwrap();
+        assert!(bot(&guard, SECOND).is_empty());
+
+        let mut restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert_eq!(bot(&restored, SECOND), [payment]);
+        restored.issue(SECOND, payment).unwrap();
+        assert!(bot(&restored, SECOND).is_empty());
+        let buy = Command::Produce { unit: site };
+        assert_eq!(bot(&restored, FIRST), [buy]);
+        restored.issue(FIRST, buy).unwrap();
+        for _ in 0..BUILD_TICKS {
+            restored.step().unwrap();
+        }
+        assert!(
+            restored
+                .units()
+                .any(|u| u.player() == FIRST && u.can_attack_ground())
+        );
+        assert!(bot(&restored, SECOND).is_empty());
     }
 
     fn split_balances() -> (World, UnitId) {
@@ -200,11 +259,15 @@ mod tests {
         while w.credits(FIRST) >= VEHICLE_COST {
             w.issue(FIRST, Command::Produce { unit: stuck }).unwrap();
         }
+        let mut with_scout = w.clone();
+        scout(&mut with_scout, FIRST, Pos { x: 12, y: 12 });
         for _ in 0..BUILD_TICKS {
             w.step().unwrap();
+            with_scout.step().unwrap();
         }
         let orders = bot(&w, FIRST);
         assert_eq!(orders, [Command::CancelProduction { unit: stuck }, buy]);
+        assert_eq!(bot(&with_scout, FIRST), orders);
         for order in orders {
             w.issue(FIRST, order).unwrap();
         }

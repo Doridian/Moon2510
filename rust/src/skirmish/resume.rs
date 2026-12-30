@@ -24,10 +24,15 @@ pub(super) fn priority(w: &World, player: Player) -> Priority {
     };
     let own = || w.units().filter(|u| u.player() == player);
     let builder = own().find(|u| u.is_builder());
-    let pending = builder.and_then(Unit::construction).map(|s| s.0);
+    let pending = builder.and_then(Unit::construction);
     let site = |kind| own().find(|u| u.building() == Some(kind));
+    let committed = |kind| {
+        site(kind)
+            .map(Unit::pos)
+            .or_else(|| pending.and_then(|(building, at, _)| (building == kind).then_some(at)))
+    };
     let missing = |kind| {
-        if pending == Some(kind) || site(kind).is_some() {
+        if committed(kind).is_some() {
             0
         } else {
             u64::from(recipe.plan(kind).price)
@@ -62,9 +67,9 @@ pub(super) fn priority(w: &World, player: Player) -> Priority {
     let refinery = missing(Refinery);
     let startup = plant + trucks + mine + refinery;
     let launch = plant + factory + tank;
-    // A completed mine may be misplaced or exhausted. A last load can
-    // still pay for the launch, but buying another hauler cannot help.
-    if site(Mine).is_some_and(|u| w.visible_mine_deposit(player, u.pos()).is_none()) {
+    // Even a mine still under construction may be out of reach of known
+    // ore. A last load can still pay for a launch after a vein runs dry.
+    if committed(Mine).is_some_and(|at| w.visible_mine_deposit(player, at).is_none()) {
         if cash >= launch {
             return Vehicle;
         }
@@ -228,6 +233,49 @@ mod tests {
         assert_eq!(w.credits(P), 0);
         assert!(own(&w).any(|u| u.weapon_damage().is_some()));
         assert!(!own(&w).any(|u| u.building() == Some(Base) || u.is_carrier()));
+    }
+
+    #[test]
+    fn a_pending_mine_only_earns_a_carrier_if_ore_is_in_sight() {
+        let mut w = game();
+        let unit = own(&w).find(|u| u.is_builder()).unwrap().id();
+        let to = Pos { x: 8, y: 8 };
+        w.issue(P, Command::Move { unit, to }).unwrap();
+        for _ in 0..TICKS_PER_TURN {
+            w.step().unwrap();
+        }
+        assert_eq!(w.unit(unit).unwrap().pos(), to);
+        for (building, at) in [(PowerPlant, Pos { x: 8, y: 7 }), (Base, Pos { x: 9, y: 8 })] {
+            w.issue(P, Command::Construct { unit, building, at })
+                .unwrap();
+            for _ in 0..w.construction_ticks(building).unwrap() {
+                w.step().unwrap();
+            }
+        }
+        let base = own(&w).find(|u| u.building() == Some(Base)).unwrap().id();
+        let order = Command::Produce { unit: base };
+        for (at, ore) in [(Pos { x: 8, y: 9 }, true), (Pos { x: 7, y: 7 }, false)] {
+            let mut handoff = w.clone();
+            handoff
+                .issue(
+                    P,
+                    Command::Construct {
+                        unit,
+                        building: Mine,
+                        at,
+                    },
+                )
+                .unwrap();
+            leave(&mut handoff, 350);
+            assert_eq!(handoff.visible_mine_deposit(P, at).is_some(), ore);
+            assert_eq!(bot(&handoff, P).contains(&order), ore);
+            if !ore {
+                takeover(&mut handoff, 18);
+                assert_eq!(handoff.credits(P), 0);
+                assert!(own(&handoff).any(|u| u.weapon_damage().is_some()));
+                assert!(!own(&handoff).any(Unit::is_carrier));
+            }
+        }
     }
 
     #[test]

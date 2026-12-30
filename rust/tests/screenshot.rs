@@ -87,6 +87,32 @@ fn screenshot_rejects_invalid_ticks_and_damaged_tails_before_rendering() {
     assert!(String::from_utf8_lossy(&missing.stderr).contains("player 15 is absent"));
     assert!(!run.0.join("absent.png").exists());
 
+    // Basin is 64 by 64. Test each upper bound with the other axis at zero.
+    for [x, y, zoom] in [["64", "0", "0.4"], ["0", "64", "5"]] {
+        let out = run.invoke(
+            &[
+                "replay",
+                "game.rec",
+                "--camera",
+                x,
+                y,
+                zoom,
+                "--screenshot",
+                "23",
+                "bad.png",
+                "--save",
+                "bad.save",
+            ],
+            1,
+        );
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("camera"),
+            "{out:?}"
+        );
+        assert!(!run.0.join("bad.png").exists());
+        assert!(!run.0.join("bad.save").exists());
+    }
+
     let mut tape = fs::read(run.0.join("game.rec")).unwrap();
     let bad = run.0.join("broken.rec");
     let end = tape.len() - 4;
@@ -132,7 +158,7 @@ fn screenshot_at_a_mid_turn_tick_preserves_the_full_trace_and_save() {
     let cyan = [0x48, 0xe6, 0xf4];
     let coral = [0xff, 0x79, 0x64];
     // Exclude the HUD, portrait buttons and tactical minimap.
-    let contains = |pixels: &[u8], color: [u8; 3]| {
+    let count = |pixels: &[u8], color: [u8; 3]| {
         pixels
             .as_chunks::<{ 1280 * 4 }>()
             .0
@@ -140,10 +166,12 @@ fn screenshot_at_a_mid_turn_tick_preserves_the_full_trace_and_save() {
             .skip(90)
             .take(570)
             .flat_map(|row| row[30 * 4..1020 * 4].as_chunks::<4>().0)
-            .any(|p| p[..3] == color)
+            .filter(|p| p[..3] == color)
+            .count()
     };
     let first = image(&bytes);
-    assert!(contains(&first, cyan) && !contains(&first, coral));
+    let home = count(&first, cyan);
+    assert!(home > 0 && count(&first, coral) == 0);
     let other = run.invoke(
         &[
             "replay",
@@ -160,9 +188,39 @@ fn screenshot_at_a_mid_turn_tick_preserves_the_full_trace_and_save() {
         0,
     );
     let second = image(&read("p1.png"));
-    assert!(contains(&second, coral) && !contains(&second, cyan));
+    assert!(count(&second, coral) > 0 && count(&second, cyan) == 0);
     assert_eq!(other.stdout, expected);
     assert!(read("p1.save") == read("end"));
+
+    // P0 starts at (9,9). Panning to P1's (54,54) at the same zoom must
+    // leave P0 off screen without revealing P1 through the fog.
+    let closeup = |tile, png, save| {
+        let shot = run.invoke(
+            &[
+                "replay",
+                "game.rec",
+                "--camera",
+                tile,
+                tile,
+                "5",
+                "--screenshot",
+                "23",
+                png,
+                "--trace",
+                "--save",
+                save,
+            ],
+            0,
+        );
+        assert_eq!(shot.stdout, expected);
+        assert!(read(save) == read("end"));
+        image(&read(png))
+    };
+    let near = closeup("9", "home.png", "home.save");
+    assert!(count(&near, cyan) > home);
+    assert_eq!(count(&near, coral), 0);
+    let far = closeup("54", "away.png", "away.save");
+    assert_eq!(count(&far, cyan) + count(&far, coral), 0);
 
     run.invoke(
         &["replay", "game.rec", "--screenshot", "10", "frame.png"],
