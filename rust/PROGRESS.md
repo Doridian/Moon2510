@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 116, world snapshot 116, save format 3 and TCP protocol 9 are in use.
+Rules 117, world snapshot 117, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,24 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Interrupted beams at rules 117
+
+- [Order changes](src/world/firing.rs) now preserve the elapsed base
+  reload when a live beam stops. The correction applies to primary,
+  shared and independent anti-air weapons. No ammunition is refunded.
+  The [interchange recording](src/world/firing/beam_interchange.rs)
+  restores a firing gun at tick 5, changes targets and checks the
+  new volley at ticks 17, 22 and 24.
+- Linux passed 24 beam checks, 1,037 headless tests, 454 graphics
+  tests and strict Clippy.
+  The four new beam files total 2,682 bytes. Check native CI for the
+  first full rules 117 comparison. The 348-file result above covers
+  the previous rules only.
+- The CI comparison job selects a two-platform test when Linux and
+  one other artifact are available. The last step still fails the job
+  without the complete trio. Both pair selections, missing Linux,
+  Linux alone and all three were exercised with the earlier native files.
 
 ### Native recovery checks at rules 116
 

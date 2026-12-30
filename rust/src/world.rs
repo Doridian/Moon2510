@@ -1693,9 +1693,9 @@ impl World {
             unit.travel_progress = 0;
         }
         if *active != order {
-            unit.check = None;
+            *active = order;
+            unit.interrupt_fire();
         }
-        *active = order;
         if order != Order::Idle {
             self.cancel_service(id);
         }

@@ -4,20 +4,25 @@ const LC: Player = Player(0);
 const ENEMY: Player = Player(1);
 
 fn duel(shield: Option<Shield>) -> (World, UnitId, UnitId) {
+    // Empty on launch, still empty when the next firing check runs.
+    beam_duel(shield, Beam::Electric, 2)
+}
+
+fn beam_duel(shield: Option<Shield>, beam: Beam, capacity: u16) -> (World, UnitId, UnitId) {
     let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
+    let hold = beam.firing_hold();
     let gun = Combat {
         sight: 1,
         weapon: Some(Weapon {
-            effect: crate::world::Effect::Beam(crate::world::Beam::Electric),
-            burst_hold: Some(9),
-            delay: 21,
+            effect: Effect::Beam(beam),
+            burst_hold: Some(hold),
+            delay: 12 + hold,
             range: 8.into(),
             harm: 5,
             damage: 146,
             rounds: 2,
-            // Empty on launch, still empty when the next firing check runs.
             magazine: Some(Magazine {
-                capacity: 2,
+                capacity,
                 cost: 2,
                 period: 40,
             }),
@@ -113,13 +118,126 @@ fn stopping_or_switching_drops_unpaid_damage_instead_of_redirecting_it() {
             Command::Stop { unit }
         };
         w.issue(LC, command).unwrap();
+        let gun = w.unit(unit).unwrap();
+        assert_eq!(gun.fire_check_ticks(), 0);
+        assert_eq!(gun.reload_ticks(), if switch { 7 } else { 8 });
+        assert_eq!(gun.ammo(), Some((0, 2)));
         for _ in until..10 {
             step(&mut w);
         }
         assert_eq!(w.unit(target).unwrap().hp(), if switch { 156 } else { 228 });
         assert_eq!(w.unit(other).unwrap().hp(), full);
-        assert_eq!(w.unit(unit).unwrap().reload_ticks(), 12);
+        assert_eq!(w.unit(unit).unwrap().reload_ticks(), 3);
     }
+}
+
+#[test]
+fn electric_retarget_can_fire_on_the_next_check_after_base_reload() {
+    let (mut w, unit, target) = beam_duel(None, Beam::Electric, 4);
+    let other = w.spawn(ENEMY, Pos { x: 5, y: 3 }).unwrap();
+    let full = w.unit(other).unwrap().hp();
+    for _ in 0..5 {
+        step(&mut w);
+    }
+    w.issue(
+        LC,
+        Command::Attack {
+            unit,
+            target: other,
+        },
+    )
+    .unwrap();
+    assert_eq!(w.unit(unit).unwrap().reload_ticks(), 8);
+    // The new target fails a reload check on tick 6, then waits ten ticks.
+    for _ in 6..=16 {
+        step(&mut w);
+        assert_eq!(w.unit(other).unwrap().hp(), full);
+        assert_eq!(w.unit(unit).unwrap().ammo(), Some((2, 4)));
+    }
+    step(&mut w);
+    assert_eq!(w.unit(target).unwrap().hp(), 228);
+    assert_eq!(w.unit(other).unwrap().hp(), full - 72);
+    let gun = w.unit(unit).unwrap();
+    assert_eq!(gun.ammo(), Some((0, 4)));
+    assert_eq!(gun.ammo_timer(), 24);
+    assert_eq!(gun.reload_ticks(), 21);
+    step(&mut w);
+}
+
+#[test]
+fn stopping_a_thermal_beam_after_base_reload_leaves_the_gun_ready() {
+    let (mut w, unit, target) = beam_duel(None, Beam::Thermal, 4);
+    for _ in 0..15 {
+        step(&mut w);
+    }
+    assert_eq!(w.unit(unit).unwrap().reload_ticks(), 19);
+    w.issue(LC, Command::Stop { unit }).unwrap();
+    let gun = w.unit(unit).unwrap();
+    assert_eq!(gun.reload_ticks(), 0);
+    assert_eq!(gun.fire_check_ticks(), 0);
+    assert_eq!(gun.ammo(), Some((2, 4)));
+    let hp = w.unit(target).unwrap().hp();
+    step(&mut w);
+    assert_eq!(w.unit(target).unwrap().hp(), hp);
+    w.issue(LC, Command::Attack { unit, target }).unwrap();
+    step(&mut w);
+    assert_eq!(w.unit(target).unwrap().hp(), hp - 28);
+    assert_eq!(w.unit(unit).unwrap().ammo(), Some((0, 4)));
+    assert_eq!(w.unit(unit).unwrap().reload_ticks(), 33);
+}
+
+#[test]
+fn rejected_and_identical_attacks_preserve_the_live_beam() {
+    let (mut w, unit, target) = duel(None);
+    step(&mut w);
+    let before = w.snapshot();
+    assert_eq!(
+        w.issue(LC, Command::Attack { unit, target: unit }),
+        Err(Error::FriendlyTarget)
+    );
+    assert_eq!(w.snapshot(), before);
+    w.issue(LC, Command::Attack { unit, target }).unwrap();
+    assert_eq!(w.snapshot(), before);
+}
+
+#[test]
+fn stopping_only_removes_the_hold_while_the_weapon_is_still_firing() {
+    // Tick 9 is still in the hold even though all damage is paid.
+    // Tick 10 ends it. Tick 21 fails a check with an empty magazine.
+    for (ticks, skip, before, after) in [(9, 11, 13, 4), (10, 10, 12, 12), (21, 10, 1, 1)] {
+        let (mut w, unit, _) = duel(None);
+        for _ in 0..ticks {
+            step(&mut w);
+        }
+        let gun = w.unit(unit).unwrap();
+        assert_eq!(gun.fire_check_ticks(), skip);
+        assert_eq!(gun.reload_ticks(), before);
+        w.issue(LC, Command::Stop { unit }).unwrap();
+        assert_eq!(w.unit(unit).unwrap().reload_ticks(), after);
+        step(&mut w);
+    }
+}
+
+#[test]
+fn target_leaving_range_does_not_shorten_the_reload() {
+    let (mut w, unit, target) = duel(None);
+    let gun = w.units.get_mut(&unit).unwrap();
+    gun.combat.weapon.as_mut().unwrap().range = 1.into();
+    step(&mut w);
+    w.issue(
+        ENEMY,
+        Command::Move {
+            unit: target,
+            to: Pos { x: 5, y: 3 },
+        },
+    )
+    .unwrap();
+    step(&mut w);
+    let gun = w.unit(unit).unwrap();
+    assert!(!gun.reaches_target_from(gun.pos(), w.unit(target).unwrap()));
+    assert_eq!(gun.fire_check_ticks(), 0);
+    assert_eq!(gun.reload_ticks(), 20);
+    step(&mut w);
 }
 
 #[test]
@@ -145,6 +263,7 @@ fn target_leaving_sight_ends_the_beam_while_still_in_range() {
     assert_eq!(victim.hp(), 228);
     assert_eq!(gun.command(), None);
     assert_eq!(gun.fire_check_ticks(), 0);
+    assert_eq!(gun.reload_ticks(), 13);
 }
 
 #[test]

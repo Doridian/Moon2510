@@ -241,7 +241,10 @@ pass through shields. Destroying the launcher leaves
 shots in flight, so a skirmish can end in a draw after the last exchange.
 LC electric beams hit at launch and five ticks later. Any remaining damage
 lands seven ticks after launch. Changing targets or losing sight cuts
-the beam short. Only the first hit spends ammunition.
+the beam short. Only the first hit spends ammunition. Stopping or
+retargeting an active electric or thermal beam keeps the reload time
+already spent. A completed burst restarts the full reload. A ready gun
+may still have to wait for its next target check.
 
 Electric hits through shields can disable armed ground vehicles and
 ships. The owner sees **FROZEN** and a countdown. Movement, weapon
@@ -2375,8 +2378,10 @@ recording format and rules. For example, run
 MOON_INTERCHANGE_LINUX_WINDOWS=../artifacts cargo test --locked --lib --test crossplay --test ore_fog --test recovery_cli --test host_bots interchange -- --include-ignored
 ```
 
-The full CI run requires all three platforms. Missing or duplicate
-directories fail the check.
+The full CI run requires all three platforms. If one build is missing,
+the comparison job can still exercise a Linux and Windows or Linux and
+Mac pair. Passing a pair check leaves the three-platform check incomplete
+and the job fails. Duplicate directories also fail the check.
 
 Three peers reconnect over loopback with recovery files from all three
 builds, testing a host swap with a one-turn discrepancy. Two peers also

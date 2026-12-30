@@ -688,3 +688,41 @@ fn aviation_interchange() {
         }
     }
 }
+
+#[test]
+fn stopping_an_independent_beam_releases_only_the_anti_air_hold() {
+    let beam = Weapon {
+        harm: 5,
+        effect: Effect::Beam(Beam::Electric),
+        burst_hold: Some(9),
+        ..gun(40)
+    };
+    let (mut w, unit, target) = exercise(true, AirWeapon::Separate(beam));
+    w.issue(
+        PILOT,
+        Command::Move {
+            unit: target,
+            to: p(7, 4),
+        },
+    )
+    .unwrap();
+    for _ in 0..23 {
+        w.step().unwrap();
+    }
+    w.issue(GUNNER, Command::Attack { unit, target }).unwrap();
+    w.step().unwrap();
+    let armed = w.unit(unit).unwrap();
+    assert_eq!(armed.anti_air_reload(), Some(40));
+    assert_eq!(armed.reload_ticks(), 0);
+    let mut resumed = World::restore(Land::arena(), &w.snapshot()).unwrap();
+    for game in [&mut w, &mut resumed] {
+        game.issue(GUNNER, Command::Stop { unit }).unwrap();
+        let gunner = game.unit(unit).unwrap();
+        assert_eq!(gunner.anti_air_reload(), Some(31));
+        assert_eq!(gunner.anti_air_ammo(), Some((2, 4)));
+        assert_eq!(gunner.reload_ticks(), 0);
+        assert_eq!(gunner.ammo(), Some((4, 4)));
+        game.step().unwrap();
+    }
+    assert!(w.snapshot() == resumed.snapshot());
+}

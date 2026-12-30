@@ -2,13 +2,32 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 116. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 117. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Interrupted beams at rules 117
+
+C++ starts the [reload at launch](../src/weapon.cpp#L1655-L1663)
+and [restarts it at normal completion](../src/weapon.cpp#L1764-L1774).
+[Changing targets](../src/weapon.cpp#L775-L811) ends the active shot
+without that restart. Earlier Rust builds kept the combined firing
+and reload countdown after a stop or new target.
+
+On a changed order during a beam, [Rust](src/world/firing.rs) now
+removes the prepaid firing time from the active mount's remaining
+delay, stopping at zero. Spent rounds stay spent. The other mount
+keeps its own countdown. Repeating an order, rejecting it or ending
+an already completed burst grants no extra reload time.
+
+An automatic interruption due to lost sight or range still follows
+the existing Rust countdown. C++ has a [separate range and aiming
+calculation](../src/weapon.cpp#L1836-L1846). Rust keeps its discrete
+target checks and immediate turret alignment.
 
 ## Anti-aliasing at rules 116
 

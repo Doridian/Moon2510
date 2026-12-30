@@ -5,6 +5,8 @@
 use super::{Beam, Effect, Order, Role, Unit, UnitId, Weapon, World};
 
 #[cfg(test)]
+mod beam_interchange;
+#[cfg(test)]
 mod beam_test;
 
 const SKIP: u8 = 10;
@@ -84,6 +86,26 @@ pub(super) struct FireCheck {
 }
 
 impl Unit {
+    /// Replacing an order ends a live beam without restarting the reload
+    /// (Weapon::clear_target and Weapon::set_target_object). The launch
+    /// countdown included the full hold in anticipation of normal completion.
+    /// Remove that hold once, preserving the elapsed base reload and ammo.
+    pub(super) fn interrupt_fire(&mut self) {
+        let Some(check) = self.check.take().filter(|c| c.skip > SKIP) else {
+            return;
+        };
+        let (gun, reload) = if check.separate {
+            (self.air.separate(), &mut self.air.reload)
+        } else if let Role::Vehicle { reload, .. } = &mut self.role {
+            (self.combat.weapon, reload)
+        } else {
+            return;
+        };
+        if let Some(Effect::Beam(beam)) = gun.map(|gun| gun.effect) {
+            *reload = reload.saturating_sub(beam.firing_hold());
+        }
+    }
+
     pub(crate) fn thermal_weapon(&self) -> bool {
         self.combat
             .weapon
