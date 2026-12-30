@@ -12,19 +12,23 @@ pub(super) struct Catalog {
     maps: Vec<Entry>,
     selected: usize,
     browsing: bool,
+    archive_path: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Choice {
+    pub index: usize,
+    pub label: String,
+    pub capacity: u8,
+    pub selected: bool,
 }
 
 fn file_name(name: &str) -> &str {
     name.rsplit(['/', '\\']).next().unwrap_or(name)
 }
 
-pub(super) fn map_label(opts: &Options) -> String {
-    let name = match &opts.map {
-        Map::Mission(_, name) | Map::Loose(name) => file_name(name),
-        _ if opts.builders => return "Basin / Builders".into(),
-        Map::Flat => return "Flat".into(),
-        _ => return "Arena".into(),
-    };
+fn label_chars(name: &str) -> impl Iterator<Item = char> + '_ {
+    let name = file_name(name);
     let stem = match name.rsplit_once('.') {
         Some((stem, ext)) if ext.eq_ignore_ascii_case("mis") || ext.eq_ignore_ascii_case("lnd") => {
             stem
@@ -33,17 +37,26 @@ pub(super) fn map_label(opts: &Options) -> String {
     };
     // The bitmap font has a limited alphabet. Preserve the original path
     // for lookup, including spaces, case and non-ASCII characters.
+    stem.chars().map(|c| match c {
+        'ü' | 'Ü' => 'u',
+        'ä' | 'Ä' => 'a',
+        'ö' | 'Ö' => 'o',
+        ' ' => ' ',
+        c if c.is_ascii_graphic() => c,
+        _ => '?',
+    })
+}
+
+pub(super) fn map_label(opts: &Options) -> String {
+    let name = match &opts.map {
+        Map::Mission(_, name) | Map::Loose(name) => name,
+        _ if opts.builders => return "Basin / Builders".into(),
+        Map::Flat => return "Flat".into(),
+        _ => return "Arena".into(),
+    };
     let suffix = if opts.builders { " / Builders" } else { "" };
-    stem.chars()
+    label_chars(name)
         .take(25 - suffix.len())
-        .map(|c| match c {
-            'ü' | 'Ü' => 'u',
-            'ä' | 'Ä' => 'a',
-            'ö' | 'Ö' => 'o',
-            ' ' => ' ',
-            c if c.is_ascii_graphic() => c,
-            _ => '?',
-        })
         .chain(suffix.chars())
         .collect()
 }
@@ -60,11 +73,12 @@ impl Catalog {
                     .iter()
                     .position(|m| m.capacity >= count)
                     .ok_or("No skirmish maps have enough player starts")?;
-                opts.map = Map::Mission(dir, maps[selected].name.clone());
+                opts.map = Map::Mission(dir.clone(), maps[selected].name.clone());
                 return Ok(Self {
                     maps,
                     selected,
                     browsing: true,
+                    archive_path: Some(dir),
                 });
             }
             Map::Mission(path, name)
@@ -81,9 +95,59 @@ impl Catalog {
         }
         Ok(Self {
             maps,
-            selected: 0,
-            browsing: false,
+            ..Self::default()
         })
+    }
+
+    #[cfg(test)]
+    pub(super) fn with_maps(maps: Vec<Entry>, selected: usize) -> Self {
+        Self {
+            maps,
+            selected,
+            browsing: true,
+            archive_path: None,
+        }
+    }
+
+    pub(super) fn choices(&self, count: u8) -> Vec<Choice> {
+        if !self.browsing {
+            return Vec::new();
+        }
+        self.maps
+            .iter()
+            .enumerate()
+            .filter(|(_, entry)| entry.capacity >= count)
+            .map(|(index, entry)| Choice {
+                index,
+                label: label_chars(&entry.name).collect(),
+                capacity: entry.capacity,
+                selected: index == self.selected,
+            })
+            .collect()
+    }
+
+    // A list selection names one specific mission, even when another entry
+    // shares its terrain or display label. Never cycle past a failed preview.
+    pub(super) fn choose(&mut self, opts: &mut Options, index: usize) -> Result<super::Session> {
+        let Map::Mission(path, _) = &opts.map else {
+            return Err("Select a local map archive.".into());
+        };
+        if !self.browsing || self.archive_path.as_ref().is_some_and(|dir| dir != path) {
+            return Err("Map archive changed. Reopen setup.".into());
+        }
+        let entry = self.maps.get(index).ok_or("Invalid map selection")?;
+        if entry.capacity < opts.players.unwrap_or(2) {
+            return Err("This map does not support the current roster.".into());
+        }
+        let mut candidate = opts.clone();
+        candidate.map = Map::Mission(path.clone(), entry.name.clone());
+        let game = super::Setup::preview(&candidate)?;
+        if super::terrain_id(game.world().land()) != entry.terrain {
+            return Err("Terrain changed. Reopen setup.".into());
+        }
+        opts.map = candidate.map;
+        self.selected = index;
+        Ok(game)
     }
 
     pub(super) fn matching(
@@ -194,9 +258,184 @@ impl Catalog {
 }
 
 #[cfg(test)]
+use super::map_archives as maps;
+
+#[cfg(test)]
 mod tests {
     use super::super::resize;
     use super::*;
+    use std::fs;
+
+    #[test]
+    fn choices_keep_archive_order_indices_and_full_ascii_stems() {
+        assert!(Catalog::default().choices(2).is_empty());
+        let mut catalog = Catalog::with_maps(
+            [
+                ("dir/Short.MIS", 2),
+                ("one\\München river crossing north of the city.mis", 6),
+                ("dir/Bad\nFontΩ.mis", 3),
+                ("two/Munchen river crossing north of the city.MIS", 4),
+            ]
+            .into_iter()
+            .map(|(name, capacity)| Entry {
+                name: name.into(),
+                capacity,
+                terrain: 1,
+            })
+            .collect(),
+            3,
+        );
+        let label = "Munchen river crossing north of the city";
+        assert_eq!(
+            catalog.choices(4),
+            [
+                Choice {
+                    index: 1,
+                    label: label.into(),
+                    capacity: 6,
+                    selected: false
+                },
+                Choice {
+                    index: 3,
+                    label: label.into(),
+                    capacity: 4,
+                    selected: true
+                },
+            ]
+        );
+        assert_eq!(catalog.choices(2)[2].label, "Bad?Font?");
+        assert!(catalog.choices(7).is_empty());
+        catalog.browsing = false;
+        assert!(catalog.choices(2).is_empty());
+    }
+
+    struct MapFile(std::path::PathBuf);
+
+    impl Drop for MapFile {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    fn fixture(tag: &str, bytes: Vec<u8>) -> Result<(MapFile, Options)> {
+        let file = MapFile(
+            std::env::temp_dir().join(format!("moon-catalog-{tag}-{}.wd", std::process::id())),
+        );
+        fs::write(&file.0, bytes)?;
+        let opts = crate::options::parse(
+            "skirmish".into(),
+            [
+                "--browse",
+                file.0.to_str().unwrap(),
+                "--players",
+                "2",
+                "--teams",
+                "9,4",
+                "--seed",
+                "712",
+                "--fog",
+            ]
+            .into_iter()
+            .map(String::from),
+        )?;
+        Ok((file, opts))
+    }
+
+    #[test]
+    fn picking_a_row_then_using_enter_only_changes_the_preview() -> Result<()> {
+        use super::super::{Action, KeyCode, Picker, Setup};
+        let (_file, opts) = fixture("menu", maps::archive(false))?;
+        let mut setup = Setup::new(opts)?;
+        let before = setup.preview_save();
+        assert_eq!(map_label(&setup.opts), "ADecoy");
+        assert!(setup.apply(setup.key(KeyCode::KeyM).unwrap()).is_none());
+        let pick = setup.maps.as_ref().unwrap().click([100., 174.]).unwrap();
+        assert!(setup.apply(Action::Maps(pick)).is_none());
+        assert!(setup.maps.is_none() && setup.error.is_none());
+        assert_eq!(map_label(&setup.opts), "ZLocal");
+        assert_ne!(setup.preview_save(), before);
+        for key in [KeyCode::KeyM, KeyCode::Home, KeyCode::Enter] {
+            assert!(setup.apply(setup.key(key).unwrap()).is_none());
+        }
+        assert!(setup.maps.is_none() && setup.error.is_none());
+        assert_eq!(setup.preview_save(), before);
+        Ok(())
+    }
+
+    #[test]
+    fn isolated_starts_can_be_inspected_by_exact_index() -> Result<()> {
+        // Split the two starts with a channel wider than the stock gun range.
+        let mut islands = maps::archive(false);
+        const WATER: usize = 8 + 24 + 5 * 32 * 16 + 4;
+        for y in 0..16 {
+            for x in 10..=18 {
+                let at = WATER + 2 * (y * 32 + x);
+                islands[at..at + 2].copy_from_slice(&0x900u16.to_le_bytes());
+            }
+        }
+        let (_file, mut opts) = fixture("isolated", islands)?;
+        let mut catalog = Catalog::open(&mut opts)?;
+        assert!(catalog.choose(&mut opts, 1)?.finished());
+        assert_eq!(catalog.selected, 1);
+        assert_eq!(map_label(&opts), "ZLocal");
+        Ok(())
+    }
+
+    #[test]
+    fn exact_preview_preserves_the_roster_and_failed_choices_do_not_commit() -> Result<()> {
+        let (file, mut opts) = fixture("exact", maps::archive(false))?;
+        let path = file.0.to_str().unwrap();
+        let mut catalog = Catalog::open(&mut opts)?;
+        let first = catalog.choose(&mut opts, 0)?.save();
+        let game = catalog.choose(&mut opts, 1)?;
+        assert_ne!(game.save(), first);
+        assert_eq!(game.world().team(crate::Player(0)), Some(9));
+        assert_eq!(game.world().team(crate::Player(1)), Some(4));
+        assert!(game.world().fog_enabled());
+        assert_eq!(catalog.selected, 1);
+        assert_eq!(map_label(&opts), "ZLocal");
+
+        // A different archive must not be substituted for the one browsed.
+        let mut other = opts.clone();
+        let (copy, _) = fixture("copy", maps::archive(false))?;
+        other.map = Map::Mission(
+            copy.0.to_str().unwrap().into(),
+            catalog.maps[1].name.clone(),
+        );
+        assert!(catalog.choose(&mut other, 0).is_err());
+        assert_eq!(map_label(&other), "ZLocal");
+        other.map = Map::Arena;
+        assert!(catalog.choose(&mut other, 0).is_err());
+        assert!(matches!(other.map, Map::Arena));
+        let mut larger = opts.clone();
+        resize(&mut larger, 3);
+        assert!(catalog.choose(&mut larger, 0).is_err());
+        assert_eq!(larger.players, Some(3));
+        assert_eq!(map_label(&larger), "ZLocal");
+        assert!(catalog.choose(&mut opts, usize::MAX).is_err());
+
+        // A replacement archive may still contain the requested member.
+        // A changed corner, a missing mission and corrupt bytes all fail
+        // without moving the selection or replacing the options.
+        let mut changed = maps::decoy_only();
+        assert_eq!(&changed[8..12], b"LD\0\x03");
+        changed[8 + 24] += 1;
+        for bytes in [changed, maps::archive(true), Vec::new()] {
+            fs::write(&file.0, bytes)?;
+            assert!(catalog.choose(&mut opts, 0).is_err());
+            assert_eq!(catalog.selected, 1);
+            assert!(matches!(&opts.map, Map::Mission(dir, name)
+                if dir == path && name == &catalog.maps[1].name));
+            assert_eq!(opts.teams.as_deref(), Some(&[9, 4][..]));
+            assert_eq!(opts.seed, Some(712));
+            assert!(opts.fog);
+        }
+        fs::write(&file.0, maps::archive(false))?;
+        assert_eq!(catalog.choose(&mut opts, 0)?.save(), first);
+        assert_eq!(catalog.selected, 0);
+        Ok(())
+    }
+
     #[test]
     fn map_arrows_respect_roster_and_wrap_in_both_directions() -> Result<()> {
         let mut opts = crate::options::parse(
@@ -205,10 +444,8 @@ mod tests {
                 .into_iter()
                 .map(String::from),
         )?;
-        let mut catalog = Catalog {
-            selected: 0,
-            browsing: true,
-            maps: [("a", 14), ("b", 2), ("c", 8), ("d", 4)]
+        let mut catalog = Catalog::with_maps(
+            [("a", 14), ("b", 2), ("c", 8), ("d", 4)]
                 .into_iter()
                 .map(|(name, capacity)| Entry {
                     name: name.into(),
@@ -216,7 +453,8 @@ mod tests {
                     terrain: 0,
                 })
                 .collect(),
-        };
+            0,
+        );
         resize(&mut opts, 8);
         let teams = opts.teams.clone();
         assert!(catalog.can_cycle(8));

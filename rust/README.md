@@ -43,6 +43,12 @@ Set `WD` to your local WDFiles directory. Use the Map arrows to cycle
 through the installed multiplayer maps. The browser opens on the first
 map that avoids an immediate draw if one exists. The list skips maps with too
 few starts for the chosen roster. Changing the map keeps your teams.
+When several maps fit, press **M** or click **Map List**. Use the arrows
+to move, **Page Up** and **Page Down** for ten at a time, or **Home** and
+**End** to jump to either end. **Current** marks the map in setup. Click
+a row or press **Enter** to preview that map. **Escape** returns without
+changing it. Start the match separately from setup.
+
 You can also pin a map by name or load loose terrain with generated starts.
 
 ```sh
@@ -1707,6 +1713,11 @@ when a local model is unavailable. On a busy movement bar, **R** shows
 the anti-air reload, **G** the ground reload and **AIM** the wait until
 the next fire check. **S** and **D** show straight and diagonal step times
 when space permits. Timers are in simulation ticks.
+
+At a distance, a tracked vehicle with a gun can engage ground targets.
+Twin gold-tipped launch tubes mark an anti-air-only vehicle. A cab
+without a turret marks an unarmed hull. Check the selection panel for
+dual-purpose guns and independent anti-air weapons.
 
 Press **I** to find your next idle vehicle or builder. **Shift+I**
 cycles backward. Units with a pending order stay off the list until

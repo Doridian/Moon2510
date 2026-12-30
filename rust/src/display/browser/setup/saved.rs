@@ -122,8 +122,7 @@ impl Setup {
 }
 
 #[cfg(test)]
-#[path = "../../../../tests/support/skirmish_maps.rs"]
-mod maps;
+use super::map_archives as maps;
 
 #[cfg(test)]
 mod tests {

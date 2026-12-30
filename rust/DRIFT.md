@@ -10,6 +10,25 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Local map selection at rules 114
+
+The skirmish list filters by active starts. Two maps can have identical
+labels in the bitmap font. Each row still resolves its own archive entry.
+An explicit choice can preview a map that starts in a draw, even when
+automatic selection skips it. Browsing does not create a recording or
+open a connection. The list position and label stay local.
+
+## Tactical symbols at rules 114
+
+Fallback tracks and aircraft use the same observed hull direction as
+the local meshes. A tracked vehicle can show an unarmed cab, one gun
+or a pair of launch tubes. These symbols indicate targeting capability.
+The number of drawn tubes does not specify the volley count. A dual
+weapon shows the ground gun. The selection panel gives its air range.
+The sprite muzzle anchors visible direct-fire tracers. Flight collision
+still uses the simulation grid. The aircraft's ground shadow is a small
+procedural silhouette, omitted over a second occupant.
+
 ## Dedicated anti-air tracking at rules 114
 
 LCWAA1 uses MIS_AASR1. LCCAA1 and EDWSPECIAL use MIS_AAR1. These are

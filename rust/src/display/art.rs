@@ -64,7 +64,46 @@ struct Sprite<'a> {
     flip: bool,
 }
 
-// An oriented 32 × 32 grid for aircraft, ship hulls and their guns.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum VehicleArmament {
+    Gun,
+    AntiAir,
+    Unarmed,
+}
+
+impl VehicleArmament {
+    fn of(unit: &Unit) -> Self {
+        // The arena gun has no installed weapon profile.
+        if unit.can_attack_ground() {
+            Self::Gun
+        } else if unit.anti_air_damage().is_some() {
+            Self::AntiAir
+        } else {
+            Self::Unarmed
+        }
+    }
+}
+
+// Project map bearings back onto the tactical grid, undoing the correction
+// for the mesh camera pitch in facing::bearing.
+fn projected_step(scale: f32, bearing: f32) -> [f32; 2] {
+    let (east, north) = bearing.sin_cos();
+    let down = -north * SIN;
+    let step = scale / east.hypot(down);
+    [east * step, down * step]
+}
+
+const BARREL_LENGTH: i32 = 15;
+
+pub(super) fn vehicle_muzzle(center: [f32; 2], size: f32, facing: Facing) -> [f32; 2] {
+    let [x, y] = projected_step(size / 32., facing.turret);
+    [
+        center[0] + BARREL_LENGTH as f32 * x,
+        center[1] + BARREL_LENGTH as f32 * y,
+    ]
+}
+
+// An oriented 32 × 32 grid for hulls and independently rotating turrets.
 // Only these parts turn. The parent sprite still paints upright status bars.
 struct OrientedPart<'a> {
     canvas: &'a mut Canvas,
@@ -74,15 +113,10 @@ struct OrientedPart<'a> {
 
 impl<'a> OrientedPart<'a> {
     fn new(canvas: &'a mut Canvas, center: [f32; 2], scale: f32, bearing: f32) -> Self {
-        // Project the map bearing back onto the tactical grid, undoing
-        // facing::bearing's correction for the mesh camera pitch.
-        let (east, north) = bearing.sin_cos();
-        let down = -north * SIN;
-        let step = scale / east.hypot(down);
         Self {
             canvas,
             center,
-            forward: [east * step, down * step],
+            forward: projected_step(scale, bearing),
         }
     }
 
@@ -139,6 +173,13 @@ impl Sprite<'_> {
                 !crate::terminal::unarmed(unit),
                 facing.unwrap_or_default(),
             );
+        } else if unit.building().is_none() && !unit.is_builder() && !unit.is_carrier() {
+            self.vehicle(
+                color,
+                VehicleArmament::of(unit),
+                facing.unwrap_or_default(),
+                loaded,
+            );
         } else if size < 16.0 {
             self.box_at(2, 3, 28, 26, INK);
             self.box_at(5, 6, 22, 20, color);
@@ -184,20 +225,9 @@ impl Sprite<'_> {
             }
         } else if unit.is_builder() {
             self.builder(color);
-        } else if unit.is_carrier() {
-            self.flip = unit.player().0 % 2 == 1;
-            self.carrier(color, loaded);
-            self.flip = false;
         } else {
             self.flip = unit.player().0 % 2 == 1;
-            self.vehicle(color);
-            if loaded {
-                // A loaded vehicle keeps its ore when given a different order.
-                self.box_at(2, 10, 8, 11, INK);
-                self.box_at(3, 11, 6, 8, 0xbd6d1c);
-                self.box_at(3, 11, 6, 5, 0xffc33d);
-                self.box_at(3, 11, 6, 2, 0xffed9a);
-            }
+            self.carrier(color, loaded);
             self.flip = false;
         }
     }
@@ -262,31 +292,68 @@ impl Sprite<'_> {
         }
     }
 
-    fn vehicle(&mut self, color: u32) {
-        // Treads, armoured hull and a raised gun with a muzzle brake.
-        self.box_at(4, 9, 22, 18, INK);
-        for y in [6, 21] {
-            self.box_at(3, y, 21, 5, INK);
-            self.box_at(4, y + 1, 19, 2, 0x758d93);
-            if self.scale >= 0.8 {
-                for x in (5..23).step_by(3) {
-                    self.box_at(x, y + 1, 1, 3, 0x263941);
+    fn vehicle(&mut self, color: u32, armament: VehicleArmament, facing: Facing, loaded: bool) {
+        let center = self.at([16, 16]);
+        let detailed = self.scale >= 0.625;
+        let mut hull = OrientedPart::new(self.canvas, center, self.scale, facing.hull);
+        // A wedge at the front and two dark tracks show the direction of
+        // travel even when the turret is aiming back over the engine.
+        hull.box_at(6, 10, 18, 12, INK);
+        hull.face([24, 10], [28, 16], [24, 22], INK);
+        for y in [7, 20] {
+            hull.box_at(7, y, 18, 5, INK);
+            if detailed {
+                hull.box_at(8, y + 1, 16, 2, 0x758d93);
+                if self.scale >= 1. {
+                    for x in (10..24).step_by(3) {
+                        hull.box_at(x, y + 1, 1, 3, 0x263941);
+                    }
                 }
             }
         }
-        self.box_at(4, 11, 21, 10, shade(color, -93));
-        self.box_at(5, 10, 18, 9, color);
-        self.face([23, 10], [26, 14], [23, 19], shade(color, -33));
-        self.box_at(5, 10, 17, 1, shade(color, 62));
-        self.box_at(6, 12, 3, 6, 0x23363f);
-        self.box_at(18, 14, 13, 5, INK);
-        self.box_at(18, 15, 12, 2, 0xd2e6e8);
-        self.box_at(28, 14, 2, 4, 0x849da5);
-        self.box_at(10, 11, 11, 10, INK);
-        self.box_at(11, 10, 9, 9, 0x526974);
-        self.face([11, 10], [20, 10], [11, 18], 0x8da5ab);
-        self.box_at(13, 12, 5, 5, 0x1a303d);
-        self.box_at(14, 12, 4, 4, color);
+        hull.box_at(7, 11, 16, 10, color);
+        hull.face([23, 11], [26, 16], [23, 21], shade(color, -38));
+        if detailed {
+            hull.box_at(7, 11, 16, 1, shade(color, 58));
+            hull.box_at(7, 20, 16, 1, shade(color, -78));
+            hull.box_at(8, 13, 2, 6, 0x23363f);
+        }
+        if loaded {
+            // The caller already filtered cargo by viewer, including at low zoom.
+            hull.box_at(4, 12, 7, 8, INK);
+            hull.box_at(5, 13, 5, 6, 0xffc33d);
+            hull.box_at(5, 13, 5, 2, 0xffed9a);
+        }
+        if armament == VehicleArmament::Unarmed {
+            hull.box_at(17, 13, 5, 6, 0x16303f);
+            if detailed {
+                hull.box_at(19, 13, 2, 6, 0x8edaff);
+            }
+            return;
+        }
+        let mut turret = OrientedPart::new(self.canvas, center, self.scale, facing.turret);
+        if armament == VehicleArmament::AntiAir {
+            // Paired launch tubes with contrasting caps and an open center.
+            for y in [9, 17] {
+                turret.box_at(11, y, 15, 6, INK);
+                turret.box_at(12, y + 1, 10, 4, 0x627d89);
+                turret.box_at(22, y + 1, 3, 4, 0xffc76b);
+                if detailed {
+                    turret.box_at(12, y + 1, 10, 1, 0xd2e6e8);
+                    turret.box_at(14, y + 1, 2, 4, 0x273e49);
+                }
+            }
+        } else {
+            turret.box_at(16, 14, BARREL_LENGTH, 4, INK);
+            turret.box_at(16, 15, BARREL_LENGTH - 1, 2, 0xd2e6e8);
+            turret.box_at(11, 11, 10, 10, INK);
+            if detailed {
+                turret.box_at(16 + BARREL_LENGTH - 3, 14, 2, 4, 0x849da5);
+                turret.box_at(12, 12, 8, 8, 0x526974);
+                turret.face([12, 12], [20, 12], [12, 19], 0x8da5ab);
+            }
+            turret.box_at(14, 14, 4, 4, color);
+        }
     }
 
     fn builder(&mut self, color: u32) {
@@ -803,6 +870,104 @@ mod tests {
             },
         );
         c.vertices.into_iter().map(|v| (v.pos, v.color)).collect()
+    }
+
+    #[test]
+    fn tracked_hull_bearing_and_weapon_silhouettes_survive_zoom() {
+        let center = [600., 370.];
+        for size in [9., 16., 22., 32., 64.] {
+            let render = |armament, facing| {
+                let mut c = Canvas::new(1200, 740);
+                Sprite {
+                    canvas: &mut c,
+                    origin: center.map(|x| x - size / 2.),
+                    scale: size / 32.,
+                    flip: false,
+                }
+                .vehicle(team(OWNER), armament, facing, false);
+                c.vertices
+                    .into_iter()
+                    .map(|v| [v.pos[0] * 600. * 32. / size, -v.pos[1] * 370. * 32. / size])
+                    .collect::<Vec<_>>()
+            };
+            let facing = Facing {
+                hull: 0.,
+                turret: FRAC_PI_2,
+            };
+            let near = |points: &[[f32; 2]], x: f32, y: f32| {
+                points
+                    .iter()
+                    .any(|p| (p[0] - x).abs() < 0.001 && (p[1] - y).abs() < 0.001)
+            };
+            for armament in [
+                VehicleArmament::Gun,
+                VehicleArmament::AntiAir,
+                VehicleArmament::Unarmed,
+            ] {
+                let points = render(armament, facing);
+                assert!(points.iter().all(|p| p[0].hypot(p[1]) < 16.));
+                assert!(near(&points, 0., -12.)); // hull faces north
+                for sign in [-1., 1.] {
+                    assert_eq!(
+                        near(&points, 10., sign * 7.),
+                        armament == VehicleArmament::AntiAir
+                    );
+                    assert_eq!(
+                        near(&points, 15., sign * 2.),
+                        armament == VehicleArmament::Gun
+                    );
+                }
+                let diagonal = Facing {
+                    turret: SIN.atan2(-1.),
+                    ..facing
+                };
+                let turned = render(armament, diagonal);
+                assert_eq!(points == turned, armament == VehicleArmament::Unarmed);
+                if armament == VehicleArmament::Gun {
+                    let [x, y] = vehicle_muzzle(center, size, diagonal);
+                    let x = (x - center[0]) * 32. / size;
+                    let y = (y - center[1]) * 32. / size;
+                    assert!((x - 15. / SQRT_2).abs() < 0.001 && (y - x).abs() < 0.001);
+                    for side in [-SQRT_2, SQRT_2] {
+                        assert!(near(&turned, x + side, y - side));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn arena_hull_has_a_gun_and_keeps_cargo_private_under_fog() -> crate::Result<()> {
+        let mut w = World::new(moon2510::land::Land::arena(), 3);
+        w.spawn_factory(OWNER, Pos { x: 0, y: 5 })?;
+        let unit = w.spawn(OWNER, Pos { x: 1, y: 5 })?;
+        let viewer = Player(1);
+        w.spawn(viewer, Pos { x: 5, y: 5 })?;
+        w.enable_fog()?;
+        let empty = w.clone();
+        assert_eq!(
+            VehicleArmament::of(w.unit(unit).unwrap()),
+            VehicleArmament::Gun
+        );
+        w.issue(
+            OWNER,
+            Command::Harvest {
+                unit,
+                at: Pos { x: 4, y: 5 },
+            },
+        )?;
+        for _ in 0..5 {
+            w.step()?;
+        }
+        let tank = w.unit(unit).unwrap();
+        assert!(tank.cargo() > 0 && w.visible_unit(viewer, tank));
+        for size in [9., 16., 32., 64.] {
+            for player in [OWNER, viewer] {
+                let draw = |world| picture(world, unit, player, size, false);
+                assert_eq!(draw(&empty) != draw(&w), player == OWNER);
+            }
+        }
+        Ok(())
     }
 
     fn aircraft_picture(size: f32, bearing: f32) -> Canvas {

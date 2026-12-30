@@ -11,7 +11,11 @@ mod fetch_installed;
 #[cfg(test)]
 mod fetch_tests;
 #[cfg(test)]
+#[path = "../../../tests/support/skirmish_maps.rs"]
+mod map_archives;
+#[cfg(test)]
 mod map_tests;
+mod maps;
 mod network;
 use crate::{Progress, Start};
 use catalog::{Catalog, map_label};
@@ -34,6 +38,7 @@ use moon2510::session::Session;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Action {
+    Maps(maps::Input),
     Focus(bool),
     Change(usize, bool),
     Design,
@@ -66,6 +71,7 @@ pub(super) struct Setup {
     error: Option<String>,
     network: Option<Network>,
     draft: Option<teams::Draft>,
+    maps: Option<maps::List>,
     waiting: Option<Waiting>,
     fetch: Option<fetch::Query>,
     // A rolling checkpoint may change while editing the address or retrying.
@@ -108,6 +114,7 @@ impl Setup {
             opts.fog = game.world().fog_enabled();
             return Ok(Self {
                 draft: None,
+                maps: None,
                 network: recovery.as_ref().map(|_| Network::new(&opts)),
                 catalog,
                 designs: Vec::new(),
@@ -137,6 +144,7 @@ impl Setup {
             focus: 0,
             error: None,
             draft: None,
+            maps: None,
             network: None,
             recovery: None,
             waiting: None,
@@ -378,10 +386,16 @@ impl Picker for Setup {
         if self.draft.is_some() {
             return teams::key(key).map(Action::Team);
         }
+        if self.maps.is_some() {
+            return maps::key(key).map(Action::Maps);
+        }
         if let Some(slot) = self.design_key(key) {
             return Some(Action::FactorySlot(slot));
         }
         Some(match key {
+            KeyCode::KeyM if self.catalog.can_cycle(self.opts.players.unwrap_or(2)) => {
+                Action::Maps(maps::Input::Open)
+            }
             KeyCode::KeyD if !self.designs.is_empty() => Action::Design,
             KeyCode::KeyT => Action::Team(teams::Edit::Player(0)),
             KeyCode::KeyN => Action::Network,
@@ -410,6 +424,9 @@ impl Picker for Setup {
         }
         let x = x / c.scale - (c.w - 1200.) * 0.5;
         let y = y / c.scale - (c.h - 740.) * 0.5;
+        if let Some(list) = &self.maps {
+            return list.click([x, y]).map(Action::Maps);
+        }
         let hit = |[l, t, w, h]: [f32; 4]| (l..l + w).contains(&x) && (t..t + h).contains(&y);
         if self.opts.load.is_none()
             && let Some(slot) = preview::hit(self.game.next_sequences().len(), [x, y])
@@ -438,6 +455,9 @@ impl Picker for Setup {
             return (self.start_action() == Action::Start && hit(row(4)))
                 .then_some(Action::Change(4, x >= 289.));
         }
+        if self.catalog.can_cycle(self.opts.players.unwrap_or(2)) && hit(maps::OPEN) {
+            return Some(Action::Maps(maps::Input::Open));
+        }
         (0..LABELS.len())
             .find(|&i| hit(row(i)))
             .map(|i| Action::Change(i, !(235. ..289.).contains(&x)))
@@ -445,6 +465,7 @@ impl Picker for Setup {
 
     fn apply(&mut self, action: Action) -> Option<Prepared> {
         let result = match action {
+            Action::Maps(input) => self.edit_maps(input).map(|()| None),
             Action::Focus(next) => {
                 let n = LABELS.len();
                 self.focus = (self.focus + if next { 1 } else { n - 1 }) % n;
@@ -557,6 +578,14 @@ impl Picker for Setup {
             self.draw_saved(c, x, y);
             return self.draw_actions(c, x, y);
         }
+        if let Some(list) = &self.maps {
+            return list.draw(
+                c,
+                [x, y],
+                self.opts.players.unwrap_or(2),
+                self.error.as_deref(),
+            );
+        }
         let draft = self.draft.as_ref().map(|d| (d.ids.as_slice(), d.slot));
         preview::draw(c, &self.game, [x + 730., y + 86.], draft);
         if let Some(draft) = &self.draft {
@@ -574,13 +603,19 @@ impl Picker for Setup {
             if focus {
                 c.rect(x + l, y + t, 4., h, GOLD);
             }
-            c.text(
-                x + l + 20.,
-                y + t + 23.,
-                label,
-                1.8,
-                if focus { PAPER } else { MUTED },
-            );
+            if i == 0 && can_cycle {
+                let [left, top, width, height] = maps::OPEN;
+                c.rect(x + left, y + top, width, height, INK);
+                c.text(x + left + 14., y + top + 17., "M  MAP LIST", 1.5, highlight);
+            } else {
+                c.text(
+                    x + l + 20.,
+                    y + t + 23.,
+                    label,
+                    1.8,
+                    if focus { PAPER } else { MUTED },
+                );
+            }
             if i != 0 || !self.external() || can_cycle {
                 for (at, sign) in [(235., "<"), (630., ">")] {
                     c.rect(x + at, y + t + 7., 54., h - 14., INK);

@@ -1748,7 +1748,9 @@ impl super::App {
                 art::UnitStyle {
                     selected: self.selected.contains(&unit.id()),
                     modeled,
-                    facing: (unit.is_ship() || unit.is_aircraft())
+                    facing: unit
+                        .building()
+                        .is_none()
                         .then(|| self.headings.get(unit.id())),
                 },
             );
@@ -1837,16 +1839,27 @@ impl super::App {
                                     .then(|| world.visible_aircraft_at(player, from))
                                     .flatten()
                             })
-                    && let Some(index) = visual(unit)
-                    && let Some(models) = &self.model
                     && let (center, size) = view.placement(unit, &stacks)
                     && view.symbol_visible(c, (center, size))
                 {
-                    let ordinal = volley.entry(unit.id()).or_insert(0);
-                    muzzle = models.meshes[index]
-                        .muzzle(self.headings.get(unit.id()), *ordinal)
-                        .map(|[x, y]| [center[0] + x * size, center[1] + y * size]);
-                    *ordinal += 1;
+                    let facing = self.headings.get(unit.id());
+                    if let Some(index) = visual(unit)
+                        && let Some(models) = &self.model
+                    {
+                        let ordinal = volley.entry(unit.id()).or_insert(0);
+                        muzzle = models.meshes[index]
+                            .muzzle(facing, *ordinal)
+                            .map(|[x, y]| [center[0] + x * size, center[1] + y * size]);
+                        *ordinal += 1;
+                    } else if unit.can_attack_ground()
+                        && unit.building().is_none()
+                        && !unit.is_aircraft()
+                        && !unit.is_ship()
+                        && !unit.is_carrier()
+                        && !unit.is_builder()
+                    {
+                        muzzle = Some(art::vehicle_muzzle(center, size, facing));
+                    }
                 }
                 art::shot(c, shot_center(from), shot_center(to), view.size, muzzle);
             }

@@ -304,3 +304,56 @@ fn guided_recording_keeps_the_air_hit_above_the_ground_unit() -> Result<()> {
     assert!(app.state.as_ref().unwrap().game.save() == fs::read(dir.join("guided.save"))?);
     Ok(())
 }
+
+#[test]
+fn a_visible_tank_tracer_starts_at_the_rotated_barrel() -> Result<()> {
+    use moon2510::land::Land;
+    use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
+    use moon2510::world::Player;
+    let mut state = client().state.unwrap();
+    let mut w = World::new(Land::flat(32, 16)?, 17);
+    let from = Pos { x: 15, y: 9 };
+    let to = Pos { x: 17, y: 7 };
+    let unit = w.spawn(Player(0), from)?;
+    let target = w.spawn(Player(1), to)?;
+    state.game = crate::Session::new(w, 2)?;
+    let mut app = App::new(state);
+    let mut host = Host::new(2)?;
+    let mut source = OrderSource::new(MachineId(0), OrderNo(0))?;
+    host.submit(source.issue(Command::Attack { unit, target })?)?;
+    for _ in 0..4 {
+        app.state.as_mut().unwrap().game.advance(host.seal()?)?;
+        for index in 0..TICKS_PER_TURN {
+            app.show_frame(index);
+            let state = app.state.as_ref().unwrap();
+            let w = app.visible_world(state);
+            if w.shots_on(app.camera.layer).is_empty() {
+                continue;
+            }
+            assert_eq!(w.shots_on(app.camera.layer), &[(from, to)]);
+            for zoom in [0.5, 2.] {
+                app.camera.zoom = zoom;
+                let mut canvas = Canvas::new(1280, 768);
+                app.frame(&mut canvas, state);
+                let view = app.board_view(&canvas, w);
+                let (center, size) = view.unit_symbol(w.unit(unit).unwrap());
+                let [x, y] = art::vehicle_muzzle(center, size, app.headings.get(unit));
+                assert!(x > center[0] && y < center[1]);
+                // The first and fifth vertices straddle the start of a line.
+                let mut color = Canvas::new(1280, 768);
+                color.rect(0., 0., 1., 1., 0xef7128);
+                let line: Vec<_> = canvas
+                    .vertices
+                    .iter()
+                    .filter(|v| v.color == color.vertices[0].color)
+                    .collect();
+                assert_eq!(line.len(), 6);
+                let midpoint = |axis: usize| (line[0].pos[axis] + line[4].pos[axis]) * 0.5;
+                assert!(((1. + midpoint(0)) * canvas.w * 0.5 - x).abs() < 0.001);
+                assert!(((1. - midpoint(1)) * canvas.h * 0.5 - y).abs() < 0.001);
+            }
+            return Ok(());
+        }
+    }
+    panic!("no direct fire in range")
+}

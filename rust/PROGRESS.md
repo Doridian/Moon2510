@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Map selection and vehicle symbols at rules 114
+
+- [Map List](src/display/browser/setup/maps.rs) opens with M in installed
+  skirmish setup. The cursor moves independently of the current preview.
+  Selecting a row reloads the archive member and checks the terrain.
+  Failure keeps the previous match settings and the list open. The test
+  archive uses two missions with the same terrain and different starts.
+- [Tracked symbols](src/display/art.rs) turn the hull and weapon separately.
+  The gun, twin launcher and unarmed cab use different silhouettes.
+  [Motion tests](src/display/motion_tests.rs) check tracer origins at two
+  zoom levels. These changes leave the simulation and save format alone.
+
 ### Guided anti-air rockets at rules 114
 
 - The three dedicated launchers in the original and updated archives

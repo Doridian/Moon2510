@@ -46,6 +46,57 @@ fn cycle(menu: &mut Setup, next: bool) {
 
 #[test]
 #[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
+fn installed_skirmish_map_list_discards_or_confirms_the_focused_map() -> Result<()> {
+    use KeyCode::{ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Enter, Escape, KeyM};
+
+    let dir = std::env::var("MOON_WD")?;
+    let mut menu = Setup::new(options("skirmish", &["--browse", &dir])?)?;
+    let press = |menu: &mut Setup, key| {
+        let action = menu.key(key).unwrap_or_else(|| panic!("unhandled {key:?}"));
+        assert_ne!(action, Action::Quit);
+        assert!(menu.apply(action).is_none(), "unexpected launch on {key:?}");
+        assert!(menu.error.is_none(), "{:?}", menu.error);
+    };
+    let count = menu.catalog.choices(2).len();
+    assert!(count > 1);
+    let opening = selected(&menu.opts, &dir).to_owned();
+    let save = menu.game.save();
+    press(&mut menu, KeyM);
+    press(&mut menu, ArrowDown);
+    assert!(menu.maps.is_some());
+    press(&mut menu, Escape);
+    assert!(menu.maps.is_none());
+    assert_eq!(selected(&menu.opts, &dir), opening);
+    assert!(menu.game.save() == save);
+
+    // Compare the confirmed choice against cycling the same roster one map.
+    press(&mut menu, ArrowRight);
+    let neighbor = selected(&menu.opts, &dir).to_owned();
+    let expected = menu.game.save();
+    assert_ne!(neighbor, opening);
+    press(&mut menu, ArrowLeft);
+    for key in [KeyM, ArrowDown, Enter] {
+        press(&mut menu, key);
+    }
+    assert!(menu.maps.is_none());
+    assert_eq!(selected(&menu.opts, &dir), neighbor);
+    assert!(menu.game.save() == expected);
+    assert!(menu.launch_data()?.unwrap().game().save() == expected);
+
+    // Reopen at the committed choice and wrap once before stepping back.
+    press(&mut menu, KeyM);
+    for _ in 0..=count {
+        press(&mut menu, ArrowUp);
+    }
+    press(&mut menu, Enter);
+    assert!(menu.maps.is_none());
+    assert_eq!(selected(&menu.opts, &dir), opening);
+    assert!(menu.game.save() == save);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
 fn installed_skirmish_maps_cycle_once_and_match_direct_launches() -> Result<()> {
     let dir = std::env::var("MOON_WD")?;
     let data = crate::Archive::open(Path::new(&dir))?;
