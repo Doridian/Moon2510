@@ -1,7 +1,7 @@
 //! Record the initial checkpoint and the exact committed commands. A replay
 //! verifies both components of each tick before accepting the next turn.
 use crate::land::Land;
-use crate::session::{Session, TICKS_PER_TURN, Tick, invalid};
+use crate::session::{SaveHeader, Session, TICKS_PER_TURN, Tick, invalid};
 use crate::turns::Turn;
 use crate::wire;
 use crate::world::Command;
@@ -77,6 +77,20 @@ fn block(input: &mut impl Read, limit: usize) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
+fn opening(input: &mut impl Read) -> io::Result<Vec<u8>> {
+    if &read(input)? != FORMAT {
+        return Err(invalid("unsupported recording"));
+    }
+    block(input, MAX_SAVE)
+}
+
+/// Read only the opening checkpoint to locate the required terrain.
+/// Rewind the recording before calling [Replay::open] and verify each turn
+/// with [Replay::advance] to check the complete match.
+pub fn header(mut reader: impl Read) -> io::Result<SaveHeader> {
+    SaveHeader::read(&opening(&mut reader)?)
+}
+
 /// Stream a recording one turn at a time. Both clients must verify the
 /// expected tick hashes, including the turn in which the game ended.
 pub struct Replay<R> {
@@ -86,10 +100,7 @@ pub struct Replay<R> {
 
 impl<R: Read> Replay<R> {
     pub fn open(land: Land, mut reader: R) -> io::Result<(Session, Self)> {
-        if &read(&mut reader)? != FORMAT {
-            return Err(invalid("unsupported recording"));
-        }
-        let session = Session::restore(land, &block(&mut reader, MAX_SAVE)?)?;
+        let session = Session::restore(land, &opening(&mut reader)?)?;
         let checkpoint = session.save();
         Ok((
             session,
@@ -153,6 +164,76 @@ mod tests {
     use super::*;
     use crate::turns::{Host, MACHINES, MachineId, ORDERS_PER_MACHINE, OrderNo, OrderSource};
     use crate::world::{Player, Pos, World};
+
+    #[test]
+    fn header_leaves_the_first_turn_unread_and_requires_separate_verification() -> io::Result<()> {
+        use std::io::{Cursor, Seek};
+
+        let land = Land::arena();
+        let mut game = crate::skirmish::start(land.clone(), None, 12)?;
+        let save = game.save();
+        let mut writer = Recorder::start(Vec::new(), &game)?;
+        let turn = Host::new(2).unwrap().seal().unwrap();
+        let ticks = game.advance(turn.clone())?;
+        writer.record(&turn, &ticks)?;
+        let tape = writer.finish()?;
+        let end = FORMAT.len() + 4 + save.len();
+        let mut reader = Cursor::new(&tape);
+        let info = header(&mut reader)?;
+        assert_eq!(info, SaveHeader::read(&save)?);
+        assert_eq!(info.terrain, crate::session::terrain_id(&land));
+        assert_eq!(reader.position(), end as u64);
+        reader.rewind()?;
+        assert_eq!(play(land.clone(), reader, |_| {})?.save(), game.save());
+
+        // Even a torn replay can identify its map.
+        assert_eq!(header(&tape[..end])?, info);
+        assert!(play(land, &tape[..end], |_| {}).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn header_rejects_bad_framing_and_damaged_openings() -> io::Result<()> {
+        let land = Land::arena();
+        let game = crate::skirmish::start(land.clone(), None, 12)?;
+        let tape = Recorder::start(Vec::new(), &game)?.finish()?;
+        let start = FORMAT.len() + 4;
+        let end = start + game.save().len();
+        let reject = |bytes: &[u8]| {
+            assert!(header(bytes).is_err());
+            assert!(Replay::open(land.clone(), bytes).is_err());
+        };
+        for n in 0..end {
+            reject(&tape[..n]);
+        }
+        for size in [0, (end - start) as u32 - 1, (end - start) as u32 + 1] {
+            let mut bad = tape.clone();
+            bad[FORMAT.len()..start].copy_from_slice(&size.to_le_bytes());
+            reject(&bad);
+        }
+        for size in [MAX_SAVE as u32 + 1, u32::MAX] {
+            let mut bad = tape.clone();
+            bad[FORMAT.len()..start].copy_from_slice(&size.to_le_bytes());
+            let mut reader = bad.as_slice();
+            assert_eq!(
+                header(&mut reader).unwrap_err().kind(),
+                io::ErrorKind::InvalidData
+            );
+            assert_eq!(reader, &bad[start..]);
+        }
+        for offset in [0, FORMAT.len() - 1, end - 1] {
+            let mut bad = tape.clone();
+            bad[offset] ^= 1;
+            reject(&bad);
+        }
+        // A valid checkpoint checksum cannot turn a foreign format into a save.
+        let mut bad = tape;
+        bad[start] ^= 1;
+        let sum = crate::session::checksum(&bad[start..end - 8]);
+        bad[end - 8..end].copy_from_slice(&sum.to_le_bytes());
+        reject(&bad);
+        Ok(())
+    }
 
     #[test]
     fn replay_checks_the_supplied_session_before_every_block() {

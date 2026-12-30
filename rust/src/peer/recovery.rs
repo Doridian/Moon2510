@@ -7,7 +7,7 @@ use super::{Guests, Links, Peer, identify, state_checksum};
 use crate::land::Land;
 use crate::objective::Objective;
 use crate::replay::MAX_SAVE;
-use crate::session::{Session, checksum, invalid, take};
+use crate::session::{SaveHeader, Session, checksum, invalid, take};
 use crate::turns::{MachineId, Turn};
 use crate::wire::{self, MAX_FRAME};
 use crate::world::Command;
@@ -23,6 +23,43 @@ pub const MAX_RECOVERY: usize = FORMAT.len() + 4 + MAX_SAVE + MAX_FRAME + 8 + 8;
 pub struct Recovery {
     latest: Session,
     last: Option<(Session, Turn<Command>)>,
+}
+
+struct Envelope<'a> {
+    save: &'a [u8],
+    frame: &'a [u8],
+    expected: u64,
+}
+
+impl<'a> Envelope<'a> {
+    fn read(bytes: &'a [u8]) -> io::Result<Self> {
+        if !(FORMAT.len() + 20..=MAX_RECOVERY).contains(&bytes.len()) {
+            return Err(invalid("invalid recovery bundle length"));
+        }
+        let (mut data, mut trailer) = bytes.split_at(bytes.len() - 8);
+        if checksum(data) != u64::from_le_bytes(take(&mut trailer)?) || &take(&mut data)? != FORMAT
+        {
+            return Err(invalid("invalid recovery bundle"));
+        }
+        let length = u32::from_le_bytes(take(&mut data)?) as usize;
+        if length > MAX_SAVE || length > data.len() - 8 {
+            return Err(invalid("invalid recovery checkpoint length"));
+        }
+        let (save, rest) = data.split_at(length);
+        let (frame, mut expected) = rest.split_at(rest.len() - 8);
+        // Even an orderless turn carries its u32 number and u16 order count.
+        if !frame.is_empty() && frame.len() < 6 {
+            return Err(invalid("truncated data"));
+        }
+        if frame.len() > MAX_FRAME {
+            return Err(invalid("oversized turn"));
+        }
+        Ok(Self {
+            save,
+            frame,
+            expected: u64::from_le_bytes(take(&mut expected)?),
+        })
+    }
 }
 
 impl Recovery {
@@ -49,29 +86,23 @@ impl Recovery {
         )
     }
 
+    /// Read the stored checkpoint header to locate its terrain. This checks
+    /// the bundle and save checksums. Call [`Self::decode`] to validate the
+    /// optional turn and verify the resulting state against the bundle.
+    pub fn header(bytes: &[u8]) -> io::Result<SaveHeader> {
+        SaveHeader::read(Envelope::read(bytes)?.save)
+    }
+
     pub fn decode(land: Land, bytes: &[u8]) -> io::Result<Self> {
-        if !(FORMAT.len() + 20..=MAX_RECOVERY).contains(&bytes.len()) {
-            return Err(invalid("invalid recovery bundle length"));
-        }
-        let (mut data, mut trailer) = bytes.split_at(bytes.len() - 8);
-        if checksum(data) != u64::from_le_bytes(take(&mut trailer)?) || &take(&mut data)? != FORMAT
-        {
-            return Err(invalid("invalid recovery bundle"));
-        }
-        let length = u32::from_le_bytes(take(&mut data)?) as usize;
-        if length > MAX_SAVE || length > data.len() - 8 {
-            return Err(invalid("invalid recovery checkpoint length"));
-        }
-        let (save, rest) = data.split_at(length);
-        let (frame, mut expected) = rest.split_at(rest.len() - 8);
-        let base = Session::restore(land, save)?;
-        let result = if frame.is_empty() {
+        let envelope = Envelope::read(bytes)?;
+        let base = Session::restore(land, envelope.save)?;
+        let result = if envelope.frame.is_empty() {
             Self {
                 latest: base,
                 last: None,
             }
         } else {
-            let turn = wire::decode(frame)?;
+            let turn = wire::decode(envelope.frame)?;
             let mut latest = base.fork();
             latest.advance(turn.clone())?;
             Self {
@@ -79,7 +110,7 @@ impl Recovery {
                 last: Some((base, turn)),
             }
         };
-        if state_checksum(&result.latest) != u64::from_le_bytes(take(&mut expected)?) {
+        if state_checksum(&result.latest) != envelope.expected {
             return Err(invalid("recovery turn does not reproduce its checkpoint"));
         }
         Ok(result)
@@ -456,6 +487,72 @@ mod tests {
         Recovery {
             latest,
             last: Some((base, turn)),
+        }
+    }
+
+    #[test]
+    fn header_locates_the_same_terrain_with_or_without_a_rollback_turn() {
+        let base = match_for(3);
+        let expected = SaveHeader::read(&base.save()).unwrap();
+        let before = Recovery::new(&base).encode().unwrap();
+        assert_eq!(Recovery::header(&before).unwrap(), expected);
+        let bundle = extend(
+            base,
+            &[Command::Stop {
+                unit: UnitId::new(1).unwrap(),
+            }],
+        );
+        let after = bundle.encode().unwrap();
+        assert_eq!(Recovery::header(&after).unwrap(), expected);
+        let restored = Recovery::decode(bundle.latest().world().land().clone(), &after).unwrap();
+        assert_eq!(restored.latest().next_sequences()[0], OrderNo(1));
+        assert_eq!(restored.encode().unwrap(), after);
+
+        // Terrain lookup need not understand a command from a different rules
+        // version. The full decoder still rejects an invalid Stop unit ID.
+        let end = after.len() - 16;
+        let mut malformed = after[..after.len() - 8].to_vec();
+        malformed[end - 4..end].fill(0);
+        malformed.extend(checksum(&malformed).to_le_bytes());
+        assert_eq!(Recovery::header(&malformed).unwrap(), expected);
+        assert!(Recovery::decode(bundle.latest().world().land().clone(), &malformed).is_err());
+    }
+
+    #[test]
+    fn header_rejects_damaged_envelopes_and_checkpoints() {
+        let bytes = Recovery::new(&match_for(2)).encode().unwrap();
+        let reject = |data: &[u8]| {
+            assert!(Recovery::header(data).is_err());
+            assert!(Recovery::decode(Land::flat(16, 16).unwrap(), data).is_err());
+        };
+        reject(&bytes[..FORMAT.len() + 19]);
+        let mut damaged = bytes.clone();
+        damaged[bytes.len() - 1] ^= 1;
+        reject(&damaged);
+
+        // Repair the outer checksum to exercise each inner check.
+        let checked = |mut body: Vec<u8>| {
+            body.extend(checksum(&body).to_le_bytes());
+            reject(&body);
+        };
+        let body = &bytes[..bytes.len() - 8];
+        let mut bad_magic = body.to_vec();
+        bad_magic[0] ^= 1;
+        checked(bad_magic);
+        for length in [0, body.len(), MAX_SAVE + 1] {
+            let mut bad_length = body.to_vec();
+            bad_length[FORMAT.len()..FORMAT.len() + 4]
+                .copy_from_slice(&(length as u32).to_le_bytes());
+            checked(bad_length);
+        }
+        let mut bad_save = body.to_vec();
+        bad_save[body.len() - 9] ^= 1;
+        checked(bad_save);
+        for length in [1, 5, MAX_FRAME + 1] {
+            let mut bad_frame = body[..body.len() - 8].to_vec();
+            bad_frame.resize(bad_frame.len() + length, 0);
+            bad_frame.extend_from_slice(&body[body.len() - 8..]);
+            checked(bad_frame);
         }
     }
 

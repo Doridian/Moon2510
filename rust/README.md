@@ -1580,6 +1580,28 @@ target/release/moon2510 replay ../scratch/opening.rec --arena --trace
 target/release/moon2510 demo --arena --load ../scratch/t40.save --trace
 ```
 
+Use `inspect FILE` to check a save, recording or rotating recovery file.
+It recognizes the file contents regardless of extension. For example,
+these two commands should print the same final tick and state checksum.
+
+```sh
+target/release/moon2510 inspect ../scratch/t40.save
+target/release/moon2510 inspect ../scratch/opening.rec
+```
+
+For other terrain use `inspect FILE --browse "$WD"`, `--mission "$WD" NAME`
+or `--land FILE`. The saved world already contains the starting units,
+so a different local map name can supply the same terrain. Use
+`--mission` for a map outside the normal browser. A builder game also
+checks the production recipe against local parameters.
+
+Inspection verifies each recorded turn or the latest recoverable
+checkpoint before printing anything to standard output. To compare
+two players' files, compare **Rules**, **Terrain**, **Tick** and
+**State**. A recovery file can be one turn behind. Keep both files
+for normal recovery. The checksums help diagnose differences between
+trusted peers. They do not authenticate a file.
+
 To watch the recording while verifying it, run
 
 ```sh

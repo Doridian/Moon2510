@@ -226,6 +226,14 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test crossplay --test teams --test give --test rally --test cancel --test repeat --test refund_draw --test advance --test island --test patrol --test waypoint --test abort --test find_map
       - name: Reconnect three participants on a different host after a disconnect
         run: MOON_TEST_OUTPUT=verified cargo test --locked --test recovery_cli
+      - name: Verify recordings, saves and rolling checkpoints without map flags
+        run: |
+          cargo run --locked --release --bin moon2510 -- inspect verified/abort.rec > verified/recording.inspect
+          cargo run --locked --release --bin moon2510 -- inspect verified/abort.save > verified/save.inspect
+          cargo run --locked --release --bin moon2510 -- inspect verified/end-2.resume > verified/recovery.inspect
+          tail -n +2 verified/recording.inspect > recording.state
+          tail -n +2 verified/save.inspect > save.state
+          diff -u recording.state save.state
       - name: Exchange scouting knowledge through a checkpoint
         run: |
           play_fog() {
@@ -267,6 +275,9 @@ jobs:
               head -n 12 ticks.diff
               exit 1
             fi
+            for kind in recording save recovery; do
+              cmp "$linux/$kind.inspect" "$peer/$kind.inspect"
+            done
             cmp "$linux/match.rec" "$peer/match.rec"
             cmp "$linux/mid.save" "$peer/mid.save"
             cmp "$linux/final.save" "$peer/final.save"

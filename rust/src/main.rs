@@ -5,6 +5,7 @@ mod display;
 #[cfg(feature = "graphics")]
 mod geometry;
 mod host_settings;
+mod inspect;
 mod journal;
 mod network_status;
 #[cfg(feature = "graphics")]
@@ -44,10 +45,12 @@ use options::{HELP, Map, Mode, parse};
 
 fn read_file(path: impl AsRef<Path>, limit: usize) -> Result<Vec<u8>> {
     let path = path.as_ref();
+    read_limited(File::open(path)?, path, limit)
+}
+
+fn read_limited(file: File, path: &Path, limit: usize) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
-    File::open(path)?
-        .take(limit as u64 + 1)
-        .read_to_end(&mut bytes)?;
+    file.take(limit as u64 + 1).read_to_end(&mut bytes)?;
     if bytes.len() > limit {
         return Err(format!("{} exceeds {limit} bytes", path.display()).into());
     }
@@ -766,6 +769,7 @@ fn run() -> Result<()> {
             writeln!(io::stdout().lock(), "{HELP}")?;
             return Ok(());
         }
+        "inspect" => return inspect::run(args),
         "inspect-host" => {
             let addr = args.next().ok_or("inspect-host IP:PORT")?;
             if args.next().is_some() {

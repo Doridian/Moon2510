@@ -13,6 +13,9 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 demo                 Run bots to victory or the turn limit
   moon2510 play                 Command your side against bots
   moon2510 host IP:PORT         Accept trusted peers
+  moon2510 inspect FILE         Verify a save, recording or recovery file and show its final tick
+                                Finds built-in terrain automatically. Otherwise use --browse
+                                WDFILES, --mission WDFILES NAME or --land FILE.
   moon2510 inspect-host IP:PORT Preview a fresh skirmish and open slots without joining
   moon2510 join IP:PORT         Connect to a host
   moon2510 join IP:PORT --from-host

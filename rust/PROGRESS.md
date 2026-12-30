@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52699439298) passed at rules 103. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52701250664) passed at rules 104. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -74,6 +74,21 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Read-only verification of game files
+
+- [inspect FILE](README.md#record-inspect-and-resume) reads a bounded
+  opening to locate terrain. It then restores the save, verifies the
+  whole recording or reproduces the latest recovery turn. The summary
+  includes the current tick and final state checksum.
+- Mac and Linux passed strict Clippy, 771 library, 75 terminal and
+  242 graphical tests. All 67 comparison files matched, including
+  three inspection reports. Mac verified Linux recovery to tick 160.
+  The cross-platform map test recording and save both reached tick
+  235 with state `2e583e77acad20aa` using a differently named map.
+- A rules 106 file failed with both version numbers in the diagnostic.
+  [File checks](tests/inspect.rs) reject truncation, trailing bytes,
+  corrupted turns and inconsistent recovery before printing a report.
 
 ### Finding the host's map locally
 

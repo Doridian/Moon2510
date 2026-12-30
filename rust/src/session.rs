@@ -22,6 +22,41 @@ pub fn checksum(bytes: &[u8]) -> u64 {
     })
 }
 
+/// Simulation rules and terrain identity recorded in a checkpoint.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SaveHeader {
+    pub rules: u32,
+    pub terrain: u64,
+}
+
+impl SaveHeader {
+    /// Verify the checksum of the complete save and read the supported header
+    /// layout. This reports other rules versions for diagnostics. It does not
+    /// validate the map, turn state, objective or world. Use [`Session::restore`]
+    /// to check that the save can be played.
+    pub fn read(bytes: &[u8]) -> io::Result<Self> {
+        Self::split(bytes, None).map(|(header, _)| header)
+    }
+
+    fn split(bytes: &[u8], expected_rules: Option<u32>) -> io::Result<(Self, &[u8])> {
+        let (mut data, sum) = bytes
+            .split_last_chunk::<8>()
+            .ok_or_else(|| invalid("short save"))?;
+        if checksum(data) != u64::from_le_bytes(*sum) {
+            return Err(invalid("damaged save"));
+        }
+        if &take(&mut data)? != SAVE || u16::from_le_bytes(take(&mut data)?) != SAVE_VERSION {
+            return Err(invalid("unsupported save format"));
+        }
+        let rules = u32::from_le_bytes(take(&mut data)?);
+        if expected_rules.is_some_and(|expected| rules != expected) {
+            return Err(invalid("incompatible simulation rules"));
+        }
+        let terrain = u64::from_le_bytes(take(&mut data)?);
+        Ok((Self { rules, terrain }, data))
+    }
+}
+
 /// The terrain is immutable. Hash it once when setting up a match.
 pub fn terrain_id(land: &Land) -> u64 {
     let mut bytes = Vec::with_capacity(6 + 7 * land.points().len());
@@ -1050,19 +1085,7 @@ impl Session {
     }
 
     pub fn restore(land: Land, bytes: &[u8]) -> io::Result<Self> {
-        let (mut data, sum) = bytes
-            .split_last_chunk::<8>()
-            .ok_or_else(|| invalid("short save"))?;
-        if checksum(data) != u64::from_le_bytes(*sum) {
-            return Err(invalid("damaged save"));
-        }
-        if &take(&mut data)? != SAVE || u16::from_le_bytes(take(&mut data)?) != SAVE_VERSION {
-            return Err(invalid("unsupported save format"));
-        }
-        if u32::from_le_bytes(take(&mut data)?) != RULES {
-            return Err(invalid("incompatible simulation rules"));
-        }
-        let terrain = u64::from_le_bytes(take(&mut data)?);
+        let (SaveHeader { terrain, .. }, mut data) = SaveHeader::split(bytes, Some(RULES))?;
         if terrain != terrain_id(&land) {
             return Err(invalid("save belongs to a different map"));
         }
@@ -1199,6 +1222,69 @@ pub(crate) fn take<const N: usize>(data: &mut &[u8]) -> io::Result<[u8; N]> {
 mod tests {
     use super::*;
     use crate::{archive::Archive, turns::OrderSource};
+
+    fn sealed(payload: &[u8]) -> Vec<u8> {
+        let mut bytes = payload.to_vec();
+        bytes.extend(checksum(payload).to_le_bytes());
+        bytes
+    }
+
+    #[test]
+    fn save_header_reports_other_rules_without_allowing_restore() -> io::Result<()> {
+        let land = Land::flat(32, 16).unwrap();
+        let game = crate::skirmish::start_match(land.clone(), 2, None, 42)?;
+        let bytes = game.save();
+        let terrain = terrain_id(&land);
+        assert_eq!(
+            SaveHeader::read(&bytes)?,
+            SaveHeader {
+                rules: RULES,
+                terrain
+            }
+        );
+        assert_eq!(Session::restore(land.clone(), &bytes)?.save(), bytes);
+
+        let mut payload = bytes[..bytes.len() - 8].to_vec();
+        let rules = RULES + 1;
+        payload[6..10].copy_from_slice(&rules.to_le_bytes());
+        let other = sealed(&payload);
+        assert_eq!(SaveHeader::read(&other)?, SaveHeader { rules, terrain });
+        // Restore checks rules before reading any rules-dependent data.
+        for save in [other, sealed(&payload[..10])] {
+            let error = Session::restore(land.clone(), &save).err().unwrap();
+            assert_eq!(error.to_string(), "incompatible simulation rules");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn save_header_checks_layout_and_checksum_but_does_not_decode_the_world() -> io::Result<()> {
+        let land = Land::flat(32, 16).unwrap();
+        let game = crate::skirmish::start_match(land.clone(), 2, None, 42)?;
+        let mut bytes = game.save();
+        let header = SaveHeader::read(&bytes)?;
+        let end = bytes.len() - 8;
+        bytes[end - 1] ^= 1;
+        assert_eq!(
+            SaveHeader::read(&bytes).unwrap_err().to_string(),
+            "damaged save"
+        );
+        assert!(SaveHeader::read(&[]).is_err());
+        for len in 0..18 {
+            assert!(SaveHeader::read(&sealed(&bytes[..len])).is_err());
+        }
+        for offset in [0, 4] {
+            // marker and layout version
+            let mut payload = bytes[..end].to_vec();
+            payload[offset] ^= 1;
+            let error = SaveHeader::read(&sealed(&payload)).unwrap_err();
+            assert_eq!(error.to_string(), "unsupported save format");
+        }
+        let missing_world = sealed(&game.header());
+        assert_eq!(SaveHeader::read(&missing_world)?, header);
+        assert!(Session::restore(land, &missing_world).is_err());
+        Ok(())
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
