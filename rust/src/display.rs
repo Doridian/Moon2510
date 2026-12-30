@@ -130,7 +130,7 @@ impl App {
         let camera = scene::Camera::home(&state, TICKS_PER_TURN);
         let mut headings = facing::Headings::default();
         headings.observe(world, state.player, camera.layer);
-        let selected = camera.mission_unit.or_else(|| {
+        let selected = camera.subject.or_else(|| {
             world
                 .units()
                 .find(|u| {
@@ -773,6 +773,9 @@ impl App {
         if self.viewing_results() {
             return Ok(());
         }
+        if matches!(key, KeyCode::F2 | KeyCode::F3) {
+            return self.camera_shortcut(key);
+        }
         if self.watching() {
             match key {
                 KeyCode::BracketLeft | KeyCode::BracketRight => {
@@ -852,7 +855,7 @@ impl App {
                     camera.zoom = self.camera.zoom;
                     self.camera = camera;
                     if state.game.world().tunnels_enabled() {
-                        self.selected = camera.mission_unit.into_iter().collect();
+                        self.selected = camera.subject.into_iter().collect();
                         self.drag_start = None;
                         self.headings.observe(
                             self.visible_world(state),
@@ -1068,9 +1071,25 @@ impl App {
         if let Some(state) = &self.state {
             // A confirmed casualty can still be alive in earlier frames.
             let world = state.game.frame(index);
+            if state.game.objective() == crate::Objective::None
+                && self.camera.following.is_some()
+                && let Some(id) = self.camera.subject
+            {
+                if let Some(unit) = world
+                    .unit(id)
+                    .filter(|u| u.player() == state.player && u.layer() == self.camera.layer)
+                {
+                    self.camera.focus =
+                        [f32::from(unit.pos().x) + 0.5, f32::from(unit.pos().y) + 0.5];
+                } else {
+                    // Leave the camera where the subject was last seen.
+                    self.camera.following = None;
+                    self.camera.subject = None;
+                }
+            }
             let tracked = self
                 .single()
-                .or_else(|| self.camera.following.and(self.camera.mission_unit));
+                .or_else(|| self.camera.following.and(self.camera.subject));
             if let Some(u) = tracked
                 .and_then(|id| world.unit(id))
                 .filter(|u| u.player() == state.player && u.layer() != self.camera.layer)
@@ -2475,7 +2494,7 @@ mod tests {
         app.key(KeyCode::ArrowDown)?;
         assert_ne!(app.camera.focus, focus);
         app.key(KeyCode::Home)?;
-        assert_eq!(app.camera.mission_unit, Some(d.tracked()));
+        assert_eq!(app.camera.subject, Some(d.tracked()));
         assert_eq!(app.camera.focus, focus);
         assert!(app.inputs.is_empty());
 

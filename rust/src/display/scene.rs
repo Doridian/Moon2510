@@ -6,6 +6,7 @@ mod bridge;
 mod builders;
 mod commands;
 mod conquest;
+mod contact;
 mod damage;
 mod defense;
 mod ed1;
@@ -336,7 +337,7 @@ pub(super) struct Camera {
     pub focus: [f32; 2],
     pub zoom: f32,
     pub following: Option<Player>,
-    pub mission_unit: Option<UnitId>,
+    pub subject: Option<UnitId>,
 }
 
 impl Camera {
@@ -353,7 +354,7 @@ impl Camera {
             focus,
             zoom: 1.,
             following: None,
-            mission_unit: None,
+            subject: None,
         }
     }
 
@@ -379,7 +380,7 @@ impl Camera {
             && let Some(unit) = world.unit(id).filter(|u| u.player() == state.player)
         {
             camera.layer = unit.layer();
-            camera.mission_unit = Some(id);
+            camera.subject = Some(id);
             camera.focus = [f32::from(unit.pos().x) + 0.5, f32::from(unit.pos().y) + 0.5];
         }
         if world.has_orbit()
@@ -392,7 +393,7 @@ impl Camera {
                 camera.focus = symbol(lab).0;
             }
         } else if state.auto && state.game.frame_objective_text(index).is_some()
-            || world.ucs5() && camera.mission_unit.is_some()
+            || world.ucs5() && camera.subject.is_some()
         {
             camera.following = Some(state.player);
         }
@@ -401,7 +402,7 @@ impl Camera {
 
     fn tracked<'a>(&self, world: &'a World) -> Option<&'a Unit> {
         self.following.and_then(|p| {
-            self.mission_unit
+            self.subject
                 .and_then(|id| world.unit(id))
                 .or_else(|| {
                     if world.lc2() || world.lc_outposts() || world.ed3() {
@@ -815,7 +816,7 @@ impl View {
                 }
                 let start = c.vertices.len();
                 let fog_edge = |c: &mut Canvas| {
-                    if w.fog_enabled() && visibility == Visibility::Visible {
+                    if w.fog_enabled() {
                         fog::edge(c, w, player, self.layer, at, [left, top], s);
                     }
                 };
@@ -1776,6 +1777,9 @@ impl super::App {
             map.draw(c, world, player, &view, &stacks);
             if state.game.objective() == crate::Objective::None {
                 map.orders(c, world, player, view.layer, &orders);
+                if let Some((at, age)) = self.headings.combat(world, player, view.layer) {
+                    map.combat(c, at, age);
+                }
                 if hovering && self.map_order_available(state) {
                     map.reticle(c, cursor, world.land());
                 }
@@ -2215,6 +2219,30 @@ impl super::App {
             return;
         }
         if self.draw_watch(c, state) || self.draw_command_bar(c, state) {
+            return;
+        }
+        if self.selected.is_empty() && state.game.objective() == Objective::None && !state.auto {
+            c.text(
+                24.,
+                y + 42.,
+                "LMB SELECT   DRAG BOX SELECT   SHIFT ADD   I NEXT IDLE   HOME CENTER   F1 HELP",
+                1.55,
+                PAPER,
+            );
+            let hint = if self.headings.combat(world, player, view.layer).is_some() {
+                "F3 JUMP TO COMBAT   F2 FOLLOW SELECTED VEHICLE   MIDDLE DRAG PAN   WHEEL ZOOM"
+            } else {
+                "F2 FOLLOW SELECTED VEHICLE   MIDDLE DRAG PAN   WHEEL ZOOM   ENTER RUN / PAUSE"
+            };
+            let line = self.notice.as_deref().unwrap_or(hint);
+            let scale = (1152. / (9. * line.chars().count().max(1) as f32)).min(1.48);
+            c.text(
+                24.,
+                y + 66.,
+                line,
+                scale,
+                if self.notice.is_some() { GOLD } else { MUTED },
+            );
             return;
         }
         if let Some(status) = supply_or_sales(world, player, selected) {

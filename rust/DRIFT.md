@@ -43,6 +43,17 @@ power, queues and mine targets under fog, including on allied units.
 These are Rust presentation fixes. The shoreline and fog boundary use
 local shading and leave pathfinding and sight unchanged.
 
+Fog fades over known terrain only. The outer edge includes diagonal
+corners and explored ground next to unseen cells. Map borders do not
+cast a fog shadow. The renderer checks visibility cells on the current
+layer and ignores hidden terrain heights.
+
+F2 follows a friendly vehicle in a skirmish. F3 jumps to a recent shot
+with both ends in sight. For simultaneous shots, the first visible one
+in simulation order supplies the marker. It stays on the original tile
+for up to 60 ticks. Loss of sight, changing viewer or layer and skipping
+frames clear the old marker. No alert is saved in the world.
+
 The manual skirmish command bar dispatches the keyboard orders.
 F1 stops continuous local play. A network match continues while
 the guide is open. The offline replay viewer can switch perspectives

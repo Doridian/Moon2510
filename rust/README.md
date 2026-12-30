@@ -136,6 +136,8 @@ display effects and stay out of saves and tick checksums.
 | Space | Commit one turn and pause |
 | Enter | Run or pause |
 | Tab or Shift+Tab | Toggle 8× or 64× playback in a local game or replay. Actual speed depends on simulation load. |
+| F2 in skirmishes | Follow one selected vehicle. Press again to release it or pan to take control. |
+| F3 in skirmishes | Center on the most recent visible shot marked by a coral pulse on the minimap. |
 | F1 in manual skirmishes | Open the shortcut guide. Close with F1, Escape or a click. Local games pause and stay paused. Network turns continue. |
 | F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
 | F7 | Export a recovery file after a network skirmish stops unexpectedly |
@@ -1789,6 +1791,12 @@ simulation position. A solid gold line marks ground reach. Short cyan
 dashes mark anti-air reach. The outline includes the same diagonal
 tolerance used for shooting. It does not check ammo, cooldown, vision or
 whether a target is present.
+
+F2 follows a selected vehicle through movement and zoom. If it is lost,
+the camera stays at its last known position. F3 centers on the impact
+tile of a recent visible shot. The minimap alert lasts up to 60 ticks
+(three seconds at normal speed). You must see both ends of the shot.
+The alert disappears if the impact tile leaves sight.
 
 The minimap draws the visible parts of buildings or a hollow square
 when the footprint is too small. It shows ore deposits in gold and

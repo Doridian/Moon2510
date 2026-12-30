@@ -45,6 +45,7 @@ pub(super) struct Headings {
     units: BTreeMap<UnitId, Pose>,
     moving: bool,
     bursts: Vec<(Pos, u8)>,
+    combat: Option<(Pos, u64)>,
 }
 
 fn bearing(from: Pos, to: Pos) -> f32 {
@@ -94,6 +95,17 @@ fn motion_of(unit: &Unit, stacks: &BTreeSet<Pos>) -> Option<(Player, u8)> {
 }
 
 impl Headings {
+    // Like bursts, a marker cannot return after a gap in sight. Keep
+    // the original tile even if the target moves after the shot.
+    pub fn combat(&self, w: &World, player: Player, layer: Layer) -> Option<(Pos, u64)> {
+        if self.last != Some((player, w.tick(), layer)) {
+            return None;
+        }
+        let (at, tick) = self.combat?;
+        let age = w.tick().checked_sub(tick)?;
+        (age < 60 && w.visible_on(player, layer, at)).then_some((at, age))
+    }
+
     pub fn bursts(&self) -> &[(Pos, u8)] {
         &self.bursts
     }
@@ -147,6 +159,7 @@ impl Headings {
         }) {
             self.units.clear();
             self.bursts.clear();
+            self.combat = None;
         }
         // A missing unit could have entered fog, changed layers or been
         // sold. Require both a combat event and a visible previous pose.
@@ -161,6 +174,13 @@ impl Headings {
             }
         }
         self.last = Some(now);
+        if let Some(&(_, at)) = world.shots_on(layer).iter().find(|&&(from, to)| {
+            world.visible_on(viewer, layer, from) && world.visible_on(viewer, layer, to)
+        }) {
+            self.combat = Some((at, world.tick()));
+        } else if self.combat(world, viewer, layer).is_none() {
+            self.combat = None;
+        }
         self.moving = false;
         let stacks = stacks(world, viewer, layer);
         let shots: BTreeMap<_, _> = world
@@ -425,6 +445,58 @@ mod tests {
         skipped.observe(&w, player, Layer::Surface);
         assert!(!skipped.moving());
         assert_eq!(skipped.offset(unit, 0.), [0.; 2]);
+        Ok(())
+    }
+
+    #[test]
+    fn combat_alert_needs_both_ends_of_the_shot_and_expires_on_sight_loss() -> crate::Result<()> {
+        let mut world = World::new(Land::flat(48, 16)?, 4);
+        let me = Player(0);
+        let viewer = world.spawn(me, at(4, 4))?;
+        let shooter = world.spawn(Player(1), at(11, 4))?;
+        let target = world.spawn(Player(2), at(12, 4))?;
+        world.spawn(Player(3), at(1, 4))?;
+        world.enable_fog()?;
+        world.issue(
+            Player(1),
+            Command::Attack {
+                unit: shooter,
+                target,
+            },
+        )?;
+        world.step()?;
+        let mut h = Headings::default();
+        h.observe(&world, me, Layer::Surface);
+        assert_eq!(h.combat(&world, me, Layer::Surface), Some((at(12, 4), 0)));
+        assert_eq!(h.combat(&world, me, Layer::Tunnel), None);
+        let mut hidden = Headings::default();
+        hidden.observe(&world, Player(3), Layer::Surface);
+        assert!(world.visible(Player(3), at(11, 4)));
+        assert!(!world.visible(Player(3), at(12, 4)));
+        assert_eq!(hidden.combat(&world, Player(3), Layer::Surface), None);
+        world.issue(Player(1), Command::Stop { unit: shooter })?;
+        world.step()?;
+        h.observe(&world, me, Layer::Surface);
+        assert_eq!(h.combat(&world, me, Layer::Surface), Some((at(12, 4), 1)));
+        let mut uninterrupted = world.clone();
+        let mut history = h.clone();
+        for _ in 1..60 {
+            uninterrupted.step()?;
+            history.observe(&uninterrupted, me, Layer::Surface);
+        }
+        assert_eq!(history.combat(&uninterrupted, me, Layer::Surface), None);
+        for x in [3, 4] {
+            world.issue(
+                me,
+                Command::Move {
+                    unit: viewer,
+                    to: at(x, 4),
+                },
+            )?;
+            world.step()?;
+            h.observe(&world, me, Layer::Surface);
+            assert_eq!(h.combat(&world, me, Layer::Surface), None);
+        }
         Ok(())
     }
 

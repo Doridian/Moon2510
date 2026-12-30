@@ -99,6 +99,19 @@ impl Minimap {
             .then_some([(x - self.x) / self.scale, (y - self.y) / self.scale])
     }
 
+    pub(super) fn combat(&self, c: &mut Canvas, at: Pos, age: u64) {
+        let first = c.vertices.len();
+        super::contact::ping(c, self.center(at), age);
+        let left = 2. * (self.x - PAD) / c.w - 1.;
+        let right = 2. * (self.x + self.w + PAD) / c.w - 1.;
+        let top = 1. - 2. * (self.y - PAD) / c.h;
+        let bottom = 1. - 2. * (self.y + self.h + PAD) / c.h;
+        for v in &mut c.vertices[first..] {
+            v.pos[0] = v.pos[0].clamp(left, right);
+            v.pos[1] = v.pos[1].clamp(bottom, top);
+        }
+    }
+
     pub(super) fn reticle(&self, c: &mut Canvas, cursor: [f32; 2], land: &Land) {
         let Some([u, v]) = self.focus(cursor) else {
             return;
@@ -961,5 +974,24 @@ mod tests {
             let color = [16, 8, 0].map(|shift| ((rgb >> shift) & 255u32) as f32 / 255.);
             assert!(c.vertices.iter().any(|v| v.color[..3] == color));
         }
+    }
+}
+
+#[test]
+fn combat_pulses_stay_inside_minimap_frame_at_map_corners() {
+    let mut c = Canvas::new(1200, 740);
+    let land = Land::flat(128, 64).unwrap();
+    let map = Minimap::new(&c, &land);
+    for x in [0, 127] {
+        for y in [0, 63] {
+            map.combat(&mut c, Pos { x, y }, 40);
+        }
+    }
+    assert!(!c.vertices.is_empty());
+    for v in c.vertices {
+        let x = (1. + v.pos[0]) * c.w * 0.5;
+        let y = (1. - v.pos[1]) * c.h * 0.5;
+        assert!((map.x - PAD - 0.001..=map.x + map.w + PAD + 0.001).contains(&x));
+        assert!((map.y - PAD - 0.001..=map.y + map.h + PAD + 0.001).contains(&y));
     }
 }

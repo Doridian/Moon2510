@@ -23,6 +23,48 @@ impl View {
 }
 
 impl App {
+    pub(in crate::display) fn camera_shortcut(&mut self, key: super::KeyCode) -> crate::Result<()> {
+        let Some(state) = &self.state else {
+            return Ok(());
+        };
+        if state.game.objective() != crate::Objective::None {
+            return Ok(());
+        }
+        let world = self.visible_world(state);
+        self.drag_start = None;
+        self.panning_map = false;
+        if key == super::KeyCode::F3 {
+            let (at, _) = self
+                .headings
+                .combat(world, state.player, self.camera.layer)
+                .ok_or("No recent visible shots")?;
+            self.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+            self.camera.following = None;
+            self.camera.subject = None;
+            return Ok(());
+        }
+        let active = self.camera.following.and(self.camera.subject);
+        if active.is_some() && (self.single().is_none() || self.single() == active) {
+            self.camera.focus = self.board_focus(world);
+            self.camera.following = None;
+            self.camera.subject = None;
+            return Ok(());
+        }
+        let unit = self
+            .single()
+            .and_then(|id| world.unit(id))
+            .filter(|u| {
+                u.player() == state.player
+                    && u.layer() == self.camera.layer
+                    && u.building().is_none()
+            })
+            .ok_or("Select one vehicle to follow")?;
+        self.camera.focus = [f32::from(unit.pos().x) + 0.5, f32::from(unit.pos().y) + 0.5];
+        self.camera.following = Some(state.player);
+        self.camera.subject = Some(unit.id());
+        Ok(())
+    }
+
     pub(in crate::display) fn scroll(&mut self, size: PhysicalSize<u32>, dy: f32) {
         if self.bookmarks.open
             || self.help_open
@@ -117,6 +159,87 @@ mod tests {
             (x - u).abs() < 0.0001 && (y - v).abs() < 0.0001,
             "{x},{y} vs {u},{v}"
         );
+    }
+
+    #[test]
+    fn tracking_a_vehicle_uses_the_drawn_position_and_never_issues_an_order() -> crate::Result<()> {
+        use moon2510::world::{Command, Pos};
+        let mut app = open();
+        let unit = app.single().unwrap();
+        let from = app
+            .state
+            .as_ref()
+            .unwrap()
+            .game
+            .world()
+            .unit(unit)
+            .unwrap()
+            .pos();
+        app.queue(&[Command::Move {
+            unit,
+            to: Pos {
+                x: from.x + 7,
+                ..from
+            },
+        }])?;
+        let orders = app.inputs.clone();
+        app.key(KeyCode::F2)?;
+        assert_eq!(app.inputs, orders);
+        app.submit()?;
+        app.phase = 0.5;
+        let state = app.state.as_ref().unwrap();
+        let w = app.visible_world(state);
+        let p = w.unit(unit).unwrap().pos();
+        assert_ne!(p, from);
+        let halfway = [
+            f32::from(from.x + p.x + 1) * 0.5,
+            f32::from(from.y + p.y + 1) * 0.5,
+        ];
+        close(app.board_focus(w), halfway);
+        let save = state.game.save();
+        app.key(KeyCode::F2)?;
+        assert!(app.camera.following.is_none());
+        close(app.camera.focus, halfway);
+        app.key(KeyCode::F2)?;
+        app.key(KeyCode::ArrowRight)?;
+        assert!(app.camera.following.is_none());
+        assert!(app.key(KeyCode::F3).is_err());
+        assert_eq!(app.state.as_ref().unwrap().game.save(), save);
+        Ok(())
+    }
+
+    #[test]
+    fn recent_shot_jump_targets_the_displayed_tile_and_preserves_pending_orders()
+    -> crate::Result<()> {
+        use moon2510::{
+            session::Session,
+            world::{Command, Player, Pos, World},
+        };
+        let mut w = World::new(Land::flat(96, 96)?, 7);
+        let unit = w.spawn(Player(0), Pos { x: 41, y: 48 })?;
+        let at = Pos { x: 43, y: 49 };
+        let target = w.spawn(Player(1), at)?;
+        let mut state = open().state.unwrap();
+        state.game = Session::new(w, 2)?.with_fog()?;
+        let mut app = App::new(state);
+        app.queue(&[Command::Attack { unit, target }])?;
+        app.submit()?;
+        app.key(KeyCode::F2)?;
+        app.key(KeyCode::KeyS)?;
+        let before = app.inputs.clone();
+        let selection = app.selected.clone();
+        app.key(KeyCode::F3)?;
+        let state = app.state.as_ref().unwrap();
+        let world = app.visible_world(state);
+        let last = world.shots()[0].1;
+        assert_eq!(
+            app.camera.focus,
+            [f32::from(last.x) + 0.5, f32::from(last.y) + 0.5]
+        );
+        assert_eq!(app.camera.following, None);
+        assert_eq!(app.inputs, before);
+        assert_eq!(app.selected, selection);
+        Ok(())
     }
 
     #[test]

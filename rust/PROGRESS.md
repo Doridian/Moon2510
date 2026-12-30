@@ -75,6 +75,25 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Skirmish camera and visibility at rules 112
+
+- F2 follows one vehicle at the displayed position. F3 targets the
+  recent visible shot shown on the minimap. Only the displayed tick
+  supplies contact information. The target marker stays on the same
+  tile even if a vehicle moves. Camera controls never submit a turn.
+- The fog transition now covers diagonal corners and the known side
+  of the edge between explored and unseen ground. See
+  `display::scene::fog` and `display::facing` for sight regressions.
+- Mac passed strict Clippy, formatting, 347 graphics tests and 16
+  installed and GPU tests. Metal captures on Every Army, four players,
+  seed 12, checked F2 at tick 8, F3 at 14 and combat deaths at 29.
+  Both camera actions left the confirmed game unchanged. The same
+  four-player release build replayed the match to P2 victory at tick
+  290 and the final saves matched byte for byte.
+- Linux passed strict Clippy, 347 graphics tests, both Vulkan checks,
+  822 library tests, 92 CLI tests and 58 integration tests. Installed
+  archives stayed on the Mac.
+
 ### Skirmish commands and replay controls at rules 112
 
 - Click the vehicle commands or the turn buttons. Use F1 to open the

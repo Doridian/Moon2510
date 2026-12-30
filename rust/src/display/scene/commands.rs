@@ -134,9 +134,14 @@ impl App {
                 );
             }
             _ => {
+                let camera = if self.camera.following.is_some() && self.camera.subject.is_some() {
+                    "F2 UNFOLLOW"
+                } else {
+                    "F2 FOLLOW"
+                };
                 return (
                     format!(
-                        "RMB MOVE / ATTACK   {WAYPOINT} WAYPOINT   ALT RANGE   ENTER RUN / PAUSE"
+                        "RMB MOVE / ATTACK   {WAYPOINT} WAYPOINT   ALT RANGE   {camera}   F3 COMBAT"
                     ),
                     MUTED,
                 );

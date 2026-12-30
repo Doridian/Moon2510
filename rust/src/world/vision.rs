@@ -102,6 +102,9 @@ impl World {
         ((light + 45) * i32::from(limit) / 345) as u16
     }
 
+    /// Side length of a square sight cell in map tiles on either layer.
+    pub const VISION_CELL_TILES: u16 = CELL;
+
     pub fn fog_enabled(&self) -> bool {
         self.vision.fog
     }
