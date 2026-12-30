@@ -44,11 +44,21 @@ cargo run --locked --release --features graphics -- skirmish --mission "$WD" Due
 cargo run --locked --release --features graphics -- skirmish --land my-map.lnd
 ```
 
-These games start with a factory and a vehicle per player. They use
+By default you start with a factory and a vehicle. They use
 standard skirmish rules without scripted placements or objectives.
 The preview shows the actual starting positions, including any
 adjustments to reach dry land. The setup screen verifies the map again
 before starting. Reopen setup if you replace the files.
+
+For a construction game with two to four players, add `--builders` to
+`--browse` or `--mission`. Each player starts with a builder and 20,000
+credits. The browser skips maps where it cannot place the selected
+number of builders on connected dry ground near ore. Start markers
+are preferences. Check the preview to see where you will begin.
+
+```sh
+cargo run --locked --release --features graphics -- skirmish --builders --browse "$WD" --teams 0,1,0,1
+```
 
 ### Mission browser
 
@@ -1678,7 +1688,8 @@ For an Arena recovery, each player can reopen the network form with
 `skirmish --recover p0.resume --autosave p0-next.resume`, substituting
 their own filenames. For Basin add `--builders`. For external maps supply
 the original `--mission "$WD" NAME` or `--land FILE` even if you used
-`--browse` to start the game. Select your old slot
+`--browse` to start the game. Add `--builders` for construction games.
+Select your old slot
 and the agreed new host slot. The form reads the roster and fog setting
 from the checkpoint. A retry uses the same checkpoint even if the file
 has changed. Exit and reopen to select newer data.

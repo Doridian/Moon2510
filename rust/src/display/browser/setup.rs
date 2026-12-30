@@ -1,9 +1,11 @@
 //! Configure a skirmish before creating its recording or opening the match.
+#[cfg(test)]
+mod builder_tests;
 mod catalog;
 #[cfg(test)]
 mod map_tests;
 mod network;
-use crate::{LaunchData, Progress};
+use crate::{Progress, Start};
 use catalog::{Catalog, map_label};
 use moon2510::session::terrain_id;
 mod preview;
@@ -54,10 +56,10 @@ pub(super) struct Setup {
 
 impl Setup {
     pub(super) fn new(mut opts: Options) -> Result<Self> {
-        let catalog = Catalog::open(&mut opts)?;
+        let mut catalog = Catalog::open(&mut opts)?;
         if let Some(path) = &opts.recover {
             let bytes = read_file(path, MAX_RECOVERY)?;
-            let land = if opts.builders {
+            let land = if opts.builders && matches!(opts.map, Map::Flat) {
                 Land::basin()
             } else {
                 crate::terrain(opts.map.clone())?.0
@@ -89,7 +91,7 @@ impl Setup {
         }
         opts.players.get_or_insert(2);
         opts.seed.get_or_insert(2510);
-        let game = Self::preview(&opts)?;
+        let game = catalog.preview(&mut opts, None)?;
         Ok(Self {
             terrain: terrain_id(game.world().land()),
             game,
@@ -117,35 +119,29 @@ impl Setup {
         matches!(self.opts.map, Map::Mission(..) | Map::Loose(_))
     }
 
-    fn launch_data(&self) -> Result<LaunchData> {
-        let mut data = LaunchData {
-            recovery: self.recovery.clone(),
-            ..LaunchData::default()
-        };
-        if self.external() {
-            let pair = crate::terrain(self.opts.map.clone())?;
-            // The starts and their order matter just as much as the land.
-            // Hand off the checked input so the worker never reopens it.
-            if self.recovery.is_some() {
-                if terrain_id(&pair.0) != self.terrain {
-                    return Err("Terrain changed since recovery preview".into());
-                }
+    fn launch_data(&self) -> Result<Option<Start>> {
+        if let Some(bytes) = &self.recovery {
+            let land = if self.external() {
+                crate::terrain(self.opts.map.clone())?.0
             } else {
-                let mut local = self.opts.clone();
-                local.record = None;
-                local.autosave = None;
-                let input = LaunchData {
-                    terrain: Some(pair.clone()),
-                    ..LaunchData::default()
-                };
-                let current = crate::prepare_observed(local, None, &Progress::default(), input)?;
-                if current.state.game.save() != self.game.save() {
-                    return Err("Map changed since preview. Check the selected terrain.".into());
-                }
+                self.game.world().land().clone()
+            };
+            if terrain_id(&land) != self.terrain {
+                return Err("Terrain changed since recovery preview".into());
             }
-            data.terrain = Some(pair);
+            return Ok(Some(Start::Recover(Box::new(Recovery::decode(
+                land, bytes,
+            )?))));
         }
-        Ok(data)
+        if !self.external() {
+            return Ok(None);
+        }
+        // Check placement and installed builder recipes as well as terrain.
+        let current = Self::preview(&self.opts)?;
+        if current.save() != self.game.save() {
+            return Err("Map changed since preview. Check the selected terrain.".into());
+        }
+        Ok(Some(Start::new(current)))
     }
 
     fn preview(opts: &Options) -> Result<Session> {
@@ -197,10 +193,10 @@ impl Setup {
         let mut selection = None;
         match index {
             0 if self.external() => {
-                selection = self.catalog.next(&mut opts, next);
-                if selection.is_none() {
+                if !self.catalog.can_cycle(count) {
                     return Ok(());
                 }
+                selection = Some(next);
             }
             0 => {
                 opts.builders = !opts.builders;
@@ -248,10 +244,11 @@ impl Setup {
                 });
             }
         }
-        let game = Self::preview(&opts)?;
-        if let Some(index) = selection {
-            self.catalog.select(index);
-        }
+        let game = if selection.is_some() {
+            self.catalog.preview(&mut opts, selection)?
+        } else {
+            Self::preview(&opts)?
+        };
         self.terrain = terrain_id(game.world().land());
         self.game = game;
         self.opts = opts;
@@ -432,7 +429,9 @@ impl Picker for Setup {
                 PAPER,
             );
         }
-        let hint = if can_cycle {
+        let hint = if self.opts.builders && self.external() {
+            "Builders start on connected land near ore."
+        } else if can_cycle {
             "Map arrows skip levels with too few starts."
         } else if matches!(self.opts.map, Map::Loose(_)) {
             "Player starts are generated on this terrain."
@@ -453,7 +452,9 @@ impl Picker for Setup {
                 GOLD,
             );
         } else {
-            let note = if matches!(self.opts.map, Map::Loose(_)) {
+            let note = if self.opts.builders && self.external() {
+                format!("Terrain {:016x}    2 to 4 builders", self.terrain)
+            } else if matches!(self.opts.map, Map::Loose(_)) {
                 format!("Terrain {:016x}    Up to 16 players", self.terrain)
             } else if self.external() {
                 format!(

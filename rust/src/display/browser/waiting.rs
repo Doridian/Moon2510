@@ -1,18 +1,20 @@
 //! Show connection progress without moving the event loop onto a socket.
 #[cfg(test)]
+mod builders;
+#[cfg(test)]
 mod loose;
 mod panel;
 #[cfg(test)]
 mod reconnect;
 use super::*;
-use crate::{LaunchData, NetworkStatus, Prepared, Progress, network_status::Monitor};
+use crate::{NetworkStatus, Prepared, Progress, Start, network_status::Monitor};
 use std::sync::Mutex;
 
 type Job = JoinHandle<std::result::Result<Prepared, String>>;
 
 pub(super) struct Waiting {
     options: Option<Options>,
-    input: LaunchData,
+    input: Option<Start>,
     job: Option<Job>,
     monitor: Arc<Mutex<Monitor>>,
     shown: NetworkStatus,
@@ -21,10 +23,10 @@ pub(super) struct Waiting {
 
 impl Waiting {
     pub(super) fn new(options: Options) -> Self {
-        Self::from_setup(options, LaunchData::default())
+        Self::from_setup(options, None)
     }
 
-    pub(super) fn from_setup(options: Options, input: LaunchData) -> Self {
+    pub(super) fn from_setup(options: Options, input: Option<Start>) -> Self {
         let address = match &options.mode {
             Mode::Host(a) | Mode::Join(a) => a.clone(),
             _ => unreachable!("network mode"),
@@ -51,7 +53,7 @@ impl Waiting {
     // must not open a listener or claim a place on a remote host.
     fn advance(&mut self) -> Result<Option<Prepared>> {
         if let Some(options) = self.options.take() {
-            let input = std::mem::take(&mut self.input);
+            let input = self.input.take();
             let progress = Progress(Some(Arc::downgrade(&self.monitor)));
             self.job = Some(
                 std::thread::Builder::new()

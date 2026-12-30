@@ -199,12 +199,24 @@ truncated. The original name selects the file. Archive order and display
 names are local to each client.
 
 The setup menu uses alternating teams and accepts custom teams from
-the command line. There is no faction selection. Installed skirmishes
-use standard factories and vehicles without mission scripts. Terrain ID
+the command line. There is no faction selection. By default installed
+skirmishes use standard factories and vehicles without mission scripts.
+The builder option uses the installed ED recipe for all players. Start
+markers guide placement. The browser can skip maps that lack a connected
+set of construction sites near ore. This can change with the roster. Terrain ID
 covers the shared terrain. It does not check starting positions. Fresh
 launches compare the whole initial save to the preview before opening a
-connection, then pass the checked terrain to the match. Peers still
+connection, then pass the checked session to the match. Peers still
 validate the initial state. Rules and snapshots remain at version 101.
+
+## Campaign journal regression
+
+The optional installed test in [research.rs](src/display/browser/research.rs)
+named `installed_chooser_orders_survive_handoff_and_victory` reached
+`--save-journal requires a campaign victory` on Mac with seed 12. It also
+failed in isolation on 69435d32, before installed builders were added to
+setup. The cause remains open. Keep the victory requirement intact when
+investigating in the final campaign pass.
 
 ## Assembly points and team draws at rules 96
 

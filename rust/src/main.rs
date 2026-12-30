@@ -866,22 +866,16 @@ fn prepare(opts: options::Options) -> Result<Prepared> {
 // The picker can already have an active surface (e.g. UCS5). Preserve
 // the campaign identity for production and never select the slot twice.
 fn prepare_with_active(opts: options::Options, active: Option<Map>) -> Result<Prepared> {
-    prepare_observed(opts, active, &Progress::default(), LaunchData::default())
+    prepare_observed(opts, active, &Progress::default(), None)
 }
 
-// A file-backed setup hands the worker exactly the inputs validated
-// against the preview. Direct launches read their files in the worker.
-#[derive(Default)]
-struct LaunchData {
-    recovery: Option<std::sync::Arc<[u8]>>,
-    terrain: Option<(Land, Option<Mission>)>,
-}
-
+// File-backed setup supplies the checked starting state. The network
+// worker must not read a different map or recipe after confirmation.
 fn prepare_observed(
     mut opts: options::Options,
     active: Option<Map>,
     progress: &Progress,
-    input: LaunchData,
+    input: Option<Start>,
 ) -> Result<Prepared> {
     let campaign = if let Map::Campaign(dir, name) = opts.map {
         opts.map = match active {
@@ -906,11 +900,13 @@ fn prepare_observed(
     };
     #[cfg(feature = "graphics")]
     let want_visuals = surface.is_some() || opts.placements.is_some();
+    let restoring =
+        opts.recover.is_some() || opts.load.is_some() || matches!(opts.mode, Mode::Replay(_));
     let mut library = None;
-    let (land, mission) = if let Some(pair) = input.terrain {
-        pair
+    let (start, playback, mission) = if let Some(start) = input {
+        (start, None, None)
     } else {
-        match opts.map {
+        let (land, mission) = match opts.map {
             Map::Flat if builders => (Land::basin(), None),
             Map::Surface(dir, kind) => {
                 let data = Archive::open(&dir)?;
@@ -925,104 +921,97 @@ fn prepare_observed(
                 (land, Some(m))
             }
             other => terrain(other)?,
-        }
-    };
-    let restoring =
-        opts.recover.is_some() || opts.load.is_some() || matches!(opts.mode, Mode::Replay(_));
-    let (start, playback) = if let Some(path) = opts.recover {
-        let loaded;
-        let bytes = if let Some(preview) = input.recovery.as_deref() {
-            preview
-        } else {
-            loaded = read_file(path, MAX_RECOVERY)?;
-            &loaded
         };
-        (
-            Start::Recover(Box::new(Recovery::decode(land, bytes)?)),
-            None,
-        )
-    } else if let Mode::Replay(ref path) = opts.mode {
-        let (game, reader) = replay::Replay::open(land, BufReader::new(File::open(path)?))?;
-        (Start::new(game), Some(reader))
-    } else if let Some(path) = opts.load {
-        (
-            Start::new(Session::restore(
-                land,
-                &read_file(&path, replay::MAX_SAVE)?,
-            )?),
-            None,
-        )
-    } else {
-        let seed = opts.seed.unwrap_or(2510);
-        let players = opts.players.unwrap_or(2);
-        let session = if let (Some(data), Some(m)) = (&library, &mission) {
-            if let Some(kind) = surface {
-                let mut s = kind.start(data, land, m, seed)?;
-                if opts.pad_cargo.is_some() || opts.pad_carriers != 0 {
-                    if !kind.supports_pad() {
-                        return Err("this mission has no buildable transport pad".into());
+        let (start, playback) = if let Some(path) = opts.recover {
+            let bytes = read_file(path, MAX_RECOVERY)?;
+            (
+                Start::Recover(Box::new(Recovery::decode(land, &bytes)?)),
+                None,
+            )
+        } else if let Mode::Replay(ref path) = opts.mode {
+            let (game, reader) = replay::Replay::open(land, BufReader::new(File::open(path)?))?;
+            (Start::new(game), Some(reader))
+        } else if let Some(path) = opts.load {
+            (
+                Start::new(Session::restore(
+                    land,
+                    &read_file(&path, replay::MAX_SAVE)?,
+                )?),
+                None,
+            )
+        } else {
+            let seed = opts.seed.unwrap_or(2510);
+            let players = opts.players.unwrap_or(2);
+            let session = if let (Some(data), Some(m)) = (&library, &mission) {
+                if let Some(kind) = surface {
+                    let mut s = kind.start(data, land, m, seed)?;
+                    if opts.pad_cargo.is_some() || opts.pad_carriers != 0 {
+                        if !kind.supports_pad() {
+                            return Err("this mission has no buildable transport pad".into());
+                        }
+                        s = s.with_pad_manifest(opts.pad_cargo.unwrap_or(0), opts.pad_carriers)?;
                     }
-                    s = s.with_pad_manifest(opts.pad_cargo.unwrap_or(0), opts.pad_carriers)?;
+                    if let Some(amount) = opts.ucs7_cargo {
+                        s = s.with_ucs7_cargo(amount)?;
+                    }
+                    if opts.ed4_cargo.is_some() || opts.ed4_carriers != 0 {
+                        s = s.with_ed4_manifest(opts.ed4_cargo.unwrap_or(0), opts.ed4_carriers)?;
+                    }
+                    if let Some([hull, weapon]) = &opts.factory_design {
+                        let name = campaign
+                            .as_deref()
+                            .ok_or("factory selection needs a campaign")?;
+                        let funding = opts.history.factory_research(data, name, opts.selected)?;
+                        let params = data.parameters()?;
+                        let design = params.ground_design(&funding.queue, hull, weapon)?;
+                        s = s.with_factory_design(&params, &funding.queue, design.ids)?;
+                        let _ = writeln!(
+                            io::stderr(),
+                            "Factory   {} + {}   {} credits   {} ticks",
+                            design.hull,
+                            design.weapon,
+                            design.price(),
+                            design.ticks()
+                        );
+                    }
+                    if opts
+                        .players
+                        .is_some_and(|n| usize::from(n) != s.next_sequences().len())
+                    {
+                        return Err("player count differs from the selected mission".into());
+                    }
+                    s
+                } else {
+                    skirmish::installed_builders(land, m, &data.parameters()?, players, seed)?
                 }
-                if let Some(amount) = opts.ucs7_cargo {
-                    s = s.with_ucs7_cargo(amount)?;
-                }
-                if opts.ed4_cargo.is_some() || opts.ed4_carriers != 0 {
-                    s = s.with_ed4_manifest(opts.ed4_cargo.unwrap_or(0), opts.ed4_carriers)?;
-                }
-                if let Some([hull, weapon]) = &opts.factory_design {
-                    let name = campaign
-                        .as_deref()
-                        .ok_or("factory selection needs a campaign")?;
-                    let funding = opts.history.factory_research(data, name, opts.selected)?;
-                    let params = data.parameters()?;
-                    let design = params.ground_design(&funding.queue, hull, weapon)?;
-                    s = s.with_factory_design(&params, &funding.queue, design.ids)?;
-                    let _ = writeln!(
-                        io::stderr(),
-                        "Factory   {} + {}   {} credits   {} ticks",
-                        design.hull,
-                        design.weapon,
-                        design.price(),
-                        design.ticks()
-                    );
-                }
-                if opts
-                    .players
-                    .is_some_and(|n| usize::from(n) != s.next_sequences().len())
-                {
-                    return Err("player count differs from the selected mission".into());
-                }
-                s
+            } else if let (Some(path), Some(m)) = (opts.placements, &mission) {
+                Deployment::read(land, m, &archive(path)?.parameters()?, seed)?.start(players)?
+            } else if builders {
+                skirmish::builders(players, seed)?
             } else {
-                skirmish::installed_builders(land, m, &data.parameters()?, players, seed)?
-            }
-        } else if let (Some(path), Some(m)) = (opts.placements, &mission) {
-            Deployment::read(land, m, &archive(path)?.parameters()?, seed)?.start(players)?
-        } else if builders {
-            skirmish::builders(players, seed)?
-        } else {
-            let starts = mission.as_ref().map(|m| {
-                m.starts()
-                    .iter()
-                    .map(|s| Pos { x: s.x, y: s.y })
-                    .collect::<Vec<_>>()
-            });
-            skirmish::start_match(land, players, starts.as_deref(), seed)?
-        };
-        let session = if let Some(teams) = opts.teams {
-            session.with_teams(&teams)?
-        } else {
-            session
-        };
-        (
-            Start::new(if opts.fog {
-                session.with_fog()?
+                let starts = mission.as_ref().map(|m| {
+                    m.starts()
+                        .iter()
+                        .map(|s| Pos { x: s.x, y: s.y })
+                        .collect::<Vec<_>>()
+                });
+                skirmish::start_match(land, players, starts.as_deref(), seed)?
+            };
+            let session = if let Some(teams) = opts.teams {
+                session.with_teams(&teams)?
             } else {
                 session
-            }),
-            None,
-        )
+            };
+            (
+                Start::new(if opts.fog {
+                    session.with_fog()?
+                } else {
+                    session
+                }),
+                None,
+            )
+        };
+        (start, playback, mission)
     };
     let game = start.game();
     if game.next_sequences().len() < 2 && playback.is_none() {

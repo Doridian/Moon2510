@@ -27,8 +27,9 @@ pub(super) fn map_label(opts: &Options) -> String {
     };
     // The bitmap font has a limited alphabet. Preserve the original path
     // for lookup, including spaces, case and non-ASCII characters.
+    let suffix = if opts.builders { " / Builders" } else { "" };
     stem.chars()
-        .take(25)
+        .take(25 - suffix.len())
         .map(|c| match c {
             'ü' | 'Ü' => 'u',
             'ä' | 'Ä' => 'a',
@@ -37,6 +38,7 @@ pub(super) fn map_label(opts: &Options) -> String {
             c if c.is_ascii_graphic() => c,
             _ => '?',
         })
+        .chain(suffix.chars())
         .collect()
 }
 
@@ -51,7 +53,11 @@ impl Catalog {
                     let Ok((m, _)) = data.mission(name) else {
                         continue;
                     };
-                    let capacity = m.starts().len().min(16) as u8;
+                    let capacity = if opts.builders {
+                        4
+                    } else {
+                        m.starts().len().min(16) as u8
+                    };
                     if capacity >= 2 {
                         maps.push((name.to_owned(), capacity));
                     }
@@ -65,7 +71,7 @@ impl Catalog {
                 opts.map = Map::Mission(dir, maps[selected].0.clone());
                 return Ok(Self { maps, selected });
             }
-            Map::Mission(path, name) if opts.recover.is_none() => {
+            Map::Mission(path, name) if opts.recover.is_none() && !opts.builders => {
                 let (mission, _) = archive(path)?.mission(name)?;
                 maps.push((name.clone(), mission.starts().len().min(16) as u8));
             }
@@ -78,14 +84,14 @@ impl Catalog {
         self.maps.get(self.selected).map_or(16, |m| m.1)
     }
 
-    pub(super) fn next(&self, opts: &mut Options, forward: bool) -> Option<usize> {
+    fn next(&self, opts: &mut Options, forward: bool, from: usize) -> Option<usize> {
         let Map::Mission(_, name) = &mut opts.map else {
             return None;
         };
         let n = self.maps.len();
         let count = opts.players.unwrap_or(2);
         for offset in 1..n {
-            let at = (self.selected + if forward { offset } else { n - offset }) % n;
+            let at = (from + if forward { offset } else { n - offset }) % n;
             if self.maps[at].1 >= count {
                 name.clone_from(&self.maps[at].0);
                 return Some(at);
@@ -94,8 +100,39 @@ impl Catalog {
         None
     }
 
-    pub(super) fn select(&mut self, index: usize) {
-        self.selected = index;
+    // A map can have enough start markers without enough connected ore
+    // sites. Try each candidate once. Invalid data remains an error.
+    pub(super) fn preview(
+        &mut self,
+        opts: &mut Options,
+        direction: Option<bool>,
+    ) -> Result<super::Session> {
+        let mut at = self.selected;
+        let mut advance = direction.is_some();
+        loop {
+            if advance {
+                at = self
+                    .next(opts, direction.unwrap_or(true), at)
+                    .filter(|index| *index != self.selected)
+                    .ok_or("No other map supports this roster")?;
+            }
+            match super::Setup::preview(opts) {
+                Ok(game) => {
+                    self.selected = at;
+                    return Ok(game);
+                }
+                Err(error)
+                    if opts.builders
+                        && self.maps.len() > 1
+                        && error
+                            .downcast_ref::<std::io::Error>()
+                            .is_some_and(|e| e.kind() == std::io::ErrorKind::Unsupported) =>
+                {
+                    advance = true;
+                }
+                Err(error) => return Err(error),
+            }
+        }
     }
 
     pub(super) fn can_cycle(&self, count: u8) -> bool {
@@ -132,16 +169,16 @@ mod tests {
         assert!(catalog.can_cycle(8));
         for forward in [true, false] {
             for expected in [2, 0] {
-                let index = catalog.next(&mut opts, forward).unwrap();
+                let index = catalog.next(&mut opts, forward, catalog.selected).unwrap();
                 assert_eq!(index, expected);
-                catalog.select(index);
+                catalog.selected = index;
                 assert_eq!(opts.players, Some(8));
                 assert_eq!(opts.teams, teams);
             }
         }
         resize(&mut opts, 14);
         assert!(!catalog.can_cycle(14));
-        assert_eq!(catalog.next(&mut opts, true), None);
+        assert_eq!(catalog.next(&mut opts, true, catalog.selected), None);
         assert!(matches!(opts.map, Map::Mission(_, ref name) if name == "a"));
         Ok(())
     }

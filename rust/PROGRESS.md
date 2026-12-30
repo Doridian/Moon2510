@@ -75,6 +75,23 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Construction on installed skirmish maps
+
+- [Skirmish setup](README.md#installed-skirmish-maps) now accepts
+  `--builders --browse "$WD"` or `--builders --mission "$WD" NAME`.
+  Installed placement and parameters are checked before committing the
+  match. Recovery uses the selected terrain and the saved recipe.
+- Mac and Linux passed strict Clippy, 704 library tests, 60 terminal
+  tests and 176 graphical tests. All 36 interchange files matched the
+  previous build. The live 2v2 host switch matched through tick 225.
+  On Mac, `cargo test --locked --features graphics --bin moon2510 -- --ignored display::browser::setup:: display::browser::waiting::`
+  with `MOON_WD` set also passed all three installed skirmish checks,
+  including a real TCP join, checkpoint, reconnect and second turn.
+- Deferred campaign regression for the final pass. The optional installed
+  test `installed_chooser_orders_survive_handoff_and_victory` failed
+  on 69435d32 and this build at the journal victory check. See
+  [DRIFT.md](DRIFT.md#campaign-journal-regression).
+
 ### Installed skirmish maps
 
 - [Map setup](README.md#installed-skirmish-maps) supports local play, hosting,

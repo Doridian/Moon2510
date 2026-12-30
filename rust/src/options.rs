@@ -3,8 +3,9 @@ use super::{PathBuf, Result, Surface};
 
 pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 skirmish             Set up local or network play (requires graphics)
-                                Defaults to --arena. Use --builders for the basin.
+                                Defaults to --arena. Builders default to the basin.
                                 Choose terrain with --browse, --mission or --land.
+                                For --builders use --browse WDFILES or --mission WDFILES NAME.
                                 Use --autosave or --recover to open network setup.
                                 For recovery, specify the original terrain without --browse.
   moon2510 demo                 Run bots to victory or the turn limit
@@ -64,7 +65,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --slot N                      Guest player ID (required to join with 3+ players)
   --host-slot N                 Host player ID on all peers (default 0, scripted games 1)
   --arena                       Synthetic map with water and deposits
-  --builders                    Basin or --mission WDFILES NAME (2 to 4 builders)
+  --builders                    Start with builders for 2 to 4 players
   --fog                         Limit visibility to friendly sight on a new map
   --browse WDFILES              Choose a map in skirmish or play/demo --window
   --campaign WDFILES SCRIPT     Start the active mission or choose in a local window
@@ -468,11 +469,14 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         }
     }
     if opts.setup {
-        if opts.builders && !matches!(opts.map, Map::Flat) {
-            return Err("skirmish --builders requires the built-in basin".into());
+        if opts.builders && !matches!(opts.map, Map::Flat | Map::Mission(..) | Map::Browse(_)) {
+            return Err("use skirmish --builders alone, with --mission or with --browse".into());
         }
         if opts.recover.is_some() && matches!(opts.map, Map::Browse(_)) {
-            return Err("--browse conflicts with --recover. Specify --mission or --land.".into());
+            return Err(
+                "--browse conflicts with --recover. Specify the original map with --mission."
+                    .into(),
+            );
         }
         if !opts.builders && matches!(opts.map, Map::Flat) {
             opts.map = Map::Arena;
@@ -582,6 +586,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 .into(),
         );
     }
+    if opts.builders && opts.players.is_some_and(|n| !(2..=4).contains(&n)) {
+        return Err("builder skirmishes need 2 to 4 players".into());
+    }
     if opts.window && !cfg!(feature = "graphics") {
         let option = if opts.setup { "skirmish" } else { "--window" };
         return Err(format!("{option} needs a build with --features graphics").into());
@@ -590,13 +597,11 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         return Err("--slot only applies to join".into());
     }
     if opts.builders
+        && !opts.setup
         && (!matches!(opts.map, Map::Flat | Map::Mission(..) | Map::Campaign(..))
             || opts.placements.is_some())
     {
         return Err("use --builders alone, with --mission or with --campaign".into());
-    }
-    if opts.builders && opts.players.is_some_and(|n| !(2..=4).contains(&n)) {
-        return Err("builder skirmishes need 2 to 4 players".into());
     }
     if opts.players.is_some_and(|n| !(2..=16).contains(&n)) {
         return Err("expected 2 to 16 players".into());
@@ -681,8 +686,6 @@ mod tests {
             "--slot 1",
             "--host-slot 1",
             "--auto",
-            "--builders --arena",
-            "--builders --players 5",
             "--players 1",
             "--teams 0,1 --players 3",
         ] {
@@ -698,7 +701,6 @@ mod tests {
     fn skirmish_setup_accepts_only_one_terrain_source() {
         let sources = [
             "--arena",
-            "--builders",
             "--browse data",
             "--mission data map",
             "--land map.lnd",
@@ -713,6 +715,61 @@ mod tests {
                 let error = result.err().unwrap().to_string();
                 assert!(!error.contains("--features graphics"), "{args} {error}");
             }
+        }
+    }
+
+    #[test]
+    fn builder_setup_rejects_incompatible_terrain_and_rosters() {
+        for args in [
+            "--builders --builders",
+            "--builders --arena",
+            "--arena --builders",
+            "--builders --land map.lnd",
+            "--land map.lnd --builders",
+            "--builders --campaign data name",
+            "--builders --mission data map --placements params",
+            "--builders --browse data --recover old",
+            "--builders --recover old --mission data map --players 2",
+            "--builders --players 5",
+            "--builders --browse data --players 1",
+            "--mission data map --builders --players 5",
+            "--builders --browse data --teams 0,1,0,1,0",
+        ] {
+            let error = parse(
+                "skirmish".into(),
+                args.split_whitespace().map(str::to_owned),
+            )
+            .err()
+            .unwrap()
+            .to_string();
+            assert!(!error.contains("--features graphics"), "{args} {error}");
+        }
+    }
+
+    #[cfg(feature = "graphics")]
+    #[test]
+    fn builder_setup_accepts_installed_maps_and_recovers_by_name() {
+        let setup = |args: &str| {
+            parse(
+                "skirmish".into(),
+                args.split_whitespace().map(str::to_owned),
+            )
+            .unwrap()
+        };
+        let browse = setup("--builders --browse data --teams 0,1,0,1 --fog --autosave next");
+        assert!(browse.setup && browse.builders && browse.fog);
+        assert!(matches!(browse.map, Map::Browse(dir) if dir == std::path::Path::new("data")));
+        assert_eq!(browse.players, Some(4));
+        assert_eq!(browse.teams, Some(vec![0, 1, 0, 1]));
+        assert_eq!(browse.autosave, Some("next".into()));
+        let pinned = setup("--mission data map --builders --players 2");
+        assert!(pinned.setup && pinned.builders);
+        assert_eq!(pinned.players, Some(2));
+        let recovered = setup("--recover old --builders --mission data map");
+        assert!(recovered.setup && recovered.builders && recovered.players.is_none());
+        assert_eq!(recovered.recover, Some("old".into()));
+        for opts in [pinned, recovered] {
+            assert!(matches!(opts.map, Map::Mission(dir, name) if dir == "data" && name == "map"));
         }
     }
 
