@@ -138,6 +138,102 @@ mod tests {
     }
 
     #[test]
+    fn seeing_the_reservation_without_its_builder_only_reveals_the_hatched_cell() -> Result<()> {
+        use moon2510::{
+            turns::{Host, MachineId, OrderNo, OrderSource},
+            world::Command,
+        };
+        let mut state = client().state.unwrap();
+        state.game = moon2510::skirmish::builders(2, 12)?.with_fog()?;
+        let owner = Player(1);
+        let [scout, builder] = [state.player, owner].map(|p| {
+            state
+                .game
+                .world()
+                .units()
+                .find(|u| u.player() == p)
+                .unwrap()
+                .id()
+        });
+        let mut host = Host::new(2)?;
+        let mut observer = OrderSource::new(MachineId(0), OrderNo(0))?;
+        let mut enemy = OrderSource::new(MachineId(1), OrderNo(0))?;
+        let tile = |x| Pos { x, y: 9 };
+        let at = tile(15);
+        let origin = tile(16);
+        let move_to = |unit, to| Command::Move { unit, to };
+        host.submit(observer.issue(move_to(scout, tile(3)))?)?;
+        host.submit(enemy.issue(move_to(builder, origin))?)?;
+        for _ in 0..16 {
+            state.game.advance(host.seal()?)?;
+        }
+        assert_eq!(state.game.world().unit(builder).unwrap().pos(), origin);
+        let building = Building::PowerPlant;
+        host.submit(enemy.issue(Command::Construct {
+            unit: builder,
+            building,
+            at,
+        })?)?;
+        let mut app = App::new(state);
+        app.camera.focus = [16., 9.5];
+        app.camera.zoom = 2.;
+
+        // The adjacent tiles straddle the edge of a four-tile vision cell.
+        for (x, site_seen, builder_seen) in [(3, false, false), (7, true, false), (8, true, true)] {
+            if x != 3 {
+                host.submit(observer.issue(move_to(scout, tile(x)))?)?;
+            }
+            app.state.as_mut().unwrap().game.advance(host.seal()?)?;
+            let state = app.state.as_ref().unwrap();
+            let w = app.visible_world(state);
+            let u = w.unit(builder).unwrap();
+            assert_eq!(w.unit(scout).unwrap().pos(), tile(x));
+            assert_eq!(w.visible(state.player, at), site_seen);
+            assert_eq!(w.visible_unit(state.player, u), builder_seen);
+            let (_, _, left) = u.construction().unwrap();
+            let mut frame = Canvas::new(1200, 740);
+            let view = app.board_view(&frame, w);
+            app.frame(&mut frame, state);
+            let mut expected = Canvas::new(1200, 740);
+            if site_seen {
+                view.reservation(&mut expected, owner, std::iter::once(at));
+            }
+            if builder_seen {
+                let total = w.construction_ticks(building).unwrap();
+                art::site(
+                    &mut expected,
+                    view.center(at),
+                    view.size,
+                    building,
+                    owner,
+                    1. - f32::from(left) / f32::from(total),
+                );
+            }
+            // Compare the team tint, gold hatching and any progress fill
+            // without depending on unrelated terrain or HUD geometry.
+            let paints = [art::team(owner), GOLD]
+                .map(|rgb| [16, 8, 0].map(|shift| ((rgb >> shift) & 255u32) as f32 / 255.));
+            let marks = |c: &Canvas, p| {
+                c.vertices
+                    .iter()
+                    .filter(|v| {
+                        paints.iter().any(|rgb| v.color[..3] == *rgb)
+                            && view.pick(
+                                c,
+                                w,
+                                [(v.pos[0] + 1.) * c.w * 0.5, (1. - v.pos[1]) * c.h * 0.5],
+                            ) == Some(p)
+                    })
+                    .map(|v| (v.pos, v.color))
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(marks(&frame, at), marks(&expected, at));
+            assert_eq!(!marks(&frame, origin).is_empty(), builder_seen);
+        }
+        Ok(())
+    }
+
+    #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_hover_order_and_reservation_match_the_irregular_mine() -> Result<()> {
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);

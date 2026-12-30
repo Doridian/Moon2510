@@ -134,18 +134,29 @@ impl World {
         Ok(())
     }
 
-    // For an already visible unit, the completed footprint is known.
-    // A builder's unfinished site is separate and can straddle the fog.
+    /// Sight of a reserved cell is independent of sight of its builder.
+    /// The other cells, the builder and its progress can all remain hidden.
+    pub fn visible_construction_tiles<'a>(
+        &'a self,
+        viewer: Player,
+        unit: &'a Unit,
+    ) -> impl Iterator<Item = Pos> + 'a {
+        unit.construction_tiles()
+            .filter(move |&at| unit.player == viewer || self.visible_on(viewer, unit.layer, at))
+    }
+
+    // Check the finished footprint and the unfinished site independently.
+    // Callers pass every unit on the relevant movement plane.
     pub(crate) fn known_reservations<'a>(
         &'a self,
         viewer: Player,
         unit: &'a Unit,
     ) -> impl Iterator<Item = Pos> + 'a {
-        unit.tiles().chain(
-            unit.construction_tiles().filter(move |&at| {
-                unit.player == viewer || self.visible_on(viewer, unit.layer, at)
-            }),
-        )
+        self.visible_unit(viewer, unit)
+            .then_some(unit)
+            .into_iter()
+            .flat_map(Unit::tiles)
+            .chain(self.visible_construction_tiles(viewer, unit))
     }
 
     /// A sighting of any occupied tile reveals the entire structure.

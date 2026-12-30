@@ -438,6 +438,11 @@ Every tile must be dry and clear. Put the builder next to any edge of the
 site. Construction reserves the whole site immediately. Generated maps
 and standalone parameter files without mesh data use one tile per building.
 
+Under fog, team-colored outlines and gold hatching mark the parts of an
+enemy construction site in sight. Paths and placement previews avoid
+those cells even if the builder is hidden. To see the scaffold and
+progress bar you must also see the builder and the site's anchor tile.
+
 ## Multiplayer base building
 
 Basin is a built-in 64×64 map. No game files are needed. Try the

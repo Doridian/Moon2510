@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 115, world snapshot 115, save format 3 and TCP protocol 9 are in use.
+Rules 116, world snapshot 116, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,26 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Sight of unfinished construction at rules 116
+
+- [Reservation visibility](src/world/outpost.rs) checks each construction
+  cell separately from the builder. Pathfinding, formation goals, bot
+  layout, placement previews and the tactical overlay now agree.
+  World magic is `M25\x74`. Earlier rules are incompatible.
+- [The path test](src/world/path.rs) checks a shared view of the edge
+  of a 3×2 site. Both teammates can see its western cells. Neither can
+  see the anchor or builder. Check both before and after restore.
+- [The Basin test](src/display/scene/sites.rs) moves the viewer into
+  sight in three stages. Check for an empty tile, then a hatched
+  reservation, then a scaffold and progress with the builder visible.
+- On Linux 857 library tests and 415 graphical tests passed before
+  adding the native recording. Four Vulkan checks and Clippy passed.
+- [The native replay](src/world/path/obstacle_test.rs) restores the
+  partial site at tick 5. The worker's first step changes from east to
+  south. Compare the four `obstacle` artifacts and the final tick 30
+  across all three systems. Expect 348 files per build. The recording
+  and restore passed on Linux before submission to CI.
 
 ### Factory labels when changing viewer at rules 115
 

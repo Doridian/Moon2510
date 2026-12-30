@@ -83,12 +83,7 @@ impl World {
         }
         if self
             .units()
-            .filter(|u| {
-                u.layer == Layer::Surface
-                    && !u.airborne()
-                    && u.id != builder.id
-                    && (!preview || self.visible_unit(builder.player, u))
-            })
+            .filter(|u| u.layer == Layer::Surface && !u.airborne() && u.id != builder.id)
             .any(|u| {
                 let overlaps = |p| p == from || shape.contains(at, p);
                 if preview {

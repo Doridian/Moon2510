@@ -2,13 +2,24 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 115. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 116. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Visible reservations behind a hidden builder at rules 116
+
+The rules 113 correction covered a visible builder working on hidden
+cells. The reverse case still dropped the entire reservation. The
+renderer, route planner, formation commands and placement previews
+now include the cells your team sees even if the builder is outside
+sight. Only hatching appears until the anchor and builder are visible.
+The hidden constructor's own position remains unknown. This is a Rust
+correction and can change movement. The original C++ handling of this
+case remains unverified.
 
 ## Per-player replay labels at rules 115
 

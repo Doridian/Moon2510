@@ -48,7 +48,7 @@ pub(super) fn orders(world: &World, player: Player, scouts: &[UnitId]) -> Vec<Co
     // One connected-component pass per movement group, as for formations.
     // Keep the destinations distinct across groups so aircraft can land.
     let mut taken: BTreeSet<_> = world
-        .visible_units(player)
+        .units()
         .flat_map(|u| world.known_reservations(player, u))
         .collect();
     let mut commands = Vec::new();

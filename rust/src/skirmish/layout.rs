@@ -192,7 +192,7 @@ pub(super) fn placement(world: &World, builder: &Unit, building: Building) -> Op
         base: 0,
         dock: u128::MAX,
     };
-    for unit in world.visible_units(builder.player()) {
+    for unit in world.units() {
         if unit.is_carrier() {
             continue;
         }

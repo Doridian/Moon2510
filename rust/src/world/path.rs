@@ -3,6 +3,8 @@
 mod firing;
 #[cfg(test)]
 mod layers;
+#[cfg(test)]
+mod obstacle_test;
 pub(super) mod relief;
 mod room;
 use super::{Domain, Order, Player, Pos, Role, Unit, UnitId, World};
@@ -145,8 +147,8 @@ impl World {
             self.mark_shaft(&mut occupied, layer, Some(player));
         }
         for unit in self
-            .visible_units_on(player, layer)
-            .filter(|u| u.airborne() == air)
+            .units()
+            .filter(|u| u.layer == layer && u.airborne() == air)
         {
             let leaving = vacating(unit.pos);
             for at in self.known_reservations(player, unit) {
@@ -563,6 +565,60 @@ mod tests {
         let from = Pos { x: 12, y: 6 };
         assert!(w.can_place_from(builder, from, Building::Factory, hidden));
         assert!(!w.can_place_from(builder, from, Building::Factory, at));
+    }
+
+    #[test]
+    fn a_hidden_builder_still_reserves_visible_cells_for_both_teammates() {
+        let (us, them, ally) = (Player(0), Player(1), Player(2));
+        let mut w = World::new(Land::flat(32, 16).unwrap(), 12);
+        let builder = w.spawn(us, Pos { x: 3, y: 7 }).unwrap();
+        let constructor = Pos { x: 9, y: 9 };
+        let enemy = w.spawn(them, constructor).unwrap();
+        let teammate = w.spawn(ally, Pos { x: 26, y: 14 }).unwrap();
+        let mut recipe = builder_recipe();
+        recipe.buildings[Building::Mine as usize].footprint =
+            crate::mesh::Footprint::decode(0xf000_0077).unwrap();
+        w.set_builders(recipe).unwrap();
+        w.set_teams(&[0, 1, 0]).unwrap();
+        w.enable_fog().unwrap();
+
+        // The two 3x2 sites overlap at x=6. Our sight stops at x=7
+        // on these rows, leaving the other anchor and builder hidden.
+        let ours = Pos { x: 6, y: 9 };
+        let wing = Pos { x: 7, y: 9 };
+        let anchor = Pos { x: 8, y: 9 };
+        assert!(w.can_place(builder, Building::Mine, ours));
+        w.issue(
+            them,
+            Command::Construct {
+                unit: enemy,
+                building: Building::Mine,
+                at: anchor,
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        for world in [&w, &restored] {
+            assert!(!world.can_place(builder, Building::Mine, ours));
+            for (viewer, unit) in [(us, builder), (ally, teammate)] {
+                assert!(!world.visible_unit(viewer, world.unit(enemy).unwrap()));
+                let known = world.known_obstacles(viewer, Layer::Surface, false, |_| false);
+                let cells = [ours, wing, anchor, constructor];
+                assert_eq!(
+                    cells.map(|p| world.visible(viewer, p)),
+                    [true, true, false, false]
+                );
+                assert_eq!(
+                    cells.map(|p| known[world.index(p)]),
+                    [true, true, false, false]
+                );
+                let from = Pos { x: 8, y: 10 };
+                assert!(!world.can_place_from(unit, from, Building::Factory, wing));
+                assert!(world.can_place_from(unit, from, Building::Factory, anchor));
+                assert!(world.can_place_from(unit, from, Building::Factory, constructor));
+            }
+        }
     }
 
     #[test]

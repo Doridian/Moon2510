@@ -1729,14 +1729,17 @@ impl super::App {
             }
             c.placements.split = c.vertices.len();
         }
-        for unit in world.visible_units_on(player, view.layer) {
+        for unit in world.units().filter(|u| u.layer() == view.layer) {
             if unit.construction().is_some() {
                 view.reservation(
                     c,
                     unit.player(),
-                    unit.construction_tiles()
-                        .filter(|&p| unit.player() == player || world.visible(player, p)),
+                    world.visible_construction_tiles(player, unit),
                 );
+            }
+            // A visible patch of scaffolding does not identify its builder.
+            if !world.visible_unit(player, unit) {
+                continue;
             }
             if let Some((building, at, left)) = unit.construction()
                 && (unit.player() == player || world.visible(player, at))
