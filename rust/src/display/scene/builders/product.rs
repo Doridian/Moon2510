@@ -149,7 +149,12 @@ mod tests {
         let mut app = App::new(state);
         app.factory_keys = factory_keys(&data, app.state.as_ref().unwrap()).unwrap();
         app.symbols_only = true;
-        for (owner, design) in [(Player(0), default), (Player(1), custom)] {
+        // The default keeps the ED key spelling. An explicit design
+        // gets its label from the PAR components selected by ID.
+        for (owner, design, (hull, gun)) in [
+            (Player(0), default, (hull, gun)),
+            (Player(1), custom, (custom.hull, custom.weapon)),
+        ] {
             app.state.as_mut().unwrap().player = owner;
             let state = app.state.as_ref().unwrap();
             let w = state.game.world();
@@ -168,7 +173,7 @@ mod tests {
             assert_eq!(profile.damage, design.damage());
             assert_eq!(profile.range_half_tiles.div_ceil(2), design.range());
             let mut expected = Canvas::new(800, 500);
-            let label = format!("{} + {}", design.hull, design.weapon);
+            let label = format!("{hull} + {gun}");
             card(&mut expected, owner, Some(&label), &profile);
             for slot in [0, 1] {
                 let mut c = Canvas::new(800, 500);

@@ -715,7 +715,7 @@ impl Match {
                 };
                 let autosave = self
                     .recovery
-                    .as_ref()
+                    .as_mut()
                     .map_or(Ok(()), |file| file.update(peer, &self.game));
                 (
                     peer.last_turn().ok_or("missing confirmed turn")?,

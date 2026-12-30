@@ -75,6 +75,30 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Basin damage, installed tests and recovery
+
+- The [Basin loader](src/display/models/replacements/basin.rs) shares
+  three damaged textures per building across players. The [model pass](src/display/gpu/model.rs)
+  splits only the affected surface draws. A test places two copies of
+  one model side by side in both framebuffer formats. Another follows
+  the third tick of turns 243, 246 and 249 in a three-player match.
+- To watch the first base fall, record
+  `demo --builders --players 3 --seed 12 --turns 190 --record base.rec`.
+  Replay with `--builders --camera 53 9 5 --no-hud --frames 849 938`.
+  On Apple silicon all 950 trace lines matched the tick 912 screenshot
+  run. The movie, screenshot and original run produced identical saves.
+- Native Metal passed 18 offscreen checks. The Mac also passed strict
+  Clippy, nine exports, 521 client tests and 1,061 headless tests. The installed
+  display run initially passed 95 of 101. Five failed checks now pass
+  on rerun with the installed files. They cover product casing, the ED7
+  courier model, partial contacts and the clean viewport. The remaining
+  [journal failure](DRIFT.md#campaign-journal-regression) is deferred.
+- [Recovery rotation](src/recovery_file.rs) checks the previous bundle
+  in bounded reads. A loopback guest verifies that an F7 export matches
+  its confirmed turn after a replaced autosave stops the host. The CLI
+  tests now reserve a fresh directory even after process ID reuse.
+  No changes to rules 117, saves, recordings or protocol 9.
+
 ### Animated built-in factories
 
 - [The procedural mesh](src/display/models/builders/rig/factory.rs)

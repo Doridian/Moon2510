@@ -115,6 +115,39 @@ fn wait_for_worker(app: &App) {
 }
 
 #[test]
+fn replaced_autosave_survives_and_the_confirmed_turn_can_be_exported() -> Result<()> {
+    let (mut app, mut guest, mut remote) = connected()?;
+    let dir = std::env::temp_dir().join(format!("moon-replaced-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    let path = dir.join("host.resume");
+    let state = app.state.as_mut().unwrap();
+    state.recovery = Some(RecoveryFile::create(
+        path.clone(),
+        state.peer.as_ref().unwrap(),
+        &state.game,
+    )?);
+    app.submit()?;
+    // The worker cannot commit until the guest sends its proposal.
+    fs::rename(&path, dir.join("original.resume"))?;
+    fs::write(&path, b"unrelated")?;
+    guest.advance(&mut remote, &[])?;
+    app.finish_exchange()?;
+    assert!(
+        app.error
+            .unwrap()
+            .to_string()
+            .contains("checkpoint changed")
+    );
+    assert_eq!(fs::read(&path)?, b"unrelated");
+    assert!(!dir.join("host.resume.part").exists());
+    app.rescue.as_mut().unwrap().save_in(&dir);
+    let name = format!("moon-p0-t{}.resume", remote.world().tick());
+    assert_eq!(fs::read(dir.join(name))?, guest.encode_recovery(&remote)?);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
 fn closing_before_the_next_poll_keeps_the_confirmed_turn() -> Result<()> {
     let (mut app, mut guest, mut remote) = connected()?;
     let dir = std::env::temp_dir().join(format!("moon-close-{}", std::process::id()));

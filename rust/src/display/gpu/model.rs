@@ -1,8 +1,10 @@
 //! A depth-tested pass between the map and the tactical overlay. Shadows
 //! and opaque units share a static mesh and the same visible placements.
 use super::{Renderer, Result};
-use crate::display::models::{Model, Placements, Stage};
+use crate::display::models::{Instance, Model, Picture, Placements, Stage};
+use std::collections::BTreeMap;
 use std::ops::Range;
+use std::sync::Arc;
 use wgpu::TextureFormat;
 
 pub(super) const DEPTH: TextureFormat = TextureFormat::Depth24Plus;
@@ -13,7 +15,22 @@ struct Batch {
     ground: f32,
     height: f32,
     vertices: Range<u32>,
-    parts: Vec<(Range<u32>, wgpu::BindGroup)>,
+    parts: Vec<Part>,
+}
+
+struct Part {
+    vertices: Range<u32>,
+    intact: wgpu::BindGroup,
+    damage: Option<[wgpu::BindGroup; 3]>,
+}
+
+impl Part {
+    fn texture(&self, instance: &Instance) -> &wgpu::BindGroup {
+        match (&self.damage, instance.stage, instance.damage) {
+            (Some(frames), Stage::Complete, n @ 1..=3) => &frames[usize::from(n - 1)],
+            _ => &self.intact,
+        }
+    }
 }
 
 pub(super) struct Pass {
@@ -106,18 +123,33 @@ impl Pass {
         let mut batches = Vec::new();
         let mut bytes = Vec::new();
         let mut offset = 0;
+        let upload = |picture: &Picture| {
+            Renderer::upload(
+                device,
+                queue,
+                &pipeline,
+                picture.size,
+                &picture.pixels,
+                true,
+            )
+        };
+        // Owners can share a set of damage images. The catalog holds every
+        // Arc for this whole loop, so its address identifies one live set.
+        let mut uploaded = BTreeMap::new();
         for model in models {
             let mut parts = Vec::new();
-            for (range, picture) in &model.batches {
-                let texture = Renderer::upload(
-                    device,
-                    queue,
-                    &pipeline,
-                    picture.size,
-                    &picture.pixels,
-                    true,
-                );
-                parts.push((offset + range.start..offset + range.end, texture));
+            for (index, (range, picture)) in model.batches.iter().enumerate() {
+                let damage = model.damage.get(&index).map(|frames| {
+                    uploaded
+                        .entry(Arc::as_ptr(frames))
+                        .or_insert_with(|| frames.each_ref().map(upload))
+                        .clone()
+                });
+                parts.push(Part {
+                    vertices: offset + range.start..offset + range.end,
+                    intact: upload(picture),
+                    damage,
+                });
             }
             let ground = model
                 .vertices
@@ -183,7 +215,7 @@ impl Pass {
         for (&index, instances) in &placements.instances {
             let batch = self.batches.get(index).ok_or("missing model batch")?;
             let end = first + u32::try_from(instances.len())?;
-            draws.push((batch, first..end));
+            draws.push((batch, first..end, instances));
             first = end;
             for instance in instances {
                 let (tag, progress) = match instance.stage {
@@ -251,14 +283,25 @@ impl Pass {
         pass.set_pipeline(&self.shadow);
         pass.set_vertex_buffer(0, self.mesh.slice(..));
         pass.set_vertex_buffer(1, self.placement.slice(..));
-        for (batch, instances) in &draws {
+        for (batch, instances, _) in &draws {
             pass.draw(batch.vertices.clone(), instances.clone());
         }
         pass.set_pipeline(&self.pipeline);
-        for (batch, instances) in draws {
-            for (range, texture) in &batch.parts {
-                pass.set_bind_group(0, texture, &[]);
-                pass.draw(range.clone(), instances.clone());
+        for (batch, instances, placements) in draws {
+            for part in &batch.parts {
+                if part.damage.is_none() {
+                    pass.set_bind_group(0, &part.intact, &[]);
+                    pass.draw(part.vertices.clone(), instances.clone());
+                    continue;
+                }
+                // Preserve the depth tie order of overlapping placements.
+                let mut start = instances.start;
+                for run in placements.chunk_by(|a, b| part.texture(a) == part.texture(b)) {
+                    let end = start + u32::try_from(run.len())?;
+                    pass.set_bind_group(0, part.texture(&run[0]), &[]);
+                    pass.draw(part.vertices.clone(), start..end);
+                    start = end;
+                }
             }
         }
         Ok(())

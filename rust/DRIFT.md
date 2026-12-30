@@ -10,6 +10,26 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Visible damage on Basin
+
+For the built-in base, power plant and refinery, Rust uses the high two
+bits of the harm value from [C++ set_looks](../src/scenemeshes.cpp#L275).
+It reads HP from the displayed tick. Only complete, fully visible meshes
+can change. Construction, partial contacts and team stripes keep their
+existing presentation. The optional images share a 256-pixel limit on
+the longer side and count against the model budget after intact meshes.
+An incomplete set keeps the intact appearance. Installed maps still use
+intact textures at this checkpoint.
+
+## Multiplayer checkpoint replacement
+
+Rust checks the previous local checkpoint before replacing it with a
+confirmed turn. A changed or missing file stops the autosave. The
+recording and the window's recovery export still include that turn.
+This guards against accidental replacement between turns. Identical
+bytes are indistinguishable and another writer could still race the
+rename. No peer message or saved field changed.
+
 ## Cross-platform archive ordering
 
 Two custom WD archives can contain different terrain under the same name

@@ -279,20 +279,25 @@ mod tests {
             );
             c.vertices.clear();
         }
-        app.frame(&mut c, state);
-        // The GPU uses this same instance list for both passes.
-        assert!(!c.placements.instances.contains_key(&mesh));
-        let health = [118_f32, 233., 172.].map(|n| n / 255.);
-        let bars: Vec<_> = c.vertices[c.placements.split..]
-            .iter()
-            .filter(|v| v.color[..3] == health)
-            .map(|v| [(1. + v.pos[0]) * c.w * 0.5, (1. - v.pos[1]) * c.h * 0.5])
-            .filter(|&[x, y]| {
-                (x - view.center(tip)[0]).abs() < view.size && (y - boundary).abs() < view.size
-            })
-            .collect();
-        assert_eq!(bars.len(), 6);
-        assert!(bars.iter().all(|p| p[1] < view.center(tip)[1]));
+        // Hover reveals idle health only on the visible part of the plant.
+        for (tile, count) in [(at, 0), (tip, 6)] {
+            let mut c = Canvas::new(1200, 740);
+            app.cursor = view.center(tile).map(|v| v * c.scale);
+            app.frame(&mut c, state);
+            // The GPU uses this same instance list for both passes.
+            assert!(!c.placements.instances.contains_key(&mesh));
+            let health = [118_f32, 233., 172.].map(|n| n / 255.);
+            let bars: Vec<_> = c.vertices[c.placements.split..]
+                .iter()
+                .filter(|v| v.color[..3] == health)
+                .map(|v| [(1. + v.pos[0]) * c.w * 0.5, (1. - v.pos[1]) * c.h * 0.5])
+                .filter(|&[x, y]| {
+                    (x - view.center(tip)[0]).abs() < view.size && (y - boundary).abs() < view.size
+                })
+                .collect();
+            assert_eq!(bars.len(), count);
+            assert!(bars.iter().all(|p| p[1] < view.center(tip)[1]));
+        }
 
         let mut owner = Canvas::new(1200, 740);
         app.state.as_mut().unwrap().player = Player(1);

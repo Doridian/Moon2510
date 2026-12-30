@@ -196,6 +196,7 @@ mod tests {
                     vertices: Vec::new(),
                     bounds: [0., 0., 0., 1.],
                     muzzles: Vec::new(),
+                    damage: Default::default(),
                     batches: Vec::new(),
                 })
             },
@@ -481,6 +482,7 @@ mod tests {
                     vertices: Vec::new(),
                     bounds: [0.; 4],
                     muzzles: Vec::new(),
+                    damage: Default::default(),
                     batches: Vec::new(),
                 })
             },

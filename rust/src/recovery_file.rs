@@ -2,10 +2,14 @@
 //! name we created for this run, and only after writing the entire bundle.
 use moon2510::{peer::Peer, session::Session};
 use std::fs::{self, File};
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
-pub(super) struct RecoveryFile(PathBuf);
+pub(super) struct RecoveryFile {
+    path: PathBuf,
+    // One locally encoded bundle, bounded by MAX_RECOVERY.
+    previous: Vec<u8>,
+}
 
 fn part_path(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
@@ -109,30 +113,62 @@ impl RecoveryFile {
                 format!("cannot create recovery file {}: {error}", path.display()),
             )
         })?;
-        Ok(Self(path))
+        Ok(Self {
+            path,
+            previous: bytes,
+        })
     }
 
     pub(super) fn path(&self) -> &Path {
-        &self.0
+        &self.path
     }
 
-    pub(super) fn update(&self, peer: &Peer, game: &Session) -> io::Result<()> {
-        self.replace(&peer.encode_recovery(game)?).map_err(|error| {
+    pub(super) fn update(&mut self, peer: &Peer, game: &Session) -> io::Result<()> {
+        self.replace(peer.encode_recovery(game)?).map_err(|error| {
             io::Error::new(
                 error.kind(),
-                format!("cannot update recovery file {}: {error}", self.0.display()),
+                format!(
+                    "cannot update recovery file {}: {error}",
+                    self.path.display()
+                ),
             )
         })
     }
 
-    fn replace(&self, bytes: &[u8]) -> io::Result<()> {
-        let part = part_path(&self.0);
-        let temp = part.as_path();
-        write_new(temp, bytes)?;
-        if let Err(error) = fs::rename(temp, &self.0) {
-            let _ = fs::remove_file(temp);
+    fn check_previous(&self) -> io::Result<()> {
+        let changed = || io::Error::new(io::ErrorKind::AlreadyExists, "checkpoint changed on disk");
+        let meta = fs::symlink_metadata(&self.path)?;
+        if !meta.is_file() || meta.len() != self.previous.len() as u64 {
+            return Err(changed());
+        }
+        let mut file = File::open(&self.path)?;
+        let mut buffer = [0; 8192];
+        for expected in self.previous.chunks(buffer.len()) {
+            let block = &mut buffer[..expected.len()];
+            file.read_exact(block)?;
+            if block != expected {
+                return Err(changed());
+            }
+        }
+        if file.read(&mut [0])? != 0 {
+            return Err(changed());
+        }
+        Ok(())
+    }
+
+    fn replace(&mut self, bytes: Vec<u8>) -> io::Result<()> {
+        let part = part_path(&self.path);
+        write_new(&part, &bytes)?;
+        // Check immediately before rotation. A concurrent writer can still
+        // race the rename, so each running peer needs its own output path.
+        if let Err(error) = self
+            .check_previous()
+            .and_then(|()| fs::rename(&part, &self.path))
+        {
+            let _ = fs::remove_file(&part);
             return Err(error);
         }
+        self.previous = bytes;
         Ok(())
     }
 }
@@ -311,16 +347,62 @@ mod tests {
         let path = dir.join("match");
         let temp = dir.join("match.part");
         write_new(&path, b"first").unwrap();
-        let file = RecoveryFile(path.clone());
+        let mut file = RecoveryFile {
+            path: path.clone(),
+            previous: b"first".to_vec(),
+        };
         assert!(write_new(&path, b"clobber").is_err());
-        file.replace(b"second").unwrap();
+        file.replace(b"second".to_vec()).unwrap();
         assert!(!temp.exists());
         write_new(&temp, b"partial").unwrap();
-        assert!(file.replace(b"third").is_err());
+        assert!(file.replace(b"third".to_vec()).is_err());
         assert_eq!(fs::read(&path).unwrap(), b"second");
         assert_eq!(fs::read(&temp).unwrap(), b"partial");
         fs::remove_file(temp).unwrap();
         fs::remove_file(path).unwrap();
         fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn rotation_checks_the_entire_previous_bundle_and_can_retry() -> io::Result<()> {
+        let dir = std::env::temp_dir().join(format!("moon-rotate-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let path = dir.join("match");
+        let part = part_path(&path);
+        let previous = vec![9; 8193];
+        let mut file = RecoveryFile {
+            path: path.clone(),
+            previous: previous.clone(),
+        };
+        let mut refuse = || {
+            assert!(file.replace(vec![4]).is_err());
+            assert!(!part.exists());
+        };
+        refuse();
+        assert!(!path.exists());
+        fs::create_dir(&path)?;
+        refuse();
+        fs::remove_dir(&path)?;
+        #[cfg(unix)]
+        {
+            let target = dir.join("other");
+            write_new(&target, &previous)?;
+            std::os::unix::fs::symlink(&target, &path)?;
+            refuse();
+            assert!(path.is_symlink());
+            fs::remove_file(&path)?;
+            fs::remove_file(target)?;
+        }
+        let mut changed = previous.clone();
+        changed[8192] = 0;
+        write_new(&path, &changed)?;
+        refuse();
+        assert_eq!(fs::read(&path)?, changed);
+        fs::write(&path, &previous)?;
+        file.replace(vec![5])?;
+        file.replace(vec![6])?;
+        assert_eq!(fs::read(&path)?, [6]);
+        fs::remove_file(path)?;
+        fs::remove_dir(dir)
     }
 }

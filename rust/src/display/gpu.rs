@@ -7,6 +7,8 @@ mod atlas_test;
 mod board_test;
 mod capture;
 #[cfg(test)]
+mod damage_test;
+#[cfg(test)]
 mod factory_test;
 #[cfg(test)]
 mod flash_test;
@@ -733,6 +735,7 @@ fn offscreen_triangle() -> Result<()> {
         vertices: faces,
         bounds: [0., 0., 0., 1.],
         muzzles: vec![],
+        damage: Default::default(),
         batches: vec![(0..3, stripes), (3..6, tint(vec![0, 255, 0, 255]))],
     };
     let instance = wgpu::Instance::default();
@@ -886,6 +889,7 @@ fn offscreen_triangle_projected_shadow() -> Result<()> {
         vertices: face.repeat(2),
         bounds: [0., 0.3 * COS, 0.21, 1.],
         muzzles: vec![],
+        damage: Default::default(),
         batches: vec![(
             0..6,
             models::Picture {

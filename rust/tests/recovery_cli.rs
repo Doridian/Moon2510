@@ -8,6 +8,21 @@ use std::process::{Command, Output, Stdio};
 #[path = "support/native.rs"]
 mod native;
 
+// A previous interrupted run may have used the same process ID.
+// Never reuse or remove that run's recovery files.
+fn fresh_dir(label: &str) -> std::path::PathBuf {
+    let pid = std::process::id();
+    for suffix in 0..1024 {
+        let dir = std::env::temp_dir().join(format!("moon-{label}-{pid}-{suffix}"));
+        match fs::create_dir(&dir) {
+            Ok(()) => return dir,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => panic!("cannot create {}: {e}", dir.display()),
+        }
+    }
+    panic!("no free recovery test directory for {label}")
+}
+
 fn client(dir: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_moon2510"));
     command
@@ -117,8 +132,7 @@ fn connect_map<const N: usize>(
 
 #[test]
 fn broken_trace_keeps_the_match_and_recording_in_sync() {
-    let dir = std::env::temp_dir().join(format!("moon-trace-{}", std::process::id()));
-    fs::create_dir(&dir).unwrap();
+    let dir = fresh_dir("trace");
     let [host, guest, other] = connect_map(&dir, "trace", 0, Start::New, [3; 3], None, |host| {
         // Even the first trace write must fail.
         drop(host.stdout.take().unwrap());
@@ -170,8 +184,7 @@ fn help_reports_a_closed_pipe_without_panicking() {
 
 #[test]
 fn closed_pipe_at_prompt_keeps_the_checkpoint_playable() {
-    let dir = std::env::temp_dir().join(format!("moon-prompt-{}", std::process::id()));
-    fs::create_dir(&dir).unwrap();
+    let dir = fresh_dir("prompt");
     let play = client(&dir)
         .args(["play", "--record", "prompt.rec"])
         .stdout(closed_pipe())
@@ -189,8 +202,7 @@ fn closed_pipe_at_prompt_keeps_the_checkpoint_playable() {
 
 #[test]
 fn failed_autosave_preserves_recording_of_confirmed_turn() {
-    let dir = std::env::temp_dir().join(format!("moon-autosave-{}", std::process::id()));
-    fs::create_dir(&dir).unwrap();
+    let dir = fresh_dir("autosave");
     for output in connect(&dir, "before", 0, None, [1; 3]) {
         check(&output);
     }
@@ -255,8 +267,7 @@ fn failed_autosave_preserves_recording_of_confirmed_turn() {
 
 #[test]
 fn reconnect_after_disconnect_with_a_different_host() {
-    let dir = std::env::temp_dir().join(format!("moon-reconnect-{}", std::process::id()));
-    fs::create_dir(&dir).unwrap();
+    let dir = fresh_dir("reconnect");
     let run = |args: &[&str]| {
         let result = client(&dir).args(args).output().unwrap();
         check(&result);
@@ -331,8 +342,7 @@ fn reconnect_after_disconnect_with_a_different_host() {
 fn interchange_flight_handoff() {
     let builds = native::native_outputs().expect("missing native artifact root");
     let [first, second, reference] = native::roles(&builds);
-    let dir = std::env::temp_dir().join(format!("moon-flight-{}", std::process::id()));
-    fs::create_dir(&dir).unwrap();
+    let dir = fresh_dir("flight");
     for (target, platform) in [("0", first), ("1", second), ("offline", reference)] {
         fs::copy(platform.join("flight-mid.save"), dir.join(target)).unwrap();
     }
@@ -401,8 +411,7 @@ fn interchange_flight_handoff() {
 fn interchange_recovery() {
     let builds = native::native_outputs().expect("missing native artifact root");
     let [first, second, reference] = native::roles(&builds);
-    let dir = std::env::temp_dir().join(format!("moon-interchange-{}", std::process::id()));
-    fs::create_dir(&dir).unwrap();
+    let dir = fresh_dir("interchange");
     for (slot, path) in [
         second.join("plus-0.resume"),
         reference.join("break-1.resume"),
@@ -1423,11 +1432,7 @@ enum Opening {
 
 fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening) {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
-    let dir = std::env::temp_dir().join(format!(
-        "moon{flag}-{frontier}-reconnect-{}",
-        std::process::id()
-    ));
-    fs::create_dir(&dir).unwrap();
+    let dir = fresh_dir(&format!("{flag}-{frontier}-reconnect"));
     let run = |args: &[&str]| {
         let mut cmd = client(&dir);
         cmd.args(args);

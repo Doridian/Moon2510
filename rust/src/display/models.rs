@@ -19,12 +19,16 @@ use replacements::Artwork;
 use std::collections::BTreeMap;
 use std::ops::Range;
 
+const MODEL_BUDGET: usize = 64 * 1024 * 1024;
+
 pub(super) struct Model {
     // Hull coordinates, normal, UV, turret offset XY and part tag.
     // 0 hull, 1 gun, -1 factory shutter, -2 factory signal lamp.
     pub vertices: Vec<[f32; 11]>,
     pub bounds: [f32; 4],
     pub muzzles: Vec<[f32; 5]>,
+    // Only damaged surfaces have alternates. Share them across owners.
+    pub damage: BTreeMap<usize, std::sync::Arc<[Picture; 3]>>,
     pub batches: Vec<(Range<u32>, Picture)>,
 }
 
@@ -49,14 +53,23 @@ pub(super) struct Instance {
     pub bounds: [f32; 4],
     pub shadow: [f32; 4],
     pub stage: Stage,
+    pub damage: u8,
     // Normalized shutter travel and lamp RGB. Zero for a closed idle bay.
     pub signal: [f32; 4],
 }
 
 impl Instance {
+    // C++ set_looks scales lost HP to four bits. Four-frame sheets
+    // use the high two bits. The +1 keeps 0 HP inside the sheet.
+    pub fn with_health(mut self, hp: u16, max: u16) -> Self {
+        self.damage = (4 * u32::from(max.saturating_sub(hp)) / (u32::from(max) + 1)) as u8;
+        self
+    }
+
     pub fn preview(self) -> Self {
         Self {
             stage: Stage::Preview,
+            damage: 0,
             signal: [0.; 4],
             shadow: [0.; 4],
             ..self
@@ -66,6 +79,7 @@ impl Instance {
     pub fn constructing(self, progress: f32) -> Self {
         Self {
             stage: Stage::Constructing(progress.clamp(0., 1.)),
+            damage: 0,
             signal: [0.; 4],
             shadow: [0.; 4],
             ..self
@@ -694,7 +708,7 @@ impl Models {
     ) -> Self {
         let mut models = Self::default();
         let mut cached = BTreeMap::new();
-        let mut remaining = 64 * 1024 * 1024;
+        let mut remaining = MODEL_BUDGET;
         let mut resolve = |design: Appearance, owner: Player| {
             let key = (design, owner.0);
             if let Some(&cached) = cached.get(&key) {
@@ -1090,6 +1104,7 @@ impl Model {
         ];
         Ok(Self {
             vertices,
+            damage: Default::default(),
             batches,
             bounds,
             muzzles,
@@ -1105,6 +1120,7 @@ impl Model {
             bounds: self.bounds,
             shadow: rect,
             stage: Stage::Complete,
+            damage: 0,
             signal: [0.; 4],
         }
     }
@@ -1517,17 +1533,24 @@ mod tests {
                     .filter(|(kind, _)| *kind == Product::Structure(Building::LandingZone))
                     .count();
                 assert_eq!(pads, usize::from(enabled), "{name}");
+                let couriers = models
+                    .products
+                    .iter()
+                    .filter(|(kind, _)| *kind == Product::Courier)
+                    .count();
+                assert_eq!(couriers, usize::from(w.ed7() || w.ed10()), "{name}");
                 assert_eq!(
-                    models.products.len() - pads,
-                    if game.world().ed3() {
+                    models.products.len() - pads - couriers,
+                    if w.ed3() {
                         5
-                    } else if game.world().ed4() {
+                    } else if w.ed4() {
                         9
-                    } else if game.world().ed5() || game.world().ed7() {
+                    } else if w.ed5() || w.ed7() {
                         12
                     } else {
                         10
-                    }
+                    },
+                    "{name}"
                 );
             }
             if game.world().lc() {
@@ -1553,7 +1576,8 @@ mod tests {
                         1
                     } else {
                         6
-                    }
+                    },
+                    "{name}"
                 );
             }
             if game.objective().is_conquest() {
@@ -1641,6 +1665,7 @@ mod tests {
                     vertices: Vec::new(),
                     bounds: [0.; 4],
                     muzzles: Vec::new(),
+                    damage: Default::default(),
                     batches: Vec::new(),
                 })
             },

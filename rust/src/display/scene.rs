@@ -1808,7 +1808,11 @@ impl super::App {
                 && partial_contact(world, player, unit).is_none()
                 && let Some(index) = models.visible_index(unit, world, player)
             {
-                let mut instance = models.meshes[index].instance(c.model_rect(at, size), facing());
+                let mesh = &models.meshes[index];
+                let mut instance = mesh.instance(c.model_rect(at, size), facing());
+                if !mesh.damage.is_empty() {
+                    instance = instance.with_health(unit.hp(), unit.max_hp());
+                }
                 if unit.is_factory() {
                     instance.signal = art::factory_signal(world, unit, player);
                 }

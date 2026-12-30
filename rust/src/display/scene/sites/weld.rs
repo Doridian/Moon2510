@@ -129,6 +129,7 @@ mod tests {
             vertices,
             bounds: [0., 0., 0., 1.],
             muzzles: vec![],
+            damage: Default::default(),
             batches: vec![],
         }
     }

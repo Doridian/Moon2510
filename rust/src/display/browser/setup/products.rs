@@ -82,11 +82,14 @@ mod tests {
         let (opening, alternatives) = products.split_first().expect("installed products");
         let params = data.parameters()?;
         let (hull, gun) = params.ed_vehicle_design(false)?;
+        let queue = Queue::new(2, Mode::Skirmish)?;
+        // The listing preserves PAR spelling, while the ED defaults can
+        // name those same components in a different case.
+        let default = params.ground_design(&queue, hull, gun)?;
         assert!(opening.default);
-        assert_eq!(opening.name, [hull, gun]);
+        assert_eq!(opening.name, [default.hull, default.weapon]);
         assert!(!alternatives.is_empty());
         assert!(alternatives.iter().all(|p| !p.default));
-        let queue = Queue::new(2, Mode::Skirmish)?;
         let mut expected = Vec::new();
         for design in params.ground_designs(&queue)? {
             if !params.is_builder_default(&design)? {

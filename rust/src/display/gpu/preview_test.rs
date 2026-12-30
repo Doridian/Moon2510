@@ -16,6 +16,7 @@ impl Fin {
                 .to_vec(),
             bounds: [0., 0.3 * COS, 0.21, 1.],
             muzzles: vec![],
+            damage: Default::default(),
             batches: vec![(
                 0..3,
                 models::Picture {

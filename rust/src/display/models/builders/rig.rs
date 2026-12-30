@@ -251,7 +251,7 @@ impl Models {
             }
             for owner in world.players() {
                 if let Ok(mesh) = model(owner, kind)
-                    && used + mesh.bytes() <= 64 * 1024 * 1024
+                    && used + mesh.bytes() <= crate::display::models::MODEL_BUDGET
                 {
                     used += mesh.bytes();
                     self.products

@@ -500,6 +500,10 @@ repository model pack adds the base, power plant and refinery. Arena
 uses the same tanks and factories. Zoom in to see turrets aim or
 carriers fill with ore. With fog enabled, only the owner sees the load.
 
+On Basin, the base, power plant and refinery show four stages of damage.
+The team stripes keep their color. The model stays intact during placement
+and construction, or if the pack lacks a full set of damage images.
+
 Press **F10** to switch between models and tactical symbols. Set
 `MOON_MODELS=off` to start these built-in maps with symbols. Each
 player can choose independently.
@@ -2401,6 +2405,10 @@ has changed. Exit and reopen to select newer data.
 For direct launches, give each peer a fresh local filename with `--autosave FILE` when starting
 the match. The client writes the initial state and replaces its file after
 each confirmed turn. Keep the adjacent `.part` name free for updates.
+The client stops updating a checkpoint if the path disappears, becomes
+a link or contains different bytes from its last write. Keep one writer
+per file. The check and rename are separate filesystem operations.
+
 If a player disconnects, agree on a new host and have every network peer reconnect
 with its own `--recover FILE` and the same map. For example, for a three-player
 arena with slot 2 taking over, start these in separate terminals.

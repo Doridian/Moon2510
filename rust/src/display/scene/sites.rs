@@ -564,7 +564,7 @@ mod tests {
         assert!(!c.vertices.iter().any(|v| v.uv[1] <= -2.));
 
         // A constructor still moving off a legal pad should remain visible.
-        let ([x, y], _) = foundation_symbol(at, shape);
+        let ([x, y], span) = foundation_symbol(at, shape);
         let offset = |to: f32, from: u16| (to - f32::from(from) - 0.5).clamp(-0.5, 0.5);
         view.offsets.insert(unit, [offset(x, p.x), offset(y, p.y)]);
         let mut moving = Canvas::new(1200, 740);
@@ -584,10 +584,14 @@ mod tests {
             c.no_hud = no_hud;
             let view = app.board_view(&c, w);
             assert!(app.construction_model(&mut c, &view, state, builder));
-            assert_eq!(
-                c.placements.instances[&index],
-                [preview.constructing(progress)]
-            );
+            let mut expected = preview.constructing(progress);
+            if no_hud {
+                // The clean board fills the whole window. Project the same
+                // footprint into its viewport without the HUD margins.
+                let center = [view.x + x * view.size, view.y + y * view.size];
+                expected.rect = c.model_rect(center, span * view.size);
+            }
+            assert_eq!(c.placements.instances[&index], [expected]);
             c.vertices.len()
         };
         // Both modes outline the pad. Only the HUD has the two bar quads.

@@ -37,7 +37,7 @@ fn offscreen_triangle_bundled_hq_site_and_completed_base() -> Result<()> {
 fn offscreen_triangle_basin_base_from_pack() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../art/models");
     let artwork = Artwork::open(&root)?;
-    check_base(|game| artwork.basin_catalog(game).expect("Basin models"))
+    check_base(|game| artwork.basin_catalog(game))
 }
 
 fn check_base(load: impl FnOnce(&Session) -> Models) -> Result<()> {
@@ -117,5 +117,68 @@ fn check_base(load: impl FnOnce(&Session) -> Models) -> Result<()> {
         "halfway {partial}, completed {covered}"
     );
     assert!(covered > changed, "preview {changed}, completed {covered}");
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires the repository art/models directory"]
+fn offscreen_triangle_basin_damage_follows_the_displayed_tick() -> Result<()> {
+    let mut state = client().state.unwrap();
+    state.game = skirmish::builders(3, 12)?;
+    let mut host = Host::new(3)?;
+    let mut sources = (0..3)
+        .map(|slot| OrderSource::new(MachineId(slot), OrderNo(0)))
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let mut app = App::new(state);
+    let game = &app.state.as_ref().unwrap().game;
+    let models = Models::built_in(game).unwrap();
+    let base = models.preview_index(Player(0), Building::Base).unwrap();
+    app.model = Some(Arc::new(models));
+    app.camera.following = None;
+    app.camera.focus = [10.5, 9.5];
+    app.camera.zoom = 5.;
+    let mut stages = [false; 4];
+
+    for turn in 1..=249 {
+        let game = &mut app.state.as_mut().unwrap().game;
+        for (slot, source) in sources.iter_mut().enumerate() {
+            for order in skirmish::bot(game.world(), Player(slot as u8)) {
+                host.submit(source.issue(order)?)?;
+            }
+        }
+        game.advance(host.seal()?)?;
+        // Three hits on the home base cross thresholds on the third
+        // tick of a turn. The simulation has already resolved all five.
+        if !matches!(turn, 243 | 246 | 249) {
+            continue;
+        }
+        let saved = game.save();
+        let mut first = None;
+        for tick in 0..TICKS_PER_TURN {
+            app.show_frame(tick);
+            let state = app.state.as_ref().unwrap();
+            let world = app.visible_world(state);
+            let unit = world.unit_at(Pos { x: 10, y: 9 }).unwrap();
+            let stage = match unit.hp() {
+                165.. => 0,
+                110.. => 1,
+                55.. => 2,
+                _ => 3,
+            };
+            let mut canvas = gpu::board_canvas();
+            app.frame(&mut canvas, state);
+            assert_eq!(canvas.placements.instances[&base][0].damage, stage);
+            if tick == 0 {
+                first = Some(stage);
+            }
+            if tick == 2 {
+                assert_eq!(stage, first.unwrap() + 1);
+            }
+            stages[usize::from(stage)] = true;
+            assert_eq!(state.game.save(), saved);
+        }
+    }
+
+    assert_eq!(stages, [true; 4]);
     Ok(())
 }

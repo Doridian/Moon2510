@@ -23,6 +23,8 @@ when it comes in.
 | Component | Where it is | Terms |
 | --- | --- | --- |
 | flate2 1.2.0 and its Rust decompression dependencies | Cargo fetches them for the Rust level reader, pinned in `rust/Cargo.lock` | MIT |
+| unicode-normalization 0.1.26, tinyvec 1.13.3 | Cargo fetches them for Rust archive name ordering, pinned in `rust/Cargo.lock` | unicode-normalization MIT or Apache License 2.0, with Unicode License v3 for the Unicode data. tinyvec zlib, MIT or Apache License 2.0 |
+| png 0.18.1 | Optional Rust graphics dependency fetched by Cargo, pinned in `rust/Cargo.lock` | MIT or Apache License 2.0 |
 | wgpu 31.0.1, winit 0.30.13, pollster 0.4.0, font8x8 0.3.1 | Optional Rust graphics dependencies fetched by Cargo, pinned in `rust/Cargo.lock` | wgpu and pollster MIT or Apache License 2.0, winit Apache License 2.0, font8x8 MIT. See the packages' licence files for their dependencies |
 | zlib 1.1.3 (Jean-loup Gailly, Mark Adler) | not in the repository: `tools/wd.py` downloads it (pinned sha256) into `build/zlib/` and compiles it there | the zlib license |
 | quic-go 0.66.0, qpack 0.6.0 (the quic-go authors, Google, Marten Seemann) | not in the repository: Go fetches it for `port/net/hub` (pinned by `go.sum`); compiled into `libmoon2510-net.so` (for Windows `moon2510-net.dll`) and `moon2510-hub` | MIT |
