@@ -1,4 +1,9 @@
 //! Procedural map symbols in screen space. Nothing here advances the world.
+mod factory;
+mod mine;
+mod radar;
+mod tanks;
+
 use super::{
     Canvas,
     facing::{Facing, SIN},
@@ -448,6 +453,34 @@ impl Sprite<'_> {
             .line([x, y - 1.2 * r], [x, y + 0.12 * r], width, SWITCH_OFF);
     }
 
+    fn generator(&mut self, color: u32) {
+        // Twin cooling banks flank a recessed high-voltage plate.
+        self.box_at(2, 9, 28, 19, INK);
+        self.box_at(3, 10, 26, 16, 0x43586a);
+        self.box_at(9, 6, 14, 20, INK);
+        self.box_at(10, 7, 12, 17, 0x253c49);
+        self.face([10, 7], [22, 7], [10, 21], 0x344f5f);
+        self.box_at(11, 5, 10, 2, 0x8196a0);
+        self.box_at(11, 5, 10, 1, 0xb8cbcf);
+        for x in [3, 22] {
+            self.box_at(x - 1, 5, 9, 20, INK);
+            self.box_at(x, 4, 7, 20, 0x53697a);
+            self.box_at(x + 1, 4, 4, 18, 0x92a8ae);
+            for y in [9, 14, 19] {
+                self.box_at(x, y, 7, 4, INK);
+                self.box_at(x, y, 7, 3, shade(color, -53));
+                self.box_at(x, y, 5, 3, color);
+                self.box_at(x + 1, y, 2, 3, shade(color, 44));
+            }
+            self.box_at(x, 4, 7, 5, 0x9eb5bb);
+            self.box_at(x + 1, 5, 5, 3, INK);
+            self.box_at(x + 1, 6, 5, 1, 0x566b7a);
+            self.box_at(x, 24, 7, 2, 0x657d88);
+            self.box_at(x, 24, 7, 1, 0xaec1c7);
+        }
+        self.bolt();
+    }
+
     fn power_plant(&mut self, color: u32) {
         self.box_at(3, 8, 26, 20, INK);
         for x in [5, 21] {
@@ -689,7 +722,15 @@ pub(super) fn unit(
         || !(world.fog_enabled()
             || unit.is_outpost() && world.supply_depots().contains(&unit.id()));
     if !modeled {
-        icon.body(unit, size, details && unit.cargo() > 0, facing);
+        let color = unit_color(unit);
+        match unit.building().filter(|_| size >= 48.) {
+            Some(Building::Base) => icon.command_base(color, world.tick()),
+            Some(Building::Mine) => icon.headframe(color),
+            Some(Building::PowerPlant) => icon.generator(color),
+            Some(Building::Refinery) => icon.storage(color),
+            Some(Building::Factory) => icon.hangar(color, own.then_some((world, unit))),
+            _ => icon.body(unit, size, details && unit.cargo() > 0, facing),
+        }
     }
     if unit.airborne() {
         // Use the same altitude marker on sprites and local 3D meshes.
@@ -865,6 +906,52 @@ mod tests {
             },
         );
         c.vertices.into_iter().map(|v| (v.pos, v.color)).collect()
+    }
+
+    #[test]
+    fn factory_opens_for_its_owner_without_disclosing_a_fogged_queue() -> crate::Result<()> {
+        let mut w = World::new(moon2510::land::Land::flat(16, 16)?, 12);
+        let site = w.spawn_factory(OWNER, Pos { x: 0, y: 0 })?;
+        for (x, y) in [(0, 1), (1, 0), (1, 1)] {
+            w.spawn(OWNER, Pos { x, y })?;
+        }
+        w.spawn_factory(Player(1), Pos { x: 5, y: 5 })?;
+        w.spawn_factory(Player(2), Pos { x: 7, y: 5 })?;
+        let mut w = moon2510::session::Session::new(w, 3)?
+            .with_teams(&[0, 0, 1])?
+            .with_fog()?
+            .world()
+            .clone();
+        let draw = |w: &World, p| picture(w, site, p, 96., false);
+        let private = |w: &World| [Player(1), Player(2)].map(|p| draw(w, p));
+        let closed = private(&w);
+        let idle = draw(&w, OWNER);
+        w.issue(OWNER, Command::Produce { unit: site })?;
+        let building = draw(&w, OWNER);
+        assert_ne!(idle, building);
+        let time = w.vehicle_ticks(site);
+        for _ in 0..time - 1 {
+            w.step()?;
+            assert_eq!(private(&w), closed);
+        }
+        let opening = draw(&w, OWNER);
+        assert_ne!(building, opening);
+        w.issue(OWNER, Command::PauseProduction { paused: true })?;
+        let paused = draw(&w, OWNER);
+        assert_ne!(paused, opening);
+        w.step()?;
+        assert_eq!(paused, draw(&w, OWNER));
+        assert_eq!(private(&w), closed);
+        w.issue(OWNER, Command::PauseProduction { paused: false })?;
+        w.step()?;
+        assert_eq!(w.unit(site).unwrap().production(), Some((1, 0)));
+        assert_eq!(private(&w), closed);
+        let blocked = draw(&w, OWNER);
+        assert_ne!(blocked, opening);
+        assert!(blocked.len() < 650);
+        let resumed = World::restore(w.land().clone(), &w.snapshot())?;
+        assert_eq!(blocked, draw(&resumed, OWNER));
+        Ok(())
     }
 
     #[test]

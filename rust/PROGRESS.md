@@ -75,6 +75,24 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Close-up fallback buildings at rules 115
+
+- [Factory](src/display/art/factory.rs) shutters open in the second half
+  of production. Confirm that allies and enemies under fog see the same
+  closed door through purchase, pause, resume and a blocked exit. Reload
+  with the completed vehicle still waiting and compare the draw list.
+- [Radar](src/display/art/radar.rs) follows the visible frame's tick.
+  [Storage tanks](src/display/art/tanks.rs) use directional lighting.
+  [Mine](src/display/art/mine.rs) and generator details preserve team
+  colors. Use the [Basin command](README.md#export-one-replay-frame)
+  to inspect all five buildings together without installed assets.
+- Linux passed 413 graphics tests, strict Clippy and four Vulkan
+  readbacks. The plant preserves the scaffold-to-steel change at ticks
+  19 and 20. A separate local capture harness presented all 220 Basin
+  ticks at zoom 4.4 and matched the original headless save.
+- The [rules 114 matrix](https://github.com/Doridian/Moon2510/actions/runs/52742955677)
+  at `9b1df389` passed, including mixed native TCP replay and recovery.
+
 ### Hidden ore depletion at rules 115
 
 - [Direct routes](src/world/harvest.rs) keep going when a rival takes

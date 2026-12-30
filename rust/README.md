@@ -1843,6 +1843,11 @@ builder dies give no construction refund.
 
 ## Reading the tactical view
 
+At close zoom, a factory without a 3D model raises its shutter during
+the second half of production. The owner sees green lamps for work in
+progress, amber for a pause or outage and red for a blocked launch.
+The radar sweep on a base is decorative. It does not indicate sight range.
+
 Select an armed vehicle in a skirmish to open its command bar.
 Click Attack Move or Patrol and right click the destination. Hold and
 Stop need no destination. Use Cancel to leave targeting mode or Undo

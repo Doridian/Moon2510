@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Close-up buildings at rules 115
+
+At 48 pixels or larger, visible buildings without a local mesh can use
+more detailed silhouettes. The factory shutter and signal lamps use
+the owner's confirmed queue, power and pause state. Other players see
+a closed shutter even with team vision. The radar dish sweeps on a
+fixed eight-second cycle, and refinery highlights follow the sun.
+Neither effect consults orders, ore reserves or the random generator.
+These are Rust presentation choices. Installed meshes still take priority.
+
 ## Direct harvesting under fog at rules 115
 
 Rust used to cancel every empty worker's route the instant any player
