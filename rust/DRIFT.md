@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Fullscreen at rules 116
+
+F11 requests a borderless window on the current monitor. It does
+not request an exclusive resolution or refresh rate. The same
+window persists from the picker through the match. Fullscreen,
+camera position and graphics choices stay local to the player.
+
 ## Offline video frames at rules 116
 
 `--frames` uses a fixed cadence of three samples for each verified

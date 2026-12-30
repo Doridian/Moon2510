@@ -62,6 +62,17 @@ fn shortcut_key(
     }
 }
 
+// The picker passes this same window into a match. Leave the desktop
+// resolution and refresh rate alone and let Resized update the surface.
+fn toggle_fullscreen(window: &Window) {
+    let mode = window
+        .fullscreen()
+        .is_none()
+        .then_some(winit::window::Fullscreen::Borderless(None));
+    window.set_fullscreen(mode);
+    window.request_redraw();
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Speed {
     Normal = 1,
@@ -1436,6 +1447,10 @@ impl ApplicationHandler for App {
                 else {
                     return;
                 };
+                if key == KeyCode::F11 {
+                    toggle_fullscreen(&window);
+                    return;
+                }
                 if let Some(rescue) = &mut self.rescue {
                     match key {
                         KeyCode::Escape => events.exit(),
@@ -1730,6 +1745,8 @@ mod tests {
         for code in [
             KeyCode::Escape,
             KeyCode::F7,
+            KeyCode::F11,
+            KeyCode::F12,
             KeyCode::Enter,
             KeyCode::Space,
             KeyCode::KeyU,

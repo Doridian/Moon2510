@@ -1016,6 +1016,10 @@ impl<P: Picker> Browser<P> {
                 else {
                     return Ok(());
                 };
+                if key == KeyCode::F11 {
+                    toggle_fullscreen(window);
+                    return Ok(());
+                }
                 self.menu.key(key)
             }
             _ => return Ok(()),

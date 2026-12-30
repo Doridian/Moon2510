@@ -137,7 +137,7 @@ pub(in crate::display) fn draw(c: &mut Canvas) {
     c.text(
         x + 21.,
         y + 49.,
-        "Groups override keys. 8 AA, 9 aircraft, 0 ships. F12 screenshot.",
+        "Groups override keys. 8 AA, 9 aircraft, 0 ships. F11 fullscreen. F12 screenshot.",
         1.32,
         MUTED,
     );

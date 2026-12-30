@@ -75,6 +75,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Fullscreen at rules 116
+
+F11 toggles borderless fullscreen in the picker, play, replay and
+recovery screens. The picker hands its window to the game. Linux
+Xvfb checks exercised the direct launch and the picker with a small
+test client responding to X11 fullscreen requests. Both saved a
+1600×1000 screenshot, returned to 1253×787 and matched all five
+ticks and final saves on replay. Desktop window managers and the
+native macOS and Windows shortcuts still need manual verification.
+
 ### Exporting a replay at rules 116
 
 - [Frame export](src/display/export.rs) verifies the entire tape on
