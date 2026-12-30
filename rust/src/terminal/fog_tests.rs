@@ -147,6 +147,38 @@ fn pending_routes_do_not_probe_the_unseen_corner_of_a_visible_tile() -> crate::R
 }
 
 #[test]
+fn harvest_on_a_visible_empty_tile_does_not_reveal_an_unexplored_cliff() -> crate::Result<()> {
+    use moon2510::world::Error;
+
+    let mut flat = terrain(0)?;
+    let mut cliff = terrain(180)?;
+    let probe = |w: &World| commands_on(w, VIEWER, Layer::Surface, "harvest 1 11 4").unwrap_err();
+    assert!(flat.standable(EDGE) && !cliff.standable(EDGE));
+    for w in [&flat, &cliff] {
+        assert!(w.visible(VIEWER, EDGE) && !w.explored(VIEWER, PEAK));
+    }
+    assert_eq!(probe(&cliff), probe(&flat));
+
+    for w in [&mut flat, &mut cliff] {
+        let unit = w.unit_at(START).unwrap().id();
+        w.issue(
+            VIEWER,
+            Command::Move {
+                unit,
+                to: Pos { x: 6, y: 4 },
+            },
+        )?;
+        for _ in 0..6 {
+            w.step()?;
+        }
+        assert!(w.explored_corners(VIEWER, EDGE));
+    }
+    assert_eq!(probe(&flat), format!("Command 1, {}", Error::NoResources));
+    assert_eq!(probe(&cliff), format!("Command 1, {}", Error::Blocked));
+    Ok(())
+}
+
+#[test]
 fn pending_routes_still_reject_duplicate_stops_and_zero_length_patrols() -> crate::Result<()> {
     let flat = terrain(0)?;
     let cliff = terrain(180)?;

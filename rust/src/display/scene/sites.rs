@@ -65,7 +65,7 @@ impl App {
             let [x, y] = view.center(site);
             let r = view.size * 0.33;
             let paint = if building == Building::Mine
-                && world.visible_mine_deposit(player, site).is_some()
+                && world.preview_mine_deposit(player, site).is_some()
             {
                 ORE_IN_RANGE
             } else {
@@ -373,6 +373,69 @@ mod tests {
                 .unwrap()
             })
             .collect()
+    }
+
+    #[test]
+    fn placement_click_cannot_probe_terrain_scouted_later_in_the_turn() -> Result<()> {
+        use moon2510::{
+            land::Land,
+            skirmish,
+            world::{Command, World},
+        };
+        let at = Pos { x: 16, y: 12 };
+        let building = Building::PowerPlant;
+        let snapshot = skirmish::builders(2, 12)?.world().snapshot();
+        let click = |app: &mut App| -> Result<()> {
+            app.choose_building(building)?;
+            let c = Canvas::new(1200, 740);
+            let world = app.visible_world(app.state.as_ref().unwrap());
+            app.cursor = app.board_view(&c, world).center(at);
+            app.click(PhysicalSize::new(1200, 740), MouseButton::Right)
+        };
+        let mut errors = Vec::new();
+        for height in [0, 180] {
+            // Only the far corner of the proposed single-tile site changes.
+            let mut bytes = vec![0; 32 + 7 * 64 * 64 + 4];
+            bytes[0] = 64;
+            bytes[4] = 64;
+            bytes[32 + 2 * (13 * 64 + 17)] = height;
+            let world = World::restore(Land::parse(&bytes, None)?, &snapshot)?;
+            let mut state = client().state.unwrap();
+            state.game = crate::Session::new(world, 2)?.with_fog()?;
+            let mut app = App::new(state);
+            let unit = app.single().unwrap();
+            for x in [10, 15] {
+                app.queue(&[Command::Move {
+                    unit,
+                    to: Pos { x, y: 11 },
+                }])?;
+                app.submit()?;
+                if x == 10 {
+                    app.show_frame(TICKS_PER_TURN);
+                }
+            }
+            let state = app.state.as_ref().unwrap();
+            let shown = app.visible_world(state);
+            assert_eq!(shown.unit(unit).unwrap().pos(), Pos { x: 11, y: 11 });
+            assert!(!shown.explored(state.player, at));
+            let confirmed = state.game.world();
+            assert_eq!(confirmed.unit(unit).unwrap().pos(), Pos { x: 15, y: 11 });
+            assert!(confirmed.explored_corners(state.player, at));
+            assert_eq!(confirmed.can_place(unit, building, at), height == 0);
+            errors.push(click(&mut app).unwrap_err().to_string());
+            assert!(app.inputs.is_empty());
+
+            app.show_frame(TICKS_PER_TURN);
+            if height == 0 {
+                click(&mut app)?;
+                assert_eq!(app.inputs, [Command::Construct { unit, building, at }]);
+            } else {
+                assert!(click(&mut app).is_err());
+                assert!(app.inputs.is_empty());
+            }
+        }
+        assert_eq!(errors[0], errors[1]);
+        Ok(())
     }
 
     #[test]

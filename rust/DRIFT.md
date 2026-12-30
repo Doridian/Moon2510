@@ -10,6 +10,22 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Fogged placement and targeting at rules 124
+
+Previously a client could tell a target would die or leave sight
+before the display caught up. The [attack tests](src/world/planning/attack_test.rs)
+now require the same response as the displayed target warrants.
+Direct harvest checks wait for the actual turn to reject a cliff if
+one of its corners is unknown. The [terminal test](src/terminal/fog_tests.rs)
+covers a probe at (11,4) beside an unseen rise at (12,4).
+
+A [construction preview](src/world/planning.rs) in fog requires
+sight of the occupied tiles and knowledge of each tile's corners.
+Otherwise the client prompts for scouting. Previously a placement
+could expose a cliff at the far end of a multi-tile footprint.
+Mine hints filter unscouted corners before ranking visible deposits.
+The simulation, bots and on-disk state keep the same behavior.
+
 ## Reflected terrain textures at rules 124
 
 Rust used to flip the texture horizontally before rotation. That put

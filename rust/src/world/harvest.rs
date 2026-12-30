@@ -66,10 +66,19 @@ impl World {
         self.find_deposit(at, |_| true)
     }
 
-    /// Highlight only scouted ore. An earlier deposit under fog must
-    /// neither appear nor obscure a visible alternative in the preview.
+    /// Bot decisions use visible ore with authoritative terrain checks.
     pub fn visible_mine_deposit(&self, player: Player, at: Pos) -> Option<Pos> {
         self.find_deposit(at, |p| self.visible(player, p))
+    }
+
+    /// Site highlights and mine status must not test a visible vein against
+    /// a cliff whose far corner is still hidden. Filter before ranking so a
+    /// vein at the fog boundary cannot mask another known deposit.
+    pub fn preview_mine_deposit(&self, player: Player, at: Pos) -> Option<Pos> {
+        let sight = self.planning_sight();
+        self.find_deposit(at, |p| {
+            self.visible(player, p) && sight.is_none_or(|w| !w.unknown_ground(player, p))
+        })
     }
 
     fn find_deposit(&self, at: Pos, known: impl Fn(Pos) -> bool) -> Option<Pos> {
@@ -140,8 +149,15 @@ impl World {
         docks
     }
 
-    pub(super) fn validate_harvest(&self, unit: &Unit, at: Pos) -> Result<(), Error> {
-        if !self.standable(at) {
+    pub(super) fn validate_harvest(
+        &self,
+        unit: &Unit,
+        at: Pos,
+        provisional: bool,
+    ) -> Result<(), Error> {
+        // The visible anchor may contain ore even when a cliff depends
+        // on an unexplored corner. Recheck ground when applying the order.
+        if !provisional && !self.standable(at) {
             return Err(Error::Blocked);
         }
         if unit.is_carrier() && !self.tutorial_ucs() {
@@ -337,11 +353,59 @@ fn hidden_ore_never_masks_a_visible_deposit_in_the_preview() {
         assert!(!w.visible(player, hidden));
         let before = w.snapshot();
         assert_eq!(w.visible_mine_deposit(player, site), Some(visible));
+        assert_eq!(w.preview_mine_deposit(player, site), Some(visible));
         assert_eq!(
             w.mine_deposit(site),
             Some(if ore == 0 { visible } else { hidden })
         );
         assert_eq!(w.snapshot(), before);
+    }
+}
+
+#[test]
+fn mine_preview_waits_for_all_corners_of_visible_ore() {
+    use crate::land::Land;
+    let owner = Player(1);
+    let site = Pos { x: 11, y: 11 };
+    let ore = Pos { x: 15, y: 15 };
+    let other_site = Pos { x: 12, y: 15 };
+    let fallback = Pos { x: 8, y: 16 };
+    let peak = Pos { x: 16, y: 16 };
+    for height in [0u16, 180] {
+        let mut bytes = vec![0; 32 + 7 * 32 * 32 + 4];
+        bytes[0] = 32;
+        bytes[4] = 32;
+        let offset = 32 + 2 * usize::from(peak.y * 32 + peak.x);
+        bytes[offset..offset + 2].copy_from_slice(&height.to_le_bytes());
+        let land = Land::parse(&bytes, None)
+            .unwrap()
+            .with_deposit(ore.x, ore.y, 80)
+            .with_deposit(fallback.x, fallback.y, 65);
+        let mut w = World::new(land, 12);
+        w.spawn(owner, Pos { x: 10, y: 10 }).unwrap();
+        w.spawn(Player(0), Pos { x: 28, y: 28 }).unwrap();
+        w.set_builders(crate::world::tests::builder_recipe())
+            .unwrap();
+        let available = (height == 0).then_some(ore);
+        assert_eq!(w.preview_mine_deposit(owner, site), available);
+        w.enable_fog().unwrap();
+        assert!(w.visible(owner, ore));
+        assert!(!w.explored(owner, peak));
+        let before = w.snapshot();
+        assert_eq!(w.mine_deposit(site), available);
+        assert_eq!(w.visible_mine_deposit(owner, site), available);
+        assert_eq!(w.preview_mine_deposit(owner, site), None);
+        assert_eq!(w.preview_mine_deposit(owner, other_site), Some(fallback));
+        assert_eq!(w.snapshot(), before);
+
+        w.show_player_area(peak, 4);
+        assert!(w.explored_corners(owner, ore));
+        assert!(!w.visible(owner, peak));
+        assert_eq!(w.preview_mine_deposit(owner, site), available);
+        assert_eq!(
+            w.preview_mine_deposit(owner, other_site),
+            Some(available.unwrap_or(fallback))
+        );
     }
 }
 

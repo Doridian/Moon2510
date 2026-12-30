@@ -1971,6 +1971,13 @@ checks each order separately. If the destination is impossible, the
 unit keeps its previous order. Once explored, unsuitable destinations
 are flagged immediately.
 
+In fogged skirmishes a building site needs sight of each occupied tile
+and prior exploration of the terrain corners. For an irregular building
+the empty parts of the footprint do not count. The mine preview waits
+until it can see ore and knows the terrain around it. An attack aimed
+at a visible target may still fail when the turn starts if the target
+has moved out of sight or been destroyed.
+
 On placement maps, press the top-row **0** to cycle through your ships.
 An assigned control group takes priority. The terminal distinguishes armed
 and unarmed ships. The tactical view shows a pointed bow and a square stern

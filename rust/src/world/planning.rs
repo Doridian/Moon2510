@@ -1,6 +1,6 @@
 //! Validate a batch locally without testing terrain outside the displayed fog.
 //! The provisional world is private and cannot be stepped or saved.
-use super::{Command, Domain, Error, Layer, Player, Pos, Unit, UnitId, World};
+use super::{Building, Command, Domain, Error, Layer, Player, Pos, Unit, UnitId, World};
 
 pub struct OrderPreview<'a> {
     draft: World,
@@ -23,6 +23,38 @@ impl World {
         (self.fog_enabled() && (self.generic_skirmish() || self.builder_skirmish())).then_some(self)
     }
 
+    /// Both local clients offer construction only on a scouted footprint.
+    /// Test the public bounds before converting signed offsets to tiles.
+    /// Execution and bot planning retain their own placement checks.
+    pub fn check_site_sight(
+        &self,
+        viewer: Player,
+        building: Building,
+        at: Pos,
+    ) -> Result<(), Error> {
+        if self.planning_sight().is_none() {
+            return Ok(());
+        }
+        let shape = self
+            .construction_footprint(building)
+            .ok_or(Error::WrongUnitType)?;
+        if !shape.fits(
+            at,
+            self.land.width(),
+            self.land.height(),
+            self.land.border(),
+        ) {
+            return Err(Error::Blocked);
+        }
+        if shape
+            .tiles(at)
+            .any(|p| !self.visible(viewer, p) || self.unknown_ground(viewer, p))
+        {
+            return Err(Error::UnscoutedSite);
+        }
+        Ok(())
+    }
+
     /// Keep the public map limits. Never let an unknown surface corner
     /// decide whether a destination is offered by the local planner.
     pub(crate) fn unknown_ground(&self, viewer: Player, at: Pos) -> bool {
@@ -43,6 +75,11 @@ impl World {
 
 impl OrderPreview<'_> {
     pub fn push(&mut self, command: Command) -> Result<(), Error> {
+        if let Command::Construct { building, at, .. } = command
+            && let Some(shown) = self.sight
+        {
+            shown.check_site_sight(self.viewer, building, at)?;
+        }
         self.draft
             .issue_with_sight(self.viewer, command, self.sight)
     }
@@ -62,6 +99,52 @@ pub(super) fn provisional(sight: Option<&World>, unit: &Unit, to: Pos) -> bool {
 mod tests {
     use super::*;
     use crate::land::Land;
+
+    #[test]
+    fn visible_wide_site_waits_for_the_far_corner_without_changing_execution() {
+        let owner = Player(1);
+        let at = Pos { x: 12, y: 12 };
+        let peak = Pos { x: 16, y: 12 };
+        let building = Building::Mine;
+        for rise in [0, 180] {
+            let mut bytes = vec![0; 32 + 7 * 32 * 32 + 4];
+            bytes[0] = 32;
+            bytes[4] = 32;
+            bytes[32 + 2 * (12 * 32 + 16)] = rise;
+            let mut w = World::new(Land::parse(&bytes, None).unwrap(), 12);
+            w.spawn(Player(0), Pos { x: 28, y: 28 }).unwrap();
+            let unit = w.spawn(owner, Pos { x: 11, y: 11 }).unwrap();
+            let mut recipe = crate::world::tests::builder_recipe();
+            let shape = crate::mesh::Footprint::decode(0x3000_000f).unwrap();
+            recipe.buildings[building as usize].footprint = shape;
+            w.set_builders(recipe).unwrap();
+            w.enable_fog().unwrap();
+            assert!(shape.tiles(at).all(|p| w.visible(owner, p)));
+            assert!(!w.explored(owner, peak));
+            let command = Command::Construct { unit, building, at };
+            let expected = if rise == 0 {
+                Ok(())
+            } else {
+                Err(Error::Blocked)
+            };
+            assert_eq!(w.clone().issue(owner, command), expected);
+            assert_eq!(
+                w.preview_orders(owner, &w).push(command),
+                Err(Error::UnscoutedSite)
+            );
+            let shown = w.clone();
+            w.show_player_area(peak, 4);
+            assert_eq!(
+                w.preview_orders(owner, &shown).push(command),
+                Err(Error::UnscoutedSite)
+            );
+            assert_eq!(w.preview_orders(owner, &w).push(command), expected);
+            assert_eq!(
+                w.check_site_sight(owner, building, Pos { x: u16::MAX, y: 12 }),
+                Err(Error::Blocked)
+            );
+        }
+    }
 
     #[test]
     fn rally_checks_only_the_displayed_terrain_until_the_turn_boundary() {
@@ -97,3 +180,6 @@ mod tests {
         assert_eq!(world.snapshot(), before);
     }
 }
+
+#[cfg(test)]
+mod attack_test;

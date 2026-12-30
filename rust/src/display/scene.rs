@@ -3204,7 +3204,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         } else if !w.can_switch_power(u.id()) && !w.powered(u.id()) {
             format!("{name}  NO POWER")
         } else if building == Building::Mine {
-            if let Some(at) = w.visible_mine_deposit(u.player(), u.pos()) {
+            if let Some(at) = w.preview_mine_deposit(u.player(), u.pos()) {
                 format!("MINE  ORE AT {},{}", at.x, at.y)
             } else {
                 "MINE  NO ORE IN SIGHT".into()

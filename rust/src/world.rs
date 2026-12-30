@@ -676,6 +676,7 @@ pub enum Error {
     InvalidVisionSetup,
     InvalidTutorialCredits,
     Blocked,
+    UnscoutedSite,
     Occupied,
     UnknownUnit,
     WrongOwner,
@@ -711,6 +712,7 @@ impl fmt::Display for Error {
             }
             Self::InvalidPlayer => "player outside the 16 slots",
             Self::Blocked => "position outside dry playable terrain",
+            Self::UnscoutedSite => "scout the entire building site first",
             Self::Occupied => "position already occupied",
             Self::UnknownUnit => "unit does not exist",
             Self::WrongUnitType => "this unit cannot execute the requested command",
@@ -1644,10 +1646,17 @@ impl World {
                 Err(Error::Blocked)
             }
             Order::Route(route) => self.validate_route(unit, route, destination),
-            Order::Harvest(at) => self.validate_harvest(unit, at),
+            Order::Harvest(at) => sight.unwrap_or(self).validate_harvest(
+                unit,
+                at,
+                planning::provisional(sight, unit, at),
+            ),
             Order::Attack(target) => {
-                let enemy = self.unit(target).ok_or(Error::UnknownUnit)?;
-                if unit.layer != enemy.layer || !self.visible_unit(unit.player, enemy) {
+                // A target can leave view or die between the displayed tick
+                // and the boundary. Only execution consults that later state.
+                let shown = sight.unwrap_or(self);
+                let enemy = shown.unit(target).ok_or(Error::UnknownUnit)?;
+                if unit.layer != enemy.layer || !shown.visible_unit(unit.player, enemy) {
                     return Err(Error::UnknownUnit);
                 }
                 if self.tutorial_ed2() {
@@ -1731,7 +1740,7 @@ impl World {
             Command::Produce { unit } if self.lc4() => return self.lc4_produce(player, unit),
             Command::Produce { unit } => return self.queue_vehicle(player, unit),
             Command::ProduceCourier { unit } => return self.queue_courier(player, unit),
-            Command::Harvest { at, .. } if !self.visible(player, at) => {
+            Command::Harvest { at, .. } if !sight.unwrap_or(self).visible(player, at) => {
                 return Err(Error::NoResources);
             }
             Command::Harvest { unit, at } => (unit, Order::Harvest(at)),

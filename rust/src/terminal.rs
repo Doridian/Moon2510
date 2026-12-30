@@ -1081,7 +1081,12 @@ pub(crate) fn build_sites(world: &World, unit: UnitId, building: Building) -> Ve
     anchors
         .into_iter()
         .map(|(y, x)| Pos { x, y })
-        .filter(|&at| world.can_place(unit, building, at))
+        .filter(|&at| {
+            world
+                .check_site_sight(builder.player(), building, at)
+                .is_ok()
+                && world.can_place(unit, building, at)
+        })
         .collect()
 }
 
@@ -2267,7 +2272,7 @@ fn draw_on(
                 }
             }
             None if u.building() == Some(Building::Mine) => {
-                match world.visible_mine_deposit(player, u.pos()) {
+                match world.preview_mine_deposit(player, u.pos()) {
                     Some(at) => writeln!(out, "Mine, visible ore at {},{}", at.x, at.y)?,
                     None => writeln!(out, "Mine, no ore in sight")?,
                 }

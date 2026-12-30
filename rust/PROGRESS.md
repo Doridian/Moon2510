@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 122 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52843029996) at `d428b2bb` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 123 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52843792917) at `63e02f06` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -74,6 +74,20 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Fogged orders at rules 124
+
+- The local order planner uses the displayed tick for target sight,
+  direct harvesting and construction checks. Human mine hints consider
+  only visible ore with known corners. Bot and execution rules stay
+  unchanged. Tests cover enemy movement in both directions across a
+  sight boundary, a confirmed casualty, a four-cell construction mask,
+  a real right-click during movement and a terminal harvest probe.
+- Strict Clippy, 1,116 headless tests, 558 client tests, 19 Metal
+  checks and nine screenshot checks passed.
+- All 388 rules 123 files from Linux x86-64 and Windows MSVC matched
+  the local Mac. The [hosted comparison](https://github.com/Doridian/Moon2510/actions/runs/52843792917)
+  passed including replay of mixed native recovery files.
 
 ### Mirrored terrain and rules 124 verification
 
