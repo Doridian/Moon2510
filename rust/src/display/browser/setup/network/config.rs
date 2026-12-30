@@ -1,7 +1,18 @@
 //! Convert a skirmish preview into the same options as a direct host or join.
 use crate::Result;
 use crate::options::{Mode, Options};
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, SocketAddr};
+
+// Remote seats are a snapshot for this endpoint, never local bot orders.
+pub(super) struct Roster {
+    pub(super) bots: Vec<u8>,
+    pub(super) open: Vec<u8>,
+    pub(super) turns: u32,
+}
+
+fn allow_query(opts: &Options) -> bool {
+    opts.load.is_none() && opts.recover.is_none() && opts.bots.is_empty()
+}
 
 pub(super) struct Config {
     pub(super) hosting: bool,
@@ -10,6 +21,8 @@ pub(super) struct Config {
     pub(super) slot: u8,
     pub(super) host_slot: u8,
     pub(super) auto: bool,
+    pub(super) roster: Option<Roster>,
+    query_allowed: bool,
     peer_slots: Vec<u8>,
 }
 
@@ -25,6 +38,8 @@ impl Config {
             slot: peer_slots.get(1).copied().unwrap_or(1),
             host_slot: peer_slots.first().copied().unwrap_or(0),
             auto: matches!(opts.mode, Mode::Demo),
+            roster: None,
+            query_allowed: allow_query(opts),
             peer_slots,
         }
     }
@@ -51,40 +66,72 @@ impl Config {
         }
         opts.bots = ids.to_vec();
         opts.bots.sort_unstable();
+        self.query_allowed = allow_query(opts);
         self.peer_slots = peers;
         Ok(())
     }
 
     pub(super) fn toggle_role(&mut self) {
+        self.roster = None;
         self.hosting = !self.hosting;
     }
 
+    pub(super) fn can_fetch(&self) -> bool {
+        !self.hosting && self.query_allowed
+    }
+
+    pub(super) fn adopt(&mut self, count: u8, host: u8, bots: u16, open: u16, turns: u32) {
+        // The picker validated the host's settings before replacing its preview.
+        self.peer_slots = (0..count).collect();
+        self.host_slot = host;
+        let slots = |mask: u16| {
+            (0..count)
+                .filter(|&id| mask & (1 << id) != 0)
+                .collect::<Vec<_>>()
+        };
+        let open = slots(open);
+        if !open.contains(&self.slot)
+            && let Some(&first) = open.first()
+        {
+            self.slot = first;
+        }
+        self.roster = Some(Roster {
+            bots: slots(bots),
+            open,
+            turns,
+        });
+    }
+
     pub(super) fn rotate_slot(&mut self, host: bool, next: bool) {
-        let count = self.peer_slots.len();
+        if host {
+            self.roster = None;
+        }
+        let slots = self.roster.as_ref().map_or(&self.peer_slots, |r| &r.open);
+        let count = slots.len();
         if count < 2 {
             return;
         }
         let step = if next { 1 } else { count - 1 };
         let current = if host { self.host_slot } else { self.slot };
-        let Some(index) = self.peer_slots.iter().position(|&id| id == current) else {
+        let Some(index) = slots.iter().position(|&id| id == current) else {
             return;
         };
         let candidate = (index + step) % count;
         if host {
-            let new_host = self.peer_slots[candidate];
+            let new_host = slots[candidate];
             if new_host == self.slot {
                 self.slot = self.host_slot;
             }
             self.host_slot = new_host;
         } else {
-            self.slot = self.peer_slots[candidate];
+            self.slot = slots[candidate];
             if self.slot == self.host_slot {
-                self.slot = self.peer_slots[(candidate + step) % count];
+                self.slot = slots[(candidate + step) % count];
             }
         }
     }
 
-    pub(super) fn options(&self, opts: &Options) -> Result<Options> {
+    pub(super) fn endpoint(&self) -> Result<SocketAddr> {
         let address = self
             .address
             .parse::<Ipv4Addr>()
@@ -98,6 +145,11 @@ impl Config {
             .ok()
             .filter(|&port| port != 0 && self.port.bytes().all(|b| b.is_ascii_digit()))
             .ok_or("Port must be 1 to 65535")?;
+        Ok(SocketAddr::new(address.into(), port))
+    }
+
+    pub(super) fn options(&self, opts: &Options) -> Result<Options> {
+        let endpoint = self.endpoint()?.to_string();
         let players = opts.players.unwrap_or(2);
         if !(2..=16).contains(&players) {
             return Err("Choose 2 to 16 players".into());
@@ -122,7 +174,13 @@ impl Config {
         if !self.hosting && (self.slot == self.host_slot || self.slot >= players) {
             return Err("Choose a free guest slot".into());
         }
-        let endpoint = format!("{address}:{port}");
+        if self
+            .roster
+            .as_ref()
+            .is_some_and(|r| !r.open.contains(&self.slot))
+        {
+            return Err("That guest slot is unavailable. Press F to refresh.".into());
+        }
         let mut game = opts.clone();
         game.mode = if self.hosting {
             Mode::Host(endpoint)
@@ -131,6 +189,10 @@ impl Config {
         };
         game.slot = (!self.hosting).then_some(self.slot);
         game.host_slot = Some(self.host_slot);
+        // A remote limit belongs only to the current guest connection.
+        if let Some(roster) = &self.roster {
+            game.turns = Some(roster.turns);
+        }
         game.auto = self.auto;
         game.setup = false;
         game.window = true;

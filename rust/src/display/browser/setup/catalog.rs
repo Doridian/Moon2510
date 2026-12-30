@@ -17,6 +17,7 @@ pub(super) fn map_label(opts: &Options) -> String {
     let name = match &opts.map {
         Map::Mission(_, name) | Map::Loose(name) => file_name(name),
         _ if opts.builders => return "Basin / Builders".into(),
+        Map::Flat => return "Flat".into(),
         _ => return "Arena".into(),
     };
     let stem = match name.rsplit_once('.') {

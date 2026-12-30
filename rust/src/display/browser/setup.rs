@@ -5,6 +5,11 @@ mod bot_tests;
 mod builder_tests;
 mod catalog;
 mod design;
+mod fetch;
+#[cfg(test)]
+mod fetch_installed;
+#[cfg(test)]
+mod fetch_tests;
 #[cfg(test)]
 mod map_tests;
 mod network;
@@ -61,6 +66,7 @@ pub(super) struct Setup {
     network: Option<Network>,
     draft: Option<teams::Draft>,
     waiting: Option<Waiting>,
+    fetch: Option<fetch::Query>,
     // A rolling checkpoint may change while editing the address or retrying.
     // Every launch from this screen uses exactly the data we inspected.
     recovery: Option<Arc<[u8]>>,
@@ -110,6 +116,7 @@ impl Setup {
                 focus: 0,
                 error: None,
                 waiting: None,
+                fetch: None,
                 recovery,
             });
         }
@@ -131,6 +138,7 @@ impl Setup {
             network: None,
             recovery: None,
             waiting: None,
+            fetch: None,
         })
     }
 
@@ -347,6 +355,9 @@ impl Picker for Setup {
     const QUIT: Action = Action::Quit;
 
     fn key(&self, key: KeyCode) -> Option<Action> {
+        if self.fetch.is_some() {
+            return (key == KeyCode::Escape).then_some(Action::Cancel);
+        }
         if let Some(waiting) = &self.waiting {
             return waiting.key(key).map(|()| Action::Cancel);
         }
@@ -374,6 +385,10 @@ impl Picker for Setup {
     }
 
     fn click(&self, c: &Canvas, [x, y]: [f32; 2]) -> Option<Action> {
+        if self.fetch.is_some() {
+            return (self.network.as_ref()?.click(c, [x, y]) == Some(network::Input::Back))
+                .then_some(Action::Cancel);
+        }
         if let Some(waiting) = &self.waiting {
             return waiting.click(c, [x, y]).map(|()| Action::Cancel);
         }
@@ -448,6 +463,7 @@ impl Picker for Setup {
                 self.network = None;
                 Ok(None)
             }
+            Action::Edit(network::Input::Fetch) => self.fetch_settings().map(|()| None),
             Action::Edit(network::Input::Start) => {
                 let opts = self.network.as_ref()?.options(&self.opts);
                 opts.and_then(|options| {
@@ -463,6 +479,7 @@ impl Picker for Setup {
                 // Dropping the monitor closes pending admissions. Retain the
                 // form so a guest can retry with a different address or slot.
                 self.waiting = None;
+                self.fetch = None;
                 Ok(None)
             }
             Action::Start => self.launch_data().and_then(|data| {
@@ -487,6 +504,16 @@ impl Picker for Setup {
         if let Some(waiting) = &mut self.waiting {
             return waiting.poll(window, events);
         }
+        if self.fetch.is_some() {
+            let pending = self.poll_fetch();
+            if pending {
+                events.set_control_flow(ControlFlow::WaitUntil(
+                    super::presentation_time() + std::time::Duration::from_millis(30),
+                ));
+                return None;
+            }
+            window.request_redraw();
+        }
         events.set_control_flow(ControlFlow::Wait);
         None
     }
@@ -501,7 +528,11 @@ impl Picker for Setup {
                 &self.opts,
                 self.terrain,
                 self.game.world().tick(),
-                self.error.as_deref(),
+                if self.fetch.is_some() {
+                    Some("Reading host settings...  Esc cancels")
+                } else {
+                    self.error.as_deref()
+                },
             );
         }
         let x = (c.w - 1200.) * 0.5;

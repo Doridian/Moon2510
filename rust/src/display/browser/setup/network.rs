@@ -12,6 +12,7 @@ use config::Config;
 pub(in crate::display::browser) enum Input {
     Back,
     Start,
+    Fetch,
     Focus(usize),
     Change(usize, bool),
     Insert(char),
@@ -69,6 +70,25 @@ impl Network {
         self.config.options(opts)
     }
 
+    pub(super) fn query_address(&self) -> Result<std::net::SocketAddr> {
+        if !self.config.can_fetch() {
+            return Err("Join a fresh skirmish without local bots to fetch host settings.".into());
+        }
+        self.config.endpoint()
+    }
+
+    pub(super) fn adopt(&mut self, settings: &moon2510::peer::HostSettings) {
+        self.config.adopt(
+            settings.count,
+            settings.host,
+            settings.bots,
+            settings.open,
+            settings.turns,
+        );
+        self.focus = GUEST;
+        self.caret = None;
+    }
+
     fn active(&self, i: usize) -> bool {
         i != GUEST || !self.config.hosting
     }
@@ -79,6 +99,7 @@ impl Network {
         }
         let edit = matches!(self.focus, ADDRESS | PORT);
         Some(match key {
+            KeyCode::KeyF if self.config.can_fetch() => Input::Fetch,
             KeyCode::KeyB if self.config.hosting => Input::Bots(bots::Edit::Open),
             KeyCode::Escape => Input::Back,
             KeyCode::Enter | KeyCode::NumpadEnter => Input::Start,
@@ -112,6 +133,9 @@ impl Network {
         }
         if self.config.hosting && hit(super::NETWORK) {
             return Some(Input::Bots(bots::Edit::Open));
+        }
+        if self.config.can_fetch() && hit(super::NETWORK) {
+            return Some(Input::Fetch);
         }
         if hit(BACK) {
             return Some(Input::Back);
@@ -201,6 +225,9 @@ impl Network {
             }
             _ => return,
         });
+        if matches!(input, Input::Clear(_) | Input::Backspace | Input::Insert(_)) {
+            cfg.roster = None;
+        }
     }
 
     pub(super) fn draw(
@@ -219,9 +246,9 @@ impl Network {
         let cfg = &self.config;
         c.rect(0., 0., c.w, c.h, INK);
         c.text(x + 40., y + 35., "SKIRMISH", 3.4, PAPER);
-        if !opts.bots.is_empty() {
-            let slots = opts
-                .bots
+        let bots = cfg.roster.as_ref().map_or(&opts.bots, |r| &r.bots);
+        if !bots.is_empty() {
+            let slots = bots
                 .iter()
                 .map(|id| format!("P{id}"))
                 .collect::<Vec<_>>()
@@ -237,6 +264,10 @@ impl Network {
             "NETWORK MATCH"
         };
         c.text(x + 40., y + 78., mode, 1.5, CYAN);
+        if let Some(roster) = &cfg.roster {
+            let label = format!("HOST SETTINGS   {} OPEN", roster.open.len());
+            c.text(x + 300., y + 78., &label, 1.4, PAPER);
+        }
         if recovery || opts.load.is_some() {
             // Recovery negotiates the shared tick with peers after connection.
             let kind = if recovery { "LOCAL" } else { "SAVED" };
@@ -336,7 +367,14 @@ impl Network {
                 );
             }
         }
-        summary(c, opts, terrain_id, x + 730., y + 112.);
+        summary_with_turns(
+            c,
+            opts,
+            terrain_id,
+            x + 730.,
+            y + 112.,
+            cfg.roster.as_ref().map(|r| r.turns),
+        );
         c.text(
             x + 40.,
             y + 565.,
@@ -350,6 +388,10 @@ impl Network {
             "Loopback is local only. To host on a LAN, enter this computer's LAN IPv4 address."
         } else if cfg.hosting {
             "Give each guest a different slot. Share your reachable IPv4 address and port."
+        } else if cfg.roster.is_some() {
+            "Choose an open guest slot. F refreshes availability. Enter requests the slot."
+        } else if cfg.can_fetch() {
+            "Enter the host's IPv4 address and port. Press F to load settings before joining."
         } else {
             "Enter the host's IPv4 address and port. Choose a unique player slot."
         };
@@ -379,10 +421,21 @@ impl Network {
                 fg,
             );
         }
-        if cfg.hosting {
+        if cfg.hosting || cfg.can_fetch() {
             let [l, t, w, h] = super::NETWORK;
+            let label = if cfg.hosting {
+                "B  EDIT BOTS"
+            } else {
+                "F  Use host settings"
+            };
             c.rect(x + l, y + t, w, h, ACTIVE);
-            c.text(x + l + w / 2. - 108., y + t + 24., "B  EDIT BOTS", 2., CYAN);
+            c.text(
+                x + l + w / 2. - 9. * label.len() as f32,
+                y + t + 24.,
+                label,
+                2.,
+                CYAN,
+            );
             return;
         }
         c.text(
@@ -403,9 +456,22 @@ impl Network {
 }
 
 pub(super) fn summary(c: &mut Canvas, opts: &Options, terrain_id: u64, x: f32, y: f32) {
+    summary_with_turns(c, opts, terrain_id, x, y, None);
+}
+
+fn summary_with_turns(
+    c: &mut Canvas,
+    opts: &Options,
+    terrain_id: u64,
+    x: f32,
+    y: f32,
+    guest_turns: Option<u32>,
+) {
     c.rect(x, y, 430., 427., PANEL);
     c.text(x + 18., y + 19., "MATCH SETTINGS", 1.65, CYAN);
-    let turns = opts.turns.unwrap_or(if opts.builders { 4000 } else { 200 });
+    let turns = guest_turns
+        .or(opts.turns)
+        .unwrap_or(if opts.builders { 4000 } else { 200 });
     let rows = [
         ("Map", map_label(opts)),
         ("Terrain ID", format!("{terrain_id:016x}")),
@@ -458,6 +524,117 @@ mod tests {
         for &key in keys {
             form.apply(form.key(key).unwrap());
         }
+    }
+
+    #[test]
+    fn only_fresh_guests_without_local_bots_can_request_settings() -> Result<()> {
+        let canvas = Canvas::new(1200, 740);
+        let mut opts = setup();
+        let mut form = Network::new(&opts);
+        assert_eq!(form.key(KeyCode::KeyF), None);
+        assert!(form.query_address().is_err());
+        press(&mut form, &[KeyCode::Space]);
+        assert_eq!(form.key(KeyCode::KeyF), Some(Input::Fetch));
+        assert_eq!(form.click(&canvas, [450., 670.]), Some(Input::Fetch));
+        assert_eq!(form.query_address()?.to_string(), "127.0.0.1:2510");
+        form.config.address = "0.0.0.0".into();
+        assert!(form.query_address().is_err());
+        form.config.address = "192.0.2.8".into();
+        form.config.port = "65536".into();
+        assert!(form.query_address().is_err());
+        for mode in 0..3 {
+            let mut local = opts.clone();
+            match mode {
+                0 => local.load = Some("match.sav".into()),
+                1 => local.recover = Some("last.state".into()),
+                _ => local.bots = vec![3],
+            }
+            let mut form = Network::new(&local);
+            press(&mut form, &[KeyCode::Space]);
+            assert_eq!(form.key(KeyCode::KeyF), None);
+            assert_eq!(form.click(&canvas, [450., 670.]), None);
+            assert!(form.query_address().is_err());
+        }
+        let mut form = Network::new(&opts);
+        form.config.assign_bots(&mut opts, &[3])?;
+        press(&mut form, &[KeyCode::Space]);
+        assert_eq!(form.key(KeyCode::KeyF), None);
+        press(&mut form, &[KeyCode::Space]);
+        form.config.assign_bots(&mut opts, &[])?;
+        press(&mut form, &[KeyCode::Space]);
+        assert_eq!(form.key(KeyCode::KeyF), Some(Input::Fetch));
+        Ok(())
+    }
+
+    #[test]
+    fn fetched_seats_preserve_local_control_and_expire_on_manual_edits() -> Result<()> {
+        use moon2510::peer::{HostSettings, SkirmishMap};
+        let mut opts = setup();
+        let mut form = Network::new(&opts);
+        form.apply(Input::Change(ROLE, true));
+        form.apply(Input::Change(CONTROL, true));
+        form.config.port = "2501".into();
+        form.config.address = "192.0.2.8".into();
+        let mut settings = HostSettings {
+            map: SkirmishMap::Arena,
+            seed: 8,
+            turns: 150,
+            count: 6,
+            host: 1,
+            bots: 1 << 3,
+            open: (1 << 2) | (1 << 5),
+            teams: None,
+            fog: true,
+            design: None,
+            terrain: 42,
+            checksum: 71,
+        };
+        form.adopt(&settings);
+        opts.players = Some(settings.count);
+        opts.teams = None;
+        assert_eq!(form.config.slot, 2);
+        assert_eq!(form.config.roster.as_ref().unwrap().bots, [3]);
+        press(&mut form, &[KeyCode::ArrowLeft]);
+        assert_eq!(form.config.slot, 5);
+        settings.open |= 1;
+        form.adopt(&settings);
+        opts.turns = Some(29);
+        let joined = form.options(&opts)?;
+        assert_eq!(joined.turns, Some(150));
+        assert!(matches!(joined.mode, Mode::Join(addr) if addr == "192.0.2.8:2501"));
+        assert!(joined.auto && joined.bots.is_empty());
+        assert_eq!((joined.host_slot, joined.slot), (Some(1), Some(5)));
+        press(&mut form, &[KeyCode::ArrowRight]);
+        assert_eq!(form.config.slot, 0);
+        settings.open = 1 << 5;
+        form.adopt(&settings);
+        press(&mut form, &[KeyCode::ArrowRight]);
+        assert_eq!(form.config.slot, 5);
+        for field in [ADDRESS, PORT] {
+            form.adopt(&settings);
+            form.apply(Input::Focus(field));
+            press(&mut form, &[KeyCode::ArrowLeft]);
+            assert!(form.config.roster.is_some());
+            press(&mut form, &[KeyCode::Backspace]);
+            assert!(form.config.roster.is_none());
+            form.config.address = "192.0.2.8".into();
+            form.config.port = "2501".into();
+            assert_eq!(form.options(&opts)?.turns, Some(29));
+        }
+        form.adopt(&settings);
+        form.apply(Input::Change(ROLE, true));
+        assert_eq!(form.options(&opts)?.turns, Some(29));
+        form.apply(Input::Change(ROLE, true));
+        form.adopt(&settings);
+        form.apply(Input::Change(HOST, true));
+        assert!(form.config.roster.is_none());
+        assert_eq!(form.config.host_slot, 2);
+        form.apply(Input::Change(GUEST, false));
+        assert_eq!(form.config.slot, 4);
+        form.adopt(&settings);
+        form.apply(Input::Change(ROLE, true));
+        assert!(form.config.roster.is_none());
+        Ok(())
     }
 
     #[test]

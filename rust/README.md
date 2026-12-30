@@ -1709,16 +1709,23 @@ encryption. Use the same Rust build on all machines.
 
 ### Host or join from the window
 
-1. Run `cargo run --locked --features graphics -- skirmish`. Choose the
-   same map, player count, teams, fog and seed on each machine. Press
-   **N** or click **Network**. Compare the match settings on the right.
-2. Choose **Host** on one machine and **Join** on the others. The default
-   address `127.0.0.1` works on one machine. For LAN play enter the
-   host's local IPv4 address on all machines and use the same port.
-3. Agree on the host slot. Each guest picks a different free player slot.
-   Choose human or bot control independently on each machine.
-4. Press Enter. While waiting, Escape returns to the form so you can
-   correct the address or slot and try again.
+1. Run `cargo run --locked --features graphics -- skirmish`. For an
+   installed or loose map, select the same local map on each machine
+   and use the same construction mode.
+2. Press **N** or click **Network**. Choose **Host** on one machine and
+   **Join** on the others. Use `127.0.0.1` on one machine. For LAN play
+   enter the host's local IPv4 address and port on all machines.
+3. Set up the match and press Enter on the host. On each guest press
+   **F** or click **Use host settings**. Check the map, teams, fog, seed,
+   turn limit and available slots. You can also set up each copy manually.
+4. Choose a free guest slot and human or bot control. Press Enter to join.
+   Escape cancels the request or returns from waiting to the form.
+
+Previewing a fresh skirmish can switch between the built-in maps. It
+keeps local file paths and checks the terrain and starting state before
+changing the form. It leaves slots open until guests join, so two guests
+can see the same free slot. Refresh with **F** if another player takes it.
+For saves, recovery or scripted games, agree on settings and slots manually.
 
 Click a field or use Tab. Typing replaces the selected address or port.
 Left and Right move within the text. Backspace removes a digit or dot

@@ -9,8 +9,8 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 29 December 2026
 
-About **71%** of the full port is playable and tested, with a rough range
-of **60–76%**. This estimate weighs shared systems, campaign coverage and
+About **72%** of the full port is playable and tested, with a rough range
+of **61–77%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
@@ -74,6 +74,21 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Host settings previews
+
+- [Guest setup](src/display/browser/setup/fetch.rs) can import and
+  verify an advertised opening before taking a seat. The host serves
+  [bounded requests](src/peer/settings.rs) alongside normal admissions.
+  A preview's turn limit expires with the endpoint or guest role.
+- On Mac and Linux strict Clippy, 748 library, 68 terminal and 225
+  graphical tests passed. The 55 comparison files matched each other
+  and the previous rules 105 run. Mac also checked local installed
+  design selection and rejection of differing terrain or opening state.
+- A fragmented query from Mac to Linux returned the full seed, two
+  bot seats, teams, fog and the free slot. Joining with those settings
+  reproduced all 230 ticks, recording and save. A separate four-peer
+  game moved from Mac to Linux and matched all 225 ticks.
 
 ### Point rockets in skirmishes at rules 105
 

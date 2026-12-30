@@ -2,13 +2,16 @@
 //! In recovery a complete, compatible checkpoint offer is required before
 //! reserving a slot. Final agreement still involves every participant.
 use super::recovery::{self, Negotiation, Offer, Recovery};
+use super::settings::{self, HostSettings, SkirmishMap};
 use super::{
     Guests, HELLO_BYTES, Links, Peer, READY, TIMEOUT, configure, header, hello, invalid,
     parse_header, state_checksum,
 };
+use crate::land::Land;
 use crate::objective::Objective;
-use crate::session::Session;
+use crate::session::{Session, terrain_id};
 use crate::turns::MachineId;
+use crate::world::Player;
 use std::io::{self, Read, Write};
 use std::net::TcpStream;
 use std::time::Instant;
@@ -25,6 +28,7 @@ pub struct Lobby<'a> {
     opening: Opening<'a>,
     count: u8,
     bots: Vec<MachineId>,
+    settings: Option<HostSettings>,
     guests: Guests,
     pending: Vec<Pending>,
 }
@@ -43,6 +47,7 @@ impl<'a> Lobby<'a> {
             opening: Opening::Fresh(session, state_checksum(session)),
             count: count as u8,
             bots: Vec::new(),
+            settings: None,
             guests: Guests::new(),
             pending: Vec::new(),
         })
@@ -56,9 +61,74 @@ impl<'a> Lobby<'a> {
             count,
             opening: Opening::Recover(Box::new(offers)),
             bots: Vec::new(),
+            settings: None,
             guests: Guests::new(),
             pending: Vec::new(),
         })
+    }
+
+    /// Allow a guest to preview a new skirmish without joining. The caller
+    /// supplies the original terrain source, seed and effective turn limit.
+    /// Serve previews through `enqueue` and `poll`. Blocking `admit` expects a player.
+    pub fn with_settings(mut self, map: SkirmishMap, seed: u64, turns: u32) -> io::Result<Self> {
+        if self.settings.is_some() || !self.pending.is_empty() || !self.guests.is_empty() {
+            return Err(invalid("configure skirmish settings once before admission"));
+        }
+        let Opening::Fresh(game, checksum) = self.opening else {
+            return Err(invalid("recovery cannot advertise skirmish settings"));
+        };
+        let world = game.world();
+        if game.objective() != Objective::None
+            || world.tick() != 0
+            || !(world.generic_skirmish() || world.builder_skirmish())
+            || world.players().count() != usize::from(self.count)
+        {
+            return Err(invalid("settings require a fresh skirmish"));
+        }
+        // A skirmish has made no random draws before its first turn.
+        if world.random_state() != (seed ^ (seed >> 32)) as u32 {
+            return Err(invalid("seed differs from opening skirmish"));
+        }
+        let land = world.land();
+        let matches = match map {
+            SkirmishMap::Flat => {
+                world.generic_skirmish()
+                    && land == &Land::flat(32, 16).expect("flat map dimensions")
+            }
+            SkirmishMap::Arena => world.generic_skirmish() && land == &Land::arena(),
+            SkirmishMap::Basin => {
+                world.builder_skirmish() && world.factory_race().is_none() && land == &Land::basin()
+            }
+            SkirmishMap::Builders => world.builder_skirmish() && world.factory_race() == Some(2),
+            SkirmishMap::Loose | SkirmishMap::Mission => world.generic_skirmish(),
+        };
+        if !matches {
+            return Err(invalid("map differs from opening skirmish"));
+        }
+        self.settings = Some(HostSettings {
+            map,
+            seed,
+            turns,
+            count: self.count,
+            host: self.host.0,
+            // Reservations and admissions are sampled when the request arrives.
+            bots: 0,
+            open: 0,
+            teams: (0..self.count).map(|id| world.team(Player(id))).collect(),
+            fog: world.fog_enabled(),
+            design: world.factory_design(),
+            terrain: terrain_id(land),
+            checksum,
+        });
+        Ok(self)
+    }
+
+    fn settings_reply(&mut self) -> Option<[u8; settings::REPLY_BYTES]> {
+        let open = self.open_slots().fold(0, |mask, id| mask | (1 << id.0));
+        let info = self.settings.as_mut()?;
+        info.bots = self.bots.iter().fold(0, |mask, id| mask | (1 << id.0));
+        info.open = open;
+        Some(settings::encode(info))
     }
 
     /// Reserve skirmish slots for the host to control before admission.
@@ -134,6 +204,8 @@ impl<'a> Lobby<'a> {
             input: [0; HELLO_BYTES],
             offer: [0; recovery::OFFER],
             offered: 0,
+            reply: None,
+            replied: 0,
         });
         Ok(())
     }
@@ -149,34 +221,12 @@ impl<'a> Lobby<'a> {
         let greeting = header(self.host, self.host, self.count, magic, value);
         let mut i = 0;
         while i < self.pending.len() {
-            let pending = &mut self.pending[i];
-            let result = pending.exchange(&greeting, now).and_then(|ready| {
-                if !ready {
-                    return Ok(None);
+            match self.progress(i, now, &greeting, magic) {
+                Ok(Progress::Pending) => i += 1,
+                Ok(Progress::Query) => {
+                    self.pending.remove(i);
                 }
-                let (slot, other) =
-                    parse_header(&pending.input, self.host, self.host, self.count, magic)?;
-                check_guest(&self.bots, slot, &mut pending.stream)?;
-                match &mut self.opening {
-                    Opening::Fresh(_, state) => {
-                        if other != *state {
-                            return Err(invalid("different starting state or map"));
-                        }
-                        pending.stream.set_nonblocking(false)?;
-                    }
-                    Opening::Recover(offers) => {
-                        if !pending.read_offer()? {
-                            return Ok(None);
-                        }
-                        pending.stream.set_nonblocking(false)?;
-                        offers.accept(slot, other, pending.offer)?;
-                    }
-                }
-                Ok(Some(slot))
-            });
-            match result {
-                Ok(None) => i += 1,
-                Ok(Some(slot)) => {
+                Ok(Progress::Admit(slot)) => {
                     let guest = self.pending.remove(i);
                     results.push(self.insert(slot, guest.stream));
                 }
@@ -187,6 +237,56 @@ impl<'a> Lobby<'a> {
             }
         }
         results
+    }
+
+    fn progress(
+        &mut self,
+        i: usize,
+        now: Instant,
+        greeting: &[u8; HELLO_BYTES],
+        magic: [u8; 4],
+    ) -> io::Result<Progress> {
+        if !self.pending[i].exchange(greeting, now)? {
+            return Ok(Progress::Pending);
+        }
+        if self.pending[i].input == settings::REQUEST {
+            // No slot, recovery offer or READY byte. Freeze the entire reply
+            // before the first write even if the socket would block.
+            if self.pending[i].reply.is_none() {
+                let Some(bytes) = self.settings_reply() else {
+                    return Ok(Progress::Query);
+                };
+                self.pending[i].reply = Some(bytes);
+            }
+            let pending = &mut self.pending[i];
+            let bytes = pending.reply.as_ref().expect("frozen settings");
+            return Ok(
+                if write_part(&mut pending.stream, bytes, &mut pending.replied)? {
+                    Progress::Query
+                } else {
+                    Progress::Pending
+                },
+            );
+        }
+        let pending = &mut self.pending[i];
+        let (slot, other) = parse_header(&pending.input, self.host, self.host, self.count, magic)?;
+        check_guest(&self.bots, slot, &mut pending.stream)?;
+        match &mut self.opening {
+            Opening::Fresh(_, state) => {
+                if other != *state {
+                    return Err(invalid("different starting state or map"));
+                }
+                pending.stream.set_nonblocking(false)?;
+            }
+            Opening::Recover(offers) => {
+                if !pending.read_offer()? {
+                    return Ok(Progress::Pending);
+                }
+                pending.stream.set_nonblocking(false)?;
+                offers.accept(slot, other, pending.offer)?;
+            }
+        }
+        Ok(Progress::Admit(slot))
     }
 
     /// Guests send nothing further until receiving READY or the complete offer list.
@@ -262,6 +362,12 @@ fn waiting(stream: &TcpStream) -> io::Result<()> {
     }
 }
 
+enum Progress {
+    Pending,
+    Query,
+    Admit(MachineId),
+}
+
 struct Pending {
     stream: TcpStream,
     began: Instant,
@@ -270,6 +376,8 @@ struct Pending {
     input: [u8; HELLO_BYTES],
     offer: Offer,
     offered: usize,
+    reply: Option<[u8; settings::REPLY_BYTES]>,
+    replied: usize,
 }
 
 impl Pending {
@@ -287,16 +395,8 @@ impl Pending {
         if now.saturating_duration_since(self.began) >= TIMEOUT {
             return Err(io::ErrorKind::TimedOut.into());
         }
-        if self.sent < HELLO_BYTES {
-            match self.stream.write(&output[self.sent..]) {
-                Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
-                Ok(n) => self.sent += n,
-                Err(e) if retry(&e) => return Ok(false),
-                Err(e) => return Err(e),
-            }
-            if self.sent < HELLO_BYTES {
-                return Ok(false);
-            }
+        if !write_part(&mut self.stream, output, &mut self.sent)? {
+            return Ok(false);
         }
         if self.received == HELLO_BYTES {
             return Ok(true);
@@ -311,6 +411,18 @@ impl Pending {
     }
 }
 
+fn write_part(stream: &mut impl Write, bytes: &[u8], sent: &mut usize) -> io::Result<bool> {
+    if *sent < bytes.len() {
+        match stream.write(&bytes[*sent..]) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(n) => *sent += n,
+            Err(e) if retry(&e) => return Ok(false),
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(*sent == bytes.len())
+}
+
 fn retry(e: &io::Error) -> bool {
     matches!(
         e.kind(),
@@ -323,6 +435,215 @@ mod tests {
     use super::*;
     use crate::peer::tests::{match_for, sockets};
     use std::time::Duration;
+
+    #[test]
+    fn advertised_settings_must_match_a_fresh_skirmish() {
+        use SkirmishMap::*;
+        let host = MachineId(0);
+        let mut game = crate::skirmish::start(Land::arena(), None, 12).unwrap();
+        for map in [Flat, Basin, Builders] {
+            assert!(
+                Lobby::new(host, &game)
+                    .unwrap()
+                    .with_settings(map, 12, 30)
+                    .is_err()
+            );
+        }
+        assert!(
+            Lobby::new(host, &game)
+                .unwrap()
+                .with_settings(Arena, 13, 30)
+                .is_err()
+        );
+        assert!(
+            Lobby::recovery(host, Recovery::new(&game))
+                .unwrap()
+                .with_settings(Arena, 12, 30)
+                .is_err()
+        );
+        let tutorial = match_for(2).with_ed_tutorial(&[1, 2]).unwrap();
+        assert!(
+            Lobby::new(host, &tutorial)
+                .unwrap()
+                .with_settings(Mission, 42, 30)
+                .is_err()
+        );
+        let builders = crate::skirmish::builders(3, 12).unwrap();
+        for map in [Mission, Loose, Builders] {
+            assert!(
+                Lobby::new(host, &builders)
+                    .unwrap()
+                    .with_settings(map, 12, 30)
+                    .is_err()
+            );
+        }
+        let lobby = Lobby::new(host, &builders)
+            .unwrap()
+            .with_bots(&[MachineId(2)])
+            .unwrap()
+            .with_settings(Basin, 12, 30)
+            .unwrap();
+        assert!(lobby.open_slots().eq([MachineId(1)]));
+        let mut turns = crate::turns::Host::new(2).unwrap();
+        game.advance(turns.seal().unwrap()).unwrap();
+        assert!(
+            Lobby::new(host, &game)
+                .unwrap()
+                .with_settings(Arena, 12, 30)
+                .is_err()
+        );
+    }
+
+    fn finish_query(lobby: &mut Lobby<'_>, now: Instant) {
+        for _ in 0..2000 {
+            assert!(lobby.poll(now).is_empty());
+            if lobby.pending.is_empty() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        panic!("settings request did not complete");
+    }
+
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn fragmented_query_samples_open_slots_after_a_real_guest_joins() {
+        let now = Instant::now();
+        let host = MachineId(3);
+        let seed = u64::MAX - 7;
+        let game = crate::skirmish::start_match(Land::arena(), 4, None, seed)
+            .unwrap()
+            .with_teams(&[15, 2, 15, 2])
+            .unwrap()
+            .with_fog()
+            .unwrap();
+        let mut lobby = Lobby::new(host, &game)
+            .unwrap()
+            .with_settings(SkirmishMap::Arena, seed, 123)
+            .unwrap()
+            .with_bots(&[MachineId(2)])
+            .unwrap();
+        let (server, mut query) = sockets();
+        query.set_read_timeout(Some(TIMEOUT)).unwrap();
+        lobby.enqueue(server, now).unwrap();
+        query.write_all(&settings::REQUEST[..7]).unwrap();
+        assert!(lobby.poll(now).is_empty());
+        assert!(lobby.open_slots().eq([MachineId(0), MachineId(1)]));
+        let mut greeting = [0; HELLO_BYTES];
+        query.read_exact(&mut greeting).unwrap();
+        let checksum = state_checksum(&game);
+        assert_eq!(greeting, header(host, host, 4, *b"M25P", checksum));
+        let (server, mut guest) = sockets();
+        lobby.enqueue(server, now).unwrap();
+        guest
+            .write_all(&header(MachineId(0), host, 4, *b"M25P", checksum))
+            .unwrap();
+        assert_eq!(admission(&mut lobby, now).unwrap(), MachineId(0));
+        query.write_all(&settings::REQUEST[7..]).unwrap();
+        finish_query(&mut lobby, now);
+        let mut reply = [0; settings::REPLY_BYTES];
+        query.read_exact(&mut reply).unwrap();
+        assert_eq!(
+            reply,
+            settings::encode(&HostSettings {
+                map: SkirmishMap::Arena,
+                seed,
+                turns: 123,
+                count: 4,
+                host: 3,
+                bots: 0b0100,
+                open: 0b0010,
+                teams: Some(vec![15, 2, 15, 2]),
+                fog: true,
+                design: None,
+                terrain: terrain_id(game.world().land()),
+                checksum,
+            })
+        );
+        assert_eq!(query.read(&mut [0]).unwrap(), 0);
+        assert!(lobby.open_slots().eq([MachineId(1)]));
+        assert!(lobby.remove_disconnected().is_empty());
+        assert!(lobby.start().is_err());
+    }
+
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn partial_reply_keeps_one_roster_and_the_original_deadline() {
+        let now = Instant::now();
+        let host = MachineId(0);
+        let game = match_for(3);
+        let mut lobby = Lobby::new(host, &game)
+            .unwrap()
+            .with_settings(SkirmishMap::Loose, 42, 99)
+            .unwrap();
+        let frozen = lobby.settings_reply().unwrap();
+        // Model two sockets paused after a short write. A real loopback
+        // socket can normally buffer the entire message in one call.
+        let mut paused = |began| {
+            let (server, client) = sockets();
+            client.set_read_timeout(Some(TIMEOUT)).unwrap();
+            lobby.enqueue(server, began).unwrap();
+            let pending = lobby.pending.last_mut().unwrap();
+            pending.input = settings::REQUEST;
+            pending.sent = HELLO_BYTES;
+            pending.received = HELLO_BYTES;
+            pending.reply = Some(frozen);
+            let mut prefix = [0; 7];
+            assert!(
+                !write_part(&mut prefix.as_mut_slice(), &frozen, &mut pending.replied).unwrap()
+            );
+            assert_eq!(prefix, frozen[..7]);
+            client
+        };
+        let mut expired = paused(now);
+        let mut query = paused(now + Duration::from_secs(1));
+        let (server, mut guest) = sockets();
+        guest
+            .write_all(&header(
+                MachineId(1),
+                host,
+                3,
+                *b"M25P",
+                state_checksum(&game),
+            ))
+            .unwrap();
+        lobby.admit(server).unwrap();
+        assert_ne!(lobby.settings_reply().unwrap(), frozen);
+        let mut results = lobby.poll(now + TIMEOUT);
+        assert_eq!(results.len(), 1);
+        assert_eq!(
+            results.pop().unwrap().unwrap_err().kind(),
+            io::ErrorKind::TimedOut
+        );
+        finish_query(&mut lobby, now + TIMEOUT);
+        assert_eq!(expired.read(&mut [0]).unwrap(), 0);
+        let mut rest = Vec::new();
+        query.read_to_end(&mut rest).unwrap();
+        assert_eq!(rest, frozen[7..]);
+        assert!(lobby.open_slots().eq([MachineId(2)]));
+    }
+
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn recovery_and_unadvertised_lobbies_send_no_settings() {
+        let now = Instant::now();
+        let game = match_for(2);
+        let host = MachineId(0);
+        for mut lobby in [
+            Lobby::new(host, &game).unwrap(),
+            Lobby::recovery(host, Recovery::new(&game)).unwrap(),
+        ] {
+            let (server, mut query) = sockets();
+            query.set_read_timeout(Some(TIMEOUT)).unwrap();
+            lobby.enqueue(server, now).unwrap();
+            query.write_all(&settings::REQUEST).unwrap();
+            finish_query(&mut lobby, now);
+            let mut bytes = Vec::new();
+            query.read_to_end(&mut bytes).unwrap();
+            assert_eq!(bytes.len(), HELLO_BYTES);
+            assert!(lobby.open_slots().eq([MachineId(1)]));
+        }
+    }
 
     #[test]
     fn bots_require_distinct_skirmish_slots_and_a_remote_guest() {

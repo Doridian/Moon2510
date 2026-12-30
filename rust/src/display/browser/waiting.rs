@@ -51,9 +51,14 @@ impl Waiting {
         }
     }
 
+    #[cfg(test)]
+    pub(super) fn status(&self) -> NetworkStatus {
+        self.monitor.lock().unwrap().status.clone()
+    }
+
     // Start only once a window exists. A graphics initialization error
     // must not open a listener or claim a place on a remote host.
-    fn advance(&mut self) -> Result<Option<Prepared>> {
+    pub(super) fn advance(&mut self) -> Result<Option<Prepared>> {
         if let Some(options) = self.options.take() {
             let input = self.input.take();
             let progress = Progress(Some(Arc::downgrade(&self.monitor)));

@@ -21,7 +21,7 @@ use moon2510::deployment::Deployment;
 use moon2510::land::Land;
 use moon2510::mission::Mission;
 use moon2510::objective::Objective;
-use moon2510::peer::{Lobby, MAX_RECOVERY, Peer, Recovery};
+use moon2510::peer::{Lobby, MAX_RECOVERY, Peer, Recovery, SkirmishMap};
 use moon2510::replay::{self, Recorder};
 use moon2510::session::{Session, terrain_id};
 use moon2510::skirmish;
@@ -295,8 +295,26 @@ fn start_lobby<'a>(
     )
 }
 
+// Advertise settings only for freshly generated skirmishes. A save at
+// tick zero can still contain a different roster or deployment.
+fn fresh_map(opts: &options::Options) -> Option<SkirmishMap> {
+    if opts.load.is_some() || opts.recover.is_some() || opts.placements.is_some() {
+        return None;
+    }
+    match opts.map {
+        Map::Flat if opts.builders => Some(SkirmishMap::Basin),
+        Map::Flat => Some(SkirmishMap::Flat),
+        Map::Arena => Some(SkirmishMap::Arena),
+        Map::Loose(_) => Some(SkirmishMap::Loose),
+        Map::Mission(..) if opts.builders => Some(SkirmishMap::Builders),
+        Map::Mission(..) => Some(SkirmishMap::Mission),
+        Map::Campaign(..) | Map::Surface(..) | Map::Browse(_) => None,
+    }
+}
+
 fn connect(
     mode: &Mode,
+    settings: Option<(SkirmishMap, u64, u32)>,
     bots: &[u8],
     player: Player,
     host: MachineId,
@@ -328,8 +346,11 @@ fn connect(
     let (peer, game) = match mode {
         Mode::Host(addr) => match start {
             Start::Game(game) => {
-                let lobby =
-                    start_lobby(addr, host, Lobby::new(host, &game)?, bots, false, progress)?;
+                let mut lobby = Lobby::new(host, &game)?;
+                if let Some((map, seed, turns)) = settings {
+                    lobby = lobby.with_settings(map, seed, turns)?;
+                }
+                let lobby = start_lobby(addr, host, lobby, bots, false, progress)?;
                 (lobby.start()?, *game)
             }
             Start::Recover(state) => {
@@ -953,6 +974,7 @@ fn prepare_observed(
     progress: &Progress,
     input: Option<Start>,
 ) -> Result<Prepared> {
+    let advertised = fresh_map(&opts);
     let campaign = if let Map::Campaign(dir, name) = opts.map {
         opts.map = match active {
             Some(map) => map,
@@ -1214,7 +1236,22 @@ fn prepare_observed(
         }
     }
     drop(library);
-    let connection = connect(&opts.mode, &opts.bots, player, host, start, progress);
+    let remaining = if playback.is_some() {
+        u32::MAX
+    } else {
+        opts.turns.unwrap_or_else(|| {
+            let default = if default_slot == 1 || world.builder_skirmish() {
+                4000
+            } else {
+                200
+            };
+            surface.map_or(default, Surface::turns)
+        })
+    };
+    let settings = advertised.map(|map| (map, opts.seed.unwrap_or(2510), remaining));
+    let connection = connect(
+        &opts.mode, settings, &opts.bots, player, host, start, progress,
+    );
     // Release UI socket handles on errors too, even if the connection
     // diagnostic stays on screen until the player dismisses it.
     progress.handoff()?;
@@ -1240,20 +1277,7 @@ fn prepare_observed(
         peer,
         recovery,
         recording,
-        remaining: if playback.is_some() {
-            u32::MAX
-        } else {
-            opts.turns.unwrap_or_else(|| {
-                surface.map_or(
-                    if default_slot == 1 || builders {
-                        4000
-                    } else {
-                        200
-                    },
-                    Surface::turns,
-                )
-            })
-        },
+        remaining,
         detour: opts.detour,
         auto: playback.is_some() || opts.auto || matches!(opts.mode, Mode::Demo),
         playback,

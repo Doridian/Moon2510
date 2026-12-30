@@ -17,12 +17,14 @@
 
 mod lobby;
 mod recovery;
+mod settings;
 use crate::session::{RULES, Session, TICKS_PER_TURN, Tick, invalid, take};
 use crate::turns::{Host, MachineId, ORDERS_PER_MACHINE, OrderSource, Turn, TurnNo};
 use crate::wire::{MAX_FRAME, decode, encode};
 use crate::world::Command;
 pub use lobby::Lobby;
 pub use recovery::{MAX_RECOVERY, Recovery};
+pub use settings::{HostSettings, SkirmishMap, query_settings};
 use std::collections::BTreeMap;
 use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpStream};

@@ -183,10 +183,17 @@ explicit movement and targeting orders.
 ## Network setup
 
 The Rust skirmish form opens a direct TCP host or guest on an IPv4
-endpoint. Each participant configures the same scenario independently.
-The host checks the starting state before play. There is no discovery,
-public matchmaking or automatic settings download. The form shows the
-turn limit for comparison. That limit is local to each client.
+endpoint. A guest can request fresh skirmish settings over a separate
+connection. The optional M25I v1 request uses 21 bytes. Its 66-byte
+reply includes numerical settings, open and bot masks, terrain ID and
+starting checksum. It sends no paths or assets. The guest reconstructs
+the session locally. Ordinary admission still verifies the opening and
+claims the slot. A preview never reserves it. Recovery, loaded games,
+placements and scripts have no preview. There is no server discovery.
+
+The preview copies the host's turn limit. Limits still govern each
+client locally and manual joins can choose different ones. The default
+uses the actual world type, including a restored builder skirmish.
 
 The player chooses the rotating checkpoint path at launch. The setup
 screen holds a copy of the recovery file it read. Cancelling a failed
@@ -206,8 +213,8 @@ the file has since changed.
 ## Host-controlled skirmish slots
 
 A trusted Rust host can assign bot slots before admission. Guests still
-check the opening state and every committed tick. There is no roster
-broadcast. The host must tell guests which slots to choose. The host
+check the opening state and every committed tick. The roster is a
+snapshot. Refresh it before joining or agree on slots manually. The host
 submits ordinary commands for the bots in the same order as local play.
 No simulation or wire-format change was needed.
 
