@@ -1,5 +1,6 @@
 //! Only the render catalog consults replacement files. Index actual names once
 //! so archive strings never become paths, even on case-sensitive hosts.
+mod basin;
 use super::{Archive, Picture, Player, Result, geometry};
 use std::collections::BTreeMap;
 use std::fs;

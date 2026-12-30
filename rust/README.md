@@ -489,6 +489,10 @@ cargo run --locked --release --features graphics -- demo --builders --players 4 
 cargo run --locked --release --features graphics -- play --builders --players 3 --fog --window
 ```
 
+With the repository model pack, Basin displays a 3D base, power plant
+and refinery. **F10** toggles tactical symbols. Set `MOON_MODELS=off`
+to start without the pack. Each player can choose independently.
+
 Use `--builders` on every peer, including when resuming or replaying.
 Start with two to four players. Each starts with a builder and 1,500
 credits. The construction and carrier orders are the same as in the ED

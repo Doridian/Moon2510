@@ -1,5 +1,5 @@
-//! Exercise the repository's redrawn HQ without a local game installation.
-//! Only this test pairs the mesh directly with the synthetic Basin match.
+//! Exercise the bundled Basin base and a second, explicitly substituted
+//! headquarters mesh without a local game installation.
 use super::*;
 use crate::display::{App, gpu, tests::client};
 use moon2510::{
@@ -22,18 +22,33 @@ fn offscreen_triangle_bundled_hq_site_and_completed_base() -> Result<()> {
             .picture(name, Player(0))
             .ok_or_else(|| format!("missing HQ texture {name}"))?
     })?;
-    let mut state = client().state.unwrap();
-    state.game = skirmish::builders(2, 12)?.with_fog()?;
-    let saved = state.game.save();
-    let mut app = App::new(state);
-    app.model = Some(Arc::new(Models {
+    check_base(|_| Models {
         meshes: vec![base],
         products: vec![(
             Product::Skirmish(Player(0), builders::Kind::Structure(building)),
             0,
         )],
         ..Default::default()
-    }));
+    })
+}
+
+#[test]
+#[ignore = "requires a GPU adapter and the repository art/models directory"]
+fn offscreen_triangle_basin_base_from_pack() -> Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../art/models");
+    let artwork = Artwork::open(&root)?;
+    check_base(|game| artwork.basin_catalog(game).expect("Basin models"))
+}
+
+fn check_base(load: impl FnOnce(&Session) -> Models) -> Result<()> {
+    let building = Building::Base;
+    let mut state = client().state.unwrap();
+    state.game = skirmish::builders(2, 12)?.with_fog()?;
+    let saved = state.game.save();
+    let model = load(&state.game);
+    let index = model.preview_index(Player(0), building).unwrap();
+    let mut app = App::new(state);
+    app.model = Some(Arc::new(model));
     let at = Pos { x: 10, y: 9 };
     app.camera.following = None;
     app.camera.focus = [10.5, 9.5];
@@ -45,7 +60,7 @@ fn offscreen_triangle_bundled_hq_site_and_completed_base() -> Result<()> {
     let view = app.board_view(&canvas, state.game.world());
     app.cursor = view.center(at).map(|p| p * canvas.scale);
     app.frame(&mut canvas, state);
-    let ghost = canvas.placements.instances[&0][0];
+    let ghost = canvas.placements.instances[&index][0];
     assert_eq!(ghost.stage, Stage::Preview);
     let mut renderer = gpu::BoardRenderer::new(&app)?;
     let preview = renderer.rgba(&canvas)?;
@@ -80,7 +95,7 @@ fn offscreen_triangle_bundled_hq_site_and_completed_base() -> Result<()> {
             let state = app.state.as_ref().unwrap();
             let mut canvas = gpu::board_canvas();
             app.frame(&mut canvas, state);
-            let site = canvas.placements.instances[&0][0];
+            let site = canvas.placements.instances[&index][0];
             assert_eq!(site.stage, Stage::Constructing(0.5));
             assert_eq!(site.preview(), ghost);
             let halfway = renderer.rgba(&canvas)?;
@@ -92,7 +107,7 @@ fn offscreen_triangle_bundled_hq_site_and_completed_base() -> Result<()> {
     let state = app.state.as_ref().unwrap();
     let mut canvas = gpu::board_canvas();
     app.frame(&mut canvas, state);
-    let finished = canvas.placements.instances[&0][0];
+    let finished = canvas.placements.instances[&index][0];
     assert_eq!(finished.preview(), ghost);
     let built = renderer.rgba(&canvas)?;
     canvas.placements.instances.clear();

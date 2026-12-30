@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Built-in Basin artwork
+
+Basin uses the repository's EDBBA base, EDBPP power plant and EDBRE
+refinery models without a WD installation. The EDSLOT and EDBT detail
+surfaces have generated local materials when their textures are absent.
+Other missing textures disable just that model. Basin keeps single-tile
+footprints regardless of art. Installed construction still gets its
+masks from gameplay data and checks replacement compatibility.
+
 ## Ammunition indicators
 
 C++ can show ammo to friendly players. Rust restricts magazine levels

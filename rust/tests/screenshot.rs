@@ -582,3 +582,79 @@ fn frames_accept_a_single_checkpoint_and_stop_on_a_closed_encoder() {
     );
     assert!(!run.0.join("lost.save").exists());
 }
+
+#[test]
+#[ignore = "requires the repository model pack and a working GPU adapter or software Vulkan"]
+fn basin_art_changes_the_picture_but_preserves_every_turn() {
+    let run = Run::new("basin-models", "--builders");
+    let original = run.invoke(
+        &[
+            "demo",
+            "--players",
+            "4",
+            "--fog",
+            "--seed",
+            "12",
+            "--turns",
+            "40",
+            "--record",
+            "yard.rec",
+            "--save",
+            "original",
+            "--trace",
+        ],
+        0,
+    );
+    let read = |name: &str| fs::read(run.0.join(name)).unwrap();
+    let pack = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../art/models");
+    let capture = |models: &std::path::Path, png: &str, save: &str| {
+        let result = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+            .current_dir(&run.0)
+            .env("MOON_MODELS", models)
+            .args([
+                "replay",
+                "yard.rec",
+                "--builders",
+                "--camera",
+                "10",
+                "10",
+                "5",
+                "--screenshot",
+                "125",
+                png,
+                "--trace",
+                "--save",
+                save,
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert_eq!(result.stdout, original.stdout);
+        assert!(read(save) == read("original"));
+        image(&read(png))
+    };
+    let symbols = capture(std::path::Path::new("off"), "symbols.png", "symbols.save");
+    let buildings = capture(&pack, "base.png", "base.save");
+    // Ignore menus, timers and the minimap.
+    let changed = symbols
+        .as_chunks::<ROW>()
+        .0
+        .iter()
+        .zip(buildings.as_chunks::<ROW>().0)
+        .skip(90)
+        .take(570)
+        .flat_map(|(a, b)| {
+            a[30 * 4..1020 * 4]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(b[30 * 4..1020 * 4].as_chunks::<4>().0)
+        })
+        .filter(|(a, b)| a != b)
+        .count();
+    assert!(changed > 100, "only {changed} board pixels changed");
+}

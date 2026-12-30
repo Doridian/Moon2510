@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Basin without game data
+
+- [Building catalog](src/display/models/replacements/basin.rs) uses the
+  repository base, power plant and refinery models for each player. It
+  supplies two small generated materials for the parts that normally
+  need installed textures. Missing models still use symbols.
+- Linux passed 501 graphics tests, 15 filtered checks including the
+  Vulkan construction tests, nine export tests and strict Clippy. The
+  [Basin CLI test](tests/screenshot.rs) compares the actual four-player
+  match with and without art. Tick 125 looks different. All 200 ticks
+  of trace output and the final save match.
+
 ### Review a fight across the edge of replay history
 
 - [Replay review](src/display/review.rs) keeps a visual state for
