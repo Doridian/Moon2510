@@ -1,11 +1,10 @@
-//! Retarget an electric beam from a checkpoint just before the second pulse.
+//! Resume an electric beam during a sustained attack or a blocked launch.
 use crate::replay::{Recorder, Replay};
 use crate::session::Session;
 use crate::turns::{Host, MachineId, OrderSource, Turn};
 use crate::world::*;
 
-#[test]
-fn beam_cancel_interchange() {
+fn setup() -> (World, UnitId, Combat) {
     let mut world = World::new(Land::flat(16, 16).unwrap(), 12);
     let shooter = Combat {
         weapon: Some(Weapon {
@@ -32,6 +31,66 @@ fn beam_cancel_interchange() {
     let unit = world
         .spawn_profile(Player(0), Pos { x: 3, y: 3 }, shooter, 100)
         .unwrap();
+    (world, unit, hull)
+}
+
+#[test]
+fn beam_cancel_interchange_blocked_launch() {
+    let (mut world, unit, hull) = setup();
+    let blocker = world.spawn(Player(0), Pos { x: 5, y: 3 }).unwrap();
+    let target = world
+        .spawn_profile(Player(1), Pos { x: 8, y: 3 }, hull, 100)
+        .unwrap();
+    let clear = Pos { x: 5, y: 4 };
+    let game = Session::new(world, 2).unwrap();
+    let end = crate::interchange::mission_with_orders(game, "beamcover", 5, |game| {
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        let mut submit = |command| {
+            let mut owner = OrderSource::new(MachineId(0), game.next_sequences()[0]).unwrap();
+            assert!(host.submit(owner.issue(command).unwrap()).unwrap());
+        };
+        let w = game.world();
+        match w.tick() {
+            0 => submit(Command::Attack { unit, target }),
+            5 => {
+                // Clear the line exactly when an unpaid second pulse would land.
+                let gun = &w.units[&unit];
+                assert_eq!((gun.reload_ticks(), gun.fire_check_ticks()), (0, 6));
+                assert_eq!(gun.ammo(), Some((4, 4)));
+                assert_eq!(w.units[&target].hp(), 300);
+                submit(Command::Move {
+                    unit: blocker,
+                    to: clear,
+                });
+            }
+            _ => {}
+        }
+        let turn = host.seal().unwrap();
+        let mut probe = game.fork();
+        probe.capture_frames();
+        probe.advance(turn.clone()).unwrap();
+        for i in 0..crate::session::TICKS_PER_TURN {
+            let w = probe.frame(i);
+            let hp = match w.tick() {
+                1..=11 => 300,
+                12..=16 => 228,
+                17..=18 => 156,
+                _ => 154,
+            };
+            assert_eq!(w.units[&target].hp(), hp, "tick {}", w.tick());
+            if w.tick() == 6 {
+                assert_eq!(w.units[&blocker].pos(), clear);
+            }
+        }
+        turn
+    });
+    assert_eq!(end.world().units[&unit].ammo(), Some((2, 4)));
+    assert_eq!(end.world().units[&blocker].hp(), 100);
+}
+
+#[test]
+fn beam_cancel_interchange() {
+    let (mut world, unit, hull) = setup();
     let first = world
         .spawn_profile(Player(1), Pos { x: 4, y: 3 }, hull, 100)
         .unwrap();

@@ -205,6 +205,7 @@ impl World {
                 && unit.can_attack(target)
                 && unit.reaches_target_from(unit.pos, target)
                 && self.visible_unit(unit.player, target)
+                && self.visible_cover(unit, target).is_none()
         };
         if let Some(check) = unit.check
             && let Some(target) = self.unit(check.target)
@@ -303,9 +304,17 @@ impl World {
             if reload > weapon.delay.saturating_sub(elapsed + u8::from(hold != 0)) {
                 return false;
             }
-            // Skirmish guns start ready. A failed check with a positive
-            // hold requires at least one earlier launch, as does a tail.
-            elapsed + u8::from(skirmish && hold != 0)
+            // A friendly can screen the first ground beam. It leaves
+            // the magazine full and reload at zero. The blocker may
+            // have moved or died since then, even on the same tick.
+            let screened = reload == 0
+                && !check.separate
+                && weapon.magazine.is_none_or(|m| m.capacity == u.rounds)
+                // A shared target may have taken off during the retry.
+                && u.layer == super::Layer::Surface
+                && !u.is_aircraft()
+                && matches!(weapon.effect, Effect::Beam(_));
+            elapsed + u8::from(skirmish && hold != 0 && !screened)
         };
         self.tick >= start + u64::from(min_age)
             && (!u.is_aircraft() || u.in_flight())

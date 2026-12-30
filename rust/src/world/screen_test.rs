@@ -1,4 +1,4 @@
-//! A traced volley can hit cover without changing the gunner's order.
+//! Traced volleys and beam pulses can hit cover without changing an explicit order.
 use super::*;
 
 const RED: Player = Player(0);
@@ -6,20 +6,39 @@ const BLUE: Player = Player(1);
 const FROM: Pos = Pos { x: 2, y: 6 };
 const AIM: Pos = Pos { x: 10, y: 6 };
 const COVER: Pos = Pos { x: 5, y: 6 };
+const ASIDE: Pos = Pos { x: 5, y: 7 };
+const ELECTRIC: Effect = Effect::Beam(Beam::Electric);
+const THERMAL: Effect = Effect::Beam(Beam::Thermal);
 
 fn duel() -> (World, UnitId, UnitId) {
+    duel_with(Effect::Traced)
+}
+
+fn duel_with(effect: Effect) -> (World, UnitId, UnitId) {
     let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    let mut gun = Weapon::test_gun();
+    if let Effect::Beam(beam) = effect {
+        let hold = match beam {
+            Beam::Electric => 9,
+            Beam::Thermal => 21,
+        };
+        gun.burst_hold = Some(hold);
+        gun.delay = 12 + hold;
+        gun.harm = 5;
+        gun.damage = 50;
+    } else {
+        gun.burst_hold = Some(0);
+    }
     let gun = Combat {
         weapon: Some(Weapon {
-            effect: Effect::Traced,
-            burst_hold: Some(0),
+            effect,
             range: 9.into(),
             magazine: Some(Magazine {
                 capacity: 4,
                 cost: 1,
                 period: 40,
             }),
-            ..Weapon::test_gun()
+            ..gun
         }),
         ..Combat::STOCK
     };
@@ -30,8 +49,13 @@ fn duel() -> (World, UnitId, UnitId) {
 
 #[test]
 fn friendly_cover_holds_fire_without_spending_ammo_or_starting_reload() {
-    for owner in [RED, Player(2)] {
-        let (mut w, unit, target) = duel();
+    for (owner, effect, hp) in [
+        (RED, Effect::Traced, 75),
+        (Player(2), Effect::Traced, 75),
+        (RED, ELECTRIC, 75),
+        (RED, THERMAL, 90),
+    ] {
+        let (mut w, unit, target) = duel_with(effect);
         let guard = w.spawn(owner, COVER).unwrap();
         if owner != RED {
             w.set_teams(&[0, 1, 0]).unwrap();
@@ -52,6 +76,7 @@ fn friendly_cover_holds_fire_without_spending_ammo_or_starting_reload() {
         assert_eq!(shooter.ammo(), Some((4, 4)));
         assert_eq!((shooter.ammo_timer(), shooter.reload_ticks()), (0, 0));
         assert_eq!(shooter.fire_check_ticks(), 10);
+        assert!(!shooter.sustaining_beam());
 
         // Clearing the line after restore leaves the original check due
         // at tick 12. The gunner needs no new attack order.
@@ -60,7 +85,7 @@ fn friendly_cover_holds_fire_without_spending_ammo_or_starting_reload() {
             owner,
             Command::Move {
                 unit: guard,
-                to: Pos { x: 5, y: 7 },
+                to: ASIDE,
             },
         )
         .unwrap();
@@ -71,7 +96,128 @@ fn friendly_cover_holds_fire_without_spending_ammo_or_starting_reload() {
         }
         w.step().unwrap();
         assert_eq!(w.shots(), &[(FROM, AIM)]);
-        assert_eq!(w.unit(target).unwrap().hp(), 75);
+        assert_eq!(w.unit(target).unwrap().hp(), hp);
+        assert_eq!(w.unit(unit).unwrap().ammo(), Some((3, 4)));
+    }
+}
+
+#[test]
+fn resumed_beam_pulses_trace_the_current_line_of_fire() {
+    for (effect, hp) in [(ELECTRIC, 75), (THERMAL, 90)] {
+        for owner in [RED, BLUE] {
+            let (mut w, unit, target) = duel_with(effect);
+            let guard = w.spawn(owner, ASIDE).unwrap();
+            let order = Command::Attack { unit, target };
+            w.issue(RED, order).unwrap();
+            w.step().unwrap();
+            assert_eq!(w.shots(), &[(FROM, AIM)]);
+            assert_eq!(w.unit(target).unwrap().hp(), hp);
+            assert!(w.unit(unit).unwrap().sustaining_beam());
+
+            w.issue(
+                owner,
+                Command::Move {
+                    unit: guard,
+                    to: COVER,
+                },
+            )
+            .unwrap();
+            for _ in 0..4 {
+                w.step().unwrap();
+                assert!(w.shots().is_empty());
+            }
+            assert_eq!(w.unit(guard).unwrap().pos(), COVER);
+            let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+            w.step().unwrap();
+            resumed.step().unwrap();
+            assert_eq!(resumed.snapshot(), w.snapshot());
+            assert_eq!(resumed.shots(), w.shots());
+            if owner == RED {
+                assert!(w.shots().is_empty());
+                assert_eq!(w.unit(guard).unwrap().hp(), 100);
+            } else {
+                assert_eq!(w.shots(), &[(FROM, COVER)]);
+                assert_eq!(w.unit(guard).unwrap().hp(), hp);
+            }
+            assert_eq!(w.unit(target).unwrap().hp(), hp);
+            let shooter = w.unit(unit).unwrap();
+            assert_eq!(shooter.ammo(), Some((3, 4)));
+            assert_eq!(shooter.command(), Some(order));
+
+            // Clearing the line lets the next thermal pulse reach the
+            // original target without another launch.
+            if effect == THERMAL {
+                resumed
+                    .issue(
+                        owner,
+                        Command::Move {
+                            unit: guard,
+                            to: ASIDE,
+                        },
+                    )
+                    .unwrap();
+                for _ in 0..5 {
+                    resumed.step().unwrap();
+                }
+                assert_eq!(resumed.shots(), &[(FROM, AIM)]);
+                assert_eq!(resumed.unit(target).unwrap().hp(), 80);
+                assert_eq!(resumed.unit(unit).unwrap().ammo(), Some((3, 4)));
+            }
+        }
+    }
+}
+
+#[test]
+fn guards_skip_newly_screened_targets_even_during_a_firing_check() {
+    let exposed = Pos { x: 2, y: 15 };
+    for effect in [Effect::Traced, ELECTRIC, THERMAL] {
+        for blocked in [true, false] {
+            let (mut w, unit, target) = duel_with(effect);
+            let guard = w.spawn(RED, if blocked { COVER } else { ASIDE }).unwrap();
+            let other = w.spawn(BLUE, exposed).unwrap();
+            let order = Command::AttackMove { unit, to: FROM };
+            w.issue(RED, order).unwrap();
+            w.step().unwrap();
+            if blocked {
+                assert_eq!(w.shots(), &[(FROM, exposed)]);
+            } else {
+                assert_eq!(w.shots(), &[(FROM, AIM)]);
+                assert_eq!(w.unit(unit).unwrap().check.unwrap().target, target);
+                w.issue(
+                    RED,
+                    Command::Move {
+                        unit: guard,
+                        to: COVER,
+                    },
+                )
+                .unwrap();
+                w.step().unwrap();
+                assert!(w.shots().is_empty());
+            }
+            let shooter = w.unit(unit).unwrap();
+            assert_eq!(shooter.check.unwrap().target, other);
+            assert_eq!(shooter.command(), Some(order));
+            assert_eq!(shooter.ammo(), Some((3, 4)));
+        }
+    }
+}
+
+#[test]
+fn attack_move_and_patrol_continue_past_a_screened_enemy() {
+    let to = Pos { x: 2, y: 12 };
+    for effect in [Effect::Traced, ELECTRIC, THERMAL] {
+        let (mut base, unit, _) = duel_with(effect);
+        base.spawn(RED, COVER).unwrap();
+        for order in [
+            Command::AttackMove { unit, to },
+            Command::Patrol { unit, to },
+        ] {
+            let mut w = base.clone();
+            w.issue(RED, order).unwrap();
+            w.step().unwrap();
+            assert_eq!(w.unit(unit).unwrap().pos(), Pos { x: 2, y: 7 });
+            assert_eq!(w.unit(unit).unwrap().command(), Some(order));
+        }
     }
 }
 
@@ -101,6 +247,8 @@ fn cover_warning_never_probes_a_gap_in_live_sight() {
         assert!(!w.explored(RED, COVER));
         assert_eq!(w.friendly_cover(RED, unit, target), None);
 
+        assert_eq!(w.advance_target(w.unit(unit).unwrap()), Some(target));
+
         // The spotter opens the line from the next row, then leaves it.
         // A nearer hostile intercepts before the friendly could block.
         for to in [reveal, watch] {
@@ -112,6 +260,14 @@ fn cover_warning_never_probes_a_gap_in_live_sight() {
                 w.friendly_cover(RED, unit, target),
                 (to == reveal && !enemy).then_some(guard)
             );
+            let selected = w.advance_target(w.unit(unit).unwrap());
+            if to == watch {
+                assert_eq!(selected, Some(target));
+            } else if enemy {
+                assert_eq!(selected, Some(w.unit_at(COVER).unwrap().id()));
+            } else {
+                assert_eq!(selected, None);
+            }
         }
     }
 }

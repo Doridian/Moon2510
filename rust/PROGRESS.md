@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 127, world snapshot 127, save format 3 and TCP protocol 9 are in use.
+Rules 128, world snapshot 128, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,24 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Screened beams and patrols at rules 128
+
+- Run `cargo test --locked --lib -- screen beam firing::`. On an
+  explicit attack a friendly screen leaves a ten-tick retry without
+  ammo debit, reload or unpaid beam pulses. A first-tick retry with
+  full ammunition and zero reload must survive a save even if the
+  blocker subsequently dies. The forged-reload regression still runs.
+- The native `beamcover` case resumes at tick 5, moves the blocker and
+  checks the first 72 damage at tick 12, then 72 and 2 at ticks 17
+  and 19. Guards and moving groups can choose another clear shot.
+- The earlier electric retarget check had placed a second enemy
+  directly behind the first. It now tests both an intercepted shot
+  and a clear lane, preserving the original reload expectations.
+- On Mac the full headless suite, all 179 installed library checks in
+  release mode, strict Clippy, 575 graphics tests, 20 Metal checks,
+  nine screenshot checks, eight installed client tests and four
+  installed join tests passed.
 
 ### Cancelling a lobby and rendering placement angles
 

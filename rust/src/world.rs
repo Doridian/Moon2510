@@ -2162,7 +2162,19 @@ impl World {
             let (target, impact) = if self.traces_surface(unit, enemy) {
                 match self.first_contact(unit, from, impact) {
                     Some((hit, at)) if self.hostile(unit.player, hit.player) => (hit.id, at),
-                    Some(_) => continue,
+                    Some(_) => {
+                        // A blocked launch starts only the failed check.
+                        // Leaving the full beam hold here would generate
+                        // unpaid pulses after the friendly moves. Once
+                        // launched, cover blocks just the current pulse.
+                        if fire
+                            && weapon.is_some_and(|w| matches!(w.effect, Effect::Beam(_)))
+                            && let Some(retry) = unit.check_fire(target, auxiliary, false).1
+                        {
+                            checks.insert(id, retry);
+                        }
+                        continue;
+                    }
                     None => (target, impact),
                 }
             } else {

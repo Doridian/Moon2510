@@ -37,11 +37,19 @@ impl World {
         let enemy = self.unit(target)?;
         if unit.player != viewer
             || !self.hostile(viewer, enemy.player)
-            || !self.traces_surface(unit, enemy)
             || !unit.can_attack(enemy)
             || !unit.reaches_target_from(unit.pos, enemy)
-            || !enemy.tiles().all(|at| self.visible(viewer, at))
         {
+            return None;
+        }
+        self.visible_cover(unit, enemy)
+    }
+
+    // Automatic acquisition uses the same information as the owner's
+    // warning. A gap in current sight leaves the shot undecided.
+    pub(super) fn visible_cover(&self, unit: &Unit, enemy: &Unit) -> Option<Pos> {
+        let viewer = unit.player;
+        if !self.traces_surface(unit, enemy) || !enemy.tiles().all(|at| self.visible(viewer, at)) {
             return None;
         }
         let end = enemy.closest_tile(unit.pos);
@@ -61,7 +69,7 @@ impl World {
             && shooter
                 .combat
                 .weapon
-                .is_some_and(|w| w.effect == Effect::Traced)
+                .is_some_and(|w| matches!(w.effect, Effect::Traced | Effect::Beam(_)))
     }
 
     pub(super) fn first_contact(

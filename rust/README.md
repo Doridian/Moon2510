@@ -264,16 +264,18 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 127 on every peer. Finish older saves and view older
+Use rules 128 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
 while aiming at it. Reloading and magazine replenishment run independently.
 Turret animation never delays firing.
 
-Both starting factory guns check the line of fire in installed
-skirmishes. A friendly unit or building in the way holds the shot
-without spending ammunition. The first enemy in the way takes the hit.
+In skirmishes, both starting factory guns and ground-based thermal
+and electric beams check the line of fire against surface units.
+A friendly unit or building in the way blocks the launch without
+spending ammunition. The first enemy in the way takes the hit.
+After a beam starts, a unit can intercept an individual pulse.
 The gunner keeps the original target and checks again automatically.
 Move a friendly blocker aside to open a firing lane. When the whole
 line and target are visible, a gold X marks the friendly blocker and
@@ -1971,7 +1973,8 @@ a tile. It stops to fire at visible enemies in range, resumes the route
 when clear and guards the destination until you give another order.
 Press **W** to have each selected combatant defend its own tile.
 Guards, patrols and advancing units use gun distance to pick the
-nearest visible enemy in range. Count one tile for a straight step
+nearest visible enemy in range. They skip a target behind a friendly
+blocker when they can see the entire line and target. Count one tile for a straight step
 and one and a half for a diagonal. Lower unit ID breaks an exact tie.
 An active firing cycle keeps its target while it remains valid.
 This uses the last confirmed position, which can be a few ticks

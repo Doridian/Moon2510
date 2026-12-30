@@ -260,35 +260,44 @@ fn stopping_or_switching_drops_unpaid_damage_instead_of_redirecting_it() {
 
 #[test]
 fn electric_retarget_can_fire_on_the_next_check_after_base_reload() {
-    let (mut w, unit, target) = beam_duel(None, Beam::Electric, 4);
-    let other = w.spawn(ENEMY, Pos { x: 5, y: 3 }).unwrap();
-    let full = w.unit(other).unwrap().hp();
-    for _ in 0..5 {
+    for (at, intercepted) in [(Pos { x: 5, y: 3 }, true), (Pos { x: 3, y: 5 }, false)] {
+        let (mut w, unit, target) = beam_duel(None, Beam::Electric, 4);
+        // The first target can now intercept a shot at the next one.
+        let other = w.spawn(ENEMY, at).unwrap();
+        let full = w.unit(other).unwrap().hp();
+        for _ in 0..5 {
+            step(&mut w);
+        }
+        w.issue(
+            LC,
+            Command::Attack {
+                unit,
+                target: other,
+            },
+        )
+        .unwrap();
+        assert_eq!(w.unit(unit).unwrap().reload_ticks(), 8);
+        // The new target fails a reload check on tick 6, then waits ten ticks.
+        for _ in 6..=16 {
+            step(&mut w);
+            assert_eq!(w.unit(other).unwrap().hp(), full);
+            assert_eq!(w.unit(unit).unwrap().ammo(), Some((2, 4)));
+        }
+        step(&mut w);
+        assert_eq!(
+            w.unit(target).unwrap().hp(),
+            if intercepted { 156 } else { 228 }
+        );
+        assert_eq!(
+            w.unit(other).unwrap().hp(),
+            if intercepted { full } else { full - 72 }
+        );
+        let gun = w.unit(unit).unwrap();
+        assert_eq!(gun.ammo(), Some((0, 4)));
+        assert_eq!(gun.ammo_timer(), 24);
+        assert_eq!(gun.reload_ticks(), 21);
         step(&mut w);
     }
-    w.issue(
-        LC,
-        Command::Attack {
-            unit,
-            target: other,
-        },
-    )
-    .unwrap();
-    assert_eq!(w.unit(unit).unwrap().reload_ticks(), 8);
-    // The new target fails a reload check on tick 6, then waits ten ticks.
-    for _ in 6..=16 {
-        step(&mut w);
-        assert_eq!(w.unit(other).unwrap().hp(), full);
-        assert_eq!(w.unit(unit).unwrap().ammo(), Some((2, 4)));
-    }
-    step(&mut w);
-    assert_eq!(w.unit(target).unwrap().hp(), 228);
-    assert_eq!(w.unit(other).unwrap().hp(), full - 72);
-    let gun = w.unit(unit).unwrap();
-    assert_eq!(gun.ammo(), Some((0, 4)));
-    assert_eq!(gun.ammo_timer(), 24);
-    assert_eq!(gun.reload_ticks(), 21);
-    step(&mut w);
 }
 
 #[test]
