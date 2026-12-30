@@ -456,6 +456,67 @@ fn second_pulse_kills_target_and_clears_the_remaining_burst() {
 }
 
 #[test]
+fn a_failed_beam_check_cannot_date_back_to_the_first_possible_launch() {
+    for ((mut w, unit, _), skip, delay) in [
+        (duel(None), 19, 21),
+        (beam_duel(None, Beam::Thermal, 4), 31, 33),
+    ] {
+        for age in 0..10 {
+            step(&mut w);
+            let gun = w.unit(unit).unwrap();
+            assert_eq!(gun.reload_ticks(), delay - age);
+            assert_eq!(gun.fire_check_ticks(), skip - age);
+            // A failed check would count down from ten. Even reducing the
+            // reload by one cannot supply the earlier launch it requires.
+            let mut bad = w.clone();
+            let gun = bad.units.get_mut(&unit).unwrap();
+            gun.check.as_mut().unwrap().skip = 10 - age;
+            let Role::Vehicle { reload, .. } = &mut gun.role else {
+                unreachable!()
+            };
+            *reload = delay - 1 - age;
+            assert!(
+                World::restore(w.land().clone(), &bad.snapshot()).is_err(),
+                "delay {delay}, tick {}",
+                w.tick()
+            );
+        }
+    }
+}
+
+#[test]
+fn interrupted_launch_keeps_its_base_reload_and_allows_a_failed_retarget_check() {
+    let (mut w, unit, _) = beam_duel(None, Beam::Electric, 4);
+    let target = w.spawn(ENEMY, Pos { x: 5, y: 3 }).unwrap();
+    step(&mut w);
+    w.issue(LC, Command::Stop { unit }).unwrap();
+    let gun = w.unit(unit).unwrap();
+    assert_eq!((gun.fire_check_ticks(), gun.reload_ticks()), (0, 12));
+    assert_eq!(gun.ammo(), Some((2, 4)));
+    assert_eq!(gun.ammo_timer(), 40);
+    let saved = w.snapshot();
+    let mut resumed = World::restore(w.land().clone(), &saved).unwrap();
+    assert_eq!(resumed.snapshot(), saved);
+
+    // There is still enough ammo for another shot, but the first one's
+    // magazine debit proves the gun cannot already be ready on tick one.
+    let Role::Vehicle { reload, .. } = &mut w.units.get_mut(&unit).unwrap().role else {
+        unreachable!()
+    };
+    *reload = 0;
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+
+    resumed.issue(LC, Command::Attack { unit, target }).unwrap();
+    step(&mut resumed);
+    let gun = resumed.unit(unit).unwrap();
+    assert_eq!((gun.fire_check_ticks(), gun.reload_ticks()), (10, 11));
+    assert_eq!(gun.ammo(), Some((2, 4)));
+    assert!(resumed.shots().is_empty());
+    step(&mut resumed);
+    assert_eq!(resumed.unit(unit).unwrap().fire_check_ticks(), 9);
+}
+
+#[test]
 fn restore_rejects_malformed_beams_and_premature_pulses() {
     let (mut world, gun, _) = duel(None);
     step(&mut world);

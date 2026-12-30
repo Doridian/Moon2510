@@ -9,6 +9,13 @@ use std::path::PathBuf;
 
 mod dam;
 
+pub(crate) fn footprint_land() -> Land {
+    Land::flat(32, 64)
+        .unwrap()
+        .with_deposit(8, 8, 100)
+        .with_deposit(23, 55, 100)
+}
+
 pub(crate) fn dam_land() -> Land {
     Land::flat(32, 32)
         .unwrap()
@@ -202,6 +209,7 @@ fn check_recordings(rockets_only: bool) {
             (Land::flat(16, 16).unwrap(), "sites"),
             (Land::flat(32, 16).unwrap(), "obstacle"),
             (Land::flat(16, 16).unwrap(), "beamcancel"),
+            (footprint_land(), "footprint"),
             (Land::arena(), "shore"),
             (Land::arena(), "fleet"),
             (Land::basin(), "blockade"),

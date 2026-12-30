@@ -312,14 +312,12 @@ impl Archive {
         self.read_land(self.find(name, ".lnd")?)
     }
 
-    /// The game object table for this index. Do not silently
-    /// fall back to a different edition when the named entry is absent.
+    /// The game object table for this index. Each construction plan requires
+    /// its own collision header, even when no other meshes are installed.
     pub fn parameters(&self) -> Result<Parameters> {
         let member = self.find("Parameters/Earth2150.par", ".par")?;
         let mut params = Parameters::parse(&self.contents(member)?)?;
-        if self.meshes().next().is_some() {
-            params.read_footprints(self)?;
-        }
+        params.read_footprints(self);
         Ok(params)
     }
 
@@ -489,7 +487,7 @@ impl Archive {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use flate2::{Compression, write::ZlibEncoder};
     use std::io::Write;
@@ -507,6 +505,92 @@ mod tests {
     // metadata value and v4 when the directory carries the file marker.
     fn fixture(compressed: bool, entries: &[(&str, u8)]) -> Vec<u8> {
         stamped(compressed, entries, 0, 7, "b.wd")
+    }
+
+    pub(crate) fn builder_archive(extra_art: bool) -> Archive {
+        // A three-cell L with four rotated masks and corner anchors.
+        let mut mesh = [0; 0x368];
+        mesh[..4].copy_from_slice(b"MESH");
+        mesh[4] = 1;
+        mesh[12..14].copy_from_slice(&0xc800u16.to_le_bytes());
+        for (i, mask) in [0x3000_008cu32, 0xc800, 0xc000_3100, 0xf000_0013]
+            .into_iter()
+            .enumerate()
+        {
+            let at = 0x1a8 + 4 * i;
+            mesh[at..at + 4].copy_from_slice(&mask.to_le_bytes());
+        }
+        let par = crate::parameters::tests::ed_table(true);
+        let mut entries: Vec<(&str, &[u8])> = vec![
+            ("Parameters/Earth2150.par", &par),
+            ("Meshes/plant.msh", &mesh),
+            ("Meshes/factory.msh", &mesh),
+            ("Meshes/base.msh", &mesh),
+            ("Meshes/mine.msh", &mesh),
+            ("Meshes/refinery.msh", &mesh),
+        ];
+        if extra_art {
+            entries.push(("Meshes/hull.msh", &mesh));
+            entries.push(("Meshes/UCSBPP.msh", b"bad"));
+        }
+        let mut bytes = TAG.to_vec();
+        bytes.push(VALUE);
+        bytes.extend(b"WD\0\x02");
+        let mut dir = vec![0; 8];
+        dir.extend((entries.len() as u16).to_le_bytes());
+        for (path, body) in entries {
+            dir.push(path.len() as u8);
+            dir.extend(path.as_bytes());
+            dir.push(0);
+            dir.extend((bytes.len() as u32).to_le_bytes());
+            dir.extend((body.len() as u32).to_le_bytes().repeat(2));
+            bytes.extend(body);
+        }
+        bytes.extend(&dir);
+        bytes.extend((dir.len() as u32 + 4).to_le_bytes());
+        Archive::parse(bytes).unwrap()
+    }
+
+    #[test]
+    fn installed_recipes_require_only_their_own_collision_headers() -> Result<()> {
+        let mut archive = builder_archive(true);
+        let params = archive.parameters()?;
+        assert_eq!(
+            params.ed_recipe()?.buildings[0].footprint.raw(),
+            0x3000_008c
+        );
+        let bad = params.conquest_kit().unwrap_err();
+        assert!(bad.to_string().contains("ucsbpp"), "{bad}");
+
+        // A broken anchor passes MESH rotation checks but cannot become
+        // a construction mask. The error survives dropping the archive.
+        let at = archive.find("mine", ".msh")?.stored.start + 0x1ab;
+        let Source::Memory(bytes) = &mut archive.sources[0] else {
+            unreachable!()
+        };
+        bytes[at] = 0;
+        let params = archive.parameters()?;
+        drop(archive);
+        let bad = params.ed_recipe().unwrap_err();
+        assert_eq!(bad.kind(), ErrorKind::InvalidData);
+        assert!(bad.to_string().contains("mine"), "{bad}");
+        Ok(())
+    }
+
+    #[test]
+    fn absent_building_headers_never_infer_a_single_tile_from_optional_art() -> Result<()> {
+        for extra_art in [false, true] {
+            let mut archive = builder_archive(extra_art);
+            archive
+                .members
+                .retain(|m| m.extension != ".msh" || m.path.ends_with("hull.msh"));
+            let params = archive.parameters()?;
+            assert!(params.ed_vehicle_design(false).is_ok());
+            let bad = params.ed_recipe().unwrap_err();
+            assert_eq!(bad.kind(), ErrorKind::NotFound);
+            assert!(bad.to_string().contains("plant"), "{bad}");
+        }
+        Ok(())
     }
 
     fn stamped(

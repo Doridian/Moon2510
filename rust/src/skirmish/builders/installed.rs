@@ -210,6 +210,71 @@ mod tests {
     }
 
     #[test]
+    fn footprint_interchange() -> Result<(), Box<dyn std::error::Error>> {
+        use crate::{
+            archive::tests::builder_archive,
+            session::TICKS_PER_TURN,
+            turns::{Host, MachineId, OrderNo, OrderSource},
+            world::Command,
+        };
+        let mut bytes = crate::mission::tests::fixture(true);
+        bytes[21..25].copy_from_slice(&200u32.to_le_bytes());
+        let mission = Mission::parse(&bytes, None)?;
+        let land = crate::interchange::footprint_land();
+        let plain = builder_archive(false).parameters()?;
+        let extra = builder_archive(true).parameters()?;
+        let start = |params| installed_builders(land.clone(), &mission, params, 2, 21);
+        let mut host = start(&plain)?;
+        let opening = host.fork();
+        let mut guest = start(&extra)?;
+        assert_eq!(host.save(), guest.save());
+        let building = Building::PowerPlant;
+        let world = host.world();
+        let shape = world.construction_footprint(building).unwrap();
+        assert_eq!(shape.raw(), 0x3000_008c);
+        let builder = world.units().find(|u| u.player() == Player(0)).unwrap();
+        let unit = builder.id();
+        let at = (0..land.height())
+            .flat_map(|y| (0..land.width()).map(move |x| Pos { x, y }))
+            .find(|&at| world.can_place(unit, building, at))
+            .unwrap();
+        let ticks = world.construction_ticks(building).unwrap();
+        let mut machine = OrderSource::new(MachineId(0), OrderNo(0))?;
+        let mut turns = Host::new(2)?;
+        turns.submit(machine.issue(Command::Construct { unit, building, at })?)?;
+        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+            let turn = turns.seal()?;
+            assert_eq!(host.advance(turn.clone())?, guest.advance(turn)?);
+            assert_eq!(host.save(), guest.save());
+            guest = Session::restore(land.clone(), &host.save())?;
+            assert!(guest.world().matches_factory_economy(&extra)?);
+        }
+        // Resume from the last 25 ticks of construction on a different
+        // platform, checking the resulting three-cell plant and final save.
+        assert_eq!(ticks, 400);
+        let replayed = crate::interchange::mission_with_orders(opening, "footprint", 375, |game| {
+            let mut turns = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+            if game.world().tick() == 0 {
+                let mut source = OrderSource::new(MachineId(0), OrderNo(0)).unwrap();
+                turns
+                    .submit(
+                        source
+                            .issue(Command::Construct { unit, building, at })
+                            .unwrap(),
+                    )
+                    .unwrap();
+            }
+            turns.seal().unwrap()
+        });
+        assert_eq!(host.save(), replayed.save());
+        let plant = guest.world().unit_at(at).unwrap();
+        assert_eq!(plant.building(), Some(building));
+        assert_eq!(plant.tiles().count(), 3);
+        assert_eq!(guest.save(), host.save());
+        Ok(())
+    }
+
+    #[test]
     fn disconnected_islands_cannot_host_a_match() {
         // Two dry halves, separated by a full water column.
         let mut bytes = Vec::new();

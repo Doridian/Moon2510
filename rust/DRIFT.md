@@ -10,6 +10,25 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Required building footprints at rules 117
+
+With no mesh archive, the Rust loader previously assumed single-tile
+buildings. With any mesh at all, it required headers for unrelated
+factions too. This could change map eligibility or block a join.
+Each installed construction plan now requires its own gameplay header.
+A corrupt unused model no longer blocks the other faction's recipes.
+Synthetic parameter tables keep their explicit single-tile defaults.
+Replacement art never supplies a simulation footprint.
+
+## Snapshot checks at rules 117
+
+Restoring a skirmish now rejects a failed sustained firing check
+before the first possible launch. Stopping a beam cannot erase the
+base reload when its magazine proves a shot was spent. Projectiles
+in flight also require enough missing rounds or elapsed refill time
+to account for their launch. These guards reject impossible states.
+They do not change combat timing or the serialized layout.
+
 ## Active construction at rules 117
 
 In a builder skirmish Rust cuts the owner's model at a height derived

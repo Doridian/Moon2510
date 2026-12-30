@@ -211,6 +211,60 @@ fn opposing_diagonal_shots_arrive_together_and_draw() {
 }
 
 #[test]
+fn restore_requires_both_rounds_to_have_been_spent_on_an_in_flight_pair() {
+    for (wait, rounds, timer) in [(false, 2, 0), (false, 1, 39), (true, 0, 38)] {
+        let (mut w, unit, target) = duel(AIM, Combat::STOCK, false);
+        if wait {
+            // Launch on tick two so that a timer of 38 is legal in
+            // isolation on tick three, but one tick early for this shot.
+            w.issue(RED, Command::Stop { unit }).unwrap();
+            step(&mut w);
+            w.issue(RED, Command::Attack { unit, target }).unwrap();
+        }
+        step(&mut w);
+        step(&mut w);
+        let mut forged = restore(&w);
+        assert_eq!(forged.projectiles[0].age, 1);
+        let gun = forged.units.get_mut(&unit).unwrap();
+        assert_eq!(gun.ammo(), Some((0, 2)));
+        assert_eq!(gun.ammo_timer(), 39);
+        gun.rounds = rounds;
+        gun.ammo_ticks = timer;
+        assert!(matches!(
+            World::restore(forged.land().clone(), &forged.snapshot()),
+            Err(Error::InvalidSnapshot)
+        ));
+        // Only the in-flight volley proves the magazine state impossible.
+        forged.projectiles.clear();
+        restore(&forged);
+    }
+}
+
+#[test]
+fn a_moving_launcher_can_refill_both_rounds_before_impact() {
+    let (mut w, unit, target) = duel(AIM, Combat::STOCK, false);
+    let mut fast = plasma();
+    let gun = fast.weapon.as_mut().unwrap();
+    gun.magazine.as_mut().unwrap().period = 1;
+    w.set_initial_profile(unit, fast, 100).unwrap();
+    step(&mut w);
+    let away = Pos { x: 3, y: 4 };
+    w.issue(RED, Command::Move { unit, to: away }).unwrap();
+    for (age, left) in [(1, 1), (2, 0)] {
+        step(&mut w);
+        let copy = restore(&w);
+        let gun = copy.unit(unit).unwrap();
+        assert_eq!(gun.pos(), away);
+        assert_eq!(gun.ammo(), Some((age, 2)));
+        assert_eq!(gun.ammo_timer(), left);
+        assert_eq!(copy.projectiles[0].age, age);
+        assert_eq!(copy.projectiles[0].from, MUZZLE);
+    }
+    step(&mut w);
+    assert!(restore(&w).unit(target).is_none());
+}
+
+#[test]
 fn restore_checks_the_plasma_payload_and_paired_damage() {
     let (mut live, _, _) = duel(AIM, Combat::STOCK, false);
     step(&mut live);
@@ -235,6 +289,7 @@ fn restore_checks_the_plasma_payload_and_paired_damage() {
     };
     let (mut dead, gun, _) = duel(AIM, defender, true);
     step(&mut dead);
+    let mut dead = restore(&dead);
     assert!(dead.unit(gun).is_none());
     dead.projectiles[0].damage -= 1;
     assert!(matches!(

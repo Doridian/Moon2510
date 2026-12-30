@@ -214,7 +214,32 @@ impl World {
             .map(Unit::id)
     }
 
+    // A nonfull magazine proves a launch even after Stop clears the check.
+    // Interrupting a beam can remove its hold once, leaving the base reload
+    // to count down from the earliest possible firing tick.
+    fn valid_beam_reload(&self, u: &Unit) -> bool {
+        let first = self.first_vehicle_fire_tick(u);
+        let valid = |gun: Weapon, rounds: u16, reload: u8| {
+            let Effect::Beam(beam) = gun.effect else {
+                return true;
+            };
+            let base = gun.delay.saturating_sub(beam.firing_hold());
+            gun.magazine.is_none_or(|m| rounds == m.capacity)
+                || self.tick >= first + u64::from(base.saturating_sub(reload))
+        };
+        u.combat
+            .weapon
+            .is_none_or(|w| valid(w, u.rounds, u.reload_ticks()))
+            && u.air
+                .separate()
+                .is_none_or(|w| valid(w, u.air.rounds, u.air.reload))
+    }
+
     pub(super) fn valid_fire_check(&self, u: &Unit) -> bool {
+        let skirmish = self.generic_skirmish() || self.builder_skirmish();
+        if skirmish && !self.valid_beam_reload(u) {
+            return false;
+        }
         let Some(check) = u.check else { return true };
         let (gun, reload) = if check.separate {
             (u.air.separate(), u.air.reload)
@@ -247,7 +272,7 @@ impl World {
         if !(1..=SKIP + hold).contains(&check.skip) {
             return false;
         }
-        let age = if check.skip > SKIP {
+        let min_age = if check.skip > SKIP {
             let elapsed = SKIP + hold - check.skip;
             let (rounds, timer) = if check.separate {
                 (u.air.rounds, u.air.ammo_ticks)
@@ -270,9 +295,11 @@ impl World {
             if reload > weapon.delay.saturating_sub(elapsed + u8::from(hold != 0)) {
                 return false;
             }
-            elapsed
+            // Skirmish guns start ready. A failed check with a positive
+            // hold requires at least one earlier launch, as does a tail.
+            elapsed + u8::from(skirmish && hold != 0)
         };
-        self.tick >= start + u64::from(age)
+        self.tick >= start + u64::from(min_age)
             && (!u.is_aircraft() || u.in_flight())
             && check.separate == (target.airborne() && u.air.separate().is_some())
             && target.layer == u.layer

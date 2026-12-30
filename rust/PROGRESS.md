@@ -75,6 +75,23 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Building headers and combat snapshot validation
+
+- [Archive loading](src/archive.rs) caches the footprint or lookup error
+  for each building. A construction recipe reports only the relevant
+  failures. The [native fixture](src/skirmish/builders/installed.rs)
+  loads different optional meshes, builds a three-cell power plant and
+  checks every turn and restore through tick 400. CI now exchanges
+  `footprint.rec`, the tick 375 save, the trace and the final save.
+- [Beam checks](src/world/firing.rs) validate the earliest possible
+  sustained shot and base reload after Stop. [Projectile checks](src/world/projectile.rs)
+  account for magazine refill while a projectile remains in flight.
+  No rules bump or change to a valid recording is intended.
+- Linux passed 1,051 headless tests, strict Clippy, 486 graphics tests,
+  thirteen Vulkan checks and eight CLI export tests. The new footprint
+  recording passed local replay and restore. Check native CI for the
+  first cross-platform comparison containing these four files.
+
 ### Three-dimensional construction progress
 
 - For a fully visible owned site, the [shader](src/display/gpu.rs)

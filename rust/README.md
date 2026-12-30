@@ -75,6 +75,11 @@ are preferences. Check the preview to see where you will begin.
 cargo run --locked --release --features graphics -- skirmish --builders --browse "$WD" --teams 0,1,0,1
 ```
 
+For installed construction maps, point the browser at the full
+WDFiles directory. The power plant, base, mine, refinery and factory
+need their original mesh headers to define occupied tiles. The F10
+symbol setting and optional replacement art do not change those tiles.
+
 ### Skirmish factory choice
 
 In fresh construction games on installed maps, press **L** or click

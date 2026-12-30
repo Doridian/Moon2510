@@ -76,19 +76,27 @@ impl Magazine {
         }
     }
 
-    // An ongoing burst proves a launch happened exactly this many
-    // ticks ago. Spending adds cost * period ticks to a running refill.
-    // Each subsequent tick removes one until the magazine fills.
+    // Ticks to full. Only the first missing round may be partially refilled.
+    fn pending_refill(self, rounds: u16, ticks: u16) -> u64 {
+        u64::from(self.capacity.saturating_sub(rounds).saturating_sub(1)) * u64::from(self.period)
+            + u64::from(ticks)
+    }
+
+    // Spending adds cost * period ticks to a running refill. Each subsequent
+    // tick removes at most one. Offline electronics or later launches can
+    // leave more work outstanding while a projectile is in flight.
+    pub(super) fn covers_launch(self, rounds: u16, ticks: u16, age: u16) -> bool {
+        self.pending_refill(rounds, ticks) + u64::from(age)
+            >= u64::from(self.cost) * u64::from(self.period)
+    }
+
+    // An ongoing burst also rules out another launch or an interruption
+    // since it began. Unless full, the refill advanced on every tick.
     pub(super) fn covers_burst(self, rounds: u16, ticks: u16, age: u8) -> bool {
-        let period = u64::from(self.period);
-        let age = u64::from(age);
-        let minimum = u64::from(self.cost) * period;
-        if rounds == self.capacity {
-            return age >= minimum;
-        }
-        let pending = u64::from(self.capacity.saturating_sub(rounds).saturating_sub(1)) * period
-            + u64::from(ticks);
-        (minimum..=u64::from(self.capacity) * period).contains(&(pending + age))
+        self.covers_launch(rounds, ticks, u16::from(age))
+            && (rounds == self.capacity
+                || self.pending_refill(rounds, ticks) + u64::from(age)
+                    <= u64::from(self.capacity) * u64::from(self.period))
     }
 
     pub(super) fn spend(self, rounds: &mut u16, ticks: &mut u16) {

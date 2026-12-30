@@ -89,9 +89,9 @@ pub struct Parameters {
     // normally gated by research.
     ucs: Vec<Design>,
     lc: Vec<Design>,
-    // A standalone parameter file has no meshes. Installed matches
-    // resolve the construction masks before building either recipe.
-    footprints: Option<BTreeMap<String, Footprint>>,
+    // Only standalone tables lack an archive. Preserve lookup failures
+    // alongside valid masks so each recipe requires just its own buildings.
+    footprints: Option<BTreeMap<String, io::Result<Footprint>>>,
 }
 
 struct Design {
@@ -525,6 +525,8 @@ impl<'a> Reader<'a> {
 }
 
 impl Parameters {
+    /// Read a standalone PAR with single-cell construction defaults. Use
+    /// Archive::parameters for installed games with mesh collision headers.
     pub fn parse(bytes: &[u8]) -> io::Result<Self> {
         let mut r = Reader(bytes);
         if r.consume(4)? != b"PAR\0" {
@@ -613,7 +615,7 @@ impl Parameters {
         })
     }
 
-    pub(crate) fn read_footprints(&mut self, archive: &crate::archive::Archive) -> io::Result<()> {
+    pub(crate) fn read_footprints(&mut self, archive: &crate::archive::Archive) {
         let mut shapes = BTreeMap::new();
         let ed = Building::ALL
             .into_iter()
@@ -630,15 +632,17 @@ impl Parameters {
             if self.object(name).is_none() {
                 continue;
             }
-            let mesh = self
-                .mesh_name(name)
-                .ok_or_else(|| invalid(format!("no mesh for {name}")))?;
             // Constructed buildings have a fixed facing until rotation
-            // is part of the network order.
-            shapes.insert(name.to_ascii_lowercase(), archive.mesh(mesh)?.footprint(0)?);
+            // is part of the network order. The archive may be dropped
+            // before a particular construction plan is requested.
+            let shape = self
+                .mesh_name(name)
+                .ok_or_else(|| invalid("missing mesh reference"))
+                .and_then(|mesh| archive.mesh(mesh))
+                .and_then(|mesh| mesh.footprint(0));
+            shapes.insert(name.to_ascii_lowercase(), shape);
         }
         self.footprints = Some(shapes);
-        Ok(())
     }
 
     fn building_footprint(&self, name: &str) -> io::Result<Footprint> {
@@ -646,8 +650,12 @@ impl Parameters {
             None => Ok(Footprint::SINGLE),
             Some(shapes) => shapes
                 .get(&name.to_ascii_lowercase())
+                .ok_or_else(|| invalid(format!("no construction footprint for {name}")))?
+                .as_ref()
                 .copied()
-                .ok_or_else(|| invalid(format!("no construction footprint for {name}"))),
+                .map_err(|e| {
+                    io::Error::new(e.kind(), format!("construction footprint for {name}: {e}"))
+                }),
         }
     }
 
@@ -2167,6 +2175,10 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn ed_fixture() -> Vec<u8> {
+        ed_table(false)
+    }
+
+    pub(crate) fn ed_table(mesh_names: bool) -> Vec<u8> {
         let mut bytes = b"PAR\0".to_vec();
         bytes.extend([0; 12]);
         let mut groups = 0u32;
@@ -2181,7 +2193,7 @@ pub(crate) mod tests {
                 bytes.extend(n.to_le_bytes());
             }
             let start = bytes.len();
-            entry(&mut bytes, name, fields, ammo);
+            named_entry(&mut bytes, name, fields, mesh_names.then_some(name), ammo);
             if locked {
                 let at = start + 4 + name.len();
                 bytes.splice(at..at + 4, [1, 0, 0, 0, 0, 0, 0, 0]);
@@ -2201,6 +2213,9 @@ pub(crate) mod tests {
         building[57] = 17;
         building[58] = 7;
         add(2, 4, b"plant", &building, None, false);
+        if mesh_names {
+            add(1, 4, UCS_PLANT.as_bytes(), &building, None, false);
+        }
         building[31] = 6;
         building[53] = 12;
         add(1, 4, b"other", &building, None, false);

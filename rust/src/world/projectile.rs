@@ -321,13 +321,13 @@ impl Shot {
             && gun.damage == self.damage
             && launch >= w.first_vehicle_fire_tick(unit)
             && u16::from(reload) + self.age >= u16::from(gun.delay)
+            && gun
+                .magazine
+                .is_none_or(|m| m.covers_launch(rounds, timer, self.age))
             && (self.age != 0
                 || unit.layer == self.layer
                     && (!unit.is_aircraft() || unit.in_flight())
-                    && unit.occupies(self.from)
-                    && gun
-                        .magazine
-                        .is_none_or(|m| m.covers_burst(rounds, timer, 0)))
+                    && unit.occupies(self.from))
     }
 }
 
