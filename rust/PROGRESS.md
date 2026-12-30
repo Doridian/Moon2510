@@ -75,6 +75,20 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Network guardrails at rules 114
+
+- [Guest setup](src/display/browser/setup/fetch_tests.rs) starts with
+  two isolated teams. Fetch the four-player host's free-for-all and fog,
+  then compare the guest preview and both peers' initial saves. The
+  sole human slot must remain open until the guest confirms.
+- [Interrupted reports](src/peer/tests/desync.rs) send one complete
+  report, a partial one and a queued third report. The host must stop
+  reading on the partial report. Test both a complete mismatch and a
+  clean prefix. In the latter case the guest gets no confirmation.
+- Linux passed 1,003 headless tests, including all 55 peer tests.
+  The window suite passed 397 tests including the real loopback guest
+  import. Formatting and strict Clippy passed.
+
 ### Basin bot takeover and display checks at rules 114
 
 - [Bot budget](src/skirmish/resume.rs) reserves the first tank when

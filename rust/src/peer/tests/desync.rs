@@ -4,22 +4,23 @@ use super::*;
 
 const DIVERGENT: MachineId = MachineId(2);
 
+fn stale_report(players: u8, id: u32) -> Report {
+    let mut source = OrderSource::new(MachineId(0), OrderNo(0)).unwrap();
+    let stop = Command::Stop {
+        unit: UnitId::new(id).unwrap(),
+    };
+    match_for(players)
+        .advance(Turn {
+            number: TurnNo(0),
+            orders: vec![source.issue(stop).unwrap()],
+        })
+        .unwrap()
+}
+
 #[test]
 fn lost_first_connection_does_not_hide_desync_from_host_or_later_guest() {
-    let report = |id| {
-        let mut source = OrderSource::new(MachineId(0), OrderNo(0)).unwrap();
-        let stop = Command::Stop {
-            unit: UnitId::new(id).unwrap(),
-        };
-        match_for(3)
-            .advance(Turn {
-                number: TurnNo(0),
-                orders: vec![source.issue(stop).unwrap()],
-            })
-            .unwrap()
-    };
-    let local = report(90);
-    let other = report(91);
+    let local = stale_report(3, 90);
+    let other = stale_report(3, 91);
     let (one, mut first) = sockets();
     let (two, mut second) = sockets();
     write_ticks(&mut first, &local).unwrap();
@@ -37,6 +38,52 @@ fn lost_first_connection_does_not_hide_desync_from_host_or_later_guest() {
     second.read_exact(&mut slot).unwrap();
     assert_eq!(slot, [DIVERGENT.0]);
     assert_eq!(read_ticks::<2>(&mut second).unwrap(), [local[0], other[0]]);
+}
+
+fn interrupted_confirmation(local: &Report, complete: &Report) -> (io::Error, TcpStream) {
+    let (one, mut first) = sockets();
+    let (two, mut broken) = sockets();
+    let (three, mut last) = sockets();
+    write_ticks(&mut first, complete).unwrap();
+    // The incomplete report already differs. Only complete reports count.
+    let other = stale_report(4, 92);
+    write_ticks(&mut broken, &other[..1]).unwrap();
+    broken.shutdown(Shutdown::Write).unwrap();
+    write_ticks(&mut last, &other).unwrap();
+    last.shutdown(Shutdown::Write).unwrap();
+    let mut guests = Guests::from([
+        (MachineId(1), one),
+        (MachineId(2), two),
+        (MachineId(3), three),
+    ]);
+    let failure = confirm(&mut guests, local).unwrap_err();
+    // A queued report after the first failed read must still be untouched.
+    let stream = guests.get_mut(&MachineId(3)).unwrap();
+    assert_eq!(read_ticks::<TICKS_PER_TURN>(stream).unwrap(), other);
+    (failure, first)
+}
+
+#[test]
+fn partial_report_preserves_a_known_desync() {
+    let local = stale_report(4, 90);
+    let other = stale_report(4, 91);
+    let (failure, mut first) = interrupted_confirmation(&local, &other);
+    assert_eq!(
+        failure.to_string(),
+        super::desync(MachineId(1), local[0], other[0]).to_string()
+    );
+    let mut slot = [0];
+    first.read_exact(&mut slot).unwrap();
+    assert_eq!(slot, [1]);
+    assert_eq!(read_ticks::<2>(&mut first).unwrap(), [local[0], other[0]]);
+}
+
+#[test]
+fn partial_report_after_agreement_returns_eof_without_confirmation() {
+    let local = stale_report(4, 90);
+    let (failure, mut first) = interrupted_confirmation(&local, &local);
+    assert_eq!(failure.kind(), io::ErrorKind::UnexpectedEof);
+    assert_eq!(first.read(&mut [0]).unwrap(), 0);
 }
 
 fn commands(turn: &Turn<Command>, machine: MachineId) -> Vec<Command> {

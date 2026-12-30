@@ -24,9 +24,13 @@ fn press(menu: &mut Setup, key: KeyCode) {
 }
 
 fn guest_form(address: &str) -> Result<Setup> {
-    use KeyCode::*;
-    let mut menu = Setup::new(parse("skirmish".into(), ["--builders".into()].into_iter())?)?;
+    let menu = Setup::new(parse("skirmish".into(), ["--builders".into()].into_iter())?)?;
     assert!(menu.game.world().builder_skirmish());
+    join_form(menu, address)
+}
+
+fn join_form(mut menu: Setup, address: &str) -> Result<Setup> {
+    use KeyCode::*;
     press(&mut menu, KeyN);
     assert_eq!(menu.key(KeyF), None);
     press(&mut menu, ArrowRight);
@@ -49,6 +53,58 @@ fn guest_form(address: &str) -> Result<Setup> {
     assert!(matches!(opts.mode, Mode::Join(addr) if addr == address));
     assert_eq!(menu.key(KeyF), Some(Action::Edit(Input::Fetch)));
     Ok(menu)
+}
+
+#[test]
+fn isolated_guest_can_fetch_a_playable_roster_before_joining() -> Result<()> {
+    use KeyCode::*;
+    let (menu, path) = super::tests::isolated_setup("guest")?;
+    let mut host = Waiting::new(parse(
+        "host".into(),
+        [
+            "127.0.0.1:0",
+            "--window",
+            "--land",
+            path.to_str().unwrap(),
+            "--players",
+            "4",
+            "--bots",
+            "2,3",
+            "--seed",
+            "27",
+            "--fog",
+        ]
+        .into_iter()
+        .map(String::from),
+    )?);
+    let address = until(|| {
+        assert!(host.advance().unwrap().is_none());
+        let status = host.status();
+        (status.open.as_deref() == Some(&[1])).then_some(status.address)
+    });
+    let mut menu = join_form(menu, &address)?;
+    press(&mut menu, Enter);
+    assert_eq!(menu.error.as_deref(), Some(super::ISOLATED));
+    assert!(menu.waiting.is_none());
+
+    // Only the teams separated the two shores. The host uses free-for-all.
+    press(&mut menu, KeyF);
+    until(|| (!menu.poll_fetch()).then_some(()));
+    assert!(menu.error.is_none(), "{:?}", menu.error);
+    assert!(!menu.game.finished());
+    assert!(menu.opts.teams.is_none() && menu.opts.fog);
+    assert!(menu.waiting.is_none());
+    assert_eq!(host.status().open.as_deref(), Some(&[1][..]));
+    let opening = menu.preview_save();
+    press(&mut menu, Enter);
+    let mut guest = menu.into_waiting().expect("guest admission");
+    let guest = until(|| guest.advance().unwrap()).state;
+    let host = until(|| host.advance().unwrap()).state;
+    assert_eq!((host.player, guest.player), (Player(0), Player(1)));
+    assert!(guest.game.save() == opening);
+    assert!(host.game.save() == opening);
+    std::fs::remove_file(path)?;
+    Ok(())
 }
 
 #[test]

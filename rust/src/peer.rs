@@ -487,13 +487,21 @@ fn desync(slot: MachineId, host: Tick, other: Tick) -> io::Error {
     ))
 }
 
-/// Read every report before confirming to anyone. Pick the first differing
-/// tick across all guests, breaking ties by machine number.
+/// Confirmation requires every report. A failed read stops collection but
+/// must not hide a mismatch in the complete reports already received.
 fn confirm(guests: &mut Guests, ticks: &Report) -> io::Result<()> {
     let mut reports = Vec::new();
+    let mut read_failure = None;
     for (&slot, stream) in guests.iter_mut() {
-        reports.push((slot, read_ticks::<TICKS_PER_TURN>(stream)?));
+        match read_ticks::<TICKS_PER_TURN>(stream) {
+            Ok(report) => reports.push((slot, report)),
+            Err(error) => {
+                read_failure = Some(error);
+                break;
+            }
+        }
     }
+    // Pick the first differing tick, breaking ties by machine number.
     for (i, &local) in ticks.iter().enumerate() {
         for (slot, remote) in &reports {
             if local != remote[i] {
@@ -507,6 +515,9 @@ fn confirm(guests: &mut Guests, ticks: &Report) -> io::Result<()> {
                 return Err(desync(*slot, local, remote[i]));
             }
         }
+    }
+    if let Some(error) = read_failure {
+        return Err(error);
     }
     for stream in guests.values_mut() {
         stream.write_all(&[AGREED])?;

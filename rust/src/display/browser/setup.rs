@@ -485,7 +485,13 @@ impl Picker for Setup {
             Action::Start | Action::Network if self.game.finished() && self.opts.load.is_some() => {
                 Err("This saved match has ended.".into())
             }
-            Action::Start | Action::Network if self.game.finished() => Err(ISOLATED.into()),
+            // A guest can replace an isolated preview with the host's opening.
+            // Recovery agrees on a common checkpoint during admission.
+            Action::Start | Action::Edit(network::Input::Start)
+                if self.recovery.is_none() && self.game.finished() =>
+            {
+                Err(ISOLATED.into())
+            }
             Action::Network => {
                 self.network = Some(Network::new(&self.opts));
                 Ok(None)
@@ -633,7 +639,9 @@ impl Picker for Setup {
             );
         }
         let isolated = self.game.finished();
-        let hint = if isolated {
+        let hint = if isolated && self.opts.bots.is_empty() {
+            "Separated by water. Press N, choose Join, then F."
+        } else if isolated {
             "Opposing forces are separated by water."
         } else if self.opts.builders && self.external() {
             "Builders start on connected land near ore."
@@ -740,8 +748,7 @@ mod tests {
         .unwrap()
     }
 
-    #[test]
-    fn isolated_teams_can_reconfigure_before_local_or_network_launch() -> Result<()> {
+    pub(super) fn isolated_setup(name: &str) -> Result<(Setup, std::path::PathBuf)> {
         const AREA: usize = 32 * 32;
         let mut bytes = vec![0; 32 + 7 * AREA + 4];
         bytes[0] = 32;
@@ -751,7 +758,7 @@ mod tests {
                 bytes[32 + 5 * AREA + 4 + 2 * (y * 32 + x)] = 100;
             }
         }
-        let path = std::env::temp_dir().join(format!("island-teams-{}.lnd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("island-{name}-{}.lnd", std::process::id()));
         std::fs::write(&path, bytes)?;
         let opts = crate::options::parse(
             "skirmish".into(),
@@ -759,13 +766,23 @@ mod tests {
                 .into_iter()
                 .map(String::from),
         )?;
-        let mut menu = Setup::new(opts)?;
+        let menu = Setup::new(opts)?;
         assert!(menu.game.finished());
-        for action in [Action::Network, Action::Start] {
-            assert!(menu.apply(action).is_none());
-            assert!(menu.network.is_none());
-            assert_eq!(menu.error.as_deref(), Some(ISOLATED));
-        }
+        Ok((menu, path))
+    }
+
+    #[test]
+    fn isolated_teams_can_reconfigure_before_local_or_network_launch() -> Result<()> {
+        let (mut menu, path) = isolated_setup("teams")?;
+        assert!(menu.apply(Action::Start).is_none());
+        assert_eq!(menu.error.as_deref(), Some(ISOLATED));
+        menu.apply(Action::Network);
+        assert!(menu.network.is_some());
+        assert!(menu.error.is_none());
+        menu.apply(Action::Edit(network::Input::Start));
+        assert_eq!(menu.error.as_deref(), Some(ISOLATED));
+        assert!(menu.waiting.is_none());
+        menu.apply(Action::Edit(network::Input::Back));
         menu.apply(Action::Change(2, true));
         assert!(menu.error.is_none());
         assert!(!menu.game.finished());

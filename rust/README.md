@@ -1962,7 +1962,7 @@ encryption. Use the same Rust build on all machines.
 
 ### Host or join from the window
 
-1. Run `cargo run --locked --features graphics -- skirmish`. For an
+1. Run `cargo run --locked --features graphics -- skirmish`. For a
    local map, use the same construction mode on each machine. With
    `--browse "$WD"`, each guest can find the host's installed map.
    With `--mission` or `--land`, select the matching map yourself.
@@ -1974,6 +1974,11 @@ encryption. Use the same Rust build on all machines.
    turn limit and available slots. You can also set up each copy manually.
 4. Choose a free guest slot and human or bot control. Press Enter to join.
    Escape cancels the request or returns from waiting to the form.
+
+If the preview warns of a draw at the start, you can still open
+**Network**, choose **Join** and press **F**. The host may have a
+playable team layout on that map. You can join once the imported preview
+passes the same opening checks as a local game.
 
 Previewing a fresh skirmish can switch between the built-in maps. It
 keeps local file paths and checks the terrain and starting state before

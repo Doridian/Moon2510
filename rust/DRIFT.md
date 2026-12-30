@@ -10,6 +10,20 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Network setup and interrupted turns at rules 114
+
+A fresh map can start in a draw with one set of teams and be playable
+with another. Network setup now lets a guest inspect a host's settings
+even if the guest's local preview starts in a draw. Starting that preview
+directly remains blocked. Fetching settings leaves the slot open.
+
+If a guest disconnects during turn confirmation, Rust stops reading
+reports. The host still compares the complete reports received so far.
+It reports the earliest mismatch among those reports, breaking ties by
+slot, and tries to notify the guests. A clean prefix retains the original
+connection error. Neither path sends a successful confirmation. This
+changes the diagnostic without changing the rules or the wire format.
+
 ## Taking over a dry mine at rules 114
 
 The Basin bot once counted a completed mine as a usable source of
