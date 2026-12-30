@@ -125,6 +125,7 @@ struct App {
     symbols_only: bool,
     factory_keys: BTreeMap<u8, String>,
     headings: facing::Headings,
+    review_seed: review::Seed,
     phase: f32,
     camera: scene::Camera,
     cursor: [f32; 2],
@@ -203,6 +204,7 @@ impl App {
             symbols_only: false,
             factory_keys: BTreeMap::new(),
             headings,
+            review_seed: review::Seed::default(),
             phase: 1.,
             camera,
             cursor: [0.; 2],
@@ -1114,6 +1116,9 @@ impl App {
                 window.set_title("Moon2510 | Waiting for peers");
             }
         } else {
+            if let Some(oldest) = state.playback.as_ref().and_then(|r| r.next_eviction()) {
+                self.review_seed.absorb(oldest);
+            }
             let previous = state.game.world().tick();
             state.advance(commands)?;
             if state.game.world().tick() != previous {

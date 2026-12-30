@@ -128,9 +128,8 @@ fn close_ship_status_and_selection_stay_upright() -> crate::Result<()> {
                 (CENTER, 96.),
                 UnitStyle {
                     selected: true,
-                    show_bars: false,
-                    modeled: false,
                     facing: Some(facing),
+                    ..UnitStyle::default()
                 },
             );
             c.vertices

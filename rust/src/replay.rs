@@ -128,6 +128,12 @@ impl<R: Read> Replay<R> {
         self.history.as_ref()?.get(back.checked_sub(1)?)
     }
 
+    /// The next verified turn will evict this checkpoint. A graphical
+    /// viewer may consume its captured frames before releasing them.
+    pub fn next_eviction(&self) -> Option<&Session> {
+        self.previous(HISTORY)
+    }
+
     fn check_checkpoint(&mut self, session: &Session) -> io::Result<()> {
         if self.reader.is_none() {
             return Err(invalid("replay has stopped"));

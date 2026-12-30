@@ -15,21 +15,40 @@ use std::{
 };
 
 fn playback(case: &str, test: impl FnOnce(App, &[Vec<u8>]) -> Result<()>) -> Result<()> {
-    let land = Land::flat(128, 16)?;
-    let mut world = World::new(land.clone(), 12);
+    let mut world = World::new(Land::flat(128, 16)?, 12);
     world.spawn(Player(0), Pos { x: 2, y: 8 })?;
     let unit = world.spawn(Player(1), Pos { x: 125, y: 8 })?;
-    let mut host = Host::new(2)?;
-    let mut orders = OrderSource::new(MachineId(1), OrderNo(0))?;
-    host.submit(orders.issue(Command::Move {
-        unit,
-        to: Pos { x: 70, y: 8 },
-    })?)?;
-    let mut game = Session::new(world, 2)?.with_fog()?;
+    recorded_playback(
+        case,
+        world,
+        MachineId(1),
+        &[Command::Move {
+            unit,
+            to: Pos { x: 70, y: 8 },
+        }],
+        test,
+    )
+}
+
+fn recorded_playback(
+    case: &str,
+    world: World,
+    machine: MachineId,
+    commands: &[Command],
+    test: impl FnOnce(App, &[Vec<u8>]) -> Result<()>,
+) -> Result<()> {
+    let land = world.land().clone();
+    let players = u8::try_from(world.players().count())?;
+    let mut host = Host::new(players)?;
+    let mut orders = OrderSource::new(machine, OrderNo(0))?;
+    let mut game = Session::new(world, players)?.with_fog()?;
     let path = std::env::temp_dir().join(format!("moon-review-{case}-{}.rec", std::process::id()));
     let mut writer = Recorder::start(File::create_new(&path)?, &game)?;
     let mut saves = vec![game.save()];
-    for _ in 0..12 {
+    for index in 0..14 {
+        if let Some(&command) = commands.get(index) {
+            host.submit(orders.issue(command)?)?;
+        }
         let turn = host.seal()?;
         let ticks = game.advance(turn.clone())?;
         writer.record(&turn, &ticks)?;
@@ -40,11 +59,88 @@ fn playback(case: &str, test: impl FnOnce(App, &[Vec<u8>]) -> Result<()>) -> Res
     let mut state = client().state.unwrap();
     state.game = game;
     state.auto = true;
-    state.remaining = 12;
+    state.remaining = u32::try_from(saves.len() - 1)?;
     state.playback = Some(reader);
     let result = test(App::new(state), &saves);
     fs::remove_file(path)?;
     result
+}
+
+#[test]
+fn review_preserves_visible_hits_from_before_the_oldest_retained_tick() -> Result<()> {
+    let mut world = World::new(Land::flat(48, 16)?, 12);
+    let unit = world.spawn(Player(0), Pos { x: 4, y: 8 })?;
+    let at = Pos { x: 5, y: 8 };
+    let target = world.spawn(Player(1), at)?;
+    world.spawn(Player(2), Pos { x: 44, y: 8 })?;
+    // One shot on tick 1. Stop at the start of the next turn, before reload.
+    let commands = [Command::Attack { unit, target }, Command::Stop { unit }];
+    recorded_playback("hit", world, MachineId(0), &commands, |mut app, saves| {
+        let visible_hit = |app: &mut App, tick: u64| -> Result<()> {
+            let state = app.state.as_ref().unwrap();
+            let world = app.visible_world(state);
+            assert_eq!(world.tick(), tick);
+            assert_eq!(
+                app.headings.combat(world, state.player, app.camera.layer),
+                Some((at, tick - 1))
+            );
+            assert!(app.headings.recently_hit(target));
+            assert!(!app.headings.recently_hit(unit));
+            app.key(KeyCode::F3)?;
+            assert_eq!(app.camera.focus, [5.5, 8.5]);
+            Ok(())
+        };
+        for _ in 1..=50 {
+            app.present(app.next)?;
+        }
+        visible_hit(&mut app, 50)?;
+        app.key(Comma)?;
+        visible_hit(&mut app, 49)?;
+        app.key(Period)?;
+        visible_hit(&mut app, 50)?;
+
+        // At ten verified turns the first retained frame is tick 6. Its
+        // already damaged hull alone cannot tell us when the shot landed.
+        for _ in 0..8 {
+            app.key(PageUp)?;
+        }
+        for _ in 1..TICKS_PER_TURN {
+            app.key(Comma)?;
+        }
+        check(&app, saves, 10, 6, 8);
+        visible_hit(&mut app, 6)?;
+        app.key(BracketRight)?;
+        visible_hit(&mut app, 6)?;
+        app.key(BracketRight)?;
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(state.player, Player(2));
+        let past = app.visible_world(state);
+        assert!(!past.visible(state.player, at));
+        assert_eq!(
+            app.headings.combat(past, state.player, app.camera.layer),
+            None
+        );
+        assert!(!app.headings.recently_hit(target));
+        assert!(app.key(KeyCode::F3).is_err());
+        app.key(BracketRight)?;
+        visible_hit(&mut app, 6)?;
+
+        // Jump back to the latest frame. Neither review nor repainting
+        // should refresh the sixty-tick lifetimes.
+        app.step_once()?;
+        check(&app, saves, 10, 50, 0);
+        visible_hit(&mut app, 50)?;
+        app.key(Enter)?;
+        for _ in 51..=60 {
+            app.present(app.next)?;
+        }
+        visible_hit(&mut app, 60)?;
+        app.present(app.next)?;
+        check(&app, saves, 13, 61, 0);
+        assert!(!app.headings.recently_hit(target));
+        assert!(app.key(KeyCode::F3).is_err());
+        Ok(())
+    })
 }
 
 fn check(app: &App, saves: &[Vec<u8>], verified: usize, tick: u64, back: usize) {

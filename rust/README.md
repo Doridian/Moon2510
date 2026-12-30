@@ -1716,7 +1716,9 @@ cargo run --locked --features graphics -- replay ../scratch/opening.rec --arena 
 In the window, use **[** and **]** or the Previous and Next buttons to
 switch between players in a recorded skirmish. The camera goes home
 for that player. Their fog of war and shared team vision apply. Changing
-perspective clears the selection, control groups and motion history.
+perspective clears the selection and control groups. The viewer
+reconstructs the new player's visible movements and recent hits up to
+the displayed tick. It keeps each player's view separate.
 Live and bot-controlled games keep their original perspective.
 
 Skirmish replays keep the current verified turn and up to eight earlier
@@ -1969,6 +1971,11 @@ switch sooner because each gets half the space.
 Select a unit or point at it to see its hull and shield bars. They
 also appear for three seconds of game time after a visible loss of
 health or shield charge. An idle model keeps a small team-colored tag.
+At close zoom, select or point at one of your own units to see the
+magazine levels along its right edge. Gold shows primary ammunition,
+lavender a separate anti-air magazine. Shared ammunition appears once.
+An empty track means the weapon is out of rounds.
+
 Ridges cast short shadows on known dry ground as the light changes.
 
 When placing a building in a builder skirmish, hover over a valid site

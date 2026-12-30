@@ -1,4 +1,5 @@
 //! Procedural map symbols in screen space. Nothing here advances the world.
+mod ammo;
 mod beams;
 mod factory;
 mod mine;
@@ -720,7 +721,8 @@ pub(super) fn site(
 #[derive(Clone, Copy, Default)]
 pub(super) struct UnitStyle {
     pub selected: bool,
-    pub show_bars: bool,
+    pub hovered: bool,
+    pub recently_hit: bool,
     pub modeled: bool,
     pub facing: Option<Facing>,
 }
@@ -731,13 +733,14 @@ pub(super) fn unit(
     unit: &Unit,
     viewer: Player,
     (center, size): ([f32; 2], f32),
-    UnitStyle {
+    style: UnitStyle,
+) {
+    let UnitStyle {
         selected,
-        show_bars,
         modeled,
         facing,
-    }: UnitStyle,
-) {
+        ..
+    } = style;
     let origin = center.map(|v| v - size / 2.0);
     let mut icon = Sprite {
         canvas,
@@ -773,7 +776,7 @@ pub(super) fn unit(
     } else if unit.is_aircraft() {
         icon.box_at(6, 28, 20, 2, 0xffcd71);
     }
-    if selected || show_bars {
+    if selected || style.hovered || style.recently_hit {
         let hp = f32::from(unit.hp()) / f32::from(unit.max_hp());
         let health = if hp < 0.33 {
             0xff6545
@@ -785,6 +788,9 @@ pub(super) fn unit(
         icon.strip(1, hp, health, modeled.then(|| unit_color(unit)));
         if let Some((charge, max)) = unit.shield() {
             icon.shield(charge, max, modeled);
+        }
+        if style.show_ammo(viewer, unit.player(), size) {
+            icon.magazines(unit.ammo(), unit.anti_air_ammo(), unit.shared_anti_air());
         }
     } else if modeled {
         icon.owner_chip(unit_color(unit));
@@ -1163,7 +1169,7 @@ mod tests {
                 aircraft.player(),
                 ([600., 370.], 32.),
                 UnitStyle {
-                    show_bars: true,
+                    hovered: true,
                     facing: Some(Facing { hull, turret: 0. }),
                     ..UnitStyle::default()
                 },
@@ -1249,9 +1255,8 @@ mod tests {
                     ([600., 370.], 32.),
                     UnitStyle {
                         selected: true,
-                        show_bars: false,
-                        modeled: false,
                         facing: Some(Facing { hull, turret }),
+                        ..UnitStyle::default()
                     },
                 );
                 c
@@ -1365,9 +1370,10 @@ mod tests {
                         ([120., 120.], 32.),
                         UnitStyle {
                             selected: viewer == OWNER,
-                            show_bars: true,
+                            hovered: true,
                             modeled,
                             facing,
+                            ..UnitStyle::default()
                         },
                     );
                     if modeled {
@@ -1432,7 +1438,11 @@ mod tests {
                 let gutter = (idle[1].0[0] - idle[7].0[0]) * 600.;
                 assert!((gutter - 1.).abs() < 0.001);
             }
-            for (selected, show_bars) in [(false, true), (true, false)] {
+            for (selected, hovered, recently_hit) in [
+                (false, true, false),
+                (true, false, false),
+                (false, false, true),
+            ] {
                 let mut c = Canvas::new(1200, 740);
                 unit(
                     &mut c,
@@ -1442,7 +1452,8 @@ mod tests {
                     ([120., 120.], size),
                     UnitStyle {
                         selected,
-                        show_bars,
+                        hovered,
+                        recently_hit,
                         modeled,
                         facing: None,
                     },
@@ -1484,9 +1495,9 @@ mod tests {
                     ([120., 120.], size),
                     UnitStyle {
                         selected: viewer == OWNER,
-                        show_bars: true,
+                        hovered: true,
                         modeled: true,
-                        facing: None,
+                        ..UnitStyle::default()
                     },
                 );
                 let v = &c.vertices;
@@ -1641,9 +1652,8 @@ mod tests {
                         ([600., 370.], size),
                         UnitStyle {
                             selected: true,
-                            show_bars: false,
-                            modeled: false,
                             facing: Some(Facing { hull, turret: 0. }),
+                            ..UnitStyle::default()
                         },
                     );
                     assert!(c.vertices.iter().any(|v| v.color == paint));

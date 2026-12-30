@@ -1899,8 +1899,8 @@ impl super::App {
                 (at, size),
                 art::UnitStyle {
                     selected: !c.no_hud && self.selected.contains(&unit.id()),
-                    show_bars: hovered.is_some_and(|target| target.id() == unit.id())
-                        || self.headings.recently_hit(unit.id()),
+                    hovered: hovered.is_some_and(|target| target.id() == unit.id()),
+                    recently_hit: self.headings.recently_hit(unit.id()),
                     modeled,
                     facing: unit
                         .building()

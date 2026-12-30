@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Ammunition indicators
+
+C++ can show ammo to friendly players. Rust restricts magazine levels
+to the owner, as in the unit readout. At 32 logical pixels and above
+the selected or hovered unit shows separate primary and anti-air
+tracks relative to actual capacity. A recent hit alone reveals neither.
+
 ## Collision mesh names
 
 For gameplay headers, a bare name such as `EDBMI` resolves under
@@ -190,12 +197,13 @@ Movement effects leave no terrain changes in saves or tick hashes.
 The graphical viewer keeps eight previous verified turns in memory.
 This history starts at the selected opening checkpoint. It moves
 independently of verification, trace output and the position used for
-saving. Heading and hit effects are rebuilt from visible observations
-in the retained frames, up to the displayed tick. A unit last seen
-moving before this history can have a different idle heading after
-a jump. This is a local viewing feature. Recordings keep their
-existing format. Live matches and offline exports retain no extra
-turns.
+saving. At rules 117, the viewer keeps the last visual state before
+the oldest retained frame separately for each player and layer. It
+then rebuilds effects up to the displayed tick. Previously the eight
+turns could lose a 60-tick alert or an idle vehicle's heading. Starting
+from a checkpoint still has no history before that checkpoint.
+Recordings keep their existing format. Live matches and offline exports
+retain no extra turns.
 
 ## Builder power inspection at rules 116
 

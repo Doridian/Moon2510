@@ -6,6 +6,44 @@ use moon2510::{mission::Layer, world::Player};
 
 const LAST: usize = TICKS_PER_TURN - 1;
 
+/// Last visual state immediately before the retained frames. Keep it
+/// separate per perspective so switching viewers never imports hidden
+/// movement or damage. No world, GPU handles or additional turns survive.
+#[derive(Default)]
+pub(super) struct Seed(std::collections::BTreeMap<(u8, Layer), Headings>);
+
+impl Seed {
+    pub(super) fn absorb(&mut self, game: &Session) {
+        for index in 0..=last_frame(game) {
+            let world = game.frame(index);
+            let underground = world.units().any(|u| u.layer() == Layer::Tunnel);
+            for viewer in world.players() {
+                self.0
+                    .entry((viewer.0, Layer::Surface))
+                    .or_default()
+                    .observe(world, viewer, Layer::Surface);
+                // Most skirmishes never use the tunnel layer. Once used,
+                // keep observing empty ticks too so earlier effects expire.
+                let key = (viewer.0, Layer::Tunnel);
+                if underground || self.0.contains_key(&key) {
+                    self.0
+                        .entry(key)
+                        .or_default()
+                        .observe(world, viewer, Layer::Tunnel);
+                }
+            }
+        }
+    }
+}
+
+fn last_frame(game: &Session) -> usize {
+    if game.frame(0).tick() == game.world().tick() {
+        0
+    } else {
+        LAST
+    }
+}
+
 impl App {
     pub(super) fn review_game<'a>(&self, state: &'a Match) -> &'a Session {
         if self.review_back == 0 {
@@ -20,16 +58,16 @@ impl App {
 
     // Reconstruct bearings, flashes and casualties in chronological order.
     // A later observation must never supply the heading of an earlier unit.
-    // The oldest stored frame provides the only initial poses we can trust.
     pub(super) fn review_headings(&self, state: &Match, viewer: Player, layer: Layer) -> Headings {
-        let mut headings = Headings::default();
+        let mut headings = self
+            .review_seed
+            .0
+            .get(&(viewer.0, layer))
+            .cloned()
+            .unwrap_or_default();
         let mut observe = |game: &Session, last: usize| {
-            if game.frame(0).tick() == game.world().tick() {
-                headings.observe(game.world(), viewer, layer);
-            } else {
-                for index in 0..=last.min(LAST) {
-                    headings.observe(game.frame(index), viewer, layer);
-                }
+            for index in 0..=last.min(last_frame(game)) {
+                headings.observe(game.frame(index), viewer, layer);
             }
         };
         if let Some(reader) = &state.playback {

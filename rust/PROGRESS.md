@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 359 rules 117 files at `40ff003c` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52792248612). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 359 rules 117 files at `916f9d50` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52795141867). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -74,6 +74,23 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Review a fight across the edge of replay history
+
+- [Replay review](src/display/review.rs) keeps a visual state for
+  each perspective just before the eight retained turns. One hit
+  on tick 1 remains visible after stepping from 50 to 49 to 50 or
+  going back to tick 6. The three-player test checks F3, a viewer
+  behind fog and expiry at tick 61. Restoring from disk still starts
+  a new visual history.
+- [Magazine indicators](src/display/art/ammo.rs) distinguish the
+  primary gun and separate air defense. Select or hover over your own
+  unit at close zoom to see them.
+- [Native comparison at 916f9d50](https://github.com/Doridian/Moon2510/actions/runs/52795141867/job/163429148066)
+  passed. Downloaded all three directories and independently compared
+  359 files per platform. This run predates the footprint fixture.
+  At `d5869b97` Linux passed 1,056 headless tests, 496 graphics tests,
+  13 Vulkan checks, eight capture tests and strict Clippy.
 
 ### Archive directory for gameplay meshes
 
