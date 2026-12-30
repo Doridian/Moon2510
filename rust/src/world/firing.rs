@@ -2,7 +2,9 @@
 //! Weapon::look_at_target_again (src/weapon.cpp). While aiming at a target
 //! skip ten ticks after each check, even a failed ammunition or reload check.
 //! Turret alignment is instantaneous. The world advances shots separately.
-use super::{Beam, Effect, Order, Role, Unit, UnitId, Weapon, WeaponRange, World};
+use super::{
+    Beam, Effect, Order, Role, Unit, UnitId, Weapon, WeaponRange, World, veterancy::earliest_kills,
+};
 
 #[cfg(test)]
 mod beam_interchange;
@@ -11,7 +13,7 @@ mod beam_test;
 #[cfg(test)]
 mod chase_test;
 
-const SKIP: u8 = 10;
+pub(super) const SKIP: u8 = 10;
 
 impl Beam {
     fn firing_hold(self) -> u8 {
@@ -73,7 +75,7 @@ impl Weapon {
         let Some(age) = (SKIP + beam.firing_hold()).checked_sub(c.skip) else {
             return 0;
         };
-        let per_round = self.damage / self.rounds;
+        let per_round = self.at_rank(c.rank).damage / self.rounds;
         let pulse = match (beam, age) {
             (Beam::Electric, 0 | 5) => per_round / 2,
             (Beam::Electric, 7) => per_round % 2,
@@ -90,12 +92,17 @@ pub(super) struct FireCheck {
     pub target: UnitId,
     pub separate: bool,
     pub skip: u8,
+    // Freeze the launch rank until the hold expires. A pulse may earn a
+    // promotion while the remaining pulses still owe the original damage.
+    pub rank: u8,
 }
 
 impl FireCheck {
     fn after_tick(self) -> Option<Self> {
-        (self.skip > 1).then_some(Self {
-            skip: self.skip - 1,
+        let skip = self.skip - 1;
+        (skip > 0).then_some(Self {
+            skip,
+            rank: if skip > SKIP { self.rank } else { 0 },
             ..self
         })
     }
@@ -142,8 +149,9 @@ impl Unit {
         let Effect::Beam(beam) = weapon.effect else {
             return false;
         };
+        let per_round = weapon.at_rank(check.rank).damage / weapon.rounds;
         let last = match beam {
-            Beam::Electric if (weapon.damage / weapon.rounds).is_multiple_of(2) => 5,
+            Beam::Electric if per_round.is_multiple_of(2) => 5,
             Beam::Electric => 7,
             Beam::Thermal => 19,
         };
@@ -193,6 +201,7 @@ impl Unit {
                 target,
                 separate,
                 skip,
+                rank: if skip > SKIP { self.rank() } else { 0 },
             }),
         )
     }
@@ -252,9 +261,16 @@ impl World {
             let Effect::Beam(beam) = gun.effect else {
                 return true;
             };
-            let base = gun.delay.saturating_sub(beam.firing_hold());
+            // The launch rank is discarded on interruption. At least one
+            // earned rank must allow this reload at the current tick.
             gun.magazine.is_none_or(|m| rounds == m.capacity)
-                || self.tick >= first + u64::from(base.saturating_sub(reload))
+                || (0..=u.rank()).any(|rank| {
+                    let base = gun.at_rank(rank).delay.saturating_sub(beam.firing_hold());
+                    earliest_kills(rank).is_some_and(|kills| {
+                        self.tick
+                            >= first + u64::from(kills) + u64::from(base.saturating_sub(reload))
+                    })
+                })
         };
         u.combat
             .weapon
@@ -298,9 +314,16 @@ impl World {
             Role::Lc(..) => 94,
             _ => return false,
         };
-        if !(1..=SKIP + hold).contains(&check.skip) {
+        if !(1..=SKIP + hold).contains(&check.skip)
+            || check.rank != 0 && (!skirmish || check.skip <= SKIP || check.rank > u.rank())
+        {
             return false;
         }
+        // Kills resolve after launches. No shot can spend a promotion
+        // earned on the same tick, even when the first pulse earns it.
+        let Some(kills) = earliest_kills(check.rank) else {
+            return false;
+        };
         let min_age = if check.skip > SKIP {
             let elapsed = SKIP + hold - check.skip;
             let (rounds, timer) = if check.separate {
@@ -308,7 +331,7 @@ impl World {
             } else {
                 (u.rounds, u.ammo_ticks)
             };
-            if weapon.delay.checked_sub(elapsed) != Some(reload)
+            if weapon.at_rank(check.rank).delay.checked_sub(elapsed) != Some(reload)
                 || weapon
                     .magazine
                     .is_some_and(|m| !m.covers_burst(rounds, timer, elapsed))
@@ -351,7 +374,7 @@ impl World {
             WeaponRange::half_distance(u.pos, target.pos)
                 <= u32::from(weapon.range.half_tiles()) + 1 + 3 * steps
         };
-        self.tick >= start + u64::from(min_age)
+        self.tick >= start + u64::from(kills) + u64::from(min_age)
             && (!u.is_aircraft() || u.in_flight())
             && check.separate == (target.airborne() && u.air.separate().is_some())
             && target.layer == u.layer
@@ -446,6 +469,7 @@ mod tests {
             target: UnitId::new(1).unwrap(),
             separate: false,
             skip,
+            rank: 0,
         }))
     }
 
@@ -576,6 +600,7 @@ mod tests {
                 target: id,
                 separate: false,
                 skip,
+                rank: 0,
             });
             assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
         }

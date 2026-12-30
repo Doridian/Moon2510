@@ -201,6 +201,93 @@ fn lcwhl2_splits_each_round_and_spends_ammo_only_on_launch() {
     }
 }
 
+fn promotion_on_launch() -> (World, UnitId, UnitId) {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
+    let unit = w
+        .spawn_profile(LC, Pos { x: 3, y: 3 }, beam_profile(Beam::Electric, 4), 100)
+        .unwrap();
+    let blocker = w
+        .spawn_profile(ENEMY, Pos { x: 4, y: 3 }, Combat::STOCK, 25)
+        .unwrap();
+    let armor = Combat {
+        max_hp: 300,
+        armor: 100,
+        ..Combat::STOCK
+    };
+    let target = w
+        .spawn_profile(ENEMY, Pos { x: 5, y: 3 }, armor, 100)
+        .unwrap();
+    w.issue(LC, Command::Attack { unit, target }).unwrap();
+    step(&mut w);
+    assert!(w.unit(blocker).is_none());
+    assert_eq!(w.unit(unit).unwrap().rank(), 1);
+    (w, unit, target)
+}
+
+#[test]
+fn promotion_on_interception_changes_only_the_next_beam() {
+    let (mut w, unit, target) = promotion_on_launch();
+    for age in 0..=40 {
+        let gun = w.unit(unit).unwrap();
+        // The first beam still owes 36 + 1 per round. The second launches
+        // after a failed reload check and pays two even halves of 40.
+        let hp = match age {
+            0..=4 => 300,
+            5..=6 => 228,
+            7..=30 => 226,
+            31..=35 => 146,
+            _ => 66,
+        };
+        assert_eq!(w.unit(target).unwrap().hp(), hp, "beam age {age}");
+        assert_eq!(gun.sustaining_beam(), age < 7 || (31..36).contains(&age));
+        match age {
+            0 => assert_eq!(gun.reload_ticks(), 21),
+            20 | 40 => assert_eq!(gun.fire_check_ticks(), 10),
+            31 => assert_eq!(gun.reload_ticks(), 20),
+            _ => {}
+        }
+        if let Some(check) = gun.check {
+            assert_eq!(check.rank, u8::from((31..40).contains(&age)));
+        }
+        step(&mut w);
+    }
+}
+
+#[test]
+fn restore_rejects_unearned_or_mistimed_beam_ranks() {
+    let (mut w, unit, _) = promotion_on_launch();
+    let forged = |world: &World, rank, ticks| {
+        let mut bad = world.clone();
+        let gun = bad.units.get_mut(&unit).unwrap();
+        gun.check.as_mut().unwrap().rank = rank;
+        let Role::Vehicle { reload, .. } = &mut gun.role else {
+            unreachable!()
+        };
+        *reload = ticks;
+        assert!(World::restore(bad.land().clone(), &bad.snapshot()).is_err());
+    };
+    // Even a matching reload cannot let the first pulse use its own kill.
+    forged(&w, 1, 20);
+    let mut stopped = w.clone();
+    stopped.issue(LC, Command::Stop { unit }).unwrap();
+    assert_eq!(stopped.unit(unit).unwrap().reload_ticks(), 12);
+    let Role::Vehicle { reload, .. } = &mut stopped.units.get_mut(&unit).unwrap().role else {
+        unreachable!()
+    };
+    *reload = 11;
+    assert!(World::restore(stopped.land().clone(), &stopped.snapshot()).is_err());
+    for _ in 0..31 {
+        step(&mut w);
+    }
+    assert_eq!(w.unit(unit).unwrap().check.unwrap().rank, 1);
+    forged(&w, 0, 20);
+    forged(&w, 2, 19);
+    forged(&w, u8::MAX, 12);
+    w.issue(LC, Command::Stop { unit }).unwrap();
+    assert_eq!(w.unit(unit).unwrap().reload_ticks(), 11);
+    step(&mut w);
+}
+
 #[test]
 fn shield_recharges_between_pulses_and_excess_bypasses_full_armor() {
     let (mut w, _, target) = duel(Some(Shield {
@@ -379,6 +466,7 @@ fn target_leaving_range_does_not_shorten_the_reload() {
         target,
         separate: false,
         skip: 18,
+        rank: 0,
     });
     assert!(World::restore(forged.land().clone(), &forged.snapshot()).is_err());
     step(&mut w);

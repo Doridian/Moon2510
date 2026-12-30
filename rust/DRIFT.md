@@ -2,13 +2,29 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 132. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 133. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Veteran weapons at rules 133
+
+[C++ loading](../src/weapon.cpp#L315-L320) and [damage](../src/weapon.cpp#L1146-L1151)
+use separate rank columns. Rust applies the installed ten percent steps
+per round and per reload. Fixed burst time stays intact. A sustained hit
+or rocket uses the rank when it fired, even if the shooter earns another
+rank before impact. A [saved volley](src/world/promotion_tests.rs) crosses
+that boundary with two rockets in flight. A target at 100 HP takes 25,
+then 27, leaving 48 HP after replay and resume.
+
+The Rust profile includes any fixed mount bonus in the damage it scales.
+C++ adds that bonus after scaling the ammunition. The update 21 UCSCAA2
+mount adds ten, so at rank one Rust could give one extra point per round.
+It did not occur in the checked public placements. Sight, travel speed,
+shot distance and banner effects remain open.
 
 ## Vehicle kills and promotions at rules 132
 
@@ -24,7 +40,7 @@ bonus per rank match the installed values. The counter saturates at
 can otherwise index past the table. The installed profiles stay
 immutable. Skirmish vehicles with stock random guns, unarmed vehicles
 and campaign units have no earned rank. Initial kills, banner effects,
-mobility, sight and weapon bonuses are outside this first pass.
+mobility, sight and weapon bonuses were outside the rules 132 pass.
 
 Health changes can alter battle outcomes. In the three-way Basin
 match the first eastern base falls at tick 828. A new one occupies

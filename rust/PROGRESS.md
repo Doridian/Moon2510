@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 128 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52855433364) at `e0da83ed` including comparison. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 130 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52862269426) at `6545bf09` including comparison. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain and optional live combat sounds. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 132, world snapshot 132, save format 3 and TCP protocol 9 are in use.
+Rules 133, world snapshot 133, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,29 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Weapon damage and loading at rules 133
+
+- [Rank scaling](src/world/veterancy.rs) works on individual rounds and
+  excludes fixed burst time from the reload discount. Keep the base
+  weapon in the profile for archive comparisons. Validate existing
+  reloads against the longest legal delay before promotion.
+- [Sustained fire](src/world/firing.rs) records the rank for a successful
+  burst. [Rockets](src/world/projectile.rs) store launch rank above the
+  four player bits. Restore checks include launch order, delay between
+  shots, ammunition, deaths and the rank of a surviving launcher.
+- Run `cargo test --locked --lib promotion_interchange` with an empty
+  `MOON_TEST_OUTPUT` directory for both the hull and weapon fixtures.
+  The four new `veteran` files cover a tick 35 save with rank zero and
+  rank one rockets in flight. The victim finishes with 48 HP.
+- Mac passed strict Clippy, 1,227 headless tests, 613 graphical tests,
+  22 Metal checks, nine screenshots, 16 installed client checks, six
+  installed joins and 179 installed library checks. The local comparison
+  has 423 files. Mac matched Linux ARM64 and emulated Linux x86-64
+  through tick 310 on Mare Nectaris with two host changes. The ARM64
+  factory match also agreed through tick 3,215 after switching designs.
+- The 415 files from [rules 131 Windows and Linux](https://github.com/Doridian/Moon2510/actions/runs/52863950881)
+  matched the local Mac output byte for byte.
 
 ### Earned vehicle ranks at rules 132
 

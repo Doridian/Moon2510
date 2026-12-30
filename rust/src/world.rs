@@ -621,11 +621,17 @@ impl Unit {
         }
     }
 
+    /// Delay for the next launch. A shot fired before promotion can still
+    /// have a longer remaining reload.
     pub fn fire_delay(&self) -> u8 {
+        self.fire_delay_at(self.rank())
+    }
+
+    fn fire_delay_at(&self, rank: u8) -> u8 {
         if !self.can_attack_ground() {
             0
         } else {
-            self.combat.weapon.map_or(RELOAD, |w| w.delay)
+            self.combat.weapon.map_or(RELOAD, |w| w.at_rank(rank).delay)
         }
     }
 
@@ -652,7 +658,7 @@ impl Unit {
 
     /// Fixed damage per mount before armor. Arena vehicles roll each shot.
     pub fn weapon_damage(&self) -> Option<u16> {
-        self.combat.weapon.map(|w| w.damage)
+        self.combat.weapon.map(|w| w.at_rank(self.rank()).damage)
     }
 
     /// Compare the deployed vehicle designs for selection. Skirmish saves
@@ -2211,7 +2217,8 @@ impl World {
                 } else if !fire {
                     continue;
                 } else if let Some(weapon) = weapon {
-                    (weapon.damage, weapon.rounds, weapon.harm)
+                    let gun = weapon.at_rank(unit.rank());
+                    (gun.damage, gun.rounds, gun.harm)
                 } else {
                     // Random() in src/natives_mission.cpp. One draw per arena shot.
                     debug_assert!(unit.arena_gun());
@@ -2407,7 +2414,7 @@ impl World {
                 return true;
             }
             unit.check = checks.remove(id);
-            unit.air.tick(auxiliary_shots.contains(id));
+            unit.air.tick(auxiliary_shots.contains(id), unit.rank());
             let fired = shooters.contains(id);
             if let Some(d) = &mut self.supply {
                 if fired {

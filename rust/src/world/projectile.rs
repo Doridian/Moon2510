@@ -14,6 +14,8 @@ mod guided_test;
 #[cfg(test)]
 mod plasma_test;
 #[cfg(test)]
+mod rank_test;
+#[cfg(test)]
 mod rocket_air_test;
 #[cfg(test)]
 mod rocket_exchange;
@@ -190,6 +192,7 @@ impl Payload {
 pub(super) struct Shot {
     source: UnitId,
     owner: Player,
+    rank: u8,
     layer: Layer,
     from: Pos,
     aim: Pos,
@@ -218,6 +221,7 @@ impl Shot {
         Self {
             source: unit.id,
             owner: unit.player,
+            rank: unit.rank(),
             layer: unit.layer,
             from,
             aim,
@@ -280,7 +284,7 @@ impl Shot {
 
     // In installed builder matches only factory vehicles fire. Even after
     // a casualty, the launch ID still identifies the original ground gun.
-    fn builder_gun(self, w: &World) -> Option<Weapon> {
+    fn builder_gun(self, w: &World) -> Option<(Weapon, u64)> {
         if w.scenario != Scenario::InstalledBuilders || self.payload.anti_air() {
             return None;
         }
@@ -298,23 +302,20 @@ impl Shot {
         let earliest = u64::from(recipe.plan(Building::PowerPlant).ticks)
             + u64::from(recipe.plan(Building::Factory).ticks)
             + u64::from(recipe.vehicle.ticks);
-        if self.source.get() <= w.participants.count_ones() + 2
-            || w.tick.checked_sub(u64::from(self.age))? < earliest
-        {
+        if self.source.get() <= w.participants.count_ones() + 2 {
             return None;
         }
-        recipe.vehicle.combat.weapon
+        Some((recipe.vehicle.combat.weapon?, earliest))
     }
 
-    fn valid(self, w: &World) -> bool {
+    fn valid(self, w: &World, older: u64, minimum_kills: u16) -> bool {
         let on_map = |p: Pos| w.land().point(p.x, p.y).is_some();
         let Some(launch) = w.tick.checked_sub(u64::from(self.age)) else {
             return false;
         };
-        if !self
-            .payload
-            .effect()
-            .projectile(w.generic_skirmish() || w.builder_skirmish())
+        let skirmish = w.generic_skirmish() || w.builder_skirmish();
+        if !self.payload.effect().projectile(skirmish)
+            || self.rank != 0 && !skirmish
             || self.guns > 1 && !(w.generic_skirmish() && self.payload.primary_rocket())
             || matches!(self.payload, Payload::Rocket(..) | Payload::Guided)
                 && !self.range.half_tiles().is_multiple_of(2)
@@ -335,19 +336,29 @@ impl Shot {
         {
             return false;
         }
-        if w.scenario == Scenario::InstalledBuilders && self.builder_gun(w).is_none() {
+        // A launch precedes the tick's promotions. No shot still in
+        // flight can have earned a kill, even from the other mount.
+        let builder = self.builder_gun(w);
+        if w.scenario == Scenario::InstalledBuilders && builder.is_none() {
+            return false;
+        }
+        let source = w.unit(self.source);
+        let first = builder.map_or_else(
+            || source.map_or(1, |u| w.first_vehicle_fire_tick(u)),
+            |(_, earliest)| earliest,
+        );
+        if launch < first + older + u64::from(minimum_kills) {
             return false;
         }
         // Retargeting, loss of vision and even a dead launcher leave
         // the path unchanged. A surviving launcher must match the gun.
-        let Some(unit) = w.unit(self.source) else {
-            return w.scenario != Scenario::InstalledBuilders
-                || self.builder_gun(w).is_some_and(|gun| {
-                    gun.effect == self.payload.effect()
-                        && gun.rounds == self.payload.rounds()
-                        && gun.range == self.range
-                        && gun.damage == self.damage
-                });
+        let Some(unit) = source else {
+            return builder.is_none_or(|(gun, _)| {
+                gun.effect == self.payload.effect()
+                    && gun.rounds == self.payload.rounds()
+                    && gun.range == self.range
+                    && gun.damage == self.damage
+            });
         };
         let Some(gun) = self.payload.mount(unit) else {
             return false;
@@ -362,8 +373,9 @@ impl Shot {
             && self.guns == self.payload.guns(unit)
             && gun.range == self.range
             && gun.damage == self.damage
-            && launch >= w.first_vehicle_fire_tick(unit)
-            && u32::from(reload) + u32::from(self.age) >= u32::from(gun.delay)
+            && self.rank <= unit.rank()
+            && w.tick >= first + older + u64::from(unit.kills())
+            && u32::from(reload) + u32::from(self.age) >= u32::from(gun.at_rank(self.rank).delay)
             && (self.age != 0
                 || unit.layer == self.layer
                     && (!unit.is_aircraft() || unit.in_flight())
@@ -448,13 +460,15 @@ impl World {
             {
                 // Identical rockets follow one path. Resolve each gun's
                 // rounds separately, including armor rounding and shields.
+                let rounds = shot.payload.rounds();
+                let damage = veterancy::ranked_damage(shot.damage, rounds, shot.rank);
                 for _ in 0..shot.guns {
                     hits.push(Volley {
                         source: shot.source,
                         effect: shot.payload.effect(),
                         target: unit.id,
-                        damage: shot.damage,
-                        rounds: shot.payload.rounds(),
+                        damage,
+                        rounds,
                         harm: match shot.payload {
                             Payload::Ufo => 3,
                             Payload::Guided => 2,
@@ -511,7 +525,9 @@ impl World {
             // gun leaves the existing encoding unchanged.
             bytes.push(tag | ((s.guns - 1) << 6));
             bytes.extend(s.source.get().to_le_bytes());
-            bytes.extend([s.owner.0, u8::from(s.layer == Layer::Tunnel)]);
+            // Low nibble is the player slot. Capture rank separately from
+            // base damage so the gun can still be checked after promotion.
+            bytes.extend([s.owner.0 | s.rank << 4, u8::from(s.layer == Layer::Tunnel)]);
             for n in [
                 s.from.x,
                 s.from.y,
@@ -532,6 +548,8 @@ impl World {
     pub(super) fn read_projectiles(&mut self, r: &mut snapshot::Reader<'_>) -> Result<(), Error> {
         struct Launcher {
             owner: Player,
+            outstanding: u64,
+            minimum_kills: u16,
             separate_air: Option<bool>,
             last_launch: [Option<(Shot, u64)>; 2],
         }
@@ -570,11 +588,14 @@ impl World {
                 33 => Payload::Guided,
                 _ => return Err(Error::InvalidSnapshot),
             };
+            let source = r.id()?;
+            let [owner] = r.take()?;
             let shot = Shot {
                 payload,
                 guns: (tag >> 6) + 1,
-                source: r.id()?,
-                owner: Player(r.take::<1>()?[0]),
+                source,
+                owner: Player(owner & 15),
+                rank: owner >> 4,
                 layer: if r.flag()? {
                     Layer::Tunnel
                 } else {
@@ -591,33 +612,41 @@ impl World {
                     .transpose()?,
             };
             let key = (std::cmp::Reverse(shot.age), shot.source);
-            if previous.is_some_and(|p| p >= key) || !shot.valid(self) {
+            if previous.is_some_and(|p| p >= key) {
                 return Err(Error::InvalidSnapshot);
             }
             // Even after a casualty, all volleys must agree on the owner
             // and AA configuration. Ground fire alone reveals no AA mount.
             let launcher = launchers.entry(shot.source).or_insert(Launcher {
                 owner: shot.owner,
+                outstanding: 0,
+                minimum_kills: 0,
                 separate_air: None,
                 last_launch: [None; 2],
             });
             let separate = shot.payload.separate();
+            let minimum_kills =
+                veterancy::earliest_kills(shot.rank).ok_or(Error::InvalidSnapshot)?;
             if launcher.owner != shot.owner
+                || minimum_kills < launcher.minimum_kills
+                || !shot.valid(self, launcher.outstanding, minimum_kills)
                 || shot.payload.anti_air()
                     && *launcher.separate_air.get_or_insert(separate) != separate
             {
                 return Err(Error::InvalidSnapshot);
             }
+            launcher.minimum_kills = minimum_kills;
+            launcher.outstanding += 1;
             // One order can launch only one volley a tick. A separate
             // anti-air mount has its own cooldown between those launches.
             let previous_launch = &mut launcher.last_launch[usize::from(separate)];
             let source = self.unit(shot.source);
             let gun = source
                 .and_then(|unit| shot.payload.mount(unit))
-                .or_else(|| shot.builder_gun(self));
+                .or_else(|| shot.builder_gun(self).map(|(gun, _)| gun));
             let mut minimum = 0;
             if let Some((older, debt)) = *previous_launch {
-                let delay = gun.map_or(1, |gun| gun.delay);
+                let delay = gun.map_or(1, |gun| gun.at_rank(older.rank).delay);
                 if older.age - shot.age < u16::from(delay)
                     || older.payload.effect() != shot.payload.effect()
                     || older.payload.rounds() != shot.payload.rounds()
@@ -652,7 +681,18 @@ impl World {
             previous = Some(key);
             self.projectiles.push(shot);
         }
-        if self.finished() {
+        // Living units include their earlier ranks. Count a lost
+        // launcher's highest observed rank only once across both mounts.
+        let living: u64 = self.units().map(|u| u64::from(u.kills())).sum();
+        let lost: u64 = launchers
+            .into_iter()
+            .filter(|(id, _)| !self.units.contains_key(id))
+            .map(|(_, launcher)| u64::from(launcher.minimum_kills))
+            .sum();
+        // The last lost shooter cannot have earned a kill for its own
+        // death. A surviving opponent may already have that credit.
+        let deaths = u64::from(self.last_id) - self.units.len() as u64;
+        if living + lost > deaths || lost != 0 && lost == deaths || self.finished() {
             return Err(Error::InvalidSnapshot);
         }
         Ok(())

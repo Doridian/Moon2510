@@ -161,3 +161,70 @@ fn thermal_destruction_also_promotes_the_gunner() {
     assert!(w.unit(target).is_none());
     check(&w, unit, 1, 1, 110);
 }
+
+#[test]
+fn promotion_interchange_overlapping_rocket_ranks() {
+    let mut w = battlefield();
+    let launcher = armed(Weapon {
+        effect: Effect::PointRocket(RocketKind::Original),
+        damage: 25,
+        range: 13.into(),
+        delay: 12,
+        burst_hold: Some(0),
+        magazine: Some(Magazine {
+            capacity: 8,
+            cost: 1,
+            period: 100,
+        }),
+        ..Weapon::test_gun()
+    });
+    let unit = w.spawn_profile(US, GUN, launcher, 100).unwrap();
+    let first = w.spawn_profile(THEM, TARGET, Combat::STOCK, 25).unwrap();
+    let second = w
+        .spawn_profile(THEM, Pos { x: 2, y: 8 }, Combat::STOCK, 100)
+        .unwrap();
+    let game = Session::new(w, 2).unwrap();
+    let end = crate::interchange::mission_with_orders(game, "veteran", 35, |game| {
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        let w = game.world();
+        let gun = w.unit(unit).unwrap();
+        let victim = w.unit(second).unwrap();
+        let command = match w.tick() {
+            0 => Some(Command::Attack {
+                unit,
+                target: first,
+            }),
+            15 | 30 => Some(Command::Attack {
+                unit,
+                target: second,
+            }),
+            20 => {
+                assert_eq!(gun.rank(), 0);
+                assert_eq!(gun.reload_ticks(), 8);
+                Some(Command::Stop { unit })
+            }
+            35 => {
+                // The first kill came while the second rocket was in flight.
+                assert!(w.unit(first).is_none());
+                assert_eq!(gun.rank(), 1);
+                assert_eq!(gun.weapon_damage(), Some(27));
+                assert_eq!((gun.fire_delay(), gun.reload_ticks()), (11, 7));
+                assert_eq!(w.projectile_segments().count(), 2);
+                assert_eq!(victim.hp(), 100);
+                Some(Command::Stop { unit })
+            }
+            40 => {
+                assert_eq!(victim.hp(), 75);
+                None
+            }
+            _ => None,
+        };
+        if let Some(order) = command {
+            let mut source = OrderSource::new(MachineId(0), game.next_sequences()[0]).unwrap();
+            host.submit(source.issue(order).unwrap()).unwrap();
+        }
+        host.seal().unwrap()
+    });
+    assert_eq!(end.world().unit(second).unwrap().hp(), 48);
+    assert_eq!(end.world().unit(unit).unwrap().ammo(), Some((5, 8)));
+}

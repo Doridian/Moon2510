@@ -527,7 +527,7 @@ mod tests {
             ..Weapon::test_gun()
         });
         tank.air.rounds = AUTONOMOUS.capacity;
-        tank.air.tick(true);
+        tank.air.tick(true, tank.rank());
         s.debit(&tank, true);
         assert_eq!(tank.anti_air_ammo(), Some((0, 1)));
         assert_eq!(s.clip(&tank, true), None);

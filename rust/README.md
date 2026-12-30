@@ -52,6 +52,13 @@ Only the first lethal hit counts. A shooter must survive the tick and
 a projectile can earn a kill after you have changed orders. Selling a
 building gives no kill. Earned ranks survive saves and host changes.
 
+Each rank adds 10% of base damage per round and cuts 10% of base
+loading time. Each bonus rounds down separately. A two-round volley
+of 20 damage per round becomes two hits of 22 at rank one. A beam
+with 12 ticks of loading and nine ticks of sustained fire now takes
+11 ticks to load and still fires for nine. A promotion leaves existing
+reloads, active bursts and rockets already in flight unchanged.
+
 ### Combat sounds in the window
 
 For shots, beams, impacts and explosions, enable the optional `sound`
@@ -319,7 +326,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 132 on every peer. Finish older saves and view older
+Use rules 133 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks

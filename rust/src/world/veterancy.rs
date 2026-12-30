@@ -1,11 +1,43 @@
 //! Earned ranks for profiled skirmish vehicles. The base profile remains
 //! unchanged so it still identifies the placement or factory product.
-use super::{Role, Unit, VehicleKind};
+use super::{Role, Unit, VehicleKind, Weapon};
 
 // CActive::count_destroyed checks the table only after a hostile kill.
 // Its first threshold is zero. Promote on the first kill and cap at 8
 // even when the count reaches the table's final sentinel (1020).
 const PROMOTIONS: [u16; 8] = [1, 4, 12, 28, 60, 124, 252, 508];
+const MAX_RANK: u8 = PROMOTIONS.len() as u8;
+
+pub(super) fn earliest_kills(rank: u8) -> Option<u16> {
+    match rank {
+        0 => Some(0),
+        _ => PROMOTIONS.get(usize::from(rank - 1)).copied(),
+    }
+}
+
+// harm_of in src/weapon.cpp applies the bonus to each shot. The resolved Rust
+// profile folds any fixed mount bonus into the round's base damage.
+pub(super) fn ranked_damage(base_total: u16, rounds: u16, rank: u8) -> u16 {
+    if rank == 0 || rounds == 0 || !base_total.is_multiple_of(rounds) {
+        return base_total;
+    }
+    let base = u32::from(base_total / rounds);
+    let shot = base + base * u32::from(rank.min(MAX_RANK)) / 10;
+    // Cap per round so even a saturated volley still divides exactly.
+    shot.min(u32::from(u16::MAX / rounds)) as u16 * rounds
+}
+
+impl Weapon {
+    pub(super) fn at_rank(mut self, rank: u8) -> Self {
+        self.damage = ranked_damage(self.damage, self.rounds, rank);
+        // The profile includes a sustained shot's full hold in the delay.
+        // This also applies to direct shots with a nonzero hold. Only
+        // the loading portion gets the rank discount (src/weapon.cpp).
+        let loading = self.delay.saturating_sub(self.burst_hold.unwrap_or(0));
+        self.delay -= (u16::from(loading) * u16::from(rank.min(MAX_RANK)) / 10) as u8;
+        self
+    }
+}
 
 impl Unit {
     /// Hostile kills credited to this vehicle, including those at top rank.
@@ -51,7 +83,7 @@ impl Unit {
 mod tests {
     use super::*;
     use crate::land::Land;
-    use crate::world::{AirWeapon, Combat, Effect, IonSpeed, Player, Pos, Weapon, World};
+    use crate::world::{AirWeapon, Beam, Combat, Effect, IonSpeed, Player, Pos, RocketKind, World};
 
     fn vehicle(max_hp: u16, weapon: Option<Weapon>, air: AirWeapon) -> Unit {
         let mut world = World::new(Land::flat(16, 16).unwrap(), 12);
@@ -92,7 +124,106 @@ mod tests {
             }
             assert_eq!(u.kills(), kills);
             assert_eq!((u.rank(), u.max_hp(), u.hp()), (rank, hp, hp));
+            assert_eq!(earliest_kills(rank), Some(kills.min(508)));
             assert_eq!(u.combat, base);
+        }
+        assert_eq!(earliest_kills(9), None);
+        assert_eq!(earliest_kills(u8::MAX), None);
+    }
+
+    #[test]
+    fn ranked_mare_nectaris_weapons_keep_their_hold_and_load_faster() {
+        // LCWSL2 has 12 loading ticks plus 9 ticks of sustained fire.
+        let beam = Weapon {
+            effect: Effect::Beam(Beam::Electric),
+            range: 6.into(),
+            damage: 60,
+            delay: 21,
+            burst_hold: Some(9),
+            harm: 5,
+            ..Weapon::test_gun()
+        };
+        assert_eq!(beam.at_rank(0), beam);
+        assert_eq!(
+            beam.at_rank(1),
+            Weapon {
+                damage: 66,
+                delay: 20,
+                ..beam
+            }
+        );
+        assert_eq!(
+            beam.at_rank(8),
+            Weapon {
+                damage: 108,
+                delay: 12,
+                ..beam
+            }
+        );
+
+        // Each LCWSR3 launcher fires two independent 20-damage rounds.
+        let launcher = Weapon {
+            effect: Effect::PointRocket(RocketKind::Updated),
+            range: 8.into(),
+            damage: 40,
+            rounds: 2,
+            delay: 18,
+            burst_hold: Some(0),
+            ..Weapon::test_gun()
+        };
+        assert_eq!(
+            launcher.at_rank(1),
+            Weapon {
+                damage: 44,
+                delay: 17,
+                ..launcher
+            }
+        );
+        assert_eq!(
+            launcher.at_rank(8),
+            Weapon {
+                damage: 72,
+                delay: 4,
+                ..launcher
+            }
+        );
+    }
+
+    #[test]
+    fn rank_bonuses_round_each_shot_and_bound_large_volleys() {
+        assert_eq!(ranked_damage(50, 2, 1), 54);
+        assert_eq!(ranked_damage(146, 2, 1), 160);
+        assert_eq!(ranked_damage(60_000, 4, 8), 65_532);
+        assert_eq!(ranked_damage(u16::MAX, 1, 8), u16::MAX);
+        assert_eq!(ranked_damage(u16::MAX, u16::MAX, 8), u16::MAX);
+        assert_eq!(ranked_damage(25, 0, 8), 25);
+        assert_eq!(ranked_damage(25, 2, 8), 25);
+        assert_eq!(ranked_damage(0, 0, u8::MAX), 0);
+    }
+
+    #[test]
+    fn rank_discount_never_shortens_a_hold_or_removes_the_last_loading_tick() {
+        let direct = Weapon {
+            delay: u8::MAX,
+            ..Weapon::test_gun()
+        };
+        assert_eq!(direct.at_rank(8).delay, 51);
+        assert_eq!(direct.at_rank(u8::MAX), direct.at_rank(8));
+        let held = Weapon {
+            delay: 25,
+            burst_hold: Some(20),
+            ..direct
+        };
+        assert_eq!(
+            held.at_rank(8),
+            Weapon {
+                delay: 21,
+                damage: 45,
+                ..held
+            }
+        );
+        for delay in [0, 19, 20, 21] {
+            assert_eq!(Weapon { delay, ..held }.at_rank(8).delay, delay);
         }
     }
 

@@ -48,10 +48,10 @@ impl AirDefense {
             None
         }
     }
-    pub(super) fn tick(&mut self, fired: bool) {
+    pub(super) fn tick(&mut self, fired: bool, rank: u8) {
         let Some(w) = self.separate() else { return };
         self.reload = if fired {
-            w.delay
+            w.at_rank(rank).delay
         } else {
             self.reload.saturating_sub(1)
         };
@@ -89,7 +89,7 @@ impl Unit {
         }
     }
     pub fn anti_air_damage(&self) -> Option<u16> {
-        self.anti_air().map(|w| w.damage)
+        self.anti_air().map(|w| w.at_rank(self.rank()).damage)
     }
     /// Geometric reach from the current tile, independent of ammo, reload,
     /// visibility and the presence of a target.

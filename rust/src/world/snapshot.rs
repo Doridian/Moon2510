@@ -16,7 +16,7 @@ use crate::mesh::Footprint;
 
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x84";
+const VERSION: &[u8; 4] = b"M25\x85";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -157,6 +157,10 @@ impl World {
             {
                 bytes.push(unit.fire_check_ticks());
                 if let Some(c) = unit.check {
+                    // A promotion mid-burst must not change unpaid pulses.
+                    if unit.kills != 0 && c.skip > super::firing::SKIP {
+                        bytes.push(c.rank);
+                    }
                     if unit.air.separate().is_some() {
                         bytes.push(u8::from(c.separate));
                     }
@@ -727,7 +731,7 @@ impl World {
                 // Both mounts must be validated before checking fire timers.
                 || !unit.valid_air(world.tick)
                 || !unit.valid_ammo(world.tick)
-                || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay() || world.tick == 0 && reload != 0)
+                || matches!(unit.role, Role::Vehicle { reload, .. } if reload > unit.fire_delay_at(0) || world.tick == 0 && reload != 0)
                 || unit.layer == Layer::Tunnel && !unit.can_enter()
             {
                 return Err(Error::InvalidSnapshot);
@@ -1988,6 +1992,11 @@ impl Reader<'_> {
                     None
                 } else {
                     Some(super::FireCheck {
+                        rank: if kills != 0 && skip > super::firing::SKIP {
+                            self.take::<1>()?[0]
+                        } else {
+                            0
+                        },
                         separate: air.separate().is_some() && self.flag()?,
                         target: self.id()?,
                         skip,
@@ -2644,7 +2653,7 @@ mod tests {
                 assert_ne!(crate::session::checksum(&a), crate::session::checksum(&b));
             }
             let mut old = a;
-            old[3] = 131;
+            old[3] = 132;
             assert!(matches!(
                 World::restore(land.clone(), &old),
                 Err(Error::UnsupportedSnapshot)
