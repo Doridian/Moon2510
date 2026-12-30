@@ -320,6 +320,17 @@ pub(crate) enum Effect {
     Beam(Beam),
     Ion(IonSpeed),
     Plasma,
+    UfoPlasma,
+    AirPlasma,
+}
+
+impl Effect {
+    fn projectile(self) -> bool {
+        matches!(
+            self,
+            Self::Ion(_) | Self::Plasma | Self::AirPlasma | Self::UfoPlasma
+        )
+    }
 }
 
 struct Volley {
@@ -354,18 +365,24 @@ impl Combat {
             && self.travel.valid()
             && self.shield.is_none_or(Shield::valid)
             && self.electronics.is_none_or(Electronics::valid)
-            && self.weapon.is_none_or(|w| {
-                !factory
-                    && w.damage > 0
-                    && w.rounds > 0
-                    && w.damage.is_multiple_of(w.rounds)
-                    && w.range.half_tiles() > 0
-                    && w.delay > 0
-                    && w.burst_hold
-                        .is_none_or(|n| n <= w.delay && n <= Weapon::MAX_HOLD)
-                    && w.valid_harm()
-                    && w.magazine.is_none_or(Magazine::valid)
-            })
+            && self
+                .weapon
+                .is_none_or(|w| !factory && w.effect != Effect::AirPlasma && w.valid())
+    }
+}
+
+impl Weapon {
+    fn valid(self) -> bool {
+        self.damage > 0
+            && self.rounds > 0
+            && self.damage.is_multiple_of(self.rounds)
+            && self.range.half_tiles() > 0
+            && self.delay > 0
+            && self
+                .burst_hold
+                .is_none_or(|n| n <= self.delay && n <= Self::MAX_HOLD)
+            && self.valid_harm()
+            && self.magazine.is_none_or(Magazine::valid)
     }
 }
 
@@ -1741,9 +1758,7 @@ impl World {
             for _ in 0..guns {
                 if let Some(m) = self.golan.as_mut().filter(|m| m.hits_hq(id, target)) {
                     m.strike(damage);
-                } else if let Some(gun) =
-                    weapon.filter(|w| matches!(w.effect, Effect::Ion(_) | Effect::Plasma))
-                {
+                } else if let Some(gun) = weapon.filter(|w| w.effect.projectile()) {
                     self.projectiles
                         .push(projectile::Shot::launch(unit, from, impact, gun));
                     continue;

@@ -277,6 +277,25 @@ fn aviation_interchange() {
     let (mut w, unit, target) = exercise(true, AirWeapon::Separate(pair(10)));
     w.units.get_mut(&unit).unwrap().combat.weapon = Some(pair(18));
     w.units.get_mut(&target).unwrap().combat.armor = 25;
+    // A second aircraft hovers over water in the next row. Launch a
+    // twin plasma volley across the same tick 25 handoff as the ascent.
+    let flak = w
+        .spawn_profile(GUNNER, p(5, 5), Combat::STOCK, 100)
+        .unwrap();
+    let plasma = Weapon {
+        effect: Effect::AirPlasma,
+        harm: 5,
+        delay: 5,
+        burst_hold: Some(0),
+        ..pair(220)
+    };
+    w.configure_aviation(flak, None, AirWeapon::Separate(plasma))
+        .unwrap();
+    let scout = w
+        .spawn_profile(PILOT, p(7, 5), w.unit(target).unwrap().combat, 100)
+        .unwrap();
+    w.configure_aviation(scout, Some(false), AirWeapon::None)
+        .unwrap();
     let mut game = Session::new(w, 2).unwrap().with_fog().unwrap();
     let mut tape = Recorder::start(Vec::new(), &game).unwrap();
     let mut mid = None;
@@ -294,6 +313,21 @@ fn aviation_interchange() {
                     },
                 ),
             ],
+            5 => vec![(
+                PILOT,
+                Command::Move {
+                    unit: scout,
+                    to: p(9, 5),
+                },
+            )],
+            20 => vec![(
+                GUNNER,
+                Command::Attack {
+                    unit: flak,
+                    target: scout,
+                },
+            )],
+            25 => vec![(GUNNER, Command::Stop { unit: flak })],
             55 => vec![(
                 PILOT,
                 Command::Move {
@@ -311,6 +345,9 @@ fn aviation_interchange() {
             assert!(host.submit(src.issue(cmd).unwrap()).unwrap());
         }
         let turn = host.seal().unwrap();
+        if game.world().tick() == 25 {
+            game.capture_frames();
+        }
         let ticks = game.advance(turn.clone()).unwrap();
         tape.record(&turn, &ticks).unwrap();
         for tick in ticks {
@@ -323,8 +360,21 @@ fn aviation_interchange() {
             20 => {
                 assert_eq!(plane.hp(), 488);
                 assert_eq!(u.anti_air_ammo(), Some((4, 4)));
+                let aircraft = w.unit(scout).unwrap();
+                assert!(aircraft.in_flight());
+                assert_eq!(aircraft.pos(), p(9, 5));
             }
             25 => {
+                let launcher = w.unit(flak).unwrap();
+                assert_eq!(launcher.anti_air_ammo(), Some((2, 4)));
+                assert_eq!(launcher.anti_air_reload(), Some(1));
+                assert_eq!(w.unit(scout).unwrap().hp(), 500);
+                assert!(w.projectile_trails().eq([(
+                    Layer::Surface,
+                    p(7, 5),
+                    p(8, 5),
+                    ProjectileKind::Plasma,
+                )]));
                 assert_eq!(plane.hp(), 482);
                 assert_eq!(plane.altitude(), 3);
                 assert_eq!((u.reload_ticks(), u.anti_air_reload()), (16, Some(38)));
@@ -361,6 +411,20 @@ fn aviation_interchange() {
                     }
                     assert!(World::restore(Land::arena(), &bad.snapshot()).is_err());
                 }
+            }
+            30 => {
+                // The four-tile shot launched at 21 takes six steps.
+                // Stopping the launcher after restore cannot recall it.
+                let before = game.frame(0);
+                assert_eq!(before.tick(), 26);
+                assert_eq!(before.unit(flak).unwrap().command(), None);
+                assert_eq!(before.unit(scout).unwrap().hp(), 500);
+                assert_eq!(before.projectile_trails().count(), 1);
+                let hit = game.frame(1);
+                assert_eq!(hit.tick(), 27);
+                assert_eq!(hit.unit(scout).unwrap().hp(), 280);
+                assert_eq!(hit.projectile_trails().count(), 0);
+                assert_eq!(w.unit(flak).unwrap().anti_air_ammo(), Some((2, 4)));
             }
             50 => {
                 assert_eq!(plane.pos(), p(10, 4));

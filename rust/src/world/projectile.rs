@@ -1,9 +1,11 @@
-//! Straight ground shots. Capture the launch geometry once, then test the
+//! Straight ground and anti-air shots. Capture the launch geometry once, then test the
 //! occupied cell after movement on each subsequent simulation tick.
 use super::*;
 
 #[cfg(test)]
 mod plasma_test;
+#[cfg(test)]
+mod sky_test;
 #[cfg(test)]
 mod tests;
 
@@ -19,13 +21,18 @@ enum Payload {
     Ion(IonSpeed),
     Plasma,
     TwinPlasma,
+    Ufo,
+    AntiAir,
+    TwinAntiAir,
 }
 
 impl Payload {
     fn kind(self) -> ProjectileKind {
         match self {
             Self::Ion(_) => ProjectileKind::Ion,
-            Self::Plasma | Self::TwinPlasma => ProjectileKind::Plasma,
+            Self::Plasma | Self::TwinPlasma | Self::Ufo | Self::AntiAir | Self::TwinAntiAir => {
+                ProjectileKind::Plasma
+            }
         }
     }
 
@@ -34,6 +41,9 @@ impl Payload {
             (Effect::Ion(speed), 1) => Some(Self::Ion(speed)),
             (Effect::Plasma, 1) => Some(Self::Plasma),
             (Effect::Plasma, 2) => Some(Self::TwinPlasma),
+            (Effect::UfoPlasma, 2) => Some(Self::Ufo),
+            (Effect::AirPlasma, 1) => Some(Self::AntiAir),
+            (Effect::AirPlasma, 2) => Some(Self::TwinAntiAir),
             _ => None,
         }
     }
@@ -42,11 +52,37 @@ impl Payload {
         match self {
             Self::Ion(speed) => speed.units(),
             Self::Plasma | Self::TwinPlasma => 120,
+            Self::Ufo => 64,
+            Self::AntiAir | Self::TwinAntiAir => 170,
         }
     }
 
     fn rounds(self) -> u16 {
-        if self == Self::TwinPlasma { 2 } else { 1 }
+        match self {
+            Self::TwinPlasma | Self::TwinAntiAir | Self::Ufo => 2,
+            Self::Plasma | Self::AntiAir | Self::Ion(_) => 1,
+        }
+    }
+
+    fn anti_air(self) -> bool {
+        matches!(self, Self::AntiAir | Self::TwinAntiAir)
+    }
+
+    fn mount(self, unit: &Unit) -> Option<Weapon> {
+        if self.anti_air() {
+            unit.air.separate()
+        } else {
+            unit.combat.weapon
+        }
+    }
+
+    fn effect(self) -> Effect {
+        match self {
+            Self::Ion(speed) => Effect::Ion(speed),
+            Self::Plasma | Self::TwinPlasma => Effect::Plasma,
+            Self::Ufo => Effect::UfoPlasma,
+            Self::AntiAir | Self::TwinAntiAir => Effect::AirPlasma,
+        }
     }
 }
 
@@ -122,7 +158,7 @@ impl Shot {
             || self.damage == 0
             || !self.damage.is_multiple_of(self.payload.rounds())
             || !self.owner.bit().is_ok_and(|bit| w.participants & bit != 0)
-            || self.layer == Layer::Tunnel && !w.tunnels_enabled()
+            || self.layer == Layer::Tunnel && (self.payload.anti_air() || !w.tunnels_enabled())
             || u32::from(self.age) >= self.lifetime()
             || !on_map(self.from)
             || !on_map(self.aim)
@@ -136,21 +172,27 @@ impl Shot {
         let Some(unit) = w.unit(self.source) else {
             return true;
         };
-        let Some(gun) = unit.combat.weapon else {
+        let Some(gun) = self.payload.mount(unit) else {
             return false;
+        };
+        let (reload, rounds, timer) = if self.payload.anti_air() {
+            (unit.air.reload, unit.air.rounds, unit.air.ammo_ticks)
+        } else {
+            (unit.reload_ticks(), unit.rounds, unit.ammo_ticks)
         };
         unit.player == self.owner
             && Payload::of(gun) == Some(self.payload)
             && gun.range == self.range
             && gun.damage == self.damage
             && launch >= w.first_vehicle_fire_tick(unit)
-            && u16::from(unit.reload_ticks()) + self.age >= u16::from(gun.delay)
+            && u16::from(reload) + self.age >= u16::from(gun.delay)
             && (self.age != 0
                 || unit.layer == self.layer
+                    && (!unit.is_aircraft() || unit.in_flight())
                     && unit.occupies(self.from)
                     && gun
                         .magazine
-                        .is_none_or(|m| m.covers_burst(unit.rounds, unit.ammo_ticks, 0)))
+                        .is_none_or(|m| m.covers_burst(rounds, timer, 0)))
     }
 }
 
@@ -184,19 +226,24 @@ impl World {
             if self.land().point(at.x, at.y).is_none() {
                 return false;
             }
-            if let Some(unit) = self.unit_at_on(shot.layer, at)
+            // A landing before this step removes the aircraft from the
+            // air slot. The ground slot at the same tile is independent.
+            let occupant = if shot.payload.anti_air() {
+                self.units()
+                    .find(|u| u.airborne() && u.pos == at && u.layer == shot.layer)
+            } else {
+                self.unit_at_on(shot.layer, at)
+            };
+            if let Some(unit) = occupant
                 && unit.id != shot.source
                 && self.hostile(shot.owner, unit.player)
             {
                 hits.push(Volley {
-                    effect: match shot.payload {
-                        Payload::Ion(speed) => Effect::Ion(speed),
-                        Payload::Plasma | Payload::TwinPlasma => Effect::Plasma,
-                    },
+                    effect: shot.payload.effect(),
                     target: unit.id,
                     damage: shot.damage,
                     rounds: shot.payload.rounds(),
-                    harm: 5,
+                    harm: if shot.payload == Payload::Ufo { 3 } else { 5 },
                 });
                 return false;
             }
@@ -216,6 +263,9 @@ impl World {
                 Payload::Ion(IonSpeed::Original) => 3,
                 Payload::Plasma => 1,
                 Payload::TwinPlasma => 2,
+                Payload::Ufo => 4,
+                Payload::AntiAir => 5,
+                Payload::TwinAntiAir => 6,
             });
             bytes.extend(s.source.get().to_le_bytes());
             bytes.extend([s.owner.0, u8::from(s.layer == Layer::Tunnel)]);
@@ -239,7 +289,7 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         let mut previous = None;
-        let mut last_launch = BTreeMap::<UnitId, Shot>::new();
+        let mut last_launch = BTreeMap::<(UnitId, bool), Shot>::new();
         for _ in 0..count {
             let shot = Shot {
                 payload: match r.take()? {
@@ -247,6 +297,9 @@ impl World {
                     [3] => Payload::Ion(IonSpeed::Original),
                     [1] => Payload::Plasma,
                     [2] => Payload::TwinPlasma,
+                    [4] => Payload::Ufo,
+                    [5] => Payload::AntiAir,
+                    [6] => Payload::TwinAntiAir,
                     _ => return Err(Error::InvalidSnapshot),
                 },
                 source: r.id()?,
@@ -267,8 +320,14 @@ impl World {
             if previous.is_some_and(|p| p >= key) || !shot.valid(self) {
                 return Err(Error::InvalidSnapshot);
             }
-            if let Some(older) = last_launch.insert(shot.source, shot) {
-                let delay = self.unit(shot.source).map_or(1, Unit::fire_delay);
+            // One order can launch only one volley a tick. A separate
+            // anti-air mount has its own cooldown between those launches.
+            let mount = (shot.source, shot.payload.anti_air());
+            if let Some(older) = last_launch.insert(mount, shot) {
+                let delay = self
+                    .unit(shot.source)
+                    .and_then(|u| shot.payload.mount(u))
+                    .map_or(1, |gun| gun.delay);
                 if older.age - shot.age < u16::from(delay)
                     || older.owner != shot.owner
                     || older.payload != shot.payload

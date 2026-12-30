@@ -385,8 +385,21 @@ mod tests {
         let before = w.units[&plane].hp();
         w.issue(owner, attack).unwrap();
         w.step().unwrap();
-        assert!(w.units[&plane].hp() < before);
         assert!(w.units[&gun].anti_air_reload().unwrap() > 0);
+        if w.units[&gun]
+            .air
+            .separate()
+            .is_some_and(|gun| gun.effect == Effect::AirPlasma)
+        {
+            // Both units occupy the same tile. Even here an AA round
+            // gets its first collision check on the next tick.
+            assert_eq!(w.units[&plane].hp(), before);
+            let mut restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+            w.step().unwrap();
+            restored.step().unwrap();
+            assert_eq!(restored.snapshot(), w.snapshot());
+        }
+        assert!(w.units[&plane].hp() < before);
         let snapshot = w.snapshot();
         assert_eq!(
             World::restore(w.land().clone(), &snapshot)

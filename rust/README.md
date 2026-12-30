@@ -64,12 +64,15 @@ of units. Turning, slopes and weather do not affect travel time yet.
 
 After shooting at a target, installed weapons check again every 11 ticks
 while aiming at it. Reloading and magazine replenishment run independently.
-Turrets turn instantly. Ion and ground plasma shots travel across the map.
+Turrets turn instantly. Ion and plasma shots travel across the map.
 Most other weapons still resolve their first hit when they fire.
 
 A pink square marks a visible **plasma shot**. Twin rounds share one
 trail and hit the same target. Move out of the firing line to dodge.
-An enemy behind you can still get hit. Destroying the launcher leaves
+Another enemy in the line of fire can still get hit. Anti-air plasma only
+hits airborne targets. A landing on the impact tick can dodge it, even
+if a ground unit is under the aircraft. The UFO's slower twin rounds
+pass through shields. Destroying the launcher leaves
 shots in flight, so a skirmish can end in a draw after the last exchange.
 LC electric beams hit at launch and five ticks later. Any remaining damage
 lands seven ticks after launch. Changing targets or losing sight cuts

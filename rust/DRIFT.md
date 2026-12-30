@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 92. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 93. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,22 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Anti-air plasma and UFO pairs at rules 93
+
+All 18 installed kind 13 mounts now use travel time. The two UCSCAA
+weapons use a separate magazine and reload, firing one or two rounds
+at 170 units per tick. They check the air slot after movement. A rising
+or descending aircraft counts while its altitude is positive. Ground
+units never absorb those shots. LCWUFO fires a pair at 64 units per
+tick with harm 3. It bypasses both armor and shields on the ground.
+
+[These paths](src/world/projectile.rs) use horizontal distance and
+separate ground and air slots. C++ uses 3D geometry. In Rust a shot
+fired straight up first checks its tile on the next tick. A missed
+shot can continue after the original target lands or moves away.
+The [tests](src/world/projectile/sky_test.rs) cover stacked units,
+landing on impact and a vehicle firing independent guns a tick apart.
 
 ## Ground plasma at rules 92
 

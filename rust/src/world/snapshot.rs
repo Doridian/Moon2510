@@ -11,10 +11,12 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x5c";
-// The low three bits of the damage byte are ammunition effects.
+const VERSION: &[u8; 4] = b"M25\x5d";
+// Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
+const AIR_PLASMA: u8 = 0x38;
+const UFO_PLASMA: u8 = 0xc8;
 const ORIGINAL_ION: u8 = 1 << 7;
 const ION: u8 = 1 << 5;
 const ELECTRIC_BEAM: u8 = 1 << 3;
@@ -1537,6 +1539,8 @@ impl Reader<'_> {
                 ION => Effect::Ion(IonSpeed::Updated),
                 ORIGINAL_ION => Effect::Ion(IonSpeed::Original),
                 PLASMA => Effect::Plasma,
+                AIR_PLASMA => Effect::AirPlasma,
+                UFO_PLASMA => Effect::UfoPlasma,
                 _ => return Err(Error::InvalidSnapshot),
             },
             burst_hold: if flags & 16 != 0 {
@@ -1864,6 +1868,8 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
         Effect::Ion(IonSpeed::Updated) => ION,
         Effect::Ion(IonSpeed::Original) => ORIGINAL_ION,
         Effect::Plasma => PLASMA,
+        Effect::AirPlasma => AIR_PLASMA,
+        Effect::UfoPlasma => UFO_PLASMA,
     };
     bytes.extend([w.delay, w.harm | effect]);
     if let Some(hold) = w.burst_hold {
@@ -1935,30 +1941,67 @@ mod tests {
 
     #[test]
     fn shot_tags_are_exclusive_and_preserve_the_ammunition_effects() {
-        for (effect, hold, tag) in [
-            (Effect::Direct, 21, 0),
-            (Effect::Ion(IonSpeed::Updated), 0, 0x20),
-            (Effect::Ion(IonSpeed::Original), 0, 0x80),
-            (Effect::Plasma, 0, 0x40),
-            (Effect::Beam(Beam::Electric), 9, 0x08),
-            (Effect::Beam(Beam::Thermal), 21, 0x10),
-        ] {
+        let cases = [
+            (Effect::Direct, 21, 1, 5, 0),
+            (Effect::Ion(IonSpeed::Updated), 0, 1, 5, 0x20),
+            (Effect::Ion(IonSpeed::Original), 0, 1, 5, 0x80),
+            (Effect::Plasma, 0, 1, 5, 0x40),
+            (Effect::AirPlasma, 0, 1, 5, 0x38),
+            (Effect::AirPlasma, 0, 2, 5, 0x38),
+            (Effect::UfoPlasma, 0, 2, 3, 0xc8),
+            (Effect::Beam(Beam::Electric), 9, 1, 5, 0x08),
+            (Effect::Beam(Beam::Thermal), 21, 1, 5, 0x10),
+        ];
+        for (effect, hold, rounds, harm, tag) in cases {
             let gun = Weapon {
                 effect,
-                harm: 5,
+                harm,
+                rounds,
+                damage: 120,
                 delay: 21,
                 burst_hold: Some(hold),
                 ..Weapon::test_gun()
             };
             let mut bytes = Vec::new();
             write_mount(&mut bytes, gun);
-            assert_eq!(bytes[8], tag | 5);
+            assert_eq!(bytes[8], tag | harm);
             let mut input = Reader(&bytes);
             assert_eq!(input.mount().unwrap(), gun);
             assert!(input.0.is_empty());
-            for extra in [0x18, 0x28, 0x30, 0x48, 0x50, 0x60, 0x88, 0x90, 0xa0, 0xc0] {
-                bytes[8] = tag | extra | 5;
-                assert!(Reader(&bytes).mount().is_err());
+            // Try every reserved tag with all eight harm values and each
+            // legal firing profile, including both zero-hold round counts.
+            for byte in 0..=u8::MAX {
+                if cases.iter().any(|&(.., known)| known == byte & 0xf8) {
+                    continue;
+                }
+                bytes[8] = byte;
+                assert!(Reader(&bytes).mount().is_err(), "accepted {byte:#04x}");
+            }
+        }
+    }
+
+    #[test]
+    fn air_plasma_mounts_require_matching_harm_rounds_and_hold() {
+        for (effect, harm, min_rounds) in [(Effect::AirPlasma, 5, 1), (Effect::UfoPlasma, 3, 2)] {
+            for rounds in 0..=3 {
+                for burst_hold in [None, Some(0), Some(1)] {
+                    for bits in 0..=7 {
+                        let gun = Weapon {
+                            effect,
+                            harm: bits,
+                            rounds,
+                            damage: 120,
+                            burst_hold,
+                            ..Weapon::test_gun()
+                        };
+                        let mut bytes = Vec::new();
+                        write_mount(&mut bytes, gun);
+                        let valid = bits == harm
+                            && (min_rounds..=2).contains(&rounds)
+                            && burst_hold == Some(0);
+                        assert_eq!(Reader(&bytes).mount().is_ok(), valid, "{gun:?}");
+                    }
+                }
             }
         }
     }

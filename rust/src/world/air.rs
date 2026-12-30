@@ -14,18 +14,17 @@ impl Weapon {
     // Scripted kits must be valid before their first delivery. A projectile
     // that only collides with ground units cannot serve as an AA weapon.
     pub(super) fn valid_anti_air(self) -> bool {
-        matches!(self.effect, Effect::Direct | Effect::Beam(_))
-            && (Combat {
-                weapon: Some(self),
-                ..Combat::STOCK
-            })
-            .valid(false)
+        matches!(
+            self.effect,
+            Effect::Direct | Effect::Beam(_) | Effect::AirPlasma
+        ) && self.valid()
     }
 }
 
 impl Combat {
     pub(super) fn valid_shared_gun(self) -> bool {
-        self.weapon.is_some_and(Weapon::valid_anti_air)
+        self.weapon
+            .is_some_and(|gun| gun.effect != Effect::AirPlasma && gun.valid_anti_air())
     }
 }
 
@@ -141,6 +140,9 @@ impl Unit {
         let Some(w) = self.anti_air().filter(|gun| gun.valid_anti_air()) else {
             return false;
         };
+        if w.effect == Effect::AirPlasma && self.air.weapon == AirWeapon::Shared {
+            return false;
+        }
         if let Role::Lc(site, _) = self.role {
             return site.guns > 0
                 && self.air.weapon == AirWeapon::Shared

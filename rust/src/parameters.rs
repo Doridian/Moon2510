@@ -1502,10 +1502,8 @@ impl Parameters {
             {
                 match (*speed, *harm, *targets) {
                     (Some(120), 5, GROUND) => Effect::Plasma,
-                    // Air intercepts and the shield-piercing UFO weapon
-                    // still resolve on the firing tick.
-                    (Some(64), 3, GROUND) if *count == 2 => Effect::Direct,
-                    (Some(170), 5, AIR) => Effect::Direct,
+                    (Some(64), 3, GROUND) if *count == 2 => Effect::UfoPlasma,
+                    (Some(170), 5, AIR) => Effect::AirPlasma,
                     _ => return Err(invalid("unsupported plasma speed, harm or targets")),
                 }
             }
@@ -2613,10 +2611,21 @@ pub(crate) mod tests {
             assert_eq!(u32::from(gun.rounds), n);
             assert_eq!(gun.damage, 25 * gun.rounds);
             assert_eq!(gun.burst_hold, Some(0));
-            assert_eq!(load([13, 2, n - 1, n], air)?.effect, Effect::Direct);
+            let aa = load([13, 2, n - 1, n], air)?;
+            assert_eq!(aa.effect, Effect::AirPlasma);
+            assert_eq!((aa.rounds, aa.damage), (gun.rounds, gun.damage));
+            assert_eq!((aa.harm, aa.burst_hold), (5, Some(0)));
         }
         let pair = [13, 1, 1, 2];
-        assert_eq!(load(pair, ufo)?.effect, Effect::Direct);
+        let slow = load(pair, ufo)?;
+        assert_eq!(slow.effect, Effect::UfoPlasma);
+        assert_eq!((slow.rounds, slow.harm, slow.burst_hold), (2, 3, Some(0)));
+        assert!(load([13, 1, 0, 1], ufo).is_err());
+        assert!(load([13, 2, 1, 2], ufo).is_err());
+        assert!(load([13, 3, 1, 2], air).is_err());
+        for bad in [[169, 0, 0, 1, 5], [170, 0, 0, 1, 3], [170, 0, 1, 1, 5]] {
+            assert!(load([13, 2, 1, 2], bad).is_err());
+        }
         for bad in [
             [1, 1, 1, 2],
             [4, 1, 1, 2],
@@ -2827,13 +2836,26 @@ pub(crate) mod tests {
             let delay = if key.starts_with("UCSWAP") { 10 } else { 5 };
             assert_eq!((gun.burst_hold, gun.delay), (Some(0), delay), "{key}");
         }
-        for (key, domain, rounds, damage, harm) in [
-            ("UCSCAA1", AIR, 1, 100, 5),
-            ("UCSCAA2", AIR, 2, 220, 5),
-            ("LCWUFO", GROUND, 2, 200, 3),
+        for (key, domain, effect, rounds, damage, harm, range) in [
+            ("UCSCAA1", AIR, Effect::AirPlasma, 1, 100, 5, 10),
+            ("UCSCAA2", AIR, Effect::AirPlasma, 2, 220, 5, 11),
+            ("LCWUFO", GROUND, Effect::UfoPlasma, 2, 200, 3, 6),
         ] {
-            let gun = p.weapon(&p.object(key).unwrap().stats, domain)?.unwrap();
-            assert_eq!(gun.effect, Effect::Direct, "{key}");
+            let stats = &p.object(key).unwrap().stats;
+            let gun = p.weapon(stats, domain)?.unwrap();
+            assert_eq!(gun.effect, effect, "{key}");
+            assert_eq!(
+                (gun.range.tiles(), gun.delay, gun.burst_hold),
+                (range, 5, Some(0)),
+                "{key}"
+            );
+            let parts = [key.to_owned()];
+            if domain == AIR {
+                assert!(p.weapon(stats, GROUND)?.is_none());
+                assert_eq!(p.air_weapon(&parts)?, AirWeapon::Separate(gun));
+            } else {
+                assert_eq!(p.air_weapon(&parts)?, AirWeapon::None);
+            }
             assert_eq!(
                 (gun.rounds, gun.damage, gun.harm),
                 (rounds, damage, harm),
@@ -2855,6 +2877,8 @@ pub(crate) mod tests {
         let mut thermal_beams = 0;
         let mut ion_guns = 0;
         let mut plasma_guns = 0;
+        let mut air_plasma = 0;
+        let mut ufo_plasma = 0;
         for object in p.entries.values().flatten() {
             let Some(gun) = p.weapon(&object.stats, GROUND | AIR)? else {
                 continue;
@@ -2870,6 +2894,8 @@ pub(crate) mod tests {
                 Effect::Beam(Beam::Thermal) => thermal_beams += 1,
                 Effect::Ion(_) => ion_guns += 1,
                 Effect::Plasma => plasma_guns += 1,
+                Effect::AirPlasma => air_plasma += 1,
+                Effect::UfoPlasma => ufo_plasma += 1,
                 Effect::Direct => {}
             }
         }
@@ -2878,6 +2904,7 @@ pub(crate) mod tests {
         assert_eq!(thermal_beams, 15);
         assert_eq!(ion_guns, 8);
         assert_eq!(plasma_guns, 15);
+        assert_eq!((air_plasma, ufo_plasma), (2, 1));
         for key in ["MIS_SI", "MIS_HI"] {
             assert!(
                 matches!(

@@ -62,8 +62,30 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 92, world snapshot 92, save format 3 and TCP protocol 9 are in use.
+Rules 93, world snapshot 93, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Work order
+
+Focus on cross-platform multiplayer, general skirmish systems and the
+client. **Defer remaining campaign work until the end of the port.**
+All 30 numbered objectives and six tutorials have a playable path.
+Existing campaign regression checks can run with the suite. Leave
+mission-specific polish, more factory choices, home-base logistics
+and transfers for the final pass. Keep recording behavior differences
+in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Anti-air and UFO shots at rules 93
+
+- [Plasma travel](DRIFT.md#anti-air-plasma-and-ufo-pairs-at-rules-93)
+  now covers all 18 installed mounts. The aviation replay checkpoints
+  a twin anti-air volley at tick 25 and checks its impact on tick 27.
+  A separate test saves a primary and dedicated anti-air volley fired
+  one tick apart and rejects inconsistent ammunition or reload state.
+- Mac and Linux passed strict Clippy, 647 library tests and the same
+  246 generated files. The Mac passed 107 graphics tests. Mixed playback
+  passed 52 replay checks and two recoveries. The live 200-tick Mac to
+  Linux to Mac handoff passed.
 
 ### Ground plasma at rules 92
 
