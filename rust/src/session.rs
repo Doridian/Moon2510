@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 103;
+pub const RULES: u32 = 104;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -204,7 +204,8 @@ impl Session {
         queue: &crate::research::Queue,
         ids: [u32; 2],
     ) -> io::Result<Self> {
-        if Some(queue.race()) != self.world.factory_race()
+        if self.world.builder_skirmish()
+            || Some(queue.race()) != self.world.factory_race()
             || queue.mode() != crate::research::Mode::Campaign
         {
             return Err(invalid("expected campaign research for this faction"));
@@ -219,6 +220,20 @@ impl Session {
         }
         self.world
             .select_factory_design(design.ids, design.product, design.can_attack_air())?;
+        Ok(self)
+    }
+
+    /// Choose one opening ED ground product for all players in an installed
+    /// builder skirmish. Each factory uses the same price and build time.
+    pub fn with_builder_design(
+        mut self,
+        params: &crate::parameters::Parameters,
+        ids: [u32; 2],
+    ) -> io::Result<Self> {
+        if self.objective != Objective::None {
+            return Err(invalid("expected a builder skirmish"));
+        }
+        self.world.select_builder_design(params, ids)?;
         Ok(self)
     }
 

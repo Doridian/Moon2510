@@ -161,6 +161,9 @@ fn choose_in(world: &World, preferred: &[Pos], radius: u16) -> Option<Vec<Pos>> 
 }
 
 #[cfg(test)]
+mod design_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::world::Building;

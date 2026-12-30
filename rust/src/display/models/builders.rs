@@ -1,0 +1,132 @@
+//! Installed skirmishes use one ED recipe for every slot. No unit comes
+//! from the source mission's roster, even when loading a late checkpoint.
+use super::{
+    Appearance, Archive, Artwork, Building, ED_BUILDER, Models, Product, Result, Session, Unit,
+    design, ed_product,
+};
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) enum Kind {
+    Constructor,
+    Structure(Building),
+    Carrier,
+    Vehicle,
+}
+
+impl Kind {
+    pub(super) fn for_unit(unit: &Unit) -> Self {
+        if let Some(building) = unit.building() {
+            Self::Structure(building)
+        } else if unit.is_builder() {
+            Self::Constructor
+        } else if unit.is_carrier() {
+            Self::Carrier
+        } else {
+            Self::Vehicle
+        }
+    }
+}
+
+fn products(game: &Session, shared: &[(Kind, Appearance)]) -> Vec<(Product, Appearance)> {
+    let mut products = Vec::new();
+    for (kind, appearance) in shared {
+        for owner in game.world().players() {
+            products.push((Product::Skirmish(owner, *kind), appearance.clone()));
+        }
+    }
+    products
+}
+
+impl Models {
+    pub fn builders(data: &Archive, game: &Session) -> Result<Self> {
+        let world = game.world();
+        if !world.builder_skirmish() || world.factory_race() != Some(2) {
+            return Err("expected an installed builder skirmish".into());
+        }
+        let params = data.parameters()?;
+        let (hull, arm) = params.ed_vehicle_design(true)?;
+        let mut shared = vec![
+            (Kind::Constructor, design(ED_BUILDER, None)),
+            (Kind::Vehicle, ed_product(&params, world)?),
+            (Kind::Carrier, design(hull, Some(arm))),
+        ];
+        for kind in [
+            Building::PowerPlant,
+            Building::Factory,
+            Building::Base,
+            Building::Mine,
+            Building::Refinery,
+        ] {
+            shared.push((
+                Kind::Structure(kind),
+                design(params.ed_building_design(kind)?, None),
+            ));
+        }
+        Self::load_catalog(
+            data,
+            params,
+            Vec::new(),
+            products(game, &shared),
+            &Artwork::discover(),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::Model;
+    use super::*;
+    use moon2510::{
+        land::Land,
+        skirmish,
+        world::{Player, Pos, World},
+    };
+
+    #[test]
+    fn slots_resolve_shared_designs_by_owner_and_kind_even_with_reused_ids() -> Result<()> {
+        let game = skirmish::builders(4, 12)?.with_teams(&[0, 1, 0, 1])?;
+        let designs = [
+            (Kind::Constructor, design(ED_BUILDER, None)),
+            (Kind::Vehicle, design("tank", Some("gun"))),
+            (Kind::Structure(Building::Factory), design("factory", None)),
+        ];
+        let mut loaded = Vec::new();
+        let models = Models::catalog(
+            Vec::new(),
+            products(&game, &designs),
+            |appearance, owner| {
+                if owner == Player(2) && appearance.hull == "factory" {
+                    return Err("missing texture".into());
+                }
+                loaded.push((owner, appearance.hull.clone()));
+                Ok(Model {
+                    vertices: Vec::new(),
+                    bounds: [0.; 4],
+                    muzzles: Vec::new(),
+                    batches: Vec::new(),
+                })
+            },
+            |_, _| None,
+        );
+        assert!(models.initial.is_empty());
+        for constructor in game.world().units() {
+            let index = models.resolve(constructor, game.world()).unwrap();
+            assert_eq!(loaded[index], (constructor.player(), ED_BUILDER.to_owned()));
+        }
+        let mut w = World::new(Land::flat(16, 16)?, 12);
+        for owner in game.world().players() {
+            let x = u16::from(owner.0);
+            let factory = w.spawn_factory(owner, Pos { x, y: 0 })?;
+            let vehicle = w.spawn(owner, Pos { x, y: 1 })?;
+            let tank = models.index(w.unit(vehicle).unwrap()).unwrap();
+            assert_eq!(loaded[tank], (owner, "tank".to_owned()));
+            let mesh = models.index(w.unit(factory).unwrap());
+            if owner == Player(2) {
+                assert_eq!(mesh, None);
+            } else {
+                assert_eq!(loaded[mesh.unwrap()], (owner, "factory".to_owned()));
+            }
+        }
+        Ok(())
+    }
+}

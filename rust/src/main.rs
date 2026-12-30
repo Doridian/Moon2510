@@ -92,6 +92,32 @@ fn maps(path: &str, params: Option<String>) -> Result<()> {
     Ok(())
 }
 
+fn builder_designs(data: &Archive, mut out: impl Write) -> Result<()> {
+    use moon2510::research::{Mode, Queue};
+    let params = data.parameters()?;
+    let (hull, gun) = params.ed_vehicle_design(false)?;
+    writeln!(out, "Default factory   {hull} + {gun}")?;
+    writeln!(
+        out,
+        "Shared skirmish choices for --factory-design HULL WEAPON"
+    )?;
+    for d in params.ground_designs(&Queue::new(2, Mode::Skirmish)?)? {
+        writeln!(
+            out,
+            "  {} {}   {} credits   {} ticks   HP {}   armor {}   range {}   damage {}",
+            d.hull,
+            d.weapon,
+            d.price(),
+            d.ticks(),
+            d.max_hp(),
+            d.armor(),
+            d.range(),
+            d.damage()
+        )?;
+    }
+    Ok(())
+}
+
 fn terrain(map: Map) -> Result<(Land, Option<Mission>)> {
     Ok(match map {
         Map::Flat => (Land::flat(32, 16)?, None),
@@ -105,6 +131,32 @@ fn terrain(map: Map) -> Result<(Land, Option<Mission>)> {
             return Err("expected a mission library".into());
         }
     })
+}
+
+// A builder save includes the entire recipe. Require both the installed
+// economy and the opening technology for this particular hull and weapon.
+// Setup calls this before confirmation so the worker can use a frozen Start.
+fn validate_builder_checkpoint(map: &Map, game: &Session) -> Result<()> {
+    let world = game.world();
+    if !world.builder_skirmish() {
+        return Ok(());
+    }
+    match map {
+        Map::Mission(path, _) if world.factory_race() == Some(2) => {
+            if !world.matches_factory_economy(&archive(path)?.parameters()?)? {
+                return Err(
+                    "saved builder recipe differs from installed skirmish parameters".into(),
+                );
+            }
+        }
+        Map::Flat if world.factory_race().is_none() => {}
+        _ => {
+            return Err(
+                "builder checkpoint requires its original map and construction rules".into(),
+            );
+        }
+    }
+    Ok(())
 }
 
 enum Start {
@@ -723,12 +775,14 @@ fn run() -> Result<()> {
         | "verify-ucs8"
         | "verify-ucs9"
         | "verify-ucs10"
+        | "builder-designs"
         | "campaigns" => {
             let path = args.next().ok_or("expected a data path")?;
             if args.next().is_some() {
                 return Err("expected a single data path".into());
             }
             return match first.as_str() {
+                "builder-designs" => builder_designs(&archive(path)?, io::stdout().lock()),
                 "scripts" => scriptcheck::list(&archive(path)?),
                 "campaigns" => campaigns::list(&Archive::open(Path::new(&path))?),
                 "verify-ucs2" => scriptcheck::defense::verify(Path::new(&path)),
@@ -920,6 +974,7 @@ fn prepare_observed(
     let want_visuals = surface.is_some() || opts.placements.is_some();
     let restoring =
         opts.recover.is_some() || opts.load.is_some() || matches!(opts.mode, Mode::Replay(_));
+    let checkpoint_map = (restoring && input.is_none()).then(|| opts.map.clone());
     let mut library = None;
     let (start, playback, mission) = if let Some(start) = input {
         (start, None, None)
@@ -1000,7 +1055,16 @@ fn prepare_observed(
                     }
                     s
                 } else {
-                    skirmish::installed_builders(land, m, &data.parameters()?, players, seed)?
+                    let params = data.parameters()?;
+                    let s = skirmish::installed_builders(land, m, &params, players, seed)?;
+                    if let Some([hull, gun]) = &opts.factory_design {
+                        use moon2510::research::{Mode, Queue};
+                        let design =
+                            params.ground_design(&Queue::new(2, Mode::Skirmish)?, hull, gun)?;
+                        s.with_builder_design(&params, design.ids)?
+                    } else {
+                        s
+                    }
                 }
             } else if let (Some(path), Some(m)) = (opts.placements, &mission) {
                 Deployment::read(land, m, &archive(path)?.parameters()?, seed)?.start(players)?
@@ -1116,7 +1180,11 @@ fn prepare_observed(
             );
         }
     }
+    if let Some(map) = &checkpoint_map {
+        validate_builder_checkpoint(map, game)?;
+    }
     if let Some(race) = world.factory_race()
+        && !world.builder_skirmish()
         && opts.factory_design.is_none()
     {
         let data = library.as_ref().ok_or("installed factory data required")?;

@@ -1145,16 +1145,20 @@ fn with_assets(ready: crate::Prepared) -> App {
             }
         }
     });
-    let model =
-        data.as_ref().and_then(
-            |data| match models::Models::load(data, &state.game, mission?) {
-                Ok(model) => Some(Arc::new(model)),
-                Err(error) => {
-                    eprintln!("Using procedural unit symbols: {error}");
-                    None
-                }
-            },
-        );
+    let model = data.as_ref().and_then(|data| {
+        let loaded = if state.game.world().builder_skirmish() {
+            models::Models::builders(data, &state.game)
+        } else {
+            models::Models::load(data, &state.game, mission?)
+        };
+        match loaded {
+            Ok(model) => Some(Arc::new(model)),
+            Err(error) => {
+                eprintln!("Using procedural unit symbols: {error}");
+                None
+            }
+        }
+    });
     let factory_key = data
         .as_ref()
         .and_then(|data| scene::factory_key(data, &state));

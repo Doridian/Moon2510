@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 103. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 104. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,24 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Installed skirmish factories at rules 104
+
+C++ [filters fitting parts](../src/production.cpp#L653) and
+[adds component costs](../src/production.cpp#L1025). Rust offers one
+ground vehicle with one weapon from the opening ED skirmish catalogue.
+All players share it. No mid-match research, player-specific products,
+secondary guns or changes to carriers. The [design checks](src/world/design.rs)
+require the same opening equipment, price, build time, ammunition and
+construction recipe on load. The default and its explicit equivalent
+share one starting state. A campaign research grant cannot unlock a
+skirmish vehicle.
+
+[Artwork](src/display/models/builders.rs) comes from the builder
+recipe and each player's slot. Constructors use EDUBU1 for display
+and retain their existing skirmish stats. Missing models fall back
+to symbols. Neither the original mission placements nor the installed
+textures participate in the match checksum.
 
 ## Skirmish patrols at rules 103
 

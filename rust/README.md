@@ -67,6 +67,23 @@ are preferences. Check the preview to see where you will begin.
 cargo run --locked --release --features graphics -- skirmish --builders --browse "$WD" --teams 0,1,0,1
 ```
 
+### Skirmish factory choice
+
+In fresh construction games on installed maps, press **D** or click
+**Factory** before launch to cycle vehicles. The preview shows the
+cost and build time. Everyone uses the same design, including bots.
+The built-in Basin keeps its own fixed vehicle.
+
+List the eligible hull and weapon pairs from your installation with
+`builder-designs`. Pick the same pair on every peer. To load, recover
+or replay, use the original map and `--builders` again. Omit
+`--factory-design` because the checkpoint already specifies it.
+
+```sh
+cargo run --locked --release -- builder-designs "$WD"
+cargo run --locked --release -- demo --builders --mission "$WD" '!TutorialED' --factory-design EDUOH1 EDWCH1 --fog
+```
+
 ### Mission browser
 
 Set `WD` to your local WDFiles directory for the mission browser. Click a

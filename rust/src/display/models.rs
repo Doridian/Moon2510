@@ -39,8 +39,11 @@ pub(super) struct Placements {
     pub instances: BTreeMap<usize, Vec<[f32; 12]>>,
 }
 
+mod builders;
+
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Product {
+    Skirmish(Player, builders::Kind),
     Structure(Building),
     Raider(Raider),
     Escort(usize),
@@ -614,6 +617,16 @@ impl Models {
                 ));
             }
         }
+        Self::load_catalog(data, params, roster, products, art)
+    }
+
+    fn load_catalog(
+        data: &Archive,
+        params: Parameters,
+        roster: Roster,
+        products: Vec<(Product, Appearance)>,
+        art: &Artwork,
+    ) -> Result<Self> {
         let models = Self::catalog(
             roster,
             products,
@@ -665,7 +678,9 @@ impl Models {
         }
         for (product, design) in products {
             let owner = match product {
-                Product::Ucs6(_, owner) | Product::Golan(_, owner) => owner,
+                Product::Skirmish(owner, _)
+                | Product::Ucs6(_, owner)
+                | Product::Golan(_, owner) => owner,
                 Product::Ucs7(0..=2) | Product::Ed6(2) | Product::Ed7(3..) | Product::Ucs5(2..) => {
                     Player(2)
                 }
@@ -794,19 +809,23 @@ impl Models {
             let (owner, index) = self.initial.get(&unit.id())?;
             return (*owner == unit.player()).then_some(*index);
         }
-        // Never guess a wave's weapon from unit ID or arrival order.
-        if unit.player() == Player(0) {
+        // Builder catalogs contain only per-slot products. Slot zero is
+        // a regular owner there, not a scripted reinforcement.
+        let product = if matches!(self.products.first(), Some((Product::Skirmish(..), _))) {
+            Product::Skirmish(unit.player(), builders::Kind::for_unit(unit))
+        } else if unit.player() == Player(0) {
+            // Never guess a wave's weapon from unit ID or arrival order.
             let mut matches = self.products.iter().filter_map(|(kind, index)| match kind {
                 Product::Raider(raider) if raider.matches(unit) => Some(*index),
                 _ => None,
             });
             let first = matches.next()?;
             return matches.next().is_none().then_some(first);
-        }
-        if unit.player() != Player(1) {
+        } else if unit.player() != Player(1) {
             return None;
-        }
-        let product = Product::for_unit(unit);
+        } else {
+            Product::for_unit(unit)
+        };
         self.products
             .iter()
             .find(|(kind, _)| *kind == product)

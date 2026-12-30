@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 103, world snapshot 103, save format 3 and TCP protocol 9 are in use.
+Rules 104, world snapshot 104, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,28 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Installed skirmish factories at rules 104
+
+- [D and the command line](README.md#skirmish-factory-choice) select
+  a shared ED vehicle before launch. The local table offers EDUST1 with
+  EDWCA1 or EDUOH1 with EDWCH1. Each costs 600 credits. Build times
+  are 1,200 and 700 ticks respectively.
+- [Installed production tests](src/skirmish/builders/installed/design_tests.rs)
+  cover both players' payments, refunds, launches and replay. The
+  [TCP test](src/display/browser/waiting/builders.rs) rejects a mismatched
+  guest, retries on the same listener and transfers hosting to slot 1.
+  Restoring the graphical setup checks models and the factory label.
+- The [native comparison](src/world/design.rs) uses a synthetic table
+  with three simultaneous builds, saves at tick 1,105 with 16 ticks left
+  on each queue and verifies all three launches.
+- Mac and Linux passed strict Clippy, 726 library tests, 66 terminal
+  tests and 216 graphical tests. All 50 exchange files matched. The
+  builder recording resumed from the other platform's save in both
+  directions. A separate live four-player match transferred hosting
+  from Mac to Linux at tick 10 and matched all 225 ticks. The Mac
+  replayed the installed alternate design and resumed at tick 3,000,
+  matching an uninterrupted 3,300 ticks.
 
 ### Skirmish patrols at rules 103
 

@@ -45,13 +45,16 @@ fn until<T>(mut poll: impl FnMut() -> Option<T>) -> T {
     panic!("timed out waiting for installed builder peers");
 }
 
-fn connect(mut host: Waiting, mut menu: Setup, recovering: bool) -> [Match; 2] {
-    use KeyCode::*;
-    let address = until(|| {
+fn bound(host: &mut Waiting, host_slot: u8) -> String {
+    until(|| {
         assert!(host.advance().unwrap().is_none());
         let status = &host.monitor.lock().unwrap().status;
-        (status.open.as_deref() == Some(&[1])).then(|| status.address.clone())
-    });
+        (status.open.as_deref() == Some(&[1 - host_slot])).then(|| status.address.clone())
+    })
+}
+
+fn join(mut menu: Setup, recovering: bool, address: &str, host_slot: u8) -> Waiting {
+    use KeyCode::*;
     let mut press = |key| {
         let action = menu.key(key).unwrap();
         assert!(menu.apply(action).is_none());
@@ -68,12 +71,12 @@ fn connect(mut host: Waiting, mut menu: Setup, recovering: bool) -> [Match; 2] {
     for digit in address.strip_prefix("127.0.0.1:").unwrap().bytes() {
         press(digits[usize::from(digit - b'0')]);
     }
+    if host_slot == 1 {
+        press(Tab);
+        press(ArrowRight);
+    }
     press(Enter);
-    let mut guest = menu.into_waiting().expect("join installed builder match");
-    let guest = until(|| guest.advance().unwrap()).state;
-    let host = until(|| host.advance().unwrap()).state;
-    assert_eq!((host.player, guest.player), (Player(0), Player(1)));
-    [host, guest]
+    menu.into_waiting().expect("join installed builder match")
 }
 
 fn play_turn(peers: [Match; 2], reference: &mut Session) -> Result<()> {
@@ -108,23 +111,55 @@ fn play_turn(peers: [Match; 2], reference: &mut Session) -> Result<()> {
 #[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
 fn installed_builders_join_and_recover_on_the_previewed_mission() -> Result<()> {
     let dir = std::env::var("MOON_WD")?;
-    let (name, mut game) = opening(&dir)?;
-    let path = std::env::temp_dir().join(format!("moon-builder-form-{}", std::process::id()));
+    let (name, game) = opening(&dir)?;
+    exercise(&dir, &name, game, None)
+}
+
+#[test]
+#[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
+fn installed_builders_require_matching_factory_design_and_keep_it_on_host_handoff() -> Result<()> {
+    use moon2510::research::{Mode, Queue};
+
+    let dir = std::env::var("MOON_WD")?;
+    let (name, game) = opening(&dir)?;
+    let params = Archive::open(Path::new(&dir))?.parameters()?;
+    let queue = Queue::new(2, Mode::Skirmish)?;
+
+    let design = params
+        .ground_designs(&queue)?
+        .find(|d| !params.is_builder_default(d).unwrap())
+        .expect("nondefault opening ED design");
+    let game = game.with_builder_design(&params, design.ids)?;
+    assert!(game.world().matches_factory_design(&design));
+    exercise(&dir, &name, game, Some([design.hull, design.weapon]))
+}
+
+fn exercise(dir: &str, name: &str, mut game: Session, design: Option<[&str; 2]>) -> Result<()> {
+    let case = if design.is_some() { "design" } else { "form" };
+    let path = std::env::temp_dir().join(format!("moon-builder-{case}-{}", std::process::id()));
     fs::create_dir(&path)?;
     let saves = Saves(path);
     let host_file = saves.0.join("host.resume");
     let guest_file = saves.0.join("guest.resume");
     for recovering in [false, true] {
+        let handoff = recovering && design.is_some();
+        let host_slot = u8::from(handoff);
         let options = |mode: &str, file: &Path| {
             let mut flags = Vec::new();
             if mode == "host" {
                 flags.extend(["127.0.0.1:0", "--window"]);
+                if handoff {
+                    flags.extend(["--host-slot", "1"]);
+                }
             }
-            flags.extend(["--builders", "--mission", &dir, &name]);
+            flags.extend(["--builders", "--mission", dir, name]);
             let file = file.to_str().unwrap();
             if recovering {
                 flags.extend(["--recover", file]);
             } else {
+                if let Some([hull, weapon]) = design {
+                    flags.extend(["--factory-design", hull, weapon]);
+                }
                 flags.extend([
                     "--seed",
                     "12",
@@ -137,10 +172,38 @@ fn installed_builders_join_and_recover_on_the_previewed_mission() -> Result<()> 
             }
             parse(mode.into(), flags.into_iter().map(String::from))
         };
-        let menu = Setup::new(options("skirmish", &guest_file)?)?;
+        let (local, remote) = if handoff {
+            (&guest_file, &host_file)
+        } else {
+            (&host_file, &guest_file)
+        };
+        let mut host = Waiting::new(options("host", local)?);
+        let address = bound(&mut host, host_slot);
+        let opts = options("skirmish", remote)?;
+        if opts.factory_design.is_some() {
+            // The same map, seed, teams and fog must not admit a different recipe.
+            let mut wrong = opts.clone();
+            wrong.factory_design = None;
+            wrong.autosave = None;
+            let mut guest = join(Setup::new(wrong)?, false, &address, host_slot);
+            let error = until(|| match guest.advance() {
+                Ok(Some(_)) => panic!("default factory joined a custom match"),
+                Ok(None) => None,
+                Err(e) => Some(e),
+            });
+            assert!(
+                error.to_string().contains("different starting state"),
+                "{error}"
+            );
+        }
+        let menu = Setup::new(opts)?;
         assert_eq!(menu.preview_save(), game.save(), "{name}");
-        let host = Waiting::new(options("host", &host_file)?);
-        play_turn(connect(host, menu, recovering), &mut game)?;
+        let mut guest = join(menu, recovering, &address, host_slot);
+        let guest = until(|| guest.advance().unwrap()).state;
+        let host = until(|| host.advance().unwrap()).state;
+        assert_eq!(host.player, Player(host_slot));
+        assert_eq!(guest.player, Player(1 - host_slot));
+        play_turn([host, guest], &mut game)?;
         if !recovering {
             let bytes = fs::read(&guest_file)?;
             assert_eq!(bytes, fs::read(&host_file)?);

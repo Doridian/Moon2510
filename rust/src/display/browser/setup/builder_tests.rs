@@ -96,3 +96,146 @@ fn installed_builder_maps_cycle_between_playable_sites_and_launch_the_preview() 
     assert!(launch.state.game.save() == preview);
     Ok(())
 }
+
+#[test]
+#[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
+fn installed_builder_design_cycle_matches_cli_and_locks_on_resume() -> Result<()> {
+    use moon2510::research::{Mode as ResearchMode, Queue};
+
+    let dir = std::env::var("MOON_WD")?;
+    // Resolve a playable map before opening setup with an explicit member.
+    let browser = Setup::new(options("skirmish", &["--browse", &dir])?)?;
+    let Map::Mission(_, member) = browser.opts.map else {
+        panic!("expected an installed builder map");
+    };
+    let mut opts = options("skirmish", &["--mission", &dir, &member])?;
+    opts.fog = false;
+    let mut menu = Setup::new(opts)?;
+    let opening = menu.game.save();
+    let data = crate::Archive::open(Path::new(&dir))?;
+    let params = data.parameters()?;
+    let queue = Queue::new(2, ResearchMode::Skirmish)?;
+    let mut designs: Vec<_> = params.ground_designs(&queue)?.collect();
+    assert!(designs.len() >= 2);
+    let mut listing = Vec::new();
+    crate::builder_designs(&data, &mut listing)?;
+    let listing = String::from_utf8(listing)?;
+    for design in &designs {
+        assert!(listing.contains(&format!(
+            "{} {}   {} credits   {} ticks",
+            design.hull,
+            design.weapon,
+            design.price(),
+            design.ticks()
+        )));
+    }
+    let (hull, gun) = params.ed_vehicle_design(false)?;
+    let mut default = options(
+        "skirmish",
+        &["--mission", &dir, &member, "--factory-design", hull, gun],
+    )?;
+    default.fog = false;
+    let explicit = Setup::new(default)?;
+    assert_eq!(opening, explicit.game.save());
+    assert!(explicit.opts.factory_design.is_none());
+    designs.retain(|d| !params.is_builder_default(d).unwrap());
+    assert!(!designs.is_empty());
+    let canvas = Canvas::new(1200, 740);
+    let next = |menu: &mut Setup| {
+        assert_eq!(menu.key(KeyCode::KeyD), Some(Action::Design));
+        assert_eq!(menu.click(&canvas, [800., 42.]), Some(Action::Design));
+        assert!(menu.apply(Action::Design).is_none());
+        assert!(menu.error.is_none(), "{:?}", menu.error);
+    };
+    for design in &designs {
+        next(&mut menu);
+        assert_eq!(
+            menu.opts.factory_design,
+            Some([design.hull.to_owned(), design.weapon.to_owned()])
+        );
+        assert!(menu.game.world().matches_factory_design(design));
+    }
+    next(&mut menu);
+    assert!(menu.opts.factory_design.is_none());
+    assert_eq!(menu.game.save(), opening);
+
+    next(&mut menu);
+    assert!(menu.apply(Action::Change(3, true)).is_none());
+    assert!(menu.error.is_none(), "{:?}", menu.error);
+    assert!(menu.game.world().fog_enabled());
+    let selected = designs[0];
+    assert!(menu.game.world().matches_factory_design(&selected));
+    let direct = |hull: &str, gun: &str| {
+        options(
+            "play",
+            &[
+                "--mission",
+                &dir,
+                &member,
+                "--window",
+                "--factory-design",
+                hull,
+                gun,
+            ],
+        )
+    };
+    let expected = crate::prepare(direct(selected.hull, selected.weapon)?)?
+        .state
+        .game;
+    let preview = menu.game.save();
+    assert_eq!(preview, expected.save());
+    let launch = menu
+        .apply(Action::Start)
+        .expect("launch chosen builder design");
+    assert_eq!(launch.state.game.save(), preview);
+
+    // The heavy tank and mobile artillery fit only after research.
+    assert!(params.ground_design(&queue, "EDUHT1", "EDWART").is_err());
+    assert!(crate::prepare(direct("EDUHT1", "EDWART")?).is_err());
+
+    let file =
+        std::env::temp_dir().join(format!("moon-builder-design-{}.save", std::process::id()));
+    let resume = |extra: &[&str]| {
+        crate::options::parse(
+            "skirmish".into(),
+            [
+                "--builders",
+                "--mission",
+                &dir,
+                &member,
+                "--load",
+                file.to_str().unwrap(),
+            ]
+            .into_iter()
+            .chain(extra.iter().copied())
+            .map(String::from),
+        )
+    };
+    assert!(resume(&["--factory-design", hull, gun]).is_err());
+    let opts = resume(&[])?;
+    crate::recovery_file::write_new(&file, &preview)?;
+    let loaded = Setup::new(opts);
+    std::fs::remove_file(file)?;
+    let mut loaded = loaded?;
+    assert_eq!(loaded.key(KeyCode::KeyD), None);
+    assert_eq!(loaded.click(&canvas, [800., 42.]), None);
+    assert!(loaded.game.world().matches_factory_design(&selected));
+    let resumed = loaded
+        .apply(Action::Start)
+        .expect("resume chosen builder design");
+    assert_eq!(resumed.state.game.save(), preview);
+    // Restored setup has no placement roster. Resolve models from the
+    // recipe and the owner, including slot zero and the opposing slot.
+    let app = crate::display::with_assets(resumed);
+    let key = format!("{} + {}", selected.hull, selected.weapon);
+    assert_eq!(app.factory_key.as_deref(), Some(key.as_str()));
+    let models = app.model.as_ref().expect("installed skirmish models");
+    let world = app.state.as_ref().unwrap().game.world();
+    let constructors: std::collections::BTreeSet<_> = world
+        .units()
+        .map(|u| models.resolve(u, world).expect("constructor mesh"))
+        .collect();
+    assert_eq!(constructors.len(), 2);
+    assert!(models.meshes.len() >= 6);
+    Ok(())
+}

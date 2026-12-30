@@ -15,6 +15,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 host IP:PORT         Accept trusted peers
   moon2510 join IP:PORT         Connect to a host
   moon2510 replay FILE          Verify every tick of a recording
+  moon2510 builder-designs WDFILES   List shared skirmish factory choices
   moon2510 maps ARCHIVE         List missions, starts and terrain fingerprints
   moon2510 scripts ARCHIVE      Validate ECO scripts and list entry points
   moon2510 campaigns WDFILES    Show registered missions and choices
@@ -80,7 +81,11 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --pad-carriers N  Send one or two available ED home carriers to a constructed pad
   --ed4-carriers N  Bring one or two starting home carriers to ED4
   --ed4-cargo N     Ship 1 to 5000 home credits on entry to ED4
-  --factory-design HULL WEAPON  Choose a vehicle for ED1-2, ED4-10, UCS2-10, LC1-2 or LC7-10
+  --factory-design HULL GUN     Choose the factory vehicle for a new match.
+                                Use --builders with --mission WDFILES NAME or
+                                skirmish --builders --browse WDFILES.
+                                Also available with --campaign for ED1-2, ED4-10,
+                                UCS2-10, LC1-2 or LC7-10.
   --tutorial WDFILES                    ED construction, scouting and combat
   --tutorial-ed1 WDFILES                ED bridge, tunnels and airlift lesson
   --tutorial-ed2 WDFILES                ED recycle and capture lesson
@@ -308,14 +313,18 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         window: setup,
     };
     while let Some(flag) = args.next() {
+        let require_value = setup || flag == "--factory-design";
         let mut value = || {
             args.next()
-                .filter(|v| !(setup && (v.is_empty() || v.starts_with("--"))))
+                .filter(|v| !(require_value && (v.is_empty() || v.starts_with("--"))))
                 .ok_or_else(|| format!("missing value for {flag}"))
         };
         match flag.as_str() {
             // Skirmish setup shares these options with direct launches.
             "--builders" if !opts.builders => opts.builders = true,
+            "--factory-design" if opts.factory_design.is_none() => {
+                opts.factory_design = Some([value()?, value()?]);
+            }
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
             "--browse" if matches!(opts.map, Map::Flat) => opts.map = Map::Browse(value()?.into()),
             "--mission" if matches!(opts.map, Map::Flat) => {
@@ -483,9 +492,6 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                     opts.ed4_cargo = Some(amount);
                 }
             }
-            "--factory-design" if opts.factory_design.is_none() => {
-                opts.factory_design = Some([value()?, value()?]);
-            }
             "--slot" => opts.slot = Some(value()?.parse()?),
             "--placements" => opts.placements = Some(value()?),
             "--auto" => opts.auto = true,
@@ -555,19 +561,24 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("choose one transport route for this mission".into());
     }
-    if (opts.factory_design.is_some()
-        || opts.pad_cargo.is_some()
+    let fresh =
+        opts.load.is_none() && opts.recover.is_none() && !matches!(opts.mode, Mode::Replay(_));
+    let fresh_campaign = fresh && !opts.builders && matches!(opts.map, Map::Campaign(..));
+    let fresh_builders = fresh
+        && opts.builders
+        && (matches!(opts.map, Map::Mission(..))
+            || opts.setup && matches!(opts.map, Map::Browse(_)));
+    if opts.factory_design.is_some() && !fresh_campaign && !fresh_builders {
+        return Err("--factory-design requires a fresh campaign mission or a new --builders match with --mission or skirmish --browse".into());
+    }
+    if (opts.pad_cargo.is_some()
         || opts.pad_carriers != 0
         || opts.ucs7_cargo.is_some()
         || opts.ed4_cargo.is_some()
         || opts.ed4_carriers != 0)
-        && (!matches!(opts.map, Map::Campaign(..))
-            || opts.builders
-            || opts.load.is_some()
-            || opts.recover.is_some()
-            || matches!(opts.mode, Mode::Replay(_)))
+        && !fresh_campaign
     {
-        return Err("Factory design and cargo options require a fresh campaign mission".into());
+        return Err("Cargo options require a fresh campaign mission".into());
     }
     if (opts.journal.is_some() || opts.save_journal.is_some())
         && !matches!(opts.map, Map::Campaign(..))
@@ -1277,12 +1288,18 @@ mod tests {
     }
 
     #[test]
-    fn design_requires_a_new_campaign_launch() {
+    fn campaign_design_requires_a_new_scripted_launch() {
         let check = |args: &str| parse("demo".into(), args.split_whitespace().map(str::to_owned));
         let choice = "--campaign data campaignED_LS --factory-design EDUHT1 EDWART";
         assert_eq!(
             check(choice).unwrap().factory_design,
             Some(["EDUHT1".into(), "EDWART".into()])
+        );
+        assert_eq!(
+            check(&format!("{choice} --pad-cargo 50"))
+                .unwrap()
+                .pad_cargo,
+            Some(50)
         );
         for tail in ["--builders", "--load file", "--factory-design a b"] {
             assert!(check(&format!("{choice} {tail}")).is_err());
@@ -1290,6 +1307,72 @@ mod tests {
         assert!(check("--ed1 data --factory-design EDUHT1 EDWART").is_err());
         assert!(check("--campaign data campaignED_LS --factory-design EDUHT1").is_err());
     }
+
+    #[test]
+    fn installed_builder_design_works_for_direct_and_graphical_launches() {
+        for args in [
+            "demo --builders --mission data map --factory-design EDUHT1 EDWART",
+            "play --factory-design EDUHT1 EDWART --mission data map --builders",
+            "host addr --builders --mission data map --factory-design EDUHT1 EDWART --teams 0,1,0 --bots 2",
+            "join addr --mission data map --factory-design EDUHT1 EDWART --builders --slot 1",
+            "skirmish --builders --browse data --factory-design EDUHT1 EDWART",
+            "skirmish --factory-design EDUHT1 EDWART --builders --mission data map",
+        ] {
+            let mut words = args.split_whitespace().map(str::to_owned);
+            let mode = words.next().unwrap();
+            let setup = mode == "skirmish";
+            let result = parse(mode, words);
+            if setup && !cfg!(feature = "graphics") {
+                assert!(
+                    result
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("--features graphics"),
+                    "{args}"
+                );
+                continue;
+            }
+            let opts = result.unwrap();
+            assert!(opts.builders);
+            assert_eq!(opts.setup, setup);
+            assert_eq!(
+                opts.factory_design,
+                Some(["EDUHT1".into(), "EDWART".into()])
+            );
+        }
+    }
+
+    #[test]
+    fn builder_design_requires_fresh_installed_terrain_and_no_cargo() {
+        for args in [
+            "demo --builders",
+            "demo --mission data map",
+            "demo --builders --campaign data name",
+            "demo --builders --mission data map --placements params",
+            "demo --builders --mission data map --pad-cargo 5",
+            "demo --builders --mission data map --ed4-carriers 1",
+            "play --builders --mission data map --load old",
+            "host addr --builders --mission data map --recover old",
+            "replay rec --builders --mission data map",
+            "skirmish --builders",
+            "skirmish --browse data",
+            "skirmish --builders --mission data map --recover old",
+            "skirmish --builders --mission data map --load old",
+            "skirmish --builders --browse data --factory-design X Y",
+        ] {
+            let mut words = args.split_whitespace().map(str::to_owned);
+            let mode = words.next().unwrap();
+            let design = ["--factory-design", "EDUHT1", "EDWART"].map(String::from);
+            let error = parse(mode, words.chain(design)).err().unwrap().to_string();
+            assert!(!error.contains("--features graphics"), "{args} {error}");
+        }
+        for tail in ["", "EDUHT1", "EDUHT1 --fog", "--fog EDWART"] {
+            let args = format!("--builders --mission data map --factory-design {tail}");
+            assert!(parse("demo".into(), args.split_whitespace().map(str::to_owned)).is_err());
+        }
+    }
+
     #[test]
     fn constructed_pad_reservation_is_exclusive() {
         let check = |args: &str| parse("demo".into(), args.split_whitespace().map(str::to_owned));

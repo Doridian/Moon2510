@@ -186,6 +186,7 @@ fn interchange_native_recordings() {
             (Land::flat(32, 32).unwrap(), "vanguard"),
             (invasion_land(), "invasion"),
             (Land::flat(16, 16).unwrap(), "factorychoice"),
+            (Land::flat(16, 16).unwrap(), "builderchoice"),
             (Land::flat(16, 16).unwrap(), "cargo"),
             (Land::flat(32, 32).unwrap(), "transportlesson"),
             (Land::flat(32, 32).unwrap(), "training"),

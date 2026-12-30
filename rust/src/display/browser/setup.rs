@@ -4,6 +4,7 @@ mod bot_tests;
 #[cfg(test)]
 mod builder_tests;
 mod catalog;
+mod design;
 #[cfg(test)]
 mod map_tests;
 mod network;
@@ -30,6 +31,7 @@ use moon2510::session::Session;
 pub(super) enum Action {
     Focus(bool),
     Change(usize, bool),
+    Design,
     Start,
     Network,
     Team(teams::Edit),
@@ -52,6 +54,7 @@ pub(super) struct Setup {
     opts: Options,
     game: Session,
     catalog: Catalog,
+    designs: Vec<[String; 2]>,
     terrain: u64,
     focus: usize,
     error: Option<String>,
@@ -90,6 +93,7 @@ impl Setup {
             {
                 return Err("Expected a matching skirmish checkpoint".into());
             }
+            crate::validate_builder_checkpoint(&opts.map, &game)?;
             opts.players = Some(count);
             opts.teams = (0..count)
                 .map(|slot| game.world().team(Player(slot)))
@@ -99,6 +103,7 @@ impl Setup {
                 draft: None,
                 network: recovery.as_ref().map(|_| Network::new(&opts)),
                 catalog,
+                designs: Vec::new(),
                 terrain: terrain_id(game.world().land()),
                 opts,
                 game,
@@ -111,7 +116,11 @@ impl Setup {
         opts.players.get_or_insert(2);
         opts.seed.get_or_insert(2510);
         let game = catalog.preview(&mut opts, None)?;
+        if game.world().factory_design().is_none() {
+            opts.factory_design = None;
+        }
         Ok(Self {
+            designs: design::choices(&opts)?,
             terrain: terrain_id(game.world().land()),
             game,
             catalog,
@@ -149,6 +158,7 @@ impl Setup {
             if terrain_id(&land) != self.terrain {
                 return Err("Terrain changed since checkpoint preview".into());
             }
+            crate::validate_builder_checkpoint(&self.opts.map, &self.game)?;
             return Ok(Some(if let Some(bytes) = &self.recovery {
                 Start::Recover(Box::new(Recovery::decode(land, bytes)?))
             } else {
@@ -350,6 +360,7 @@ impl Picker for Setup {
             return teams::key(key).map(Action::Team);
         }
         Some(match key {
+            KeyCode::KeyD if !self.designs.is_empty() => Action::Design,
             KeyCode::KeyT => Action::Team(teams::Edit::Player(0)),
             KeyCode::KeyN => Action::Network,
             KeyCode::Escape => Action::Quit,
@@ -381,6 +392,9 @@ impl Picker for Setup {
         }
         if self.draft.is_some() {
             return teams::click([x, y]).map(Action::Team);
+        }
+        if !self.designs.is_empty() && hit(design::BUTTON) {
+            return Some(Action::Design);
         }
         if hit(START) {
             return Some(self.start_action());
@@ -415,6 +429,7 @@ impl Picker for Setup {
                 self.focus = index;
                 self.change(index, next).map(|()| None)
             }
+            Action::Design => self.cycle_design().map(|()| None),
             Action::Team(edit) => self.edit_teams(edit).map(|()| None),
             Action::Start | Action::Network if self.game.finished() && self.opts.load.is_some() => {
                 Err("This saved match has ended.".into())
@@ -502,6 +517,7 @@ impl Picker for Setup {
             return draft.draw(c, [x, y], self.error.as_deref());
         }
         c.text(x + 40., y + 35., "SKIRMISH", 3.4, PAPER);
+        self.draw_design(c, x, y);
         c.text(x + 40., y + 78., "UP/DOWN SELECT    < > CHANGE", 1.5, CYAN);
         let can_cycle = self.catalog.can_cycle(self.opts.players.unwrap_or(2));
         for (i, label) in LABELS.into_iter().enumerate() {

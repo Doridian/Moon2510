@@ -1492,7 +1492,22 @@ impl super::App {
         if let Some(line) = self
             .factory_key
             .as_deref()
-            .and_then(|key| factory_line(world, player, selected?, key))
+            .and_then(|key| {
+                let id = selected?;
+                let mut line = factory_line(world, player, id, key)?;
+                if world.can_rally(id) {
+                    let point = match action {
+                        Some(Command::Rally { to, .. }) => to,
+                        _ => world.rally_point(id),
+                    };
+                    if let Some(p) = point {
+                        line.push_str(&format!("   RALLY {},{}", p.x, p.y));
+                    } else {
+                        line.push_str("   RMB SET RALLY");
+                    }
+                }
+                Some(line)
+            })
             .or_else(|| {
                 let site = selected.filter(|&id| world.skirmish_producer(id))?;
                 let point = match action {
@@ -1975,7 +1990,7 @@ fn building_name(building: Building) -> &'static str {
 // On restore, use the product IDs saved when the mission launched.
 pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option<String> {
     let world = state.game.world();
-    if state.player != Player(1) {
+    if state.player != Player(1) && !world.builder_skirmish() {
         return None;
     }
     let race = world.factory_race()?;
@@ -2000,7 +2015,7 @@ pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option
 
 fn factory_line(world: &World, viewer: Player, id: UnitId, key: &str) -> Option<String> {
     let unit = world.unit(id)?;
-    if viewer != Player(1)
+    if viewer != Player(1) && !world.builder_skirmish()
         || unit.player() != viewer
         || !unit.is_factory()
         || world.factory_race().is_none()

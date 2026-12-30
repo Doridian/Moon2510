@@ -273,6 +273,16 @@ impl Parameters {
             .ok_or_else(|| invalid("unavailable or incompatible ground design IDs"))
     }
 
+    /// Only collapse an explicit selection into the default if both
+    /// the installed keys and the complete production profile agree.
+    pub fn is_builder_default(&self, design: &GroundDesign<'_>) -> io::Result<bool> {
+        let (hull, gun) = self.ed_vehicle_design(false)?;
+        Ok(design.race == 2
+            && hull.eq_ignore_ascii_case(design.hull)
+            && gun.eq_ignore_ascii_case(design.weapon)
+            && design.product == self.ed_product(false)?)
+    }
+
     /// Check a standalone save against the original catalog. The pair does
     /// not record which ammunition upgrades had been granted. Match the full
     /// product against one of these variants. Never use this to start play.
