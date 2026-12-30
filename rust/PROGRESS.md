@@ -75,6 +75,19 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Ship handoff at rules 121
+
+- [The TCP regression](src/interchange/timing/handoff.rs) starts from
+  the opening of `depth.rec`. The guest sends the move and becomes
+  host with a checkpoint five ticks behind. Both peers recover tick
+  40 with three ticks of progress on the last diagonal, replay ticks
+  41–45 and match the original arrival save. Passed on Mac loopback.
+- Generate `timed_movement_interchange` with `MOON_TEST_OUTPUT` set,
+  then run `cargo test --locked --lib depth_handoff_interchange -- --ignored`
+  with the same directory. CI also rotates the source builds for the
+  opening, checkpoint and reference files. These are local sockets.
+  A live connection to native Windows remains open.
+
 ### Terrain inspection at rules 121
 
 - [Alt or Option](src/display/scene/commands.rs) shows straight and

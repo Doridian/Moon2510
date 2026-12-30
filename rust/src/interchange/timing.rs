@@ -1,4 +1,6 @@
 //! Minimum-tick routing across a change in water depth.
+mod handoff;
+
 use crate::{
     land::Land,
     session::Session,

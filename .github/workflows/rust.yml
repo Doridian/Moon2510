@@ -193,6 +193,8 @@ jobs:
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib defend_lc_research_through_first_wave
       - name: Restore timed movement during a diagonal step
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib timed_movement_interchange
+      - name: Switch hosts mid-crossing and finish the shallow route
+        run: MOON_TEST_OUTPUT=verified cargo test --locked --lib depth_handoff_interchange -- --ignored
       - name: Recover a held shot behind a teammate and an enemy
         run: |
           MOON_TEST_OUTPUT=verified cargo test --locked --lib traced_fire_interchange
