@@ -203,7 +203,7 @@ fn matches_key(u: &Unit, key: KeyCode, world: &World) -> bool {
     if world.ucs7() && key == KeyCode::Digit7 {
         return u.is_harbor();
     }
-    if world.ucs7() && key == KeyCode::Digit0 {
+    if key == KeyCode::Digit0 {
         return u.is_ship();
     }
     if world.ed9() && key == KeyCode::Digit7 {
@@ -342,6 +342,13 @@ impl App {
             return Ok(true);
         }
         let extra_keys = (world.ucs7() || world.ucs8()) && state.player == Player(1);
+        // Generic deployments can include ships for any participant. Check
+        // only this player's displayed fleet after control group recall.
+        let fleet = key == KeyCode::Digit0
+            && state.game.objective() == crate::Objective::None
+            && world
+                .units()
+                .any(|u| u.player() == state.player && u.is_ship());
         if key == KeyCode::Digit5
             && !(world.ed_campaign()
                 || world.lc2()
@@ -351,7 +358,7 @@ impl App {
             || key == KeyCode::Digit7
                 && !((world.ed6() || world.ed9() || world.ed10() || world.ucs7())
                     && state.player == Player(1))
-            || key == KeyCode::Digit0 && !(world.ucs7() && state.player == Player(1))
+            || key == KeyCode::Digit0 && !(fleet || world.ucs7() && state.player == Player(1))
         {
             return Ok(false);
         }
@@ -405,7 +412,8 @@ impl App {
             if key == KeyCode::Digit2 || key == target {
                 return self.focus_mission(key, &guide);
             }
-        } else if !(matches!(key, KeyCode::Digit8 | KeyCode::Digit9)
+        } else if !(fleet
+            || matches!(key, KeyCode::Digit8 | KeyCode::Digit9)
             || world.builder_skirmish()
             || world.tutorial_ucs() && state.player == Player(1))
         {
@@ -1116,6 +1124,62 @@ mod tests {
                 v.pos[0] <= 2. * right / c.w - 1. && v.pos[1] >= 1. - 2. * super::super::TOP / c.h
             }));
         }
+        Ok(())
+    }
+
+    #[test]
+    fn unassigned_zero_leaves_a_shipless_selection_alone() -> Result<()> {
+        for mut app in [client(), game(2, 1)] {
+            let selected = app.selected.clone();
+            let focus = app.camera.focus;
+            app.key(KeyCode::Digit0)?;
+            assert_eq!(app.selected, selected);
+            assert_eq!(app.camera.focus, focus);
+            assert!(app.inputs.is_empty());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn ship_shortcut_cycles_owned_ships_unless_group_zero_is_assigned() -> Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = crate::terminal::ship_fixture()?.with_fog()?;
+        let before = state.game.save();
+        let mut app = App::new(state);
+        for player in [Player(0), Player(1)] {
+            app.state.as_mut().unwrap().player = player;
+            let state = app.state.as_ref().unwrap();
+            let ships: Vec<_> = app
+                .visible_world(state)
+                .units()
+                .filter(|u| u.player() == player && u.is_ship())
+                .map(|u| (u.id(), super::super::symbol(u).0))
+                .collect();
+            assert_eq!(ships.len(), 2);
+            app.selected.clear();
+            for &(id, focus) in ships.iter().chain(ships.first()) {
+                app.key(KeyCode::Digit0)?;
+                assert_eq!(app.single(), Some(id));
+                assert_eq!(app.camera.focus, focus);
+            }
+
+            // A recalled group stays on the first ship. Clearing the group
+            // restores cycling through the armed and unarmed ships.
+            app.assign_group = true;
+            app.key(KeyCode::Digit0)?;
+            app.assign_group = false;
+            app.key(KeyCode::Digit0)?;
+            assert_eq!(app.single(), Some(ships[0].0));
+            app.selected.clear();
+            app.assign_group = true;
+            app.key(KeyCode::Digit0)?;
+            app.assign_group = false;
+            app.key(KeyCode::Digit0)?;
+            app.key(KeyCode::Digit0)?;
+            assert_eq!(app.single(), Some(ships[1].0));
+        }
+        assert!(app.inputs.is_empty() && app.undo.is_empty());
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
         Ok(())
     }
 

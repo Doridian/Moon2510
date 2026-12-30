@@ -155,6 +155,7 @@ fn simultaneous_counterfire_cannot_recall_an_ion_shot() {
     .unwrap();
     w.step().unwrap();
     assert!(w.unit(unit).is_none());
+    assert!(w.projectile_impacts().is_empty());
     assert!(!w.finished());
     assert_eq!(w.projectiles.len(), 1);
     assert_eq!(w.projectiles[0].source, unit);
@@ -162,10 +163,20 @@ fn simultaneous_counterfire_cannot_recall_an_ion_shot() {
     reject(&w, |w| w.projectiles[0].damage = 0);
     for age in 1..=3 {
         let mut restored = resume(&w);
+        assert!(restored.projectile_impacts().is_empty());
         w.step().unwrap();
         restored.step().unwrap();
         assert_eq!(restored.snapshot(), w.snapshot());
+        assert_eq!(restored.projectile_impacts(), w.projectile_impacts());
         let defender = w.unit(target).unwrap();
+        if age == 2 {
+            assert_eq!(
+                w.projectile_impacts(),
+                &[(Layer::Surface, defender.pos(), ProjectileKind::Ion)]
+            );
+        } else {
+            assert!(w.projectile_impacts().is_empty());
+        }
         assert_eq!(defender.hp(), defender.max_hp());
         let damage = match age {
             1 => 0,

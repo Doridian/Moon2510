@@ -51,7 +51,8 @@ use moon2510::mesh::Footprint;
 use moon2510::mission::Layer;
 use moon2510::objective::Objective;
 use moon2510::world::{
-    Building, Command, MAX_WAYPOINTS, Player, Pos, ProjectileKind, Unit, UnitId, World,
+    Building, Command, MAX_WAYPOINTS, Player, Pos, ProjectileKind, ProjectilePoint,
+    ProjectileSegment, Unit, UnitId, World,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -739,12 +740,33 @@ impl View {
         c: &mut Canvas,
         world: &World,
         player: Player,
-        (layer, previous, current, kind): (Layer, Pos, Pos, ProjectileKind),
+        shot: ProjectileSegment,
+        phase: f32,
     ) {
-        if self.layer != layer || !world.visible_on(player, layer, current) {
+        let ProjectileSegment {
+            layer,
+            previous,
+            current,
+            kind,
+        } = shot;
+        if self.layer != layer || !world.visible_on(player, layer, current.tile) {
             return;
         }
-        let head @ [x, y] = self.center(current);
+        let project = |point: ProjectilePoint| {
+            let center = self.center(point.tile);
+            std::array::from_fn::<_, 2, _>(|i| {
+                center[i] + self.size * (f32::from(point.fraction[i]) / 65536. - 0.5)
+            })
+        };
+        let tail =
+            super::facing::moving_shot(world, player, layer, shot).then(|| project(previous));
+        let head @ [x, y] = if let Some(start) = tail {
+            let end = project(current);
+            std::array::from_fn(|i| start[i] + (end[i] - start[i]) * phase.clamp(0., 1.))
+        } else {
+            self.center(current.tile)
+        };
+        let tail = tail.filter(|&pos| pos != head);
         if !self.intersects(c, head) {
             return;
         }
@@ -755,8 +777,6 @@ impl View {
             ProjectileKind::Plasma => (0xcf1954, 0xff4566, 0xfff49a),
             ProjectileKind::Rocket => (0x9e6548, 0xff931f, 0xfff4d8),
         };
-        let tail = (previous != current && world.visible_on(player, layer, previous))
-            .then(|| self.center(previous));
         if let Some(tail) = tail {
             c.line(tail, head, r, streak);
             c.line(tail, head, r * 0.45, core);
@@ -1637,8 +1657,11 @@ impl super::App {
                 unit,
                 player,
                 (at, size),
-                self.selected.contains(&unit.id()),
-                modeled,
+                art::UnitStyle {
+                    selected: self.selected.contains(&unit.id()),
+                    modeled,
+                    facing: unit.is_ship().then(|| self.headings.get(unit.id())),
+                },
             );
             damage::smoke(c, unit, at, size, world.tick());
             if world.tutorial_ed2() && world.disabled(unit) {
@@ -1739,8 +1762,14 @@ impl super::App {
                 art::shot(c, shot_center(from), shot_center(to), view.size, muzzle);
             }
         }
-        for trail in world.projectile_trails() {
-            view.projectile_trail(c, world, player, trail);
+        for trail in world.projectile_segments() {
+            view.projectile_trail(c, world, player, trail, self.phase);
+        }
+        for &(at, kind, age) in self.headings.impacts() {
+            let center = view.center(at);
+            if view.intersects(c, center) && world.visible_on(player, view.layer, at) {
+                damage::impact(c, center, view.size, kind, f32::from(age) + self.phase);
+            }
         }
         for &(at, age) in self.headings.bursts() {
             let center = view.center(at);
@@ -2526,6 +2555,8 @@ impl super::App {
             } else {
                 "RMB MOVE/HARVEST   S STOP".into()
             }
+        } else if selected.is_some_and(Unit::is_ship) {
+            "RMB MOVE ON WATER OR ATTACK   S STOP   ARROWS PAN   +/- ZOOM".into()
         } else if world.spare_power(player).is_some() {
             "LMB CLICK/DRAG   SHIFT TOGGLE   RMB MOVE/ATTACK   S STOP   ARROWS PAN   +/- ZOOM"
                 .into()
@@ -2893,7 +2924,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
                 u.cargo(),
                 w.cargo_capacity()
             )
-        } else if w.ucs7() && u.is_ship() {
+        } else if u.is_ship() {
             format!("SHIP  {task}")
         } else if let Some(phase) = crate::terminal::flight_status(u) {
             format!("{phase}  {task}")
@@ -3101,7 +3132,14 @@ mod tests {
         let ally = c.vertices[0].color;
         for u in w.visible_units(p) {
             c.vertices.clear();
-            art::unit(&mut c, w, u, p, view.unit_symbol(u), false, false);
+            art::unit(
+                &mut c,
+                w,
+                u,
+                p,
+                view.unit_symbol(u),
+                art::UnitStyle::default(),
+            );
             assert_eq!(
                 c.vertices.iter().any(|v| v.color == ally),
                 u.player() == Player(1)
@@ -3115,6 +3153,49 @@ mod tests {
     }
 
     #[test]
+    fn slow_rockets_move_within_one_tile_and_hide_their_bearing_at_first_sight() {
+        let w = crate::terminal::tunnel_fixture();
+        let player = Player(0);
+        let mut camera = Camera::new(&w, player);
+        camera.layer = Layer::Tunnel;
+        let c = Canvas::new(1200, 740);
+        let view = camera.view(&c, &w);
+        let visible = Pos { x: 11, y: 6 };
+        let hidden = Pos { x: 12, y: 6 };
+        let draw = |from, fraction, phase| {
+            let mut c = Canvas::new(1200, 740);
+            let projectile = ProjectileSegment {
+                layer: Layer::Tunnel,
+                previous: ProjectilePoint {
+                    tile: from,
+                    fraction: [32768; 2],
+                },
+                current: ProjectilePoint {
+                    tile: visible,
+                    fraction: [fraction, 32768],
+                },
+                kind: ProjectileKind::Rocket,
+            };
+            view.projectile_trail(&mut c, &w, player, projectile, phase);
+            c.vertices
+                .into_iter()
+                .map(|v| {
+                    assert!(v.pos.iter().all(|n| n.is_finite()));
+                    (v.pos, v.color)
+                })
+                .collect::<Vec<_>>()
+        };
+        let launch = draw(visible, 32768, 1.);
+        assert_eq!(draw(hidden, 35000, 0.5), launch);
+        assert_eq!(draw(hidden, 61000, 1.), launch);
+        assert_eq!(draw(visible, 49152, 0.), launch);
+        let halfway = draw(visible, 49152, 0.5);
+        assert_ne!(halfway, launch);
+        assert_eq!(halfway, draw(visible, 40960, 1.));
+        assert_ne!(halfway, draw(visible, 49152, 1.));
+    }
+
+    #[test]
     fn projectile_trails_only_connect_visible_cells_on_the_current_layer() {
         let w = crate::terminal::tunnel_fixture();
         let player = Player(0);
@@ -3125,8 +3206,22 @@ mod tests {
         let tail_x = 2. * view.center(Pos { x: 10, y: 6 })[0] / canvas.w - 1.;
         let draw = |layer, from, to, kind| {
             let mut c = Canvas::new(1200, 740);
-            let at = |x| Pos { x, y: 6 };
-            view.projectile_trail(&mut c, &w, player, (layer, at(from), at(to), kind));
+            let at = |x| ProjectilePoint {
+                tile: Pos { x, y: 6 },
+                fraction: [32768; 2],
+            };
+            view.projectile_trail(
+                &mut c,
+                &w,
+                player,
+                ProjectileSegment {
+                    layer,
+                    previous: at(from),
+                    current: at(to),
+                    kind,
+                },
+                1.,
+            );
             c.vertices
                 .into_iter()
                 .map(|v| (v.pos, v.color))

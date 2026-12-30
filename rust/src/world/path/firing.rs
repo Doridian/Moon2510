@@ -1,6 +1,6 @@
 //! A targeting pass shares one map per movement domain. Vehicles may
 //! move out of the way, but visible structures divide the terrain.
-use super::{Domain, Unit, World};
+use super::{Domain, Player, Unit, World};
 use crate::mesh::Footprint;
 use crate::world::{Pos, Scenario};
 use std::collections::{BTreeMap, BTreeSet};
@@ -10,6 +10,13 @@ pub(crate) struct FiringRegions<'a> {
     labels: Vec<u32>,
     reserved: BTreeMap<Pos, ()>,
     banks: BTreeMap<u32, Vec<Pos>>,
+    shore: Option<BTreeMap<u32, Vec<Post>>>,
+}
+
+struct Post {
+    from: Pos,
+    across: Pos,
+    enemy: Pos,
 }
 
 impl World {
@@ -18,8 +25,12 @@ impl World {
     }
 
     pub(crate) fn firing_regions(&self, actor: &Unit) -> FiringRegions<'_> {
+        self.firing_regions_for(actor, actor.player)
+    }
+
+    fn firing_regions_for(&self, actor: &Unit, viewer: Player) -> FiringRegions<'_> {
         let movers: BTreeMap<_, _> = self
-            .visible_units_on(actor.player, actor.layer)
+            .visible_units_on(viewer, actor.layer)
             .filter(|u| {
                 u.building().is_none()
                     && (!u.airborne() || actor.is_aircraft())
@@ -29,7 +40,7 @@ impl World {
             .collect();
         let mut labels = vec![0; self.land.points().len()];
         for (i, region) in self
-            .movement_regions_for(actor.domain(), actor.player, &movers)
+            .movement_regions_for(actor.domain(), viewer, &movers)
             .into_iter()
             .enumerate()
         {
@@ -42,15 +53,25 @@ impl World {
             labels,
             reserved: movers,
             banks: BTreeMap::new(),
+            shore: None,
         }
     }
 }
 
 impl FiringRegions<'_> {
+    pub(crate) fn reserve_bank(&mut self, actor: &Unit) -> Option<Pos> {
+        if self.world.fog_enabled() {
+            return None;
+        }
+        let to = self.stock_bank(actor).or_else(|| self.shore_bank(actor))?;
+        self.reserved.insert(to, ());
+        Some(to)
+    }
+
     /// Neither side has a shot yet. Approach a bank from which a stock
     /// gun can hit a tile in the opposing vehicles' movement region.
-    pub(crate) fn reserve_bank(&mut self, actor: &Unit) -> Option<Pos> {
-        if !actor.arena_gun() || actor.domain() != Domain::Ground || self.world.fog_enabled() {
+    fn stock_bank(&mut self, actor: &Unit) -> Option<Pos> {
+        if !actor.arena_gun() || actor.domain() != Domain::Ground {
             return None;
         }
         let world = self.world;
@@ -101,7 +122,7 @@ impl FiringRegions<'_> {
             }
             tiles
         });
-        let to = tiles
+        tiles
             .iter()
             .copied()
             .filter(|at| *at == actor.pos || !self.reserved.contains_key(at))
@@ -111,9 +132,42 @@ impl FiringRegions<'_> {
                     at.y,
                     at.x,
                 )
-            })?;
-        self.reserved.insert(to, ());
-        Some(to)
+            })
+    }
+
+    fn shore_bank(&mut self, actor: &Unit) -> Option<Pos> {
+        if actor.command().is_some()
+            || !actor.can_attack_ground()
+            || !self.world.can_attack_move(actor.id())
+            || !matches!(actor.domain(), Domain::Ground | Domain::Ship { .. })
+        {
+            return None;
+        }
+        let home = self.labels[self.world.index(actor.pos)];
+        let posts = self
+            .shore
+            .get_or_insert_with(|| shoreline(self.world, &self.labels, actor));
+        posts
+            .get(&home)?
+            .iter()
+            .filter(|p| {
+                (p.from == actor.pos || !self.reserved.contains_key(&p.from))
+                    && actor.reaches_from(p.from, p.across)
+            })
+            .min_by_key(|p| {
+                // Both sides minimize the longer approach. Break ties in
+                // ship-first order so offset starts pick the same shore.
+                let distance = |a: Pos, b: Pos| a.x.abs_diff(b.x) + a.y.abs_diff(b.y);
+                let a = distance(actor.pos, p.from);
+                let b = distance(p.enemy, p.across);
+                let pair = if actor.is_ship() {
+                    (p.from, p.across)
+                } else {
+                    (p.across, p.from)
+                };
+                (a.max(b), a.min(b), pair)
+            })
+            .map(|p| p.from)
     }
 
     pub(crate) fn reaches(&self, actor: &Unit, target: &Unit) -> bool {
@@ -144,4 +198,74 @@ impl FiringRegions<'_> {
         }
         false
     }
+}
+
+/// Only visible combatants seed opposing regions. Use the bot's view
+/// for both terrain searches, even when planning the other side's post.
+fn shoreline(world: &World, labels: &[u32], actor: &Unit) -> BTreeMap<u32, Vec<Post>> {
+    let mut groups = BTreeMap::<_, Vec<_>>::new();
+    for enemy in world.visible_units_on(actor.player, actor.layer) {
+        if matches!(
+            (actor.domain(), enemy.domain()),
+            (Domain::Ground, Domain::Ship { .. }) | (Domain::Ship { .. }, Domain::Ground)
+        ) && world.hostile(actor.player, enemy.player)
+            && enemy.can_attack_ground()
+            && world.can_attack_move(enemy.id())
+        {
+            groups.entry(enemy.domain()).or_default().push(enemy);
+        }
+    }
+    let land = world.land();
+    let width = usize::from(land.width());
+    let mut posts = BTreeMap::<_, Vec<_>>::new();
+    for group in groups.values() {
+        let other = world.firing_regions_for(group[0], actor.player);
+        let mut opponents = BTreeMap::new();
+        for &enemy in group {
+            let label = other.labels[world.index(enemy.pos)];
+            if label != 0 {
+                opponents.entry(label).or_insert(enemy);
+            }
+        }
+        for (i, &home) in labels.iter().enumerate() {
+            if home == 0 {
+                continue;
+            }
+            let from = Pos {
+                x: (i % width) as u16,
+                y: (i / width) as u16,
+            };
+            for &(dx, dy) in &super::DIRECTIONS[..4] {
+                // A ship needs four submerged corners. One coastal tile
+                // can therefore be impassable for both sides.
+                for step in 1..=2 {
+                    let (Some(x), Some(y)) = (
+                        from.x.checked_add_signed(dx * step),
+                        from.y.checked_add_signed(dy * step),
+                    ) else {
+                        break;
+                    };
+                    if x >= land.width() || y >= land.height() {
+                        break;
+                    }
+                    let across = Pos { x, y };
+                    let j = world.index(across);
+                    if labels[j] != 0 {
+                        break;
+                    }
+                    if let Some(enemy) = opponents.get(&other.labels[j]) {
+                        if enemy.reaches_from(across, from) {
+                            posts.entry(home).or_default().push(Post {
+                                from,
+                                across,
+                                enemy: enemy.pos,
+                            });
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    posts
 }

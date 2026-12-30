@@ -64,6 +64,38 @@ fn reject(w: &World, change: impl FnOnce(&mut World)) {
 }
 
 #[test]
+fn rocket_trace_keeps_fractional_motion_across_saves() {
+    let (mut w, unit, target) = duel(rocket(Original, 1), Combat::STOCK);
+    w.issue(RED, Command::Attack { unit, target }).unwrap();
+    let mut last = ProjectilePoint {
+        tile: FROM,
+        fraction: [32768; 2],
+    };
+    for age in 0..22u32 {
+        step(&mut w);
+        let shot = w.projectile_segments().next().unwrap();
+        assert_eq!(shot.previous, last);
+        // Four tiles in 25 steps. The velocity is truncated before
+        // integration, including the first moves within the launch tile.
+        let x = (u32::from(FROM.x) << 16) + 32768 + age * ((4 << 16) / 25);
+        assert_eq!(u32::from(shot.current.tile.x), x >> 16);
+        assert_eq!(shot.current.fraction, [x as u16, 32768]);
+        assert_eq!(shot.current.tile.y, FROM.y);
+        assert!(
+            restore(&w)
+                .projectile_segments()
+                .eq(w.projectile_segments())
+        );
+        last = shot.current;
+        if age == 0 {
+            w.issue(RED, Command::Stop { unit }).unwrap();
+        }
+    }
+    step(&mut w);
+    assert!(w.projectile_segments().next().is_none());
+}
+
+#[test]
 fn rockets_bypass_shields_but_armor_rounds_down_each_hit_separately() {
     let defender = Combat {
         armor: 50,

@@ -1,7 +1,7 @@
 //! Smoke is reconstructed from the visible frame. There are no particles
 //! left behind when a unit goes out of sight or the viewer seeks a replay.
 use super::Canvas;
-use moon2510::world::Unit;
+use moon2510::world::{ProjectileKind, Unit};
 
 // Soft, slightly flattened lobes. Interpolate alpha to zero at the perimeter.
 fn lobe(c: &mut Canvas, center: [f32; 2], radius: f32, core: [f32; 4], edge: [f32; 4]) {
@@ -31,6 +31,80 @@ fn wisp(c: &mut Canvas, center: [f32; 2], radius: f32, age: f32, opacity: f32) {
     let gray = 0.1 + 0.68 * age;
     let tint = |alpha| [gray, gray + 0.025, gray + 0.035, alpha];
     lobe(c, center, radius, tint(opacity), tint(0.));
+}
+
+/// Keep the projectile's color and silhouette for a quarter second.
+/// A brief glow leaves the hull visible as the sparks move outward.
+pub(super) fn impact(
+    c: &mut Canvas,
+    center @ [x, y]: [f32; 2],
+    size: f32,
+    kind: ProjectileKind,
+    age: f32,
+) {
+    if !(0.0..5.0).contains(&age) {
+        return;
+    }
+    let (glow, hot, rays, width) = match kind {
+        ProjectileKind::Ion => (
+            [0.46, 0.26, 1.],
+            [0.76, 1., 1.],
+            [[-1., 0.], [0., -0.66], [1., 0.], [0., 0.66]],
+            0.022,
+        ),
+        ProjectileKind::Plasma => (
+            [1., 0.14, 0.36],
+            [1., 0.96, 0.55],
+            [[-0.73, -0.55], [0.73, -0.55], [0.73, 0.55], [-0.73, 0.55]],
+            0.05,
+        ),
+        ProjectileKind::Rocket => (
+            [1., 0.41, 0.06],
+            [1., 0.89, 0.62],
+            [[-0.98, -0.18], [-0.33, -0.65], [0.75, -0.4], [0.91, 0.31]],
+            0.03,
+        ),
+    };
+    let t = age / 5.;
+    let fade = 1. - t;
+    let s = size.min(72.);
+    let [r, g, b] = glow;
+    let edge = [r, g, b, 0.];
+    let core = [
+        r + (hot[0] - r) * fade,
+        g + (hot[1] - g) * fade,
+        b + (hot[2] - b) * fade,
+        0.74 * fade * fade,
+    ];
+    lobe(c, center, s * (0.17 + 0.11 * t), core, edge);
+    if size < 16. {
+        return;
+    }
+
+    // Keep the sparks below the shield strip and above the queue.
+    let travel = s * (0.13 + 0.2 * t * (2. - t));
+    let length = s * (0.04 + 0.08 * fade);
+    let width = (s * width).clamp(0.8, 2.6);
+    let drop = if kind == ProjectileKind::Rocket {
+        s * 0.09 * t * t
+    } else {
+        0.
+    };
+    for [dx, dy] in rays {
+        let u = x + travel * dx;
+        let v = y + travel * dy + drop;
+        let start = c.vertices.len();
+        c.tri(
+            [u - dy * width, v + dx * width],
+            [u + dy * width, v - dx * width],
+            [u - dx * length, v - dy * length],
+            0,
+        );
+        let head = [hot[0], hot[1], hot[2], 0.9 * fade];
+        c.vertices[start].color = head;
+        c.vertices[start + 1].color = head;
+        c.vertices[start + 2].color = edge;
+    }
 }
 
 pub(super) fn burst(c: &mut Canvas, [x, y]: [f32; 2], size: f32, age: u8) {
@@ -136,6 +210,59 @@ mod tests {
         let mut c = Canvas::new(1200, 740);
         smoke(&mut c, u, [600., 370.], size, tick);
         c.vertices.into_iter().map(|v| (v.pos, v.color)).collect()
+    }
+
+    #[test]
+    fn impact_fades_between_ticks_without_covering_status_strips() {
+        let mut c = Canvas::new(1200, 740);
+        for kind in [
+            ProjectileKind::Plasma,
+            ProjectileKind::Ion,
+            ProjectileKind::Rocket,
+        ] {
+            for size in [8., 16., 32., 144.] {
+                let mut peak = 1.;
+                for step in 0..20 {
+                    c.vertices.clear();
+                    impact(&mut c, [600., 370.], size, kind, step as f32 * 0.25);
+                    assert_eq!(c.vertices.len(), if size < 16. { 18 } else { 30 });
+                    let mut alpha = 0_f32;
+                    for v in &c.vertices {
+                        assert!((v.pos[0] * 600.).abs() < size * 0.36);
+                        assert!((v.pos[1] * 370.).abs() < size * 0.25);
+                        assert!(v.color.iter().all(|ch| (0.0..=1.0).contains(ch)));
+                        alpha = alpha.max(v.color[3]);
+                    }
+                    assert!(0. < alpha && alpha < peak);
+                    peak = alpha;
+                }
+                assert!(peak < 0.05);
+                c.vertices.clear();
+                for age in [-0.1, 5., 8., f32::INFINITY, f32::NAN] {
+                    impact(&mut c, [600., 370.], size, kind, age);
+                }
+                assert!(c.vertices.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn impact_retains_projectile_tints_and_replays_fractional_age() {
+        let draw = |kind| {
+            let mut c = Canvas::new(1200, 740);
+            impact(&mut c, [190., 210.], 48., kind, 1.5);
+            c.vertices
+                .into_iter()
+                .map(|v| (v.pos, v.color))
+                .collect::<Vec<_>>()
+        };
+        let ion = draw(ProjectileKind::Ion);
+        let plasma = draw(ProjectileKind::Plasma);
+        let rocket = draw(ProjectileKind::Rocket);
+        assert_eq!(ion, draw(ProjectileKind::Ion));
+        assert!(ion[0].1[2] > ion[0].1[0]);
+        assert!(plasma[0].1[0] > plasma[0].1[2]);
+        assert!(rocket[0].1[1] > plasma[0].1[1]);
     }
 
     #[test]

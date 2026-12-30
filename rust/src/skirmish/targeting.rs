@@ -51,6 +51,76 @@ const BOAT: Travel = Travel::Ship {
 };
 
 #[test]
+fn clear_map_ship_and_tank_meet_at_the_same_shore_after_restore() {
+    for (tank_y, shore_y) in [(5, 5), (15, 11)] {
+        let mut w = channel(18);
+        let ship = spawn(&mut w, pos(10, 5), BOAT);
+        let tank = w.spawn(THEM, pos(28, tank_y)).unwrap();
+        // Neither side can attack the other's starting tile. Without
+        // simultaneous approaches both bots stay idle in a live match.
+        assert!(!w.finished());
+        for (a, b) in [(ship, tank), (tank, ship)] {
+            let actor = w.unit(a).unwrap();
+            assert!(!w.firing_regions(actor).reaches(actor, w.unit(b).unwrap()));
+        }
+        let players = [US, THEM];
+        let orders = players.map(|player| bot(&w, player));
+        assert_eq!(
+            orders[0],
+            [Command::AttackMove {
+                unit: ship,
+                to: pos(17, shore_y)
+            }]
+        );
+        assert_eq!(
+            orders[1],
+            [Command::AttackMove {
+                unit: tank,
+                to: pos(19, shore_y)
+            }]
+        );
+        for (player, batch) in players.into_iter().zip(orders) {
+            w.issue(player, batch[0]).unwrap();
+        }
+        for _ in 0..crate::session::TICKS_PER_TURN {
+            w.step().unwrap();
+        }
+        let mut resumed = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        for _ in 0..2 {
+            for player in players {
+                let batch = bot(&w, player);
+                assert_eq!(batch, bot(&resumed, player));
+                for cmd in batch {
+                    w.issue(player, cmd).unwrap();
+                    resumed.issue(player, cmd).unwrap();
+                }
+            }
+            for _ in 0..crate::session::TICKS_PER_TURN {
+                w.step().unwrap();
+                resumed.step().unwrap();
+            }
+            assert_eq!(w.snapshot(), resumed.snapshot());
+        }
+        assert!(w.units().any(|u| u.hp() < u.max_hp()));
+    }
+}
+
+#[test]
+fn fogged_ship_scouts_independently_of_hidden_tank_positions() {
+    let orders = |enemy| {
+        let mut w = channel(18);
+        spawn(&mut w, pos(10, 5), BOAT);
+        w.spawn(THEM, enemy).unwrap();
+        w.enable_fog().unwrap();
+        assert!(!w.visible(US, enemy));
+        let commands = bot(&w, US);
+        assert!(matches!(commands.as_slice(), [Command::Move { .. }]));
+        commands
+    };
+    assert_eq!(orders(pos(28, 5)), orders(pos(3, 28)));
+}
+
+#[test]
 fn clear_map_bots_meet_across_a_channel_only_within_gun_range() {
     let starts = [pos(3, 5), pos(24, 5)];
     let opening = |east| {

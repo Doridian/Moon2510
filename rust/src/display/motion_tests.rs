@@ -193,3 +193,54 @@ fn samples_settle_before_the_network_barrier_without_advancing_the_turn() -> Res
     assert_eq!(app.motion_sample(app.next - frame), (1., app.next));
     Ok(())
 }
+
+#[test]
+fn stationary_ships_keep_animating_rockets_inside_one_tile() -> Result<()> {
+    use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
+    use moon2510::world::{Command, Pos};
+    let mut state = super::tests::client().state.unwrap();
+    state.game = crate::terminal::ship_fixture()?;
+    let mut app = super::App::new(state);
+    app.camera.following = None;
+    app.camera.focus = [16., 8.];
+    app.camera.zoom = 2.35;
+    let mut host = Host::new(2)?;
+    let game = &app.state.as_ref().unwrap().game;
+    let [left, right] = [12, 19].map(|x| game.world().unit_at(Pos { x, y: 7 }).unwrap().id());
+    for (slot, unit, target) in [(0, left, right), (1, right, left)] {
+        let mut source = OrderSource::new(MachineId(slot), OrderNo(0))?;
+        host.submit(source.issue(Command::Attack { unit, target })?)?;
+    }
+    for _ in 0..6 {
+        app.state.as_mut().unwrap().game.advance(host.seal()?)?;
+        let confirmed = app.state.as_ref().unwrap().game.save();
+        for index in 0..TICKS_PER_TURN {
+            app.show_frame(index);
+            let world = app.visible_world(app.state.as_ref().unwrap());
+            assert_eq!(world.unit(left).unwrap().pos(), Pos { x: 12, y: 7 });
+            assert_eq!(world.unit(right).unwrap().pos(), Pos { x: 19, y: 7 });
+            if !world.projectile_segments().any(|s| {
+                s.current.tile == s.previous.tile && s.current.fraction != s.previous.fraction
+            }) {
+                continue;
+            }
+            assert!(app.headings.moving());
+            // The opposing gun only turns from the visible flight, since
+            // enemy orders are unavailable to this player.
+            assert!((app.headings.get(right).turret + std::f32::consts::FRAC_PI_2).abs() < 0.001);
+            let [early, middle, end] = [0.3333, 0.6667, 1.].map(|phase| {
+                app.phase = phase;
+                let mut c = Canvas::new(1280, 768);
+                app.frame(&mut c, app.state.as_ref().unwrap());
+                c.vertices
+                    .into_iter()
+                    .map(|v| v.pos.map(f32::to_bits))
+                    .collect::<Vec<_>>()
+            });
+            assert!(early != middle && middle != end);
+            assert_eq!(app.state.as_ref().unwrap().game.save(), confirmed);
+            return Ok(());
+        }
+    }
+    panic!("no sub-tile flight between stationary ships")
+}

@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 328 rules 112 files matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52724172109). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 332 rules 113 files matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52729867626). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -75,6 +75,33 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Ship combat and projectile rendering at rules 113
+
+- The [fleet fixture](src/terminal/fleet.rs) loads a synthetic map, hulls
+  and rocket mounts through the placement reader. Top-row 0 cycles ships
+  on either side unless assigned to a group. The terminal lists armament.
+  Ship symbols turn hull and turret independently. A visible launcher
+  can aim along the first observed segment of a departing rocket.
+- [Motion tests](src/display/motion_tests.rs) present two stationary
+  ships exchanging rockets. During a single tick the renderer draws
+  three distinct positions inside one tile. The saved session stays
+  byte-identical. The [collision tests](src/world/projectile/tests.rs)
+  cover hits, misses and restoration. Sparks last five visible ticks.
+- A destroyed launcher cannot leave shots with conflicting owners or
+  contradictory anti-air mounts in a valid save. Live flight, damage,
+  the save layout and the rules version are unchanged.
+- On clear maps idle bots can close to firing range across a narrow
+  shoreline. [Targeting tests](src/skirmish/targeting.rs) check damage
+  after restore, offset starts and unchanged scouting under fog.
+- The four speed-160 ship rounds have no default launcher in the archived
+  weapon tables. Run `installed_ship_artillery_has_no_supported_launcher`
+  with local data to check this in Rust. See [drift](DRIFT.md) for scope.
+- Linux passed 989 headless tests with collision events enabled. After
+  adding visible turret aiming, 372 graphics tests, both Vulkan checks
+  and strict all-target, all-feature Clippy passed. A separate Vulkan
+  readback captured 150 frames of the synthetic fleet. Formatting passed
+  on Mac. The installed-data tests still need a local run.
+
 ### Ground, water and recovery controls at rules 113
 
 - Missing terrain tiles and the built-in Arena use a shared corner palette
@@ -110,8 +137,8 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   restores halfway through the plant sale. CI compares the three world
   snapshots and 222 trace lines and rotates the platforms that supply
   the opening, checkpoint and expected result. All 332 files from the
-  [Windows and Linux builds](https://github.com/Doridian/Moon2510/actions/runs/52729867626)
-  matched byte for byte. The Apple silicon comparison is pending.
+  [Windows, Linux and Apple silicon builds](https://github.com/Doridian/Moon2510/actions/runs/52729867626)
+  matched byte for byte at `18f7ac6c`.
 - The Basin bot can take over a displaced builder or a tight opening
   budget. It can save for a first tank or stop a repeated carrier order
   to finish the mining route. See [takeover tests](src/skirmish/resume.rs).

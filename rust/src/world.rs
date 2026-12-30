@@ -22,7 +22,7 @@ mod destruction_tests;
 mod economy;
 mod electronics;
 mod projectile;
-pub use projectile::ProjectileKind;
+pub use projectile::{ProjectileKind, ProjectilePoint, ProjectileSegment};
 mod teams;
 mod thermal;
 pub(crate) use electronics::Electronics;
@@ -808,6 +808,7 @@ pub struct World {
     participants: u16, // includes eliminated players, even after a save
     units: BTreeMap<UnitId, Unit>,
     projectiles: Vec<projectile::Shot>,
+    projectile_impacts: Vec<(Layer, Pos, ProjectileKind)>,
     shots: Vec<(Pos, Pos)>,
     underground_shots: Vec<(Pos, Pos)>,
     destructions: Vec<(UnitId, Layer, Pos)>,
@@ -880,6 +881,7 @@ impl World {
             participants: 0,
             units: BTreeMap::new(),
             projectiles: Vec::new(),
+            projectile_impacts: Vec::new(),
             shots: Vec::new(),
             underground_shots: Vec::new(),
             destructions: Vec::new(),
@@ -1814,6 +1816,7 @@ impl World {
         }
         self.shots.clear();
         self.underground_shots.clear();
+        self.projectile_impacts.clear();
         self.destructions.clear();
         if self.lc() && !self.lc7() && self.tick == 1 {
             self.credits[0] = self.starting_credits(0);

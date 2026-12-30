@@ -3044,6 +3044,58 @@ pub(crate) mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ship_artillery_has_no_supported_launcher() -> io::Result<()> {
+        use crate::archive::Archive;
+        let wd = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let original = Archive::parse(std::fs::read(wd.join("Parameters.wd"))?)?.parameters()?;
+        let updated = Archive::open(&wd)?.parameters()?;
+        for (p, group, expected_mounts) in [(original, 304_u32, 194), (updated, 312, 200)] {
+            // Weapon::better_ammunition can replace a round only within
+            // its group. Check every eligible level, not just the first.
+            let family: Vec<_> = p
+                .design_levels()
+                .filter(|(id, ..)| *id >> 16 == group)
+                .collect();
+            assert_eq!(family.len(), 4);
+            for &(id, side, kind, name) in &family {
+                let level = id & 0xffff;
+                assert_eq!((side, kind), (0, DesignKind::Ammunition));
+                assert!(name.eq_ignore_ascii_case(&format!("MIS_SHIPART{}", level + 1)));
+                assert!(
+                    matches!(
+                        p.object(name).unwrap().stats,
+                        Stats::Shot {
+                            kind: Some(6), subkind: Some(1), speed: Some(160),
+                            burst: 0, harms_area: Some(0), radius: Some(1), harm: 2,
+                            distance, damage,
+                        } if distance == level && damage == 50 + level * 5
+                    ),
+                    "{name}"
+                );
+            }
+            let mut mounts = 0;
+            for (name, entry) in &p.entries {
+                if let Some(Object {
+                    stats: Stats::Mount { ammo, .. },
+                    ..
+                }) = entry
+                {
+                    mounts += 1;
+                    assert!(
+                        !family
+                            .iter()
+                            .any(|(_, _, _, round)| ammo.eq_ignore_ascii_case(round)),
+                        "{name} selects {ammo}"
+                    );
+                }
+            }
+            assert_eq!(mounts, expected_mounts);
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_point_rocket_versions() -> io::Result<()> {
         use crate::archive::Archive;
         let wd = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());

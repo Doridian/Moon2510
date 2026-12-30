@@ -137,7 +137,7 @@ pub(in crate::display) fn draw(c: &mut Canvas) {
     c.text(
         x + 21.,
         y + 49.,
-        "Assigned groups take priority over number shortcuts.",
+        "Groups override defaults. 8 cycles AA, 9 aircraft, 0 ships.",
         1.32,
         MUTED,
     );

@@ -1,7 +1,9 @@
 //! Movement, bursts and headings come from presented frames only. No command,
 //! save, replay or network packet carries this presentation history.
 use moon2510::mission::Layer;
-use moon2510::world::{Command, Player, Pos, Unit, UnitId, World};
+use moon2510::world::{
+    Command, Player, Pos, ProjectileKind, ProjectileSegment, Unit, UnitId, World,
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     f32::consts::{FRAC_PI_4, PI, TAU},
@@ -45,6 +47,7 @@ pub(super) struct Headings {
     units: BTreeMap<UnitId, Pose>,
     moving: bool,
     bursts: Vec<(Pos, u8)>,
+    impacts: Vec<(Pos, ProjectileKind, u8)>,
     combat: Option<(Pos, u64)>,
 }
 
@@ -94,6 +97,27 @@ fn motion_of(unit: &Unit, stacks: &BTreeSet<Pos>) -> Option<(Player, u8)> {
     .then_some((unit.player(), unit.altitude()))
 }
 
+// Do not infer the bearing from a fractional position on entry from
+// fog. A diagonal segment can also cross either intervening cell.
+pub(super) fn moving_shot(
+    w: &World,
+    viewer: Player,
+    layer: Layer,
+    shot: ProjectileSegment,
+) -> bool {
+    if shot.layer != layer || shot.previous == shot.current {
+        return false;
+    }
+    let a = shot.previous.tile;
+    let b = shot.current.tile;
+    let visible = |tile| w.visible_on(viewer, layer, tile);
+    visible(a)
+        && visible(b)
+        && (a.x == b.x
+            || a.y == b.y
+            || visible(Pos { x: a.x, y: b.y }) && visible(Pos { x: b.x, y: a.y }))
+}
+
 impl Headings {
     // Like bursts, a marker cannot return after a gap in sight. Keep
     // the original tile even if the target moves after the shot.
@@ -108,6 +132,10 @@ impl Headings {
 
     pub fn bursts(&self) -> &[(Pos, u8)] {
         &self.bursts
+    }
+
+    pub fn impacts(&self) -> &[(Pos, ProjectileKind, u8)] {
+        &self.impacts
     }
 
     // Changing speed restarts the tick deadline. Do not replay the
@@ -154,11 +182,13 @@ impl Headings {
             return;
         }
         // Never infer motion across a save load, a seek or a visibility gap.
-        if self.last.is_none_or(|(who, t, z)| {
-            z != layer || who != viewer || t.checked_add(1) != Some(now.1)
-        }) {
+        let consecutive = self.last.is_some_and(|(who, t, z)| {
+            z == layer && who == viewer && t.checked_add(1) == Some(now.1)
+        });
+        if !consecutive {
             self.units.clear();
             self.bursts.clear();
+            self.impacts.clear();
             self.combat = None;
         }
         // A missing unit could have entered fog, changed layers or been
@@ -173,15 +203,36 @@ impl Headings {
                 self.bursts.push((at, 0));
             }
         }
+        // An incoming shot may have crossed fog. Keep only the visible
+        // hit tile, never a direction back toward a hidden launcher.
+        self.impacts.retain_mut(|(at, _, age)| {
+            *age += 1;
+            *age < 5 && world.visible_on(viewer, layer, *at)
+        });
+        if consecutive {
+            for &(z, at, kind) in world.projectile_impacts() {
+                if z == layer && world.visible_on(viewer, layer, at) {
+                    self.impacts.push((at, kind, 0));
+                }
+            }
+        }
         self.last = Some(now);
-        if let Some(&(_, at)) = world.shots_on(layer).iter().find(|&&(from, to)| {
-            world.visible_on(viewer, layer, from) && world.visible_on(viewer, layer, to)
-        }) {
+        let impact = self.impacts.last().filter(|p| p.2 == 0).map(|p| p.0);
+        let shot = || {
+            world.shots_on(layer).iter().find_map(|&(from, to)| {
+                (world.visible_on(viewer, layer, from) && world.visible_on(viewer, layer, to))
+                    .then_some(to)
+            })
+        };
+        if let Some(at) = impact.or_else(shot) {
             self.combat = Some((at, world.tick()));
         } else if self.combat(world, viewer, layer).is_none() {
             self.combat = None;
         }
-        self.moving = false;
+        self.moving = !self.impacts.is_empty()
+            || world
+                .projectile_segments()
+                .any(|s| moving_shot(world, viewer, layer, s));
         let stacks = stacks(world, viewer, layer);
         let shots: BTreeMap<_, _> = world
             .shots_on(layer)
@@ -196,6 +247,24 @@ impl Headings {
                     && !stacks.contains(&from)
             })
             .collect();
+        // A visible rocket can be much slower than one tile per tick.
+        // Take its direction from actual motion, without reading an
+        // opponent's order or turning another unit stacked at the origin.
+        for (id, segment) in world.visible_departures(viewer, layer) {
+            if let Some(pose) = self.units.get_mut(&id)
+                && pose.pos == segment.previous.tile
+                && moving_shot(world, viewer, layer, segment)
+            {
+                let [x, y] = segment.current.fraction;
+                let delta = |a: u16, b: u16, f: u16| {
+                    f32::from(b) - f32::from(a) + f32::from(f) / 65536. - 0.5
+                };
+                let to = segment.current.tile;
+                let dx = delta(pose.pos.x, to.x, x);
+                let dy = delta(pose.pos.y, to.y, y);
+                pose.facing.turret = (dx * SIN).atan2(-dy);
+            }
+        }
         self.units.retain(|&id, _| {
             world
                 .unit(id)
@@ -295,6 +364,84 @@ mod tests {
 
     fn at(x: u16, y: u16) -> Pos {
         Pos { x, y }
+    }
+
+    #[test]
+    fn visible_rocket_hit_animates_five_ticks_without_revealing_its_origin() -> crate::Result<()> {
+        let mut w = crate::terminal::ship_fixture()?.world().clone();
+        let layer = Layer::Surface;
+        let viewer = Player(2);
+        let away = Player(3);
+        let spotter = w.spawn(viewer, at(23, 3))?;
+        w.spawn(away, at(31, 3))?;
+        w.enable_fog()?;
+        let from = at(12, 7);
+        let hit = at(19, 7);
+        assert!(!w.visible(viewer, from));
+        assert!(w.visible(viewer, hit));
+        assert!(!w.visible(away, hit));
+        let unit = w.unit_at(from).unwrap().id();
+        let target = w.unit_at(hit).unwrap().id();
+        w.issue(Player(0), Command::Attack { unit, target })?;
+        let mut local = Headings::default();
+        let mut remote = Headings::default();
+        for _ in 0..100 {
+            local.observe(&w, viewer, layer);
+            remote.observe(&w, away, layer);
+            assert!(remote.impacts().is_empty());
+            assert!(w.visible_departures(viewer, layer).next().is_none());
+            assert!(w.visible_departures(away, layer).next().is_none());
+            assert_eq!(remote.combat(&w, away, layer), None);
+            if !w.projectile_impacts().is_empty() {
+                break;
+            }
+            assert!(local.impacts().is_empty());
+            if w.projectile_segments().next().is_some() && w.unit(unit).unwrap().command().is_some()
+            {
+                w.issue(Player(0), Command::Stop { unit })?;
+            }
+            w.step()?;
+        }
+        assert_eq!(local.impacts(), &[(hit, ProjectileKind::Rocket, 0)]);
+        for (who, z) in [(Player(1), layer), (viewer, Layer::Tunnel)] {
+            let mut changed = local.clone();
+            changed.observe(&w, who, z);
+            assert!(changed.impacts().is_empty());
+        }
+        let mut lost = local.clone();
+        let mut hidden = w.clone();
+        for x in [24, 23] {
+            hidden.issue(
+                viewer,
+                Command::Move {
+                    unit: spotter,
+                    to: at(x, 3),
+                },
+            )?;
+            hidden.step()?;
+            assert_eq!(hidden.visible(viewer, hit), x == 23);
+            lost.observe(&hidden, viewer, layer);
+            assert!(lost.impacts().is_empty());
+            assert_eq!(lost.combat(&hidden, viewer, layer), None);
+        }
+        let mut skipped = local.clone();
+        skipped.observe(&hidden, viewer, layer);
+        assert!(skipped.impacts().is_empty());
+        assert_eq!(skipped.combat(&hidden, viewer, layer), None);
+        for age in 0..5 {
+            for _ in 0..2 {
+                local.observe(&w, viewer, layer);
+                assert_eq!(local.impacts(), &[(hit, ProjectileKind::Rocket, age)]);
+                assert_eq!(local.combat(&w, viewer, layer), Some((hit, u64::from(age))));
+                assert!(local.moving());
+            }
+            w.step()?;
+        }
+        local.observe(&w, viewer, layer);
+        assert!(local.impacts().is_empty());
+        assert!(!local.moving());
+        assert_eq!(local.combat(&w, viewer, layer), Some((hit, 5)));
+        Ok(())
     }
 
     #[test]

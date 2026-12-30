@@ -229,6 +229,45 @@ fn separate_volley(kind: RocketKind, flight: u64) {
 }
 
 #[test]
+fn a_destroyed_launcher_keeps_one_owner_and_one_anti_air_mount() {
+    let kind = RocketKind::Updated;
+    let gun = rocket(kind, 1, 5);
+    for (air, wrong_path) in [
+        (AirWeapon::Shared, RocketPath::SeparateAir),
+        (AirWeapon::Separate(gun), RocketPath::SharedAir),
+    ] {
+        let (mut w, unit, tank, plane) = approach(gun, air, AIM);
+        // Space launches so either mount could have reloaded. The ground
+        // volley between AA shots must preserve the first shot's AA mode.
+        for (tick, target) in [(11, plane), (16, tank), (21, plane)] {
+            until(&mut w, tick - 1);
+            w.issue(RED, Command::Attack { unit, target }).unwrap();
+            until(&mut w, tick);
+            w.issue(RED, Command::Stop { unit }).unwrap();
+        }
+        assert_eq!(w.projectiles.len(), 3);
+        w.units.remove(&unit).unwrap();
+        let save = w.snapshot();
+        let restored = World::restore(w.land().clone(), &save).unwrap();
+        assert_eq!(restored.snapshot(), save);
+
+        // With dedicated AA, this is the only shot from the primary gun.
+        let mut forged = w.clone();
+        forged.projectiles[1].owner = BLUE;
+        assert!(matches!(
+            World::restore(w.land().clone(), &forged.snapshot()),
+            Err(Error::InvalidSnapshot)
+        ));
+
+        w.projectiles[2].payload = Payload::Rocket(kind, wrong_path, 1);
+        assert!(matches!(
+            World::restore(w.land().clone(), &w.snapshot()),
+            Err(Error::InvalidSnapshot)
+        ));
+    }
+}
+
+#[test]
 fn air_rocket_passes_over_a_tank_and_its_now_landed_target() {
     let (mut w, unit, tank, plane) = approach(
         rocket(RocketKind::Updated, 2, 5),

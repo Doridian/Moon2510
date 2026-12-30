@@ -1,5 +1,8 @@
 //! Procedural map symbols in screen space. Nothing here advances the world.
-use super::Canvas;
+use super::{
+    Canvas,
+    facing::{Facing, SIN},
+};
 use moon2510::world::{Building, Player, Unit, World};
 
 const INK: u32 = 0x09171e;
@@ -9,6 +12,7 @@ pub(super) const ALLY: u32 = 0x74ff92;
 const SHIELD_TRACK: u32 = 0x1b4567;
 const SWITCH_OFF: u32 = 0xff7867;
 const SALE: u32 = 0xffb05a;
+const FOAM: u32 = 0xb9edf1;
 
 pub(super) fn team(player: Player) -> u32 {
     const COLORS: [u32; 16] = [
@@ -60,6 +64,47 @@ struct Sprite<'a> {
     flip: bool,
 }
 
+// An oriented 32 × 32 grid for a hull or its independently aimed gun.
+// Only these parts turn. The parent sprite still paints upright status bars.
+struct ShipPart<'a> {
+    canvas: &'a mut Canvas,
+    center: [f32; 2],
+    forward: [f32; 2],
+}
+
+impl<'a> ShipPart<'a> {
+    fn new(canvas: &'a mut Canvas, center: [f32; 2], scale: f32, bearing: f32) -> Self {
+        // Project the map bearing back onto the tactical grid, undoing
+        // facing::bearing's correction for the mesh camera pitch.
+        let (east, north) = bearing.sin_cos();
+        let down = -north * SIN;
+        let step = scale / east.hypot(down);
+        Self {
+            canvas,
+            center,
+            forward: [east * step, down * step],
+        }
+    }
+
+    fn at(&self, [x, y]: [i32; 2]) -> [f32; 2] {
+        let (x, y) = ((x - 16) as f32, (y - 16) as f32);
+        let [u, v] = self.forward;
+        [
+            self.center[0] + x * u - y * v,
+            self.center[1] + x * v + y * u,
+        ]
+    }
+
+    fn face(&mut self, a: [i32; 2], b: [i32; 2], c: [i32; 2], rgb: u32) {
+        self.canvas.tri(self.at(a), self.at(b), self.at(c), rgb);
+    }
+
+    fn box_at(&mut self, x: i32, y: i32, w: i32, h: i32, rgb: u32) {
+        self.face([x, y], [x + w, y], [x + w, y + h], rgb);
+        self.face([x, y], [x + w, y + h], [x, y + h], rgb);
+    }
+}
+
 impl Sprite<'_> {
     fn at(&self, [x, y]: [i32; 2]) -> [f32; 2] {
         let x = if self.flip { 32 - x } else { x };
@@ -84,7 +129,7 @@ impl Sprite<'_> {
             .line(self.at(a), self.at(b), self.scale.max(1.0), rgb);
     }
 
-    fn body(&mut self, unit: &Unit, size: f32, loaded: bool) {
+    fn body(&mut self, unit: &Unit, size: f32, loaded: bool, facing: Option<Facing>) {
         let color = unit_color(unit);
         if unit.is_aircraft() {
             // Swept wings and two tail fins remain distinct from the tank
@@ -95,6 +140,12 @@ impl Sprite<'_> {
             self.box_at(14, 8, 4, 20, color);
             self.box_at(8, 24, 16, 3, color);
             self.box_at(14, 9, 4, 5, 0xd6eff9);
+        } else if unit.is_ship() {
+            self.ship(
+                color,
+                !crate::terminal::unarmed(unit),
+                facing.unwrap_or_default(),
+            );
         } else if size < 16.0 {
             self.box_at(2, 3, 28, 26, INK);
             self.box_at(5, 6, 22, 20, color);
@@ -155,6 +206,37 @@ impl Sprite<'_> {
                 self.box_at(3, 11, 6, 2, 0xffed9a);
             }
             self.flip = false;
+        }
+    }
+
+    fn ship(&mut self, color: u32, armed: bool, facing: Facing) {
+        let center = self.at([16, 16]);
+        let mut hull = ShipPart::new(self.canvas, center, self.scale, facing.hull);
+        // The forked wake is part of the silhouette, independent of orders.
+        // Keep the square stern and pointed bow even on distant symbols.
+        hull.face([3, 7], [4, 11], [18, 12], FOAM);
+        hull.face([3, 25], [4, 21], [18, 20], FOAM);
+        hull.box_at(5, 9, 15, 14, INK);
+        hull.face([20, 9], [32, 16], [20, 23], INK);
+        hull.box_at(7, 11, 13, 10, color);
+        hull.face([20, 11], [28, 16], [20, 21], color);
+        if self.scale < 0.5 {
+            hull.box_at(10, 13, 6, 6, INK);
+            return;
+        }
+        // Raised bridge with dark windows and a shaded starboard hull.
+        hull.box_at(7, 19, 13, 2, shade(color, -72));
+        hull.face([20, 19], [28, 16], [20, 21], shade(color, -72));
+        hull.box_at(9, 11, 8, 10, INK);
+        hull.box_at(10, 12, 6, 7, 0x8aa1a9);
+        hull.box_at(10, 12, 6, 2, 0xe0f1f4);
+        hull.box_at(14, 14, 2, 4, 0x234251);
+        if armed {
+            let pivot = hull.at([20, 16]);
+            let mut gun = ShipPart::new(self.canvas, pivot, self.scale, facing.turret);
+            gun.box_at(14, 13, 5, 6, INK);
+            gun.box_at(15, 14, 3, 4, 0x86989e);
+            gun.box_at(17, 15, 6, 2, 0xe0f1f4);
         }
     }
 
@@ -490,14 +572,24 @@ pub(super) fn site(
     site.bar(28, progress, team(player));
 }
 
+#[derive(Clone, Copy, Default)]
+pub(super) struct UnitStyle {
+    pub selected: bool,
+    pub modeled: bool,
+    pub facing: Option<Facing>,
+}
+
 pub(super) fn unit(
     canvas: &mut Canvas,
     world: &World,
     unit: &Unit,
     viewer: Player,
     (center, size): ([f32; 2], f32),
-    selected: bool,
-    modeled: bool,
+    UnitStyle {
+        selected,
+        modeled,
+        facing,
+    }: UnitStyle,
 ) {
     let origin = center.map(|v| v - size / 2.0);
     let mut icon = Sprite {
@@ -513,7 +605,7 @@ pub(super) fn unit(
         || !(world.fog_enabled()
             || unit.is_outpost() && world.supply_depots().contains(&unit.id()));
     if !modeled {
-        icon.body(unit, size, details && unit.cargo() > 0);
+        icon.body(unit, size, details && unit.cargo() > 0, facing);
     }
     if unit.airborne() {
         // Use the same altitude marker on sprites and local 3D meshes.
@@ -640,6 +732,7 @@ pub(super) fn shot(
 mod tests {
     use super::*;
     use moon2510::world::{Command, Pos, UnitId};
+    use std::f32::consts::{FRAC_PI_2, SQRT_2};
 
     const OWNER: Player = Player(0);
     const MINE: Pos = Pos { x: 9, y: 10 };
@@ -682,10 +775,132 @@ mod tests {
             w.unit(id).unwrap(),
             viewer,
             ([120., 120.], size),
-            false,
-            modeled,
+            UnitStyle {
+                modeled,
+                ..UnitStyle::default()
+            },
         );
         c.vertices.into_iter().map(|v| (v.pos, v.color)).collect()
+    }
+
+    #[test]
+    fn ship_wake_stays_at_the_stern_at_every_zoom() {
+        let mut swatch = Canvas::new(1200, 740);
+        swatch.rect(0., 0., 1., 1., FOAM);
+        let foam = swatch.vertices[0].color;
+        for size in [9., 16., 22., 32., 64.] {
+            for heading in [-FRAC_PI_2, FRAC_PI_2] {
+                let sprite = |armed| {
+                    let mut canvas = Canvas::new(1200, 740);
+                    Sprite {
+                        canvas: &mut canvas,
+                        origin: [600., 370.],
+                        scale: size / 32.,
+                        flip: false,
+                    }
+                    .ship(
+                        team(OWNER),
+                        armed,
+                        Facing {
+                            hull: heading,
+                            turret: heading,
+                        },
+                    );
+                    canvas.vertices
+                };
+                let hull = sprite(false);
+                let armed = sprite(true);
+                assert_eq!(armed.len() > hull.len(), size >= 16.);
+                let mut bow = 0;
+                let mut spray = [false; 2];
+                for v in &armed {
+                    let x = v.pos[0] * 600. / size;
+                    let from_stern = if heading < 0. { 1. - x } else { x };
+                    let y = -v.pos[1] * 370. / size;
+                    assert!((-0.001..=1.001).contains(&x));
+                    assert!((0.14..0.86).contains(&y));
+                    if from_stern >= 0.999 {
+                        assert!((y - 0.5).abs() < 0.001);
+                        bow += 1;
+                    }
+                    if v.color == foam && from_stern < 0.1 {
+                        spray[usize::from(y > 0.5)] = true;
+                    }
+                }
+                assert_eq!(bow, 1);
+                assert_eq!(spray, [true; 2]);
+            }
+        }
+    }
+
+    #[test]
+    fn ship_uses_projected_hull_and_independent_gun_bearings() -> crate::Result<()> {
+        let game = crate::terminal::ship_fixture()?;
+        let w = game.world();
+        let mut marks = Canvas::new(1200, 740);
+        marks.rect(0., 0., 1., 1., 0x76e9ac);
+        marks.rect(0., 0., 1., 1., 0xf5ffff);
+        for ship in w.units() {
+            let render = |hull, turret| {
+                let mut c = Canvas::new(1200, 740);
+                unit(
+                    &mut c,
+                    w,
+                    ship,
+                    ship.player(),
+                    ([600., 370.], 32.),
+                    UnitStyle {
+                        selected: true,
+                        modeled: false,
+                        facing: Some(Facing { hull, turret }),
+                    },
+                );
+                c
+            };
+            let contains = |c: &Canvas, x: f32, y: f32| {
+                c.vertices.iter().any(|v| {
+                    (v.pos[0] * 600. - x).abs() < 0.001 && (v.pos[1] * 370. + y).abs() < 0.001
+                })
+            };
+            let overlay = |c: &Canvas| {
+                c.vertices
+                    .iter()
+                    .filter(|v| marks.vertices.iter().any(|m| m.color == v.color))
+                    .map(|v| v.pos)
+                    .collect::<Vec<_>>()
+            };
+            // Northbound with the gun pointed due east from the forward deck.
+            let north = render(0., FRAC_PI_2);
+            assert!(contains(&north, 0., -16.));
+            assert_eq!(
+                contains(&north, 7., -5.) && contains(&north, 7., -3.),
+                !crate::terminal::unarmed(ship)
+            );
+            // A one-tile southeast step has equal screen offsets.
+            let diagonal = render(SIN.atan2(-1.), 0.);
+            assert!(contains(&diagonal, 16. / SQRT_2, 16. / SQRT_2));
+            assert!(!overlay(&north).is_empty());
+            assert_eq!(overlay(&north), overlay(&diagonal));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn deployed_ships_use_the_wake_only_for_fallback_art() -> crate::Result<()> {
+        let game = crate::terminal::ship_fixture()?;
+        let w = game.world();
+        let mut swatch = Canvas::new(1200, 740);
+        swatch.rect(0., 0., 1., 1., FOAM);
+        for ship in w.units() {
+            let wake = |size, modeled| {
+                picture(w, ship.id(), OWNER, size, modeled)
+                    .iter()
+                    .any(|v| v.1 == swatch.vertices[0].color)
+            };
+            assert!(wake(12., false) && wake(32., false));
+            assert!(!wake(32., true));
+        }
+        Ok(())
     }
 
     #[test]
@@ -712,8 +927,11 @@ mod tests {
                     w.unit(base).unwrap(),
                     viewer,
                     ([120., 120.], size),
-                    viewer == OWNER,
-                    true,
+                    UnitStyle {
+                        selected: viewer == OWNER,
+                        modeled: true,
+                        facing: None,
+                    },
                 );
                 let v = &c.vertices;
                 assert!(v[..6].iter().all(|p| p.color == colors.vertices[0].color));

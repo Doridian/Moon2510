@@ -102,6 +102,10 @@ fn paired_plasma_spends_ammo_on_launch_and_bypasses_armor_after_shields() {
         }
         step(&mut w);
         assert!(w.projectile_trails().next().is_none());
+        assert_eq!(
+            w.projectile_impacts(),
+            &[(Layer::Surface, AIM, ProjectileKind::Plasma)]
+        );
         let u = w.unit(target).unwrap();
         assert_eq!(u.hp(), hp);
         assert_eq!(u.shield(), Some((charge, capacity)));
@@ -109,6 +113,7 @@ fn paired_plasma_spends_ammo_on_launch_and_bypasses_armor_after_shields() {
         assert_eq!(u.temperature(), Some((0, 100)));
         assert_eq!(u.electronics(), Some((0, 10)));
         step(&mut w);
+        assert!(w.projectile_impacts().is_empty());
         assert_eq!(w.unit(target).unwrap().shield_timer(), 2);
     }
 }
@@ -117,9 +122,11 @@ fn paired_plasma_spends_ammo_on_launch_and_bypasses_armor_after_shields() {
 fn dodging_on_the_collision_tick_exposes_the_next_hostile_vehicle() {
     let (mut w, gun, target) = duel(AIM, Combat::STOCK, false);
     let friendly = w.spawn(RED, MIDDLE).unwrap();
-    let behind = w.spawn(BLUE, Pos { x: 6, y: 3 }).unwrap();
+    let beyond = Pos { x: 6, y: 3 };
+    let behind = w.spawn(BLUE, beyond).unwrap();
     for _ in 0..3 {
         step(&mut w);
+        assert!(w.projectile_impacts().is_empty());
     }
     let away = Pos { x: 5, y: 4 };
     w.issue(
@@ -133,6 +140,7 @@ fn dodging_on_the_collision_tick_exposes_the_next_hostile_vehicle() {
     w.issue(RED, Command::Stop { unit: gun }).unwrap();
     step(&mut w);
     assert_eq!(w.unit(target).unwrap().pos(), away);
+    assert!(w.projectile_impacts().is_empty());
     assert_eq!(
         w.projectile_trails().next(),
         Some((Layer::Surface, MIDDLE, AIM, ProjectileKind::Plasma))
@@ -141,6 +149,10 @@ fn dodging_on_the_collision_tick_exposes_the_next_hostile_vehicle() {
     assert!(w.unit(behind).is_some());
     step(&mut w);
     assert!(w.unit(behind).is_none());
+    assert_eq!(
+        w.projectile_impacts(),
+        &[(Layer::Surface, beyond, ProjectileKind::Plasma)]
+    );
     assert_eq!(w.unit(target).unwrap().hp(), 100);
     assert_eq!(w.unit(friendly).unwrap().hp(), 100);
     assert!(w.projectile_trails().next().is_none());
@@ -148,7 +160,8 @@ fn dodging_on_the_collision_tick_exposes_the_next_hostile_vehicle() {
 
 #[test]
 fn opposing_diagonal_shots_arrive_together_and_draw() {
-    let (mut w, first, second) = duel(Pos { x: 4, y: 4 }, plasma(), true);
+    let aim = Pos { x: 4, y: 4 };
+    let (mut w, first, second) = duel(aim, plasma(), true);
     // Three steps to the aim center, crossing both tile boundaries
     // on the second step in either direction.
     for _ in 0..2 {
@@ -159,12 +172,22 @@ fn opposing_diagonal_shots_arrive_together_and_draw() {
         assert!(!w.finished());
     }
     step(&mut w);
-    let w = restore(&w);
-    assert!(w.unit(first).is_none());
-    assert!(w.unit(second).is_none());
-    assert!(w.finished());
-    assert_eq!(w.winner(), None);
-    assert!(w.projectile_trails().next().is_none());
+    assert_eq!(
+        w.projectile_impacts(),
+        &[
+            (Layer::Surface, aim, ProjectileKind::Plasma),
+            (Layer::Surface, MUZZLE, ProjectileKind::Plasma),
+        ]
+    );
+    let restored = restore(&w);
+    assert!(restored.projectile_impacts().is_empty());
+    assert!(restored.unit(first).is_none());
+    assert!(restored.unit(second).is_none());
+    assert!(restored.finished());
+    assert_eq!(restored.winner(), None);
+    assert!(restored.projectile_trails().next().is_none());
+    w.advance_clock().unwrap();
+    assert!(w.projectile_impacts().is_empty());
 }
 
 #[test]
@@ -235,6 +258,7 @@ fn killing_the_launcher_cannot_secure_victory_before_its_shot_lands() {
             break;
         }
         step(&mut escaped);
+        assert!(escaped.projectile_impacts().is_empty());
     }
     let escaped = restore(&escaped);
     assert!(escaped.finished());

@@ -2268,9 +2268,8 @@ fn draw_on(
             None if world.ucs7() && u.is_aircraft() && u.can_attack_ground() => {
                 writeln!(out, "Bomber")?
             }
-            None if world.ucs7() && u.is_ship() && u.can_attack_ground() => {
-                writeln!(out, "Armed ship")?
-            }
+            None if u.is_ship() && unarmed(u) => writeln!(out, "Unarmed ship")?,
+            None if u.is_ship() => writeln!(out, "Armed ship")?,
             None if u.is_aircraft() => writeln!(out, "Aircraft")?,
             None if (world.lc2()
                 || world.lc_outposts()
@@ -2295,7 +2294,6 @@ fn draw_on(
             {
                 writeln!(out, "Armed vehicle")?
             }
-            None if unarmed(u) && u.is_ship() => writeln!(out, "Unarmed ship")?,
             None => {
                 let name = if unarmed(u) {
                     "Unarmed vehicle"
@@ -2400,6 +2398,11 @@ pub(crate) fn tunnel_fixture() -> World {
     w.enable_fog().unwrap();
     w
 }
+
+#[cfg(test)]
+mod fleet;
+#[cfg(test)]
+pub(crate) use fleet::ship_fixture;
 
 /// Move a landed aircraft over a friendly dual-purpose tank using ordinary
 /// lockstep turns. The two front ends can inspect the very same stack.
@@ -2832,6 +2835,20 @@ mod tests {
         for input in ["courier", "courier 0", "courier -1", "courier 9 9"] {
             assert!(command(input).is_err(), "{input}");
         }
+    }
+
+    #[test]
+    fn deployed_ships_show_armament_instead_of_vehicle_cargo() -> crate::Result<()> {
+        let game = ship_fixture()?;
+        assert_eq!(game.world().units().count(), 4);
+        assert!(game.world().units().all(Unit::is_ship));
+        let mut out = Vec::new();
+        draw(game.world(), Player(0), &mut out)?;
+        let rows = String::from_utf8(out)?;
+        assert_eq!(rows.matches("Armed ship").count(), 2);
+        assert_eq!(rows.matches("Unarmed ship").count(), 2);
+        assert!(!rows.contains("cargo"));
+        Ok(())
     }
 
     #[test]

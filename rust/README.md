@@ -1691,6 +1691,11 @@ This uses the last confirmed position, which can be a few ticks
 ahead of the animation. Backspace undoes the whole unsent order.
 In the terminal use `advance UNIT X Y`, `hold UNIT` and `stop UNIT`.
 
+On placement maps, press the top-row **0** to cycle through your ships.
+An assigned control group takes priority. The terminal distinguishes armed
+and unarmed ships. The tactical view shows a pointed bow and a square stern
+when a local model is unavailable.
+
 Press **I** to find your next idle vehicle or builder. **Shift+I**
 cycles backward. Units with a pending order stay off the list until
 you undo it or the turn is confirmed. Guards and patrols remain on duty.

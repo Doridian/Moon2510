@@ -10,6 +10,23 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Shore combat and projectile display at rules 113
+
+On clear skirmish maps an idle ship and an armed ground vehicle can
+approach opposite sides of the same bank. Both bots minimize the longer
+approach and break ties in ship-first order. The search covers gaps of
+one or two tiles in a cardinal direction and uses the first eligible
+enemy in each connected region. Fogged bots keep their scouting orders.
+The host records the resulting commands. This is a Rust bot decision.
+
+The renderer interpolates two points on an existing integer flight path.
+The marker loses its bearing at the edge of sight. Diagonal segments
+require both intervening tiles in sight. A hit gives a brief flash at
+the actual collision tile, including when a shield absorbs the attack.
+A miss produces no flash. The hit never reveals a hidden launcher.
+The collision event, flash and local heading history stay out of saves,
+recordings and network checksums.
+
 ## Terrain and recovery controls at rules 113
 
 Arena and dry cells without installed art use a local palette and
@@ -593,8 +610,14 @@ one MIS_LCHC round at speed 55 with harm 3, bypassing armor and shields.
 The projectile carries its own profile across a save or a launcher loss.
 [Mixed flight](src/world/projectile/rocket_exchange.rs) swaps the
 ground target and stops both launchers before the two impacts.
-Guided upgrades, speed-160 ship artillery and scripted missions still
-resolve these attacks immediately.
+Guided upgrades and scripted missions still resolve these attacks
+immediately. The four speed-160 MIS_SHIPART rounds have no stock launcher
+in the inspected Parameters, Update001, Update002 and Update21 archives.
+They occupy their own research group, so the [C++ ammunition upgrade
+path](../src/weapon.cpp#L65-L67) cannot reach them from an equipped round.
+EDWMRSHIP1–3 use MIS_MR1. EDWHCSHIP1–2 use the direct MIS_HC1.
+The [installed parameter test](src/parameters.rs) checks both original
+and updated tables. Custom mounts remain outside this check.
 
 ## Anti-air plasma and UFO pairs at rules 93
 

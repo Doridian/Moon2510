@@ -25,6 +25,24 @@ pub enum ProjectileKind {
     Rocket,
 }
 
+/// Fixed-point position within the same tile used for collision checks.
+/// Each fraction counts 1/65536 of a tile from its northwest corner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ProjectilePoint {
+    pub tile: Pos,
+    pub fraction: [u16; 2],
+}
+
+/// Two confirmed positions. Neither the launch origin nor future aim
+/// is needed by the renderer. Check visibility at both endpoints.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ProjectileSegment {
+    pub layer: Layer,
+    pub previous: ProjectilePoint,
+    pub current: ProjectilePoint,
+    pub kind: ProjectileKind,
+}
+
 // The target slot determines what the projectile can hit. Only a
 // separate mount has its own ammunition and firing interval.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,6 +162,15 @@ pub(super) struct Shot {
 const HALF_TILE: u32 = 128;
 
 impl Shot {
+    fn segment(&self) -> Option<ProjectileSegment> {
+        Some(ProjectileSegment {
+            layer: self.layer,
+            previous: self.point(self.age.saturating_sub(1))?,
+            current: self.point(self.age)?,
+            kind: self.payload.kind(),
+        })
+    }
+
     pub(super) fn launch(unit: &Unit, from: Pos, aim: Pos, gun: Weapon, air: bool) -> Self {
         Self {
             source: unit.id,
@@ -181,19 +208,25 @@ impl Shot {
     // Shot::begin_straight uses the truncated time to the aim point to
     // calculate velocity. Keep signed fractional coordinates past that
     // point so a miss can strike another hull before the shot expires.
-    fn at(self, age: u16) -> Option<Pos> {
+    fn point(self, age: u16) -> Option<ProjectilePoint> {
         let distance = WeaponRange::half_distance(self.from, self.aim) * HALF_TILE;
         let steps = i64::from((distance / self.payload.speed()).max(1));
         let axis = |start: u16, goal: u16| {
             let origin = i64::from(start) << 16;
             let velocity = ((i64::from(goal) << 16) - origin) / steps;
             let here = origin + (1 << 15) + i64::from(age) * velocity;
-            u16::try_from(here >> 16).ok()
+            Some((u16::try_from(here >> 16).ok()?, (here & 0xffff) as u16))
         };
-        Some(Pos {
-            x: axis(self.from.x, self.aim.x)?,
-            y: axis(self.from.y, self.aim.y)?,
+        let (x, u) = axis(self.from.x, self.aim.x)?;
+        let (y, v) = axis(self.from.y, self.aim.y)?;
+        Some(ProjectilePoint {
+            tile: Pos { x, y },
+            fraction: [u, v],
         })
+    }
+
+    fn at(self, age: u16) -> Option<Pos> {
+        self.point(age).map(|p| p.tile)
     }
 
     // In installed builder matches only factory vehicles fire. Even after
@@ -267,18 +300,46 @@ impl Shot {
 }
 
 impl World {
+    /// One collision per volley that hit on the last tick, in launch order.
+    /// Apply fog at the impact cell. Snapshots omit these presentation events.
+    pub fn projectile_impacts(&self) -> &[(Layer, Pos, ProjectileKind)] {
+        &self.projectile_impacts
+    }
+
     /// Layer, previous cell, current cell and kind. Apply fog to each cell.
     pub fn projectile_trails(
         &self,
     ) -> impl Iterator<Item = (Layer, Pos, Pos, ProjectileKind)> + '_ {
-        self.projectiles.iter().filter_map(|s| {
-            Some((
-                s.layer,
-                s.at(s.age.saturating_sub(1))?,
-                s.at(s.age)?,
-                s.payload.kind(),
-            ))
-        })
+        self.projectile_segments()
+            .map(|s| (s.layer, s.previous.tile, s.current.tile, s.kind))
+    }
+
+    /// Fractional endpoints, in the same order as the collision tiles.
+    pub fn projectile_segments(&self) -> impl Iterator<Item = ProjectileSegment> + '_ {
+        self.projectiles.iter().filter_map(Shot::segment)
+    }
+
+    /// The first moving segment of a visible launch. The observer also
+    /// needs a sighting of the launcher on the preceding frame to animate
+    /// its gun. Never use an intended target as an aiming hint.
+    pub fn visible_departures(
+        &self,
+        viewer: Player,
+        layer: Layer,
+    ) -> impl Iterator<Item = (UnitId, ProjectileSegment)> + '_ {
+        self.projectiles
+            .iter()
+            .filter(move |s| {
+                s.age == 1 && s.layer == layer && self.visible_on(viewer, layer, s.from)
+            })
+            .filter_map(move |s| {
+                let segment = s.segment()?;
+                let unit = self.unit(s.source)?;
+                (unit.layer() == layer
+                    && self.visible_unit(viewer, unit)
+                    && self.visible_on(viewer, layer, segment.current.tile))
+                .then_some((s.source, segment))
+            })
     }
 
     pub(super) fn advance_projectiles(&mut self, hits: &mut Vec<Volley>) {
@@ -319,6 +380,8 @@ impl World {
                         _ => 5,
                     },
                 });
+                self.projectile_impacts
+                    .push((shot.layer, at, shot.payload.kind()));
                 return false;
             }
             u32::from(shot.age) < shot.lifetime()
@@ -373,12 +436,17 @@ impl World {
     }
 
     pub(super) fn read_projectiles(&mut self, r: &mut snapshot::Reader<'_>) -> Result<(), Error> {
+        struct Launcher {
+            owner: Player,
+            separate_air: Option<bool>,
+            last_launch: [Option<Shot>; 2],
+        }
         let count = u32::from_le_bytes(r.take()?);
         if count == 0 || self.tutorial_ed2() || self.participants.count_ones() < 2 {
             return Err(Error::InvalidSnapshot);
         }
         let mut previous = None;
-        let mut last_launch = BTreeMap::<(UnitId, bool), Shot>::new();
+        let mut launchers = BTreeMap::new();
         for _ in 0..count {
             let shot = Shot {
                 payload: match r.take()? {
@@ -425,17 +493,29 @@ impl World {
             if previous.is_some_and(|p| p >= key) || !shot.valid(self) {
                 return Err(Error::InvalidSnapshot);
             }
+            // Even after a casualty, all volleys must agree on the owner
+            // and AA configuration. Ground fire alone reveals no AA mount.
+            let launcher = launchers.entry(shot.source).or_insert(Launcher {
+                owner: shot.owner,
+                separate_air: None,
+                last_launch: [None; 2],
+            });
+            let separate = shot.payload.separate();
+            if launcher.owner != shot.owner
+                || shot.payload.anti_air()
+                    && *launcher.separate_air.get_or_insert(separate) != separate
+            {
+                return Err(Error::InvalidSnapshot);
+            }
             // One order can launch only one volley a tick. A separate
             // anti-air mount has its own cooldown between those launches.
-            let mount = (shot.source, shot.payload.separate());
-            if let Some(older) = last_launch.insert(mount, shot) {
+            if let Some(older) = launcher.last_launch[usize::from(separate)].replace(shot) {
                 let delay = self
                     .unit(shot.source)
                     .and_then(|u| shot.payload.mount(u))
                     .or_else(|| shot.builder_gun(self))
                     .map_or(1, |gun| gun.delay);
                 if older.age - shot.age < u16::from(delay)
-                    || older.owner != shot.owner
                     || older.payload.effect() != shot.payload.effect()
                     || older.payload.rounds() != shot.payload.rounds()
                     || older.range != shot.range
