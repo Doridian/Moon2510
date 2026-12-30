@@ -1966,6 +1966,11 @@ logical pixels uses a symbol. A large factory can keep its model
 as nearby vehicles switch to symbols. Two units sharing a tile
 switch sooner because each gets half the space.
 
+Select a unit or point at it to see its hull and shield bars. They
+also appear for three seconds of game time after a visible loss of
+health or shield charge. An idle model keeps a small team-colored tag.
+Ridges cast short shadows on known dry ground as the light changes.
+
 When placing a building in a builder skirmish, hover over a valid site
 to preview the model in cyan. The whole footprint must be in sight
 and clear of visible vehicles. F10 hides the model and keeps the

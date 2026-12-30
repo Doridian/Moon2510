@@ -624,6 +624,19 @@ impl Sprite<'_> {
         self.strip(y, fill, color, None);
     }
 
+    fn chip_width(&self) -> f32 {
+        (6. * self.scale).clamp(4., 12.).min(22. * self.scale * 0.4)
+    }
+
+    // Keep the swatch in the same place when the health bar appears.
+    fn owner_chip(&mut self, tint: u32) {
+        let [x, y] = self.at([5, 1]);
+        let w = self.chip_width();
+        let h = self.bar_height(true);
+        self.canvas.rect(x - 1., y - 1., w + 2., h + 2., INK);
+        self.canvas.rect(x, y, w, h, tint);
+    }
+
     // Mesh textures and shadows can hide colors painted on the ground.
     // Reserve the left end of the hull strip for a fixed owner swatch,
     // separated from the variable health fill by a dark gutter.
@@ -634,7 +647,7 @@ impl Sprite<'_> {
         self.canvas.rect(x - 1., y - 1., w + 2., h + 2., INK);
         let mut start = 0.;
         if let Some(tint) = owner {
-            let chip = (6. * self.scale).clamp(4., 12.).min(w * 0.4);
+            let chip = self.chip_width();
             self.canvas.rect(x, y, chip, h, tint);
             start = chip + self.scale.clamp(1.25, 2.);
         }
@@ -707,6 +720,7 @@ pub(super) fn site(
 #[derive(Clone, Copy, Default)]
 pub(super) struct UnitStyle {
     pub selected: bool,
+    pub show_bars: bool,
     pub modeled: bool,
     pub facing: Option<Facing>,
 }
@@ -719,6 +733,7 @@ pub(super) fn unit(
     (center, size): ([f32; 2], f32),
     UnitStyle {
         selected,
+        show_bars,
         modeled,
         facing,
     }: UnitStyle,
@@ -758,7 +773,7 @@ pub(super) fn unit(
     } else if unit.is_aircraft() {
         icon.box_at(6, 28, 20, 2, 0xffcd71);
     }
-    if modeled || size >= 16. || selected || unit.hp() < unit.max_hp() || unit.shield_timer() != 0 {
+    if selected || show_bars {
         let hp = f32::from(unit.hp()) / f32::from(unit.max_hp());
         let health = if hp < 0.33 {
             0xff6545
@@ -771,6 +786,8 @@ pub(super) fn unit(
         if let Some((charge, max)) = unit.shield() {
             icon.shield(charge, max, modeled);
         }
+    } else if modeled {
+        icon.owner_chip(unit_color(unit));
     }
     if crate::terminal::teammate(world, viewer, unit.player()) {
         let offset = size * 0.28;
@@ -1146,6 +1163,7 @@ mod tests {
                 aircraft.player(),
                 ([600., 370.], 32.),
                 UnitStyle {
+                    show_bars: true,
                     facing: Some(Facing { hull, turret: 0. }),
                     ..UnitStyle::default()
                 },
@@ -1231,6 +1249,7 @@ mod tests {
                     ([600., 370.], 32.),
                     UnitStyle {
                         selected: true,
+                        show_bars: false,
                         modeled: false,
                         facing: Some(Facing { hull, turret }),
                     },
@@ -1346,6 +1365,7 @@ mod tests {
                         ([120., 120.], 32.),
                         UnitStyle {
                             selected: viewer == OWNER,
+                            show_bars: true,
                             modeled,
                             facing,
                         },
@@ -1378,6 +1398,67 @@ mod tests {
     }
 
     #[test]
+    fn idle_units_keep_their_team_color_without_permanent_health_bars() -> crate::Result<()> {
+        let mut w = World::new(moon2510::land::Land::flat(16, 16)?, 12);
+        let target = w.spawn(OWNER, Pos { x: 3, y: 3 })?;
+        w.spawn(Player(1), Pos { x: 3, y: 4 })?;
+        let gun = w.spawn(Player(2), Pos { x: 4, y: 3 })?;
+        let mut w = crate::Session::new(w, 3)?
+            .with_teams(&[0, 0, 1])?
+            .world()
+            .clone();
+        let undamaged = w.clone();
+        w.issue(Player(2), Command::Attack { unit: gun, target })?;
+        w.step()?;
+        let tank = w.unit(target).unwrap();
+        assert!(tank.hp() < tank.max_hp());
+        let [ink, paint, health, ally] = [INK, team(OWNER), 0x76e9ac, ALLY].map(|rgb| {
+            let mut c = Canvas::new(1200, 740);
+            c.rect(0., 0., 1., 1., rgb);
+            c.vertices[0].color
+        });
+        for (size, modeled) in [(9., false), (32., false), (16., true), (96., true)] {
+            let idle = picture(&w, target, OWNER, size, modeled);
+            assert_eq!(idle, picture(&undamaged, target, OWNER, size, modeled));
+            assert!(idle.iter().any(|v| v.1 == paint));
+            assert!(!idle.iter().any(|v| v.1 == health));
+            let friendly = picture(&w, target, Player(1), size, modeled);
+            assert!(friendly.iter().any(|v| v.1 == ally));
+            if modeled {
+                // The backing wraps just the chip, not an empty hull bar.
+                assert_eq!(idle.len(), 12);
+                assert!(idle[..6].iter().all(|v| v.1 == ink));
+                assert!(idle[6..].iter().all(|v| v.1 == paint));
+                let gutter = (idle[1].0[0] - idle[7].0[0]) * 600.;
+                assert!((gutter - 1.).abs() < 0.001);
+            }
+            for (selected, show_bars) in [(false, true), (true, false)] {
+                let mut c = Canvas::new(1200, 740);
+                unit(
+                    &mut c,
+                    &w,
+                    tank,
+                    OWNER,
+                    ([120., 120.], size),
+                    UnitStyle {
+                        selected,
+                        show_bars,
+                        modeled,
+                        facing: None,
+                    },
+                );
+                assert!(c.vertices.iter().any(|v| v.color == health));
+                if modeled {
+                    for (before, after) in idle[6..].iter().zip(&c.vertices[6..12]) {
+                        assert_eq!(*before, (after.pos, after.color));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn modeled_owner_mark_stays_clear_of_badges_selection_and_production() -> crate::Result<()> {
         let (mut w, _, base) = buildings(false)?;
         w.issue(OWNER, Command::Produce { unit: base })?;
@@ -1403,6 +1484,7 @@ mod tests {
                     ([120., 120.], size),
                     UnitStyle {
                         selected: viewer == OWNER,
+                        show_bars: true,
                         modeled: true,
                         facing: None,
                     },
@@ -1559,6 +1641,7 @@ mod tests {
                         ([600., 370.], size),
                         UnitStyle {
                             selected: true,
+                            show_bars: false,
                             modeled: false,
                             facing: Some(Facing { hull, turret: 0. }),
                         },

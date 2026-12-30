@@ -65,6 +65,37 @@ mod tests {
     use moon2510::{land::Land, session::Session, world::Pos};
 
     #[test]
+    fn full_frame_reveals_idle_health_only_on_hover_or_selection() {
+        let mut app = crate::display::tests::client();
+        app.selected.clear();
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        let unit = w.units().find(|u| u.player() == state.player).unwrap();
+        let c = Canvas::new(900, 555);
+        let view = app.camera.view(&c, w);
+        let center = view.center(unit.pos());
+        let health = |app: &crate::display::App| {
+            let mut c = Canvas::new(900, 555);
+            app.frame(&mut c, state);
+            c.vertices[c.placements.split..].iter().any(|v| {
+                let x = (1. + v.pos[0]) * c.w / 2.;
+                let y = (1. - v.pos[1]) * c.h / 2.;
+                (x - center[0]).abs() < view.size * 0.5
+                    && (y - center[1]).abs() < view.size * 0.5
+                    && v.color[..3] == [118., 233., 172.].map(|value| value / 255.)
+            })
+        };
+        app.cursor = [0., 0.];
+        assert!(!health(&app));
+        app.cursor = center.map(|v| v * c.scale);
+        assert!(health(&app));
+        app.cursor = [0., 0.];
+        assert!(!health(&app));
+        app.selected.insert(unit.id());
+        assert!(health(&app));
+    }
+
+    #[test]
     fn hover_uses_visible_slot_colors_and_the_existing_ally_mark() -> crate::Result<()> {
         let mut world = World::new(Land::flat(32, 16)?, 3);
         let viewer = Player(0);

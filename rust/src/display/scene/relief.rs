@@ -1,57 +1,132 @@
-//! Surface lighting for dry atlas tiles. Terrain heights live at shared grid
+//! Surface lighting for dry ground and atlas tiles. Terrain heights live at shared grid
 //! points, so the normal at a corner must be independent of the tile drawing it.
 use crate::display::light::Light;
 use moon2510::world::{Player, Pos, World};
 
-/// Multipliers in texture corner order, clockwise from the northwest.
-pub(super) fn corners(w: &World, player: Player, at: Pos, light: Light) -> [f32; 4] {
-    let land = w.land();
-    let b = land.border();
-    let fog = w.fog_enabled();
-    let sample = |dx, dy| {
+const REACH: usize = 6;
+const MAX_HEIGHT: f32 = 8191.; // 13-bit surface heights in the level file
+
+#[derive(Clone, Copy)]
+struct Step {
+    dx: i16,
+    dy: i16,
+    rise: f32,
+    weight: f32,
+}
+
+// Like terrain.cpp, walk towards the sun one grid point at a time along
+// the longer axis. Bound the work at low sun angles and soften the last
+// shadowed corners rather than cutting a hard line six tiles away.
+fn ray([x, y, up]: [f32; 3]) -> Option<[Step; REACH]> {
+    let major = x.abs().max(y.abs());
+    if major == 0. || up <= 0. {
+        return None;
+    }
+    Some(std::array::from_fn(|i| {
+        let distance = (i + 1) as f32 / major;
+        Step {
+            dx: (distance * x).round() as i16,
+            dy: (distance * y).round() as i16,
+            rise: distance * up * 256.,
+            weight: (REACH - i) as f32 / REACH as f32,
+        }
+    }))
+}
+
+/// Corner brightness for a single surface frame and viewer.
+pub(super) struct Relief<'a> {
+    world: &'a World,
+    player: Player,
+    light: Light,
+    ray: Option<[Step; REACH]>,
+    // The board traverses tiles row by row. Each column needs only two
+    // rows, tagged by absolute y so gaps in the atlas cannot reuse a value.
+    columns: Vec<[Option<(u16, f32)>; 2]>,
+}
+
+impl<'a> Relief<'a> {
+    pub(super) fn new(world: &'a World, player: Player, light: Light) -> Self {
+        Self {
+            world,
+            player,
+            light,
+            ray: ray(light.direction),
+            columns: vec![[None; 2]; usize::from(world.land().width())],
+        }
+    }
+
+    fn sample(&self, at: Pos, dx: i16, dy: i16) -> Option<f32> {
+        let land = self.world.land();
+        let b = land.border();
         let x = at.x.checked_add_signed(dx)?;
         let y = at.y.checked_add_signed(dy)?;
         // Static heights remain known in explored cells. Never use a height
         // from beyond the fog edge to shade the last visible strip of land.
         if !(b..land.width() - b).contains(&x)
             || !(b..land.height() - b).contains(&y)
-            || fog && !w.explored(player, Pos { x, y })
+            || land.bridge(x, y).is_some()
+            || self.world.fog_enabled() && !self.world.explored(self.player, Pos { x, y })
         {
             return None;
         }
         let p = land.point(x, y)?;
         (p.height >= p.water).then_some(f32::from(p.height))
-    };
-
-    // Read each of the twelve points at most once for all four normals.
-    let nw = sample(0, 0);
-    if nw.is_none() {
-        return [1.; 4];
     }
-    let ne = sample(1, 0);
-    let se = sample(1, 1);
-    let sw = sample(0, 1);
-    let shade = |center: Option<f32>, [west, east, north, south]: [Option<f32>; 4]| {
-        let Some(z) = center else { return 1. };
-        let dx = east.unwrap_or(z) - west.unwrap_or(z);
-        let dy = south.unwrap_or(z) - north.unwrap_or(z);
-        if dx == 0. && dy == 0. {
-            return 1.;
+
+    fn sunlight(&self, at: Pos, z: f32) -> f32 {
+        let Some(steps) = &self.ray else { return 1. };
+        let mut shade = 0.0_f32;
+        for step in steps {
+            if shade >= step.weight || z + step.rise >= MAX_HEIGHT {
+                break;
+            }
+            // A ray stops at the first missing or submerged point. A ridge
+            // behind an unknown gap must not cast a shadow across the gap.
+            let Some(height) = self.sample(at, step.dx, step.dy) else {
+                break;
+            };
+            let above = height - z - step.rise;
+            shade = shade.max(step.weight * (above / 64.).clamp(0., 1.));
         }
-        // terrain.cpp uses (west - east, north - south, 256) at each
-        // corner. Subtract flat-ground exposure since the scene already
-        // applies the sky tint, and soften the contrast in moonlight.
-        let [x, y, up] = light.direction;
+        1. - shade
+    }
+
+    fn corner(&mut self, at: Pos) -> Option<f32> {
+        let column = usize::from(at.x);
+        let row = usize::from(at.y & 1);
+        if let Some((y, value)) = self.columns.get(column)?[row]
+            && y == at.y
+        {
+            return Some(value);
+        }
+        let z = self.sample(at, 0, 0)?;
+        let height = |dx, dy| self.sample(at, dx, dy).unwrap_or(z);
+        let dx = height(1, 0) - height(-1, 0);
+        let dy = height(0, 1) - height(0, -1);
+        // The sun illuminates the local normal only where no higher ground
+        // blocks it. Keep the ambient sky tint applied by View::terrain.
+        let [x, y, up] = self.light.direction;
         let length = (dx * dx + dy * dy + 256. * 256.).sqrt();
         let exposure = ((256. * up - dx * x - dy * y) / length).clamp(0., 1.);
-        (1. + 0.30 * light.sun[1] * (exposure - up)).clamp(0.80, 1.20)
-    };
-    [
-        shade(nw, [sample(-1, 0), ne, sample(0, -1), sw]),
-        shade(ne, [nw, sample(2, 0), sample(1, -1), se]),
-        shade(se, [sw, sample(2, 1), ne, sample(1, 2)]),
-        shade(sw, [sample(-1, 1), se, nw, sample(0, 2)]),
-    ]
+        let direct = exposure * self.sunlight(at, z);
+        let value = (1. + 0.30 * self.light.sun[1] * (direct - up)).clamp(0.80, 1.20);
+        self.columns[column][row] = Some((at.y, value));
+        Some(value)
+    }
+
+    /// Multipliers in texture corner order, clockwise from the northwest.
+    pub(super) fn corners(&mut self, at: Pos) -> [f32; 4] {
+        let Some(nw) = self.corner(at) else {
+            return [1.; 4];
+        };
+        let Pos { x, y } = at;
+        [
+            nw,
+            self.corner(Pos { x: x + 1, y }).unwrap_or(1.),
+            self.corner(Pos { x: x + 1, y: y + 1 }).unwrap_or(1.),
+            self.corner(Pos { x, y: y + 1 }).unwrap_or(1.),
+        ]
+    }
 }
 
 #[cfg(test)]
@@ -60,6 +135,10 @@ mod tests {
     use moon2510::land::Land;
 
     const VIEWER: Player = Player(0);
+
+    fn corners(w: &World, player: Player, at: Pos, light: Light) -> [f32; 4] {
+        Relief::new(w, player, light).corners(at)
+    }
 
     fn terrain(border: u32, height: impl Fn(u16, u16) -> u16, water: u16) -> World {
         let mut data = b"LD\0\x03".to_vec();
@@ -78,14 +157,82 @@ mod tests {
         World::new(Land::parse(&data, None).unwrap(), 12)
     }
 
+    fn east() -> Light {
+        Light {
+            direction: [0.8, 0., 0.6],
+            ..Light::default()
+        }
+    }
+
+    #[test]
+    fn the_lee_of_a_ridge_fades_with_distance_and_follows_the_sun() {
+        let w = terrain(0, |x, _| if x == 14 { 4096 } else { 2048 }, 0);
+        let mut relief = Relief::new(&w, VIEWER, east());
+        let mut level = |x| relief.corners(Pos { x, y: 8 })[0];
+        let near = level(12);
+        let far = level(8);
+        assert!(near < far && far < 1.);
+        assert_eq!(level(7), 1.);
+        // The ground two tiles west of the ridge has a flat local normal.
+        let at = Pos { x: 12, y: 8 };
+        for direction in [[-0.8, 0., 0.6], [0., 0., 1.], [1., 0., 0.]] {
+            let light = Light {
+                direction,
+                ..east()
+            };
+            assert_eq!(corners(&w, VIEWER, at, light)[0], 1.);
+        }
+        let night = Light {
+            direction: east().direction,
+            ..Light::phase(0)
+        };
+        let moon = corners(&w, VIEWER, at, night)[0];
+        assert!(near < moon && moon < 1.);
+    }
+
+    #[test]
+    fn the_ray_must_clear_the_slope_and_cannot_cross_water() {
+        // With this sun direction the ray gains 192 height units per tile.
+        let shade = |peak, gap| {
+            let w = terrain(
+                0,
+                |x, _| match x {
+                    10 => gap,
+                    12 => peak,
+                    _ => 2048,
+                },
+                1024,
+            );
+            corners(&w, VIEWER, Pos { x: 8, y: 6 }, east())[0]
+        };
+        assert_eq!(shade(2048 + 4 * 192 - 1, 2048), 1.);
+        assert!(shade(4096, 2048) < 1.);
+        assert_eq!(shade(4096, 0), 1.);
+    }
+
+    #[test]
+    fn diagonal_shadows_share_corners_even_when_rows_are_skipped() {
+        let w = terrain(0, |x, y| if (x, y) == (12, 6) { 4096 } else { 2048 }, 0);
+        let light = Light {
+            direction: [0.5, -0.5, std::f32::consts::FRAC_1_SQRT_2],
+            ..Light::default()
+        };
+        let mut relief = Relief::new(&w, VIEWER, light);
+        let mut tile = |x, y| relief.corners(Pos { x, y });
+        let shade = tile(9, 7)[2];
+        assert!(shade < 1.);
+        assert_eq!(tile(10, 7)[3], shade);
+        assert_eq!(tile(9, 8)[1], shade);
+        assert_eq!(tile(10, 8)[0], shade);
+        assert_eq!(tile(10, 12)[0], 1.);
+        assert_eq!(tile(10, 8)[0], shade);
+    }
+
     #[test]
     fn a_ramp_follows_the_light_and_weakens_at_night() {
         let w = terrain(0, |x, _| 64 * x, 0);
         let at = Pos { x: 5, y: 8 };
-        let east = Light {
-            direction: [0.8, 0., 0.6],
-            ..Light::default()
-        };
+        let east = east();
         let west = Light {
             direction: [-0.8, 0., 0.6],
             ..east
@@ -148,5 +295,10 @@ mod tests {
         }
         let at = Pos { x: 10, y: 4 };
         assert_ne!(corners(&w, Player(1), at, light), [1.; 4]);
+        // Neither of these corners is adjacent to the ridge. Only a ray
+        // from the player who explored it should see the obstruction.
+        let flat = Pos { x: 8, y: 4 };
+        assert_eq!(corners(&w, VIEWER, flat, east()), [1.; 4]);
+        assert!(corners(&w, Player(1), flat, east())[0] < 1.);
     }
 }

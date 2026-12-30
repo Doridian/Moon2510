@@ -78,12 +78,37 @@ struct Pose {
     pos: Pos,
     previous: Option<Pos>,
     trail_sight: TrailSight,
+    health: Option<Health>,
     // Owner and altitude, only when the symbol can move at full size.
     motion: Option<(Player, u8)>,
     course: f32,
     destination: Option<Pos>,
     facing: Facing,
     previous_facing: Option<Facing>,
+}
+
+#[derive(Clone, Copy)]
+struct Health {
+    owner: Player,
+    hp: u16,
+    shield: u16,
+    hit_ticks: u8,
+}
+
+impl Health {
+    fn observe(previous: Option<Self>, owner: Player, hp: u16, shield: u16) -> Self {
+        let hit_ticks = match previous.filter(|old| old.owner == owner) {
+            Some(old) if hp < old.hp || shield < old.shield => 60,
+            Some(old) => old.hit_ticks.saturating_sub(1),
+            None => 0,
+        };
+        Self {
+            owner,
+            hp,
+            shield,
+            hit_ticks,
+        }
+    }
 }
 
 // Capture the symbol layout on the hit frame. Subsequent movement, loss
@@ -262,6 +287,15 @@ fn segment_visible(w: &World, viewer: Player, layer: Layer, a: Pos, b: Pos) -> b
 }
 
 impl Headings {
+    /// Only a decrease observed across consecutive ticks reveals a hit.
+    /// Damage already present when a unit comes into sight is the baseline.
+    pub(super) fn recently_hit(&self, id: UnitId) -> bool {
+        self.units
+            .get(&id)
+            .and_then(|pose| pose.health)
+            .is_some_and(|health| health.hit_ticks != 0)
+    }
+
     // Like bursts, a marker cannot return after a gap in sight. Keep
     // the original tile even if the target moves after the shot.
     pub fn combat(&self, w: &World, player: Player, layer: Layer) -> Option<(Pos, u64)> {
@@ -568,6 +602,7 @@ impl Headings {
                     pos,
                     previous: None,
                     trail_sight: TrailSight::default(),
+                    health: None,
                     previous_facing: None,
                     motion: None,
                     course: hull,
@@ -577,6 +612,19 @@ impl Headings {
                         turret: aim.unwrap_or(hull),
                     },
                 }
+            });
+            // A remembered LC3 emplacement can have a visible map symbol
+            // even when none of its occupied cells is currently in sight.
+            let in_sight = u.player() == viewer
+                || u.building().is_none()
+                || u.tiles().any(|at| world.visible_on(viewer, layer, at));
+            pose.health = in_sight.then(|| {
+                Health::observe(
+                    pose.health,
+                    u.player(),
+                    u.hp(),
+                    u.shield().map_or(0, |s| s.0),
+                )
             });
             let moved = pose.pos != pos;
             let motion = motion_of(u, &stacks);
@@ -1292,6 +1340,21 @@ mod tests {
     }
 
     #[test]
+    fn shield_loss_renews_the_hit_window_but_recharge_does_not() {
+        let owner = Player(0);
+        let seen = Health::observe(None, owner, 80, 20);
+        assert_eq!(seen.hit_ticks, 0);
+        let hit = Health::observe(Some(seen), owner, 80, 10);
+        assert_eq!(hit.hit_ticks, 60);
+        let rising = Health::observe(Some(hit), owner, 80, 11);
+        assert_eq!(rising.hit_ticks, 59);
+        let again = Health::observe(Some(rising), owner, 81, 10);
+        assert_eq!(again.hit_ticks, 60);
+        let captured = Health::observe(Some(again), Player(1), 75, 0);
+        assert_eq!(captured.hit_ticks, 0);
+    }
+
+    #[test]
     fn combat_alert_needs_both_ends_of_the_shot_and_expires_on_sight_loss() -> crate::Result<()> {
         let mut world = World::new(Land::flat(48, 16)?, 4);
         let me = Player(0);
@@ -1308,9 +1371,13 @@ mod tests {
                 target,
             },
         )?;
-        world.step()?;
         let mut h = Headings::default();
         h.observe(&world, me, Layer::Surface);
+        assert!(!h.recently_hit(target));
+        world.step()?;
+        h.observe(&world, me, Layer::Surface);
+        assert!(h.recently_hit(target));
+        assert!(!h.recently_hit(shooter));
         assert_eq!(h.combat(&world, me, Layer::Surface), Some((at(12, 4), 0)));
         assert_eq!(h.combat(&world, me, Layer::Tunnel), None);
         let mut hidden = Headings::default();
@@ -1322,6 +1389,7 @@ mod tests {
         hidden.observe(&world, Player(4), Layer::Surface);
         assert!(!world.visible(Player(4), at(11, 4)));
         assert!(world.visible(Player(4), at(12, 4)));
+        assert!(!hidden.recently_hit(target));
         assert!(hidden.direct_hits.is_empty());
         assert_eq!(h.afterglows().count(), 0);
         world.issue(Player(1), Command::Stop { unit: shooter })?;
@@ -1332,6 +1400,11 @@ mod tests {
         let mut changed = h.clone();
         changed.observe(&world, Player(1), Layer::Surface);
         assert!(changed.direct_hits.is_empty());
+        assert!(!changed.recently_hit(target));
+        let mut switched = h.clone();
+        switched.observe(&world, me, Layer::Tunnel);
+        switched.observe(&world, me, Layer::Surface);
+        assert!(!switched.recently_hit(target));
         let mut uninterrupted = world.clone();
         let mut skipped = h.clone();
         let mut history = h.clone();
@@ -1341,7 +1414,11 @@ mod tests {
             if age == 3 {
                 skipped.observe(&uninterrupted, me, Layer::Surface);
                 assert!(skipped.direct_hits.is_empty());
+                assert!(!skipped.recently_hit(target));
             }
+            // Repainting a tick must not age a hit twice.
+            history.observe(&uninterrupted, me, Layer::Surface);
+            assert_eq!(history.recently_hit(target), age < 60);
             assert_eq!(
                 history.afterglows().next(),
                 (age < 4).then_some((at(12, 4), age, None))
@@ -1360,6 +1437,7 @@ mod tests {
             h.observe(&world, me, Layer::Surface);
             assert_eq!(h.combat(&world, me, Layer::Surface), None);
             assert!(h.direct_hits.is_empty());
+            assert!(!h.recently_hit(target));
         }
         Ok(())
     }

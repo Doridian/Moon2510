@@ -1,7 +1,6 @@
 //! Dry ground without an installed atlas. A corner has the same four
 //! incident cells in the same order whichever tile is being drawn.
 use super::{Canvas, Player, Pos, Vertex, World};
-use crate::display::light::Light;
 use moon2510::land::Point;
 
 const SOIL: [[u8; 3]; 8] = [
@@ -15,7 +14,7 @@ const SOIL: [[u8; 3]; 8] = [
     [107, 128, 80], // sage
 ];
 
-fn corner(cells: [Option<Point>; 4], light: Light) -> [f32; 3] {
+fn corner(cells: [Option<Point>; 4], shade: f32) -> [f32; 3] {
     let mut sum = [0u16; 3];
     let mut count = 0;
     for p in cells.into_iter().flatten() {
@@ -26,17 +25,6 @@ fn corner(cells: [Option<Point>; 4], light: Light) -> [f32; 3] {
         count += 1;
     }
 
-    // Both endpoints must be known dry ground. Missing heights at a
-    // shoreline or sight boundary must not produce a fictitious slope.
-    let [nw, ne, sw, se] = cells;
-    let rise = |a: Option<Point>, b: Option<Point>| match (a, b) {
-        (Some(a), Some(b)) => f32::from(b.height) - f32::from(a.height),
-        _ => 0.,
-    };
-    let dx = rise(nw, ne) + rise(sw, se);
-    let dy = rise(nw, sw) + rise(ne, se);
-    let [x, y, _] = light.direction;
-    let shade = 1. - ((x * dx + y * dy) / 2048.).clamp(-0.25, 0.25) * light.sun[1];
     sum.map(|v| f32::from(v) * shade / (255. * count as f32))
 }
 
@@ -57,6 +45,7 @@ pub(super) fn draw(
     at: Pos,
     [left, top]: [f32; 2],
     size: f32,
+    shade: [f32; 4],
 ) {
     let land = w.land();
     let border = land.border();
@@ -76,13 +65,13 @@ pub(super) fn draw(
     let Some(here) = sample(0, 0) else { return };
     let [n, e, s, west] = [sample(0, -1), sample(1, 0), sample(0, 1), sample(-1, 0)];
     let center = Some(here);
-    let corners = [
+    let cells = [
         [sample(-1, -1), n, west, center],
         [n, sample(1, -1), center, e],
         [center, e, s, sample(1, 1)],
         [west, center, sample(-1, 1), s],
-    ]
-    .map(|cells| corner(cells, c.placements.light));
+    ];
+    let corners: [_; 4] = std::array::from_fn(|i| corner(cells[i], shade[i]));
     // The mean reproduces a bilinear sample at the center. Painting
     // the raw tile kind there would draw a cross on narrow banks.
     let middle = std::array::from_fn(|i| corners.iter().map(|rgb| rgb[i]).sum::<f32>() * 0.25);
@@ -110,7 +99,8 @@ mod tests {
 
     fn samples(w: &World, at: Pos, size: f32) -> Vec<([f32; 2], [f32; 4])> {
         let mut c = Canvas::new(1200, 740);
-        draw(&mut c, w, VIEWER, at, [37., 68.], size);
+        let shade = super::super::relief::Relief::new(w, VIEWER, c.placements.light).corners(at);
+        draw(&mut c, w, VIEWER, at, [37., 68.], size, shade);
         c.vertices.into_iter().map(|v| (v.uv, v.color)).collect()
     }
 

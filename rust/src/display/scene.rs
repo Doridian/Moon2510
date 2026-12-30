@@ -947,6 +947,7 @@ impl View {
             super::light::Light::phase(w.day_phase())
         };
         c.placements.light = light;
+        let mut relief = relief::Relief::new(w, player, light);
         let first_x = (-self.x / s).floor() as u16;
         let first_y = ((c.board_top() - self.y) / s).floor() as u16;
         for y in first_y..w.land().height() {
@@ -998,10 +999,11 @@ impl View {
                 } else if point.water > point.height {
                     water::draw(c, w, player, at, [left, top], s);
                 } else {
+                    let shade = relief.corners(at);
                     if let Some(uv) = terrain.and_then(|t| t.known_cell(w, player, at)) {
-                        c.textured_cell(left, top, s, uv, relief::corners(w, player, at, light));
+                        c.textured_cell(left, top, s, uv, shade);
                     } else {
-                        ground::draw(c, w, player, at, [left, top], s);
+                        ground::draw(c, w, player, at, [left, top], s, shade);
                     }
                     water::beach(c, w, player, at, [left, top], s);
                     if point.resources != 0 {
@@ -1834,6 +1836,26 @@ impl super::App {
                 }
             }
         }
+        let cursor = self.cursor.map(|v| v / c.scale);
+        let hovering = !c.no_hud
+            && self.grab.is_none()
+            && self.drag_start.is_none()
+            && !self.panning_map
+            && !self.bookmarks.open
+            && self.placing.is_none()
+            && self.orbital.is_none();
+        let hovered = if hovering && self.advance.is_none() {
+            view.pick(c, world, cursor).and_then(|pos| {
+                let tile = self.hover_unit(world, player, pos, cursor[1] < view.center(pos)[1]);
+                view.hit(world, cursor, tile).filter(|unit| {
+                    !self.selected.contains(&unit.id())
+                        && (unit.building().is_none()
+                            || structure_visible(world, player, unit.player(), view.layer, pos))
+                })
+            })
+        } else {
+            None
+        };
         c.placements.split = c.vertices.len();
         for unit in world.units().filter(|u| u.layer() == view.layer) {
             let modeled_site =
@@ -1877,6 +1899,8 @@ impl super::App {
                 (at, size),
                 art::UnitStyle {
                     selected: !c.no_hud && self.selected.contains(&unit.id()),
+                    show_bars: hovered.is_some_and(|target| target.id() == unit.id())
+                        || self.headings.recently_hit(unit.id()),
                     modeled,
                     facing: unit
                         .building()
@@ -1936,27 +1960,9 @@ impl super::App {
             }
             view.center(pos)
         };
-        let cursor = self.cursor.map(|v| v / c.scale);
-        let hovering = !c.no_hud
-            && self.grab.is_none()
-            && self.drag_start.is_none()
-            && !self.panning_map
-            && !self.bookmarks.open
-            && self.placing.is_none()
-            && self.orbital.is_none();
-        if hovering
-            && self.advance.is_none()
-            && let Some(pos) = view.pick(c, world, cursor)
-        {
-            let tile = self.hover_unit(world, player, pos, cursor[1] < view.center(pos)[1]);
-            if let Some(unit) = view.hit(world, cursor, tile)
-                && !self.selected.contains(&unit.id())
-                && (unit.building().is_none()
-                    || structure_visible(world, player, unit.player(), view.layer, pos))
-            {
-                let (at, size) = placement(unit);
-                hover::mark(c, world, player, unit, at, size);
-            }
+        if let Some(unit) = hovered {
+            let (at, size) = placement(unit);
+            hover::mark(c, world, player, unit, at, size);
         }
         for (tile, age, beam) in self.headings.afterglows() {
             let center = view.center(tile);

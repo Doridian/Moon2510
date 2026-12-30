@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Visibility and lighting
+
+- [Health and shields](src/display/art.rs) appear on selection, hover
+  and for 60 ticks following a visible decrease. The idle team chip
+  remains on models. Hover uses the same hit as the pointer corners.
+- [Dry terrain](src/display/scene/relief.rs) shares two rows of corner
+  lighting between neighboring tiles. Tests cover a hidden ridge, low
+  sun, changing direction, skipped rows and flat shores.
+- Linux passed 496 graphics tests, strict Clippy, 13 Vulkan readbacks
+  and all eight screenshot and frame export tests. The installed-data
+  tests still need the local game.
+
 ### Queue order and construction details
 
 - [Queue planning](src/display/scene/builders.rs) preserves the

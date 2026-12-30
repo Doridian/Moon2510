@@ -10,6 +10,19 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Tactical bars and ridge lighting
+
+C++ `src/bars.cpp` uses selection, mouse focus and a last-hit timer.
+Rust observes hull or shield decreases on consecutive visible ticks.
+Bars last 60 ticks. A fully absorbed shot with no change to either
+value does not start the timer. Reacquiring an already damaged unit
+does not disclose when it was hit.
+
+Rust uses the same terrain lighting with and without an installed
+atlas. It traces up to six grid steps toward the light, softening
+shadows with distance. Unlike a full-map terrain shadow pass, it stops
+at the first unexplored point, shore, bridge or map border.
+
 ## Planning production and watching construction
 
 The Rust order preview distinguishes a restarted queue from one that
