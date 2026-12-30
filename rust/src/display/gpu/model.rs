@@ -7,7 +7,7 @@ use wgpu::TextureFormat;
 
 pub(super) const DEPTH: TextureFormat = TextureFormat::Depth24Plus;
 // Twelve transform values, three light vectors, ground height and opacity.
-const INSTANCE_STRIDE: u64 = (12 + 9 + 2) * 4;
+const INSTANCE_STRIDE: u64 = (16 + 9 + 2) * 4;
 
 struct Batch {
     ground: f32,
@@ -47,7 +47,7 @@ impl Pass {
                 array_stride: INSTANCE_STRIDE,
                 step_mode: wgpu::VertexStepMode::Instance,
                 attributes: &wgpu::vertex_attr_array![
-                    4 => Float32x4, 5 => Float32x4, 6 => Float32x4,
+                    4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 11 => Float32x4,
                     7 => Float32x3, 8 => Float32x3, 9 => Float32x3, 10 => Float32x2
                 ],
             }),
@@ -184,7 +184,11 @@ impl Pass {
             for instance in instances {
                 bytes.extend(
                     instance
+                        .rect
                         .iter()
+                        .chain(&instance.angles)
+                        .chain(&instance.bounds)
+                        .chain(&instance.shadow)
                         .chain(sky.as_flattened())
                         .chain(&[batch.ground, opacity])
                         .flat_map(|n| n.to_ne_bytes()),

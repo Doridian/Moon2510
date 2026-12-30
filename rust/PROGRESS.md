@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Grounded aircraft shadows
+
+- [Model instances](src/display/models.rs) carry independent hull and
+  ground rectangles. The shadow shader projects onto the full tile below
+  a flying model and keeps the shadow when the hull leaves the top edge.
+  A stacked aircraft or lone survivor sharing a tile with a burst casts
+  no second shadow. The detached black HUD bar is gone.
+- The combined aircraft and first-sight fixes passed strict Clippy, 477
+  graphics tests, nine Vulkan checks and eight CLI tests on Linux.
+  The shadow readback covers linear and sRGB, 1× and 4×, a 16-pixel
+  ascent and suppressed shadows. Installed aircraft still need a local run.
+
 ### First sight of a moving projectile
 
 - [Headings](src/display/facing.rs) samples each visible projectile tile

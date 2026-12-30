@@ -1982,6 +1982,9 @@ Visible combat deaths give a brief flash and sparks. If a
 rocket destroys an aircraft above a tank, both effects stay in the
 upper half of the tile.
 
+A flying model casts a shadow on the ground as it rises. The shadow
+disappears while another unit occupies the same tile.
+
 When a rocket crosses into sight, its first marker gives no direction.
 The trail starts once you have seen an uninterrupted step.
 

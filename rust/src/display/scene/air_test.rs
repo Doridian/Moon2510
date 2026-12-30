@@ -53,13 +53,15 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
     }
     let [top, bottom] = [plane, tank].map(|id| {
         let u = w.unit(id).unwrap();
-        let (center, _) = view.placement(u, &stacks);
+        let (center, size) = view.placement(u, &stacks);
         let index = app.model.as_ref().unwrap().resolve(u, w).unwrap();
         // The mesh and click target must move together at any zoom.
-        assert!(canvas.placements.instances[&index].iter().any(|r| {
-            (r[0] - (2. * center[0] / canvas.w - 1.)).abs() < 1e-5
-                && (r[1] - (1. - 2. * center[1] / canvas.h)).abs() < 1e-5
-        }));
+        let rect = canvas.model_rect(center, size);
+        let placed = canvas.placements.instances[&index]
+            .iter()
+            .find(|item| item.rect == rect)
+            .expect("visible stack member");
+        assert_eq!(placed.shadow, if id == plane { [0.; 4] } else { rect });
         center.map(|x| x * canvas.scale)
     });
     assert!(top[1] < bottom[1]);
@@ -187,6 +189,69 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
             .contains(&at)
     );
     Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_aircraft_shadow_stays_on_the_pad_during_liftoff() -> Result<()> {
+    use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
+    let path = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+    let data = Archive::open(&path)?;
+    let (mission, land) = data.mission("!ds_lcmission2")?;
+    let mut state = client().state.unwrap();
+    state.game = crate::Deployment::read(land, &mission, &data.parameters()?, 12)?.start(2)?;
+    state.player = Player(1);
+    let w = state.game.world();
+    let plane = w
+        .units()
+        .find(|u| u.player() == state.player && u.is_aircraft() && !u.can_attack_ground())
+        .unwrap();
+    assert!(!plane.airborne());
+    let (unit, pad) = (plane.id(), plane.pos());
+    let to = w
+        .units()
+        .find(|u| {
+            u.player() == state.player
+                && !u.is_aircraft()
+                && u.can_attack_ground()
+                && u.anti_air_damage().is_some()
+        })
+        .unwrap()
+        .pos();
+    let models = Models::load(&data, &state.game, &mission)?;
+    let mut host = Host::new(2)?;
+    let mut source = OrderSource::new(MachineId(state.player.0), OrderNo(0))?;
+    host.submit(source.issue(Command::Move { unit, to })?)?;
+    let mut app = App::new(state);
+    app.model = Some(Arc::new(models));
+    app.camera.focus = [f32::from(pad.x) + 0.5, f32::from(pad.y) + 0.5];
+    app.camera.zoom = 2.;
+    for _ in 0..8 {
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        let u = w.unit(unit).unwrap();
+        assert_eq!(u.pos(), pad);
+        let mut c = Canvas::new(1200, 740);
+        let view = app.board_view(&c, w);
+        app.frame(&mut c, state);
+        let (at, size) = view.unit_symbol(u);
+        let index = app.model.as_ref().unwrap().resolve(u, w).unwrap();
+        let placed = c.placements.instances[&index]
+            .iter()
+            .find(|item| item.rect == c.model_rect(at, size))
+            .expect("aircraft mesh");
+        if u.airborne() {
+            let ground = c.model_rect(view.center(pad), view.size);
+            for (a, b) in placed.shadow.into_iter().zip(ground) {
+                assert!((a - b).abs() < 1e-5);
+            }
+            assert!(placed.shadow[1] < placed.rect[1] && placed.shadow[2] > placed.rect[2]);
+            return Ok(());
+        }
+        assert_eq!(placed.shadow, placed.rect);
+        app.state.as_mut().unwrap().game.advance(host.seal()?)?;
+    }
+    Err("aircraft never lifted off".into())
 }
 
 #[test]

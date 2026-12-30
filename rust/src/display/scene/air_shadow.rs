@@ -1,4 +1,4 @@
-//! Ground projection of the tactical aircraft symbol.
+//! Aircraft shadows use the moving ground position, independently of hull lift.
 use super::{Canvas, View};
 use crate::display::facing::SIN;
 
@@ -16,11 +16,21 @@ const SECTIONS: [[f32; 3]; 8] = [
 ];
 
 impl View {
-    pub(super) fn air_shadow(&self, c: &mut Canvas, [x, y]: [f32; 2], altitude: u8, heading: f32) {
-        // The lifted, smaller symbol can leave the viewport while its
+    pub(super) fn air_ground(
+        &self,
+        c: &Canvas,
+        [x, y]: [f32; 2],
+        altitude: u8,
+    ) -> Option<[f32; 2]> {
+        // The lifted, smaller aircraft can leave the viewport while its
         // shadow still crosses the edge. Preserve the interpolated offset.
         let ground = [x, y + f32::from(altitude) / 64. * self.size];
-        if self.symbol_visible(c, (ground, self.size)) {
+        self.symbol_visible(c, (ground, self.size))
+            .then_some(ground)
+    }
+
+    pub(super) fn air_shadow(&self, c: &mut Canvas, center: [f32; 2], altitude: u8, heading: f32) {
+        if let Some(ground) = self.air_ground(c, center, altitude) {
             draw(c, ground, self.size, altitude, heading);
         }
     }
@@ -86,6 +96,7 @@ mod tests {
         // aircraft to 66 pixels. The tail of its shadow still reaches y=74.
         let plane = [600., 29.];
         assert!(!view.symbol_visible(&c, (plane, 66.)));
+        assert_eq!(view.air_ground(&c, plane, 8), Some([600., 40.]));
         view.air_shadow(&mut c, plane, 8, 0.);
         assert!(
             c.vertices
@@ -93,8 +104,15 @@ mod tests {
                 .any(|v| v.color[3] > 0. && (1. - v.pos[1]) * c.h * 0.5 > TOP)
         );
         c.vertices.clear();
+        assert_eq!(view.air_ground(&c, [600., 8.], 8), None);
         view.air_shadow(&mut c, [600., 8.], 8, 0.);
         assert!(c.vertices.is_empty());
+
+        // Preserve both sub-tile offsets while climbing between cells.
+        for h in 1..=8 {
+            let plane = [642.25, 216.5 - f32::from(h) * 1.375];
+            assert_eq!(view.air_ground(&c, plane, h), Some([642.25, 216.5]));
+        }
     }
 
     #[test]

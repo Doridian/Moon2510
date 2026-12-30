@@ -62,7 +62,7 @@ struct Shadow {
 }
 
 @vertex fn shadow_vertex(@location(0) hull: vec3f, @location(3) gun: vec3f,
-                         @location(4) rect: vec4f, @location(5) angles: vec4f,
+                         @location(11) rect: vec4f, @location(5) angles: vec4f,
                          @location(6) bounds: vec4f, @location(7) direction: vec3f,
                          @location(10) ground: vec2f) -> Shadow {
     // Cast away from the light onto the mesh's lowest plane. At the
@@ -840,13 +840,13 @@ fn offscreen_triangle_projected_shadow() -> Result<()> {
             },
         )],
     };
-    let placement = model.instance(
-        [0., 0., 1., -1.],
-        Facing {
-            hull: std::f32::consts::FRAC_PI_2,
-            turret: 0.,
-        },
-    );
+    let ground = [0., 0., 1., -1.];
+    let facing = Facing {
+        hull: std::f32::consts::FRAC_PI_2,
+        turret: 0.,
+    };
+    let placement = model.instance(ground, facing);
+    let raised = model.instance([0., 0.5, 1., -1.], facing);
     let instance = wgpu::Instance::default();
     for (format, samples) in [TextureFormat::Rgba8Unorm, TextureFormat::Rgba8UnormSrgb]
         .into_iter()
@@ -898,6 +898,23 @@ fn offscreen_triangle_projected_shadow() -> Result<()> {
             assert_eq!(pixel(49, 34), &[255; 4], "shadow crossed tile boundary");
             // The red fin remains opaque even when the shadow falls under it.
             assert_eq!(&pixel(33, 32)[1..], &[0, 0, 255]);
+            if phase == 128 && east > 0. {
+                // Lift the hull by 16 pixels. Its shadow must remain on
+                // the ground, or disappear entirely for a zero-area rect.
+                let hull = pixel(33, 32);
+                assert!(hull[0] > 0);
+                for (shadow, ground_color) in [(ground, shade), ([0.; 4], &[255; 4])] {
+                    draws.instances.insert(0, vec![raised.with_shadow(shadow)]);
+                    renderer.draw(&target, &[], Some(&draws))?;
+                    let lifted = read_frame(&renderer, &target)?;
+                    let at = |x: usize, y: usize| &lifted[(y * 64 + x) * 4..][..4];
+                    assert_eq!(at(33, 16), hull, "lifted hull changed opacity");
+                    assert_eq!(at(33, 32), &[255; 4], "hull stayed on the ground");
+                    assert_eq!(at(shaded, 34), ground_color);
+                    assert_eq!(at(shaded, 18), &[255; 4], "shadow followed the hull");
+                }
+                draws.instances.insert(0, vec![placement]);
+            }
         }
         draws.instances.clear();
         renderer.draw(&target, &[], Some(&draws))?;
@@ -1044,7 +1061,7 @@ fn installed_command_offscreen() -> Result<()> {
         let frame = read_frame(&renderer, &target)?;
         let mut changed = 0;
         let mut shield = 0;
-        let [cx, cy, w, h, ..] = placement.instances[&index][0];
+        let [cx, cy, w, h] = placement.instances[&index][0].rect;
         for (i, (before, after)) in base
             .as_chunks::<4>()
             .0
@@ -1061,7 +1078,8 @@ fn installed_command_offscreen() -> Result<()> {
                         .instances
                         .values()
                         .flatten()
-                        .any(|[cx, cy, w, h, ..]| (x - cx).abs() <= w * 0.5
+                        .flat_map(|instance| [instance.rect, instance.shadow])
+                        .any(|[cx, cy, w, h]| (x - cx).abs() <= w * 0.5
                             && (y - cy).abs() <= h.abs() * 0.5),
                     "geometry spilled outside its tile"
                 );

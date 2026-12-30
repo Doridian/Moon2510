@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Airborne shadows at rules 117
+
+The Rust model shader used to lift the shadow along with the aircraft.
+The new shadow follows the ground footprint during flight. Suppressing
+the shadow over a second occupant keeps the lower symbol readable.
+This corrects local rendering only. Altitude, targeting and saves are
+unchanged.
+
 ## First contact with a projectile at rules 117
 
 Rust previously tested a moving rocket's previous and current positions

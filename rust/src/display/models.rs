@@ -32,11 +32,27 @@ pub(super) struct Picture {
     pub pixels: Vec<u8>,
 }
 
+/// The mesh can move vertically while its footprint stays on the ground.
+/// Both rectangles use clip coordinates. A zero rectangle has no area.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Instance {
+    pub rect: [f32; 4],
+    pub angles: [f32; 4],
+    pub bounds: [f32; 4],
+    pub shadow: [f32; 4],
+}
+
+impl Instance {
+    pub fn with_shadow(self, shadow: [f32; 4]) -> Self {
+        Self { shadow, ..self }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Placements {
     pub light: super::light::Light,
     pub split: usize,
-    pub instances: BTreeMap<usize, Vec<[f32; 12]>>,
+    pub instances: BTreeMap<usize, Vec<Instance>>,
 }
 
 mod builders;
@@ -1049,14 +1065,15 @@ impl Model {
         })
     }
 
-    pub fn instance(&self, rect: [f32; 4], f: Facing) -> [f32; 12] {
+    pub fn instance(&self, rect: [f32; 4], f: Facing) -> Instance {
         let (hs, hc) = f.hull.sin_cos();
         let (ts, tc) = f.turret.sin_cos();
-        let mut data = [0.; 12];
-        data[..4].copy_from_slice(&rect);
-        data[4..8].copy_from_slice(&[hs, hc, ts, tc]);
-        data[8..].copy_from_slice(&self.bounds);
-        data
+        Instance {
+            rect,
+            angles: [hs, hc, ts, tc],
+            bounds: self.bounds,
+            shadow: rect,
+        }
     }
 
     pub fn muzzle(&self, f: Facing, number: usize) -> Option<[f32; 2]> {

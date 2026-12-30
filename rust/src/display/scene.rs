@@ -347,6 +347,15 @@ impl Canvas {
         if self.no_hud { self.h } else { self.h - BOTTOM }
     }
 
+    fn model_rect(&self, [x, y]: [f32; 2], size: f32) -> [f32; 4] {
+        [
+            2. * x / self.w - 1.,
+            1. - 2. * y / self.h,
+            2. * size / self.w,
+            -2. * size / self.h,
+        ]
+    }
+
     pub(super) fn tri(&mut self, a: [f32; 2], b: [f32; 2], c: [f32; 2], rgb: u32) {
         let color = [
             ((rgb >> 16) & 255) as f32 / 255.,
@@ -1726,15 +1735,14 @@ impl super::App {
         };
         // Draw the silhouette at ground level before the model pass. A
         // second occupant already provides a reference for a stacked plane.
+        let shared =
+            |unit: &Unit| stacks.contains(&unit.pos()) || view.survivors.contains_key(&unit.id());
         if view.layer == Layer::Surface {
             for unit in world.visible_units_on(player, view.layer) {
                 if unit.building().is_some() || unit.is_ship() {
                     continue;
                 }
-                if stacks.contains(&unit.pos())
-                    || view.survivors.contains_key(&unit.id())
-                    || visual(unit).is_some()
-                {
+                if shared(unit) || visual(unit).is_some() {
                     continue;
                 }
                 let (at, size) = placement(unit);
@@ -1748,32 +1756,38 @@ impl super::App {
         }
         if let Some(models) = models {
             for unit in world.visible_units_on(player, view.layer) {
-                let ([x, y], size) = view.placement(unit, &stacks);
-                if !view.symbol_visible(c, ([x, y], size)) {
+                let (at, size) = view.placement(unit, &stacks);
+                let hull_visible = view.symbol_visible(c, (at, size));
+                let ground = if unit.airborne() && !shared(unit) {
+                    view.air_ground(c, at, unit.altitude())
+                } else {
+                    None
+                };
+                if !hull_visible && ground.is_none() {
                     continue;
                 }
                 let Some(index) = visual(unit) else { continue };
-                if !c.no_hud
+                if hull_visible
+                    && !c.no_hud
                     && self.selected.contains(&unit.id())
                     && unit.player() == player
                     && unit.building().is_none()
                 {
-                    hover::underlay(c, [x, y], size, team);
+                    hover::underlay(c, at, size, team);
                 }
-                let model = &models.meshes[index];
+                let mut instance = models.meshes[index].instance(
+                    c.model_rect(at, size),
+                    self.headings.sample(unit.id(), self.phase),
+                );
+                if unit.airborne() {
+                    let shadow = ground.map_or([0.; 4], |p| c.model_rect(p, view.size));
+                    instance = instance.with_shadow(shadow);
+                }
                 c.placements
                     .instances
                     .entry(index)
                     .or_default()
-                    .push(model.instance(
-                        [
-                            2. * x / c.w - 1.,
-                            1. - 2. * y / c.h,
-                            2. * size / c.w,
-                            -2. * size / c.h,
-                        ],
-                        self.headings.sample(unit.id(), self.phase),
-                    ));
+                    .push(instance);
             }
             c.placements.split = c.vertices.len();
         }
@@ -1808,22 +1822,6 @@ impl super::App {
                 continue;
             }
             let modeled = visual(unit).is_some();
-            if !c.no_hud
-                && modeled
-                && unit.airborne()
-                && !stacks.contains(&unit.pos())
-                && !view.survivors.contains_key(&unit.id())
-            {
-                let [x, y] = at;
-                let y = y + f32::from(unit.altitude()) / 64. * view.size;
-                c.rect(
-                    x - size * 0.25,
-                    y + view.size * 0.39,
-                    size * 0.5,
-                    size * 0.07,
-                    INK,
-                );
-            }
             art::unit(
                 c,
                 world,

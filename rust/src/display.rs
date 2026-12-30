@@ -2659,7 +2659,7 @@ mod tests {
             visible
         );
         let index = app.model.as_ref().unwrap().index(command).unwrap();
-        let rect = canvas.placements.instances[&index][0];
+        let rect = canvas.placements.instances[&index][0].rect;
         let strip = canvas.vertices[canvas.placements.split..]
             .iter()
             .filter(|v| {
@@ -2675,7 +2675,9 @@ mod tests {
             if zoom < 1. {
                 assert!(canvas.placements.instances.is_empty());
             } else {
-                assert!((canvas.placements.instances[&index][0][2] - 3. * rect[2]).abs() < 1.0e-5);
+                assert!(
+                    (canvas.placements.instances[&index][0].rect[2] - 3. * rect[2]).abs() < 1.0e-5
+                );
             }
         }
         app.camera.zoom = 1.;
