@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 363 rules 117 files at `256c3f2d` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52798924555). | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 364 rules 117 files at `41c35c8e` matched on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52808524872). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -116,10 +116,13 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   `verified/presented.txt` alongside `ticks.txt`. To repeat it with
   the three-player release Arena files in `verified/`, enable models
   and run `MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 native_presented_ticks -- --ignored`.
-- On Linux all 150 displayed ticks matched the release run and the
-  earlier native traces for Linux, Windows and Apple silicon at
-  `256c3f2d`. The final save also matched the local release build.
-  The new test still needs its first native Apple and Windows runs.
+- At [41c35c8e](https://github.com/Doridian/Moon2510/actions/runs/52808524872)
+  Windows MSVC, Apple silicon and Linux x86-64 each passed the test.
+  The release and graphical clients agreed on all 150 ticks and the
+  final save with different viewports, sides and HUD and model settings.
+  All three traces also matched a separate Linux run on Foxcompute.
+  The native test builds CPU draw lists. It compares the simulation
+  behind each frame. GPU images can vary by adapter and local artwork.
 - Xvfb on Linux verified the same paused frame after switching from
   models to symbols and back with F10. The symbol image differed.
   Replay still matched the live host and graphical guest for 160 ticks.
@@ -165,7 +168,18 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
 ### Native files at rules 117
 
-Downloaded [the three artifacts from 256c3f2d](https://github.com/Doridian/Moon2510/actions/runs/52798924555).
+Downloaded [the three artifacts from 41c35c8e](https://github.com/Doridian/Moon2510/actions/runs/52808524872).
+All 364 files per target matched byte for byte, including the new
+`presented.txt`. Check each directory with
+`cut -d ' ' -f1,2 ticks.txt | cmp - presented.txt`, then run
+`diff -rq` on each pair. The [graphics job](https://github.com/Doridian/Moon2510/actions/runs/52808524872/job/163463965656)
+also passed the Vulkan, capture, replay export and live Xvfb checks.
+The [comparison job](https://github.com/Doridian/Moon2510/actions/runs/52808524872/job/163476486174)
+passed with all three builds, including loopback exchanges using the
+native TCP streams, recordings and mixed recovery files.
+Live cross-OS play with a native Windows machine remains open.
+
+Previously downloaded [the three artifacts from 256c3f2d](https://github.com/Doridian/Moon2510/actions/runs/52798924555).
 All 363 files per target matched byte for byte, including `footprint.txt`,
 `footprint.rec`, `footprint-mid.save` and `footprint.save`. This comparison
 predates the latest display work and the duplicated mesh names in the
