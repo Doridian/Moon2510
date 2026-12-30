@@ -331,7 +331,7 @@ mod tests {
             jammer.pos,
             Pos { x: 5, y: 7 },
             gun,
-            false,
+            w.unit_at(Pos { x: 5, y: 7 }).unwrap(),
         ));
         assert!(matches!(restore(&w), Err(Error::InvalidSnapshot)));
     }

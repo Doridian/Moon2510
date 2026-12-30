@@ -24,6 +24,12 @@ impl Weapon {
     pub(super) fn valid_harm(self) -> bool {
         match self.effect {
             Effect::Direct => self.harm <= 7,
+            Effect::GuidedAir => {
+                self.harm == 2
+                    && self.rounds == 1
+                    && self.burst_hold == Some(0)
+                    && self.range.half_tiles().is_multiple_of(2)
+            }
             Effect::PointRocket(kind) => {
                 self.harm == kind.harm()
                     && kind.accepts(self.rounds, false)

@@ -19,6 +19,7 @@ impl Weapon {
             Effect::Direct
                 | Effect::Beam(_)
                 | Effect::AirPlasma
+                | Effect::GuidedAir
                 | Effect::PointRocket(RocketKind::Original | RocketKind::Updated)
         ) && self.valid()
     }
@@ -27,7 +28,7 @@ impl Weapon {
 impl Combat {
     pub(super) fn valid_shared_gun(self) -> bool {
         self.weapon
-            .is_some_and(|gun| gun.effect != Effect::AirPlasma && gun.valid_anti_air())
+            .is_some_and(|gun| !gun.effect.air_only() && gun.valid_anti_air())
     }
 }
 
@@ -150,7 +151,7 @@ impl Unit {
         let Some(w) = self.anti_air().filter(|gun| gun.valid_anti_air()) else {
             return false;
         };
-        if w.effect == Effect::AirPlasma && self.air.weapon == AirWeapon::Shared {
+        if w.effect.air_only() && self.air.weapon == AirWeapon::Shared {
             return false;
         }
         if let Role::Lc(site, _) = self.role {

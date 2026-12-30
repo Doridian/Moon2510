@@ -127,6 +127,7 @@ display effects and stay out of saves and tick checksums.
 | P, H, M, R or F, then right click | With the ED builder selected, place a power plant, base, mine, refinery or factory on a highlighted tile |
 | 8 | Cycle through your surface anti-air units and towers |
 | 9 | Cycle through aircraft you can control |
+| 0 | Cycle through your ships on a placement map |
 | Ctrl + 0–9 | Assign the skirmish selection to a group. Use an empty selection to clear it. Command also works on macOS. |
 | 0–9 or Shift + 0–9 | Recall a group and center the camera, or add its vehicles to the selection with Shift. Unassigned digits keep their usual shortcuts. |
 | A, then right click | Attack-move selected skirmish combat vehicles and guard their destinations |
@@ -192,8 +193,15 @@ of units. Turning, slopes and weather do not affect travel time yet.
 
 After shooting at a target, installed weapons check again every 11 ticks
 while aiming at it. Reloading and magazine replenishment run independently.
-Turrets turn instantly. Ion and plasma shots travel across the map.
-Most other weapons still resolve their first hit when they fire.
+Turret animation never delays firing. Ion and plasma shots travel across
+the map. Most other weapons still resolve their first hit when they fire.
+
+An orange arrow shows a visible rocket in flight. In skirmishes, SR1 and
+MR1 rounds fly straight. The dedicated LCWAA1, LCCAA1 and EDWSPECIAL
+launchers track a flying target through turns, even after the shooter
+loses sight or is destroyed. Landing breaks the lock. The missile keeps
+going and can hit another enemy aircraft. Ground units beneath the
+aircraft are safe from these rounds. A flash marks the actual collision.
 
 A pink square marks a visible **plasma shot**. Twin rounds share one
 trail and hit the same target. Move out of the firing line to dodge.

@@ -2,7 +2,7 @@
 //! save, replay or network packet carries this presentation history.
 use moon2510::mission::Layer;
 use moon2510::world::{
-    Command, Player, Pos, ProjectileKind, ProjectileSegment, Unit, UnitId, World,
+    Command, Player, Pos, ProjectileImpact, ProjectileKind, ProjectileSegment, Unit, UnitId, World,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -41,13 +41,57 @@ struct Pose {
     facing: Facing,
 }
 
+// Capture the symbol layout on the hit frame. Subsequent movement, loss
+// of altitude or a change in stack occupancy must not move the spark.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Impact {
+    pub tile: Pos,
+    pub kind: ProjectileKind,
+    pub age: u8,
+    pub offset: f32,
+    pub scale: f32,
+}
+
+impl Impact {
+    fn observed(
+        world: &World,
+        viewer: Player,
+        layer: Layer,
+        stacks: &BTreeSet<Pos>,
+        hit: &ProjectileImpact,
+    ) -> Option<Self> {
+        if hit.layer != layer || !world.visible_on(viewer, layer, hit.tile) {
+            return None;
+        }
+        // Match View::placement, using only occupants the viewer can see.
+        let (offset, scale) = if stacks.contains(&hit.tile) {
+            (if hit.airborne { -0.25 } else { 0.25 }, 0.5)
+        } else if hit.airborne
+            && let Some(unit) = world.visible_aircraft_at(viewer, hit.tile)
+            && unit.layer() == layer
+        {
+            let lift = f32::from(unit.altitude()) / 64.;
+            (-lift, 1. - 2. * lift)
+        } else {
+            (0., 1.)
+        };
+        Some(Self {
+            tile: hit.tile,
+            kind: hit.kind,
+            age: 0,
+            offset,
+            scale,
+        })
+    }
+}
+
 #[derive(Clone, Default)]
 pub(super) struct Headings {
     last: Option<(Player, u64, Layer)>,
     units: BTreeMap<UnitId, Pose>,
     moving: bool,
     bursts: Vec<(Pos, u8)>,
-    impacts: Vec<(Pos, ProjectileKind, u8)>,
+    impacts: Vec<Impact>,
     combat: Option<(Pos, u64)>,
 }
 
@@ -134,7 +178,7 @@ impl Headings {
         &self.bursts
     }
 
-    pub fn impacts(&self) -> &[(Pos, ProjectileKind, u8)] {
+    pub fn impacts(&self) -> &[Impact] {
         &self.impacts
     }
 
@@ -205,19 +249,21 @@ impl Headings {
         }
         // An incoming shot may have crossed fog. Keep only the visible
         // hit tile, never a direction back toward a hidden launcher.
-        self.impacts.retain_mut(|(at, _, age)| {
-            *age += 1;
-            *age < 5 && world.visible_on(viewer, layer, *at)
+        let stacks = stacks(world, viewer, layer);
+        self.impacts.retain_mut(|impact| {
+            impact.age += 1;
+            impact.age < 5 && world.visible_on(viewer, layer, impact.tile)
         });
         if consecutive {
-            for &(z, at, kind) in world.projectile_impacts() {
-                if z == layer && world.visible_on(viewer, layer, at) {
-                    self.impacts.push((at, kind, 0));
-                }
-            }
+            self.impacts.extend(
+                world
+                    .projectile_impacts()
+                    .iter()
+                    .filter_map(|hit| Impact::observed(world, viewer, layer, &stacks, hit)),
+            );
         }
         self.last = Some(now);
-        let impact = self.impacts.last().filter(|p| p.2 == 0).map(|p| p.0);
+        let impact = self.impacts.last().filter(|p| p.age == 0).map(|p| p.tile);
         let shot = || {
             world.shots_on(layer).iter().find_map(|&(from, to)| {
                 (world.visible_on(viewer, layer, from) && world.visible_on(viewer, layer, to))
@@ -233,7 +279,6 @@ impl Headings {
             || world
                 .projectile_segments()
                 .any(|s| moving_shot(world, viewer, layer, s));
-        let stacks = stacks(world, viewer, layer);
         let shots: BTreeMap<_, _> = world
             .shots_on(layer)
             .iter()
@@ -367,6 +412,47 @@ mod tests {
     }
 
     #[test]
+    fn stacked_impacts_stay_on_the_hit_half_even_when_the_stack_clears() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(32, 32)?, 1);
+        let viewer = Player(0);
+        let layer = Layer::Surface;
+        let tile = at(4, 4);
+        w.spawn(viewer, tile)?;
+        w.spawn(Player(1), at(24, 24))?;
+        w.enable_fog()?;
+        let mut poses = Headings::default();
+        poses.observe(&w, viewer, layer);
+        // Supply the observed stack for the hit frame. Only the tank
+        // remains when the next frame is presented.
+        let stacked = BTreeSet::from([tile]);
+        for (airborne, offset) in [(true, -0.25), (false, 0.25)] {
+            let hit = ProjectileImpact {
+                layer,
+                tile,
+                kind: ProjectileKind::Rocket,
+                airborne,
+            };
+            let spark = Impact::observed(&w, viewer, layer, &stacked, &hit).unwrap();
+            assert_eq!((spark.offset, spark.scale), (offset, 0.5));
+            poses.impacts.push(spark);
+            // Neither the airborne flag alone nor the presence of a
+            // solitary ground unit should reveal another occupant.
+            let center = Impact::observed(&w, viewer, layer, &BTreeSet::new(), &hit).unwrap();
+            assert_eq!((center.offset, center.scale), (0., 1.));
+            assert!(Impact::observed(&w, Player(1), layer, &stacked, &hit).is_none());
+            assert!(Impact::observed(&w, viewer, Layer::Tunnel, &stacked, &hit).is_none());
+        }
+        w.step()?;
+        poses.observe(&w, viewer, layer);
+        let [air, ground] = poses.impacts() else {
+            panic!("expected both sparks")
+        };
+        assert_eq!((air.age, air.offset, air.scale), (1, -0.25, 0.5));
+        assert_eq!((ground.age, ground.offset, ground.scale), (1, 0.25, 0.5));
+        Ok(())
+    }
+
+    #[test]
     fn visible_rocket_hit_animates_five_ticks_without_revealing_its_origin() -> crate::Result<()> {
         let mut w = crate::terminal::ship_fixture()?.world().clone();
         let layer = Layer::Surface;
@@ -402,7 +488,14 @@ mod tests {
             }
             w.step()?;
         }
-        assert_eq!(local.impacts(), &[(hit, ProjectileKind::Rocket, 0)]);
+        let spark = Impact {
+            tile: hit,
+            kind: ProjectileKind::Rocket,
+            age: 0,
+            offset: 0.,
+            scale: 1.,
+        };
+        assert_eq!(local.impacts(), &[spark]);
         for (who, z) in [(Player(1), layer), (viewer, Layer::Tunnel)] {
             let mut changed = local.clone();
             changed.observe(&w, who, z);
@@ -431,7 +524,7 @@ mod tests {
         for age in 0..5 {
             for _ in 0..2 {
                 local.observe(&w, viewer, layer);
-                assert_eq!(local.impacts(), &[(hit, ProjectileKind::Rocket, age)]);
+                assert_eq!(local.impacts(), &[Impact { age, ..spark }]);
                 assert_eq!(local.combat(&w, viewer, layer), Some((hit, u64::from(age))));
                 assert!(local.moving());
             }
@@ -553,6 +646,21 @@ mod tests {
         let world = game.world();
         let mut poses = Headings::default();
         poses.observe(world, Player(1), Layer::Surface);
+        let aircraft = world.unit(plane).unwrap();
+        let hit = ProjectileImpact {
+            tile: aircraft.pos(),
+            layer: Layer::Surface,
+            kind: ProjectileKind::Rocket,
+            airborne: true,
+        };
+        let layout = |stacks: &BTreeSet<Pos>| {
+            Impact::observed(world, Player(1), Layer::Surface, stacks, &hit).unwrap()
+        };
+        let stacked = layout(&stacks(world, Player(1), Layer::Surface));
+        assert_eq!((stacked.offset, stacked.scale), (-0.25, 0.5));
+        let solo = layout(&BTreeSet::new());
+        let lift = f32::from(aircraft.altitude()) / 64.;
+        assert_eq!((solo.offset, solo.scale), (-lift, 1. - 2. * lift));
         for id in [plane, tank] {
             let unit = world.unit(id).unwrap();
             assert_eq!(poses.units[&id].motion, None);

@@ -64,15 +64,15 @@ struct Sprite<'a> {
     flip: bool,
 }
 
-// An oriented 32 × 32 grid for a hull or its independently aimed gun.
+// An oriented 32 × 32 grid for aircraft, ship hulls and their guns.
 // Only these parts turn. The parent sprite still paints upright status bars.
-struct ShipPart<'a> {
+struct OrientedPart<'a> {
     canvas: &'a mut Canvas,
     center: [f32; 2],
     forward: [f32; 2],
 }
 
-impl<'a> ShipPart<'a> {
+impl<'a> OrientedPart<'a> {
     fn new(canvas: &'a mut Canvas, center: [f32; 2], scale: f32, bearing: f32) -> Self {
         // Project the map bearing back onto the tactical grid, undoing
         // facing::bearing's correction for the mesh camera pitch.
@@ -132,14 +132,7 @@ impl Sprite<'_> {
     fn body(&mut self, unit: &Unit, size: f32, loaded: bool, facing: Option<Facing>) {
         let color = unit_color(unit);
         if unit.is_aircraft() {
-            // Swept wings and two tail fins remain distinct from the tank
-            // symbol at zoom levels below the installed mesh threshold.
-            self.face([1, 23], [16, 3], [31, 23], INK);
-            self.face([4, 20], [16, 6], [28, 20], color);
-            self.box_at(12, 11, 8, 18, INK);
-            self.box_at(14, 8, 4, 20, color);
-            self.box_at(8, 24, 16, 3, color);
-            self.box_at(14, 9, 4, 5, 0xd6eff9);
+            self.aircraft(color, facing.unwrap_or_default().hull);
         } else if unit.is_ship() {
             self.ship(
                 color,
@@ -209,9 +202,38 @@ impl Sprite<'_> {
         }
     }
 
+    fn aircraft(&mut self, color: u32, bearing: f32) {
+        let center = self.at([16, 16]);
+        let mut plane = OrientedPart::new(self.canvas, center, self.scale, bearing);
+        // The nose, swept wingtips and twin fins stay within a 12-unit
+        // radius so the altitude strip stays clear as the plane banks.
+        plane.box_at(6, 12, 15, 8, INK);
+        plane.face([21, 12], [28, 16], [21, 20], INK);
+        for side in [-1, 1] {
+            plane.face([10, 16 + 10 * side], [24, 16], [13, 16], INK);
+            plane.face([6, 16 + 6 * side], [13, 16], [6, 16], INK);
+            plane.face([12, 16 + 7 * side], [22, 16], [14, 16], color);
+            plane.face([7, 16 + 4 * side], [12, 16], [7, 16], color);
+        }
+        plane.box_at(8, 13, 13, 6, color);
+        plane.face([21, 13], [26, 16], [21, 19], color);
+        if self.scale < 20. / 32. {
+            return;
+        }
+        // Faceted wings, dark canopy with a glint and twin exhaust ports.
+        plane.face([12, 9], [21, 15], [16, 14], shade(color, 52));
+        plane.face([12, 23], [21, 17], [15, 18], shade(color, -76));
+        plane.face([16, 13], [24, 16], [16, 19], INK);
+        plane.face([17, 14], [22, 16], [17, 17], 0xb9eaff);
+        plane.box_at(6, 13, 4, 6, INK);
+        for y in [13, 17] {
+            plane.box_at(6, y, 2, 2, 0xffae56);
+        }
+    }
+
     fn ship(&mut self, color: u32, armed: bool, facing: Facing) {
         let center = self.at([16, 16]);
-        let mut hull = ShipPart::new(self.canvas, center, self.scale, facing.hull);
+        let mut hull = OrientedPart::new(self.canvas, center, self.scale, facing.hull);
         // The forked wake is part of the silhouette, independent of orders.
         // Keep the square stern and pointed bow even on distant symbols.
         hull.face([3, 7], [4, 11], [18, 12], FOAM);
@@ -233,7 +255,7 @@ impl Sprite<'_> {
         hull.box_at(14, 14, 2, 4, 0x234251);
         if armed {
             let pivot = hull.at([20, 16]);
-            let mut gun = ShipPart::new(self.canvas, pivot, self.scale, facing.turret);
+            let mut gun = OrientedPart::new(self.canvas, pivot, self.scale, facing.turret);
             gun.box_at(14, 13, 5, 6, INK);
             gun.box_at(15, 14, 3, 4, 0x86989e);
             gun.box_at(17, 15, 6, 2, 0xe0f1f4);
@@ -781,6 +803,91 @@ mod tests {
             },
         );
         c.vertices.into_iter().map(|v| (v.pos, v.color)).collect()
+    }
+
+    fn aircraft_picture(size: f32, bearing: f32) -> Canvas {
+        let mut canvas = Canvas::new(1200, 740);
+        Sprite {
+            canvas: &mut canvas,
+            origin: [600. - size / 2., 370. - size / 2.],
+            scale: size / 32.,
+            flip: false,
+        }
+        .aircraft(team(OWNER), bearing);
+        canvas
+    }
+
+    #[test]
+    fn aircraft_nose_and_wing_tips_follow_the_map_at_every_zoom() {
+        let [paint, canopy, exhaust] = [team(OWNER), 0xb9eaff, 0xffae56].map(|rgb| {
+            let mut swatch = Canvas::new(1200, 740);
+            swatch.rect(0., 0., 1., 1., rgb);
+            swatch.vertices[0].color
+        });
+        let diagonal = 1. / SQRT_2;
+        for (bearing, [dx, dy]) in [
+            (0., [0., -1.]),
+            (-FRAC_PI_2, [-1., 0.]),
+            (FRAC_PI_2, [1., 0.]),
+            (SIN.atan2(-1.), [diagonal, diagonal]),
+        ] {
+            for size in [8., 16., 20., 32., 64.] {
+                let vertices = aircraft_picture(size, bearing).vertices;
+                let mut tips = [false; 3];
+                for v in &vertices {
+                    let x = v.pos[0] * 600. * 32. / size;
+                    let y = -v.pos[1] * 370. * 32. / size;
+                    assert!(x.hypot(y) < 12.001);
+                    let along = x * dx + y * dy;
+                    let across = y * dx - x * dy;
+                    for (tip, (a, b)) in tips.iter_mut().zip([(12., 0.), (-6., -10.), (-6., 10.)]) {
+                        *tip |= (along - a).abs() < 0.001 && (across - b).abs() < 0.001;
+                    }
+                }
+                assert_eq!(tips, [true; 3]);
+                assert!(vertices.iter().any(|v| v.color == paint));
+                assert_eq!(vertices.iter().any(|v| v.color == canopy), size >= 20.);
+                assert_eq!(
+                    vertices.iter().filter(|v| v.color == exhaust).count(),
+                    if size >= 20. { 12 } else { 0 }
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_aircraft_turns_leave_health_and_altitude_upright() -> crate::Result<()> {
+        let path = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let data = crate::Archive::open(&path)?;
+        let (game, id, _) = crate::terminal::aircraft_stack(&data, false)?;
+        let w = game.world();
+        let aircraft = w.unit(id).unwrap();
+        let render = |hull| {
+            let mut c = Canvas::new(1200, 740);
+            unit(
+                &mut c,
+                w,
+                aircraft,
+                aircraft.player(),
+                ([600., 370.], 32.),
+                UnitStyle {
+                    facing: Some(Facing { hull, turret: 0. }),
+                    ..UnitStyle::default()
+                },
+            );
+            c.vertices
+                .into_iter()
+                .map(|v| (v.pos, v.color))
+                .collect::<Vec<_>>()
+        };
+        let north = render(0.);
+        let east = render(FRAC_PI_2);
+        let body = aircraft_picture(32., 0.).vertices.len();
+        assert_ne!(north[..body], east[..body]);
+        assert!(!north[body..].is_empty());
+        assert_eq!(north[body..], east[body..]);
+        Ok(())
     }
 
     #[test]

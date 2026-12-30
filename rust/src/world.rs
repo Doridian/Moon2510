@@ -22,7 +22,7 @@ mod destruction_tests;
 mod economy;
 mod electronics;
 mod projectile;
-pub use projectile::{ProjectileKind, ProjectilePoint, ProjectileSegment};
+pub use projectile::{ProjectileImpact, ProjectileKind, ProjectilePoint, ProjectileSegment};
 mod teams;
 mod thermal;
 pub(crate) use electronics::Electronics;
@@ -425,14 +425,18 @@ pub(crate) enum Effect {
     Plasma,
     UfoPlasma,
     AirPlasma,
+    GuidedAir,
     PointRocket(RocketKind),
 }
 
 impl Effect {
-    // Scripted missions and their paired integral turrets still resolve
-    // point rockets immediately. Only skirmishes launch these in flight.
+    fn air_only(self) -> bool {
+        matches!(self, Self::AirPlasma | Self::GuidedAir)
+    }
+
+    // Paired scripted guns still resolve rockets immediately.
     fn projectile(self, skirmish: bool) -> bool {
-        (skirmish && matches!(self, Self::PointRocket(_)))
+        (skirmish && matches!(self, Self::PointRocket(_) | Self::GuidedAir))
             || matches!(
                 self,
                 Self::Ion(_) | Self::Plasma | Self::AirPlasma | Self::UfoPlasma
@@ -474,7 +478,7 @@ impl Combat {
             && self.electronics.is_none_or(Electronics::valid)
             && self
                 .weapon
-                .is_none_or(|w| !factory && w.effect != Effect::AirPlasma && w.valid())
+                .is_none_or(|w| !factory && !w.effect.air_only() && w.valid())
     }
 }
 
@@ -808,7 +812,7 @@ pub struct World {
     participants: u16, // includes eliminated players, even after a save
     units: BTreeMap<UnitId, Unit>,
     projectiles: Vec<projectile::Shot>,
-    projectile_impacts: Vec<(Layer, Pos, ProjectileKind)>,
+    projectile_impacts: Vec<ProjectileImpact>,
     shots: Vec<(Pos, Pos)>,
     underground_shots: Vec<(Pos, Pos)>,
     destructions: Vec<(UnitId, Layer, Pos)>,
@@ -2005,13 +2009,8 @@ impl World {
                     w.effect
                         .projectile(self.generic_skirmish() || self.builder_skirmish())
                 }) {
-                    self.projectiles.push(projectile::Shot::launch(
-                        unit,
-                        from,
-                        impact,
-                        gun,
-                        enemy.airborne(),
-                    ));
+                    self.projectiles
+                        .push(projectile::Shot::launch(unit, from, impact, gun, enemy));
                     continue;
                 } else {
                     hits.push(Volley {

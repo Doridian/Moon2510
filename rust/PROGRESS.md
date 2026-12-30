@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 113, world snapshot 113, save format 3 and TCP protocol 9 are in use.
+Rules 114, world snapshot 114, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,48 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Guided anti-air rockets at rules 114
+
+- The three dedicated launchers in the original and updated archives
+  share one tracking profile. [Guidance](src/world/projectile/guided.rs)
+  uses integer map coordinates. A lock survives lost sight and destruction
+  of the launcher. A lost target leaves the missile on its last course.
+  Aircraft over ground units get the spark on the upper symbol.
+- [Flight regressions](src/world/projectile/guided_test.rs) restore live
+  and dead launchers and compare all remaining segments. [Malformed
+  saves](src/world/projectile/guided_invalid.rs) exercise the target,
+  launch position, velocity, first-step rewind and truncated state.
+- [Native interchange](src/world/projectile/guided_exchange.rs) fires
+  once at tick 11. The aircraft maneuvers, then hovers over a second
+  ground unit. At tick 35 the missile is still flying. At tick 60 the
+  aircraft has 100 of 200 HP and both ground units are unharmed.
+  The graphical recording test compares both saves and the position
+  of the spark. The platform comparison rotates the recording, checkpoint
+  and expected trace between the three builds.
+- The [TCP handoff](tests/guided_peer.rs) starts from tick 35. The host
+  persists tick 50 and the guest persists tick 45. The guest becomes host
+  and both recover at 45. One upper-slot hit on the replayed turn brings
+  both back to the original tick-50 state. The test compares every tick
+  through tick 60, first locally and then using native CI files.
+- Aircraft without a model show a rotating wing silhouette and a soft
+  shadow that follows the ground position through takeoff. A plane
+  sharing a tile with a ground unit occupies the upper half. Its impact
+  stays at the observed height and size as it fades.
+- Linux passed 999 headless tests, 379 graphics tests, the guided
+  graphical replay, two-peer TCP recovery, three Vulkan checks and
+  strict Clippy. A separate GPU replay of all 180 frames produced the
+  same final save. The native rules 114 comparison and the installed
+  launcher tests remain open. The Vulkan job runs independently so
+  driver setup cannot delay native cross-play checks.
+- Reproduce from `rust/` with a new, empty output directory.
+
+```sh
+export MOON_TEST_OUTPUT="$(mktemp -d)"
+cargo test --locked --lib guided_interchange
+cargo test --locked --features graphics --bin moon2510 guided_recording -- --ignored
+cargo test --locked --test guided_peer -- --ignored
+```
 
 ### Terrain filtering and HUD at rules 113
 

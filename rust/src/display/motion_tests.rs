@@ -244,3 +244,63 @@ fn stationary_ships_keep_animating_rockets_inside_one_tile() -> Result<()> {
     }
     panic!("no sub-tile flight between stationary ships")
 }
+
+// Reuse the native interchange recording, including its real in-flight
+// checkpoint. The expected saves come from the headless test process.
+#[test]
+#[ignore = "generate guided_interchange in MOON_TEST_OUTPUT first"]
+fn guided_recording_keeps_the_air_hit_above_the_ground_unit() -> Result<()> {
+    use moon2510::{land::Land, replay::Replay};
+    use std::{fs, path::PathBuf};
+
+    let dir =
+        PathBuf::from(std::env::var_os("MOON_TEST_OUTPUT").ok_or("missing interchange directory")?);
+    let tape = fs::File::open(dir.join("guided.rec"))?;
+    let (game, mut replay) = Replay::open(Land::flat(32, 32)?, tape)?;
+    let mut state = client().state.unwrap();
+    state.game = game;
+    let mut app = App::new(state);
+    app.camera.following = None;
+    app.camera.focus = [9.5, 13.5];
+    app.camera.zoom = 4.25;
+    let mut launches = 0;
+    let mut hits = 0;
+    let mut checked_mid = false;
+    while replay
+        .advance(&mut app.state.as_mut().unwrap().game)?
+        .is_some()
+    {
+        for index in 0..TICKS_PER_TURN {
+            app.show_frame(index);
+            let state = app.state.as_ref().unwrap();
+            let w = app.visible_world(state);
+            launches += w.visible_departures(state.player, app.camera.layer).count();
+            for hit in app.headings.impacts().iter().filter(|hit| hit.age == 0) {
+                hits += 1;
+                let tile = Pos { x: 12, y: 14 };
+                assert_eq!(hit.tile, tile);
+                let c = Canvas::new(1280, 768);
+                let view = app.board_view(&c, w);
+                let stacks = view.stacks(w, state.player);
+                let plane = w.visible_aircraft_at(state.player, tile).unwrap();
+                let ground = w.visible_unit_at(state.player, tile).unwrap();
+                let spark = view.impact_symbol(hit);
+                assert_eq!(spark, view.placement(plane, &stacks));
+                assert_ne!(spark, view.placement(ground, &stacks));
+            }
+            for phase in [1. / 3., 2. / 3., 1.] {
+                app.phase = phase;
+                app.frame(&mut Canvas::new(1280, 768), state);
+            }
+        }
+        let confirmed = &app.state.as_ref().unwrap().game;
+        if confirmed.world().tick() == 35 {
+            assert!(confirmed.save() == fs::read(dir.join("guided-mid.save"))?);
+            checked_mid = true;
+        }
+    }
+    assert!(checked_mid);
+    assert_eq!((launches, hits), (1, 1));
+    assert!(app.state.as_ref().unwrap().game.save() == fs::read(dir.join("guided.save"))?);
+    Ok(())
+}

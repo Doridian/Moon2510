@@ -2,13 +2,37 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 113. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 114. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Dedicated anti-air tracking at rules 114
+
+LCWAA1 uses MIS_AASR1. LCCAA1 and EDWSPECIAL use MIS_AAR1. These are
+the three stock air-only launchers with a single speed-40 subkind-4
+round. Each mount uses its own reload and magazine. A dual-purpose
+upgrade using a similar round keeps the previous direct effect.
+
+The [C++ tracking loop](../src/shot.cpp#L1513-L1558) refreshes the
+target every tick for subkind 4. Rust skirmishes use an integer vector
+toward the airborne target's tile center at 40 map units per tick,
+rounded per axis. Turns are instantaneous. The simulation checks the
+airborne slot after movement and ignores allies and the ground slot.
+It omits barrel alignment, vertical travel, target-part offsets, terrain
+collisions and countermeasures. Landing or losing the target breaks the
+lock permanently. The missile coasts and can hit another hostile plane.
+Loss of sight alone does not break the lock. An observer can see only
+the flight in visible cells. The renderer receives no future aim point.
+
+The snapshot adds a target ID (zero after loss), two position components
+and two signed velocity components per guided missile. Restore checks
+the launch, speed, reachable positions and live target geometry. It
+cannot reconstruct the entire earlier flight. Scripted missions keep
+their existing rocket timing.
 
 ## Shore combat and projectile display at rules 113
 
@@ -610,7 +634,7 @@ one MIS_LCHC round at speed 55 with harm 3, bypassing armor and shields.
 The projectile carries its own profile across a save or a launcher loss.
 [Mixed flight](src/world/projectile/rocket_exchange.rs) swaps the
 ground target and stops both launchers before the two impacts.
-Guided upgrades and scripted missions still resolve these attacks
+Dual-purpose guided upgrades and scripted missions still resolve these attacks
 immediately. The four speed-160 MIS_SHIPART rounds have no stock launcher
 in the inspected Parameters, Update001, Update002 and Update21 archives.
 They occupy their own research group, so the [C++ ammunition upgrade

@@ -14,7 +14,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x71";
+const VERSION: &[u8; 4] = b"M25\x72";
 const SPLIT_RECIPE: u8 = 6;
 const POWER_OFF: u8 = 0x80;
 const SELLING: u8 = 0x80;
@@ -27,6 +27,7 @@ const UFO_PLASMA: u8 = 0xc8;
 const UPDATED_ROCKET: u8 = 0xe0;
 const ORIGINAL_ROCKET: u8 = 0xe8;
 const HEAVY_ROCKET: u8 = 0xf0;
+const GUIDED_AIR: u8 = 0xf8;
 const ORIGINAL_ION: u8 = 1 << 7;
 const ION: u8 = 1 << 5;
 const ELECTRIC_BEAM: u8 = 1 << 3;
@@ -1661,6 +1662,7 @@ impl Reader<'_> {
                 UPDATED_ROCKET => Effect::PointRocket(RocketKind::Updated),
                 ORIGINAL_ROCKET => Effect::PointRocket(RocketKind::Original),
                 HEAVY_ROCKET => Effect::PointRocket(RocketKind::Heavy),
+                GUIDED_AIR => Effect::GuidedAir,
                 _ => return Err(Error::InvalidSnapshot),
             },
             burst_hold: if flags & 16 != 0 {
@@ -2039,6 +2041,7 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
         Effect::PointRocket(RocketKind::Updated) => UPDATED_ROCKET,
         Effect::PointRocket(RocketKind::Original) => ORIGINAL_ROCKET,
         Effect::PointRocket(RocketKind::Heavy) => HEAVY_ROCKET,
+        Effect::GuidedAir => GUIDED_AIR,
     };
     bytes.extend([w.delay, w.harm | effect]);
     if let Some(hold) = w.burst_hold {
@@ -2331,6 +2334,7 @@ mod tests {
             (Effect::PointRocket(RocketKind::Original), 0, 3, 2, 0xe8),
             (Effect::PointRocket(RocketKind::Original), 0, 4, 2, 0xe8),
             (Effect::PointRocket(RocketKind::Heavy), 0, 1, 3, 0xf0),
+            (Effect::GuidedAir, 0, 1, 2, 0xf8),
             (Effect::Beam(Beam::Electric), 9, 1, 5, 0x08),
             (Effect::Beam(Beam::Thermal), 21, 1, 5, 0x10),
         ];
@@ -2364,12 +2368,17 @@ mod tests {
 
     #[test]
     fn point_rocket_mounts_require_whole_tiles_and_equal_damage_per_round() {
-        check_rocket_mounts(RocketKind::Original, 2, 4);
-        check_rocket_mounts(RocketKind::Updated, 2, 4);
-        check_rocket_mounts(RocketKind::Heavy, 3, 1);
+        check_rocket_mounts(Effect::PointRocket(RocketKind::Original), 2, 4);
+        check_rocket_mounts(Effect::PointRocket(RocketKind::Updated), 2, 4);
+        check_rocket_mounts(Effect::PointRocket(RocketKind::Heavy), 3, 1);
     }
 
-    fn check_rocket_mounts(kind: RocketKind, expected_harm: u8, max_rounds: u16) {
+    #[test]
+    fn guided_air_mounts_require_single_rounds_harm_two_zero_hold_and_whole_tiles() {
+        check_rocket_mounts(Effect::GuidedAir, 2, 1);
+    }
+
+    fn check_rocket_mounts(effect: Effect, expected_harm: u8, max_rounds: u16) {
         for rounds in [0, 1, 2, 3, 4, 5, u16::MAX] {
             for damage in 120..=123 {
                 for half in [1, 2, 5, 6, 509, 510] {
@@ -2377,7 +2386,7 @@ mod tests {
                     for burst_hold in [None, Some(0), Some(1)] {
                         for harm in 0..=7 {
                             let gun = Weapon {
-                                effect: Effect::PointRocket(kind),
+                                effect,
                                 harm,
                                 rounds,
                                 damage,

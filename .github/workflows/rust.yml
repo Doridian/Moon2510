@@ -12,6 +12,45 @@ permissions:
   contents: read
 
 jobs:
+  # Keep driver setup and shader compilation off the critical path for
+  # the native TCP, checkpoint and replay comparison.
+  graphics:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    concurrency:
+      group: rust-${{ github.ref }}-vulkan
+      cancel-in-progress: ${{ github.ref_type == 'branch' }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: rust
+    env:
+      RUSTUP_TOOLCHAIN: stable
+      LP_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Mesa Lavapipe
+        timeout-minutes: 4
+        run: |
+          if ! compgen -G '/usr/share/vulkan/icd.d/lvp_icd*.json' > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers
+          fi
+          drivers=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          test -f "${drivers[0]}"
+          echo "VK_DRIVER_FILES=${drivers[0]}" >> "$GITHUB_ENV"
+          echo "XDG_RUNTIME_DIR=$(mktemp -d)" >> "$GITHUB_ENV"
+          dpkg-query -W mesa-vulkan-drivers libvulkan1
+      - name: Build wgpu tests
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo test --locked --features graphics --bin moon2510 --no-run
+      - name: Check terrain filtering, color conversion and shadows
+        timeout-minutes: 3
+        run: cargo test --locked --features graphics --bin moon2510 offscreen_triangle -- --ignored --test-threads=1 --nocapture
+
   native:
     # A capacity queue on one platform must not hold up the other builds.
     concurrency:
@@ -51,19 +90,6 @@ jobs:
           cargo check --locked --features graphics
           # Canvas and lobby tests do not open a window or require an adapter.
           cargo test --locked --features graphics --bin moon2510
-      - name: Check wgpu terrain, models and shadows on software Vulkan
-        if: runner.os == 'Linux'
-        run: |
-          if ! compgen -G '/usr/share/vulkan/icd.d/lvp_icd*.json' > /dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers
-          fi
-          drivers=(/usr/share/vulkan/icd.d/lvp_icd*.json)
-          test -f "${drivers[0]}"
-          export VK_DRIVER_FILES="${drivers[0]}"
-          XDG_RUNTIME_DIR=$(mktemp -d)
-          export XDG_RUNTIME_DIR
-          cargo test --locked --features graphics --bin moon2510 offscreen_triangle -- --ignored --test-threads=1
       - name: Recover with a 1 MiB main thread stack
         if: runner.os == 'Linux'
         run: |
@@ -100,6 +126,11 @@ jobs:
           test -s verified/rescue.resume
       - name: Resume with skirmish rockets in flight
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib rocket_interchange
+      - name: Resume a guided rocket chasing a maneuvering aircraft
+        run: |
+          MOON_TEST_OUTPUT=verified cargo test --locked --lib guided_interchange
+          MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 guided_recording -- --ignored
+          MOON_TEST_OUTPUT=verified cargo test --locked --test guided_peer -- --ignored
       - name: Resume during an ore delivery and factory production
         run: |
           play() {
@@ -326,7 +357,7 @@ jobs:
             cmp "$linux/conquest.rec" "$peer/conquest.rec"
             cmp "$linux/defense.save" "$peer/defense.save"
             cmp "$linux/conquest.save" "$peer/conquest.save"
-            for scenario in raid siege escort cover lc assault artillery daylight travel capacity sites tunnel quake bombers convoy expansion breakout rescue capture pact radar dam blockade airlift orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice builderchoice rockets rocketmix walker pad relay freight landing hover dual cargo shore fleet alliance flight; do
+            for scenario in raid siege escort cover lc assault artillery daylight travel capacity sites tunnel quake bombers convoy expansion breakout rescue capture pact radar dam blockade airlift orbital fortification centers vanguard invasion radars ion coalition raidfinal coalitionfinal relief passage tutorialucs salvage training transportlesson factorychoice builderchoice rockets rocketmix guided walker pad relay freight landing hover dual cargo shore fleet alliance flight; do
               for suffix in .rec .txt -mid.save .save; do
                 cmp "$linux/$scenario$suffix" "$peer/$scenario$suffix"
               done
@@ -345,4 +376,4 @@ jobs:
         working-directory: rust
         env:
           MOON_INTERCHANGE: ${{ github.workspace }}
-        run: cargo +stable test --locked --lib --test crossplay --test teams --test give --test rally --test cancel --test repeat --test pause --test power --test sell --test replay_range --test refund_draw --test advance --test island --test patrol --test waypoint --test abort --test find_map --test recovery_cli interchange -- --include-ignored
+        run: cargo +stable test --locked --lib --test crossplay --test guided_peer --test teams --test give --test rally --test cancel --test repeat --test pause --test power --test sell --test replay_range --test refund_draw --test advance --test island --test patrol --test waypoint --test abort --test find_map --test recovery_cli interchange -- --include-ignored

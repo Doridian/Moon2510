@@ -1,4 +1,5 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
+mod air_shadow;
 #[cfg(test)]
 mod air_test;
 pub(super) mod bookmarks;
@@ -793,6 +794,11 @@ impl View {
     fn intersects(&self, c: &Canvas, [x, y]: [f32; 2]) -> bool {
         let r = self.size * 0.5 + 2.;
         x + r >= 0. && x - r < c.w && y + r >= TOP && y - r < c.h - BOTTOM
+    }
+
+    pub(super) fn impact_symbol(&self, hit: &super::facing::Impact) -> ([f32; 2], f32) {
+        let [x, y] = self.center(hit.tile);
+        ([x, y + hit.offset * self.size], self.size * hit.scale)
     }
 
     fn projectile_trail(
@@ -1640,6 +1646,28 @@ impl super::App {
             }
             self.model.as_ref()?.resolve(u, world)
         };
+        // Draw the silhouette at ground level before the model pass. A
+        // second occupant already provides a reference for a stacked plane.
+        if view.layer == Layer::Surface {
+            for unit in world.units().filter(|u| {
+                u.airborne() && u.layer() == view.layer && world.visible_unit(player, u)
+            }) {
+                if stacks.contains(&unit.pos()) || visual(unit).is_some() {
+                    continue;
+                }
+                let (at, size) = placement(unit);
+                if view.symbol_visible(c, (at, size)) {
+                    let lift = f32::from(unit.altitude()) / 64.;
+                    air_shadow::draw(
+                        c,
+                        [at[0], at[1] + lift * view.size],
+                        view.size,
+                        unit.altitude(),
+                        self.headings.get(unit.id()).hull,
+                    );
+                }
+            }
+        }
         if let Some(models) = &self.model
             && view.size >= 16.
         {
@@ -1700,7 +1728,7 @@ impl super::App {
                 continue;
             }
             let modeled = visual(unit).is_some();
-            if unit.airborne() && !stacks.contains(&unit.pos()) {
+            if modeled && unit.airborne() && !stacks.contains(&unit.pos()) {
                 let [x, y] = at;
                 let y = y + f32::from(unit.altitude()) / 64. * view.size;
                 c.rect(
@@ -1720,7 +1748,8 @@ impl super::App {
                 art::UnitStyle {
                     selected: self.selected.contains(&unit.id()),
                     modeled,
-                    facing: unit.is_ship().then(|| self.headings.get(unit.id())),
+                    facing: (unit.is_ship() || unit.is_aircraft())
+                        .then(|| self.headings.get(unit.id())),
                 },
             );
             damage::smoke(c, unit, at, size, world.tick());
@@ -1825,10 +1854,10 @@ impl super::App {
         for trail in world.projectile_segments() {
             view.projectile_trail(c, world, player, trail, self.phase);
         }
-        for &(at, kind, age) in self.headings.impacts() {
-            let center = view.center(at);
-            if view.intersects(c, center) && world.visible_on(player, view.layer, at) {
-                damage::impact(c, center, view.size, kind, f32::from(age) + self.phase);
+        for hit in self.headings.impacts() {
+            let (center, size) = view.impact_symbol(hit);
+            if view.intersects(c, center) && world.visible_on(player, view.layer, hit.tile) {
+                damage::impact(c, center, size, hit.kind, f32::from(hit.age) + self.phase);
             }
         }
         for &(at, age) in self.headings.bursts() {

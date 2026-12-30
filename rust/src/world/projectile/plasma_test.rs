@@ -104,7 +104,12 @@ fn paired_plasma_spends_ammo_on_launch_and_bypasses_armor_after_shields() {
         assert!(w.projectile_trails().next().is_none());
         assert_eq!(
             w.projectile_impacts(),
-            &[(Layer::Surface, AIM, ProjectileKind::Plasma)]
+            &[ProjectileImpact {
+                layer: Layer::Surface,
+                tile: AIM,
+                kind: ProjectileKind::Plasma,
+                airborne: false
+            }]
         );
         let u = w.unit(target).unwrap();
         assert_eq!(u.hp(), hp);
@@ -151,7 +156,12 @@ fn dodging_on_the_collision_tick_exposes_the_next_hostile_vehicle() {
     assert!(w.unit(behind).is_none());
     assert_eq!(
         w.projectile_impacts(),
-        &[(Layer::Surface, beyond, ProjectileKind::Plasma)]
+        &[ProjectileImpact {
+            layer: Layer::Surface,
+            tile: beyond,
+            kind: ProjectileKind::Plasma,
+            airborne: false
+        }]
     );
     assert_eq!(w.unit(target).unwrap().hp(), 100);
     assert_eq!(w.unit(friendly).unwrap().hp(), 100);
@@ -175,8 +185,18 @@ fn opposing_diagonal_shots_arrive_together_and_draw() {
     assert_eq!(
         w.projectile_impacts(),
         &[
-            (Layer::Surface, aim, ProjectileKind::Plasma),
-            (Layer::Surface, MUZZLE, ProjectileKind::Plasma),
+            ProjectileImpact {
+                layer: Layer::Surface,
+                tile: aim,
+                kind: ProjectileKind::Plasma,
+                airborne: false
+            },
+            ProjectileImpact {
+                layer: Layer::Surface,
+                tile: MUZZLE,
+                kind: ProjectileKind::Plasma,
+                airborne: false
+            },
         ]
     );
     let restored = restore(&w);

@@ -172,7 +172,12 @@ fn simultaneous_counterfire_cannot_recall_an_ion_shot() {
         if age == 2 {
             assert_eq!(
                 w.projectile_impacts(),
-                &[(Layer::Surface, defender.pos(), ProjectileKind::Ion)]
+                &[ProjectileImpact {
+                    layer: Layer::Surface,
+                    tile: defender.pos(),
+                    kind: ProjectileKind::Ion,
+                    airborne: false
+                }]
             );
         } else {
             assert!(w.projectile_impacts().is_empty());
