@@ -339,6 +339,7 @@ mod tests {
             max_hp: 1,
             armor: 0,
             sight: 1,
+            max_temperature: 0,
             electronics: None,
             shield: None,
             weapon: None,
@@ -346,7 +347,7 @@ mod tests {
         let armed = |damage| Combat {
             weapon: Some(Weapon {
                 rounds: 1,
-                electric_beam: false,
+                beam: None,
                 burst_hold: None,
                 magazine: None,
                 damage,

@@ -37,7 +37,7 @@ fn quake_interchange() {
             damage: 100,
             range: 8.into(),
             delay: 5,
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
             magazine: None,
             harm: 2,
@@ -52,7 +52,7 @@ fn quake_interchange() {
             damage: 40,
             range: WeaponRange::from_parameters(5, true).unwrap(),
             delay: 40,
-            electric_beam: false,
+            beam: None,
             burst_hold: Some(0),
             magazine: Some(Magazine {
                 capacity: 5,

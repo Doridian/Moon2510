@@ -344,6 +344,7 @@ fn technician_interchange() {
         armor: 0,
         sight: 4,
         travel: Travel::Instant,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         weapon: None,
@@ -357,7 +358,7 @@ fn technician_interchange() {
             rounds: 1,
             harm: 2,
             magazine: None,
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
         }),
         ..plain

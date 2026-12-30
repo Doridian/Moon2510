@@ -17,6 +17,7 @@ fn opening(industry: bool) -> Session {
         armor: 0,
         sight: 10,
         travel: Travel::Instant,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         weapon: None,
@@ -30,7 +31,7 @@ fn opening(industry: bool) -> Session {
             range: 8.into(),
             harm: 2,
             magazine: None,
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
         }),
         ..plain

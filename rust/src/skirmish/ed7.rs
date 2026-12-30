@@ -9,6 +9,39 @@ const ED: Player = Player(1);
 #[cfg(test)]
 const ENEMY: Player = Player(0);
 
+#[derive(Clone, Copy, Default)]
+struct Assigned {
+    direct: u32,
+    thermal: u32,
+}
+
+impl Assigned {
+    // ED7 cannon and rocket shots bypass shields. Lasers drain them
+    // before heating the hull, or damaging HP if it has no heat limit.
+    fn needed(self, laser: bool, hp: u16, shield: u16, limit: Option<u16>) -> u32 {
+        let mut hull = u32::from(hp).saturating_sub(self.direct);
+        let charge = u32::from(shield).saturating_sub(self.thermal);
+        let excess = self.thermal.saturating_sub(u32::from(shield));
+        if let Some(limit) = limit {
+            // Only the owner sees current heat. Budget for a cold hull.
+            let heat = u32::from(limit) + 1;
+            if excess >= heat {
+                return 0;
+            }
+            if laser && hull != 0 {
+                return charge + heat - excess;
+            }
+        } else {
+            hull = hull.saturating_sub(excess);
+        }
+        if laser && hull != 0 {
+            charge + hull
+        } else {
+            hull
+        }
+    }
+}
+
 pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
     if !m.may_order(player) || m.outcome().is_some() {
         return vec![];
@@ -28,15 +61,25 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
     // Once split, each group must still intercept raids across its half of the base.
     // A shorter response radius leaves attackers among the power plants.
     let split = w.tick() >= 32_000;
+    // On an open map a distant wave is visible as soon as it spawns.
+    // Stay close enough to intercept the next raid until the final sweep.
+    let pursuit = if w.fog_enabled() {
+        if split { 48 } else { u32::MAX }
+    } else {
+        56
+    };
     // Estimate the damage already committed by ready guns this turn.
     // Prefer finishing a contact over piling more shots onto a lethal volley.
-    let mut assigned = std::collections::BTreeMap::new();
+    let mut assigned = std::collections::BTreeMap::<UnitId, Assigned>::new();
     let mut groups = [vec![], vec![]];
     for u in w
         .units()
         .filter(|u| u.player() == player && u.weapon_damage().is_some())
     {
         let unit = u.id();
+        if super::keep_beam(u, &enemies) {
+            continue;
+        }
         let empty = if player == ED {
             [w.supply_empty(unit, false), w.supply_empty(unit, true)]
         } else {
@@ -52,7 +95,7 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
             };
             usize::from(left) < crate::session::TICKS_PER_TURN
         };
-        let laser = u.weapon_damage() == Some(240);
+        let laser = u.thermal_weapon();
         let target = enemies
             .iter()
             .copied()
@@ -60,7 +103,7 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
             .filter(|e| {
                 u.firing_gap(e) == 0
                     || (player != ED && u.command().is_none() && u.firing_gap(e) <= 2)
-                    || player == ED && (u.firing_gap(e) <= 48 || !split || w.tick() >= 72_000)
+                    || player == ED && (u.firing_gap(e) <= pursuit || w.tick() >= 72_000)
             })
             .min_by_key(|e| {
                 let gap = u.firing_gap(e);
@@ -69,29 +112,37 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
                         + u32::from(u.pos().distance(e.pos()));
                     return (gap, false, false, priority, e.id());
                 }
-                let hp = u32::from(e.hp()) + u32::from(e.shield().map_or(0, |s| s.0));
-                let taken = assigned.get(&e.id()).copied().unwrap_or(0);
-                // Prefer a mount that can fire this turn unless the
-                // estimated volley already covers the target's HP.
+                let taken = assigned.get(&e.id()).copied().unwrap_or_default();
+                let needed = taken.needed(
+                    laser && !e.airborne(),
+                    e.hp(),
+                    e.shield().map_or(0, |s| s.0),
+                    e.temperature().map(|(_, limit)| limit),
+                );
                 (
                     gap,
-                    taken >= hp,
-                    taken < hp && !ready(e.airborne()),
-                    if taken < hp { hp - taken } else { taken },
+                    needed == 0,
+                    needed != 0 && !ready(e.airborne()),
+                    if needed == 0 {
+                        taken.direct + taken.thermal
+                    } else {
+                        needed
+                    },
                     e.id(),
                 )
             });
         if let Some(e) = target {
             if player == ED && u.firing_gap(e) == 0 && ready(e.airborne()) {
-                // The installed AA rockets hit aircraft for 30, the laser bypasses
-                // armor and each of the two cannon rounds deals 12 against tanks.
-                *assigned.entry(e.id()).or_insert(0) += if e.airborne() {
-                    30
+                let taken = assigned.entry(e.id()).or_default();
+                // The installed AA rockets hit aircraft for 30, and each
+                // of the two cannon rounds deals 12 against tanks.
+                if e.airborne() {
+                    taken.direct += 30;
                 } else if laser {
-                    240
+                    taken.thermal += u32::from(u.weapon_damage().expect("ground gun"));
                 } else {
-                    24
-                };
+                    taken.direct += 24;
+                }
             }
             let order = Command::Attack {
                 unit,
@@ -287,6 +338,34 @@ mod tests {
     use crate::session::Session;
     use crate::turns::{Host, MachineId, OrderSource};
     use std::io;
+
+    #[test]
+    fn heat_and_hull_damage_have_independent_lethal_thresholds() {
+        let mut volley = Assigned {
+            direct: 24,
+            thermal: 240,
+        };
+        let limit = Some(200);
+        // Exactly at the limit after 40 shield points, still alive.
+        assert_eq!(volley.needed(true, 100, 40, limit), 1);
+        assert_eq!(volley.needed(false, 100, 40, limit), 76);
+        assert_eq!(volley.needed(true, 24, 40, limit), 0);
+        volley.thermal += 1;
+        assert_eq!(volley.needed(false, 100, 40, limit), 0);
+        assert_eq!(volley.needed(true, 100, 40, limit), 0);
+    }
+
+    #[test]
+    fn laser_falls_back_to_hull_damage_after_the_shield() {
+        let volley = Assigned {
+            direct: 24,
+            thermal: 60,
+        };
+        assert_eq!(volley.needed(true, 100, 80, None), 96);
+        assert_eq!(volley.needed(false, 100, 80, None), 76);
+        assert_eq!(volley.needed(true, 100, 40, None), 56);
+        assert_eq!(volley.needed(false, 100, 40, None), 56);
+    }
 
     #[test]
     fn couriers_choose_the_nearest_surviving_depot() {

@@ -1,6 +1,5 @@
 //! CActive::own_fit_shield, recharge and own_take_shot (src/unitbase.cpp).
-//! Rank-zero volleys are instantaneous here. No electronic disable or
-//! equipment auras currently change the rate of recharge.
+//! The firing pass skips recharge on electronically disabled vehicles.
 use super::Unit;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -31,6 +30,14 @@ impl Unit {
         let Some(s) = self.combat.shield else {
             return self.charge == 0 && self.shield_ticks == 0;
         };
+        // Heat and electronic damage require a breach. Even if a hit
+        // drained the shield on tick one, each restored point needs
+        // one full period. Later hits need not reset the timer.
+        if (self.temperature > 0 || self.electronic_damage > 0)
+            && tick <= u64::from(self.charge) * u64::from(s.period)
+        {
+            return false;
+        }
         if self.charge == s.capacity {
             self.shield_ticks == 0
         } else {
@@ -63,10 +70,17 @@ impl Unit {
     pub(super) fn take_volley(&mut self, total: u16, harm: u8, rounds: u16) {
         // Quake falloff can round to zero. A full shield must retain
         // a zero timer unless the blast actually spent charge.
-        if total == 0 {
+        let amount = self.penetration(total, harm);
+        if amount == 0 {
             return;
         }
-        let mut amount = total;
+        self.damage_hull(amount, total, harm, rounds);
+    }
+
+    pub(super) fn penetration(&mut self, mut amount: u16, harm: u8) -> u16 {
+        if amount == 0 {
+            return 0;
+        }
         if let Some(s) = self.combat.shield
             && self.charge > 0
         {
@@ -79,9 +93,13 @@ impl Unit {
                     self.shield_ticks = s.period;
                 }
             } else if harm & 2 == 0 {
-                return;
+                return 0;
             }
         }
+        amount
+    }
+
+    fn damage_hull(&mut self, mut amount: u16, total: u16, harm: u8, rounds: u16) {
         // PlacedObject::take_hit applies armor only to damage that got through.
         if harm & 1 == 0 {
             let scale = u32::from(100 - self.armor());
@@ -119,7 +137,7 @@ mod tests {
         world.set_initial_profile(target, profile, 100).unwrap();
         profile.shield = None;
         profile.weapon = Some(Weapon {
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
             magazine: None,
             damage: 2,

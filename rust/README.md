@@ -74,6 +74,11 @@ ships. The owner sees **FROZEN** and a countdown. Movement, weapon
 reload and shield recharge resume when the damage falls to the limit.
 Orders stay queued. Some vehicles cannot recover from 1,024 damage.
 
+ED thermal beams deliver five pulses over 20 ticks. Damage that gets
+through a shield heats the target. **HEAT** shows your current
+temperature and the highest safe value. Crossing that limit destroys
+the unit even at full HP. Cooling removes one point every ten ticks.
+
 **DUAL** means a single gun shares its reload across ground and air
 targets. **SEPARATE AA** has its own reload and magazine. **AIM HOLD**
 shows how many ticks remain before the next target check. The gun can

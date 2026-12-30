@@ -180,6 +180,10 @@ impl World {
             || self.units().any(|u| {
                 u.layer != Layer::Surface
                     || u.hp != u.max_hp()
+                    // Ion practice uses the scripted disabled mask. This
+                    // tutorial never runs the combat pass.
+                    || u.temperature != 0
+                    || u.electronic_damage != 0
                     || u.check.is_some()
                     || u.is_outpost() != building(u.id.get())
                     || u.is_dormant()
@@ -299,6 +303,30 @@ mod tests {
             }
         }
         Session::start_salvage(w).unwrap()
+    }
+
+    #[test]
+    fn salvage_rejects_combat_damage_on_the_ion_gun() {
+        let mut w = opening().world().clone();
+        let gun = UnitId::new(10).unwrap();
+        let profile = &mut w.units.get_mut(&gun).unwrap().combat;
+        profile.max_temperature = 450;
+        profile.electronics = Some(Electronics {
+            threshold: 400,
+            recovers: false,
+        });
+        w.step().unwrap();
+        let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot());
+        let w = restore(&w).unwrap();
+        for (heat, cooling, damage) in [(1, 10, 0), (0, 0, 1)] {
+            let mut forged = w.clone();
+            let u = forged.units.get_mut(&gun).unwrap();
+            u.temperature = heat;
+            u.cooling = cooling;
+            u.electronic_damage = damage;
+            assert!(forged.validate_salvage().is_err());
+            assert!(matches!(restore(&forged), Err(Error::InvalidSnapshot)));
+        }
     }
 
     #[test]

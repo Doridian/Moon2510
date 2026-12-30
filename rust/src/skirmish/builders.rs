@@ -10,6 +10,7 @@ fn hull(max_hp: u16, sight: u8) -> Combat {
         max_hp,
         armor: 0,
         sight,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         weapon: None,
@@ -45,7 +46,7 @@ fn recipe() -> Recipe {
             combat: Combat {
                 weapon: Some(Weapon {
                     rounds: 1,
-                    electric_beam: false,
+                    beam: None,
                     burst_hold: None,
                     magazine: None,
                     damage: 18,

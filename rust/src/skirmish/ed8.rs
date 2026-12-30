@@ -1,4 +1,4 @@
-//! Strike the nearest enemy structures, then send support vehicles
+//! Overheat enemy structures, then send support vehicles
 //! to the centers shown by the second briefing.
 use crate::objective::Ed8;
 use crate::turns::ORDERS_PER_MACHINE;
@@ -74,10 +74,9 @@ pub fn ed8_orders(w: &World, player: Player, m: Ed8) -> Vec<Command> {
         if m.enabled()[2] {
             capture(w, &mut commands, (10..14).filter_map(|i| w.ed8_point(i)));
         } else {
+            // A single factory tank needs over 100 volleys to overheat
+            // a large building. Keep all available factories supplied.
             super::ed6::economy(w, &mut commands, 75);
-            if w.ed8_armed() >= 20 {
-                commands.retain(|cmd| !matches!(cmd, Command::Produce { .. }));
-            }
         }
     }
     let enemies = w
@@ -85,21 +84,77 @@ pub fn ed8_orders(w: &World, player: Player, m: Ed8) -> Vec<Command> {
         .filter(|u| w.hostile(player, u.player()))
         .filter(|u| player != ED || u.building().is_some() || u.weapon_damage().is_some())
         .collect::<Vec<_>>();
+    // With a complete map, converge on the district around the fourth
+    // briefing marker. Under fog, stay close to local contacts instead
+    // of crossing the map each time a scout reveals a new structure.
+    let front = if player == ED && !w.fog_enabled() {
+        w.ed8_point(3).and_then(|marker| {
+            enemies
+                .iter()
+                .filter(|e| e.building().is_some())
+                .min_by_key(|e| (e.pos().distance(marker), e.id()))
+                .map(|e| e.pos())
+        })
+    } else {
+        None
+    };
     for u in w
         .units()
         .filter(|u| u.player() == player && u.weapon_damage().is_some())
     {
         let unit = u.id();
+        let current = match u.command() {
+            Some(Command::Attack { target, .. }) => Some(target),
+            _ => None,
+        };
+        if super::keep_beam(u, &enemies) {
+            continue;
+        }
         let target = enemies
             .iter()
             .filter(|e| {
-                u.can_attack(e) && (player != ED || e.building().is_some() || u.firing_gap(e) <= 1)
+                u.can_attack(e) && (player != ED || e.building().is_some() || u.firing_gap(e) <= 32)
             })
             .min_by_key(|e| {
+                if player != ED {
+                    return (
+                        u32::from(u.pos().distance(e.pos()).saturating_sub(u.range())),
+                        u32::from(e.weapon_damage().is_none()),
+                        false,
+                        u32::from(e.hp()),
+                        e.id(),
+                    );
+                }
+                // Engage the fast gunships before their tanks arrive. Nearby
+                // defenders converge on the raid, then resume the siege.
+                let class = if e.airborne() {
+                    0
+                } else if e.building().is_none() {
+                    1
+                } else {
+                    2
+                };
+                let cost = if e.airborne() || !u.thermal_weapon() {
+                    u32::from(e.hp())
+                } else {
+                    // Only the hull's fixed limit is known to an attacker.
+                    u32::from(e.temperature().map_or(e.hp(), |(_, limit)| limit))
+                        + u32::from(e.shield().map_or(0, |s| s.0))
+                };
+                // Keep firing at structures already in range. Units on
+                // the move approach the same group of buildings.
+                let mut gap = u.firing_gap(e);
+                if gap > 0
+                    && e.building().is_some()
+                    && let Some(at) = front
+                {
+                    gap = 1 + u32::from(e.pos().distance(at));
+                }
                 (
-                    u.pos().distance(e.pos()).saturating_sub(u.range()),
-                    e.weapon_damage().is_none(),
-                    e.hp(),
+                    class,
+                    gap,
+                    !e.airborne() && current != Some(e.id()),
+                    cost,
                     e.id(),
                 )
             });
@@ -211,7 +266,7 @@ mod tests {
             assert_eq!(m.outcome(), Some(true));
             results.push(m.result_tick());
         }
-        assert_eq!(results, [Some(35_400), Some(21_866)]);
+        assert_eq!(results, [Some(73_780), Some(66_710)]);
         Ok(())
     }
 }

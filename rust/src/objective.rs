@@ -724,6 +724,7 @@ mod tests {
             max_hp: 1,
             sight: 2,
             armor: 0,
+            max_temperature: 0,
             electronics: None,
             shield: None,
             weapon: Some(crate::world::Weapon::test_gun()),

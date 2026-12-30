@@ -14,6 +14,7 @@ mod defense_air;
 mod design;
 mod economy;
 mod electronics;
+mod thermal;
 pub(crate) use electronics::Electronics;
 mod ed1;
 mod ed10;
@@ -249,6 +250,7 @@ impl Role {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Combat {
     pub max_hp: u16,
+    pub max_temperature: u16,
     pub armor: u8,
     pub sight: u8,
     pub travel: Travel,
@@ -267,8 +269,7 @@ pub(crate) struct Weapon {
     /// Imported weapons poll after this many sustained-shot ticks.
     /// None keeps the synthetic per-tick checks.
     pub burst_hold: Option<u8>,
-    /// LC electric beams divide one volley into three timed pulses.
-    pub electric_beam: bool,
+    pub beam: Option<Beam>,
     pub magazine: Option<Magazine>,
     /// Low three harm_kinds bits from AmmunitionValues.
     pub harm: u8,
@@ -283,15 +284,21 @@ impl Weapon {
             range: 3.into(),
             delay: 5,
             harm: 2,
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
             magazine: None,
         }
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Beam {
+    Electric,
+    Thermal,
+}
+
 struct Volley {
-    electric: bool,
+    beam: Option<Beam>,
     target: UnitId,
     damage: u16,
     rounds: u16,
@@ -304,6 +311,7 @@ impl Combat {
         armor: 0,
         sight: 2,
         travel: Travel::Instant,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         weapon: None,
@@ -345,6 +353,8 @@ pub struct Unit {
     hp: u16,
     charge: u16,
     shield_ticks: u8,
+    temperature: u16,
+    cooling: u8,
     electronic_damage: u16,
     rounds: u16,
     ammo_ticks: u16,
@@ -367,6 +377,8 @@ impl Unit {
         self.hp = combat.max_hp;
         self.charge = combat.shield.map_or(0, |s| s.capacity);
         self.shield_ticks = 0;
+        self.temperature = 0;
+        self.cooling = 0;
         self.electronic_damage = 0;
         self.rounds = combat.magazine().map_or(0, |m| m.capacity);
         self.ammo_ticks = 0;
@@ -1117,6 +1129,8 @@ impl World {
                 hp: role.max_hp(),
                 charge: 0,
                 shield_ticks: 0,
+                temperature: 0,
+                cooling: 0,
                 electronic_damage: 0,
                 rounds: 0,
                 ammo_ticks: 0,
@@ -1537,6 +1551,7 @@ impl World {
                 }
             });
             for unit in self.units.values_mut() {
+                unit.cool();
                 unit.recover_electronics();
             }
             self.move_units();
@@ -1653,7 +1668,7 @@ impl World {
                 checks.insert(id, check);
             }
             let weapon = auxiliary.or(unit.combat.weapon);
-            let (damage, rounds, harm) = if let Some(beam) = weapon.filter(|gun| gun.electric_beam)
+            let (damage, rounds, harm) = if let Some(beam) = weapon.filter(|gun| gun.beam.is_some())
             {
                 let pulse = beam.beam_damage(check);
                 if pulse == 0 && !fire {
@@ -1676,7 +1691,7 @@ impl World {
                     m.strike(damage);
                 } else {
                     hits.push(Volley {
-                        electric: weapon.is_some_and(|w| w.electric_beam),
+                        beam: weapon.and_then(|w| w.beam),
                         target,
                         damage,
                         rounds,
@@ -1703,7 +1718,11 @@ impl World {
         let mut electrical = Vec::new();
         for hit in hits {
             let target = self.units.get_mut(&hit.target).expect("live volley target");
-            if hit.electric && hit.damage > target.charge {
+            if hit.beam == Some(Beam::Thermal) && target.combat.max_temperature != 0 {
+                target.take_heat(hit.damage);
+                continue;
+            }
+            if hit.beam == Some(Beam::Electric) && hit.damage > target.charge {
                 electrical.push((hit.target, hit.damage - target.charge));
             }
             target.take_volley(hit.damage, hit.harm, hit.rounds);

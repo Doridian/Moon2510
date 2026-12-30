@@ -58,6 +58,7 @@ fn opening(ambush: bool) -> (Session, Command) {
         max_hp: 150,
         armor: 0,
         sight: 2,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         weapon: None,
@@ -65,7 +66,7 @@ fn opening(ambush: bool) -> (Session, Command) {
     let armed = |damage| Combat {
         weapon: Some(Weapon {
             rounds: 1,
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
             damage,
             range: 5.into(),

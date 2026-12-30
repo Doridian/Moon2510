@@ -1403,7 +1403,13 @@ impl super::App {
                 );
             }
         }
-        c.text(c.w - 256., y + 19., "SPACE  NEXT TURN", 1.6, GOLD);
+        // This column stays clear of electronics, supply and build panels.
+        let heat = selected.and_then(|id| crate::terminal::thermal_status(world.unit(id)?, player));
+        let turn_y = if heat.is_some() { y + 8. } else { y + 19. };
+        c.text(c.w - 256., turn_y, "SPACE  NEXT TURN", 1.6, GOLD);
+        if let Some(status) = heat {
+            c.text(c.w - 256., y + 25., &status, 1.5, 0xff9061);
+        }
         if self.orbital_menu(state) {
             self.orbital_panel(c, world);
             return;

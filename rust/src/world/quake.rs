@@ -182,7 +182,7 @@ impl World {
                     if d < reach && 2 * d + 1 == u32::from(age) {
                         let damage = (reach - d) * u32::from(weapon.damage) / reach;
                         hits.push(super::Volley {
-                            electric: false,
+                            beam: None,
                             target: u.id,
                             damage: damage as u16,
                             rounds: 1,
@@ -261,7 +261,7 @@ mod tests {
             damage: 40,
             range: WeaponRange::from_parameters(5, true).unwrap(),
             delay: 40,
-            electric_beam: false,
+            beam: None,
             burst_hold: Some(0),
             magazine: Some(Magazine {
                 capacity: rounds,

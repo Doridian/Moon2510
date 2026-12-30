@@ -62,8 +62,44 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 86, world snapshot 86, save format 3 and TCP protocol 9 are in use.
+Rules 87, world snapshot 87, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Thermal beams at rules 87
+
+- [Thermal beams](DRIFT.md#thermal-beams-at-rules-87) split each
+  projectile into five pulses. Heat through shields can destroy a hull
+  with full HP. The client shows the owner its temperature and limit.
+- The [artillery replay](src/world/lc3/tests.rs) saves at tick 295 with
+  both a thermal and an electrical attack in progress. At 296 one hull
+  cools before taking the next pulse. It survives at the exact limit at
+  305 and dies at 318. Tests reject forged hull limits in LC3 and ED10.
+- With electrical shutdown enabled, the full UCS campaign and its
+  optional shipment passed after the first rules 86 push.
+- The ED pilots finish a paid burst before retargeting. They use hull
+  limits and visible shields to plan shots. Current enemy heat stays
+  private. On seed 12 the following missions won in both modes.
+
+  | Mission | With fog | Open map | Change |
+  | --- | ---: | ---: | --- |
+  | ED7 | 72,287 | 72,186 | Limit pursuit on an open map so the army can intercept the next wave. All 19 waves matched the script with fog. |
+  | ED8 | 73,780 | 66,710 | Maintain production and group the open-map advance around the fourth marker. The script confirmed four captures from 73,477 to 73,780. |
+  | ED10 | 39,706 | 36,575 | Expand to eight factories and reposition before timed raids. The script confirmed waves at 15,824 and 30,324. |
+
+- [Recovery checks](tests/recovery_cli.rs) now inspect two ED7 refills
+  from tick 3,021 and a follow-up at 3,028, the first ED8 center changing
+  owner at 73,477 and two ED10 refills on ticks 5,523 and 5,524.
+
+- In UCS9, walkers back off between shots, guard the commander and
+  sweep explored territory. Allied lasers cover the northern approach.
+  The script matched UCS9 victory at 41,112 and UCS10 at 52,924.
+  All six installed campaign checks and all seven ED7, ED8 and ED10
+  host recovery cases passed.
+- Strict Clippy and 602 library tests passed on Apple silicon and
+  x86-64 Linux. All 246 generated files matched byte for byte. Mixed
+  playback passed 52 cases and both recovery tests. Live Mac to Linux
+  to Mac flight matched for 200 ticks. All three peers also passed
+  the ED6 handoff run. Mac passed 104 graphics client tests.
 
 ### Electrical shutdown at rules 86
 

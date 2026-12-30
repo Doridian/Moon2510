@@ -18,6 +18,7 @@ fn opening_on(size: u16) -> Session {
         armor: 0,
         sight: 3,
         travel: Travel::Instant,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         weapon: None,
@@ -25,7 +26,7 @@ fn opening_on(size: u16) -> Session {
     let armed = |damage| Combat {
         weapon: Some(Weapon {
             rounds: 1,
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
             damage,
             delay: 5,

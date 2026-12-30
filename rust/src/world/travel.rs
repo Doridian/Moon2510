@@ -204,6 +204,7 @@ mod tests {
                 deep: 13,
             },
             weapon: None,
+            max_temperature: 0,
             electronics: None,
             shield: None,
         };

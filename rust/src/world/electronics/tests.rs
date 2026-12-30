@@ -9,7 +9,7 @@ fn beam(damage: u16) -> Weapon {
         damage,
         delay: 21,
         harm: 5,
-        electric_beam: true,
+        beam: Some(crate::world::Beam::Electric),
         burst_hold: Some(9),
         magazine: Some(Magazine {
             capacity: 4,

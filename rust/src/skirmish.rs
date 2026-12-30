@@ -77,6 +77,16 @@ use crate::world::{Building, Command, Player, Pos, Unit, World};
 use std::cmp::Reverse;
 use std::io;
 
+// A burst spends its ammunition at launch. An empty gun can still
+// land subsequent pulses if the same contact stays visible and in range.
+fn keep_beam(unit: &Unit, contacts: &[&Unit]) -> bool {
+    unit.sustaining_beam()
+        && matches!(unit.command(), Some(Command::Attack { target, .. })
+        if contacts.iter().any(|e| {
+            e.id() == target && unit.can_attack(e) && unit.firing_gap(e) == 0
+        }))
+}
+
 /// Give a requested delivery a site. Spend from the surface balance
 /// before the rest of the economy queues vehicles. A replacement must
 /// be paid for in full if the original pad is destroyed.

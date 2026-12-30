@@ -17,7 +17,7 @@ fn gun(damage: u16) -> Weapon {
         delay: 40,
         range: 8.into(),
         harm: 2,
-        electric_beam: false,
+        beam: None,
         burst_hold: Some(3),
         magazine: Some(Magazine {
             capacity: 4,
@@ -33,6 +33,7 @@ fn exercise(main: bool, air: AirWeapon) -> (World, UnitId, UnitId) {
         max_hp: 500,
         armor: 0,
         sight: 5,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         travel: Travel::Vehicle { straight: 2 },
@@ -110,7 +111,7 @@ fn skirmish_beam_cannot_start_before_the_shooter_finishes_takeoff() {
     let beam = Weapon {
         rounds: 2,
         harm: 5,
-        electric_beam: true,
+        beam: Some(crate::world::Beam::Electric),
         burst_hold: Some(9),
         ..gun(146)
     };

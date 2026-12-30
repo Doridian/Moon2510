@@ -265,6 +265,7 @@ impl World {
             && saved.shapes == initial.shapes
             && saved.aa == initial.aa
             && saved.battery == initial.battery
+            && self.matches_placements(opening, None)
     }
 
     pub(super) fn validate_ed10(&self) -> Result<(), Error> {
@@ -540,6 +541,11 @@ mod tests {
         mutate(&mut bad);
         assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
     }
+    fn change_outpost_limit(w: &mut World) {
+        let outpost = w.units.get_mut(&UnitId::new(61).unwrap()).unwrap();
+        assert!(outpost.is_outpost());
+        outpost.combat.max_temperature ^= 1;
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
@@ -578,6 +584,9 @@ mod tests {
             gun.damage += gun.rounds;
             check(&changed);
         }
+        let mut changed = w.clone();
+        change_outpost_limit(&mut changed);
+        check(&changed);
         let mut goal = game.objective();
         advance(&mut w, &mut goal, 15824);
         restore(&mut w, &mut goal);
@@ -768,6 +777,7 @@ mod tests {
     #[test]
     fn blocked_courier_launch_preserves_first_raid_ids() {
         let (mut w, mut g) = opening();
+        let initial = w.clone();
         let [base, blocker, courier, bomber] =
             [9, 41, INITIAL + 1, INITIAL + 4].map(|n| UnitId::new(n).unwrap());
         // Every exit is occupied. Save the finished helicopter, then open
@@ -792,9 +802,18 @@ mod tests {
         assert_eq!(w.units[&courier].pos, exit);
         assert_eq!(w.supply_payload(courier), Some(500));
         assert_eq!(w.ed10_arrival(&w.units[&courier]), None);
+        assert!(w.matches_air_roster(&initial));
         advance(&mut w, &mut g, 15824);
         restore(&mut w, &mut g);
         assert_eq!(w.ed10_arrival(&w.units[&bomber]), Some(2));
+        assert!(w.matches_air_roster(&initial));
+        // Neither the casualty nor the new IDs relax the checks on
+        // surviving LC outposts, which are outside the supply roster.
+        let mut forged = w.clone();
+        change_outpost_limit(&mut forged);
+        let forged = World::restore(w.land().clone(), &forged.snapshot()).unwrap();
+        assert!(forged.matches_supply(&initial));
+        assert!(!forged.matches_air_roster(&initial));
         reject(&w, |x| x.finale.as_mut().unwrap().waves[0].after -= 1);
         eliminate(&mut w, &mut g, |u| u.id == courier);
         restore(&mut w, &mut g);

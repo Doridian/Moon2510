@@ -4,8 +4,8 @@
 use crate::mesh::Footprint;
 use crate::session::{invalid, take};
 use crate::world::{
-    AirWeapon, Building, Combat, Electronics, Magazine, Plan, Product, Recipe, Shield, Travel,
-    Weapon, WeaponRange,
+    AirWeapon, Beam, Building, Combat, Electronics, Magazine, Plan, Product, Recipe, Shield,
+    Travel, Weapon, WeaponRange,
 };
 use std::{collections::BTreeMap, io, sync::Arc};
 
@@ -176,6 +176,7 @@ enum Stats {
     Hull {
         max_hp: u16,
         armor: u8,
+        max_temperature: u16,
         max_electronics: u32,
         recovers: bool,
         travel: Option<Travel>,
@@ -368,6 +369,8 @@ impl<'a> Reader<'a> {
             Stats::Hull {
                 max_hp,
                 armor: armor as u8,
+                max_temperature: u16::try_from(word(17)?)
+                    .map_err(|_| invalid("maximum temperature overflow"))?,
                 max_electronics: word(18)?,
                 recovers: word(19)? & 1 != 0,
                 travel,
@@ -1324,6 +1327,7 @@ impl Parameters {
         let Stats::Hull {
             max_hp,
             armor,
+            max_temperature,
             max_electronics,
             recovers,
             travel,
@@ -1362,6 +1366,7 @@ impl Parameters {
         let mut profile = Combat {
             max_hp,
             armor,
+            max_temperature,
             travel: travel.ok_or_else(|| invalid("stationary vehicle cannot move"))?,
             sight: object.sight,
             shield,
@@ -1462,12 +1467,14 @@ impl Parameters {
         };
         // Shot::choose_tick_function uses the selected ammunition, while
         // Weapon::fire uses the mount's firing kind to schedule the burst.
-        let electric_beam = *shot_kind == Some(3);
-        if electric_beam && (*kind, *burst, *harm) != (3, 8, 5) {
-            return Err(invalid(
-                "unsupported electric beam firing mode, duration or harm",
-            ));
-        }
+        let beam = match (*shot_kind, *kind, *burst, *harm) {
+            (Some(1), 1, 20, 5) => Some(Beam::Thermal),
+            (Some(3), 3, 8, 5) => Some(Beam::Electric),
+            (Some(1 | 3), ..) => {
+                return Err(invalid("unsupported beam firing mode, duration or harm"));
+            }
+            _ => None,
+        };
         // Weapon::weapon_range scales kinds 8 and 17 by 3/4, with half
         // a tile of tolerance.
         let range = WeaponRange::from_parameters(
@@ -1517,7 +1524,7 @@ impl Parameters {
             range,
             delay: delay as u8,
             burst_hold: Some(hold as u8),
-            electric_beam,
+            beam,
             damage: volley as u16,
             harm: (*harm & 7) as u8,
         }))
@@ -1646,6 +1653,9 @@ pub(crate) mod tests {
         assert_eq!((tank.price, tank.ticks), (2600, 2800));
         assert_eq!(tank.combat.shield.unwrap().capacity, 1800);
         assert_eq!(tank.combat.weapon.unwrap().damage, 240);
+        assert_eq!(tank.combat.weapon.unwrap().beam, Some(Beam::Thermal));
+        assert_eq!(tank.combat.max_temperature, 450);
+        assert_eq!(p.combat("EDBMI", &[])?.max_temperature, 25_000);
         assert_eq!(
             tank.combat.electronics,
             Some(Electronics {
@@ -1694,6 +1704,29 @@ pub(crate) mod tests {
             })
         );
         assert_eq!(p.combat("UCSUBS2", &[])?.electronics, None);
+        Ok(())
+    }
+
+    #[test]
+    fn hull_temperature_uses_checked_word_17() -> io::Result<()> {
+        for kind in [VEHICLE, BUILDING] {
+            let parse = |temperature| {
+                let mut bytes = group(1);
+                let mut hull = [0; 82];
+                hull[0] = kind;
+                hull[14] = 100;
+                hull[17] = temperature;
+                hull[31] = 1;
+                entry(&mut bytes, b"hull", &hull, None);
+                bytes.extend([0; 8]);
+                Parameters::parse(&bytes)
+            };
+            for limit in [0, 450, u16::MAX] {
+                let combat = parse(u32::from(limit))?.combat("hull", &[])?;
+                assert_eq!(combat.max_temperature, limit);
+            }
+            assert!(parse(65_536).is_err());
+        }
         Ok(())
     }
 
@@ -2375,8 +2408,8 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn electric_beams_require_matching_selected_ammunition_and_firing_mode() -> io::Result<()> {
-        let mut bytes = group(7);
+    fn beams_require_matching_selected_ammunition_and_firing_mode() -> io::Result<()> {
+        let mut bytes = group(11);
         let mut gun = [0; 37];
         gun[0] = WEAPON;
         gun[26..33].copy_from_slice(&[3, 1, 6, 0, 0, 12, 1]);
@@ -2389,6 +2422,10 @@ pub(crate) mod tests {
             ("long", 3, 9, 5),
             ("wrong_harm", 3, 8, 4),
             ("extra_bits", 3, 8, 13),
+            ("thermal", 1, 20, 5),
+            ("short", 1, 19, 5),
+            ("thermal_harm", 1, 20, 4),
+            ("thermal_bits", 1, 20, 13),
         ] {
             let mut round = [0; 36];
             round[0] = AMMUNITION;
@@ -2402,19 +2439,30 @@ pub(crate) mod tests {
         let p = Parameters::parse(&bytes)?;
         let beam = &p.object("beam").unwrap().stats;
         let ordinary = p.weapon(beam, GROUND)?.unwrap();
-        assert!(!ordinary.electric_beam);
+        assert_eq!(ordinary.beam, None);
         let electric = p.weapon_with_ammo(beam, GROUND, Some("electric"))?.unwrap();
         assert_eq!(
             electric,
             Weapon {
-                electric_beam: true,
+                beam: Some(Beam::Electric),
                 ..ordinary
             }
         );
-        for key in ["long", "wrong_harm", "extra_bits"] {
+        for key in ["long", "wrong_harm", "extra_bits", "thermal"] {
             assert!(p.weapon_with_ammo(beam, GROUND, Some(key)).is_err());
         }
-        assert!(p.weapon(&p.object("other").unwrap().stats, GROUND).is_err());
+        let other = &p.object("other").unwrap().stats;
+        assert!(p.weapon(other, GROUND).is_err());
+        let thermal = p.weapon_with_ammo(other, GROUND, Some("thermal"))?.unwrap();
+        assert_eq!(thermal.beam, Some(Beam::Thermal));
+        assert_eq!((thermal.burst_hold, thermal.delay), (Some(21), 33));
+        let ordinary = p
+            .weapon_with_ammo(other, GROUND, Some("ordinary"))?
+            .unwrap();
+        assert_eq!(ordinary.beam, None);
+        for key in ["short", "thermal_harm", "thermal_bits"] {
+            assert!(p.weapon_with_ammo(other, GROUND, Some(key)).is_err());
+        }
         Ok(())
     }
 
@@ -2575,6 +2623,7 @@ pub(crate) mod tests {
         let p = crate::archive::Archive::open(std::path::Path::new(&dir))?.parameters()?;
         let mut counts = [0; 5];
         let mut electric_beams = 0;
+        let mut thermal_beams = 0;
         for object in p.entries.values().flatten() {
             let Some(gun) = p.weapon(&object.stats, GROUND | AIR)? else {
                 continue;
@@ -2585,14 +2634,16 @@ pub(crate) mod tests {
                 assert_eq!(magazine.cost, gun.rounds);
             }
             counts[usize::from(gun.rounds)] += 1;
-            electric_beams += usize::from(gun.electric_beam);
+            electric_beams += usize::from(gun.beam == Some(Beam::Electric));
+            thermal_beams += usize::from(gun.beam == Some(Beam::Thermal));
         }
         assert_eq!(counts, [0, 122, 65, 4, 9]);
         assert_eq!(electric_beams, 11);
+        assert_eq!(thermal_beams, 15);
         let beam = p
             .weapon(&p.object("LCWHL2").unwrap().stats, GROUND)?
             .unwrap();
-        assert!(beam.electric_beam);
+        assert_eq!(beam.beam, Some(Beam::Electric));
         assert_eq!((beam.rounds, beam.damage, beam.harm), (2, 146, 5));
         assert_eq!((beam.burst_hold, beam.delay), (Some(9), 21));
         for (key, rounds, total) in [

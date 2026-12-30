@@ -274,6 +274,7 @@ fn synchronized_guns_preserve_each_shot_and_parallel_reload() {
         max_hp: 500,
         armor: 20,
         sight: 4,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         travel: crate::world::Travel::Vehicle { straight: 8 },

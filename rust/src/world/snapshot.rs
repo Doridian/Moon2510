@@ -3,7 +3,7 @@
 use super::production::{Production, QUEUE_LIMIT};
 use super::quake::{Gun, Quake};
 use super::shaft::{Shaft, ShaftState};
-use super::{AirDefense, AirWeapon, Flight, Layer, Travel, VehicleKind};
+use super::{AirDefense, AirWeapon, Beam, Flight, Layer, Travel, VehicleKind};
 use super::{
     Building, CARGO_CAPACITY, Combat, Error, Magazine, Order, Plan, Player, Pos, Product, Recipe,
     Role, Scenario, Shield, Unit, UnitId, Weapon, World,
@@ -11,9 +11,11 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x56";
+const VERSION: &[u8; 4] = b"M25\x57";
 // The low three bits of the damage byte are ammunition effects.
+const HARM: u8 = 0b111;
 const ELECTRIC_BEAM: u8 = 1 << 3;
+const THERMAL_BEAM: u8 = 1 << 4;
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -84,6 +86,10 @@ impl World {
             }
             if unit.combat.electronics.is_some() {
                 bytes.extend(unit.electronic_damage.to_le_bytes());
+            }
+            if unit.combat.max_temperature != 0 {
+                bytes.extend(unit.temperature.to_le_bytes());
+                bytes.push(unit.cooling);
             }
             if unit.combat.magazine().is_some() {
                 bytes.extend(unit.rounds.to_le_bytes());
@@ -678,6 +684,7 @@ impl World {
         }
         for unit in world.units() {
             if !unit.valid_electronics(world.tick)
+                || !unit.valid_temperature(world.tick)
                 || unit.electronic_damage != 0 && world.quake_gun(unit.id)
                 || !world.valid_fire_check(unit)
                 || !world.valid_flight(unit)
@@ -1502,14 +1509,23 @@ impl Reader<'_> {
     }
 
     pub(super) fn weapon(&mut self, flags: u8) -> Result<Weapon, Error> {
-        let mut weapon = Weapon {
-            rounds: u16::from_le_bytes(self.take()?),
-            damage: u16::from_le_bytes(self.take()?),
-            range: super::WeaponRange::from_half_tiles(u16::from_le_bytes(self.take()?))
-                .ok_or(Error::InvalidSnapshot)?,
-            delay: self.take::<1>()?[0],
-            harm: self.take::<1>()?[0],
-            electric_beam: false,
+        let rounds = u16::from_le_bytes(self.take()?);
+        let damage = u16::from_le_bytes(self.take()?);
+        let range = super::WeaponRange::from_half_tiles(u16::from_le_bytes(self.take()?))
+            .ok_or(Error::InvalidSnapshot)?;
+        let [delay, effects] = self.take()?;
+        let weapon = Weapon {
+            rounds,
+            damage,
+            range,
+            delay,
+            harm: effects & HARM,
+            beam: match effects & !HARM {
+                0 => None,
+                ELECTRIC_BEAM => Some(Beam::Electric),
+                THERMAL_BEAM => Some(Beam::Thermal),
+                _ => return Err(Error::InvalidSnapshot),
+            },
             burst_hold: if flags & 16 != 0 {
                 Some(self.take::<1>()?[0])
             } else {
@@ -1525,8 +1541,6 @@ impl Reader<'_> {
                 None
             },
         };
-        weapon.electric_beam = weapon.harm & ELECTRIC_BEAM != 0;
-        weapon.harm &= !ELECTRIC_BEAM;
         if !weapon.valid_harm() {
             return Err(Error::InvalidSnapshot);
         }
@@ -1563,6 +1577,7 @@ impl Reader<'_> {
 
     pub(super) fn combat(&mut self) -> Result<Combat, Error> {
         let max_hp = u16::from_le_bytes(self.take()?);
+        let max_temperature = u16::from_le_bytes(self.take()?);
         let [armor, sight, flags] = self.take()?;
         if flags & 1 == 0 && flags & (4 | 16) != 0 {
             return Err(Error::InvalidSnapshot);
@@ -1588,6 +1603,7 @@ impl Reader<'_> {
         }
         Ok(Combat {
             max_hp,
+            max_temperature,
             armor,
             sight,
             travel,
@@ -1658,6 +1674,11 @@ impl Reader<'_> {
         } else {
             0
         };
+        let (temperature, cooling) = if combat.max_temperature != 0 {
+            (u16::from_le_bytes(self.take()?), self.take::<1>()?[0])
+        } else {
+            (0, 0)
+        };
         let (rounds, ammo_ticks) = if combat.magazine().is_some() {
             (
                 u16::from_le_bytes(self.take()?),
@@ -1678,6 +1699,8 @@ impl Reader<'_> {
             charge,
             shield_ticks,
             electronic_damage,
+            temperature,
+            cooling,
             rounds,
             ammo_ticks,
             travel_progress: if combat.travel == Travel::Instant {
@@ -1817,10 +1840,12 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
     bytes.extend(w.rounds.to_le_bytes());
     bytes.extend(w.damage.to_le_bytes());
     bytes.extend(w.range.half_tiles().to_le_bytes());
-    bytes.extend([
-        w.delay,
-        w.harm | if w.electric_beam { ELECTRIC_BEAM } else { 0 },
-    ]);
+    let beam = match w.beam {
+        None => 0,
+        Some(Beam::Electric) => ELECTRIC_BEAM,
+        Some(Beam::Thermal) => THERMAL_BEAM,
+    };
+    bytes.extend([w.delay, w.harm | beam]);
     if let Some(hold) = w.burst_hold {
         bytes.push(hold);
     }
@@ -1833,6 +1858,7 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
 
 pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
     bytes.extend(combat.max_hp.to_le_bytes());
+    bytes.extend(combat.max_temperature.to_le_bytes());
     bytes.push(combat.armor);
     bytes.push(combat.sight);
     let movement = match combat.travel {
@@ -1888,6 +1914,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn beam_tags_are_exclusive_and_preserve_the_ammunition_effects() {
+        for (beam, hold, tag) in [
+            (None, 21, 0),
+            (Some(Beam::Electric), 9, 0x08),
+            (Some(Beam::Thermal), 21, 0x10),
+        ] {
+            let gun = Weapon {
+                beam,
+                harm: 5,
+                delay: 21,
+                burst_hold: Some(hold),
+                ..Weapon::test_gun()
+            };
+            let mut bytes = Vec::new();
+            write_mount(&mut bytes, gun);
+            assert_eq!(bytes[8], tag | 5);
+            let mut input = Reader(&bytes);
+            assert_eq!(input.mount().unwrap(), gun);
+            assert!(input.0.is_empty());
+            for extra in [0x18, 0x20, 0x40, 0x80] {
+                bytes[8] = tag | extra | 5;
+                assert!(Reader(&bytes).mount().is_err());
+            }
+        }
+    }
+
+    #[test]
     fn ship_and_amphibious_profiles_have_one_encoding_per_depth_pair() {
         for (shallow, deep) in [(0, 16), (9, 0), (9, 16)] {
             for (travel, tag) in [
@@ -1903,6 +1956,7 @@ mod tests {
             ] {
                 let profile = Combat {
                     max_hp: 300,
+                    max_temperature: 500,
                     armor: 25,
                     sight: 3,
                     travel,
@@ -1912,7 +1966,8 @@ mod tests {
                 };
                 let mut bytes = Vec::new();
                 write_combat(&mut bytes, profile);
-                assert_eq!(bytes[4], tag);
+                assert_eq!(bytes[2..4], profile.max_temperature.to_le_bytes());
+                assert_eq!(bytes[6], tag);
                 let mut input = Reader(&bytes);
                 assert_eq!(input.combat().unwrap(), profile);
                 assert!(input.0.is_empty());
@@ -1923,17 +1978,17 @@ mod tests {
                 // missing electronics data and diagonal travel overflow.
                 for flags in [tag | VEHICLE, AMPHIBIOUS | SHIP, tag | ELECTRONICS] {
                     let mut bad = bytes.clone();
-                    bad[4] = flags;
+                    bad[6] = flags;
                     assert!(Reader(&bad).combat().is_err());
                 }
-                for offset in (5..bytes.len()).step_by(2) {
+                for offset in (7..bytes.len()).step_by(2) {
                     let mut bad = bytes.clone();
                     bad[offset + 1] = 255;
                     assert!(Reader(&bad).combat().is_err());
                 }
                 if tag == AMPHIBIOUS {
                     let mut bad = bytes.clone();
-                    bad[5] = 0;
+                    bad[7] = 0;
                     assert!(Reader(&bad).combat().is_err());
                 }
                 let water = bytes.len() - 4;

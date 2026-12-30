@@ -13,11 +13,12 @@ fn combat(damage: u16) -> Combat {
         max_hp: 1,
         armor: 0,
         sight: 2,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         weapon: Some(Weapon {
             rounds: 1,
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
             magazine: None,
             damage,
@@ -43,6 +44,7 @@ fn setup(attackers: u16) -> (Session, Vec<UnitId>, Vec<UnitId>) {
         ENTRY,
         TARGET,
         [2, 3, 4].map(|damage| Combat {
+            max_temperature: 0,
             electronics: None,
             shield: Some(Shield {
                 capacity: 10 * damage,

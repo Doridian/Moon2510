@@ -15,6 +15,7 @@ fn start(pad: bool) -> Session {
         armor: 0,
         sight: 1,
         travel: Travel::Instant,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         weapon: None,
@@ -22,7 +23,7 @@ fn start(pad: bool) -> Session {
     let soldier = Combat {
         weapon: Some(Weapon {
             rounds: 1,
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
             magazine: None,
             damage: 50,
@@ -52,16 +53,7 @@ fn start(pad: bool) -> Session {
         },
     };
     if pad {
-        w.allow_ucs_pad(Plan {
-            ticks: 500,
-            combat: Combat {
-                max_hp: 300,
-                sight: 2,
-                ..building
-            },
-            ..plan(0)
-        })
-        .unwrap();
+        w.allow_ucs_pad(construction::SURFACE_PAD).unwrap();
     }
     let human = w.spawn(Player(1), Pos { x: 6, y: 8 }).unwrap();
     w.set_initial_profile(human, soldier, 100).unwrap();
@@ -140,15 +132,7 @@ fn landing_zone_charges_once_and_releases_the_site_on_loss() {
     };
     let initial = w.credits(OWNER);
     assert_eq!(w.issue(OWNER, construct(7)), Err(Error::WrongUnitType));
-    w.landing = Some(Plan {
-        ticks: 500,
-        combat: Combat {
-            max_hp: 300,
-            sight: 2,
-            ..w.kit.unwrap().plant.combat
-        },
-        ..w.kit.unwrap().plant
-    });
+    w.landing = Some(construction::SURFACE_PAD);
     w.issue(OWNER, construct(7)).unwrap();
     assert_eq!(w.issue(OWNER, construct(8)), Err(Error::Busy));
     assert_eq!(w.credits(OWNER), initial - 500);

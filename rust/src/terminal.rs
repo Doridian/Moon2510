@@ -245,6 +245,15 @@ pub(crate) fn electronics_status(unit: &Unit, viewer: Player) -> Option<String> 
     )
 }
 
+fn thermal_line(owner: Player, viewer: Player, temperature: Option<(u16, u16)>) -> Option<String> {
+    let (heat, limit) = temperature?;
+    (viewer == owner && heat > 0).then(|| format!("HEAT {heat}/{limit}"))
+}
+
+pub(crate) fn thermal_status(unit: &Unit, viewer: Player) -> Option<String> {
+    thermal_line(unit.player(), viewer, unit.temperature())
+}
+
 /// A secondary launcher may have its own magazine and reload clock.
 /// A zero mechanical cooldown alone cannot guarantee a shot next tick.
 pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
@@ -1688,6 +1697,9 @@ fn draw_on(
         if let Some(status) = electronics_status(u, player) {
             write!(out, "{status}  ")?;
         }
+        if let Some(status) = thermal_status(u, player) {
+            write!(out, "{status}  ")?;
+        }
         if let Some(supply) = supply_status(world, u, player) {
             write!(out, "{supply}  ")?;
         }
@@ -1962,6 +1974,22 @@ pub(crate) fn aircraft_stack(
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    fn heat_is_private_and_hidden_until_the_unit_heats_up() {
+        let owner = Player(1);
+        assert_eq!(thermal_line(owner, owner, None), None);
+        assert_eq!(thermal_line(owner, owner, Some((0, 500))), None);
+        assert_eq!(thermal_line(owner, Player(0), Some((500, 500))), None);
+        assert_eq!(
+            thermal_line(owner, owner, Some((1, 500))).as_deref(),
+            Some("HEAT 1/500")
+        );
+        assert_eq!(
+            thermal_line(owner, owner, Some((500, 500))).as_deref(),
+            Some("HEAT 500/500")
+        );
+    }
 
     #[test]
     fn electronics_readout_is_private_and_resumes_at_equality() {

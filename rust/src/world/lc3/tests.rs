@@ -84,7 +84,7 @@ fn beam_duel(w: &mut World) -> (UnitId, UnitId) {
             delay: 21,
             range: 32.into(),
             harm: 5,
-            electric_beam: true,
+            beam: Some(crate::world::Beam::Electric),
             burst_hold: Some(9),
             magazine: Some(Magazine {
                 capacity: 8,
@@ -145,6 +145,90 @@ fn check_beam(game: &Session, cruiser: UnitId, gun: UnitId, gunner: UnitId) {
     }
 }
 
+fn thermal_duel(w: &mut World) -> (UnitId, UnitId) {
+    let laser = Combat {
+        weapon: Some(Weapon {
+            damage: 146,
+            rounds: 2,
+            delay: 21,
+            harm: 5,
+            beam: Some(Beam::Thermal),
+            burst_hold: Some(21),
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    let hull = Combat {
+        max_temperature: 145,
+        ..Combat::STOCK
+    };
+    (
+        w.spawn_profile(LC, Pos { x: 2, y: 6 }, laser, 100).unwrap(),
+        w.spawn_profile(ED, Pos { x: 3, y: 6 }, hull, 100).unwrap(),
+    )
+}
+
+#[test]
+fn deployment_binds_thermal_limits_but_allows_heat_and_casualties() {
+    let mut opening = plain();
+    let (unit, target) = thermal_duel(&mut opening);
+    opening.set_lc3().unwrap();
+    let restore = |w: &World| World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    for limit in [0, 146, u16::MAX] {
+        let mut forged = opening.clone();
+        forged
+            .units
+            .get_mut(&target)
+            .unwrap()
+            .combat
+            .max_temperature = limit;
+        assert!(!restore(&forged).matches_air_roster(&opening));
+    }
+
+    let mut w = opening.clone();
+    w.issue(LC, Command::Attack { unit, target }).unwrap();
+    w.step().unwrap();
+    let mut w = restore(&w);
+    assert_eq!(w.units[&target].temperature(), Some((28, 145)));
+    assert!(w.matches_air_roster(&opening));
+    for _ in 0..32 {
+        w.step().unwrap();
+    }
+    let w = restore(&w);
+    assert!(w.unit(target).is_none());
+    assert!(w.matches_air_roster(&opening));
+}
+
+fn check_thermal(game: &Session, unit: UnitId, target: UnitId) {
+    if !(290..=320).contains(&game.world().tick()) {
+        return;
+    }
+    for i in 0..5 {
+        let w = game.frame(i);
+        // Save one tick before cooling and the third pulse coincide.
+        // The hull survives the first volley exactly at its limit.
+        let heat = match w.tick() {
+            286..=290 => 28,
+            291..=295 => 56,
+            296..=300 => 83,
+            301..=304 => 111,
+            305 => 145,
+            306..=315 => 144,
+            316..=317 => 143,
+            318..=320 => {
+                // The next launch overheats the hull and ends the attack.
+                assert!(w.unit(target).is_none());
+                assert_eq!(w.unit(unit).unwrap().command(), None);
+                continue;
+            }
+            _ => unreachable!(),
+        };
+        let hull = w.unit(target).unwrap();
+        assert_eq!(hull.temperature(), Some((heat, 145)));
+        assert_eq!(hull.hp(), hull.max_hp());
+    }
+}
+
 fn play_artillery(overnight: bool) {
     let mut w = plain();
     let land = w.land().clone();
@@ -176,6 +260,7 @@ fn play_artillery(overnight: bool) {
             .unwrap();
     }
     let duel = (!overnight).then(|| beam_duel(&mut w));
+    let thermal = (!overnight).then(|| thermal_duel(&mut w));
     let armed = Combat {
         weapon: Some(Weapon {
             rounds: 1,
@@ -183,7 +268,7 @@ fn play_artillery(overnight: bool) {
             delay: 2,
             range: 32.into(),
             harm: 2,
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
             magazine: None,
         }),
@@ -219,6 +304,12 @@ fn play_artillery(overnight: bool) {
             .unwrap();
         }
         let mut orders = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
+        if let Some((unit, target)) = thermal
+            && tick == 285
+        {
+            host.submit(orders.issue(Command::Attack { unit, target }).unwrap())
+                .unwrap();
+        }
         if let Some((unit, target)) = duel {
             if tick == 290 {
                 let mut ed = OrderSource::new(MachineId(0), game.next_sequences()[0]).unwrap();
@@ -268,6 +359,9 @@ fn play_artillery(overnight: bool) {
         if let Some((cruiser, gunner)) = duel {
             check_beam(&game, cruiser, guns[15], gunner);
         }
+        if let Some((unit, target)) = thermal {
+            check_thermal(&game, unit, target);
+        }
         if overnight && [6335, 6340, 15420, 15425].contains(&game.world().tick()) {
             let w = game.world();
             let dark = matches!(w.tick(), 6340 | 15420);
@@ -284,7 +378,7 @@ fn play_artillery(overnight: bool) {
             assert_eq!(goal.goals(), [1, 0]);
             assert_eq!(
                 game.world().conquest_counts(ED),
-                (if overnight { 1 } else { 2 }, 1)
+                (if overnight { 1 } else { 3 }, 1)
             );
             assert_eq!(game.world().units().any(Unit::in_flight), !overnight);
             mid = game.save();

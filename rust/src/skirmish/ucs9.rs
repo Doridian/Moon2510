@@ -2,9 +2,12 @@
 use super::build_order;
 use crate::objective::Ucs9;
 use crate::turns::ORDERS_PER_MACHINE;
-use crate::world::{Command, Player, Pos, World};
-#[cfg(test)]
+use crate::world::{Command, Player, Pos, Unit, World};
+
 const HUMAN: Player = Player(1);
+// The first Golan wave arrives after two periods. Later waves repeat
+// every period. Use the clock to plan patrols even without a sighting.
+const WAVE: u64 = 6000;
 
 pub fn ucs9_orders(w: &World, player: Player, mission: Ucs9) -> Vec<Command> {
     if !mission.may_order(player) || mission.outcome().is_some() {
@@ -22,6 +25,15 @@ pub(super) fn coalition_orders(w: &World, player: Player) -> Vec<Command> {
         .visible_units(player)
         .filter(|u| w.hostile(player, u.player()))
         .collect::<Vec<_>>();
+    let assault = w.ucs9() && player != Player(0);
+    let screen = assault && w.fog_enabled();
+    // Lasers overheat vehicles quickly. Keep them on the northern
+    // approach during the first two waves while guns reduce buildings.
+    let hold_north = screen && player != HUMAN && w.tick() < 4 * WAVE;
+    let plan_scouts = hold_north
+        && contacts.is_empty()
+        && own().any(|u| u.weapon_damage().is_some() && !u.thermal_weapon() && !en_route(w, u));
+    let mut rank = 0u16;
     let mut searches = vec![];
     let mut orders = vec![];
     for u in own() {
@@ -48,12 +60,35 @@ pub(super) fn coalition_orders(w: &World, player: Player) -> Vec<Command> {
             continue;
         }
         let guard = commander == Some(unit);
+        let slot = rank;
+        if screen && !guard {
+            rank += 1;
+        }
+        // Walkers outrange Golan but need sight to use that advantage.
+        // Back the exposed rank away between shots. Always protect the commander.
+        if screen
+            && player == HUMAN
+            && (guard || u.reload_ticks() > 1)
+            && let Some(to) = withdraw(w, u, &contacts)
+        {
+            let cmd = Command::Move { unit, to };
+            if u.command() != Some(cmd) {
+                orders.push(cmd);
+            }
+            continue;
+        }
+        let cover = hold_north && u.thermal_weapon();
+        if screen && super::keep_beam(u, &contacts) {
+            continue;
+        }
         let target = contacts
             .iter()
             .filter(|e| u.can_attack(e))
             .filter(|e| {
                 if guard {
                     u.firing_gap(e) == 0
+                } else if cover {
+                    u.firing_gap(e) == 0 || e.weapon_damage().is_some() && u.firing_gap(e) <= 35
                 } else if player == Player(0) {
                     u.firing_gap(e) <= 3
                 } else {
@@ -61,15 +96,21 @@ pub(super) fn coalition_orders(w: &World, player: Player) -> Vec<Command> {
                 }
             })
             .min_by_key(|e| {
-                // With full map knowledge, chasing every distant armed
-                // arrival can keep the column marching back and forth.
+                // Let the long-range walkers intercept visible reinforcements.
+                // Shorter-range ED guns should only divert for nearby threats.
                 let gap = u.firing_gap(e);
                 (
+                    assault && (e.weapon_damage().is_none() || player != HUMAN && gap > 30),
                     gap > 0,
                     gap.saturating_sub(5),
                     e.weapon_damage().is_none(),
                     gap,
-                    e.hp(),
+                    u32::from(e.hp())
+                        + if screen {
+                            u32::from(e.shield().map_or(0, |s| s.0))
+                        } else {
+                            0
+                        },
                     e.id(),
                 )
             });
@@ -78,28 +119,43 @@ pub(super) fn coalition_orders(w: &World, player: Player) -> Vec<Command> {
                 unit,
                 target: t.id(),
             }
-        } else if !guard && player != Player(0) {
-            if matches!(u.command(),Some(Command::Move{to,..}) if !w.visible(player,to)) {
+        } else if cover {
+            // Keep the column's scout lanes in formation order. The
+            // gun crews scout the flanks while the laser tanks hold.
+            if plan_scouts && !en_route(w, u) {
+                scout(w, u, &mut searches);
+            }
+            let to = Pos {
+                x: 132 + slot % 3,
+                y: 120 + slot / 3,
+            };
+            if !w.standable(to) || u.pos().distance(to) <= 3 {
                 continue;
             }
-            let marker = [
-                (134, 185),
-                (149, 197),
-                (118, 207),
-                (157, 221),
-                (119, 224),
-                (141, 237),
-                (177, 212),
-                (106, 194),
-                (165, 235),
-            ]
-            .into_iter()
-            .map(|(x, y)| Pos { x, y })
-            .find(|&p| !w.explored(player, p) && !searches.contains(&p));
-            let Some(to) = w.scout(u, marker, &searches) else {
+            Command::Move { unit, to }
+        } else if screen && player == HUMAN && !guard && (6 * WAVE..7 * WAVE).contains(&w.tick()) {
+            // Revisit explored ground where passing vehicles can hide
+            // at night. Two walkers sweep west before rejoining ED.
+            let (x, y) = if rank <= 2 && w.tick() % WAVE < WAVE / 2 {
+                (118, 207)
+            } else {
+                (132, 110)
+            };
+            let to = Pos {
+                x: x + rank % 3,
+                y: y + rank / 3,
+            };
+            if !w.standable(to) || u.pos().distance(to) <= 2 {
+                continue;
+            }
+            Command::Move { unit, to }
+        } else if !guard && player != Player(0) {
+            if en_route(w, u) {
+                continue;
+            }
+            let Some(to) = scout(w, u, &mut searches) else {
                 continue;
             };
-            searches.push(to);
             Command::Move { unit, to }
         } else {
             continue;
@@ -110,6 +166,55 @@ pub(super) fn coalition_orders(w: &World, player: Player) -> Vec<Command> {
     }
     orders.truncate(ORDERS_PER_MACHINE as usize);
     orders
+}
+
+fn en_route(w: &World, u: &Unit) -> bool {
+    matches!(u.command(), Some(Command::Move { to, .. }) if !w.visible(u.player(), to))
+}
+
+fn scout(w: &World, u: &Unit, searches: &mut Vec<Pos>) -> Option<Pos> {
+    let player = u.player();
+    let marker = [
+        (134, 185),
+        (149, 197),
+        (118, 207),
+        (157, 221),
+        (119, 224),
+        (141, 237),
+        (177, 212),
+        (106, 194),
+        (165, 235),
+    ]
+    .into_iter()
+    .map(|(x, y)| Pos { x, y })
+    .find(|&p| !w.explored(player, p) && !searches.contains(&p));
+    let to = w.scout(u, marker, searches)?;
+    searches.push(to);
+    Some(to)
+}
+
+fn withdraw(w: &World, u: &Unit, contacts: &[&Unit]) -> Option<Pos> {
+    let pos = u.pos();
+    let enemy = contacts
+        .iter()
+        .filter(|e| e.can_attack(u) && e.firing_gap(u) <= 3)
+        .min_by_key(|e| e.pos().distance(pos))?
+        .pos();
+    (pos.y.saturating_sub(4)..=pos.y + 4)
+        .flat_map(|y| (pos.x.saturating_sub(4)..=pos.x + 4).map(move |x| Pos { x, y }))
+        .filter(|&p| {
+            w.visible(HUMAN, p)
+                && w.standable(p)
+                && p.distance(enemy) > pos.distance(enemy)
+                && w.visible_unit_at_on(HUMAN, u.layer(), p).is_none()
+        })
+        .max_by_key(|&p| {
+            (
+                p.distance(enemy),
+                std::cmp::Reverse(p.distance(pos)),
+                std::cmp::Reverse(p.x),
+            )
+        })
 }
 
 #[cfg(test)]

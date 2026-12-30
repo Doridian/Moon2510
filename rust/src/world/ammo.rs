@@ -125,7 +125,7 @@ mod tests {
         let mut combat = w.unit(unit).unwrap().combat;
         combat.weapon = Some(Weapon {
             rounds: 1,
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
             damage: 1,
             range: 2.into(),

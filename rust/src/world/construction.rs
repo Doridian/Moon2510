@@ -1157,6 +1157,7 @@ pub(super) const SURFACE_PAD: Plan = Plan {
         max_hp: 300,
         armor: 0,
         sight: 2,
+        max_temperature: 10_000,
         electronics: None,
         shield: None,
         weapon: None,

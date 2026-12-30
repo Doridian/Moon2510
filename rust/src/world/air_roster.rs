@@ -180,6 +180,11 @@ impl World {
             Scenario::Ed6 => self.matches_ed6_deployment(opening),
             Scenario::Ed7 => self.matches_ed7_deployment(opening),
             Scenario::Ed10 => self.matches_ed10_deployment(opening),
+            // LC3 has no arrivals or transfers. A casualty removes the
+            // unit but leaves the last issued ID unchanged.
+            Scenario::Lc3 => {
+                self.last_id == opening.last_id && self.matches_placements(opening, None)
+            }
             Scenario::Lc4 => self.matches_lc4_deployment(opening),
             Scenario::Lc5 => self.matches_lc5_deployment(opening),
             Scenario::Lc6 => self.matches_lc6_deployment(opening),

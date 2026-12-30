@@ -997,7 +997,7 @@ fn installed_ed7_defense_recovery() {
     recover_mission::<3>("--ed7", 6875);
 }
 
-const ED7_SUPPLY_FRONTIER: u32 = 2_750;
+const ED7_SUPPLY_FRONTIER: u32 = 3_020;
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
@@ -1005,7 +1005,7 @@ fn installed_ed7_supply_recovery() {
     recover_mission::<3>("--ed7", ED7_SUPPLY_FRONTIER);
 }
 
-const ED10_SUPPLY_FRONTIER: u32 = 3_275;
+const ED10_SUPPLY_FRONTIER: u32 = 5_520;
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
@@ -1104,51 +1104,103 @@ fn check_courier_launch(wd: &Path, dir: &Path, last_peer: usize) {
 }
 
 fn check_delivery(wd: &Path, dir: &Path, mission: u8, frontier: u32, last_peer: usize) {
-    use moon2510::{archive::Archive, replay::Replay, world::UnitId};
+    use moon2510::{
+        archive::Archive,
+        replay::Replay,
+        world::{UnitId, World},
+    };
     let (_, land) = Archive::open(wd)
         .unwrap()
         .mission(&format!("!ds_edmission{mission}"))
         .unwrap();
     let before = fs::read(dir.join("before-0.save")).unwrap();
     let after = fs::read(dir.join("after-0.save")).unwrap();
-    let (courier, tank, missing) = match mission {
-        7 => (19, 112, 94),
-        10 => (52, 45, 84),
+    let (courier, tank, other, missing) = match mission {
+        7 => (26, 121, 124, 100),
+        10 => (53, 44, 46, 20),
         _ => unreachable!(),
     };
     let courier = UnitId::new(courier).unwrap();
     let tank = UnitId::new(tank).unwrap();
+    let other = UnitId::new(other).unwrap();
+    let check = |w: &World, tick, load, first, second| {
+        assert_eq!(w.tick(), tick);
+        assert_eq!(w.supply_payload(courier), Some(load));
+        assert_eq!(w.supply_stock(tank), Some([first, 0]));
+        assert_eq!(w.supply_stock(other), Some([second, 0]));
+    };
     // The first replacement host commits the delivery. The second must
     // roll it back and repeat the same debit and refill exactly once.
-    for path in ["after-0.rec".to_owned(), format!("finish-{last_peer}.rec")] {
+    let finish = format!("finish-{last_peer}.rec");
+    for path in ["after-0.rec", finish.as_str()] {
         let (mut game, mut replay) =
             Replay::open(land.clone(), fs::File::open(dir.join(path)).unwrap()).unwrap();
         assert!(game.save() == before);
         assert!(game.world().fog_enabled());
-        assert_eq!(game.world().tick(), u64::from(frontier));
-        assert_eq!(game.world().supply_payload(courier), Some(500));
-        assert_eq!(game.world().supply_stock(tank), Some([missing, 0]));
+        check(game.world(), u64::from(frontier), 500, missing, missing);
         game.capture_frames();
         assert!(replay.advance(&mut game).unwrap().is_some());
-        let check = |frame, tick, load, missing| {
-            let w = game.frame(frame);
-            assert_eq!(w.tick(), tick);
-            assert_eq!(w.supply_payload(courier), Some(load));
-            assert_eq!(w.supply_stock(tank), Some([missing, 0]));
-        };
         if mission == 7 {
-            // The tank fires again on the delivery tick, so the courier
-            // tops up the two newly spent rounds on the following tick.
-            check(0, 2751, 406, 2);
-            check(1, 2752, 404, 0);
+            // One helicopter restocks two empty tanks in ID order.
+            check(game.frame(0), 3021, 400, 0, 100);
+            check(game.frame(1), 3022, 300, 0, 0);
+            check(game.world(), 3025, 300, 0, 0);
         } else {
             // The same helicopter supplies two different pairs in consecutive ticks.
-            check(1, 3277, 500, 84);
-            check(2, 3278, 416, 0);
-            check(3, 3279, 340, 0);
-            let other = UnitId::new(44).unwrap();
-            assert_eq!(game.frame(2).supply_stock(other), Some([76, 0]));
-            assert_eq!(game.frame(3).supply_stock(other), Some([0, 0]));
+            check(game.frame(1), 5522, 500, 20, 20);
+            check(game.frame(2), 5523, 480, 0, 20);
+            check(game.frame(3), 5524, 460, 0, 0);
+            check(game.world(), 5525, 460, 0, 0);
+        }
+        assert!(game.save() == after);
+        if mission == 7 && path == finish {
+            // Tank 121 fires again while the courier services two empty
+            // tanks. Its two-round top-up precedes the final 98-round load.
+            assert!(replay.advance(&mut game).unwrap().is_some());
+            check(game.frame(0), 3026, 200, 2, 0);
+            check(game.frame(1), 3027, 100, 2, 0);
+            check(game.frame(2), 3028, 98, 0, 0);
+            check(game.frame(3), 3029, 0, 0, 0);
+            check(game.world(), 3030, 0, 0, 0);
+        }
+    }
+}
+
+const ED8_CAPTURE_FRONTIER: u32 = 73_475;
+
+fn check_ed8_capture(wd: &Path, dir: &Path, last_peer: usize) {
+    use moon2510::{
+        archive::Archive,
+        replay::Replay,
+        world::{Player, World},
+    };
+    let (_, land) = Archive::open(wd)
+        .unwrap()
+        .mission("!ds_edmission8")
+        .unwrap();
+    let before = fs::read(dir.join("before-0.save")).unwrap();
+    let after = fs::read(dir.join("after-0.save")).unwrap();
+    // Both replacement hosts must transfer the same neutral center on
+    // the same script poll, leaving all other centers untouched.
+    for path in ["after-0.rec".to_owned(), format!("finish-{last_peer}.rec")] {
+        let (mut game, mut replay) =
+            Replay::open(land.clone(), fs::File::open(dir.join(path)).unwrap()).unwrap();
+        assert!(game.save() == before);
+        assert_eq!(game.world().tick(), u64::from(ED8_CAPTURE_FRONTIER));
+        let centers = game.world().ed8_centers().map(Option::unwrap);
+        let owners = |w: &World| centers.map(|id| w.unit(id).unwrap().player());
+        let neutral = [Player(2); 4];
+        assert_eq!(owners(game.world()), neutral);
+        game.capture_frames();
+        assert!(replay.advance(&mut game).unwrap().is_some());
+        assert_eq!(game.frame(0).tick(), 73_476);
+        assert_eq!(owners(game.frame(0)), neutral);
+        assert_eq!(game.frame(1).tick(), 73_477);
+        let captured = owners(game.frame(1));
+        assert_eq!(captured.iter().filter(|&&p| p == Player(1)).count(), 1);
+        assert_eq!(captured.iter().filter(|&&p| p == Player(2)).count(), 3);
+        for frame in 2..5 {
+            assert_eq!(owners(game.frame(frame)), captured);
         }
         assert!(game.save() == after);
     }
@@ -1158,7 +1210,7 @@ fn check_delivery(wd: &Path, dir: &Path, mission: u8, frontier: u32, last_peer: 
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed8_capture_recovery() {
     // Restore just before the first command center changes hands.
-    recover_mission::<3>("--ed8", 35_095);
+    recover_mission::<3>("--ed8", ED8_CAPTURE_FRONTIER);
 }
 
 #[test]
@@ -1817,6 +1869,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         check_ed_ore(&wd, &dir, frontier, N - 1, number, event);
     }
     match (flag, frontier) {
+        ("--ed8", ED8_CAPTURE_FRONTIER) => check_ed8_capture(&wd, &dir, N - 1),
         ("--ed7", ED7_SUPPLY_FRONTIER) => check_delivery(&wd, &dir, 7, frontier, N - 1),
         ("--ed10", ED10_SUPPLY_FRONTIER) => check_delivery(&wd, &dir, 10, frontier, N - 1),
         ("--ed10", ED10_COURIER_FRONTIER) => check_courier_launch(&wd, &dir, N - 1),

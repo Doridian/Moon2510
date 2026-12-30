@@ -2,31 +2,48 @@
 //! Weapon::look_at_target_again (src/weapon.cpp). While aiming at a target
 //! skip ten ticks after each check, even a failed ammunition or reload check.
 //! Turret alignment and projectile flight remain instantaneous.
-use super::{Order, Role, Unit, UnitId, Weapon, World};
+use super::{Beam, Order, Role, Unit, UnitId, Weapon, World};
 
 #[cfg(test)]
 mod beam_test;
 
 const SKIP: u8 = 10;
-const ELECTRIC_HOLD: u8 = 9;
+
+impl Beam {
+    fn firing_hold(self) -> u8 {
+        match self {
+            Self::Electric => 9,
+            Self::Thermal => 21,
+        }
+    }
+}
 
 impl Weapon {
     pub(crate) const MAX_HOLD: u8 = u8::MAX - SKIP;
 
     pub(super) fn valid_harm(self) -> bool {
-        self.harm <= 7
-            && (!self.electric_beam || self.harm == 5 && self.burst_hold == Some(ELECTRIC_HOLD))
+        match self.beam {
+            None => self.harm <= 7,
+            Some(beam) => self.harm == 5 && self.burst_hold == Some(beam.firing_hold()),
+        }
     }
 
     // Shot::tick_as_beam, src/shot.cpp. Split each projectile, then
-    // combine the rounds. The last frame pays only the rounding remainder.
+    // combine the rounds. The last frame pays the entire unpaid balance.
     // A failed firing check starts at SKIP and cannot produce a pulse.
     pub(super) fn beam_damage(self, check: Option<FireCheck>) -> u16 {
-        let Some(c) = check else { return 0 };
+        let (Some(beam), Some(c)) = (self.beam, check) else {
+            return 0;
+        };
+        let Some(age) = (SKIP + beam.firing_hold()).checked_sub(c.skip) else {
+            return 0;
+        };
         let per_round = self.damage / self.rounds;
-        let pulse = match SKIP + ELECTRIC_HOLD - c.skip {
-            0 | 5 => per_round / 2,
-            7 => per_round % 2,
+        let pulse = match (beam, age) {
+            (Beam::Electric, 0 | 5) => per_round / 2,
+            (Beam::Electric, 7) => per_round % 2,
+            (Beam::Thermal, 0 | 5 | 10 | 15) => per_round / 5,
+            (Beam::Thermal, 19) => per_round - 4 * (per_round / 5),
             _ => 0,
         };
         pulse * self.rounds
@@ -41,6 +58,34 @@ pub(super) struct FireCheck {
 }
 
 impl Unit {
+    pub(crate) fn thermal_weapon(&self) -> bool {
+        self.combat
+            .weapon
+            .is_some_and(|w| w.beam == Some(Beam::Thermal))
+    }
+
+    /// Changing orders now would discard at least one damaging pulse.
+    pub(crate) fn sustaining_beam(&self) -> bool {
+        let Some(check) = self.check else {
+            return false;
+        };
+        let gun = if check.separate {
+            self.air.separate()
+        } else {
+            self.combat.weapon
+        };
+        let Some(weapon) = gun else { return false };
+        let Some(beam) = weapon.beam else {
+            return false;
+        };
+        let last = match beam {
+            Beam::Electric if (weapon.damage / weapon.rounds).is_multiple_of(2) => 5,
+            Beam::Electric => 7,
+            Beam::Thermal => 19,
+        };
+        check.skip > SKIP + beam.firing_hold() - last
+    }
+
     /// Mechanical countdown. It decrements before the next firing check.
     pub fn reload_ticks(&self) -> u8 {
         match &self.role {
@@ -175,7 +220,7 @@ mod tests {
             range: 8.into(),
             delay,
             harm: 2,
-            electric_beam: false,
+            beam: None,
             burst_hold: Some(hold),
             magazine: (period > 0).then_some(Magazine {
                 capacity: 1,
@@ -187,6 +232,92 @@ mod tests {
         w.issue(Player(0), Command::Attack { unit, target })
             .unwrap();
         (w, unit, target)
+    }
+
+    fn beam_weapon(beam: Beam, hold: u8) -> Weapon {
+        Weapon {
+            beam: Some(beam),
+            burst_hold: Some(hold),
+            delay: 30,
+            harm: 5,
+            damage: 146,
+            rounds: 2,
+            ..Weapon::test_gun()
+        }
+    }
+
+    #[test]
+    fn beam_harm_and_hold_must_match_the_effect() {
+        for (beam, hold, other) in [(Beam::Electric, 9, 21), (Beam::Thermal, 21, 9)] {
+            let gun = beam_weapon(beam, hold);
+            assert!(gun.valid_harm());
+            for burst_hold in [None, Some(hold - 1), Some(hold + 1), Some(other)] {
+                assert!(!Weapon { burst_hold, ..gun }.valid_harm());
+            }
+            for harm in [0, 4, 6, 7, 13] {
+                assert!(!Weapon { harm, ..gun }.valid_harm());
+            }
+            let ordinary = Weapon { beam: None, ..gun };
+            assert!(ordinary.valid_harm());
+            assert_eq!(pulse(ordinary, 10 + hold), 0);
+        }
+    }
+
+    fn pulse(gun: Weapon, skip: u8) -> u16 {
+        gun.beam_damage(Some(FireCheck {
+            target: UnitId::new(1).unwrap(),
+            separate: false,
+            skip,
+        }))
+    }
+
+    #[test]
+    fn paired_beams_round_each_projectile_and_pay_the_balance_on_the_last_frame() {
+        let electric = beam_weapon(Beam::Electric, 9);
+        let thermal = beam_weapon(Beam::Thermal, 21);
+        // Each projectile deals 73. Include the idle tail and all ten
+        // countdown values possible after a failed firing check.
+        for age in 0..=19 {
+            let expected = match age {
+                0 | 5 => 72,
+                7 => 2,
+                _ => 0,
+            };
+            assert_eq!(pulse(electric, 19 - age), expected);
+        }
+        for age in 0..=31 {
+            let expected = match age {
+                0 | 5 | 10 | 15 => 28,
+                19 => 34,
+                _ => 0,
+            };
+            assert_eq!(pulse(thermal, 31 - age), expected);
+        }
+    }
+
+    #[test]
+    fn beam_pulses_conserve_damage_even_when_the_first_pulse_rounds_to_zero() {
+        for (beam, hold) in [(Beam::Electric, 9), (Beam::Thermal, 21)] {
+            for (damage, rounds) in [
+                (1, 1),
+                (8, 2),
+                (146, 2),
+                (u16::MAX, 1),
+                (u16::MAX, u16::MAX),
+            ] {
+                let gun = Weapon {
+                    damage,
+                    rounds,
+                    ..beam_weapon(beam, hold)
+                };
+                assert_eq!(gun.beam_damage(None), 0);
+                assert_eq!(pulse(gun, 11 + hold), 0);
+                let total: u32 = (1..=10 + hold)
+                    .map(|skip| u32::from(pulse(gun, skip)))
+                    .sum();
+                assert_eq!(total, u32::from(damage));
+            }
+        }
     }
 
     #[test]

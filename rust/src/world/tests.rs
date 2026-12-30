@@ -294,11 +294,12 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
         armor: 10,
         sight: 31,
         travel: Travel::Instant,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         weapon: Some(Weapon {
             rounds: 1,
-            electric_beam: false,
+            beam: None,
             burst_hold: None,
             magazine: None,
             damage: 40,
@@ -312,17 +313,17 @@ fn invalid_weapon_fields_and_cooldowns_are_rejected() {
     let restored = World::restore(w.land().clone(), &bytes).unwrap();
     assert_eq!(restored.unit(unit).unwrap().hp(), u16::MAX);
     assert_eq!(restored.unit(unit).unwrap().sight(), 31);
-    assert_eq!(&bytes[42..52], &[1, 0, 40, 0, 14, 0, 9, 2, 9, 0]);
+    assert_eq!(&bytes[44..54], &[1, 0, 40, 0, 14, 0, 9, 2, 9, 0]);
     for (offset, value) in [
-        (42, 0),  // no projectiles
-        (42, 3),  // impossible split of 40 damage into equal hits
-        (44, 0),  // no damage
-        (46, 0),  // no range
-        (47, 2),  // range exceeds largest possible grid span
-        (48, 0),  // no delay
-        (49, 8),  // unknown harm bit
-        (50, 0),  // arena gun on top of an imported weapon
-        (51, 10), // reload longer than this weapon's delay
+        (44, 0),  // no projectiles
+        (44, 3),  // impossible split of 40 damage into equal hits
+        (46, 0),  // no damage
+        (48, 0),  // no range
+        (49, 2),  // range exceeds largest possible grid span
+        (50, 0),  // no delay
+        (51, 32), // unknown harm bit
+        (52, 0),  // arena gun on top of an imported weapon
+        (53, 10), // reload longer than this weapon's delay
     ] {
         let mut changed = bytes.clone();
         changed[offset] = value;
@@ -498,11 +499,11 @@ fn inconsistent_factory_saves_cannot_grant_unpaid_units() {
     w.issue(RED, Command::Produce { unit: factory }).unwrap();
     let bytes = w.snapshot();
     for (offset, value) in [
-        (43, 0),    // idle queue with a live timer
-        (43, 2),    // two vehicles, only one paid for
-        (44, 21),   // too many ticks
-        (44, 0),    // instant completion on the initial tick
-        (46, 0xf4), // restored balance of 500 with one paid vehicle queued
+        (45, 0),    // idle queue with a live timer
+        (45, 2),    // two vehicles, only one paid for
+        (46, 21),   // too many ticks
+        (46, 0),    // instant completion on the initial tick
+        (48, 0xf4), // restored balance of 500 with one paid vehicle queued
     ] {
         let mut changed = bytes.clone();
         changed[offset] = value;
@@ -841,6 +842,7 @@ fn construction_world() -> (World, UnitId, UnitId) {
         armor: 0,
         sight: 2,
         travel: Travel::Instant,
+        max_temperature: 0,
         electronics: None,
         shield: None,
         weapon: None,
@@ -869,11 +871,12 @@ fn construction_world() -> (World, UnitId, UnitId) {
                 armor: 15,
                 sight: 3,
                 travel: Travel::Instant,
+                max_temperature: 0,
                 electronics: None,
                 shield: None,
                 weapon: Some(Weapon {
                     rounds: 1,
-                    electric_beam: false,
+                    beam: None,
                     burst_hold: None,
                     magazine: None,
                     damage: 29,
@@ -1832,7 +1835,7 @@ fn invalid_speed_and_impossible_motion_cannot_enter_saves() {
     .unwrap();
     advance(&mut w, 10);
     let save = w.snapshot();
-    for (offset, value) in [(42, 0u16), (42, u16::MAX), (44, 11)] {
+    for (offset, value) in [(44, 0u16), (44, u16::MAX), (46, 11)] {
         let mut bad = save.clone();
         bad[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
         assert!(World::restore(w.land().clone(), &bad).is_err());
