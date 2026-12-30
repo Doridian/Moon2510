@@ -9,7 +9,9 @@
 //! A transport timeout stops the match. It never inserts an empty turn.
 //!
 //! All integers are little-endian. The hello carries magic, protocol, slot,
-//! machine count, expected host, rules and initial state checksum. A ready byte follows once
+//! machine count, expected host, rules and initial state checksum. A guest
+//! joining from a preview uses M25J and appends the advertised u32 turn
+//! limit. The host still greets it with M25P. A ready byte follows once
 //! all slots are filled. Turn messages have a u32 length then the recording
 //! format. Guests report one triple per tick. After all reports arrive, host
 //! sends 0xff and its own report for success, or the first diverging slot
@@ -108,10 +110,32 @@ impl Peer {
 
     /// Require the expected host even when reconnecting to the same address.
     pub fn join_host(
+        stream: TcpStream,
+        machine: MachineId,
+        host: MachineId,
+        session: &Session,
+    ) -> io::Result<Self> {
+        Self::join_with_limit(stream, machine, host, session, None)
+    }
+
+    /// Join a previewed skirmish on a new connection. The turn limit is
+    /// outside the session checksum, so the lobby checks it separately.
+    pub fn join_preview(
+        stream: TcpStream,
+        machine: MachineId,
+        host: MachineId,
+        session: &Session,
+        turns: u32,
+    ) -> io::Result<Self> {
+        Self::join_with_limit(stream, machine, host, session, Some(turns))
+    }
+
+    fn join_with_limit(
         mut stream: TcpStream,
         machine: MachineId,
         host: MachineId,
         session: &Session,
+        turns: Option<u32>,
     ) -> io::Result<Self> {
         let count = session.next_sequences().len();
         if usize::from(host.0) >= count {
@@ -120,7 +144,7 @@ impl Peer {
         if machine == host || usize::from(machine.0) >= count {
             return Err(invalid("invalid guest slot"));
         }
-        hello(&mut stream, machine, host, session)?;
+        play_hello(&mut stream, machine, host, session, turns)?;
         let mut ready = [0];
         stream.read_exact(&mut ready)?;
         if ready == [SLOT_TAKEN] {
@@ -262,15 +286,27 @@ fn hello(
     host: MachineId,
     session: &Session,
 ) -> io::Result<MachineId> {
+    play_hello(stream, machine, host, session, None)
+}
+
+fn play_hello(
+    stream: &mut TcpStream,
+    machine: MachineId,
+    host: MachineId,
+    session: &Session,
+    turns: Option<u32>,
+) -> io::Result<MachineId> {
     let state = state_checksum(session);
-    let (slot, other) = identify(
-        stream,
-        machine,
-        host,
-        session.next_sequences().len() as u8,
-        *b"M25P",
-        state,
-    )?;
+    let count = session.next_sequences().len() as u8;
+    let (slot, other) = if let Some(turns) = turns {
+        let mut request = [0; HELLO_BYTES + 4];
+        request[..HELLO_BYTES].copy_from_slice(&header(machine, host, count, *b"M25J", state));
+        request[HELLO_BYTES..].copy_from_slice(&turns.to_le_bytes());
+        let hello = exchange_header(stream, &request)?;
+        parse_header(&hello, machine, host, count, *b"M25P")?
+    } else {
+        identify(stream, machine, host, count, *b"M25P", state)?
+    };
     if other != state {
         return Err(invalid("different starting state or map"));
     }
@@ -287,11 +323,16 @@ fn identify(
     magic: [u8; 4],
     value: u64,
 ) -> io::Result<(MachineId, u64)> {
-    configure(stream)?;
-    let mut hello = header(machine, host, count, magic, value);
-    stream.write_all(&hello)?;
-    stream.read_exact(&mut hello)?;
+    let hello = exchange_header(stream, &header(machine, host, count, magic, value))?;
     parse_header(&hello, machine, host, count, magic)
+}
+
+fn exchange_header(stream: &mut TcpStream, request: &[u8]) -> io::Result<[u8; HELLO_BYTES]> {
+    configure(stream)?;
+    stream.write_all(request)?;
+    let mut hello = [0; HELLO_BYTES];
+    stream.read_exact(&mut hello)?;
+    Ok(hello)
 }
 
 fn configure(stream: &TcpStream) -> io::Result<()> {
@@ -606,6 +647,42 @@ mod tests {
             &[OrderNo(1), OrderNo(2), OrderNo(3)]
         );
         assert_eq!(play(&start, HOST, 10), play(&start, MachineId(1), 10));
+    }
+
+    #[test]
+    fn preview_join_sends_the_limit_and_requires_a_normal_host_confirmation() {
+        let guest = MachineId(0);
+        let host = MachineId(1);
+        let turns = 0x1234_5678;
+        let state = state_checksum(&session(1));
+        for (magic, checksum, ready, rejection) in [
+            (*b"M25P", state, READY, None),
+            (*b"M25J", state, READY, Some("peer protocol")),
+            (*b"M25P", state ^ 1, READY, Some("different starting state")),
+            (*b"M25P", state, SLOT_TAKEN, Some("already occupied")),
+            (*b"M25P", state, 0, Some("did not confirm")),
+        ] {
+            let (mut server, client) = sockets();
+            server.set_read_timeout(Some(TIMEOUT)).unwrap();
+            let joining =
+                thread::spawn(move || Peer::join_preview(client, guest, host, &session(1), turns));
+            let mut request = [0; HELLO_BYTES + 4];
+            server.read_exact(&mut request).unwrap();
+            assert_eq!(
+                &request[..HELLO_BYTES],
+                &header(guest, host, 2, *b"M25J", state)
+            );
+            assert_eq!(&request[HELLO_BYTES..], &[0x78, 0x56, 0x34, 0x12]);
+            let mut reply = header(host, host, 2, magic, checksum).to_vec();
+            reply.push(ready);
+            server.write_all(&reply).unwrap();
+            let result = joining.join().unwrap();
+            if let Some(reason) = rejection {
+                assert!(result.err().unwrap().to_string().contains(reason));
+            } else {
+                assert_eq!(result.unwrap().machine, guest);
+            }
+        }
     }
 
     #[test]

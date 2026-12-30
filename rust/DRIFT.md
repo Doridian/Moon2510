@@ -191,8 +191,12 @@ the session locally. Ordinary admission still verifies the opening and
 claims the slot. A preview never reserves it. Recovery, loaded games,
 placements and scripts have no preview. There is no server discovery.
 
-The preview copies the host's turn limit. Limits still govern each
-client locally and manual joins can choose different ones. The default
+Both the graphical guest form and `join --from-host` copy the host's
+turn limit. A guest using that preview sends an M25J greeting with
+four extra bytes for the limit. The host checks it against the current
+opening before admitting the guest. This covers a host restarting on
+the same endpoint with a different limit. Manual joins retain the M25P
+greeting and can choose different local limits. The default
 uses the actual world type, including a restored builder skirmish.
 
 The player chooses the rotating checkpoint path at launch. The setup
@@ -233,7 +237,7 @@ already admitted. A rejected guest can retry before final confirmation.
 A waiting guest does not have to start a turn to retain its slot.
 Recovery still negotiates the last common checkpoint with all peers.
 Transport deadlines never advance the simulation. The Rust window
-displays the admission state. Only the host knows the current vacancies.
+displays the admission state. Guests can request a snapshot of vacancies in a fresh skirmish.
 The game does not broadcast a directory or exchange invitations.
 
 ## Skirmish bots and stalemates at rules 97

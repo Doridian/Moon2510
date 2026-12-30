@@ -69,7 +69,8 @@ impl<'a> Lobby<'a> {
 
     /// Allow a guest to preview a new skirmish without joining. The caller
     /// supplies the original terrain source, seed and effective turn limit.
-    /// Serve previews through `enqueue` and `poll`. Blocking `admit` expects a player.
+    /// Serve previews and check their turn limits through `enqueue` and
+    /// `poll`. Blocking `admit` only accepts ordinary joins.
     pub fn with_settings(mut self, map: SkirmishMap, seed: u64, turns: u32) -> io::Result<Self> {
         if self.settings.is_some() || !self.pending.is_empty() || !self.guests.is_empty() {
             return Err(invalid("configure skirmish settings once before admission"));
@@ -202,6 +203,8 @@ impl<'a> Lobby<'a> {
             sent: 0,
             received: 0,
             input: [0; HELLO_BYTES],
+            turns: [0; 4],
+            turn_bytes: 0,
             offer: [0; recovery::OFFER],
             offered: 0,
             reply: None,
@@ -269,17 +272,44 @@ impl<'a> Lobby<'a> {
             );
         }
         let pending = &mut self.pending[i];
+        // The simulation checksum excludes the host's turn limit. A guest
+        // joining from a preview requires both to match, even after a restart.
+        let preview = self
+            .settings
+            .as_ref()
+            .filter(|_| pending.input.starts_with(b"M25J"));
+        let magic = if preview.is_some() { *b"M25J" } else { magic };
         let (slot, other) = parse_header(&pending.input, self.host, self.host, self.count, magic)?;
+        // Consume the complete join before a possible SLOT_TAKEN response.
+        // Closing with unread bytes can reset the guest's connection.
+        if preview.is_some()
+            && !read_part(
+                &mut pending.stream,
+                &mut pending.turns,
+                &mut pending.turn_bytes,
+            )?
+        {
+            return Ok(Progress::Pending);
+        }
         check_guest(&self.bots, slot, &mut pending.stream)?;
         match &mut self.opening {
             Opening::Fresh(_, state) => {
                 if other != *state {
                     return Err(invalid("different starting state or map"));
                 }
+                if let Some(settings) = preview
+                    && u32::from_le_bytes(pending.turns) != settings.turns
+                {
+                    return Err(invalid("different turn limit from preview"));
+                }
                 pending.stream.set_nonblocking(false)?;
             }
             Opening::Recover(offers) => {
-                if !pending.read_offer()? {
+                if !read_part(
+                    &mut pending.stream,
+                    &mut pending.offer,
+                    &mut pending.offered,
+                )? {
                     return Ok(Progress::Pending);
                 }
                 pending.stream.set_nonblocking(false)?;
@@ -374,6 +404,8 @@ struct Pending {
     sent: usize,
     received: usize,
     input: [u8; HELLO_BYTES],
+    turns: [u8; 4],
+    turn_bytes: usize,
     offer: Offer,
     offered: usize,
     reply: Option<[u8; settings::REPLY_BYTES]>,
@@ -381,16 +413,6 @@ struct Pending {
 }
 
 impl Pending {
-    fn read_offer(&mut self) -> io::Result<bool> {
-        match self.stream.read(&mut self.offer[self.offered..]) {
-            Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
-            Ok(n) => self.offered += n,
-            Err(e) if retry(&e) => return Ok(false),
-            Err(e) => return Err(e),
-        }
-        Ok(self.offered == self.offer.len())
-    }
-
     fn exchange(&mut self, output: &[u8; HELLO_BYTES], now: Instant) -> io::Result<bool> {
         if now.saturating_duration_since(self.began) >= TIMEOUT {
             return Err(io::ErrorKind::TimedOut.into());
@@ -398,17 +420,20 @@ impl Pending {
         if !write_part(&mut self.stream, output, &mut self.sent)? {
             return Ok(false);
         }
-        if self.received == HELLO_BYTES {
-            return Ok(true);
-        }
-        match self.stream.read(&mut self.input[self.received..]) {
+        read_part(&mut self.stream, &mut self.input, &mut self.received)
+    }
+}
+
+fn read_part(stream: &mut TcpStream, bytes: &mut [u8], received: &mut usize) -> io::Result<bool> {
+    if *received < bytes.len() {
+        match stream.read(&mut bytes[*received..]) {
             Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
-            Ok(n) => self.received += n,
+            Ok(n) => *received += n,
             Err(e) if retry(&e) => return Ok(false),
             Err(e) => return Err(e),
         }
-        Ok(self.received == HELLO_BYTES)
     }
+    Ok(*received == bytes.len())
 }
 
 fn write_part(stream: &mut impl Write, bytes: &[u8], sent: &mut usize) -> io::Result<bool> {
@@ -729,6 +754,116 @@ mod tests {
             std::thread::sleep(Duration::from_millis(1));
         }
         Err(io::ErrorKind::TimedOut.into())
+    }
+
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn preview_join_requires_the_original_state_and_turn_limit() {
+        let game = match_for(3);
+        let host = MachineId(0);
+        let guest = MachineId(1);
+        let checksum = state_checksum(&game);
+        let turns = 0x0102_0304u32;
+        let now = Instant::now();
+        let mut lobby = Lobby::new(host, &game)
+            .unwrap()
+            .with_settings(SkirmishMap::Loose, 42, turns)
+            .unwrap()
+            .with_bots(&[MachineId(2)])
+            .unwrap();
+        let join = |state| header(guest, host, 3, *b"M25J", state);
+
+        // Even a matching map cannot compensate for a changed turn limit.
+        for (state, limit, reason) in [
+            (checksum, turns.swap_bytes(), "turn limit"),
+            (checksum ^ 1, turns, "starting state"),
+        ] {
+            let (server, mut client) = sockets();
+            lobby.enqueue(server, now).unwrap();
+            let mut request = join(state).to_vec();
+            request.extend(limit.to_le_bytes());
+            client.write_all(&request).unwrap();
+            let error = admission(&mut lobby, now).unwrap_err();
+            assert!(error.to_string().contains(reason), "{error}");
+            assert!(lobby.open_slots().eq([guest]));
+        }
+
+        let (server, mut client) = sockets();
+        client.set_read_timeout(Some(TIMEOUT)).unwrap();
+        lobby.enqueue(server, now).unwrap();
+        client.write_all(&join(checksum)).unwrap();
+        for (i, byte) in turns.to_le_bytes().into_iter().enumerate() {
+            assert!(lobby.poll(now).is_empty());
+            assert!(lobby.open_slots().eq([guest]));
+            assert_eq!(lobby.pending[0].turn_bytes, i);
+            client.write_all(&[byte]).unwrap();
+            if i < 3 {
+                for _ in 0..2000 {
+                    assert!(lobby.poll(now).is_empty());
+                    if lobby.pending[0].turn_bytes > i {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+            }
+        }
+        assert_eq!(admission(&mut lobby, now).unwrap(), guest);
+        assert!(lobby.remove_disconnected().is_empty());
+        let _peer = lobby.start().unwrap();
+        let mut response = [0; HELLO_BYTES + 1];
+        client.read_exact(&mut response).unwrap();
+        assert_eq!(
+            response[..HELLO_BYTES],
+            header(host, host, 3, *b"M25P", checksum)
+        );
+        assert_eq!(response[HELLO_BYTES], READY);
+    }
+
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn preview_join_needs_an_advertisement_and_cannot_extend_the_deadline() {
+        let game = match_for(2);
+        let host = MachineId(0);
+        let guest = MachineId(1);
+        let now = Instant::now();
+        let join = header(guest, host, 2, *b"M25J", state_checksum(&game));
+        for mut lobby in [
+            Lobby::new(host, &game).unwrap(),
+            Lobby::recovery(host, Recovery::new(&game)).unwrap(),
+        ] {
+            let (server, mut client) = sockets();
+            lobby.enqueue(server, now).unwrap();
+            client.write_all(&join).unwrap();
+            assert_eq!(
+                admission(&mut lobby, now).unwrap_err().kind(),
+                io::ErrorKind::InvalidData
+            );
+            assert!(lobby.open_slots().eq([guest]));
+        }
+        let mut lobby = Lobby::new(host, &game)
+            .unwrap()
+            .with_settings(SkirmishMap::Mission, 42, 99)
+            .unwrap();
+        let (server, mut client) = sockets();
+        lobby.enqueue(server, now).unwrap();
+        client.write_all(&join).unwrap();
+        client.write_all(&[99, 0, 0]).unwrap();
+        let almost = now + TIMEOUT - Duration::from_millis(1);
+        for _ in 0..2000 {
+            assert!(lobby.poll(almost).is_empty());
+            if lobby.pending[0].turn_bytes == 3 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(lobby.pending[0].turn_bytes, 3);
+        client.write_all(&[0]).unwrap();
+        let mut result = lobby.poll(now + TIMEOUT);
+        assert_eq!(
+            result.pop().unwrap().unwrap_err().kind(),
+            io::ErrorKind::TimedOut
+        );
+        assert!(lobby.open_slots().eq([guest]));
     }
 
     #[test]

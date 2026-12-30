@@ -1,5 +1,5 @@
 //! Command line validation happens before any archive or socket is opened.
-use super::{PathBuf, Result, Surface};
+use super::{PathBuf, Result, Surface, host_settings::Source};
 
 pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 skirmish             Set up local or network play (requires graphics)
@@ -13,7 +13,14 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 demo                 Run bots to victory or the turn limit
   moon2510 play                 Command your side against bots
   moon2510 host IP:PORT         Accept trusted peers
+  moon2510 inspect-host IP:PORT Preview a fresh skirmish and open slots without joining
   moon2510 join IP:PORT         Connect to a host
+  moon2510 join IP:PORT --from-host
+                                Use the host's fresh skirmish settings and first open slot.
+                                Use --slot N to request a specific open slot.
+                                Built-in maps are automatic. Supply local --land FILE or
+                                --mission WDFILES NAME for other maps. Add --builders
+                                for installed builder missions.
   moon2510 replay FILE          Verify every tick of a recording
   moon2510 builder-designs WDFILES   List shared skirmish factory choices
   moon2510 maps ARCHIVE         List missions, starts and terrain fingerprints
@@ -65,7 +72,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --players N                   Participants, 2 to 16 (scripted missions set their own count)
   --teams 0,1,0,1               New skirmish team IDs (0 to 15) in player slot order
                                 Sets --players if omitted. Use at least two teams.
-  --slot N                      Guest player ID (required to join with 3+ players)
+  --slot N                      Guest ID (required for 3+ players unless using --from-host)
   --host-slot N                 Host player ID on all peers (default 0, scripted games 1)
   --bots 1,3                    Give these skirmish slots to host-controlled bots
                                 Host or skirmish setup only. Use distinct IDs from 0 to 15.
@@ -140,7 +147,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --window                      Open the tactical view (graphics feature)
   --trace                       Print tick, world hash and order hash
 
-Outside skirmish setup the default map is a flat 32 x 16 grid.
+Outside skirmish setup and --from-host the default map is a flat 32 x 16 grid.
 TCP has no authentication or encryption.";
 
 #[derive(Clone)]
@@ -222,6 +229,7 @@ pub(super) enum Map {
 pub(super) struct Options {
     pub(super) mode: Mode,
     pub(super) setup: bool,
+    pub(super) settings: Source,
     pub(super) map: Map,
     pub(super) seed: Option<u64>,
     pub(super) turns: Option<u32>,
@@ -272,14 +280,24 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     let mode = match first.as_str() {
         "demo" => Mode::Demo,
         "play" | "skirmish" => Mode::Play,
-        "host" => Mode::Host(param()?),
-        "join" => Mode::Join(param()?),
+        "host" | "join" => {
+            let address = param()?;
+            if address.is_empty() || address.starts_with("--") {
+                return Err(format!("{first} requires IP:PORT before any flags").into());
+            }
+            if first == "host" {
+                Mode::Host(address)
+            } else {
+                Mode::Join(address)
+            }
+        }
         "replay" => Mode::Replay(param()?),
         _ => return Err(format!("unknown mode {first}\n{HELP}").into()),
     };
     let mut opts = Options {
         mode,
         setup,
+        settings: Source::Manual,
         map: Map::Flat,
         seed: None,
         turns: None,
@@ -313,7 +331,8 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         window: setup,
     };
     while let Some(flag) = args.next() {
-        let require_value = setup || flag == "--factory-design";
+        let require_value =
+            setup || matches!(opts.mode, Mode::Join(_)) || flag == "--factory-design";
         let mut value = || {
             args.next()
                 .filter(|v| !(require_value && (v.is_empty() || v.starts_with("--"))))
@@ -345,6 +364,11 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--window" => opts.window = true,
             "--fog" => opts.fog = true,
             _ if opts.setup => return Err(format!("skirmish setup does not accept {flag}").into()),
+            "--from-host"
+                if opts.settings == Source::Manual && matches!(opts.mode, Mode::Join(_)) =>
+            {
+                opts.settings = Source::Query
+            }
             "--host-slot" => opts.host_slot = Some(value()?.parse()?),
             "--journal" if opts.journal.is_none() => opts.journal = Some(value()?.into()),
             "--save-journal" if opts.save_journal.is_none() => {
@@ -497,6 +521,36 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--auto" => opts.auto = true,
             "--detour" => opts.detour = true,
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
+        }
+    }
+    if opts.settings == Source::Query {
+        if opts.load.is_some()
+            || opts.recover.is_some()
+            || opts.placements.is_some()
+            || !matches!(opts.map, Map::Flat | Map::Loose(_) | Map::Mission(..))
+        {
+            return Err(
+                "--from-host requires a fresh skirmish with no map flag, --land or --mission"
+                    .into(),
+            );
+        }
+        if opts.builders && !matches!(opts.map, Map::Mission(..)) {
+            return Err("use --builders with --from-host only for --mission WDFILES NAME".into());
+        }
+        if opts.teams.is_some()
+            || opts.host_slot.is_some()
+            || opts.players.is_some()
+            || opts.seed.is_some()
+            || opts.turns.is_some()
+            || opts.fog
+            || opts.factory_design.is_some()
+            || !opts.bots.is_empty()
+            || opts.detour
+        {
+            return Err("--from-host takes the roster, seed, turn limit, fog and factory design from the host".into());
+        }
+        if opts.slot.is_some_and(|slot| slot >= 16) {
+            return Err("--slot must be between 0 and 15".into());
         }
     }
     if opts.setup {
@@ -1111,6 +1165,86 @@ mod tests {
             "play --teams 0,1 --load save",
             "host addr --teams 0,1 --recover state",
             "replay file --teams 0,1",
+        ] {
+            let mut parts = args.split_whitespace().map(str::to_owned);
+            assert!(parse(parts.next().unwrap(), parts).is_err(), "{args}");
+        }
+    }
+
+    #[test]
+    fn from_host_preserves_local_controls_and_leaves_the_slot_open() {
+        let join = |s: &str| parse("join".into(), s.split_whitespace().map(str::to_owned)).unwrap();
+        assert!(join("addr").settings == Source::Manual);
+        let opts = join(
+            "addr --auto --record rec --from-host --save checkpoint --trace --autosave resume",
+        );
+        assert!(opts.settings == Source::Query && opts.auto && opts.trace && !opts.setup);
+        assert!(matches!(opts.mode, Mode::Join(ref addr) if addr == "addr"));
+        assert!(matches!(opts.map, Map::Flat) && !opts.builders);
+        assert!(opts.players.is_none() && opts.seed.is_none() && opts.turns.is_none());
+        assert!(opts.slot.is_none() && opts.host_slot.is_none());
+        assert_eq!(opts.record.as_deref(), Some("rec"));
+        assert_eq!(opts.save.as_deref(), Some("checkpoint"));
+        assert_eq!(opts.autosave, Some("resume".into()));
+        let loose = join("addr --from-host --land custom.lnd --slot 15");
+        assert_eq!(loose.slot, Some(15));
+        assert!(matches!(loose.map, Map::Loose(path) if path == "custom.lnd"));
+        for (args, builders) in [
+            ("addr --from-host --mission data map", false),
+            ("addr --builders --mission data map --from-host", true),
+        ] {
+            let opts = join(args);
+            assert_eq!(opts.builders, builders);
+            assert!(matches!(opts.map, Map::Mission(dir, name) if dir == "data" && name == "map"));
+        }
+        if cfg!(feature = "graphics") {
+            assert!(join("addr --from-host --window").window);
+        }
+    }
+
+    #[test]
+    fn from_host_rejects_match_overrides_in_either_order() {
+        for flag in [
+            "--teams 0,1",
+            "--host-slot 0",
+            "--players 2",
+            "--seed 2510",
+            "--turns 0",
+            "--fog",
+            "--arena",
+            "--builders",
+            "--builders --land map.lnd",
+            "--builders --mission dir map --factory-design hull gun",
+            "--mission dir map --placements params",
+            "--bots 1",
+            "--load save",
+            "--recover state",
+            "--campaign dir script",
+            "--ed1 data",
+            "--browse data",
+            "--auto --detour",
+            "--slot 16",
+            "--from-host",
+        ] {
+            for args in [
+                format!("addr --from-host {flag}"),
+                format!("addr {flag} --from-host"),
+            ] {
+                assert!(
+                    parse("join".into(), args.split_whitespace().map(str::to_owned)).is_err(),
+                    "{args}"
+                );
+            }
+        }
+        for args in [
+            "play --from-host",
+            "demo --from-host",
+            "skirmish --from-host",
+            "host addr --from-host",
+            "replay file --from-host",
+            "join --from-host",
+            "join addr --mission data --from-host",
+            "join addr --from-host --land --fog",
         ] {
             let mut parts = args.split_whitespace().map(str::to_owned);
             assert!(parse(parts.next().unwrap(), parts).is_err(), "{args}");

@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52696521427) passed at rules 102. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52699439298) passed at rules 103. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -74,6 +74,22 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Joining a previewed skirmish
+
+- [Terminal commands](README.md#inspect-or-join-from-the-terminal)
+  and the guest form use [the same checks](src/host_settings.rs).
+  Preview-based admission also checks the advertised turn limit.
+  Manual connections and recovery keep their existing handshakes.
+- A Linux host on Arena and a Mac host on Basin each accepted the
+  other platform using `--from-host` with bots, teams and fog. All
+  230 and 310 ticks respectively matched independent demos. Peer
+  recordings and saves matched byte for byte.
+- Both passed strict Clippy and 751 library, 70 terminal and 227
+  graphical tests. All 55 comparison files matched the previous
+  run. On Mac the [installed builder join](tests/join_installed.rs)
+  refused a different local map before taking a seat, then joined
+  with the correct terrain and verified a nondefault factory design.
 
 ### Host settings previews
 

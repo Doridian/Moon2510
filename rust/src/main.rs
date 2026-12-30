@@ -4,6 +4,7 @@ mod campaigns;
 mod display;
 #[cfg(feature = "graphics")]
 mod geometry;
+mod host_settings;
 mod journal;
 mod network_status;
 #[cfg(feature = "graphics")]
@@ -384,7 +385,14 @@ fn connect(
             })?;
             let me = MachineId(player.0);
             match start {
-                Start::Game(game) => (Peer::join_host(stream, me, host, &game)?, *game),
+                Start::Game(game) => {
+                    let peer = if let Some((_, _, turns)) = settings {
+                        Peer::join_preview(stream, me, host, &game, turns)?
+                    } else {
+                        Peer::join_host(stream, me, host, &game)?
+                    };
+                    (peer, *game)
+                }
                 Start::Recover(state) => Peer::rejoin(stream, me, host, *state)?,
             }
         }
@@ -758,6 +766,13 @@ fn run() -> Result<()> {
             writeln!(io::stdout().lock(), "{HELP}")?;
             return Ok(());
         }
+        "inspect-host" => {
+            let addr = args.next().ok_or("inspect-host IP:PORT")?;
+            if args.next().is_some() {
+                return Err("inspect-host IP:PORT".into());
+            }
+            return host_settings::inspect(&addr);
+        }
         "scripts"
         | "verify-ed"
         | "verify-ucs-tunnels"
@@ -974,7 +989,16 @@ fn prepare_observed(
     progress: &Progress,
     input: Option<Start>,
 ) -> Result<Prepared> {
-    let advertised = fresh_map(&opts);
+    let preview = (opts.settings == host_settings::Source::Query)
+        .then(|| host_settings::fetch(&mut opts, progress))
+        .transpose()?;
+    // Manual guests may still choose a local limit for a partial game.
+    let advertised =
+        if matches!(opts.mode, Mode::Host(_)) || opts.settings != host_settings::Source::Manual {
+            fresh_map(&opts)
+        } else {
+            None
+        };
     let campaign = if let Map::Campaign(dir, name) = opts.map {
         opts.map = match active {
             Some(map) => map,
@@ -1122,6 +1146,9 @@ fn prepare_observed(
         (start, playback, mission)
     };
     let game = start.game();
+    if let Some(settings) = preview {
+        host_settings::verify(game, &settings)?;
+    }
     if game.next_sequences().len() < 2 && playback.is_none() {
         return Err("skirmish requires at least two machines".into());
     }

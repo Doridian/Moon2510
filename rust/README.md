@@ -1736,6 +1736,31 @@ fresh filename on each machine. For [installed skirmish maps](#installed-skirmis
 compare the terrain ID as well as the settings. Each peer needs a local
 copy of the map. Paths may differ. Use direct launches for IPv6.
 
+### Inspect or join from the terminal
+
+Use `inspect-host` to check an opening without joining. For example,
+start this host on one terminal and leave it waiting.
+
+```sh
+target/release/moon2510 host 127.0.0.1:2510 --arena --teams 0,1,0,1 --bots 1,3 --fog --seed 12
+```
+
+On another terminal, inspect the roster and join the free seat.
+
+```sh
+target/release/moon2510 inspect-host 127.0.0.1:2510
+target/release/moon2510 join 127.0.0.1:2510 --from-host
+```
+
+`--from-host` fetches the current settings again, checks the opening
+locally and asks for the lowest free slot. Add `--slot N` for a specific
+seat. If another player takes the seat, inspect again and retry.
+You can still use `--window`, `--auto`, `--record`, `--autosave` and
+`--save`. Built-in maps need no flags. For other maps, add `--land FILE`
+or `--mission "$WD" NAME` and include `--builders` for installed construction
+games. Choose the file locally using the terrain ID. The host sends no
+file names. Use manual joins for existing saves and recovery.
+
 ### Host-controlled bots
 
 Two computers can run a larger skirmish. Set the total number of players
@@ -1781,7 +1806,7 @@ target/release/moon2510 join 127.0.0.1:2510 --players 3 --arena --seed 12 --auto
 target/release/moon2510 join 127.0.0.1:2510 --players 3 --arena --seed 12 --auto --slot 2 --trace
 ```
 
-For three or more players, each guest must choose a distinct `--slot`.
+For manual joins with three or more players, choose a distinct `--slot` for each guest.
 A two-player game assigns the other slot automatically. This also applies
 to loaded games and recovery. The host defaults to slot 0 in a skirmish.
 Each machine needs fresh, distinct paths for recording, final save,
