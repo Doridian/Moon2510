@@ -3,7 +3,9 @@
 use super::production::{Production, QUEUE_LIMIT};
 use super::quake::{Gun, Quake};
 use super::shaft::{Shaft, ShaftState};
-use super::{AirDefense, AirWeapon, Beam, Effect, Flight, IonSpeed, Layer, Travel, VehicleKind};
+use super::{
+    AirDefense, AirWeapon, Beam, Effect, Flight, IonSpeed, Layer, RocketKind, Travel, VehicleKind,
+};
 use super::{
     Building, CARGO_CAPACITY, Combat, Error, MAX_WAYPOINTS, Magazine, Order, Plan, Player, Pos,
     Product, Recipe, Role, Route, Scenario, Shield, Unit, UnitId, Weapon, World,
@@ -11,13 +13,15 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x6b";
+const VERSION: &[u8; 4] = b"M25\x6c";
 // Low three bits hold ammunition harm. The upper five form one tag.
 const HARM: u8 = 0b111;
 const PLASMA: u8 = 1 << 6;
 const AIR_PLASMA: u8 = 0x38;
 const UFO_PLASMA: u8 = 0xc8;
-const POINT_ROCKET: u8 = 0xe0;
+const UPDATED_ROCKET: u8 = 0xe0;
+const ORIGINAL_ROCKET: u8 = 0xe8;
+const HEAVY_ROCKET: u8 = 0xf0;
 const ORIGINAL_ION: u8 = 1 << 7;
 const ION: u8 = 1 << 5;
 const ELECTRIC_BEAM: u8 = 1 << 3;
@@ -1582,7 +1586,9 @@ impl Reader<'_> {
                 PLASMA => Effect::Plasma,
                 AIR_PLASMA => Effect::AirPlasma,
                 UFO_PLASMA => Effect::UfoPlasma,
-                POINT_ROCKET => Effect::PointRocket,
+                UPDATED_ROCKET => Effect::PointRocket(RocketKind::Updated),
+                ORIGINAL_ROCKET => Effect::PointRocket(RocketKind::Original),
+                HEAVY_ROCKET => Effect::PointRocket(RocketKind::Heavy),
                 _ => return Err(Error::InvalidSnapshot),
             },
             burst_hold: if flags & 16 != 0 {
@@ -1941,7 +1947,9 @@ pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
         Effect::Plasma => PLASMA,
         Effect::AirPlasma => AIR_PLASMA,
         Effect::UfoPlasma => UFO_PLASMA,
-        Effect::PointRocket => POINT_ROCKET,
+        Effect::PointRocket(RocketKind::Updated) => UPDATED_ROCKET,
+        Effect::PointRocket(RocketKind::Original) => ORIGINAL_ROCKET,
+        Effect::PointRocket(RocketKind::Heavy) => HEAVY_ROCKET,
     };
     bytes.extend([w.delay, w.harm | effect]);
     if let Some(hold) = w.burst_hold {
@@ -2207,10 +2215,15 @@ mod tests {
             (Effect::AirPlasma, 0, 1, 5, 0x38),
             (Effect::AirPlasma, 0, 2, 5, 0x38),
             (Effect::UfoPlasma, 0, 2, 3, 0xc8),
-            (Effect::PointRocket, 0, 1, 2, 0xe0),
-            (Effect::PointRocket, 0, 2, 2, 0xe0),
-            (Effect::PointRocket, 0, 3, 2, 0xe0),
-            (Effect::PointRocket, 0, 4, 2, 0xe0),
+            (Effect::PointRocket(RocketKind::Updated), 0, 1, 2, 0xe0),
+            (Effect::PointRocket(RocketKind::Updated), 0, 2, 2, 0xe0),
+            (Effect::PointRocket(RocketKind::Updated), 0, 3, 2, 0xe0),
+            (Effect::PointRocket(RocketKind::Updated), 0, 4, 2, 0xe0),
+            (Effect::PointRocket(RocketKind::Original), 0, 1, 2, 0xe8),
+            (Effect::PointRocket(RocketKind::Original), 0, 2, 2, 0xe8),
+            (Effect::PointRocket(RocketKind::Original), 0, 3, 2, 0xe8),
+            (Effect::PointRocket(RocketKind::Original), 0, 4, 2, 0xe8),
+            (Effect::PointRocket(RocketKind::Heavy), 0, 1, 3, 0xf0),
             (Effect::Beam(Beam::Electric), 9, 1, 5, 0x08),
             (Effect::Beam(Beam::Thermal), 21, 1, 5, 0x10),
         ];
@@ -2244,6 +2257,12 @@ mod tests {
 
     #[test]
     fn point_rocket_mounts_require_whole_tiles_and_equal_damage_per_round() {
+        check_rocket_mounts(RocketKind::Original, 2, 4);
+        check_rocket_mounts(RocketKind::Updated, 2, 4);
+        check_rocket_mounts(RocketKind::Heavy, 3, 1);
+    }
+
+    fn check_rocket_mounts(kind: RocketKind, expected_harm: u8, max_rounds: u16) {
         for rounds in [0, 1, 2, 3, 4, 5, u16::MAX] {
             for damage in 120..=123 {
                 for half in [1, 2, 5, 6, 509, 510] {
@@ -2251,7 +2270,7 @@ mod tests {
                     for burst_hold in [None, Some(0), Some(1)] {
                         for harm in 0..=7 {
                             let gun = Weapon {
-                                effect: Effect::PointRocket,
+                                effect: Effect::PointRocket(kind),
                                 harm,
                                 rounds,
                                 damage,
@@ -2261,8 +2280,8 @@ mod tests {
                             };
                             let mut bytes = Vec::new();
                             write_mount(&mut bytes, gun);
-                            let valid = harm == 2
-                                && (1..=4).contains(&rounds)
+                            let valid = harm == expected_harm
+                                && (1..=max_rounds).contains(&rounds)
                                 && damage.is_multiple_of(rounds)
                                 && burst_hold == Some(0)
                                 && half.is_multiple_of(2);

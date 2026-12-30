@@ -3,33 +3,69 @@ use crate::session::Session;
 use crate::turns::{Host, MachineId, OrderSource};
 use crate::world::*;
 
+fn rocket(kind: RocketKind, rounds: u16, range: u8) -> Weapon {
+    Weapon {
+        effect: Effect::PointRocket(kind),
+        rounds,
+        damage: 9 * rounds,
+        range: range.into(),
+        delay: 30,
+        burst_hold: Some(0),
+        harm: kind.harm(),
+        magazine: None,
+    }
+}
+
 #[test]
 fn rocket_interchange() {
+    let hp = exchange(
+        "rockets",
+        rocket(RocketKind::Updated, 4, 4),
+        None,
+        AirWeapon::Separate(rocket(RocketKind::Updated, 2, 4)),
+    );
+    // Each round deals floor(9 * 0.75) = 6 after armor.
+    assert_eq!(hp, (76, 88));
+}
+
+#[test]
+fn rocket_interchange_original_and_heavy() {
+    let hp = exchange(
+        "rocketmix",
+        rocket(RocketKind::Heavy, 1, 5),
+        Some(rocket(RocketKind::Original, 3, 5)),
+        AirWeapon::Shared,
+    );
+    // The heavy round ignores armor. The three original rounds do not.
+    assert_eq!(hp, (91, 82));
+}
+
+fn exchange(
+    name: &str,
+    ground_gun: Weapon,
+    primary: Option<Weapon>,
+    anti_air: AirWeapon,
+) -> (u16, u16) {
     let red = Player(0);
     let blue = Player(1);
     let pos = |x, y| Pos { x, y };
     let aim = pos(12, 12);
-    let rocket = |rounds| Weapon {
-        effect: Effect::PointRocket,
-        rounds,
-        damage: 9 * rounds,
-        range: 4.into(),
-        delay: 30,
-        burst_hold: Some(0),
-        harm: 2,
-        magazine: None,
-    };
+    let muzzle = 12 - ground_gun.range.tiles();
+    let mixed = ground_gun.effect == Effect::PointRocket(RocketKind::Heavy);
     let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
     let launcher = Combat {
-        weapon: Some(rocket(4)),
+        weapon: Some(ground_gun),
         ..Combat::STOCK
     };
-    let ground = w.spawn_profile(red, pos(8, 12), launcher, 100).unwrap();
-    let aa = w
-        .spawn_profile(red, pos(12, 8), Combat::STOCK, 100)
+    let ground = w
+        .spawn_profile(red, pos(muzzle, 12), launcher, 100)
         .unwrap();
-    w.configure_aviation(aa, None, AirWeapon::Separate(rocket(2)))
-        .unwrap();
+    let air = Combat {
+        weapon: primary,
+        ..Combat::STOCK
+    };
+    let aa = w.spawn_profile(red, pos(12, muzzle), air, 100).unwrap();
+    w.configure_aviation(aa, None, anti_air).unwrap();
     let armored = Combat {
         armor: 25,
         travel: Travel::Vehicle { straight: 2 },
@@ -42,7 +78,7 @@ fn rocket_interchange() {
         .unwrap();
 
     let game = Session::new(w, 2).unwrap();
-    let end = crate::interchange::mission_with_orders(game, "rockets", 15, |g| {
+    let end = crate::interchange::mission_with_orders(game, name, 15, |g| {
         let w = g.world();
         let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
         let mut submit = |player: Player, orders: &[Command]| {
@@ -82,6 +118,10 @@ fn rocket_interchange() {
                 // occupant before the frozen shots arrive.
                 let trails = w.projectile_trails().map(|t| t.3).collect::<Vec<_>>();
                 assert_eq!(trails, [ProjectileKind::Rocket; 2]);
+                assert_eq!(
+                    w.unit(aa).unwrap().shared_anti_air(),
+                    anti_air == AirWeapon::Shared
+                );
                 submit(
                     red,
                     &[Command::Stop { unit: ground }, Command::Stop { unit: aa }],
@@ -105,6 +145,23 @@ fn rocket_interchange() {
                 assert_eq!(w.unit(spare).unwrap().hp(), 100);
                 assert_eq!(w.unit(plane).unwrap().hp(), 100);
             }
+            // At five tiles, 1280 / 55 gives 23 steps and 1280 / 40
+            // gives 32. Both launched at tick 11. A speed-60 substitute
+            // would have hit by tick 30 (age 19).
+            30 if mixed => {
+                assert!(
+                    w.projectile_trails()
+                        .map(|t| t.2)
+                        .eq([pos(11, 12), pos(12, 10)])
+                );
+                assert_eq!(w.unit(spare).unwrap().hp(), 100);
+                assert_eq!(w.unit(plane).unwrap().hp(), 100);
+            }
+            35 if mixed => {
+                assert!(w.projectile_trails().map(|t| t.2).eq([pos(12, 11)]));
+                assert_eq!(w.unit(spare).unwrap().hp(), 91);
+                assert_eq!(w.unit(plane).unwrap().hp(), 100);
+            }
             _ => {}
         }
         host.seal().unwrap()
@@ -114,7 +171,5 @@ fn rocket_interchange() {
     assert!(!w.finished());
     assert!(w.projectile_trails().next().is_none());
     assert_eq!(w.unit(tank).unwrap().hp(), 100);
-    // Each round deals floor(9 * 0.75) = 6 after armor.
-    assert_eq!(w.unit(spare).unwrap().hp(), 76);
-    assert_eq!(w.unit(plane).unwrap().hp(), 88);
+    (w.unit(spare).unwrap().hp(), w.unit(plane).unwrap().hp())
 }

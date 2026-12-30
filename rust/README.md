@@ -1630,8 +1630,11 @@ undoes the whole unsent formation order.
 
 ## Skirmish rockets
 
-Orange trails mark point-fired SR1 and MR1 rockets from the updated
-installed weapon table. The launcher aims at the target's current tile.
+Orange trails mark rockets aimed at a fixed tile. SR1 and MR1 rounds
+travel at 40 units per tick with the original data and 60 with the
+updated data. The heavy LCWHC1 fires a ground-only shot at 55 units
+per tick. It ignores armor and shields. A tile is 256 units across.
+The launcher aims at the target's current tile.
 Moving clear or landing before impact can avoid the shot. Another enemy
 on the same path and at the same altitude can still take the hit. A
 launcher assigned to both ground and air targets shares its ammunition

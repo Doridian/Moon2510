@@ -1,4 +1,6 @@
+use super::{Payload, RocketPath};
 use crate::world::*;
+use RocketKind::{Heavy, Original, Updated};
 
 const RED: Player = Player(0);
 const BLUE: Player = Player(1);
@@ -6,10 +8,10 @@ const FROM: Pos = Pos { x: 1, y: 4 };
 const AIM: Pos = Pos { x: 5, y: 4 };
 const AWAY: Pos = Pos { x: 5, y: 5 };
 
-fn rocket(rounds: u16) -> Weapon {
+fn rocket(kind: RocketKind, rounds: u16) -> Weapon {
     Weapon {
-        effect: Effect::PointRocket,
-        harm: 2,
+        effect: Effect::PointRocket(kind),
+        harm: if kind == Heavy { 3 } else { 2 },
         damage: 31 * rounds,
         rounds,
         range: 13.into(),
@@ -23,10 +25,10 @@ fn rocket(rounds: u16) -> Weapon {
     }
 }
 
-fn duel(rounds: u16, defender: Combat) -> (World, UnitId, UnitId) {
+fn duel(gun: Weapon, defender: Combat) -> (World, UnitId, UnitId) {
     let mut w = World::new(Land::flat(32, 16).unwrap(), 12);
     let launcher = Combat {
-        weapon: Some(rocket(rounds)),
+        weapon: Some(gun),
         ..Combat::STOCK
     };
     let unit = w.spawn_profile(RED, FROM, launcher, 100).unwrap();
@@ -71,37 +73,96 @@ fn rockets_bypass_shields_but_armor_rounds_down_each_hit_separately() {
         }),
         ..Combat::STOCK
     };
-    for rounds in 1..=4 {
-        let (mut w, unit, target) = duel(rounds, defender);
-        w.issue(RED, Command::Attack { unit, target }).unwrap();
-        step(&mut w);
-        assert!(
-            w.projectile_trails()
-                .eq([(Layer::Surface, FROM, FROM, ProjectileKind::Rocket)])
-        );
-        assert_eq!(w.unit(unit).unwrap().ammo(), Some((4 - rounds, 4)));
-        assert_eq!(w.unit(unit).unwrap().reload_ticks(), 21);
-        w.issue(RED, Command::Stop { unit }).unwrap();
-        // The aim center is 1024 / 60 = 17 steps away. Age 15 is
-        // the first tick after movement inside the target cell.
-        for _ in 1..15 {
+    // The aim center is 1024 units away. Truncating the step count at
+    // speeds 40 and 60 gives 25 and 17 steps, entering the cell at 22 and 15.
+    for (kind, impact) in [(Original, 22), (Updated, 15)] {
+        for rounds in 1..=4 {
+            let (mut w, unit, target) = duel(rocket(kind, rounds), defender);
+            w.issue(RED, Command::Attack { unit, target }).unwrap();
             step(&mut w);
-            assert_eq!(w.projectile_trails().count(), 1);
-            assert_eq!(w.unit(target).unwrap().hp(), 100);
+            assert!(w.projectile_trails().eq([(
+                Layer::Surface,
+                FROM,
+                FROM,
+                ProjectileKind::Rocket
+            )]));
+            assert_eq!(w.unit(unit).unwrap().ammo(), Some((4 - rounds, 4)));
+            assert_eq!(w.unit(unit).unwrap().reload_ticks(), 21);
+            w.issue(RED, Command::Stop { unit }).unwrap();
+            // A different legal speed cannot belong to this live launcher,
+            // even if the rest of the volley and the muzzle position agree.
+            let other = if kind == Original { Updated } else { Original };
+            reject(&w, |w| {
+                w.projectiles[0].payload = Payload::Rocket(other, RocketPath::Ground, rounds as u8);
+            });
+            for _ in 1..impact {
+                step(&mut w);
+                assert_eq!(w.projectile_trails().count(), 1);
+                assert_eq!(w.unit(target).unwrap().hp(), 100);
+            }
+            step(&mut w);
+            assert_eq!(w.projectile_trails().count(), 0);
+            let hit = w.unit(target).unwrap();
+            assert_eq!(hit.hp(), 100 - 15 * rounds);
+            assert_eq!(hit.shield(), Some((150, 150)));
+            assert_eq!(hit.shield_timer(), 0);
+            assert_eq!(w.unit(unit).unwrap().ammo_timer(), 40 - impact);
         }
-        step(&mut w);
-        assert_eq!(w.projectile_trails().count(), 0);
-        let hit = w.unit(target).unwrap();
-        assert_eq!(hit.hp(), 100 - 15 * rounds);
-        assert_eq!(hit.shield(), Some((150, 150)));
-        assert_eq!(hit.shield_timer(), 0);
-        assert_eq!(w.unit(unit).unwrap().ammo_timer(), 25);
     }
 }
 
 #[test]
+fn heavy_rocket_bypasses_both_armor_and_shields_but_cannot_target_aircraft() {
+    let gun = rocket(Heavy, 1);
+    assert!(gun.valid());
+    assert!(!gun.valid_anti_air());
+    assert!(!Weapon { harm: 2, ..gun }.valid());
+    assert!(!rocket(Heavy, 2).valid());
+    assert!(
+        !Weapon {
+            effect: Effect::PointRocket(Original),
+            ..gun
+        }
+        .valid()
+    );
+    let defender = Combat {
+        armor: 100,
+        shield: Some(Shield {
+            capacity: 150,
+            period: 3,
+        }),
+        ..Combat::STOCK
+    };
+    let (mut w, unit, target) = duel(gun, defender);
+    for mount in [AirWeapon::Shared, AirWeapon::Separate(gun)] {
+        assert_eq!(
+            w.configure_aviation(unit, None, mount),
+            Err(Error::InvalidProfile)
+        );
+    }
+    w.issue(RED, Command::Attack { unit, target }).unwrap();
+    step(&mut w);
+    w.issue(RED, Command::Stop { unit }).unwrap();
+    // 1024 / 55 = 18 center steps. The leading edge is reached at age 16.
+    for _ in 1..16 {
+        step(&mut w);
+        assert_eq!(w.unit(target).unwrap().hp(), 100);
+        assert_eq!(w.projectile_trails().count(), 1);
+    }
+    reject(&w, |w| {
+        w.projectiles[0].payload = Payload::Rocket(Updated, RocketPath::Ground, 1);
+    });
+    step(&mut w);
+    let hit = w.unit(target).unwrap();
+    assert_eq!(hit.hp(), 69);
+    assert_eq!(hit.shield(), Some((150, 150)));
+    assert_eq!(hit.shield_timer(), 0);
+    assert_eq!(w.projectile_trails().count(), 0);
+}
+
+#[test]
 fn a_dodge_on_impact_exposes_the_first_hostile_cell_beyond_the_aim() {
-    let (mut w, unit, target) = duel(4, Combat::STOCK);
+    let (mut w, unit, target) = duel(rocket(Updated, 4), Combat::STOCK);
     let ally = w.spawn(Player(2), Pos { x: 3, y: 4 }).unwrap();
     let behind = w.spawn(BLUE, Pos { x: 6, y: 4 }).unwrap();
     let last = w.spawn(BLUE, Pos { x: 7, y: 4 }).unwrap();
@@ -149,64 +210,92 @@ fn a_dead_launcher_can_still_force_a_draw_until_its_last_rocket_expires() {
         }),
         ..Combat::STOCK
     };
-    let (mut w, unit, target) = duel(4, defender);
-    step(&mut w); // Leave room for a forged launch one tick earlier.
-    w.issue(RED, Command::Attack { unit, target }).unwrap();
-    w.issue(
-        BLUE,
-        Command::Attack {
-            unit: target,
-            target: unit,
-        },
-    )
-    .unwrap();
-    step(&mut w);
-    assert!(w.unit(unit).is_none());
-    assert!(!w.finished());
-    reject(&w, |w| w.projectiles[0].damage -= 1);
-    reject(&w, |w| {
-        w.projectiles[0].range = WeaponRange::from_half_tiles(25).unwrap()
-    });
-
-    let mut miss = restore(&w);
-    for _ in 0..15 {
+    // With no surviving weapon to consult, the saved shot itself must
+    // retain the speed for the rest of its flight, including an overshoot.
+    // Range 13 extends to 19 tiles, then another third, giving 6485 units.
+    for (kind, impact, lifetime, last_x) in [
+        (Original, 22, 162, 27),
+        (Updated, 15, 108, 26),
+        (Heavy, 16, 117, 27),
+    ] {
+        let rounds = if kind == Heavy { 1 } else { 4 };
+        let gun = Weapon {
+            damage: 124,
+            ..rocket(kind, rounds)
+        };
+        let (mut w, unit, target) = duel(gun, defender);
+        step(&mut w); // Leave room for a forged launch one tick earlier.
+        w.issue(RED, Command::Attack { unit, target }).unwrap();
+        w.issue(
+            BLUE,
+            Command::Attack {
+                unit: target,
+                target: unit,
+            },
+        )
+        .unwrap();
         step(&mut w);
-    }
-    assert!(restore(&w).finished());
-    assert_eq!(w.winner(), None);
-    assert!(w.unit(target).is_none());
+        assert!(w.unit(unit).is_none());
+        assert!(!w.finished());
+        if kind == Heavy {
+            // The decoder cannot rely on a surviving launcher to reject
+            // reserved heavy payloads. Even the damage divides evenly by two.
+            for (path, count) in [
+                (RocketPath::Ground, 2),
+                (RocketPath::SharedAir, 1),
+                (RocketPath::SeparateAir, 1),
+            ] {
+                reject(&w, |w| {
+                    w.projectiles[0].payload = Payload::Rocket(Heavy, path, count)
+                });
+            }
+        } else {
+            reject(&w, |w| w.projectiles[0].damage -= 1);
+        }
+        reject(&w, |w| {
+            w.projectiles[0].range = WeaponRange::from_half_tiles(25).unwrap()
+        });
 
-    miss.issue(
-        BLUE,
-        Command::Move {
-            unit: target,
-            to: AWAY,
-        },
-    )
-    .unwrap();
-    // 13 + floor(13/2) tiles gives 4864 units. Extending that by one
-    // third before dividing by 60 preserves the flight through age 107.
-    for _ in 1..108 {
+        let mut miss = restore(&w);
+        for _ in 1..impact {
+            step(&mut w);
+            assert_eq!(w.unit(target).unwrap().hp(), 100);
+        }
+        step(&mut w);
+        assert!(restore(&w).finished());
+        assert_eq!(w.winner(), None);
+        assert!(w.unit(target).is_none());
+
+        miss.issue(
+            BLUE,
+            Command::Move {
+                unit: target,
+                to: AWAY,
+            },
+        )
+        .unwrap();
+        for _ in 1..lifetime {
+            step(&mut miss);
+            assert_eq!(miss.winner(), None);
+            assert!(!miss.finished());
+        }
+        assert_eq!(
+            miss.projectile_trails().next().unwrap().2,
+            Pos { x: last_x, y: 4 }
+        );
+        reject(&miss, |w| w.projectiles[0].age = lifetime);
         step(&mut miss);
-        assert_eq!(miss.winner(), None);
-        assert!(!miss.finished());
+        let end = restore(&miss);
+        assert_eq!(end.projectile_trails().count(), 0);
+        assert_eq!(end.winner(), Some(BLUE));
+        assert_eq!(end.unit(target).unwrap().hp(), 100);
     }
-    assert_eq!(
-        miss.projectile_trails().next().unwrap().2,
-        Pos { x: 26, y: 4 }
-    );
-    reject(&miss, |w| w.projectiles[0].age = 108);
-    step(&mut miss);
-    let end = restore(&miss);
-    assert_eq!(end.projectile_trails().count(), 0);
-    assert_eq!(end.winner(), Some(BLUE));
-    assert_eq!(end.unit(target).unwrap().hp(), 100);
 }
 
 #[test]
 fn invalid_rocket_profiles_and_stale_live_launcher_state_are_rejected() {
-    let (mut w, unit, target) = duel(4, Combat::STOCK);
-    let gun = rocket(4);
+    let (mut w, unit, target) = duel(rocket(Updated, 4), Combat::STOCK);
+    let gun = rocket(Updated, 4);
     for invalid in [
         Weapon { harm: 5, ..gun },
         Weapon {

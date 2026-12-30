@@ -363,6 +363,39 @@ impl IonSpeed {
     }
 }
 
+/// The selected round fixes both its travel time and damage handling.
+/// Keep this on the projectile even after the launcher is destroyed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum RocketKind {
+    Original,
+    Updated,
+    Heavy,
+}
+
+impl RocketKind {
+    fn speed(self) -> u32 {
+        match self {
+            Self::Original => 40,
+            Self::Updated => 60,
+            Self::Heavy => 55,
+        }
+    }
+
+    fn harm(self) -> u8 {
+        match self {
+            Self::Original | Self::Updated => 2,
+            Self::Heavy => 3,
+        }
+    }
+
+    fn accepts(self, rounds: u16, air: bool) -> bool {
+        match self {
+            Self::Original | Self::Updated => (1..=4).contains(&rounds),
+            Self::Heavy => rounds == 1 && !air,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Effect {
     Direct,
@@ -371,14 +404,14 @@ pub(crate) enum Effect {
     Plasma,
     UfoPlasma,
     AirPlasma,
-    PointRocket,
+    PointRocket(RocketKind),
 }
 
 impl Effect {
     // Scripted missions and their paired integral turrets still resolve
     // point rockets immediately. Only skirmishes launch these in flight.
     fn projectile(self, skirmish: bool) -> bool {
-        (skirmish && self == Self::PointRocket)
+        (skirmish && matches!(self, Self::PointRocket(_)))
             || matches!(
                 self,
                 Self::Ion(_) | Self::Plasma | Self::AirPlasma | Self::UfoPlasma

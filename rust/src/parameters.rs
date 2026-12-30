@@ -5,7 +5,7 @@ use crate::mesh::Footprint;
 use crate::session::{invalid, take};
 use crate::world::{
     AirWeapon, Beam, Building, Combat, Effect, Electronics, IonSpeed, Magazine, Plan, Product,
-    Recipe, Shield, Travel, Weapon, WeaponRange,
+    Recipe, RocketKind, Shield, Travel, Weapon, WeaponRange,
 };
 use std::{collections::BTreeMap, io, sync::Arc};
 
@@ -1487,17 +1487,23 @@ impl Parameters {
             }
             // Shot::aim_at_object sends only subkind 1 to a fixed point.
             // SR2..4 and MR2..4 track their targets even at the same speed.
-            (Some(6), 6, 0, 2)
-                if *subkind == Some(1)
-                    && (*speed, *harms_area, *radius) == (Some(60), Some(0), Some(1))
-                    && *targets == (GROUND | AIR)
-                    && matches!((*mode, *count), (0, 1) | (1, 2..=4) | (2, 1..=2)) =>
+            // Ship artillery also aims at a point but still uses direct damage.
+            (Some(6), ..) if *subkind == Some(1) && *speed == Some(160) => Effect::Direct,
+            (Some(6), 6, 0, _)
+                if *subkind == Some(1) && (*harms_area, *radius) == (Some(0), Some(1)) =>
             {
-                Effect::PointRocket
+                let standard = *targets == (GROUND | AIR)
+                    && matches!((*mode, *count), (0, 1) | (1, 2..=4) | (2, 1..=2));
+                Effect::PointRocket(match (*speed, *harm) {
+                    (Some(40), 2) if standard => RocketKind::Original,
+                    (Some(60), 2) if standard => RocketKind::Updated,
+                    (Some(55), 3) if (*targets, *mode, *count) == (GROUND, 0, 1) => {
+                        RocketKind::Heavy
+                    }
+                    _ => return Err(invalid("unsupported point rocket flight or mount")),
+                })
             }
-            // Earlier SR1/MR1 (40), LCHC (55) and ship artillery (160)
-            // keep their existing direct damage until their flight is modeled.
-            (Some(6), ..) if *subkind == Some(1) && !matches!(speed, Some(40 | 55 | 160)) => {
+            (Some(6), ..) if *subkind == Some(1) => {
                 return Err(invalid("unsupported point rocket flight or mount"));
             }
             // Parameters.wd and the first two updates use 64 units per
@@ -2551,39 +2557,43 @@ pub(crate) mod tests {
             assert_eq!(p.weapon(stats, domain)?.unwrap().effect, Effect::Direct);
             Ok(p.weapon_with_ammo(stats, domain, Some("rocket"))?.unwrap())
         };
-        let rocket = [1, 60, 0, 0, 1, 2];
-        for (mode, shots, rounds) in [
-            (0, 4, 1),
-            (1, 2, 2),
-            (1, 3, 3),
-            (1, 4, 4),
-            (2, 2, 1),
-            (2, 4, 2),
-        ] {
-            let gun = load([6, 3, mode, shots], rocket)?;
-            assert_eq!(gun.effect, Effect::PointRocket);
-            assert_eq!((gun.rounds, gun.damage, gun.harm), (rounds, 20 * rounds, 2));
-            assert_eq!((gun.burst_hold, gun.delay), (Some(0), 12));
+        for (speed, kind) in [(40, RocketKind::Original), (60, RocketKind::Updated)] {
+            let rocket = [1, speed, 0, 0, 1, 2];
+            for (mode, shots, rounds) in [
+                (0, 4, 1),
+                (1, 2, 2),
+                (1, 3, 3),
+                (1, 4, 4),
+                (2, 2, 1),
+                (2, 4, 2),
+            ] {
+                let gun = load([6, 3, mode, shots], rocket)?;
+                assert_eq!(gun.effect, Effect::PointRocket(kind));
+                assert_eq!((gun.rounds, gun.damage, gun.harm), (rounds, 20 * rounds, 2));
+                assert_eq!((gun.burst_hold, gun.delay), (Some(0), 12));
+            }
+            for bad in [
+                [4, 3, 1, 2],
+                [6, 1, 1, 2],
+                [6, 2, 1, 2],
+                [6, 3, 1, 1],
+                [6, 3, 1, 5],
+                [6, 3, 2, 6],
+                [6, 3, 3, 2],
+            ] {
+                assert!(load(bad, rocket).is_err(), "{bad:?}");
+            }
         }
         let pair = [6, 3, 1, 2];
-        for (subkind, speed) in [(1, 40), (2, 60), (3, 60), (4, 60)] {
+        for (subkind, speed) in [(1, 160), (2, 40), (2, 60), (3, 60), (4, 60)] {
             let gun = load(pair, [subkind, speed, 0, 0, 1, 2])?;
             assert_eq!(gun.effect, Effect::Direct);
             assert_eq!((gun.rounds, gun.damage, gun.harm), (2, 40, 2));
         }
         for bad in [
-            [4, 3, 1, 2],
-            [6, 1, 1, 2],
-            [6, 2, 1, 2],
-            [6, 3, 1, 1],
-            [6, 3, 1, 5],
-            [6, 3, 2, 6],
-            [6, 3, 3, 2],
-        ] {
-            assert!(load(bad, rocket).is_err(), "{bad:?}");
-        }
-        for bad in [
             [1, 59, 0, 0, 1, 2],
+            [1, 40, 0, 1, 1, 2],
+            [1, 40, 0, 0, 1, 3],
             [1, 60, 1, 0, 1, 2],
             [1, 60, 0, 1, 1, 2],
             [1, 60, 0, 0, 2, 2],
@@ -2591,6 +2601,30 @@ pub(crate) mod tests {
             [1, 60, 0, 0, 1, 10],
         ] {
             assert!(load(pair, bad).is_err(), "{bad:?}");
+        }
+        let heavy = [1, 55, 0, 0, 1, 3];
+        let single = [6, 1, 0, 1];
+        let gun = load(single, heavy)?;
+        assert_eq!(gun.effect, Effect::PointRocket(RocketKind::Heavy));
+        assert_eq!((gun.rounds, gun.damage, gun.harm), (1, 20, 3));
+        assert_eq!((gun.burst_hold, gun.delay), (Some(0), 12));
+        for bad in [
+            [4, 1, 0, 1],
+            [6, 3, 0, 1],
+            [6, 2, 0, 1],
+            [6, 1, 1, 2],
+            [6, 1, 2, 2],
+        ] {
+            assert!(load(bad, heavy).is_err(), "{bad:?}");
+        }
+        for bad in [
+            [1, 40, 0, 0, 1, 3],
+            [1, 55, 1, 0, 1, 3],
+            [1, 55, 0, 1, 1, 3],
+            [1, 55, 0, 0, 2, 3],
+            [1, 55, 0, 0, 1, 2],
+        ] {
+            assert!(load(single, bad).is_err(), "{bad:?}");
         }
         Ok(())
     }
@@ -2977,7 +3011,7 @@ pub(crate) mod tests {
         };
         let placed = p.placed_combat(&placement)?.weapon.unwrap();
         assert_eq!(p.air_weapon(&placement.parts)?, AirWeapon::Shared);
-        assert_eq!(placed.effect, Effect::PointRocket);
+        assert_eq!(placed.effect, Effect::PointRocket(RocketKind::Updated));
         assert_eq!((placed.rounds, placed.damage, placed.harm), (1, 76, 2));
         let ids = ["UCSUHL3", "UCSWBMR3"].map(|key| {
             p.design_levels()
@@ -2999,11 +3033,57 @@ pub(crate) mod tests {
                 assert_eq!(gun.effect, Effect::Direct, "{ammo}");
             }
         }
-        for key in ["LCWHC1", "LCCAA1", "EDWSPECIAL", "LCWAA1"] {
+        for key in ["LCCAA1", "EDWSPECIAL", "LCWAA1"] {
             let gun = p
                 .weapon(&p.object(key).unwrap().stats, GROUND | AIR)?
                 .unwrap();
             assert_eq!(gun.effect, Effect::Direct, "{key}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_point_rocket_versions() -> io::Result<()> {
+        use crate::archive::Archive;
+        let wd = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let original = Archive::parse(std::fs::read(wd.join("Parameters.wd"))?)?.parameters()?;
+        let updated = Archive::open(&wd)?.parameters()?;
+        for (p, standard, expected) in [
+            (original, RocketKind::Original, [0, 36, 28, 2, 3]),
+            (updated, RocketKind::Updated, [0, 42, 23, 1, 3]),
+        ] {
+            let mut counts = [0; 5];
+            let mut heavy = 0;
+            for object in p.entries.values().flatten() {
+                let Stats::Mount { ammo, .. } = &object.stats else {
+                    continue;
+                };
+                let kind = match ammo.to_ascii_uppercase().as_str() {
+                    "MIS_SR1" | "MIS_MR1" => standard,
+                    "MIS_LCHC" => RocketKind::Heavy,
+                    _ => continue,
+                };
+                let gun = p.weapon(&object.stats, GROUND)?.unwrap();
+                assert_eq!(gun.effect, Effect::PointRocket(kind));
+                assert_eq!(gun.burst_hold, Some(0));
+                if kind == RocketKind::Heavy {
+                    heavy += 1;
+                    assert_eq!((gun.rounds, gun.harm), (1, 3));
+                    assert!(p.weapon(&object.stats, AIR)?.is_none());
+                } else {
+                    counts[usize::from(gun.rounds)] += 1;
+                    assert_eq!(gun.harm, 2);
+                    assert_eq!(p.weapon(&object.stats, AIR)?, Some(gun));
+                }
+            }
+            assert_eq!(counts, expected);
+            assert_eq!(heavy, 1);
+            let cannon = &p.object("LCWHC1").unwrap().stats;
+            let gun = p.weapon(cannon, GROUND)?.unwrap();
+            assert_eq!(gun.effect, Effect::PointRocket(RocketKind::Heavy));
+            assert_eq!((gun.damage, gun.delay), (1000, 20));
+            assert!(p.weapon_with_ammo(cannon, GROUND, Some("MIS_SR1")).is_err());
         }
         Ok(())
     }
@@ -3016,7 +3096,7 @@ pub(crate) mod tests {
         let mut counts = [0; 5];
         let mut electric_beams = 0;
         let mut thermal_beams = 0;
-        let mut point_rockets = [0; 5];
+        let mut point_rockets = 0;
         let mut ion_guns = 0;
         let mut plasma_guns = 0;
         let mut air_plasma = 0;
@@ -3034,12 +3114,7 @@ pub(crate) mod tests {
             match gun.effect {
                 Effect::Beam(Beam::Electric) => electric_beams += 1,
                 Effect::Beam(Beam::Thermal) => thermal_beams += 1,
-                Effect::PointRocket => {
-                    point_rockets[usize::from(gun.rounds)] += 1;
-                    assert_eq!((gun.harm, gun.burst_hold), (2, Some(0)));
-                    assert_eq!(p.weapon(&object.stats, AIR)?, Some(gun));
-                    assert_eq!(p.weapon(&object.stats, GROUND)?, Some(gun));
-                }
+                Effect::PointRocket(_) => point_rockets += 1,
                 Effect::Ion(_) => ion_guns += 1,
                 Effect::Plasma => plasma_guns += 1,
                 Effect::AirPlasma => air_plasma += 1,
@@ -3050,7 +3125,7 @@ pub(crate) mod tests {
         assert_eq!(counts, [0, 122, 65, 4, 9]);
         assert_eq!(electric_beams, 11);
         assert_eq!(thermal_beams, 15);
-        assert_eq!(point_rockets, [0, 42, 23, 1, 3]);
+        assert_eq!(point_rockets, 70);
         assert_eq!(ion_guns, 8);
         assert_eq!(plasma_guns, 15);
         assert_eq!((air_plasma, ufo_plasma), (2, 1));

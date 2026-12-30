@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 107. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 108. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -391,12 +391,12 @@ accessor returns its lowest surviving slot. Use `winning_team()` for
 the result shown to the player. Scripted alliances retain their own
 rules and cannot be overridden by a team list.
 
-## Point rockets in skirmishes at rules 105
+## Point rockets in skirmishes at rules 105 and 108
 
 The [C++ shot selector](../src/groundobjects.cpp#L434-L440) and
 [lifetime calculation](../src/groundobjects.cpp#L473-L504) distinguish
 point rockets from tracking missiles. Rust uses the fixed aim point for
-the 60-unit SR1 and MR1 rounds. The [flight model](src/world/projectile.rs)
+the SR1 and MR1 rounds. The [flight model](src/world/projectile.rs)
 uses integer tile centers and a straight path with no initial turn,
 terrain collision or countermeasures. An entire burst travels together.
 Armor rounds each rocket separately and harm 2 bypasses shields.
@@ -405,8 +405,16 @@ A shot can pass an ally and hit another enemy beyond the aim point.
 The save distinguishes a shared launcher firing at an aircraft from a
 separate anti-air launcher. The target slot is fixed at launch, even if
 the aircraft lands or the shooter dies. Orange markers conceal direction
-when a rocket first enters sight. Earlier 40-unit rounds, guided upgrades,
-ship artillery and scripted missions keep immediate resolution.
+when a rocket first enters sight.
+
+Rules 108 distinguish the original 40-unit rounds from the updated
+60-unit rounds and the ground-only LCWHC1. This heavy weapon fires
+one MIS_LCHC round at speed 55 with harm 3, bypassing armor and shields.
+The projectile carries its own profile across a save or a launcher loss.
+[Mixed flight](src/world/projectile/rocket_exchange.rs) swaps the
+ground target and stops both launchers before the two impacts.
+Guided upgrades, speed-160 ship artillery and scripted missions still
+resolve these attacks immediately.
 
 ## Anti-air plasma and UFO pairs at rules 93
 

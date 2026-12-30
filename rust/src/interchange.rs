@@ -63,6 +63,15 @@ fn interchange_roles() {
 
 #[test]
 fn interchange_native_recordings() {
+    check_recordings(false);
+}
+
+#[test]
+fn rocket_interchange_native_recordings() {
+    check_recordings(true);
+}
+
+fn check_recordings(rockets_only: bool) {
     let Some(mut builds) = native_outputs() else {
         return;
     };
@@ -110,6 +119,19 @@ fn interchange_native_recordings() {
                 assert!(ticks.into_iter().eq(suffix), "trace {name}");
             }
         };
+        if rockets_only {
+            for name in ["rockets", "rocketmix"] {
+                check(
+                    Land::flat(32, 32).unwrap(),
+                    name,
+                    Some(&format!("{name}-mid.save")),
+                    &format!("{name}.save"),
+                    Some(&format!("{name}.txt")),
+                );
+            }
+            builds.rotate_left(1);
+            continue;
+        }
         check(
             Land::arena(),
             "match",
@@ -187,7 +209,6 @@ fn interchange_native_recordings() {
             (invasion_land(), "invasion"),
             (Land::flat(16, 16).unwrap(), "factorychoice"),
             (Land::flat(16, 16).unwrap(), "builderchoice"),
-            (Land::flat(32, 32).unwrap(), "rockets"),
             (Land::flat(16, 16).unwrap(), "cargo"),
             (Land::flat(32, 32).unwrap(), "transportlesson"),
             (Land::flat(32, 32).unwrap(), "training"),

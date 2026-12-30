@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 107, world snapshot 107, save format 3 and TCP protocol 9 are in use.
+Rules 108, world snapshot 108, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,20 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Original and heavy rockets at rules 108
+
+- [Skirmish rockets](README.md#skirmish-rockets) use three flight speeds.
+  The two installed data sets each have 69 standard mounts and one heavy
+  cannon. Both passed the 74-map Levels.wd check, including 63 skirmish
+  resumes, 53 deployments and 2,096 placements per set.
+- Mac and Linux passed strict Clippy, 775 library, 75 terminal and
+  242 graphical tests. All 71 comparison files matched. Both rocket
+  recordings continued from the other build's tick 15 save to tick 40
+  with identical traces and final saves.
+- Live Mac and Linux clients matched over 225 ticks in a four-player
+  fog match with a host change. A separate match with different local
+  names for the same map matched through tick 235.
 
 ### Read-only verification of game files
 

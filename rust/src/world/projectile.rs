@@ -40,7 +40,7 @@ enum Payload {
     Ufo,
     AntiAir,
     TwinAntiAir,
-    Rocket(RocketPath, u8),
+    Rocket(RocketKind, RocketPath, u8),
 }
 
 impl Payload {
@@ -56,7 +56,7 @@ impl Payload {
 
     fn of(gun: Weapon, unit: &Unit, air: bool) -> Option<Self> {
         match (gun.effect, gun.rounds) {
-            (Effect::PointRocket, 1..=4) => {
+            (Effect::PointRocket(kind), rounds) if kind.accepts(rounds, air) => {
                 let path = if air {
                     match unit.air.weapon {
                         AirWeapon::Shared => RocketPath::SharedAir,
@@ -66,7 +66,7 @@ impl Payload {
                 } else {
                     RocketPath::Ground
                 };
-                Some(Self::Rocket(path, gun.rounds as u8))
+                Some(Self::Rocket(kind, path, rounds as u8))
             }
             (Effect::Ion(speed), 1) => Some(Self::Ion(speed)),
             (Effect::Plasma, 1) => Some(Self::Plasma),
@@ -80,7 +80,7 @@ impl Payload {
 
     fn speed(self) -> u32 {
         match self {
-            Self::Rocket(..) => 60,
+            Self::Rocket(kind, ..) => kind.speed(),
             Self::Ion(speed) => speed.units(),
             Self::Plasma | Self::TwinPlasma => 120,
             Self::Ufo => 64,
@@ -90,20 +90,20 @@ impl Payload {
 
     fn rounds(self) -> u16 {
         match self {
-            Self::Rocket(_, rounds) => u16::from(rounds),
+            Self::Rocket(_, _, rounds) => u16::from(rounds),
             Self::TwinPlasma | Self::TwinAntiAir | Self::Ufo => 2,
             Self::Plasma | Self::AntiAir | Self::Ion(_) => 1,
         }
     }
 
     fn anti_air(self) -> bool {
-        self.separate() || matches!(self, Self::Rocket(RocketPath::SharedAir, _))
+        self.separate() || matches!(self, Self::Rocket(_, RocketPath::SharedAir, _))
     }
 
     fn separate(self) -> bool {
         matches!(
             self,
-            Self::AntiAir | Self::TwinAntiAir | Self::Rocket(RocketPath::SeparateAir, _)
+            Self::AntiAir | Self::TwinAntiAir | Self::Rocket(_, RocketPath::SeparateAir, _)
         )
     }
 
@@ -117,7 +117,7 @@ impl Payload {
 
     fn effect(self) -> Effect {
         match self {
-            Self::Rocket(..) => Effect::PointRocket,
+            Self::Rocket(kind, ..) => Effect::PointRocket(kind),
             Self::Ion(speed) => Effect::Ion(speed),
             Self::Plasma | Self::TwinPlasma => Effect::Plasma,
             Self::Ufo => Effect::UfoPlasma,
@@ -298,7 +298,7 @@ impl World {
                     rounds: shot.payload.rounds(),
                     harm: match shot.payload {
                         Payload::Ufo => 3,
-                        Payload::Rocket(..) => 2,
+                        Payload::Rocket(kind, ..) => kind.harm(),
                         _ => 5,
                     },
                 });
@@ -325,13 +325,18 @@ impl World {
                 Payload::TwinAntiAir => 6,
                 // Keep the one-byte payload. Four possible volley sizes
                 // per path, encoded as the low two bits plus one.
-                Payload::Rocket(path, count) => {
-                    let base = match path {
-                        RocketPath::Ground => 8,
-                        RocketPath::SharedAir => 12,
-                        RocketPath::SeparateAir => 16,
+                Payload::Rocket(kind, path, count) => {
+                    let base = match kind {
+                        RocketKind::Updated => 8,
+                        RocketKind::Original => 20,
+                        RocketKind::Heavy => 32,
                     };
-                    base + (count - 1)
+                    let offset = match path {
+                        RocketPath::Ground => 0,
+                        RocketPath::SharedAir => 4,
+                        RocketPath::SeparateAir => 8,
+                    };
+                    base + offset + (count - 1)
                 }
             });
             bytes.extend(s.source.get().to_le_bytes());
@@ -367,14 +372,22 @@ impl World {
                     [4] => Payload::Ufo,
                     [5] => Payload::AntiAir,
                     [6] => Payload::TwinAntiAir,
-                    [tag @ 8..=19] => {
-                        let path = match tag {
-                            8..=11 => RocketPath::Ground,
-                            12..=15 => RocketPath::SharedAir,
+                    [tag @ 8..=31] => {
+                        let (kind, offset) = if tag < 20 {
+                            (RocketKind::Updated, tag - 8)
+                        } else {
+                            (RocketKind::Original, tag - 20)
+                        };
+                        let path = match offset {
+                            0..=3 => RocketPath::Ground,
+                            4..=7 => RocketPath::SharedAir,
                             _ => RocketPath::SeparateAir,
                         };
-                        Payload::Rocket(path, (tag & 3) + 1)
+                        Payload::Rocket(kind, path, (tag & 3) + 1)
                     }
+                    // LCHC has only a single ground round. Reject all
+                    // other combinations even when the launcher is gone.
+                    [32] => Payload::Rocket(RocketKind::Heavy, RocketPath::Ground, 1),
                     _ => return Err(Error::InvalidSnapshot),
                 },
                 source: r.id()?,

@@ -1,5 +1,6 @@
 //! A rocket keeps its launch altitude even after the launcher switches
 //! targets or the aircraft lands. Only separate mounts can reload in parallel.
+use super::{Payload, RocketPath};
 use crate::world::*;
 
 const RED: Player = Player(0);
@@ -7,10 +8,10 @@ const BLUE: Player = Player(1);
 const MUZZLE: Pos = Pos { x: 3, y: 4 };
 const AIM: Pos = Pos { x: 7, y: 4 };
 
-fn rocket(rounds: u16, delay: u8) -> Weapon {
+fn rocket(kind: RocketKind, rounds: u16, delay: u8) -> Weapon {
     Weapon {
-        effect: Effect::PointRocket,
-        harm: 2,
+        effect: Effect::PointRocket(kind),
+        harm: kind.harm(),
         rounds,
         damage: 9 * rounds,
         delay,
@@ -23,6 +24,11 @@ fn rocket(rounds: u16, delay: u8) -> Weapon {
         }),
     }
 }
+
+// Four tiles put the aim center 1024 units away. At speed 60 it takes
+// floor(1024 / 60) = 17 steps, crossing the near edge on step 15.
+// At speed 40 it takes 25 steps, crossing on step 22.
+const FLIGHTS: [(RocketKind, u64); 2] = [(RocketKind::Updated, 15), (RocketKind::Original, 22)];
 
 fn until(w: &mut World, tick: u64) {
     while w.tick() < tick {
@@ -87,7 +93,13 @@ fn hits(w: &World, id: UnitId, rounds: u16) {
 
 #[test]
 fn shared_rockets_wait_for_the_same_mount_when_switching_to_ground() {
-    let (mut w, unit, tank, plane) = approach(rocket(4, 5), AirWeapon::Shared, AIM);
+    for (kind, flight) in FLIGHTS {
+        shared_volley(kind, flight);
+    }
+}
+
+fn shared_volley(kind: RocketKind, flight: u64) {
+    let (mut w, unit, tank, plane) = approach(rocket(kind, 4, 5), AirWeapon::Shared, AIM);
     w.issue(
         RED,
         Command::Attack {
@@ -98,6 +110,10 @@ fn shared_rockets_wait_for_the_same_mount_when_switching_to_ground() {
     .unwrap();
     until(&mut w, 11);
     assert_eq!(w.projectile_trails().count(), 1);
+    assert_eq!(
+        w.projectiles[0].payload,
+        Payload::Rocket(kind, RocketPath::SharedAir, 4)
+    );
     let gun = w.unit(unit).unwrap();
     assert!(gun.shared_anti_air());
     assert_eq!(gun.reload_ticks(), 5);
@@ -119,22 +135,26 @@ fn shared_rockets_wait_for_the_same_mount_when_switching_to_ground() {
         .unwrap();
     until(&mut w, 16);
     assert_eq!(w.projectile_trails().count(), 2);
+    assert_eq!(
+        w.projectiles[1].payload,
+        Payload::Rocket(kind, RocketPath::Ground, 4)
+    );
     let gun = w.unit(unit).unwrap();
     assert_eq!(gun.anti_air_reload(), Some(5));
     assert_eq!(gun.anti_air_ammo(), Some((0, 8)));
     assert_eq!(gun.anti_air_ammo_timer(), 35);
     w.issue(RED, Command::Stop { unit }).unwrap();
 
-    // At 60 units per tick, floor(1024 / 60) gives 17 steps to the
-    // center. The near edge of the fourth tile is crossed on step 15.
-    until(&mut w, 25);
+    until(&mut w, 11 + flight - 1);
     hits(&w, plane, 0);
     hits(&w, tank, 0);
-    until(&mut w, 26);
+    until(&mut w, 11 + flight);
     assert_eq!(w.projectile_trails().count(), 1);
     hits(&w, plane, 4);
     hits(&w, tank, 0);
-    until(&mut w, 31);
+    until(&mut w, 16 + flight - 1);
+    hits(&w, tank, 0);
+    until(&mut w, 16 + flight);
     assert_eq!(w.projectile_trails().count(), 0);
     hits(&w, plane, 4);
     hits(&w, tank, 4);
@@ -142,8 +162,14 @@ fn shared_rockets_wait_for_the_same_mount_when_switching_to_ground() {
 
 #[test]
 fn dedicated_air_rockets_can_launch_one_tick_after_a_ground_rocket() {
-    let aa = AirWeapon::Separate(rocket(3, 7));
-    let (mut w, unit, tank, plane) = approach(rocket(1, 5), aa, AIM);
+    for (kind, flight) in FLIGHTS {
+        separate_volley(kind, flight);
+    }
+}
+
+fn separate_volley(kind: RocketKind, flight: u64) {
+    let aa = AirWeapon::Separate(rocket(kind, 3, 7));
+    let (mut w, unit, tank, plane) = approach(rocket(RocketKind::Updated, 1, 5), aa, AIM);
     w.issue(RED, Command::Attack { unit, target: tank })
         .unwrap();
     until(&mut w, 11);
@@ -157,6 +183,10 @@ fn dedicated_air_rockets_can_launch_one_tick_after_a_ground_rocket() {
     .unwrap();
     until(&mut w, 12);
     assert_eq!(w.projectile_trails().count(), 2);
+    assert_eq!(
+        w.projectiles[1].payload,
+        Payload::Rocket(kind, RocketPath::SeparateAir, 3)
+    );
     let gun = w.unit(unit).unwrap();
     assert_eq!(gun.reload_ticks(), 4);
     assert_eq!(gun.anti_air_reload(), Some(7));
@@ -172,11 +202,27 @@ fn dedicated_air_rockets_can_launch_one_tick_after_a_ground_rocket() {
         Err(Error::InvalidSnapshot)
     ));
 
+    // A valid alternative speed tag still has to match the firing mount.
+    let mut forged = w.clone();
+    let other = if kind == RocketKind::Updated {
+        RocketKind::Original
+    } else {
+        RocketKind::Updated
+    };
+    forged.projectiles[1].payload = Payload::Rocket(other, RocketPath::SeparateAir, 3);
+    assert!(matches!(
+        World::restore(w.land().clone(), &forged.snapshot()),
+        Err(Error::InvalidSnapshot)
+    ));
+
     w.issue(RED, Command::Stop { unit }).unwrap();
+    until(&mut w, 25);
+    hits(&w, tank, 0);
     until(&mut w, 26);
     hits(&w, tank, 1);
+    until(&mut w, 12 + flight - 1);
     hits(&w, plane, 0);
-    until(&mut w, 27);
+    until(&mut w, 12 + flight);
     hits(&w, tank, 1);
     hits(&w, plane, 3);
     assert_eq!(w.projectile_trails().count(), 0);
@@ -184,7 +230,11 @@ fn dedicated_air_rockets_can_launch_one_tick_after_a_ground_rocket() {
 
 #[test]
 fn air_rocket_passes_over_a_tank_and_its_now_landed_target() {
-    let (mut w, unit, tank, plane) = approach(rocket(2, 5), AirWeapon::Shared, Pos { x: 5, y: 4 });
+    let (mut w, unit, tank, plane) = approach(
+        rocket(RocketKind::Updated, 2, 5),
+        AirWeapon::Shared,
+        Pos { x: 5, y: 4 },
+    );
     w.issue(
         RED,
         Command::Attack {
@@ -211,4 +261,38 @@ fn air_rocket_passes_over_a_tank_and_its_now_landed_target() {
     assert_eq!(w.projectile_trails().count(), 0);
     hits(&w, plane, 0);
     hits(&w, tank, 0);
+}
+
+#[test]
+fn heavy_rockets_cannot_serve_as_shared_or_separate_anti_air() {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 0);
+    let heavy = rocket(RocketKind::Heavy, 1, 5);
+    let launcher = Combat {
+        weapon: Some(heavy),
+        ..Combat::STOCK
+    };
+    let unit = w.spawn_profile(RED, MUZZLE, launcher, 100).unwrap();
+    w.spawn(BLUE, AIM).unwrap();
+    let opening = w.snapshot();
+    for mount in [AirWeapon::Shared, AirWeapon::Separate(heavy)] {
+        assert_eq!(
+            w.configure_aviation(unit, None, mount),
+            Err(Error::InvalidProfile)
+        );
+        assert_eq!(w.snapshot(), opening);
+    }
+
+    // The primary launcher is ground-only. A different AA mount can coexist.
+    let aa = AirWeapon::Separate(rocket(RocketKind::Original, 1, 5));
+    w.configure_aviation(unit, None, aa).unwrap();
+    let save = w.snapshot();
+    assert_eq!(
+        World::restore(w.land().clone(), &save).unwrap().snapshot(),
+        save
+    );
+    w.units.get_mut(&unit).unwrap().air.weapon = AirWeapon::Separate(heavy);
+    assert!(matches!(
+        World::restore(w.land().clone(), &w.snapshot()),
+        Err(Error::InvalidSnapshot)
+    ));
 }
