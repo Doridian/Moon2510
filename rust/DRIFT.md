@@ -2,13 +2,47 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 118. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 119. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Dry cliffs on imported skirmish maps at rules 119
+
+[World::standable](src/world.rs) now rejects dry cells with a rise above
+179 or four corners of kind 1, following the initial pass in
+[groundtiles.cpp](../src/groundtiles.cpp) and the vote in
+[editorland.cpp](../src/editorland.cpp). These limits affect routes,
+factory exits and every occupied cell of a building footprint. A deck
+can still span a cliff. Built-in test arenas keep their authored routes.
+
+At rules 118, a unit on Every Army could walk east from (30,19) through
+(31,19) to (32,19). The middle cell rises 182. At rules 119 the same
+order detours north via row 18. In the installed overlay, 365,606 of
+1,790,259 dry, interior, non-deck cells on 72 maps with at least two
+starts met one or both blocking tests. No start was in this set. These
+are cell counts before other C++ terrain adjustments, not route counts.
+
+The campaign still permits legacy placements. Applying skirmish cliffs
+to scripts broke the openings of UCS3, ED4, ED6 and LC7. Revisit those
+with script-specific tests in the campaign pass. Mixed shore, terrain
+bend, directional edge restrictions, small islands and the outer ring
+still differ. C++ also checks buildable ground separately from movement.
+Rust still searches by step count even when terrain timing differs.
+
+## Open skirmish combat gap
+
+The two installed opening guns, EDWCA1 and EDWCH1, use firing kind 4.
+[Weapon::trace_shot and fire_beam](../src/weapon.cpp) can cancel a
+blocked shot before it consumes ammunition or redirect it to an enemy.
+Rust currently applies a direct volley to the requested target after
+checking range. Intervening units cannot screen that target. A future
+test should put an ally, then an enemy, on the firing line and check
+the victim, ammunition, reload and replay. A tile-only approximation
+would still differ from the C++ muzzle-height trace.
 
 ## Rough-ground travel at rules 118
 

@@ -4,6 +4,7 @@
 use crate::mission::Bridge;
 use std::{collections::BTreeMap, fmt};
 
+mod cliffs;
 mod rough;
 mod water;
 pub(crate) use water::WaterDepth;
@@ -33,6 +34,7 @@ pub struct Land {
     lava: bool,
     tiles: Tiles,
     points: Vec<Point>,
+    cliffs: Vec<bool>,
     bridges: BTreeMap<(u16, u16), Bridge>,
 }
 
@@ -167,6 +169,7 @@ impl Land {
             height,
             border: border as u16,
             tiles,
+            cliffs: cliffs::classify(width, &points),
             points,
         })
     }
@@ -188,6 +191,7 @@ impl Land {
             height,
             border: 0,
             tiles: Tiles::Generated,
+            cliffs: Vec::new(),
             points: vec![point; usize::from(width) * usize::from(height)],
         })
     }

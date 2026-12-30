@@ -49,7 +49,7 @@ impl Session {
         {
             return Err(invalid("unexpected ED5 opening state"));
         }
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         super::ed_landing(&mut world, params, &script, &report)?;
         let mut roster = Roster::new();
         let mut shape = super::structure_shapes(data, params);

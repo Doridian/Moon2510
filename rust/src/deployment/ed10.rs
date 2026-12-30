@@ -104,7 +104,7 @@ impl Session {
             .ed_supply(data, &script, &report, &q)?
             .ok_or_else(|| invalid("ED10 supply unavailable"))?;
         check_supply(supply, params.ed10_launcher()?)?;
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         super::ed_landing(&mut world, params, &script, &report)?;
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();

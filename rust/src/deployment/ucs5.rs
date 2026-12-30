@@ -45,7 +45,7 @@ impl Session {
             return Err(invalid("unexpected UCS5 opening state"));
         }
         let setup = |e: crate::world::Error| invalid(e.to_string());
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         world.setup_tunnels(&[points[0]]).map_err(setup)?;
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();

@@ -27,7 +27,7 @@ impl Session {
                 .ok_or_else(|| invalid(format!("missing UCS6 point {i}")))?;
             *at = Pos { x: p.x, y: p.y };
         }
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         let report = super::conquest::ucs_opening(&mut world, mission, params, data, "ls_ucs_m06")?;
         if report.unsupported.is_some()
             || report.wait.is_none()

@@ -61,7 +61,7 @@ impl Session {
         if report.funding != [(ED, 15_000), (0, 500_000), (8, 200_000)].into() {
             return Err(invalid("unexpected ED6 opening state"));
         }
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         super::ed_landing(&mut world, params, &script, &report)?;
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();

@@ -51,7 +51,7 @@ impl Session {
         {
             return Err(invalid("unexpected ED8 opening"));
         }
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         super::ed_landing(&mut world, params, &script, &report)?;
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();

@@ -7,6 +7,7 @@ use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 
+mod cliffs;
 mod dam;
 
 pub(crate) fn footprint_land() -> Land {
@@ -211,6 +212,7 @@ fn check_recordings(rockets_only: bool) {
             (Land::flat(16, 16).unwrap(), "beamcancel"),
             (footprint_land(), "footprint"),
             (Land::arena(), "rough"),
+            (cliffs::level(180, 3), "cliffs"),
             (Land::arena(), "shore"),
             (Land::arena(), "fleet"),
             (Land::basin(), "blockade"),

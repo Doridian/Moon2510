@@ -43,7 +43,7 @@ impl Session {
         let mut objects: Vec<_> = mission.units_by_kind(|s| params.kind(s)).collect();
         // The first power plant belongs to the last lesson beside the HQ.
         objects.sort_by_key(|(_, u)| (u.at.y, u.at.x));
-        let mut w = World::new(land, seed);
+        let mut w = World::for_script(land, seed);
         let mut shapes = super::structure_shapes(data, params);
         let mut looks = Roster::new();
         for (slot, hull, part) in roster {

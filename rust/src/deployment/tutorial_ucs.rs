@@ -37,7 +37,7 @@ impl Session {
                 .map(|s| Pos { x: s.x, y: s.y })
                 .ok_or_else(|| invalid("missing UCS tutorial start"))
         };
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let mut builder = None;

@@ -60,7 +60,7 @@ impl Session {
                 .ok_or_else(|| invalid(format!("missing ED1 surface point {n}")))
         };
         let points = [point(4)?, point(13)?, point(14)?, point(15)?];
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         for (kind, unit) in mission.units_by_kind(|key| params.kind(key)) {

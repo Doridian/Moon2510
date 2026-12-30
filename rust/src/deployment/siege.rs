@@ -62,7 +62,7 @@ impl Session {
 
         let mut kit = params.conquest_kit()?;
         let mut roster = Roster::new();
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         super::conquest::ucs_opening(&mut world, mission, params, data, "ls_ucs_m04")?;
         let setup = |e: crate::world::Error| invalid(e.to_string());
         world.setup_tunnels(&[gate]).map_err(setup)?;

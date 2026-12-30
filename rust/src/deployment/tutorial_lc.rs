@@ -42,7 +42,7 @@ impl Session {
         {
             return Err(invalid("unexpected LC tutorial opening"));
         }
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         let mut roster = Roster::new();
         let mut shape = structure_shapes(data, p);
         for (kind, u) in m.units_by_kind(|n| p.kind(n)) {

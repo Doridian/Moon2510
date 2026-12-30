@@ -83,7 +83,7 @@ impl Session {
             return Err(invalid("unexpected LC7 opening state"));
         }
 
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         let mut roster = Roster::new();
         let mut labs = std::collections::BTreeSet::new();
         let mut shape = structure_shapes(data, params);

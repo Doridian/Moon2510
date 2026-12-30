@@ -74,7 +74,7 @@ impl Session {
         ];
         let outposts = [position(10)?, position(11)?, position(12)?];
         let mut ids = [None; 3];
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         ucs_opening(&mut world, mission, params, data, "ls_ucs_m03")?;
         let mut shape = super::structure_shapes(data, params);
         for (kind, unit) in mission.units_by_kind(|key| params.kind(key)) {

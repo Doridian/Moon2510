@@ -14,7 +14,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x76";
+const VERSION: &[u8; 4] = b"M25\x77";
 const SPLIT_RECIPE: u8 = 6;
 const POWER_OFF: u8 = 0x80;
 const SELLING: u8 = 0x80;
@@ -322,6 +322,9 @@ impl World {
             }
         }
         bytes.push(match self.scenario {
+            // A raw CampaignDeployment can be saved before its mission
+            // takes ownership. Preserve its terrain policy on that path.
+            Scenario::Skirmish if self.script_placement && self.land.has_cliffs() => 45,
             Scenario::Skirmish => 0,
             Scenario::TutorialEd => 1,
             Scenario::Passage => 37,
@@ -633,7 +636,9 @@ impl World {
         if &input.take()? != VERSION {
             return Err(Error::UnsupportedSnapshot);
         }
-        let mut world = Self::new(land, 0);
+        // Decode scripted placements provisionally. The scenario tag
+        // follows the units and determines the final surface rules.
+        let mut world = Self::for_script(land, 0);
         world.tick = u64::from_le_bytes(input.take()?);
         world.random = u32::from_le_bytes(input.take()?);
         world.last_id = u32::from_le_bytes(input.take()?);
@@ -889,6 +894,7 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         self.scenario = match scenario {
+            [45] if self.land.has_cliffs() && self.recipe.is_none() => Scenario::Skirmish,
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [39] if self.participants == 7 && self.recipe.is_none() => {
                 self.read_salvage(input)?;
@@ -1193,6 +1199,15 @@ impl World {
             }
             _ => return Err(Error::InvalidSnapshot),
         };
+        self.script_placement = scenario == [45];
+        // Recheck before validating footprints, orders and resource sites.
+        if self.land.has_cliffs()
+            && self.enforces_cliffs()
+            && (self.gates.iter().any(|&p| !self.standable(p))
+                || self.units().any(|u| !self.can_stand(u, u.pos)))
+        {
+            return Err(Error::InvalidSnapshot);
+        }
         if matches!(tag, 4 | 5) && !self.supports_ed_pad() {
             return Err(Error::InvalidSnapshot);
         }

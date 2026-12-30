@@ -762,6 +762,7 @@ struct Split {
 #[derive(Clone, Debug)]
 pub struct World {
     land: Arc<Land>,
+    script_placement: bool,
     islands: Arc<std::sync::OnceLock<islands::Islands>>,
     vision: vision::Vision,
     tick: u64,
@@ -837,6 +838,7 @@ impl World {
     pub fn new(land: Land, seed: u64) -> Self {
         Self {
             land: Arc::new(land),
+            script_placement: false,
             islands: Arc::default(),
             vision: vision::Vision::default(),
             tick: 0,
@@ -906,6 +908,25 @@ impl World {
             scout_wave: None,
             gates: BTreeSet::new(),
         }
+    }
+
+    /// Fixed scripted spawns can occupy cliffs. During placement the
+    /// scenario tag is still Skirmish. Use the same terrain as the
+    /// eventual campaign instead of discarding units before the tag is set.
+    pub(crate) fn for_script(land: Land, seed: u64) -> Self {
+        let mut world = Self::new(land, seed);
+        world.script_placement = true;
+        world
+    }
+
+    /// The raw campaign roster can round-trip as a world. It still needs
+    /// an objective and scenario before it can be used in a session.
+    pub(crate) fn unbound_script(&self) -> bool {
+        self.script_placement && self.generic_skirmish() && self.land.has_cliffs()
+    }
+
+    fn enforces_cliffs(&self) -> bool {
+        self.builder_skirmish() || self.generic_skirmish() && !self.script_placement
     }
 
     pub(crate) fn armed_count(&self, player: Player) -> i32 {
@@ -1172,7 +1193,7 @@ impl World {
         (border..self.land.width() - border).contains(&pos.x)
             && (border..self.land.height() - border).contains(&pos.y)
             && self.land.point(pos.x, pos.y).is_some_and(|p| {
-                p.height >= p.water
+                p.height >= p.water && (!self.enforces_cliffs() || !self.land.cliff(pos.x, pos.y))
                     || self.passage_bridge(pos)
                     || self.land.bridge(pos.x, pos.y).is_some()
             })

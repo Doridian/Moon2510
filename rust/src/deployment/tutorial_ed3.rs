@@ -52,7 +52,7 @@ impl Session {
             x: u.at.x,
             y: u.at.y,
         };
-        let mut w = World::new(land, seed);
+        let mut w = World::for_script(land, seed);
         let id = w
             .spawn_profile(Player(1), at, p.placed_combat(u)?, 100)
             .map_err(|e| invalid(e.to_string()))?;
@@ -76,7 +76,7 @@ impl Session {
         if !shape.fits(dest, land.width(), land.height(), land.border()) {
             return Err(invalid("invalid receiving zone"));
         }
-        let remote = World::new(land, seed);
+        let remote = World::for_script(land, seed);
         let drop = crate::world::tutorial_ed3_exit(&remote, shape, dest)
             .ok_or_else(|| invalid("no dry unloading tile"))?;
         Ok((

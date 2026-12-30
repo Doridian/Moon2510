@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 118, world snapshot 118, save format 3 and TCP protocol 9 are in use.
+Rules 119, world snapshot 119, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,28 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Blocking dry cliffs at rules 119
+
+- [Imported terrain](src/land/cliffs.rs) now blocks dry cliffs for
+  skirmishes. A two-tick crossing on Every Army from (30,19) to (32,19)
+  became a four-tick detour via (31,18). The [renderer](src/display/scene/ground.rs)
+  draws rocks only after the viewer knows the four corners. Metal
+  captured the area at tick 10 and matched the 30-tick replay and save.
+- A trial applying the same rule to campaign maps broke four scripted
+  openings. The [campaign deployment path](src/deployment.rs) keeps its
+  prior placement rules. Snapshots recheck skirmish terrain once the
+  scenario is known. Session loading rejects an unbound campaign roster.
+  See [DRIFT.md](DRIFT.md#dry-cliffs-on-imported-skirmish-maps-at-rules-119).
+- [Native comparisons](src/interchange/cliffs.rs) now include a cliff
+  route and a mid-detour checkpoint in the existing
+  `timed_movement_interchange` job. Tests also cover a factory wing, a
+  bridge over blocked terrain, a rejected replacement order and a
+  diagonal shortcut through a blocked corner.
+- Local checks passed strict Clippy, 1,073 headless tests, 536 client
+  tests, 19 Metal readbacks, nine exports, all 32 installed deployment
+  tests and five installed network checks. Resumed 131 skirmishes.
+  The 103 deployments still contained 4,152 units and factories.
 
 ### Terrain-dependent movement at rules 118
 
@@ -96,7 +118,7 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   tests, 534 graphical client tests, 19 Metal checks and nine exports.
   Run export tests separately from headless CLI builds sharing a Cargo
   target directory. A simultaneous headless build overwrote the binary
-  during the first export run. Rules 118 still needs native comparison.
+  during the first export run. The [rules 118 comparison](https://github.com/Doridian/Moon2510/actions/runs/52834291031) was still running when work started on cliffs.
 
 ### Comparing factory vehicles in setup
 

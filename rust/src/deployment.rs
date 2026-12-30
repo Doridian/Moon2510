@@ -122,7 +122,11 @@ impl Deployment {
         campaign: Option<&[u8]>,
     ) -> io::Result<Self> {
         mission.validate_land(&land)?;
-        let world = World::new(land, seed);
+        let world = if campaign.is_some() {
+            World::for_script(land, seed)
+        } else {
+            World::new(land, seed)
+        };
         let mut spawns = Vec::new();
         let mut aircraft = Vec::new();
         let mut used = BTreeSet::new();

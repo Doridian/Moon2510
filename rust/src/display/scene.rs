@@ -993,6 +993,7 @@ impl View {
                         ground::draw(c, w, player, at, [left, top], s, shade);
                     }
                     water::beach(c, w, player, at, [left, top], s);
+                    ground::cliff(c, w, player, at, [left, top], s);
                     if point.resources != 0 {
                         ore::draw(c, at, [left, top], s, point.resources);
                     }

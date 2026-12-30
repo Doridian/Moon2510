@@ -56,7 +56,7 @@ impl Session {
         {
             return Err(invalid("unexpected ED4 opening state"));
         }
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let mut builder = None;

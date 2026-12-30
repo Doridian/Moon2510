@@ -239,8 +239,14 @@ water speeds. Progress survives repeated move commands and saving
 mid-step. A blocked step can still delay a queue of units. Turning,
 slopes and weather do not affect travel time yet.
 
-This change requires rules 118 on every peer. Use the matching older
-build to finish a rules 117 save or view its recording.
+In skirmishes on imported maps, dry cells with more than 179 units of
+height difference across their corners, or with all four corners painted
+as blocked, stop ground movement and construction. Bridge decks still
+carry traffic. Slate ledges appear once all four corners have been
+explored. Scripted missions keep their original Rust placement rules.
+
+Use rules 119 on every peer. Finish older saves and view older
+recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
 while aiming at it. Reloading and magazine replenishment run independently.

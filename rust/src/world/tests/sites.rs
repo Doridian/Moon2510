@@ -382,3 +382,23 @@ fn construction_interchange() {
         write("sites.save", &saved);
     }
 }
+
+#[test]
+fn a_factory_wing_cannot_cross_a_cliff_even_with_a_clear_anchor() {
+    let mut data = vec![0; 32 + 7 * 16 * 16 + 4];
+    data[0] = 16;
+    data[4] = 16;
+    let peak = 32 + 2 * (5 * 16 + 5);
+    data[peak] = 180;
+    let mut w = World::new(Land::parse(&data, None).unwrap(), 12);
+    w.spawn(BLUE, pos(2, 2)).unwrap();
+    w.spawn(RED, pos(13, 12)).unwrap();
+    let mut recipe = builder_recipe();
+    recipe.buildings[Factory as usize].footprint = Footprint::decode(0xf000_0077).unwrap();
+    w.set_builders(recipe).unwrap();
+    let at = pos(7, 5);
+    assert!(w.standable(at));
+    assert!(!w.standable(pos(5, 4)));
+    assert!(w.site_tiles(Factory, at).is_none());
+    assert!(w.site_tiles(Factory, pos(8, 5)).is_some());
+}

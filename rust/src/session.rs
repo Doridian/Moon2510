@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 118;
+pub const RULES: u32 = 119;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -59,10 +59,11 @@ impl SaveHeader {
 
 /// The terrain is immutable. Hash it once when setting up a match.
 pub fn terrain_id(land: &Land) -> u64 {
-    let mut bytes = Vec::with_capacity(6 + 7 * land.points().len());
+    let mut bytes = Vec::with_capacity(7 + 7 * land.points().len());
     for n in [land.width(), land.height(), land.border()] {
         bytes.extend(n.to_le_bytes());
     }
+    bytes.push(u8::from(land.has_cliffs()));
     for p in land.points() {
         bytes.extend(p.height.to_le_bytes());
         bytes.extend(p.water.to_le_bytes());
@@ -118,6 +119,9 @@ const _: () = assert!(std::mem::size_of::<Session>() <= 1024);
 
 impl Session {
     pub fn new(world: World, machines: u8) -> io::Result<Self> {
+        if world.unbound_script() {
+            return Err(invalid("campaign deployment requires a scripted session"));
+        }
         Self::opening(world, machines, machines)
     }
 
@@ -336,7 +340,7 @@ impl Session {
         tunnel: Pos,
         exit: Pos,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.objective = Objective::ucs_with_tunnels(&game.world, tracked, first, tunnel, exit)?;
         game.world.set_ucs().map_err(|e| invalid(e.to_string()))?;
         Ok(game)
@@ -347,7 +351,7 @@ impl Session {
         kit: crate::world::Golan,
         defender: crate::world::Product,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_lc9(kit, defender)
             .map_err(|e| invalid(e.to_string()))?;
@@ -359,7 +363,7 @@ impl Session {
         kit: crate::world::Relief,
         defender: crate::world::Product,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_lc10(kit, defender)
             .map_err(|e| invalid(e.to_string()))?;
@@ -372,7 +376,7 @@ impl Session {
         profiles: [crate::world::Combat; 14],
         defender: crate::world::Product,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_lc8(points, profiles, defender)
             .map_err(|e| invalid(e.to_string()))?;
@@ -387,7 +391,7 @@ impl Session {
         plans: [crate::world::OrbitPlan; 6],
         product: crate::world::Product,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_lc_tutorial(starts, spare, plans, product)
             .map_err(|e| invalid(e.to_string()))?;
@@ -461,7 +465,7 @@ impl Session {
         anchors: [Pos; 16],
         reveals: [Pos; 4],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world.set_lc3().map_err(|e| invalid(e.to_string()))?;
         game.objective = Objective::Lc3(crate::objective::Lc3::new(&game.world, anchors, reveals)?);
         Ok(game)
@@ -472,7 +476,7 @@ impl Session {
         defender: crate::world::Product,
         points: [Pos; 2],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_lc(defender, None)
             .map_err(|e| invalid(e.to_string()))?;
@@ -486,7 +490,7 @@ impl Session {
         profiles: [crate::world::Combat; 6],
         points: [Pos; 5],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_lc(defender, Some(profiles))
             .map_err(|e| invalid(e.to_string()))?;
@@ -499,7 +503,7 @@ impl Session {
         kit: crate::world::Ed3Kit,
         points: [Pos; 12],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_ed3(kit)
             .map_err(|e| invalid(e.to_string()))?;
@@ -516,7 +520,7 @@ impl Session {
         carriers: [UnitId; 6],
         support: [UnitId; 3],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 3)?;
+        let mut game = Self::opening(world, 3, 3)?;
         game.world
             .set_ed7(recipe, points, profiles, aa, carriers, support)
             .map_err(|e| invalid(e.to_string()))?;
@@ -525,7 +529,7 @@ impl Session {
     }
 
     pub(crate) fn start_salvage(w: World) -> io::Result<Self> {
-        let mut game = Self::new(w, 3)?;
+        let mut game = Self::opening(w, 3, 3)?;
         game.world
             .set_salvage()
             .map_err(|e| invalid(e.to_string()))?;
@@ -587,7 +591,7 @@ impl Session {
         let mut w = World::new(land, seed);
         w.spawn_profile(Player(1), at, profiles[0], 100)
             .map_err(|e| invalid(e.to_string()))?;
-        let mut game = Self::new(w, 2)?;
+        let mut game = Self::opening(w, 2, 2)?;
         game.world
             .set_passage(points, profiles)
             .map_err(|e| invalid(e.to_string()))?;
@@ -601,7 +605,7 @@ impl Session {
         points: [Pos; 22],
         profiles: [crate::world::Combat; 6],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 3)?;
+        let mut game = Self::opening(world, 3, 3)?;
         game.world
             .set_ed9(recipe, points, profiles)
             .map_err(|e| invalid(e.to_string()))?;
@@ -617,7 +621,7 @@ impl Session {
         aa: crate::world::Weapon,
         battery: crate::world::Weapon,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_ed10(recipe, points, profiles, aa, battery)
             .map_err(|e| invalid(e.to_string()))?;
@@ -632,7 +636,7 @@ impl Session {
         profiles: [crate::world::Combat; 2],
         aa: crate::world::Weapon,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 3)?;
+        let mut game = Self::opening(world, 3, 3)?;
         game.world
             .set_ed8(recipe, points, profiles, aa)
             .map_err(|e| invalid(e.to_string()))?;
@@ -648,7 +652,7 @@ impl Session {
         launcher: crate::world::Weapon,
         trucks: [UnitId; 3],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 3)?;
+        let mut game = Self::opening(world, 3, 3)?;
         game.world
             .set_ed6(recipe, points, profiles, launcher, trucks)
             .map_err(|e| invalid(e.to_string()))?;
@@ -665,7 +669,7 @@ impl Session {
         hq: [UnitId; 2],
         points: [Pos; 25],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 3)?;
+        let mut game = Self::opening(world, 3, 3)?;
         game.world
             .set_ed5(recipe, profiles, launcher, builder, hq)
             .map_err(|e| invalid(e.to_string()))?;
@@ -680,7 +684,7 @@ impl Session {
         builder: UnitId,
         points: [Pos; 10],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_ed4(recipe, profiles, builder)
             .map_err(|e| invalid(e.to_string()))?;
@@ -695,7 +699,7 @@ impl Session {
         points: [Pos; 9],
         builder: UnitId,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_ed2(recipe, profiles, builder)
             .map_err(|e| invalid(e.to_string()))?;
@@ -709,7 +713,7 @@ impl Session {
         profiles: [crate::world::Combat; 3],
         points: [Pos; 4],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_ed1(recipe, profiles)
             .map_err(|e| invalid(e.to_string()))?;
@@ -724,7 +728,7 @@ impl Session {
         points: [Pos; 5],
         launcher: crate::world::Weapon,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 4)?;
+        let mut game = Self::opening(world, 4, 4)?;
         game.world
             .set_ucs10(kit, profiles, points, launcher)
             .map_err(|e| invalid(e.to_string()))?;
@@ -739,7 +743,7 @@ impl Session {
         home: crate::world::Pos,
         target: crate::world::Pos,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_tutorial_ucs(builder, recipe, home, target)
             .map_err(|e| invalid(e.to_string()))?;
@@ -752,7 +756,7 @@ impl Session {
         plan: crate::world::Plan,
         drop: crate::world::Pos,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_tutorial_ed3(plan, drop)
             .map_err(|e| invalid(e.to_string()))?;
@@ -767,7 +771,7 @@ impl Session {
         points: [Pos; 5],
         launcher: crate::world::Weapon,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 3)?;
+        let mut game = Self::opening(world, 3, 3)?;
         game.world
             .set_ucs9(kit, profiles, points, launcher)
             .map_err(|e| invalid(e.to_string()))?;
@@ -782,7 +786,7 @@ impl Session {
         points: [Pos; 20],
         launcher: crate::world::Weapon,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 3)?;
+        let mut game = Self::opening(world, 3, 3)?;
         game.world
             .set_ucs8(kit, profiles, points, launcher)
             .map_err(|e| invalid(e.to_string()))?;
@@ -799,7 +803,7 @@ impl Session {
         points: [Pos; 8],
         starts: [Pos; 3],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 3)?;
+        let mut game = Self::opening(world, 3, 3)?;
         game.world
             .set_ucs7(kit, bomber, harbor, profiles, points, starts)
             .map_err(|e| invalid(e.to_string()))?;
@@ -814,7 +818,7 @@ impl Session {
         points: [Pos; 50],
         builder: Pos,
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 3)?;
+        let mut game = Self::opening(world, 3, 3)?;
         game.world
             .set_ucs6(kit, profiles, points, builder)
             .map_err(|e| invalid(e.to_string()))?;
@@ -828,7 +832,7 @@ impl Session {
         profiles: [crate::world::Combat; 4],
         points: [Pos; 20],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 3)?;
+        let mut game = Self::opening(world, 3, 3)?;
         game.world
             .set_ucs5(kit, profiles, points[0], points[2], points[4])
             .map_err(|e| invalid(e.to_string()))?;
@@ -844,7 +848,7 @@ impl Session {
         builder: Pos,
         points: [Pos; 6],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_siege(kit, escorts, launcher, builder)
             .map_err(|e| invalid(format!("UCS4: {e}")))?;
@@ -859,7 +863,7 @@ impl Session {
         [start, base, entry, contact]: [Pos; 4],
         dormant: [UnitId; 3],
     ) -> io::Result<Self> {
-        let mut game = Self::new(world, 2)?;
+        let mut game = Self::opening(world, 2, 2)?;
         game.world
             .set_conquest(kit, profiles)
             .map_err(|e| invalid(e.to_string()))?;
@@ -1112,7 +1116,8 @@ impl Session {
             .split_at_checked(length)
             .ok_or_else(|| invalid("truncated objective"))?;
         let world = World::restore(land, snapshot).map_err(|e| invalid(e.to_string()))?;
-        if world.tick() != u64::from(next.0) * TICKS_PER_TURN as u64
+        if world.unbound_script()
+            || world.tick() != u64::from(next.0) * TICKS_PER_TURN as u64
             || world.players().any(|p| {
                 p.0 >= machines
                     && !((world.ucs6() || world.ucs8()) && p == Player(3)

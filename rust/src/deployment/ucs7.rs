@@ -62,7 +62,7 @@ impl Session {
         if report.funding != [(1, 5000), (2, 100000), (3, 100000)].into() {
             return Err(invalid("unexpected UCS7 funding"));
         }
-        let mut world = World::new(land, seed);
+        let mut world = World::for_script(land, seed);
         let mut shape = super::structure_shapes(data, params);
         let mut roster = Roster::new();
         let mut builder = None;
