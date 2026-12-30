@@ -1983,6 +1983,11 @@ effect, the site is free, the builder is idle and the full price is
 available again. Rebuilding starts from scratch. Use Backspace to undo
 a cancellation or placement before submitting the turn.
 
+You can order the replacement before submitting the cancellation.
+For example, press **X**, then **P**, then right-click the same site
+to start a fresh power plant using the refund. Backspace removes the
+replacement first. Press it again to keep the original job.
+
 In the terminal, use `abort UNIT` with the builder's ID. You can spend
 the refund in the same turn. For example, `abort 1, give 2 37` sends
 37 credits to teammate 2. Completed buildings and sites lost when a
@@ -2051,6 +2056,10 @@ both ends of the shot were visible. Losing sight extinguishes it.
 Visible combat deaths give a brief flash and sparks. If a
 rocket destroys an aircraft above a tank, both effects stay in the
 upper half of the tile.
+
+A visible loss on dry ground leaves a scorch mark for up to 60 ticks.
+It fades sooner if you lose sight. Bridges, water, tunnels and aircraft
+lost in flight leave no mark.
 
 At close zoom, shells draw a short tapered streak and sparks at the
 impact. Gunfire lights the ground under the barrel for one tick. A

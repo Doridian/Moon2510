@@ -76,6 +76,36 @@ fn review_preserves_visible_hits_from_before_the_oldest_retained_tick() -> Resul
     // One shot on tick 1. Stop at the start of the next turn, before reload.
     let commands = [Command::Attack { unit, target }, Command::Stop { unit }];
     recorded_playback("hit", world, MachineId(0), &commands, |mut app, saves| {
+        // Give the target a four-stage skin without requiring local artwork.
+        let world = app.state.as_ref().unwrap().game.world();
+        let mut catalog = models::Models::default();
+        catalog.add_skirmish_models(world);
+        let mesh = catalog.index(world.unit(target).unwrap()).unwrap();
+        let frames = [1, 2, 3].map(|v| models::Picture::new([1, 1], vec![v, v, v, 255]));
+        catalog.meshes[mesh].damage.insert(0, frames.into());
+        app.model = Some(Arc::new(catalog));
+        let check_contact = |app: &App, visible: bool| {
+            let state = app.state.as_ref().unwrap();
+            let mut c = Canvas::new(1200, 740);
+            let view = app.board_view(&c, app.visible_world(state));
+            let [x, y] = view.center(at);
+            assert!(view.on_board(&c, [x, y]));
+            app.frame(&mut c, state);
+            let draws = c.placements.instances.get(&mesh);
+            assert_eq!(draws.is_some(), visible);
+            if let Some(draws) = draws {
+                assert_eq!(draws.len(), 1);
+                assert_eq!(draws[0].damage, 1);
+            }
+            let half = (view.center(Pos { x: 6, y: 8 })[0] - x) / 2.;
+            let health = [118., 233., 172.].map(|v| v / 255.);
+            let bar = c.vertices[c.placements.split..].iter().filter(|v| {
+                v.color[..3] == health
+                    && ((1. + v.pos[0]) * c.w / 2. - x).abs() < half
+                    && ((1. - v.pos[1]) * c.h / 2. - y).abs() < half
+            });
+            assert_eq!(bar.count(), if visible { 6 } else { 0 });
+        };
         let visible_hit = |app: &mut App, tick: u64| -> Result<()> {
             let state = app.state.as_ref().unwrap();
             let world = app.visible_world(state);
@@ -109,8 +139,10 @@ fn review_preserves_visible_hits_from_before_the_oldest_retained_tick() -> Resul
         }
         check(&app, saves, 10, 6, 8);
         visible_hit(&mut app, 6)?;
+        check_contact(&app, true);
         app.key(BracketRight)?;
         visible_hit(&mut app, 6)?;
+        check_contact(&app, true);
         app.key(BracketRight)?;
         let state = app.state.as_ref().unwrap();
         assert_eq!(state.player, Player(2));
@@ -122,8 +154,12 @@ fn review_preserves_visible_hits_from_before_the_oldest_retained_tick() -> Resul
         );
         assert!(!app.headings.recently_hit(target));
         assert!(app.key(KeyCode::F3).is_err());
+        // Keep the target in frame so camera culling cannot mask a fog leak.
+        app.camera.focus = [5.5, 8.5];
+        check_contact(&app, false);
         app.key(BracketRight)?;
         visible_hit(&mut app, 6)?;
+        check_contact(&app, true);
 
         // Jump back to the latest frame. Neither review nor repainting
         // should refresh the sixty-tick lifetimes.

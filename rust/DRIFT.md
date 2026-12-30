@@ -10,6 +10,19 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Reusing a construction site and showing combat damage
+
+The Rust window now accepts the same cancel-and-replace batch as the
+terminal. It releases the selected builder's paid site in a preview of
+the displayed tick. The host still validates both orders in sequence.
+The new job starts from zero, even on the same anchor.
+
+Ground scorch marks are a local Rust effect. The last 256 distinct
+visible ground losses can leave marks for up to 60 ticks. A gap in sight
+clears a mark. Loading a save starts fresh and replay review uses the
+selected viewer's history. These marks have no effect on construction,
+movement, sight or checksums.
+
 ## Installed damage textures at rules 117
 
 Rust reads the three TEX counts in [file order](../src/textureread.cpp#L98)

@@ -121,7 +121,7 @@ fn check_base(load: impl FnOnce(&Session) -> Models) -> Result<()> {
 }
 
 #[test]
-#[ignore = "requires the repository art/models directory"]
+#[ignore = "requires a GPU adapter and the repository art/models directory"]
 fn offscreen_triangle_basin_damage_follows_the_displayed_tick() -> Result<()> {
     let mut state = client().state.unwrap();
     state.game = skirmish::builders(3, 12)?;
@@ -147,6 +147,17 @@ fn offscreen_triangle_basin_damage_follows_the_displayed_tick() -> Result<()> {
             }
         }
         game.advance(host.seal()?)?;
+        // Watch the other base fall. At tick 940 the ten-tick burst
+        // is over and the ground should still show a burn.
+        if (184..=188).contains(&turn) {
+            for tick in 0..TICKS_PER_TURN {
+                app.show_frame(tick);
+            }
+            if turn == 188 {
+                check_scorch(&mut app)?;
+            }
+            continue;
+        }
         // Three hits on the home base cross thresholds on the third
         // tick of a turn. The simulation has already resolved all five.
         if !matches!(turn, 243 | 246 | 249) {
@@ -180,5 +191,48 @@ fn offscreen_triangle_basin_damage_follows_the_displayed_tick() -> Result<()> {
     }
 
     assert_eq!(stages, [true; 4]);
+    Ok(())
+}
+
+// Compare only the former base's center against a redraw without
+// visual history. Other tiles may still have moving vehicles.
+fn check_scorch(app: &mut App) -> Result<()> {
+    let tile = Pos { x: 53, y: 9 };
+    let focus = app.camera.focus;
+    app.camera.focus = [53.5, 9.5];
+    let state = app.state.as_ref().unwrap();
+    let saved = state.game.save();
+    let world = app.visible_world(state);
+    assert!(world.unit_at(tile).is_none());
+    let mut renderer = gpu::BoardRenderer::new(app)?;
+    let mut brightness = |app: &App| -> Result<u32> {
+        let mut c = gpu::board_canvas();
+        c.no_hud = true;
+        app.frame(&mut c, state);
+        let [x, y] = app
+            .board_view(&c, world)
+            .center(tile)
+            .map(|v| (v * c.scale).round() as usize);
+        let width = (c.w * c.scale).round() as usize;
+        let pixels = renderer.rgba(&c)?;
+        let mut sum = 0;
+        for row in y - 5..y + 5 {
+            let start = 4 * (row * width + x - 5);
+            for pixel in pixels[start..start + 40].as_chunks::<4>().0 {
+                sum += u32::from(pixel[1]);
+            }
+        }
+        Ok(sum)
+    };
+    let marked = brightness(app)?;
+    let history = std::mem::take(&mut app.headings);
+    let bare = brightness(app)?;
+    assert!(
+        marked + 1000 < bare,
+        "green channel: burnt {marked}, bare {bare}"
+    );
+    app.headings = history;
+    app.camera.focus = focus;
+    assert_eq!(saved, state.game.save());
     Ok(())
 }

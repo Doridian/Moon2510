@@ -17,6 +17,8 @@ pub(super) const COS: f32 = 0.7139841;
 const REST: f32 = -3. * FRAC_PI_4;
 pub(super) const TRAIL_TICKS: u8 = 8;
 const MAX_TRAILS: usize = 1024;
+pub(super) const SCORCH_TICKS: u8 = 60;
+const MAX_SCORCHES: usize = 256;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Trail {
@@ -78,6 +80,7 @@ struct Pose {
     pos: Pos,
     previous: Option<Pos>,
     trail_sight: TrailSight,
+    ground_seen: bool,
     health: Option<Health>,
     // Owner and altitude, only when the symbol can move at full size.
     motion: Option<(Player, u8)>,
@@ -207,6 +210,7 @@ pub(super) struct Headings {
     shot_sight: BTreeMap<Pos, TrailSight>,
     projectiles: Vec<ProjectileSegment>,
     bursts: Vec<Burst>,
+    scorches: VecDeque<(Pos, u8)>,
     impacts: Vec<Impact>,
     direct_hits: BTreeMap<Pos, (u8, Option<Beam>)>,
     combat: Option<(Pos, u64)>,
@@ -288,6 +292,16 @@ fn segment_visible(w: &World, viewer: Player, layer: Layer, a: Pos, b: Pos) -> b
             || visible(Pos { x: a.x, y: b.y }) && visible(Pos { x: b.x, y: a.y }))
 }
 
+fn scorch_ground(w: &World, viewer: Player, layer: Layer, at: Pos) -> bool {
+    layer == Layer::Surface
+        && w.visible_on(viewer, layer, at)
+        && w.land().bridge(at.x, at.y).is_none()
+        && !w.passage_bridge(at)
+        && w.land()
+            .point(at.x, at.y)
+            .is_some_and(|p| p.height >= p.water)
+}
+
 impl Headings {
     /// Only a decrease observed across consecutive ticks reveals a hit.
     /// Damage already present when a unit comes into sight is the baseline.
@@ -311,6 +325,24 @@ impl Headings {
 
     pub fn bursts(&self) -> &[Burst] {
         &self.bursts
+    }
+
+    pub fn scorches(
+        &self,
+        viewer: Player,
+        tick: u64,
+        layer: Layer,
+    ) -> impl Iterator<Item = (Pos, u8)> + '_ {
+        let current = self.last == Some((viewer, tick, layer));
+        self.scorches.iter().copied().filter(move |_| current)
+    }
+
+    fn scorch(&mut self, tile: Pos) {
+        self.scorches.retain(|&(at, _)| at != tile);
+        if self.scorches.len() == MAX_SCORCHES {
+            self.scorches.pop_front();
+        }
+        self.scorches.push_back((tile, 0));
     }
 
     /// Direct fire identifies a tile, never a particular occupant. The
@@ -438,6 +470,7 @@ impl Headings {
             self.trails.clear();
             self.shot_sight.clear();
             self.bursts.clear();
+            self.scorches.clear();
             self.impacts.clear();
             self.direct_hits.clear();
             self.combat = None;
@@ -462,9 +495,13 @@ impl Headings {
             });
             burst.age < 10 && world.visible_on(viewer, layer, burst.tile)
         });
+        self.scorches.retain_mut(|(tile, age)| {
+            *age += 1;
+            *age < SCORCH_TICKS && scorch_ground(world, viewer, layer, *tile)
+        });
         for death in world.destructions() {
             if death.layer == layer
-                && self.units.contains_key(&death.id)
+                && let Some(pose) = self.units.get(&death.id)
                 && world.visible_on(viewer, layer, death.tile)
             {
                 self.bursts.push(Burst::casualty(
@@ -474,6 +511,15 @@ impl Headings {
                     death.tile,
                     death.airborne,
                 ));
+                // A unit can move before dying this tick. Its destination
+                // must have been visible before the fatal step as well.
+                if !death.airborne
+                    && pose.ground_seen
+                    && (pose.pos == death.tile || pose.trail_sight.covers(pose.pos, death.tile))
+                    && scorch_ground(world, viewer, layer, death.tile)
+                {
+                    self.scorch(death.tile);
+                }
             }
         }
         // An incoming shot may have crossed fog. Keep only the visible
@@ -605,6 +651,7 @@ impl Headings {
                     pos,
                     previous: None,
                     trail_sight: TrailSight::default(),
+                    ground_seen: false,
                     health: None,
                     previous_facing: None,
                     motion: None,
@@ -616,6 +663,9 @@ impl Headings {
                     },
                 }
             });
+            // A remembered or partly visible structure can have a hidden
+            // anchor even while its symbol is on screen.
+            pose.ground_seen = !u.airborne() && scorch_ground(world, viewer, layer, pos);
             // A remembered LC3 emplacement can have a visible map symbol
             // even when none of its occupied cells is currently in sight.
             let in_sight = u.player() == viewer
@@ -1084,6 +1134,107 @@ mod tests {
         }
         local.observe(&w, viewer, Layer::Surface);
         assert!(local.bursts().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn scorches_require_a_witness_and_expire_without_extending_motion() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(32, 16)?, 17);
+        let viewer = Player(0);
+        let layer = Layer::Surface;
+        let observer = w.spawn(viewer, at(4, 4))?;
+        let tile = at(12, 4);
+        let target = w.spawn(Player(2), tile)?;
+        let shooter = w.spawn(Player(1), at(11, 4))?;
+        w.enable_fog()?;
+        w.issue(
+            Player(1),
+            Command::Attack {
+                unit: shooter,
+                target,
+            },
+        )?;
+        let mut h = Headings::default();
+        for _ in 0..=32 {
+            h.observe(&w, viewer, layer);
+            if !w.destructions().is_empty() {
+                break;
+            }
+            assert!(h.scorches(viewer, w.tick(), layer).next().is_none());
+            w.step()?;
+        }
+        assert!(h.scorches(viewer, w.tick(), layer).eq([(tile, 0)]));
+        let mut fresh = Headings::default();
+        fresh.observe(&w, viewer, layer);
+        assert!(fresh.scorches(viewer, w.tick(), layer).next().is_none());
+        for (who, z) in [(Player(1), layer), (viewer, Layer::Tunnel)] {
+            assert!(h.scorches(who, w.tick(), z).next().is_none());
+            let mut changed = h.clone();
+            changed.observe(&w, who, z);
+            changed.observe(&w, viewer, layer);
+            assert!(changed.scorches(viewer, w.tick(), layer).next().is_none());
+        }
+        let mut uninterrupted = w.clone();
+        let mut history = h.clone();
+        for age in 0..SCORCH_TICKS {
+            history.observe(&uninterrupted, viewer, layer);
+            history.observe(&uninterrupted, viewer, layer);
+            assert!(
+                history
+                    .scorches(viewer, uninterrupted.tick(), layer)
+                    .eq([(tile, age)])
+            );
+            if age == SCORCH_TICKS - 1 {
+                assert!(!history.moving());
+            }
+            uninterrupted.step()?;
+        }
+        history.observe(&uninterrupted, viewer, layer);
+        assert!(
+            history
+                .scorches(viewer, uninterrupted.tick(), layer)
+                .next()
+                .is_none()
+        );
+        let mut skipped = h.clone();
+        for x in [3, 4] {
+            w.issue(
+                viewer,
+                Command::Move {
+                    unit: observer,
+                    to: at(x, 4),
+                },
+            )?;
+            w.step()?;
+            assert_eq!(w.visible(viewer, tile), x == 4);
+            h.observe(&w, viewer, layer);
+            assert!(h.scorches(viewer, w.tick(), layer).next().is_none());
+        }
+        skipped.observe(&w, viewer, layer);
+        assert!(skipped.scorches(viewer, w.tick(), layer).next().is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn scorch_history_replaces_tiles_and_evicts_the_oldest() -> crate::Result<()> {
+        let mut h = Headings::default();
+        for x in 0..MAX_SCORCHES as u16 {
+            h.scorch(at(x, 0));
+        }
+        h.scorch(at(0, 0));
+        h.scorch(at(0, 1));
+        assert_eq!(h.scorches.len(), MAX_SCORCHES);
+        assert_eq!(h.scorches.front(), Some(&(at(2, 0), 0)));
+        assert_eq!(h.scorches.iter().filter(|s| s.0 == at(0, 0)).count(), 1);
+        let w = World::new(Land::flat(16, 16)?, 1);
+        assert!(!scorch_ground(&w, Player(0), Layer::Tunnel, at(4, 4)));
+        let sea = crate::terminal::ship_fixture()?;
+        assert!(!scorch_ground(
+            sea.world(),
+            Player(0),
+            Layer::Surface,
+            at(12, 7)
+        ));
         Ok(())
     }
 

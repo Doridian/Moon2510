@@ -16,7 +16,24 @@ impl App {
         let (Some(unit), Some(building)) = (self.single(), self.placing) else {
             return Vec::new();
         };
-        crate::terminal::build_sites(self.visible_world(state), unit, building)
+        let world = self.visible_world(state);
+        let cancel = moon2510::world::Command::CancelConstruction { unit };
+        if !self.inputs.contains(&cancel) {
+            return crate::terminal::build_sites(world, unit, building);
+        }
+        // Release just this builder's reservation in the displayed tick.
+        // Cache the anchors until the placement or tick changes so moving
+        // the pointer never copies the world on each redraw. The full
+        // batch is still validated on the confirmed state when clicked.
+        self.replacement_sites
+            .get_or_init(|| {
+                let mut preview = world.clone();
+                if preview.issue(state.player, cancel).is_err() {
+                    return Vec::new();
+                }
+                crate::terminal::build_sites(&preview, unit, building)
+            })
+            .clone()
     }
 
     pub(super) fn placement(

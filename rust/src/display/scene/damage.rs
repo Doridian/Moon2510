@@ -26,6 +26,61 @@ fn lobe(c: &mut Canvas, center: [f32; 2], radius: f32, core: [f32; 4], edge: [f3
     }
 }
 
+/// The charred ground stays within one observed tile. Rotate the spray
+/// of fragments by tile so neighboring hits do not leave identical marks.
+pub(super) fn scorch(
+    c: &mut Canvas,
+    tile: moon2510::world::Pos,
+    [x, y]: [f32; 2],
+    size: f32,
+    age: f32,
+) {
+    let life = f32::from(crate::display::facing::SCORCH_TICKS);
+    if size < 16. || !(0.0..life).contains(&age) {
+        return;
+    }
+    let fade = ((life - age) / (life * 0.65)).min(1.);
+    let ash = |a| [0.08, 0.056, 0.044, fade * a];
+    lobe(c, [x, y], size * 0.48, ash(0.88), ash(0.));
+    if size < 32. {
+        return;
+    }
+    // A few narrow streaks, pale chips and a darker charred center.
+    // Distances are fractions of the footprint, independent of zoom.
+    let seed = (u32::from(tile.x) * 13 + u32::from(tile.y) * 29) % 64;
+    let angle = seed as f32 * std::f32::consts::TAU / 64.;
+    for i in 0..9 {
+        let (v, u) = (angle + i as f32 * 2.4).sin_cos();
+        let point = |d: f32, side: f32| {
+            [
+                x + size * (d * u - side * v),
+                y + size * (d * v + side * u) * 0.8,
+            ]
+        };
+        let extent = 0.24 + 0.025 * ((seed + i * 7) % 9) as f32;
+        let start = c.vertices.len();
+        c.tri(point(0.03, -0.05), point(0.09, 0.065), point(extent, 0.), 0);
+        for (vertex, alpha) in c.vertices[start..].iter_mut().zip([0.58, 0.68, 0.]) {
+            vertex.color = ash(alpha);
+        }
+        if size >= 60. {
+            let d = extent - 0.07;
+            let start = c.vertices.len();
+            c.tri(
+                point(d, 0.),
+                point(d + 0.044, 0.01),
+                point(d + 0.022, -0.031),
+                0,
+            );
+            for vertex in &mut c.vertices[start..] {
+                vertex.color = ash(0.84);
+            }
+            c.vertices[start].color = [0.7, 0.52, 0.32, fade * 0.76];
+        }
+    }
+    lobe(c, [x, y], size * 0.23, ash(0.77), ash(0.));
+}
+
 fn wisp(c: &mut Canvas, center: [f32; 2], radius: f32, age: f32, opacity: f32) {
     // Dark soot near the breach disperses into lighter ash.
     let gray = 0.1 + 0.68 * age;
@@ -278,6 +333,37 @@ mod tests {
         let mut c = Canvas::new(1200, 740);
         smoke(&mut c, u, [600., 370.], size, tick);
         c.vertices.into_iter().map(|v| (v.pos, v.color)).collect()
+    }
+
+    #[test]
+    fn scorch_fades_inside_the_known_cell_and_stays_fixed_when_redrawn() {
+        let paint = |size, age, x| {
+            let mut c = Canvas::new(1200, 740);
+            scorch(&mut c, Pos { x, y: 9 }, [600., 370.], size, age);
+            c.vertices
+                .into_iter()
+                .map(|v| {
+                    assert!((v.pos[0] * 600.).abs() < size * 0.5);
+                    assert!((v.pos[1] * 370.).abs() < size * 0.5);
+                    assert!((0.0..=1.).contains(&v.color[3]));
+                    (v.pos, v.color)
+                })
+                .collect::<Vec<_>>()
+        };
+        assert!(paint(15., 1., 1).is_empty());
+        for size in [16., 40., 120.] {
+            let early = paint(size, 11., 5);
+            assert!(!early.is_empty());
+            assert_eq!(early, paint(size, 11., 5));
+            let late = paint(size, 59.5, 5);
+            assert_eq!(late.len(), early.len());
+            for ((a, old), (b, new)) in early.iter().zip(late) {
+                assert_eq!(*a, b);
+                assert!(new[3] <= old[3] * 0.02);
+            }
+            assert!(paint(size, 60., 5).is_empty());
+        }
+        assert_ne!(paint(80., 5., 1), paint(80., 5., 2));
     }
 
     #[test]

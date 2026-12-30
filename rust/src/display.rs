@@ -181,6 +181,7 @@ struct App {
     panning_map: bool,
     grab: Option<(moon2510::mission::Layer, [f32; 2])>,
     placing: Option<Building>,
+    replacement_sites: std::cell::OnceCell<Vec<moon2510::world::Pos>>,
     advance: Option<Advance>,
     orbital: Option<Orbital>,
     gift_to: Option<crate::Player>,
@@ -262,6 +263,7 @@ impl App {
             panning_map: false,
             grab: None,
             placing: None,
+            replacement_sites: std::cell::OnceCell::new(),
             advance: None,
             orbital: None,
             gift_to: None,
@@ -453,11 +455,13 @@ impl App {
             .and_then(|id| world.unit(id))
             .filter(|u| u.is_builder() && u.player() == state.player)
             .ok_or("Select a builder first")?;
-        if builder.construction().is_some()
+        let unit = builder.id();
+        let cancelling = self.inputs.contains(&Command::CancelConstruction { unit });
+        if (builder.construction().is_some() && !cancelling)
             || self
                 .inputs
                 .iter()
-                .any(|cmd| matches!(cmd, Command::Construct { unit, .. } if *unit == builder.id()))
+                .any(|cmd| matches!(cmd, Command::Construct { unit: id, .. } if *id == unit))
         {
             return Err("Builder busy".into());
         }
@@ -471,6 +475,7 @@ impl App {
             return Err(format!("Need {cost} credits").into());
         }
         self.placing = Some(building);
+        let _ = self.replacement_sites.take();
         self.advance = None;
         Ok(())
     }
@@ -1193,6 +1198,7 @@ impl App {
 
     fn show_frame(&mut self, index: usize) {
         self.frame_index = index;
+        let _ = self.replacement_sites.take();
         self.phase = 1.;
         if let Some(state) = &self.state {
             // A confirmed casualty can still be alive in earlier frames.
@@ -1934,6 +1940,69 @@ mod tests {
         assert_eq!(world.unit(unit).unwrap().command(), None);
         assert!(world.construction_refund(unit).is_none());
         assert!(app.key(KeyCode::KeyX).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn cancelled_site_can_be_rebuilt_with_its_refund_in_the_same_turn() -> Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = skirmish::builders(3, 12)?
+            .with_teams(&[0, 0, 1])?
+            .with_fog()?;
+        let owner = state.player;
+        let mut app = App::new(state);
+        let unit = app.single().unwrap();
+        let building = Building::PowerPlant;
+        let at = Pos { x: 10, y: 9 };
+        let build = Command::Construct { unit, building, at };
+        let cancel = Command::CancelConstruction { unit };
+        let world = app.state.as_ref().unwrap().game.world();
+        let price = world.construction_cost(building).unwrap();
+        let gift = Command::Give {
+            to: Player(1),
+            amount: world.credits(owner) - price,
+        };
+        app.queue(&[build, gift])?;
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        let game = &app.state.as_ref().unwrap().game;
+        let before = game.save();
+        let world = game.world();
+        let first = world.unit(unit).unwrap().construction().unwrap();
+        assert_eq!(world.credits(owner), 0);
+        assert!(!world.can_place(unit, building, at));
+        app.cursor = app.camera.view(&Canvas::new(1200, 740), world).center(at);
+        let size = PhysicalSize::new(1200, 740);
+        assert!(app.key(KeyCode::KeyP).is_err());
+        app.key(KeyCode::KeyX)?;
+        assert!(app.choose_building(Building::Base).is_err());
+        app.key(KeyCode::KeyP)?;
+        assert!(app.sites(app.state.as_ref().unwrap()).contains(&at));
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(app.inputs, [cancel, build]);
+        assert!(app.key(KeyCode::KeyP).is_err());
+        assert!(app.key(KeyCode::KeyX).is_err());
+        let world = app.state.as_ref().unwrap().game.world();
+        assert_eq!(app.available(world, owner), 0);
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(app.inputs, [cancel]);
+        assert_eq!(
+            app.available(app.state.as_ref().unwrap().game.world(), owner),
+            price
+        );
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
+        assert!(app.key(KeyCode::KeyP).is_err());
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+
+        app.key(KeyCode::KeyX)?;
+        app.key(KeyCode::KeyP)?;
+        app.click(size, MouseButton::Right)?;
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        let world = app.state.as_ref().unwrap().game.world();
+        assert_eq!(world.credits(owner), 0);
+        assert_eq!(world.unit(unit).unwrap().construction(), Some(first));
         Ok(())
     }
 

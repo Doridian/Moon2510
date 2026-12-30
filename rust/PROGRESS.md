@@ -75,6 +75,29 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Same-turn replacement and visible ground losses
+
+- [Window construction](src/display/scene/sites.rs) now previews a
+  released site when the builder has a pending cancellation. The
+  fogged team test spends all spare credits first, exercises refund,
+  rebuild and undo, then checks construction progress after submission.
+- [Combat history](src/display/facing.rs) tracks visible ground losses
+  for [local scorch marks](src/display/scene/damage.rs). The replay
+  viewer test also checks that a hidden player sees neither the damaged
+  mesh nor the HP bar at the same camera position.
+- Reproduce the three-player recording below with
+  `--camera 52 10 5 --no-hud --frames 849 938` at 30 fps to keep the
+  attacker in frame. Watch the area beneath the destroyed base.
+- A Metal readback verifies the scorch at tick 940 against an otherwise
+  identical redraw without history. The 270-frame clip and the tick 912
+  screenshot gave the same save as the headless 950-tick replay. All
+  trace lines matched. Use separate Cargo target directories for parallel
+  checkouts to avoid accidentally reusing a binary from a different tree.
+- Mac passed strict Clippy, 1,061 headless tests, 530 graphical client
+  tests, 18 offscreen checks, nine exports and both built-in and installed abort and
+  rebuild tests. The native presented-tick check and four installed
+  construction and visibility checks also passed.
+
 ### Installed damage sheets
 
 - Mac passed strict Clippy, 526 default graphics tests, nine exports

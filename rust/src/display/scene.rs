@@ -1625,9 +1625,15 @@ impl super::App {
 
     // Draw on the terrain before range markers, orders and foundations.
     // A marker is generated only from motion seen by this viewer.
-    fn movement_trails(&self, c: &mut Canvas, view: &View, world: &World, player: Player) {
+    fn ground_marks(&self, c: &mut Canvas, view: &View, world: &World, player: Player) {
         if view.layer != Layer::Surface || view.size < 16. {
             return;
+        }
+        for (tile, age) in self.headings.scorches(player, world.tick(), view.layer) {
+            let center = view.center(tile);
+            if view.intersects(c, center) && world.visible_on(player, view.layer, tile) {
+                damage::scorch(c, tile, center, view.size, f32::from(age) + self.phase);
+            }
         }
         for trail in self.headings.trails(player, world.tick(), view.layer) {
             let from = view.center(trail.from);
@@ -1714,7 +1720,7 @@ impl super::App {
         let view = self.board_view(c, world);
         c.rect(0., 0., c.w, c.h, INK);
         view.terrain(c, world, player, self.terrain.as_deref());
-        self.movement_trails(c, &view, world, player);
+        self.ground_marks(c, &view, world, player);
         self.combat_light(c, &view, world, player);
         if !c.no_hud
             && self.show_range
