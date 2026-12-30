@@ -5,7 +5,7 @@ use moon2510::land::Land;
 use moon2510::world::{Player, Pos, World};
 use std::collections::BTreeMap;
 
-const SIDE: usize = 64;
+pub(super) const SIDE: usize = 64;
 const COLUMNS: usize = 32;
 const MAX_TILES: usize = 512;
 pub(super) const WIDTH: usize = SIDE * COLUMNS;

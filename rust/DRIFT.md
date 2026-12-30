@@ -1635,7 +1635,11 @@ renderer generates a full mip chain per model texture from the chosen
 base image. It averages display-encoded channels, including odd outer
 rows and columns, then filters between levels on the GPU. These extra
 GPU levels are separate from the 64 MiB source catalog. The terrain
-atlas stays at one level so neighboring tiles cannot bleed together.
+atlas stops at one texel per 64×64 tile. Rust builds seven levels from
+the decoded sheet, ignoring any supplied smaller levels. The shader
+clamps the sampling position separately at each level to keep adjacent
+tiles out of the blend. The generated ground and model UVs have separate
+sampling paths.
 C++ mod and CustomWDFiles precedence rules and damage variants are open. Test `installed_buildings`, `installed_catalog_keeps_original_when_texture_fails`
 and `installed_artwork_is_local_to_each_peer` with the installed archives.
 

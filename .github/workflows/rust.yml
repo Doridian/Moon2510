@@ -51,6 +51,19 @@ jobs:
           cargo check --locked --features graphics
           # Canvas and lobby tests do not open a window or require an adapter.
           cargo test --locked --features graphics --bin moon2510
+      - name: Check wgpu terrain, models and shadows on software Vulkan
+        if: runner.os == 'Linux'
+        run: |
+          if ! compgen -G '/usr/share/vulkan/icd.d/lvp_icd*.json' > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers
+          fi
+          drivers=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          test -f "${drivers[0]}"
+          export VK_DRIVER_FILES="${drivers[0]}"
+          XDG_RUNTIME_DIR=$(mktemp -d)
+          export XDG_RUNTIME_DIR
+          cargo test --locked --features graphics --bin moon2510 offscreen_triangle -- --ignored --test-threads=1
       - name: Recover with a 1 MiB main thread stack
         if: runner.os == 'Linux'
         run: |

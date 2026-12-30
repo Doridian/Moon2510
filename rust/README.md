@@ -389,7 +389,8 @@ depth, and ripples stop when a tile leaves sight. Ore clusters shrink as
 deposits run out. Visible 3D models cast shadows within their footprints.
 Concrete pads on textured maps leave walkable corners open.
 The renderer filters between smaller copies of model textures at a
-distance to reduce shimmer. The terrain atlas uses one level.
+distance to reduce shimmer. Terrain tiles use seven levels, down to one
+pixel per tile. Filtering stays within the selected tile even at a seam.
 
 The ED tutorial and all ten numbered missions of each campaign rebuild model assignments for placed
 units using local hull and equipment names. ED construction and production
@@ -1694,7 +1695,10 @@ In the terminal use `advance UNIT X Y`, `hold UNIT` and `stop UNIT`.
 On placement maps, press the top-row **0** to cycle through your ships.
 An assigned control group takes priority. The terminal distinguishes armed
 and unarmed ships. The tactical view shows a pointed bow and a square stern
-when a local model is unavailable.
+when a local model is unavailable. On a busy movement bar, **R** shows
+the anti-air reload, **G** the ground reload and **AIM** the wait until
+the next fire check. **S** and **D** show straight and diagonal step times
+when space permits. Timers are in simulation ticks.
 
 Press **I** to find your next idle vehicle or builder. **Shift+I**
 cycles backward. Units with a pending order stay off the list until
@@ -2127,13 +2131,14 @@ cargo fmt --all --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked
 cargo test --locked --features graphics
-cargo test --locked --features graphics offscreen_triangle -- --ignored
+cargo test --locked --features graphics --bin moon2510 offscreen_triangle -- --ignored --test-threads=1
 MOON_WD=/path/to/WDFiles cargo test --locked --features graphics installed_builder -- --ignored
 MOON_WD=/path/to/WDFiles cargo test --locked --release --test campaign_cli -- --ignored
 MOON_ARCHIVES=/path/to/WDFiles/Levels.wd MOON_PARAMETERS=/path/to/WDFiles/Parameters.wd cargo test --release --locked --test installed -- --ignored --nocapture
 ```
 
-The offscreen test needs a GPU or software Vulkan. The final three checks
+The offscreen checks need a GPU or software Vulkan. Linux CI uses Mesa
+Lavapipe with generated test textures. The final three checks
 use the player's installation. For multiple archives use the platform path separator.
 Set `MOON_PARAMETERS` to the WDFiles directory to include installed updates.
 The example above loads the original rules alone. A single update archive

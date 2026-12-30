@@ -217,6 +217,69 @@ impl Visibility {
     }
 }
 
+// 455 logical pixels before the movement bar, at 9 pixels per glyph.
+const TRAVEL_COLUMNS: usize = 50;
+
+fn travel_label(unit: &Unit, player: Player, ticks: [u16; 3]) -> String {
+    let [elapsed, straight, diagonal] = ticks;
+    let Some(aa) = crate::terminal::aa_status(unit, player) else {
+        return format!("STEP {elapsed}T   STRAIGHT {straight}T   DIAGONAL {diagonal}T");
+    };
+    let line = format!("{aa} STEP {elapsed}T STR {straight}T DIAG {diagonal}T");
+    if line.len() <= TRAVEL_COLUMNS {
+        return line;
+    }
+    // Only the owner reaches this path. A shared magazine already appears
+    // on the hull line, and its single reload clock applies to both targets.
+    let shared = unit.shared_anti_air();
+    compact_travel(
+        unit.lc_kind().is_some(),
+        unit.anti_air_ammo()
+            .filter(|_| !shared)
+            .map(|(n, max)| (n, max, unit.anti_air_ammo_timer())),
+        unit.anti_air_reload().unwrap_or_default(),
+        if shared { 0 } else { unit.reload_ticks() },
+        unit.fire_check_ticks(),
+        ticks,
+    )
+}
+
+fn compact_travel(
+    automatic: bool,
+    ammo: Option<(u16, u16, u16)>,
+    reload: u8,
+    ground: u8,
+    aim: u8,
+    [elapsed, straight, diagonal]: [u16; 3],
+) -> String {
+    // Even at the type limits the mandatory fields fit exactly 50 columns.
+    // Keep both thresholds ahead of the refill timer. The bar always shows
+    // the straight marker and the full diagonal distance.
+    let mut line = if automatic { "AUTO AA" } else { "AA" }.to_owned();
+    if let Some((rounds, capacity, _)) = ammo {
+        line.push_str(&format!(" {rounds}/{capacity}"));
+    }
+    let after_ammo = line.len();
+    for (label, ticks) in [("R", reload), ("G", ground), ("AIM", aim)] {
+        if ticks > 0 {
+            line.push_str(&format!(" {label}{ticks}T"));
+        }
+    }
+    let mut step = format!(" STEP{elapsed}T");
+    let thresholds = format!(" S{straight} D{diagonal}");
+    if line.len() + step.len() + thresholds.len() <= TRAVEL_COLUMNS {
+        step.push_str(&thresholds);
+    }
+    if let Some((_, _, timer @ 1..)) = ammo {
+        let refill = format!(" +1 IN {timer}T");
+        if line.len() + step.len() + refill.len() <= TRAVEL_COLUMNS {
+            line.insert_str(after_ammo, &refill);
+        }
+    }
+    line.push_str(&step);
+    line
+}
+
 impl Canvas {
     fn turn_prompt(&mut self, y: f32, heat: Option<&str>) {
         // Keep the same right margin as the turn shortcut, including for
@@ -236,16 +299,13 @@ impl Canvas {
         let straight = world.step_ticks(unit);
         let diagonal = world.diagonal_ticks(unit);
         let elapsed = unit.travel_progress();
-        let info = if let Some(aa) = crate::terminal::aa_status(unit, player) {
-            format!("{aa}   STEP {elapsed}T  STR {straight}T  DIAG {diagonal}T")
-        } else {
-            format!("STEP {elapsed}T   STRAIGHT {straight}T   DIAGONAL {diagonal}T")
-        };
+        let info = travel_label(unit, player, [elapsed, straight, diagonal]);
+        debug_assert!(info.len() <= TRAVEL_COLUMNS);
         self.text(
             24.,
             y,
             &info,
-            (455. / (9. * info.len() as f32)).min(1.18),
+            (455. / (9. * info.len() as f32)).clamp(1., 1.18),
             MUTED,
         );
         let width = 132.;
@@ -2975,6 +3035,61 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    fn compact_travel_keeps_weapon_timers_and_step_within_fifty_columns() {
+        assert_eq!(
+            compact_travel(false, Some((3, 6, 13)), 7, 4, 5, [0, 8, 11]),
+            "AA 3/6 +1 IN 13T R7T G4T AIM5T STEP0T S8 D11"
+        );
+        let max = compact_travel(true, Some((65534, 65535, 65535)), 255, 255, 255, [65535; 3]);
+        assert_eq!(max, "AUTO AA 65534/65535 R255T G255T AIM255T STEP65535T");
+        assert_eq!(max.len(), TRAVEL_COLUMNS);
+        assert!(max.len() * 9 <= 455);
+    }
+
+    #[test]
+    fn firing_ship_travel_has_full_pixels_and_keeps_reload_private() -> crate::Result<()> {
+        let mut world = crate::terminal::ship_fixture()?.world().clone();
+        let [unit, target] = [12, 19].map(|x| world.unit_at(Pos { x, y: 7 }).unwrap().id());
+        world.issue(Player(0), Command::Attack { unit, target })?;
+        for _ in 0..100 {
+            world.step()?;
+            let ship = world.unit(unit).unwrap();
+            if ship.anti_air_reload().unwrap_or(0) == 0 || ship.fire_check_ticks() == 0 {
+                continue;
+            }
+            let ticks = [
+                ship.travel_progress(),
+                world.step_ticks(ship),
+                world.diagonal_ticks(ship),
+            ];
+            let info = travel_label(ship, Player(0), ticks);
+            assert!(info.len() <= TRAVEL_COLUMNS);
+            for label in ["AA", "AIM", "STEP"] {
+                assert!(info.contains(label), "{info}");
+            }
+            assert_eq!(
+                travel_label(ship, Player(1), ticks),
+                "STEP 0T   STRAIGHT 8T   DIAGONAL 11T"
+            );
+            let mut c = Canvas::new(1200, 740);
+            c.travel(10., &world, ship, Player(0));
+            let px = |x: f32| (x + 1.) * c.w * 0.5;
+            let mut glyphs = 0;
+            for rect in c.vertices.as_chunks::<6>().0 {
+                let left = px(rect[0].pos[0]);
+                let right = px(rect[1].pos[0]);
+                if left < 489. {
+                    assert!(right <= 479. && right - left >= 0.999);
+                    glyphs += 1;
+                }
+            }
+            assert!(glyphs > 0);
+            return Ok(());
+        }
+        panic!("ship never reloaded while aiming");
+    }
 
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]

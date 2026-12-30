@@ -1,6 +1,19 @@
-//! Independent model textures repeat at their borders. The terrain atlas
-//! must keep its single level so adjacent tiles cannot bleed together.
+//! Model textures repeat and reduce to one texel. The terrain atlas
+//! stops at one texel per tile, with sampling clamped inside each tile.
+use crate::display::terrain::SIDE;
 use wgpu::{Extent3d, Queue, Texture};
+
+pub(super) fn atlas_levels([w, h]: [u32; 2]) -> u32 {
+    // Every 2x2 reduction must divide the tile exactly. Keep the white
+    // fallback and any incomplete sheet at their original resolution.
+    const { assert!(SIDE.is_power_of_two()) };
+    let side = SIDE as u32;
+    if w >= side && h >= side && w.is_multiple_of(side) && h.is_multiple_of(side) {
+        side.ilog2() + 1
+    } else {
+        1
+    }
+}
 
 fn half([w, h]: [u32; 2]) -> [u32; 2] {
     [w, h].map(|n| (n / 2).max(1))
@@ -60,6 +73,46 @@ pub(super) fn upload(queue: &Queue, texture: &Texture, base: &[u8]) {
             },
         );
     }
+}
+
+#[test]
+fn terrain_reduces_checkerboards_without_blending_neighboring_tiles() {
+    use crate::display::terrain::{HEIGHT, WIDTH};
+
+    assert_eq!(atlas_levels([1, 1]), 1);
+    let side = SIDE as u32;
+    let levels = atlas_levels([WIDTH as u32, HEIGHT as u32]);
+    assert_eq!(1u32 << (levels - 1), side);
+    assert_eq!(atlas_levels([side + 1, side]), 1);
+
+    // Six tiles with distinct red and green values. Blue alternates
+    // within each tile and must average to 128 on the first reduction.
+    let mut size = [side * 3, side * 2];
+    assert_eq!(atlas_levels(size), levels);
+    let mut pixels = Vec::new();
+    for y in 0..size[1] {
+        for x in 0..size[0] {
+            let blue = if (x ^ y) & 1 == 0 { 0 } else { 255 };
+            pixels.extend([(x / side) as u8 * 120, (y / side) as u8 * 255, blue, 255]);
+        }
+    }
+    for level in 1..levels {
+        pixels = reduce(&pixels, size);
+        size = half(size);
+        let tile = side >> level;
+        assert_eq!(size, [tile * 3, tile * 2]);
+        for y in 0..size[1] {
+            for x in 0..size[0] {
+                let offset = ((y * size[0] + x) * 4) as usize;
+                assert_eq!(
+                    pixels[offset..offset + 4],
+                    [(x / tile) as u8 * 120, (y / tile) as u8 * 255, 128, 255],
+                    "level {level} pixel ({x}, {y})"
+                );
+            }
+        }
+    }
+    assert_eq!(size, [3, 2]);
 }
 
 #[test]

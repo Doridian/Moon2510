@@ -75,6 +75,25 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Terrain filtering and HUD at rules 113
+
+- The terrain sheet has seven levels. Each ends on a tile boundary,
+  including the final 32×16 image with one pixel per tile. Each lookup
+  stays half a texel inside the tile at its own resolution. The shader
+  blends the results using the projected footprint on screen.
+- [Vulkan readback](src/display/gpu/atlas_test.rs) checks checkerboard
+  tiles beside magenta neighbors, subpixel pans, fractional zoom,
+  magnification and reduction to one pixel. Linear and sRGB targets
+  passed. The Linux workflow selects Mesa Lavapipe to run all three
+  synthetic readbacks without an installed game.
+- Reload, aim and movement share up to 50 characters before the progress
+  bar. The smallest glyph pixel is one logical pixel. A compact readout
+  keeps the private ammo and cooldowns, with the straight-step marker on
+  the bar if the threshold numbers do not fit.
+- Linux passed 375 graphics tests, the three Vulkan readbacks and
+  strict Clippy. The earlier [native rules 113 comparison](https://github.com/Doridian/Moon2510/actions/runs/52729867626)
+  passed mixed saves, TCP streams and recordings on GitHub.
+
 ### Ship combat and projectile rendering at rules 113
 
 - The [fleet fixture](src/terminal/fleet.rs) loads a synthetic map, hulls

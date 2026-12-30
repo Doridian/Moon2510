@@ -1,6 +1,8 @@
 //! Draw the display's triangles in submission order. The simulation never
 //! reads GPU state or depends on whether the window can present a frame.
 
+#[cfg(test)]
+mod atlas_test;
 mod mip;
 mod model;
 
@@ -24,7 +26,7 @@ struct Varyings {
 
 @vertex fn vertex(@location(0) pos: vec2f, @location(1) color: vec4f,
                   @location(2) uv: vec2f) -> Varyings {
-    return Varyings(vec4f(pos, 0.0, 1.0), color, vec3f(uv, uv.x));
+    return Varyings(vec4f(pos, 0.0, 1.0), color, vec3f(uv, min(uv.x, 0.0)));
 }
 
 // Mesh local +X points forward, +Y right. Headings are (sin, cos)
@@ -118,6 +120,30 @@ fn ground(base: vec3f, p: vec2f, footprint: f32) -> vec3f {
     return base * (vec3f(1.0 + detail) + vec3f(0.05, 0.01, -0.05) * broad);
 }
 
+// The last atlas level has one texel per tile. Clamp each bilinear
+// footprint separately before blending levels. A single inset for the
+// coarser level would move the edge as the camera crosses an integer LOD.
+fn tile_sample(uv: vec2f, tile: vec2f, grid: vec2f, level: u32) -> vec3f {
+    let inset = 0.5 / vec2f(textureDimensions(atlas, level));
+    let p = clamp(uv, tile / grid + inset, (tile + 1.0) / grid - inset);
+    return textureSampleLevel(atlas, filtering, p, f32(level)).rgb;
+}
+
+fn terrain_color(uv: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
+    let size = vec2f(textureDimensions(atlas, 0));
+    let footprint = max(length(dx * size), length(dy * size));
+    let last = textureNumLevels(atlas) - 1u;
+    let grid = vec2f(textureDimensions(atlas, last));
+    let tile = floor(uv * grid);
+    let lod = min(log2(max(1.0, footprint)), f32(last));
+    let lo = u32(lod);
+    let base = tile_sample(uv, tile, grid, lo);
+    if fract(lod) == 0.0 {
+        return base;
+    }
+    return mix(base, tile_sample(uv, tile, grid, lo + 1u), fract(lod));
+}
+
 fn paint(v: Varyings) -> vec4f {
     let dx = dpdx(v.uv.xy);
     let dy = dpdy(v.uv.xy);
@@ -129,6 +155,9 @@ fn paint(v: Varyings) -> vec4f {
     }
     if v.uv.z < 0.0 {
         return v.color;
+    }
+    if v.uv.z == 0.0 {
+        return vec4f(v.color.rgb * terrain_color(v.uv.xy, dx, dy), 1.0);
     }
     let texel = textureSampleGrad(atlas, filtering, v.uv.xy, dx, dy);
     return vec4f(v.color.rgb * texel.rgb, 1.0);
@@ -370,7 +399,7 @@ impl Renderer {
             mip_level_count: if model {
                 width.max(height).ilog2() + 1
             } else {
-                1
+                mip::atlas_levels([width, height])
             },
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
