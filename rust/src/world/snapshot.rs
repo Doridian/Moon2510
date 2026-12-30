@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x4f";
+const VERSION: &[u8; 4] = b"M25\x50";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -516,9 +516,9 @@ impl World {
         if self.conquest() || self.ed1() || self.ed2() || self.ed4() || self.ed5() {
             bytes.extend(self.constructor_id.map_or(0, UnitId::get).to_le_bytes());
         }
-        if self.ed1() {
-            self.ed1_sales.write(&mut bytes);
-            self.ed1_mine.write(&mut bytes);
+        if self.timed_ed_economy() {
+            self.ed_sales.write(&mut bytes);
+            self.ed_mine.write(&mut bytes);
         }
         if let Some(load) = self.shipment {
             load.write(&mut bytes);
@@ -942,8 +942,6 @@ impl World {
                 self.reinforcements = Some(profiles);
                 self.constructor_id = UnitId::new(u32::from_le_bytes(input.take()?));
                 if tag == 7 {
-                    self.ed1_sales = super::ed1::Refinery::read(input)?;
-                    self.ed1_mine = super::ed1::Mine::read(input)?;
                     Scenario::Ed1
                 } else {
                     Scenario::Ed2
@@ -1091,6 +1089,10 @@ impl World {
         }) {
             return Err(Error::InvalidSnapshot);
         }
+        if self.timed_ed_economy() {
+            self.ed_sales = super::economy::Refinery::read(input)?;
+            self.ed_mine = super::economy::Mine::read(input)?;
+        }
         if flags & 0x80 != 0 {
             self.shipment = Some(super::relay::Shipment::read(input)?);
         }
@@ -1157,7 +1159,7 @@ impl World {
                 .ok_or(Error::InvalidSnapshot)?
                 .resources;
             if left >= original
-                || !self.lc() && !self.ed1() && !self.standable(at)
+                || !self.lc() && !self.timed_ed_economy() && !self.standable(at)
                 || self
                     .remaining
                     .last_key_value()
@@ -1188,8 +1190,8 @@ impl World {
         // Ore leaves the map exactly once. Any cargo missing from the living
         // fleet and the players' accounts must have gone down with a vehicle.
         let mut unaccounted = extracted;
-        if self.ed1() {
-            let mine = self.ed1_mine;
+        if self.timed_ed_economy() {
+            let mine = self.ed_mine;
             if mine.ore != 0 {
                 let stock = &mut loads[usize::from(mine.ore)];
                 *stock = stock.checked_sub(1).ok_or(Error::InvalidSnapshot)?;
@@ -1217,10 +1219,10 @@ impl World {
         }
         for (slot, queued) in pending.into_iter().enumerate() {
             let income = self.income[slot];
-            let delivered = if self.ed1() && slot == 1 {
-                self.ed1_delivered(0)?
+            let delivered = if self.timed_ed_economy() && slot == 1 {
+                self.ed_delivered(0)?
             } else if per_load {
-                if !income.is_multiple_of(super::ed1::SALE)
+                if !income.is_multiple_of(super::economy::SALE)
                     || (slot == 0
                         || (self.ed5()
                             || self.ed6()
@@ -1233,7 +1235,7 @@ impl World {
                 {
                     return Err(Error::InvalidSnapshot);
                 }
-                income / super::ed1::SALE
+                income / super::economy::SALE
             } else {
                 income
             };
@@ -1349,9 +1351,9 @@ impl World {
         } else {
             u64::from(deaths)
         };
-        if self.ed1() {
+        if self.timed_ed_economy() {
             unaccounted = unaccounted
-                .checked_sub(self.ed1_mine.abandoned)
+                .checked_sub(self.ed_mine.abandoned)
                 .ok_or(Error::InvalidSnapshot)?;
         }
         if u64::from(unaccounted)

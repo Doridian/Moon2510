@@ -45,7 +45,7 @@ impl Unit {
 impl World {
     pub fn cargo_capacity(&self) -> u8 {
         if self.ed_campaign() || self.lc() {
-            super::ed1::LOAD
+            super::economy::LOAD
         } else {
             CARGO_CAPACITY
         }
@@ -61,8 +61,8 @@ impl World {
 
     /// Next vein in the ground. Use mine_available for carrier orders.
     pub fn mine_deposit(&self, at: Pos) -> Option<Pos> {
-        if self.ed1() {
-            return self.ed1_deposits(at).next();
+        if self.timed_ed_economy() {
+            return self.ed_deposits(at).next();
         }
         let xs = at.x.saturating_sub(MINE_REACH)
             ..=at.x.saturating_add(MINE_REACH).min(self.land.width() - 1);
@@ -95,7 +95,7 @@ impl World {
                 Some(Docks {
                     mine: Dock::new(mine),
                     refinery: Dock::new(refinery),
-                    loading: self.ed1_mine.ready() || self.powered(mine.id),
+                    loading: self.ed_mine.ready() || self.powered(mine.id),
                     unloading,
                 })
             })
@@ -170,10 +170,10 @@ impl World {
 
     pub(super) fn tick_harvest(&mut self) {
         // Sell previously unloaded ore even after the final carrier stops.
-        self.sell_ed1_ore();
-        let timed = self.ed1();
+        self.sell_ed_ore();
+        let timed = self.timed_ed_economy();
         if timed {
-            self.tick_ed1_mine();
+            self.tick_ed_mine();
         }
         if !self.units().any(|u| matches!(u.order(), Order::Harvest(_))) {
             return;
@@ -213,7 +213,7 @@ impl World {
                     load != 0 && d.unloading && d.refinery.adjacent(pos),
                     if load == 0 && d.loading && d.mine.adjacent(pos) {
                         if timed {
-                            self.ed1_mine.ready().then_some(d.mine.at)
+                            self.ed_mine.ready().then_some(d.mine.at)
                         } else {
                             self.mine_deposit(d.mine.at)
                         }
@@ -238,11 +238,11 @@ impl World {
                 unit.travel_progress = 0;
                 let load = std::mem::take(cargo);
                 if timed {
-                    self.ed1_sales.unload();
+                    self.ed_sales.unload();
                     continue;
                 }
                 let delivered = if per_load {
-                    super::ed1::SALE
+                    super::economy::SALE
                 } else {
                     u32::from(load)
                 };
@@ -251,7 +251,7 @@ impl World {
             } else if let Some(source) = collect {
                 unit.travel_progress = 0;
                 if timed {
-                    *cargo = self.ed1_mine.collect();
+                    *cargo = self.ed_mine.collect();
                     continue;
                 }
                 let left = self.remaining.entry(source).or_insert_with(|| {

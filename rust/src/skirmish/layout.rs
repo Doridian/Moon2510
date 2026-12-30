@@ -37,11 +37,11 @@ fn candidates(world: &World, u: &Unit, kind: Building) -> Vec<Site> {
                 if world.mine_deposit(at).is_none() {
                     continue;
                 }
-                if world.ed1() {
-                    // ED1 extracts from the entire 7x7 square, even
-                    // where a carrier could never stand.
+                if world.timed_ed_economy() {
+                    // Timed mines extract from the entire 7x7 square,
+                    // even where a carrier could never stand.
                     world
-                        .ed1_deposits(at)
+                        .ed_deposits(at)
                         .map(|tile| u32::from(world.resources(tile)))
                         .sum()
                 } else {

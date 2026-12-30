@@ -292,9 +292,9 @@ impl World {
                 state.selling -= 1;
                 let sale = u32::from(site.sale_ticks);
                 let credit = if state.selling == 0 {
-                    ed1::SALE % sale
+                    economy::SALE % sale
                 } else {
-                    ed1::SALE / sale
+                    economy::SALE / sale
                 };
                 self.credits[1] += credit;
                 self.income[1] += credit;
@@ -315,7 +315,8 @@ impl World {
                     if left == 0 {
                         continue;
                     }
-                    self.remaining.insert(at, left.saturating_sub(ed1::LOAD));
+                    self.remaining
+                        .insert(at, left.saturating_sub(economy::LOAD));
                     state.selling = site.sale_ticks + 1;
                     break 'ore;
                 }
@@ -574,8 +575,8 @@ impl World {
             {
                 lost -= 1;
                 if state.selling != 0 {
-                    let rate = ed1::SALE / u32::from(site.sale_ticks);
-                    unpaid += ed1::SALE - rate * u32::from(site.sale_ticks + 1 - state.selling);
+                    let rate = economy::SALE / u32::from(site.sale_ticks);
+                    unpaid += economy::SALE - rate * u32::from(site.sale_ticks + 1 - state.selling);
                 }
             }
         }
@@ -583,10 +584,10 @@ impl World {
         let paid = u64::from(self.accounts[1].production[0].paid);
         let charge = u64::from(self.defender.ok_or(Error::InvalidSnapshot)?.price);
         if loads
-            .checked_mul(ed1::SALE)
+            .checked_mul(economy::SALE)
             .and_then(|v| v.checked_sub(unpaid))
             .and_then(|v| v.checked_sub(self.income[1]))
-            .is_none_or(|v| v > lost.saturating_mul(ed1::SALE))
+            .is_none_or(|v| v > lost.saturating_mul(economy::SALE))
             || available
                 .checked_sub(paid * charge)
                 .and_then(|v| v.checked_sub(self.orbital_cost_total()?))

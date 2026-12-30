@@ -11,11 +11,11 @@ use std::io::Write;
 const ENTRY: Pos = Pos { x: 27, y: 27 };
 
 fn opening() -> Session {
-    opening_with_pad(false)
+    opening_on(Land::flat(32, 32).unwrap(), false)
 }
 
-fn opening_with_pad(pad: bool) -> Session {
-    let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+fn opening_on(land: Land, pad: bool) -> Session {
+    let mut w = World::new(land, 12);
     for x in 1..=9 {
         w.outpost(Pos { x, y: 2 }, false, crate::mesh::Footprint::SINGLE)
             .unwrap();
@@ -59,7 +59,7 @@ fn opening_with_pad(pad: bool) -> Session {
     let builder = w.spawn(HUMAN, Pos { x: 16, y: 16 }).unwrap();
     let r = Parameters::parse(&ed_fixture())
         .unwrap()
-        .ed_recipe()
+        .timed_ed_recipe()
         .unwrap();
     if pad {
         w.allow_ed_pad(crate::world::Plan {
@@ -100,7 +100,7 @@ fn landing_interchange() {
         .vehicle;
     tank.price = 721;
     tank.combat.travel = crate::world::Travel::Vehicle { straight: 7 };
-    let game = opening_with_pad(true).with_test_factory(ids, tank, false);
+    let game = opening_on(Land::flat(32, 32).unwrap(), true).with_test_factory(ids, tank, false);
     let end = crate::interchange::mission_with_orders(game, "landing", 495, |g| {
         let w = g.world();
         let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
@@ -137,14 +137,23 @@ fn mission(game: &Session) -> Ed2 {
 
 #[test]
 fn siege_replays_wave_and_base_defeat() {
-    let mut game = opening();
-    let land = game.world().land().clone();
+    let mine = Pos { x: 17, y: 15 };
+    let vein = Pos { x: 17, y: 13 };
+    let land = Land::flat(32, 32).unwrap().with_deposit(vein.x, vein.y, 11);
+    let mut game = opening_on(land.clone(), false);
     let mut tape = Recorder::start(Vec::new(), &game).unwrap();
     let mut ticks = Vec::new();
     let mut checkpoint = None;
     while !game.finished() && game.world().tick() < 7000 {
         let w = game.world();
         let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        let build = |building, at| {
+            Some(Command::Construct {
+                unit: w.units().find(|u| u.is_builder()).unwrap().id(),
+                building,
+                at,
+            })
+        };
         let cmd = match w.tick() {
             // Hold at eight buildings until the wave, then drop below
             // the two distinct count thresholds on consecutive polls.
@@ -156,11 +165,26 @@ fn siege_replays_wave_and_base_defeat() {
                     .id(),
                 target: w.units().find(|u| u.is_outpost()).unwrap().id(),
             }),
-            5 => Some(Command::Construct {
-                unit: w.units().find(|u| u.is_builder()).unwrap().id(),
-                building: Building::PowerPlant,
-                at: Pos { x: 16, y: 15 },
+            5 => build(Building::PowerPlant, Pos { x: 15, y: 16 }),
+            405 => build(Building::Base, Pos { x: 16, y: 15 }),
+            505 => build(Building::Mine, mine),
+            605 => build(Building::Refinery, Pos { x: 17, y: 16 }),
+            705 => Some(Command::Produce {
+                unit: w
+                    .units()
+                    .find(|u| u.player() == HUMAN && u.building() == Some(Building::Base))
+                    .unwrap()
+                    .id(),
             }),
+            // Start the sale just before the wave and the native checkpoint.
+            6665 => {
+                assert_eq!(w.ed_mining(), Some((World::ED_MINE_TICKS, 8)));
+                assert_eq!(w.resources(vein), 3);
+                Some(Command::Harvest {
+                    unit: w.units().find(|u| u.is_carrier()).unwrap().id(),
+                    at: mine,
+                })
+            }
             _ => None,
         };
         if let Some(cmd) = cmd {
@@ -183,8 +207,14 @@ fn siege_replays_wave_and_base_defeat() {
             }
             6685 => {
                 assert_eq!(w.random_state(), 12);
+                let (loads, paid) = w.ed_refining().unwrap();
+                assert_eq!(loads, 1);
+                assert!((1..20).contains(&paid));
+                assert_eq!(w.income(HUMAN), u32::from(paid) * 5);
+                assert!(matches!(w.ed_mining(), Some((1..=19, 0))));
                 let bytes = game.save();
                 game = Session::restore(land.clone(), &bytes).unwrap();
+                assert_eq!(game.save(), bytes);
                 checkpoint = Some(bytes);
             }
             6690 => {
@@ -221,6 +251,16 @@ fn siege_replays_wave_and_base_defeat() {
     }
     assert_eq!(mission(&game).outcome(), Some(true));
     assert_eq!(mission(&game).result_tick(), Some(6851));
+    // The first sale closed. The final three ore are still in the mine.
+    let w = game.world();
+    assert_eq!(w.income(HUMAN), 250);
+    assert_eq!(w.ed_refining(), None);
+    assert_eq!(w.resources(vein), 0);
+    assert!(matches!(w.ed_mining(), Some((160..=191, 3))));
+    assert_eq!(
+        Session::restore(land.clone(), &game.save()).unwrap().save(),
+        game.save()
+    );
     let checkpoint = checkpoint.unwrap();
     let recording = tape.finish().unwrap();
     let mut trace = Vec::new();

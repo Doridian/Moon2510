@@ -54,7 +54,7 @@ pub(super) fn mine_on(land: Land) -> World {
     build(&mut w, Building::PowerPlant, PLANT);
     build(&mut w, Building::Base, Pos { x: 12, y: 11 });
     build(&mut w, Building::Mine, MINE);
-    assert_eq!(w.ed1_mining(), Some((0, 0)));
+    assert_eq!(w.ed_mining(), Some((0, 0)));
     w
 }
 
@@ -81,20 +81,20 @@ pub(super) fn destroy(w: &mut World, kind: Building) {
 fn mine_works_without_refinery_or_carrier_and_holds_one_load() {
     let mut w = completed_mine();
     advance(&mut w, 159);
-    assert_eq!(w.ed1_mining(), Some((159, 0)));
+    assert_eq!(w.ed_mining(), Some((159, 0)));
     assert_eq!(w.resources(VEIN), 11);
     let mut w = resume(&w);
     w.step().unwrap();
-    assert_eq!(w.ed1_mining(), Some((160, 8)));
+    assert_eq!(w.ed_mining(), Some((160, 8)));
     assert_eq!(w.resources(VEIN), 3);
     let mut w = resume(&w);
     advance(&mut w, 31);
-    assert_eq!(w.ed1_mining(), Some((191, 8)));
+    assert_eq!(w.ed_mining(), Some((191, 8)));
     w.step().unwrap();
-    assert_eq!(w.ed1_mining(), Some((192, 8)));
+    assert_eq!(w.ed_mining(), Some((192, 8)));
     advance(&mut w, 192);
     assert_eq!(w.resources(VEIN), 3);
-    assert_eq!(resume(&w).ed1_mining(), Some((192, 8)));
+    assert_eq!(resume(&w).ed_mining(), Some((192, 8)));
 }
 
 #[test]
@@ -116,9 +116,9 @@ fn only_one_waiting_carrier_picks_up_on_the_ready_tick() {
     w.step().unwrap();
     assert_eq!(w.unit(first).unwrap().cargo(), 8);
     assert_eq!(w.unit(second).unwrap().cargo(), 0);
-    assert_eq!(w.ed1_mining(), Some((0, 0)));
+    assert_eq!(w.ed_mining(), Some((0, 0)));
     w.step().unwrap();
-    assert_eq!(w.ed1_mining(), Some((1, 0)));
+    assert_eq!(w.ed_mining(), Some((1, 0)));
 }
 
 #[test]
@@ -126,14 +126,14 @@ fn destroyed_mine_loses_stored_ore_and_replacement_extracts_only_the_remainder()
     let mut w = completed_mine();
     advance(&mut w, 160);
     destroy(&mut w, Building::Mine);
-    assert_eq!(w.ed1_mining(), None);
+    assert_eq!(w.ed_mining(), None);
     assert_eq!(w.resources(VEIN), 3);
     let mut w = resume(&w);
     build(&mut w, Building::Mine, MINE);
-    assert_eq!(w.ed1_mining(), Some((0, 0)));
+    assert_eq!(w.ed_mining(), Some((0, 0)));
     advance(&mut w, 192);
     assert_eq!(w.resources(VEIN), 0);
-    assert_eq!(resume(&w).ed1_mining(), Some((192, 3)));
+    assert_eq!(resume(&w).ed_mining(), Some((192, 3)));
 }
 
 // Stop on unload. Moving between the docks takes at least one tick.
@@ -144,7 +144,7 @@ fn unload(w: &mut World, unit: UnitId, load: u8) {
     for _ in 0..20 {
         w.step().unwrap();
         if w.unit(unit).unwrap().cargo() == 0 {
-            assert_eq!(w.ed1_refining(), Some((1, 0)));
+            assert_eq!(w.ed_refining(), Some((1, 0)));
             assert_eq!(w.income(HUMAN), income);
             assert_eq!(w.credits(HUMAN), credits);
             return;
@@ -175,7 +175,7 @@ fn sell(w: &mut World) {
         let paid = 5 * u32::from(tick.min(50));
         assert_eq!(w.income(HUMAN), income + paid);
         assert_eq!(w.credits(HUMAN), credits + paid);
-        assert_eq!(w.ed1_refining(), (tick <= 50).then_some((1, tick)));
+        assert_eq!(w.ed_refining(), (tick <= 50).then_some((1, tick)));
         if matches!(tick, 25 | 50) {
             restored = resume(w);
         }
@@ -186,17 +186,17 @@ fn sell(w: &mut World) {
 fn full_and_partial_loads_each_pay_fifty_installments_then_close() {
     let (mut w, carrier) = first_delivery();
     sell(&mut w);
-    let (progress, stored) = w.ed1_mining().unwrap();
+    let (progress, stored) = w.ed_mining().unwrap();
     assert_eq!(stored, 0);
     advance(&mut w, 160 - u32::from(progress));
-    assert_eq!(w.ed1_mining(), Some((160, 3)));
+    assert_eq!(w.ed_mining(), Some((160, 3)));
     assert_eq!(w.mine_deposit(MINE), None);
     let spare = w.spare_power(HUMAN).unwrap();
     let demand = w.plan(Building::Mine).unwrap().demand;
     let mut w = resume(&w);
     advance(&mut w, 32);
     assert_eq!(w.spare_power(HUMAN), Some(spare + demand));
-    assert_eq!(w.ed1_mining(), Some((0, 0)));
+    assert_eq!(w.ed_mining(), Some((0, 0)));
     let mut w = resume(&w);
     unload(&mut w, carrier, 3);
     sell(&mut w);
@@ -209,7 +209,7 @@ fn unpowered_mine_releases_ready_final_load_even_after_vein_is_empty() {
     let (mut w, unit) = first_delivery();
     w.issue(HUMAN, Command::Stop { unit }).unwrap();
     advance(&mut w, 192);
-    assert_eq!(w.ed1_mining(), Some((192, 3)));
+    assert_eq!(w.ed_mining(), Some((192, 3)));
     assert_eq!(w.mine_deposit(MINE), None);
     let harvest = Command::Harvest { unit, at: MINE };
     assert!(crate::skirmish::bot(&w, HUMAN).contains(&harvest));
@@ -218,9 +218,9 @@ fn unpowered_mine_releases_ready_final_load_even_after_vein_is_empty() {
     w.issue(HUMAN, harvest).unwrap();
     let mut w = resume(&w);
     advance(&mut w, 20);
-    assert_eq!(w.ed1_mining(), Some((0, 0)));
+    assert_eq!(w.ed_mining(), Some((0, 0)));
     assert_eq!(w.unit(unit).unwrap().cargo(), 3);
-    assert_eq!(w.ed1_refining(), None);
+    assert_eq!(w.ed_refining(), None);
     assert_eq!(w.income(HUMAN), 250);
     build(&mut w, Building::PowerPlant, PLANT);
     unload(&mut w, unit, 3);
@@ -232,7 +232,7 @@ fn unpowered_mine_releases_ready_final_load_even_after_vein_is_empty() {
 fn restore_rejects_extra_load_and_unearned_installment() {
     let (mut w, _) = first_delivery();
     let mut extra = w.clone();
-    extra.ed1_sales.unload();
+    extra.ed_sales.unload();
     assert!(World::restore(w.land().clone(), &extra.snapshot()).is_err());
 
     // Keep the spending ledger balanced, but claim a payment on unload.
@@ -247,9 +247,9 @@ fn restore_rejects_installments_that_would_predate_construction() {
     let credits = w.credits(HUMAN);
     // Advance the sale and both balances without advancing the world.
     for _ in 0..10 {
-        w.sell_ed1_ore();
+        w.sell_ed_ore();
     }
-    assert_eq!(w.ed1_refining(), Some((1, 10)));
+    assert_eq!(w.ed_refining(), Some((1, 10)));
     assert_eq!(w.income(HUMAN), 50);
     assert_eq!(w.credits(HUMAN), credits + 50);
     assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
@@ -258,12 +258,12 @@ fn restore_rejects_installments_that_would_predate_construction() {
 fn destroy_during_sale(kind: Building) -> World {
     let (mut w, _) = first_delivery();
     advance(&mut w, 10);
-    assert_eq!(w.ed1_refining(), Some((1, 10)));
+    assert_eq!(w.ed_refining(), Some((1, 10)));
     let credits = w.credits(HUMAN);
-    let mining = w.ed1_mining();
+    let mining = w.ed_mining();
     destroy(&mut w, kind);
     if kind == Building::PowerPlant {
-        assert_eq!(w.ed1_mining(), mining);
+        assert_eq!(w.ed_mining(), mining);
     }
     assert_eq!(w.income(HUMAN), 50);
     assert_eq!(w.credits(HUMAN), credits);
@@ -274,31 +274,31 @@ fn destroy_during_sale(kind: Building) -> World {
 fn blackout_freezes_mining_and_sale_until_the_rebuilt_plant_supplies_power() {
     let mut w = destroy_during_sale(Building::PowerPlant);
     assert!(!w.powered(site(&w, Building::Refinery)));
-    let mining = w.ed1_mining();
+    let mining = w.ed_mining();
     advance(&mut w, 60);
-    assert_eq!(w.ed1_mining(), mining);
-    assert_eq!(w.ed1_refining(), Some((1, 10)));
+    assert_eq!(w.ed_mining(), mining);
+    assert_eq!(w.ed_refining(), Some((1, 10)));
     assert_eq!(w.income(HUMAN), 50);
     build(&mut w, Building::PowerPlant, PLANT);
-    assert_eq!(w.ed1_refining(), Some((1, 10)));
+    assert_eq!(w.ed_refining(), Some((1, 10)));
     w.step().unwrap();
-    assert_eq!(w.ed1_refining(), Some((1, 11)));
+    assert_eq!(w.ed_refining(), Some((1, 11)));
     assert_eq!(w.income(HUMAN), 55);
-    assert_eq!(w.ed1_mining(), mining.map(|(n, ore)| (n + 1, ore)));
+    assert_eq!(w.ed_mining(), mining.map(|(n, ore)| (n + 1, ore)));
     advance(&mut w, 40);
-    assert_eq!(w.ed1_refining(), None);
+    assert_eq!(w.ed_refining(), None);
     assert_eq!(w.income(HUMAN), 250);
 }
 
 #[test]
 fn destroyed_refinery_keeps_earned_credits_and_abandons_unpaid_ore() {
     let mut w = destroy_during_sale(Building::Refinery);
-    assert_eq!(w.ed1_refining(), None);
+    assert_eq!(w.ed_refining(), None);
     build(&mut w, Building::Refinery, REFINERY);
     let mut w = resume(&w);
     let credits = w.credits(HUMAN);
     advance(&mut w, 102);
-    assert_eq!(w.ed1_refining(), None);
+    assert_eq!(w.ed_refining(), None);
     assert_eq!(w.income(HUMAN), 50);
     assert_eq!(w.credits(HUMAN), credits);
 }

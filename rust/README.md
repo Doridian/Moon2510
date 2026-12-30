@@ -626,6 +626,10 @@ ground units. A dual-purpose factory design such as `EDUOH1 EDWCH1`
 can intercept them. Remaining ED credits transfer to
 the campaign on victory.
 
+ED2 and ED4 use the [same mining and payment times as ED1](#ed-mission-1).
+Carriers delivered from home can collect a ready load as soon as they
+reach the mine. You can use them without producing a local carrier.
+
 ## ED mission 3
 
 ```sh

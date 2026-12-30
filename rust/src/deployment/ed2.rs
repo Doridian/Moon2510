@@ -148,7 +148,7 @@ impl Session {
         if profiles[..2].contains(&profiles[2]) {
             return Err(invalid("ambiguous ED2 attack aircraft"));
         }
-        let game = Self::start_ed2(world, params.ed_recipe()?, profiles, points, builder)?;
+        let game = Self::start_ed2(world, params.timed_ed_recipe()?, profiles, points, builder)?;
         Ok((game, roster))
     }
 }

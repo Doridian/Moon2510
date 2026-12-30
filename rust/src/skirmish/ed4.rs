@@ -168,7 +168,7 @@ fn economy(w: &World, mission: Ed4, commands: &mut Vec<Command>) {
             && refinery
             && let Some(m) = mine
             && u.command().is_none()
-            && (u.cargo() > 0 || w.mine_deposit(m.pos()).is_some())
+            && (u.cargo() > 0 || w.mine_available(m.pos()))
         {
             commands.push(Command::Harvest { unit, at: m.pos() });
         }

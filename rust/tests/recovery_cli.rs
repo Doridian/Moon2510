@@ -481,56 +481,72 @@ fn installed_ucs4_escort_recovery() {
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed1_refinery_recovery() {
-    recover_ed1(&[Ed1Event::Sale]);
+    recover_ed_ore(1, &[EdEvent::Sale]);
 }
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed1_mine_recovery() {
-    recover_ed1(&[Ed1Event::Extraction, Ed1Event::Pickup]);
+    recover_ed_ore(1, &[EdEvent::Extraction, EdEvent::Pickup]);
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed2_home_ore_recovery() {
+    // Deliver both home carriers before building the mine. Roll back
+    // extraction, a contested pickup, then the close of a sale.
+    recover_ed_ore(2, &[EdEvent::Extraction, EdEvent::Pickup, EdEvent::Sale]);
 }
 
 #[derive(Clone, Copy, Debug)]
-enum Ed1Event {
+enum EdEvent {
     Extraction,
     Pickup,
     Sale,
 }
 
-impl Ed1Event {
+impl EdEvent {
     // The first host plays three turns from this checkpoint. The next
     // five ticks must include the event on both replacement hosts.
     fn checkpoint(self, w: &moon2510::world::World) -> bool {
         use moon2510::world::{Player, World};
         let due = |tick: u16| {
-            w.ed1_mining()
+            w.ed_mining()
                 .is_some_and(|(progress, _)| (progress + 16..=progress + 20).contains(&tick))
         };
         match self {
-            Self::Extraction => due(World::ED1_EXTRACTION_TICKS),
+            Self::Extraction => due(World::ED_EXTRACTION_TICKS),
             // The first load waits for the refinery to be built. On the
             // second cycle the carrier returns before the mine is ready.
-            Self::Pickup => w.income(Player(1)) > 0 && due(World::ED1_MINE_TICKS),
-            Self::Sale => matches!(w.ed1_refining(), Some((_, 31..=34))),
+            Self::Pickup => w.income(Player(1)) > 0 && due(World::ED_MINE_TICKS),
+            Self::Sale => matches!(w.ed_refining(), Some((_, 31..=34))),
         }
     }
 }
 
-fn recover_ed1(events: &[Ed1Event]) {
+fn recover_ed_ore(number: u8, events: &[EdEvent]) {
     use moon2510::{
         archive::Archive,
         session::Session,
-        skirmish::mission_bot,
+        skirmish::{delivery_order, mission_bot},
         turns::{Host, MachineId, OrderSource},
         world::Player,
     };
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
     let data = Archive::open(&wd).unwrap();
-    let (mission, land) = data.mission("!ds_edmission1").unwrap();
-    let mut game = Session::ed1(land, &mission, &data.parameters().unwrap(), &data, 12)
-        .unwrap()
-        .with_fog()
-        .unwrap();
+    let (mission, land) = data.mission(&format!("!ds_edmission{number}")).unwrap();
+    let params = data.parameters().unwrap();
+    let mut game = match number {
+        1 => Session::ed1(land, &mission, &params, &data, 12),
+        2 => Session::ed2(land, &mission, &params, &data, 12)
+            .unwrap()
+            .with_pad_manifest(0, 2),
+        _ => unreachable!(),
+    }
+    .unwrap()
+    .with_fog()
+    .unwrap();
+    let flag = format!("--ed{number}");
     for &event in events {
         while !event.checkpoint(game.world()) {
             assert!(
@@ -544,22 +560,36 @@ fn recover_ed1(events: &[Ed1Event]) {
                     game.next_sequences()[usize::from(player.0)],
                 )
                 .unwrap();
-                for order in mission_bot(&game, player) {
+                // The CLI reserves the builder's turn for the landing zone.
+                let orders = delivery_order(&game, player)
+                    .map_or_else(|| mission_bot(&game, player), |order| vec![order]);
+                for order in orders {
                     host.submit(source.issue(order).unwrap()).unwrap();
                 }
             }
             game.advance(host.seal().unwrap()).unwrap();
         }
         let frontier = u32::try_from(game.world().tick()).unwrap() + 15;
-        recover_from_map::<2>("--ed1", frontier, Opening::Ed1(event, game.save()));
+        recover_from_map::<2>(&flag, frontier, Opening::EdOre(number, event, game.save()));
     }
 }
 
-fn check_ed1(wd: &Path, dir: &Path, frontier: u32, last_peer: usize, event: Ed1Event) {
-    use moon2510::{archive::Archive, replay::Replay};
+fn check_ed_ore(
+    wd: &Path,
+    dir: &Path,
+    frontier: u32,
+    last_peer: usize,
+    number: u8,
+    event: EdEvent,
+) {
+    use moon2510::{
+        archive::Archive,
+        replay::Replay,
+        world::{Player, World},
+    };
     let (_, land) = Archive::open(wd)
         .unwrap()
-        .mission("!ds_edmission1")
+        .mission(&format!("!ds_edmission{number}"))
         .unwrap();
     let before = fs::read(dir.join("before-0.save")).unwrap();
     let after = fs::read(dir.join("after-0.save")).unwrap();
@@ -569,18 +599,33 @@ fn check_ed1(wd: &Path, dir: &Path, frontier: u32, last_peer: usize, event: Ed1E
         assert!(game.save() == before);
         let w = game.world().clone();
         assert!(w.fog_enabled());
+        assert!(w.timed_ed_economy());
         assert_eq!(w.tick(), u64::from(frontier));
         game.capture_frames();
         assert!(replay.advance(&mut game).unwrap().is_some());
+        if number == 2 {
+            // No base-produced carrier can stand in for a missing shipment.
+            let home = |world: &World| [1, 0].map(|i| world.pad_carrier_id(i).unwrap());
+            let ids = home(&w);
+            assert_eq!(home(game.world()), ids);
+            for world in [&w, game.world()] {
+                assert_eq!(world.pad_carriers_in_transit(), 0);
+                let carriers = world
+                    .units()
+                    .filter(|u| u.player() == Player(1) && u.is_carrier())
+                    .map(|u| u.id());
+                assert!(carriers.eq(ids));
+            }
+        }
         match event {
-            Ed1Event::Sale => check_refinery(&w, &game),
-            Ed1Event::Extraction | Ed1Event::Pickup => check_mine(&w, &game, event),
+            EdEvent::Sale => check_refinery(&w, &game),
+            EdEvent::Extraction | EdEvent::Pickup => check_mine(&w, &game, event),
         }
         assert!(game.save() == after);
     }
 }
 
-fn check_mine(before: &moon2510::world::World, game: &moon2510::session::Session, event: Ed1Event) {
+fn check_mine(before: &moon2510::world::World, game: &moon2510::session::Session, event: EdEvent) {
     use moon2510::world::{Building, Player, World};
     let ed = Player(1);
     let mine = before
@@ -590,41 +635,49 @@ fn check_mine(before: &moon2510::world::World, game: &moon2510::session::Session
     assert!(before.powered(mine.id()));
     let vein = before.mine_deposit(mine.pos()).unwrap();
     let resources = before.resources(vein);
-    let (progress, stored) = before.ed1_mining().unwrap();
-    let carrier = before.units().find(|u| u.player() == ed && u.is_carrier());
-    if matches!(event, Ed1Event::Extraction) {
-        assert!(carrier.is_none());
+    let (progress, stored) = before.ed_mining().unwrap();
+    let cargo = |w: &World| {
+        w.units()
+            .filter(|u| u.player() == ed && u.is_carrier() && u.cargo() > 0)
+            .map(|u| u.cargo())
+            .collect::<Vec<_>>()
+    };
+    assert!(cargo(before).is_empty());
+    if matches!(event, EdEvent::Extraction) {
+        if before.ed1() {
+            assert!(!before.units().any(|u| u.player() == ed && u.is_carrier()));
+        }
         assert_eq!(stored, 0);
-        assert!((1..=5).contains(&(World::ED1_EXTRACTION_TICKS - progress)));
+        assert!((1..=5).contains(&(World::ED_EXTRACTION_TICKS - progress)));
     } else {
-        assert_eq!(carrier.unwrap().cargo(), 0);
         assert!(stored > 0);
-        assert!((1..=5).contains(&(World::ED1_MINE_TICKS - progress)));
+        assert!((1..=5).contains(&(World::ED_MINE_TICKS - progress)));
     }
     for step in 1u16..=5 {
         let w = game.frame(usize::from(step - 1));
         assert!(w.powered(mine.id()));
         let tick = progress + step;
-        if let Some(carrier) = carrier {
+        if matches!(event, EdEvent::Pickup) {
             // Pickup must not debit the deposit a second time.
             assert_eq!(w.resources(vein), resources);
-            if tick < World::ED1_MINE_TICKS {
-                assert_eq!(w.ed1_mining(), Some((tick, stored)));
-                assert_eq!(w.unit(carrier.id()).unwrap().cargo(), 0);
+            if tick < World::ED_MINE_TICKS {
+                assert_eq!(w.ed_mining(), Some((tick, stored)));
+                assert!(cargo(w).is_empty());
             } else {
-                assert_eq!(w.ed1_mining(), Some((tick - World::ED1_MINE_TICKS, 0)));
-                if tick == World::ED1_MINE_TICKS {
-                    assert_eq!(w.unit(carrier.id()).unwrap().cargo(), stored);
+                assert_eq!(w.ed_mining(), Some((tick - World::ED_MINE_TICKS, 0)));
+                if tick == World::ED_MINE_TICKS {
+                    assert_eq!(cargo(w), [stored]);
                 }
             }
         } else {
-            let extracted = if tick >= World::ED1_EXTRACTION_TICKS {
+            let extracted = if tick >= World::ED_EXTRACTION_TICKS {
                 resources.min(8)
             } else {
                 0
             };
+            assert!(cargo(w).is_empty());
             assert_eq!(w.resources(vein), resources - extracted);
-            assert_eq!(w.ed1_mining(), Some((tick, extracted)));
+            assert_eq!(w.ed_mining(), Some((tick, extracted)));
         }
     }
 }
@@ -632,7 +685,7 @@ fn check_mine(before: &moon2510::world::World, game: &moon2510::session::Session
 fn check_refinery(before: &moon2510::world::World, game: &moon2510::session::Session) {
     use moon2510::world::Player;
     let ed = Player(1);
-    let (pending, paid) = before.ed1_refining().unwrap();
+    let (pending, paid) = before.ed_refining().unwrap();
     assert_eq!(pending, 1);
     assert!((46..=49).contains(&paid));
     assert_eq!(before.income(ed) % 250, u32::from(paid) * 5);
@@ -641,7 +694,7 @@ fn check_refinery(before: &moon2510::world::World, game: &moon2510::session::Ses
         // Closing the sale pays nothing. The next load is still being mined.
         let earned = u32::from(step.min(50 - paid)) * 5;
         assert_eq!(
-            w.ed1_refining(),
+            w.ed_refining(),
             (paid + step <= 50).then_some((1, paid + step))
         );
         assert_eq!(w.income(ed), before.income(ed) + earned);
@@ -1037,7 +1090,7 @@ fn installed_ed2_carrier_recovery() {
 }
 
 enum Opening {
-    Ed1(Ed1Event, Vec<u8>),
+    EdOre(u8, EdEvent, Vec<u8>),
     Courier,
     Harbor,
     Hold,
@@ -1083,7 +1136,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
     };
     // Give the first host three turns before the event.
     let turns = (frontier / 5 - 3).to_string();
-    if let Opening::Ed1(_, save) = &opening {
+    if let Opening::EdOre(_, _, save) = &opening {
         fs::write(dir.join("start.save"), save).unwrap();
     } else if matches!(opening, Opening::Courier) {
         order_courier(&wd, &dir);
@@ -1513,8 +1566,8 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         Some((flag, &wd)),
         false,
     );
-    if let Opening::Ed1(event, _) = opening {
-        check_ed1(&wd, &dir, frontier, N - 1, event);
+    if let Opening::EdOre(number, event, _) = opening {
+        check_ed_ore(&wd, &dir, frontier, N - 1, number, event);
     }
     match (flag, frontier) {
         ("--ed7", ED7_SUPPLY_FRONTIER) => check_delivery(&wd, &dir, 7, frontier, N - 1),

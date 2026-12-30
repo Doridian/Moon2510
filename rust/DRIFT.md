@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 79. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 80. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -105,9 +105,19 @@ chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
 
+## ED2 and ED4 mining at rules 80
+
+[Timed harvesting](src/world/economy.rs) now applies on ED1, ED2 and
+ED4, including carriers sent from home. The first delivery can come
+from an imported vehicle without any local vehicle production. ED4
+already has a plant and two bases. ED2 must build a landing zone for
+imports. Save checks allow for these different starting conditions.
+The mission grants and factory choices do not change EDBMI or EDBRE
+timing. Other ED maps still use the earlier immediate transfers.
+
 ## ED1 mining at rules 79
 
-The [mine](src/world/ed1/mine.rs) searches a seven-by-seven square,
+The [mine](src/world/economy/mine.rs) searches a seven-by-seven square,
 column first, including underwater ore. It debits one vein after
 160 powered ticks and stages one load for 32 more ticks. The lift
 duration comes from animation 1 in the installed EDBMI mesh and stays
@@ -123,7 +133,7 @@ Destruction discards the staged load without returning it to the vein.
 
 ## ED1 refinery at rules 78
 
-The [Rust refinery](src/world/ed1/refinery.rs) follows the C++
+The [Rust refinery](src/world/economy/refinery.rs) follows the C++
 [payment loop](../src/buildingticks.cpp#L317-L353) and
 [sale before unloading](../src/buildingticks.cpp#L472-L490). ED1 checks
 EDBRE field 65 for 50 ticks. Power loss freezes the queue, including
@@ -133,7 +143,7 @@ load earns 250 credits regardless of its size.
 
 At rules 78, carriers collected instantly. Unloading still takes place
 from adjacent tiles without a dock reservation or building animation.
-Several carriers can unload on one tick. Other ED missions retain their earlier payment timing.
+Several carriers can unload on one tick. The payment rules initially applied only to ED1.
 The longer ED1 gives the home labs time to finish RES_ED_MOBART during
 the first mission in the seed 12 campaign test.
 

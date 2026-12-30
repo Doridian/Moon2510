@@ -1,19 +1,5 @@
 //! Surface rules specific to the first ED Lost Souls mission.
 use super::*;
-mod mine;
-pub(super) use mine::Mine;
-#[cfg(test)]
-mod mine_test;
-mod refinery;
-pub(super) use refinery::Refinery;
-#[cfg(test)]
-mod refinery_test;
-
-// Eight ore units per load, a flat sale price even for the final partial
-// load (src/start.cpp and src/buildingticks.cpp).
-pub(super) const LOAD: u8 = 8;
-pub(super) const SALE: u32 = 250;
-
 impl World {
     pub fn ed1(&self) -> bool {
         self.scenario == Scenario::Ed1
@@ -48,8 +34,8 @@ impl World {
     // KillArea covers the whole ED1 surface. Clear pending sites and all
     // hostile target references even when the script ends inside the turn.
     pub(crate) fn evacuate_ed(&mut self) {
-        self.ed1_sales.lose();
-        self.ed1_mine.lose();
+        self.ed_sales.lose();
+        self.ed_mine.lose();
         self.units.retain(|_, u| {
             if u.player == Player(1) {
                 if let Some((kind, _, _)) = u.construction() {

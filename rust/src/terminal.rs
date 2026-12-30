@@ -81,29 +81,29 @@ fn supply_guns(
 
 fn mine_line(ticks: u16, stored: u8, powered: bool) -> String {
     // Blackouts stop the cycle, but carriers can collect a finished load.
-    if ticks == World::ED1_MINE_TICKS {
+    if ticks == World::ED_MINE_TICKS {
         return format!("{stored} ORE READY");
     }
     let pause = if powered { "" } else { "  NO POWER" };
-    let extraction = World::ED1_EXTRACTION_TICKS;
+    let extraction = World::ED_EXTRACTION_TICKS;
     if ticks < extraction {
         format!("DIG {ticks}/{extraction}{pause}")
     } else {
         let elapsed = ticks - extraction;
-        let duration = World::ED1_MINE_TICKS - extraction;
+        let duration = World::ED_MINE_TICKS - extraction;
         format!("LIFT {elapsed}/{duration}{pause}")
     }
 }
 
 pub(crate) fn mine_status(world: &World, mine: &Unit, viewer: Player) -> Option<String> {
-    if !world.ed1()
+    if !world.timed_ed_economy()
         || viewer != Player(1)
         || mine.player() != viewer
         || mine.building() != Some(Building::Mine)
     {
         return None;
     }
-    let (ticks, stored) = world.ed1_mining()?;
+    let (ticks, stored) = world.ed_mining()?;
     if ticks == 0 && stored == 0 && world.mine_deposit(mine.pos()).is_none() {
         return Some("DEPLETED".into());
     }
@@ -123,10 +123,10 @@ fn refinery_line(loads: u32, paid: u8, powered: bool) -> String {
 }
 
 pub(crate) fn refinery_status(world: &World, viewer: Player) -> Option<String> {
-    if viewer != Player(1) || !world.ed1() {
+    if viewer != Player(1) || !world.timed_ed_economy() {
         return None;
     }
-    let (loads, paid) = world.ed1_refining()?;
+    let (loads, paid) = world.ed_refining()?;
     let powered = world.units().any(|u| {
         u.player() == viewer && u.building() == Some(Building::Refinery) && world.powered(u.id())
     });
@@ -1095,7 +1095,7 @@ fn read_at(
                 out,
                 "build BASE_ID for a carrier, then harvest CARRIER_ID MINE_X MINE_Y"
             )?;
-            if world.ed1() && player == Player(1) {
+            if world.timed_ed_economy() && player == Player(1) {
                 writeln!(
                     out,
                     "A mine digs for 160 powered ticks, then lifts one load for 32 powered ticks. Carriers can collect ready ore without power."
@@ -1672,7 +1672,7 @@ fn draw_on(
                 writeln!(out, "Home carrier, cargo {}", u.cargo())?
             }
             None if u.is_carrier() => writeln!(out, "Carrier, cargo {}", u.cargo())?,
-            None if world.ed1() && u.building() == Some(Building::Mine) => {
+            None if world.timed_ed_economy() && u.building() == Some(Building::Mine) => {
                 if let Some(status) = mine_status(world, u, player) {
                     writeln!(out, "Mine  {status}")?;
                 } else {
@@ -2240,6 +2240,11 @@ mod tests {
                 read_turn(game.world(), side, &b"\n"[..], &mut out)?;
                 let text = String::from_utf8(out)?;
                 let eligible = map == crate::Surface::Ed2 && side == Player(1);
+                assert_eq!(text.contains("160 powered ticks"), side == Player(1));
+                assert_eq!(
+                    text.contains("5 credits per powered tick"),
+                    side == Player(1)
+                );
                 assert_eq!(text.contains("pad BUILDER_ID X Y"), eligible);
                 assert_eq!(
                     text.contains("Home shipment   1 CARRIER   WAITING FOR PAD"),

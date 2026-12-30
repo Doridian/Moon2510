@@ -183,8 +183,8 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
             }
             18_450 => {
                 // A powered mine holds one load until a carrier collects it.
-                assert_eq!(w.ed1_mining(), Some((192, 8)));
-                assert_eq!(w.ed1_refining(), None);
+                assert_eq!(w.ed_mining(), Some((192, 8)));
+                assert_eq!(w.ed_refining(), None);
                 assert_eq!(w.income(HUMAN), 0);
                 let unit = w
                     .units()
@@ -207,13 +207,13 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
         let w = game.world();
         if checkpoint.is_none()
             && w.income(HUMAN) >= 64 * 250
-            && let Some((loads, paid @ 20..=24)) = w.ed1_refining()
+            && let Some((loads, paid @ 20..=24)) = w.ed_refining()
         {
             // Two veins yielded 31 full loads and a partial one apiece.
             // Resume while selling load 65 and mining the next load.
             assert_eq!(loads, 1);
             assert_eq!(w.income(HUMAN), 64 * 250 + 5 * u32::from(paid));
-            assert!(matches!(w.ed1_mining(), Some((1..=159, _))));
+            assert!(matches!(w.ed_mining(), Some((1..=159, _))));
             assert_eq!(w.cargo_capacity(), 8);
             assert_eq!(w.conquest_counts(ENEMY), (10, 0));
             // Thousands of ticks cover all payments but cannot also
@@ -245,8 +245,8 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
     assert!(game.world().credits(HUMAN) >= GOAL);
     assert_eq!(game.world().conquest_counts(HUMAN), (0, 0));
     assert_eq!(game.world().conquest_counts(ENEMY), (20, 0));
-    assert_eq!(game.world().ed1_mining(), None);
-    assert_eq!(game.world().ed1_refining(), None);
+    assert_eq!(game.world().ed_mining(), None);
+    assert_eq!(game.world().ed_refining(), None);
     resume(&game);
     let checkpoint = checkpoint.unwrap();
     let recording = tape.finish().unwrap();

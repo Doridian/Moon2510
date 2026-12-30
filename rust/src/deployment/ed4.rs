@@ -133,7 +133,7 @@ impl Session {
             return Err(invalid("unexpected ED4 wave equipment"));
         }
         let profiles = [tank.combat, jet.combat];
-        let game = Self::start_ed4(world, params.ed_recipe()?, profiles, id, points)?;
+        let game = Self::start_ed4(world, params.timed_ed_recipe()?, profiles, id, points)?;
         Ok((game, roster))
     }
 }

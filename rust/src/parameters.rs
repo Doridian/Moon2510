@@ -1226,21 +1226,22 @@ impl Parameters {
         Ok((recipe, aa))
     }
 
-    pub(crate) fn ed1_recipe(&self) -> io::Result<Recipe> {
+    pub(crate) fn timed_ed_recipe(&self) -> io::Result<Recipe> {
         // Building::tick_mine only puts a load on the dock when one of
         // the two carrier bits in VALUE_DOCKS is set (src/unitvalues.h).
         let mine = self.ed_building(Building::Mine)?;
         if mine.docks & 0x11 == 0 {
-            return Err(invalid("ED1 mine has no carrier dock"));
+            return Err(invalid("ED mine has no carrier dock"));
         }
-        // Keep the fixed production and sale durations local to ED1.
-        if mine.loading_ticks != u32::from(crate::world::World::ED1_EXTRACTION_TICKS) {
-            return Err(invalid("unsupported ED1 mine extraction duration"));
+        // Only missions that simulate extraction and sale ticks require
+        // these durations to match their fixed simulation constants.
+        if mine.loading_ticks != u32::from(crate::world::World::ED_EXTRACTION_TICKS) {
+            return Err(invalid("unsupported ED mine extraction duration"));
         }
         if self.ed_building(Building::Refinery)?.sale_ticks
-            != u32::from(crate::world::World::ED1_SALE_TICKS)
+            != u32::from(crate::world::World::ED_SALE_TICKS)
         {
-            return Err(invalid("unsupported ED1 refinery sale duration"));
+            return Err(invalid("unsupported ED refinery sale duration"));
         }
         self.ed_recipe()
     }
@@ -2078,34 +2079,39 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn ed1_requires_a_carrier_dock_and_the_installed_mine_duration() {
+    fn timed_ed_recipe_requires_a_carrier_dock_and_the_installed_mine_duration() {
         let mut p = Parameters::parse(&ed_fixture()).unwrap();
-        assert!(p.ed1_recipe().is_ok());
+        assert!(p.timed_ed_recipe().is_ok());
         let mine = p.ed.iter().position(|d| d.name == "mine").unwrap();
         for docks in [0, 0x20] {
             p.ed[mine].docks = docks;
-            assert!(p.ed1_recipe().is_err());
+            assert!(p.timed_ed_recipe().is_err());
             assert!(p.ed_recipe().is_ok());
         }
         p.ed[mine].docks = 0x10;
-        assert!(p.ed1_recipe().is_ok());
+        assert!(p.timed_ed_recipe().is_ok());
         for ticks in [0, 159, 161, 65_536 + 160] {
             p.ed[mine].loading_ticks = ticks;
-            assert!(p.ed1_recipe().is_err());
+            assert!(p.timed_ed_recipe().is_err());
             assert!(p.ed_recipe().is_ok());
         }
     }
 
+    pub(crate) fn set_ed_sale_ticks(p: &mut Parameters, ticks: u32) {
+        let refinery = p.ed_building_design(Building::Refinery).unwrap().to_owned();
+        p.ed.iter_mut()
+            .find(|d| d.name == refinery)
+            .unwrap()
+            .sale_ticks = ticks;
+    }
+
     #[test]
-    fn only_ed1_rejects_incompatible_refinery_sale_ticks() {
+    fn timed_ed_recipe_rejects_incompatible_refinery_sale_ticks() {
         let mut p = Parameters::parse(&ed_fixture()).unwrap();
-        assert!(p.ed1_recipe().is_ok());
+        assert!(p.timed_ed_recipe().is_ok());
         for ticks in [0, 49, 51, 256 + 50] {
-            p.ed.iter_mut()
-                .find(|d| d.name == "refinery")
-                .unwrap()
-                .sale_ticks = ticks;
-            assert!(p.ed1_recipe().is_err());
+            set_ed_sale_ticks(&mut p, ticks);
+            assert!(p.timed_ed_recipe().is_err());
             assert!(p.ed_recipe().is_ok());
         }
     }

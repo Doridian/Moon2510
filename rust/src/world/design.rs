@@ -188,8 +188,8 @@ impl World {
                 return Ok(false);
             }
             default
-        } else if self.ed1() {
-            params.ed1_recipe()?
+        } else if self.timed_ed_economy() {
+            params.timed_ed_recipe()?
         } else {
             params.ed_recipe()?
         };
@@ -443,6 +443,8 @@ mod tests {
                 .unwrap();
         }
         let default = params.ed_recipe()?;
+        let mut changed = data.parameters()?;
+        crate::parameters::tests::set_ed_sale_ticks(&mut changed, 51);
         let custom = params.ground_design(&queue, "EDUHT1", "EDWART")?;
         let ids = custom.ids;
         assert_ne!(custom.product, default.vehicle);
@@ -472,6 +474,19 @@ mod tests {
                 continue;
             }
             assert!(game.world().matches_default_factory_design(&params)?);
+            if matches!(n, 1 | 2 | 4) {
+                assert!(open(land.clone(), &mission, &changed, &data, 12).is_err());
+                assert!(
+                    game.world()
+                        .matches_default_factory_design(&changed)
+                        .is_err()
+                );
+                assert!(
+                    game.fork()
+                        .with_factory_design(&changed, &queue, ids)
+                        .is_err()
+                );
+            }
             if n == 2 {
                 let mut forged = game.world().clone();
                 forged.recipe.as_mut().unwrap().buildings[Building::Factory as usize].price = 1;
@@ -508,6 +523,13 @@ mod tests {
             let w = restored.world();
             assert!(w.matches_factory_design(&custom));
             assert!(w.matches_factory_economy(&params)?);
+            // A custom product replaces only the vehicle. The installed
+            // mine and refinery timing must still match after restore.
+            if matches!(n, 1 | 2 | 4) {
+                assert!(w.matches_factory_economy(&changed).is_err());
+            } else {
+                assert!(w.matches_factory_economy(&changed)?);
+            }
             if n == 10 {
                 let mut bad = w.clone();
                 bad.finale.as_mut().unwrap().aa.damage += 1;

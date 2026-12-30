@@ -62,8 +62,25 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 79, world snapshot 79, save format 3 and TCP protocol 9 are in use.
+Rules 80, world snapshot 80, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### ED2 and ED4 mining at rules 80
+
+- [Shared mine and refinery timing](DRIFT.md#ed2-and-ed4-mining-at-rules-80)
+  covers ED1, ED2 and ED4. The ED2 synthetic replay saves during a
+  sale just before the first wave. The ED4 test uses an imported carrier
+  and a free plant through extraction, payment and closure.
+- The installed ED2 script won at tick 50,786 after six waves and sent
+  350 credits home. ED4 won at 90,016 and sent 700. The separate ED4
+  loss case still matched. Both home carriers retained their identities
+  across the ED2 TCP handoff. The complete installed ED campaign and
+  all seven ED2 and ED4 recovery tests passed.
+- Strict Clippy and 528 library tests passed on Linux and Apple silicon.
+  All 246 generated files matched. All 51 mixed replay and two recovery
+  tests passed. The live flight check matched across two host changes.
+- Native Windows and Linux CI files from [rules 78](https://github.com/Doridian/Moon2510/actions/runs/52652620284)
+  matched all 246 local Apple silicon files.
 
 ### ED1 mine timing at rules 79
 

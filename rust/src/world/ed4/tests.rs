@@ -444,12 +444,18 @@ fn manifest_waits_between_unloads_and_tracks_destroyed_carriers() {
 
 #[test]
 fn imported_carrier_can_sell_ore_without_a_paid_vehicle() {
-    let mut w = opening().with_ed4_manifest(0, 1).unwrap().world().clone();
+    let g = opening().with_ed4_manifest(0, 1).unwrap();
+    let Objective::Ed4(goal) = g.objective() else {
+        panic!()
+    };
+    let mut w = g.world().clone();
+    // The supplied plant powers two bases, the mine and the refinery.
+    // The only paid sites should be the two built below.
+    w.recipe.as_mut().unwrap().capacity = 4;
     w.land = Arc::new(w.land().clone().with_deposit(8, 8, 8));
     let unit = w.constructor_id.unwrap();
     let mine = Pos { x: 6, y: 7 };
     for (building, at) in [
-        (Building::PowerPlant, Pos { x: 7, y: 6 }),
         (Building::Mine, mine),
         (Building::Refinery, Pos { x: 8, y: 7 }),
     ] {
@@ -459,25 +465,60 @@ fn imported_carrier_can_sell_ore_without_a_paid_vehicle() {
             w.step().unwrap();
         }
     }
+    let restore = |w: &World| {
+        let bytes = w.snapshot();
+        let restored = World::restore(w.land().clone(), &bytes).unwrap();
+        assert_eq!(restored.snapshot(), bytes);
+        restored
+    };
     while w.tick() < TRAVEL {
         w.step().unwrap();
     }
     let id = w.ed4_carrier_id(0).unwrap();
     assert_eq!(w.ed4_in_transit(), 0);
-    assert_eq!(w.credits(ED), 14_250);
+    assert_eq!(w.credits(ED), 14_500);
     assert_eq!(
         w.unit(id).unwrap().hp(),
         w.recipe.unwrap().carrier.combat.max_hp
     );
-    w.issue(ED, Command::Harvest { unit: id, at: mine })
-        .unwrap();
+    w = restore(&w);
+    // The mine finished at tick 10. Wait until its final load has been
+    // extracted and staged before asking the pilot for a route.
+    while w.tick() < 10 + u64::from(World::ED_MINE_TICKS) {
+        w.step().unwrap();
+        if w.tick() == 10 + u64::from(World::ED_EXTRACTION_TICKS) {
+            assert_eq!(w.ed_mining(), Some((160, 8)));
+            w = restore(&w);
+        }
+    }
+    assert_eq!(w.mine_deposit(mine), None);
+    assert_eq!(w.ed_mining(), Some((192, 8)));
+    let harvest = Command::Harvest { unit: id, at: mine };
+    assert!(crate::skirmish::ed4_orders(&w, ED, goal).contains(&harvest));
+    w.issue(ED, harvest).unwrap();
     let mut loaded = false;
     for _ in 0..25 {
         w.step().unwrap();
-        w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        w = restore(&w);
         loaded |= w.unit(id).unwrap().cargo() != 0;
+        if w.ed_refining().is_some() {
+            break;
+        }
     }
     assert!(loaded);
+    assert_eq!(w.ed_refining(), Some((1, 0)));
+    assert_eq!(w.income(ED), 0);
+    for tick in 1..=World::ED_SALE_TICKS {
+        w.step().unwrap();
+        assert_eq!(w.ed_refining(), Some((1, tick)));
+        assert_eq!(w.credits(ED), 14_500 + 5 * u32::from(tick));
+        if matches!(tick, 25 | 50) {
+            w = restore(&w);
+        }
+    }
+    w.step().unwrap();
+    assert_eq!(restore(&w).ed_refining(), None);
     assert_eq!(w.accounts[1].production[1].paid, 0);
-    assert_eq!(w.credits(ED), 14_500);
+    assert_eq!(w.income(ED), 250);
+    assert_eq!(w.credits(ED), 14_750);
 }

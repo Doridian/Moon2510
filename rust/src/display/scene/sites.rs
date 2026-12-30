@@ -1,10 +1,24 @@
 //! Project construction masks using the same anchors and dry-cell tests as the simulation.
 use super::{Canvas, GOLD, INK, ORE_IN_RANGE, View, art};
 use crate::{Match, display::App};
-use moon2510::world::{Building, Player, Pos};
+use moon2510::world::{Building, Player, Pos, World};
 
 const VALID: u32 = 0x75efff;
 const BLOCKED: u32 = 0xff7964;
+
+pub(super) fn visible_deposit(world: &World, player: Player, site: Pos) -> Option<Pos> {
+    // A hidden cell earlier in the extraction order must not mask a
+    // visible vein when checking the mine's seven-by-seven area.
+    if world.timed_ed_economy() {
+        world
+            .ed_deposits(site)
+            .find(|&at| world.visible(player, at))
+    } else {
+        world
+            .mine_deposit(site)
+            .filter(|&at| world.visible(player, at))
+    }
+}
 
 impl App {
     pub(in crate::display) fn sites(&self, state: &Match) -> Vec<Pos> {
@@ -22,15 +36,12 @@ impl App {
         for &site in &sites {
             let [x, y] = view.center(site);
             let r = view.size * 0.33;
-            let paint = if building == Building::Mine
-                && world
-                    .mine_deposit(site)
-                    .is_some_and(|at| world.visible(player, at))
-            {
-                ORE_IN_RANGE
-            } else {
-                GOLD
-            };
+            let paint =
+                if building == Building::Mine && visible_deposit(world, player, site).is_some() {
+                    ORE_IN_RANGE
+                } else {
+                    GOLD
+                };
             for [dx, dy] in [[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]] {
                 let corner = [x + r * dx, y + r * dy];
                 c.line(corner, [x + r * dx * 0.4, corner[1]], 1.6, paint);

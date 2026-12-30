@@ -98,16 +98,21 @@ pub(super) fn next_build_step(world: &World) -> &'static str {
     }
 }
 
+pub(super) fn economy_help(selected: Option<&Unit>) -> Option<&'static str> {
+    match selected.filter(|u| u.player() == HUMAN)?.building()? {
+        Building::Mine => {
+            Some("DIG 160 + LIFT 32 POWERED TICKS   READY LOADS CAN BE COLLECTED WITHOUT POWER")
+        }
+        Building::Refinery => {
+            Some("EACH LOAD PAYS 5 CR PER POWERED TICK FOR 50 TICKS   THEN 1 TICK TO CLOSE")
+        }
+        _ => None,
+    }
+}
+
 pub(super) fn help(world: &World, selected: Option<&Unit>, goal: Ed1) -> &'static str {
     if goal.goals()[0] == 0 {
         "2 ARMY   5 LC BASE   RMB MOVE OR ATTACK   DESTROY ALL LC STRUCTURES"
-    } else if selected.is_some_and(|u| u.player() == HUMAN && u.building() == Some(Building::Mine))
-    {
-        "DIG 160 + LIFT 32 POWERED TICKS   READY LOADS CAN BE COLLECTED WITHOUT POWER"
-    } else if selected
-        .is_some_and(|u| u.player() == HUMAN && u.building() == Some(Building::Refinery))
-    {
-        "EACH LOAD PAYS 5 CR PER POWERED TICK FOR 50 TICKS   THEN 1 TICK TO CLOSE"
     } else if !world
         .units()
         .any(|u| u.player() == HUMAN && u.building() == Some(Building::Mine))
@@ -261,7 +266,7 @@ mod tests {
             })
         );
         // One full mine cycle, twenty timed steps for hauling, then a sale tick.
-        let limit = usize::from(World::ED1_MINE_TICKS) + 20 * step_ticks + 1;
+        let limit = usize::from(World::ED_MINE_TICKS) + 20 * step_ticks + 1;
         for _ in (0..limit).step_by(crate::display::TICKS_PER_TURN) {
             app.submit()?;
             app.show_frame(crate::display::TICKS_PER_TURN);
@@ -269,7 +274,7 @@ mod tests {
             let earned = state.game.world().income(HUMAN);
             if earned > before {
                 let world = state.game.world();
-                let (loads, paid) = world.ed1_refining().ok_or("missing active sale")?;
+                let (loads, paid) = world.ed_refining().ok_or("missing active sale")?;
                 // Even adjacent docks must wait a full cycle for the next load.
                 assert_eq!(loads, 1);
                 assert_eq!(earned - before, u32::from(paid) * 5);

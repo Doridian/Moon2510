@@ -851,7 +851,7 @@ impl super::App {
         }
         let primary = if self.placing == Some(Building::Harbor) {
             "GOLD ANCHORS AT COAST"
-        } else if self.placing == Some(Building::Mine) && world.ed1() {
+        } else if self.placing == Some(Building::Mine) && world.timed_ed_economy() {
             "GREEN WITHIN 3 OF ORE"
         } else if self.placing == Some(Building::Mine) {
             "GREEN WITHIN 4 OF ORE"
@@ -1336,7 +1336,7 @@ impl super::App {
         } else {
             selected_text(world, selected, action)
         };
-        // ED1 sales continue across selection changes. ED7/10 use this
+        // Ore sales continue across selection changes. ED7/10 use this
         // line for the selected unit's supply and magazine counts.
         if let Some(status) = crate::terminal::refinery_status(world, player)
             .or_else(|| crate::terminal::supply_status(world, world.unit(selected?)?, player))
@@ -1491,6 +1491,18 @@ impl super::App {
             self.producer_panel(c, world, producer, state.peer.is_none());
             return;
         }
+        // ED1 shows its mine in the goal bar. Leave ED2 and ED4's combat
+        // guides intact and use the space beside refinery sales instead.
+        if world.timed_ed_economy()
+            && !world.ed1()
+            && player == Player(1)
+            && let Some(mine) = world
+                .units()
+                .find(|u| u.player() == player && u.building() == Some(Building::Mine))
+            && let Some(status) = crate::terminal::mine_status(world, mine, player)
+        {
+            c.text(660., y + 40., &format!("MINE  {status}"), 1.25, GOLD);
+        }
         // A distant stack should not replace the current mission controls.
         let stack_help = selected
             .and_then(|u| world.supply_payload(u.id()))
@@ -1634,6 +1646,11 @@ impl super::App {
             "2 ARMY   4 ATTACK POINT   RMB MOVE OR ATTACK   S STOP".into()
         } else if world.lc() {
             "3 CYCLE FACTORIES   B ADD DEFENDER   2 ARMY   RMB MOVE OR ATTACK".into()
+        } else if world.timed_ed_economy()
+            && guide.is_some()
+            && let Some(hint) = ed1::economy_help(selected)
+        {
+            hint.into()
         } else if world.ed4() && guide.is_some() {
             ed4::help(selected).into()
         } else if world.ed2() && guide.is_some() {
@@ -1928,7 +1945,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         if building == Building::PowerPlant {
             name.into()
         } else if building == Building::Mine
-            && let Some((_, ore @ 1..)) = w.ed1_mining()
+            && let Some((_, ore @ 1..)) = w.ed_mining()
         {
             // The last load is already out of the ground during the lift.
             // A finished load remains available after the grid goes down.
@@ -1936,10 +1953,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         } else if !w.powered(u.id()) {
             format!("{name}  NO POWER")
         } else if building == Building::Mine {
-            if let Some(at) = w
-                .mine_deposit(u.pos())
-                .filter(|&at| w.visible(u.player(), at))
-            {
+            if let Some(at) = sites::visible_deposit(w, u.player(), u.pos()) {
                 format!("MINE  ORE AT {},{}", at.x, at.y)
             } else {
                 "MINE  NO ORE IN SIGHT".into()

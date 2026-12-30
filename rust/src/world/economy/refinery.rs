@@ -1,8 +1,8 @@
-//! ED1 has a single refinery at a time. Deliveries are FIFO and every
+//! Each supported mission has a single refinery at a time. Deliveries are FIFO and every
 //! load has the same value, including the final partial load of a vein.
 use super::*;
 const HUMAN: Player = Player(1);
-const STEP: u32 = SALE / World::ED1_SALE_TICKS as u32;
+const STEP: u32 = SALE / World::ED_SALE_TICKS as u32;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(in crate::world) struct Refinery {
@@ -41,27 +41,27 @@ impl Refinery {
 }
 
 impl World {
-    pub(crate) const ED1_SALE_TICKS: u8 = 50;
+    pub(crate) const ED_SALE_TICKS: u8 = 50;
 
     /// Loads still at the refinery (including the active sale), and
     /// installments received on the active load. Tick 51 closes the sale.
-    pub fn ed1_refining(&self) -> Option<(u32, u8)> {
-        let r = self.ed1_sales;
+    pub fn ed_refining(&self) -> Option<(u32, u8)> {
+        let r = self.ed_sales;
         (r.queued != 0).then_some((r.queued, r.paid))
     }
 
-    fn ed1_refinery(&self) -> Option<UnitId> {
+    fn ed_refinery(&self) -> Option<UnitId> {
         self.units()
             .find(|u| u.player == HUMAN && u.building() == Some(Building::Refinery))
             .map(Unit::id)
     }
 
-    pub(in crate::world) fn sell_ed1_ore(&mut self) {
-        if self.ed1_sales.queued == 0 || !self.ed1_refinery().is_some_and(|id| self.powered(id)) {
+    pub(in crate::world) fn sell_ed_ore(&mut self) {
+        if self.ed_sales.queued == 0 || !self.ed_refinery().is_some_and(|id| self.powered(id)) {
             return;
         }
-        let r = &mut self.ed1_sales;
-        if r.paid == Self::ED1_SALE_TICKS {
+        let r = &mut self.ed_sales;
+        if r.paid == Self::ED_SALE_TICKS {
             r.queued -= 1;
             r.paid = 0;
         } else {
@@ -73,17 +73,17 @@ impl World {
 
     // Return all unloaded loads for the ore conservation check. They
     // no longer occupy a carrier, even before the first installment.
-    pub(crate) fn ed1_delivered(&self, grant: u64) -> Result<u32, Error> {
-        self.validate_ed1_mine(grant)?;
+    pub(crate) fn ed_delivered(&self, grant: u64) -> Result<u32, Error> {
+        self.validate_ed_mine(grant)?;
         let bad = Error::InvalidSnapshot;
-        let r = self.ed1_sales;
-        let live = self.ed1_refinery().is_some();
+        let r = self.ed_sales;
+        let live = self.ed_refinery().is_some();
         let lost = self
             .completed_buildings(HUMAN, Building::Refinery)
             .ok_or(bad)?
             .checked_sub(u32::from(live))
             .ok_or(bad)?;
-        if r.paid > Self::ED1_SALE_TICKS
+        if r.paid > Self::ED_SALE_TICKS
             || r.queued == 0 && r.paid != 0
             || r.queued != 0 && !live
             || r.abandoned != 0 && lost == 0
@@ -98,29 +98,45 @@ impl World {
             .and_then(|sum| sum.checked_sub(paid))
             .ok_or(bad)?;
         let closed = completed / SALE;
-        let work = u64::from(closed) * (u64::from(Self::ED1_SALE_TICKS) + 1)
+        let work = u64::from(closed) * (u64::from(Self::ED_SALE_TICKS) + 1)
             + u64::from(r.paid)
             + u64::from(r.retained / STEP);
         let delivered = closed
             .checked_add(r.abandoned)
             .and_then(|n| n.checked_add(r.queued))
             .ok_or(bad)?;
-        // One constructor builds the four sites in series. Carrier production
-        // can overlap construction but needs both a powered base and time.
-        // The world alone knows no grant date. The objective tightens the
-        // same bound when the full session is decoded.
+        // Count only the sites the single builder has to construct.
+        // ED4 supplies power and bases. A carrier arriving from home
+        // can replace local production after its landing pad is ready.
         let recipe = self.recipe_for(HUMAN).ok_or(bad)?;
         let ticks = |kind| u64::from(recipe.plan(kind).ticks);
-        let setup = ticks(Building::PowerPlant)
-            + ticks(Building::Base)
-            + (ticks(Building::Mine) + ticks(Building::Refinery))
-                .max(u64::from(recipe.carrier.ticks));
-        let first_pickup = Self::mine_setup(recipe) + u64::from(Self::ED1_MINE_TICKS);
+        let launched = u64::from(self.accounts[1].production[1].launched);
+        let imported = u64::from(self.imported_carriers());
+        let mine = self.mine_setup(recipe);
+        let local = if self.ed4() { 0 } else { ticks(Building::Base) };
+        let production = (mine + local + ticks(Building::Refinery))
+            .max(mine - ticks(Building::Mine) + local + u64::from(recipe.carrier.ticks));
+        let setup = if imported == 0 {
+            production
+        } else {
+            let pad = if self.ed4() {
+                0
+            } else {
+                u64::from(self.landing.ok_or(bad)?.ticks)
+            };
+            let arrival = (mine + ticks(Building::Refinery) + pad).max(pad + TRAVEL);
+            if launched > 0 {
+                arrival.min(production)
+            } else {
+                arrival
+            }
+        };
+        let first_pickup = mine + u64::from(Self::ED_MINE_TICKS);
         let elapsed = self
             .tick
             .saturating_sub(grant)
             .saturating_sub(setup.max(first_pickup - 1));
-        let carriers = self.accounts[1].production[1].launched;
+        let carriers = launched + imported;
         let cargo = self
             .units()
             .filter(|u| u.player == HUMAN && u.cargo() != 0)
@@ -129,7 +145,7 @@ impl World {
         // installment follows unloading, even at adjacent docks.
         if !completed.is_multiple_of(SALE)
             || work > elapsed.saturating_sub(2)
-            || 2 * u64::from(delivered) + cargo > elapsed.saturating_mul(u64::from(carriers))
+            || 2 * u64::from(delivered) + cargo > elapsed.saturating_mul(carriers)
         {
             return Err(bad);
         }
