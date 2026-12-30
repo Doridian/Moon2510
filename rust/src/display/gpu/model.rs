@@ -1,5 +1,6 @@
 //! A depth-tested pass between the map and the tactical overlay. Shadows
 //! and opaque units share a static mesh and the same visible placements.
+//! Translucent unlit faces blend last against the opaque depth buffer.
 use super::{Renderer, Result};
 use crate::display::models::{Instance, Model, Picture, Placements, Stage};
 use std::collections::BTreeMap;
@@ -20,6 +21,7 @@ struct Batch {
 
 struct Part {
     vertices: Range<u32>,
+    lamp: bool,
     intact: wgpu::BindGroup,
     damage: Option<Arc<[wgpu::BindGroup]>>,
 }
@@ -33,10 +35,44 @@ impl Part {
             _ => &self.intact,
         }
     }
+
+    fn draw(
+        &self,
+        pass: &mut wgpu::RenderPass<'_>,
+        lamps: bool,
+        instances: &Range<u32>,
+        placements: &[Instance],
+    ) {
+        if !self.lamp {
+            if lamps {
+                return;
+            }
+            if self.damage.is_none() {
+                pass.set_bind_group(0, &self.intact, &[]);
+                pass.draw(self.vertices.clone(), instances.clone());
+                return;
+            }
+        }
+        // Previews and partially built models retain their original masks
+        // and opaque depth writes. Keep contiguous runs in submission order.
+        let texture = |i: &Instance| {
+            (lamps == (self.lamp && i.stage == Stage::Complete)).then(|| self.texture(i))
+        };
+        let mut start = instances.start;
+        for run in placements.chunk_by(|a, b| texture(a) == texture(b)) {
+            let end = start + run.len() as u32;
+            if let Some(group) = texture(&run[0]) {
+                pass.set_bind_group(0, group, &[]);
+                pass.draw(self.vertices.clone(), start..end);
+            }
+            start = end;
+        }
+    }
 }
 
 pub(super) struct Pass {
     pipeline: wgpu::RenderPipeline,
+    lamps: wgpu::RenderPipeline,
     shadow: wgpu::RenderPipeline,
     samples: u32,
     srgb: bool,
@@ -73,10 +109,38 @@ impl Pass {
                 ],
             }),
         ];
-        let make_pipeline = |label, vertex, fragment, blend| {
+        // Completed lamps and their ordinary construction/preview geometry
+        // share the same uploaded images. Implicit layouts are pipeline-local.
+        let texture = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("unit texture"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+            ],
+        });
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("unit passes"),
+            bind_group_layouts: &[Some(&texture)],
+            ..Default::default()
+        });
+        let make_pipeline = |label, vertex, fragment, blend, layout, depth_write| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
-                layout: None,
+                layout,
                 vertex: wgpu::VertexState {
                     module: shader,
                     entry_point: Some(vertex),
@@ -96,7 +160,7 @@ impl Pass {
                 primitive: Default::default(),
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: DEPTH,
-                    depth_write_enabled: Some(true),
+                    depth_write_enabled: Some(depth_write),
                     depth_compare: Some(wgpu::CompareFunction::Less),
                     stencil: Default::default(),
                     bias: Default::default(),
@@ -115,12 +179,24 @@ impl Pass {
             "model_vertex",
             if srgb { "linear_color" } else { "encoded" },
             None,
+            Some(&layout),
+            true,
+        );
+        let lamps = make_pipeline(
+            "unit light cards",
+            "model_vertex",
+            if srgb { "lamp_linear" } else { "lamp_encoded" },
+            Some(wgpu::BlendState::ALPHA_BLENDING),
+            Some(&layout),
+            false,
         );
         let shadow = make_pipeline(
             "unit ground shadow",
             "shadow_vertex",
             "shadow_color",
             Some(wgpu::BlendState::ALPHA_BLENDING),
+            None,
+            true,
         );
         let mut batches = Vec::new();
         let mut bytes = Vec::new();
@@ -153,6 +229,7 @@ impl Pass {
                     });
                 parts.push(Part {
                     vertices: offset + range.start..offset + range.end,
+                    lamp: picture.lamp,
                     intact: upload(picture),
                     damage,
                 });
@@ -188,6 +265,7 @@ impl Pass {
         queue.write_buffer(&mesh, 0, &bytes);
         Ok(Self {
             pipeline,
+            lamps,
             shadow,
             samples,
             srgb,
@@ -294,23 +372,19 @@ impl Pass {
         pass.set_vertex_buffer(0, self.mesh.slice(..));
         pass.set_vertex_buffer(1, self.placement.slice(..));
         for (batch, instances, _) in &draws {
-            pass.draw(batch.vertices.clone(), instances.clone());
-        }
-        pass.set_pipeline(&self.pipeline);
-        for (batch, instances, placements) in draws {
-            for part in &batch.parts {
-                if part.damage.is_none() {
-                    pass.set_bind_group(0, &part.intact, &[]);
+            if batch.parts.iter().any(|part| part.lamp) {
+                for part in batch.parts.iter().filter(|p| !p.lamp) {
                     pass.draw(part.vertices.clone(), instances.clone());
-                    continue;
                 }
-                // Preserve the depth tie order of overlapping placements.
-                let mut start = instances.start;
-                for run in placements.chunk_by(|a, b| part.texture(a) == part.texture(b)) {
-                    let end = start + u32::try_from(run.len())?;
-                    pass.set_bind_group(0, part.texture(&run[0]), &[]);
-                    pass.draw(part.vertices.clone(), start..end);
-                    start = end;
+            } else {
+                pass.draw(batch.vertices.clone(), instances.clone());
+            }
+        }
+        for (pipeline, lamps) in [(&self.pipeline, false), (&self.lamps, true)] {
+            pass.set_pipeline(pipeline);
+            for (batch, instances, placements) in &draws {
+                for part in &batch.parts {
+                    part.draw(&mut pass, lamps, instances, placements);
                 }
             }
         }

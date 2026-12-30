@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Translucent factory lights at rules 131
+
+- [Installed textures](src/display/models/sheet.rs) retain the first
+  image's unlit and alpha flags. The [model pass](src/display/gpu/model.rs)
+  draws complete light cards after opaque objects and excludes those
+  surfaces from the shadow pass. Construction and preview masks remain.
+- All 22 Metal checks, strict Clippy and the installed ED, LC and UCS
+  factory checks passed. Compare the same tick-zero Aegean Sea replay
+  with `--perspective 0 --camera 46 163 3 --no-hud` and replacement packs
+  disabled. In a 1280 by 768 readback the update changed 47 pixels in
+  the row of three factories.
+
 ### Recovery refusal details at rules 131
 
 - [Recovery](src/peer/recovery.rs) reports a reserved or duplicate

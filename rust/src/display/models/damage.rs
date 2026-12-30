@@ -16,6 +16,7 @@ impl Picture {
         Self {
             size,
             pixels,
+            lamp: false,
             source: None,
         }
     }
@@ -23,6 +24,7 @@ impl Picture {
     pub(super) fn installed(key: &str, bytes: &[u8], player: Player) -> Result<Self> {
         let sheet = sheet::parse(bytes, player)?;
         let mut picture = Self::from_sheet(key, &sheet.images[0], sheet.per_player, player);
+        picture.lamp = sheet.lamp;
         if sheet.images.len() > 1 {
             let slot = if sheet.per_player { player.0 } else { 0 };
             picture.source = Some(Source::Archive(key.to_owned(), slot));
@@ -145,6 +147,30 @@ mod tests {
     use crate::display::models::{Product, design};
 
     #[test]
+    fn only_installed_unlit_full_alpha_surfaces_use_the_lamp_pass() -> Result<()> {
+        let pixel = [20, 30, 40, 127];
+        assert!(!Picture::new([1, 1], pixel.to_vec()).lamp);
+        for (extra, lamp) in [
+            (0, false),
+            (0x20, false),
+            (0x400, false),
+            (0x410, false),
+            (0x420, true),
+            (0x640, true),
+        ] {
+            let mut bytes = Vec::new();
+            for word in [0x584554u32, 1, 2 | extra, 0x8888] {
+                bytes.extend(word.to_le_bytes());
+            }
+            bytes.extend(pixel);
+            let picture = Picture::installed("panel.tex", &bytes, Player(0))?;
+            assert_eq!(picture.lamp, lamp);
+            assert_eq!(picture.pixels, pixel);
+        }
+        Ok(())
+    }
+
+    #[test]
     fn only_named_player_palettes_use_the_hud_color() -> Result<()> {
         let mut bytes = Vec::new();
         for word in [0x584554u32, 1, 0x1000_0000, 16] {
@@ -169,6 +195,30 @@ mod tests {
         // A single authored texture is not an installed player array.
         let single = Picture::installed("SideColor.tex", &bytes[16..36], Player(2))?;
         assert_eq!(single.pixels, [0, 255, 0, 0]);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_factory_lamps_are_separate_from_hull_surfaces() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var_os("MOON_WD").ok_or("missing MOON_WD")?);
+        let data = Archive::open(&wd)?;
+        let params = data.parameters()?;
+        for key in ["EDBFA", "LCBBF", "UCSBFA"] {
+            let model = Model::load(&data, &params, &design(key, None), Player(1), None)?;
+            assert!(model.batches.iter().any(|(_, p)| !p.lamp), "{key} hull");
+            assert!(
+                model.batches.iter().any(|(_, p)| {
+                    p.lamp
+                        && p.pixels
+                            .as_chunks::<4>()
+                            .0
+                            .iter()
+                            .any(|rgba| (1..255).contains(&rgba[3]))
+                }),
+                "{key} lights"
+            );
+        }
         Ok(())
     }
 

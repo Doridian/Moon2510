@@ -34,6 +34,7 @@ pub(super) struct Model {
 pub(super) struct Picture {
     pub size: [u32; 2],
     pub pixels: Vec<u8>,
+    pub lamp: bool,
     source: Option<damage::Source>,
 }
 

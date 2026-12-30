@@ -11,6 +11,7 @@ pub(super) struct Image<'a> {
 pub(super) struct Sheet<'a> {
     pub(super) images: Vec<Image<'a>>,
     pub(super) per_player: bool,
+    pub(super) lamp: bool,
 }
 
 fn image<'a>(r: &mut Reader<'a>, flags: u32) -> Result<Image<'a>> {
@@ -79,6 +80,7 @@ pub(super) fn parse(bytes: &[u8], player: Player) -> Result<Sheet<'_>> {
     };
     let selected = start..start + levels;
     let mut images = Vec::new();
+    let mut lamp = false;
     for index in 0..count {
         let header = if count == 1 {
             flags
@@ -86,6 +88,11 @@ pub(super) fn parse(bytes: &[u8], player: Player) -> Result<Sheet<'_>> {
             r.texture_header()?
         };
         let frame = image(&mut r, header)?;
+        if index == 0 {
+            // Texture::find_flags reads the first image, even on a player
+            // sheet. Only unlit surfaces with full alpha are light cards.
+            lamp = header & 0x400 != 0 && header & 0x60 != 0;
+        }
         if selected.contains(&index) {
             images.push(frame);
         }
@@ -97,7 +104,11 @@ pub(super) fn parse(bytes: &[u8], player: Player) -> Result<Sheet<'_>> {
     if images.iter().any(|frame| frame.size != size) {
         images.truncate(1);
     }
-    Ok(Sheet { images, per_player })
+    Ok(Sheet {
+        images,
+        per_player,
+        lamp,
+    })
 }
 
 #[cfg(test)]

@@ -14,6 +14,8 @@ mod factory_test;
 mod flash_test;
 #[cfg(test)]
 mod heat_test;
+#[cfg(test)]
+mod lamp_test;
 mod mip;
 mod model;
 mod msaa;
@@ -260,11 +262,24 @@ fn paint(v: Varyings) -> vec4f {
 
 // sRGB attachments apply the transfer function on store. Decode first so
 // the display's authored sRGB values reach the screen exactly once.
-@fragment fn linear_color(v: Varyings) -> @location(0) vec4f {
-    let color = paint(v);
+fn linearize(color: vec4f) -> vec4f {
     let c = color.rgb;
     let high = pow((c + 0.055) / 1.055, vec3f(2.4));
     return vec4f(select(high, c / 12.92, c <= vec3f(0.04045)), color.a);
+}
+
+@fragment fn linear_color(v: Varyings) -> @location(0) vec4f {
+    return linearize(paint(v));
+}
+
+// Only completed, unlit light cards use these fragments. The authored
+// RGB and coverage are independent of sunlight and hull heat.
+@fragment fn lamp_encoded(v: Varyings) -> @location(0) vec4f {
+    return textureSample(atlas, filtering, v.uv.xy);
+}
+
+@fragment fn lamp_linear(v: Varyings) -> @location(0) vec4f {
+    return linearize(textureSample(atlas, filtering, v.uv.xy));
 }
 "#;
 

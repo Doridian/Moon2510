@@ -10,6 +10,17 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Translucent factory lights
+
+The [C++ mesh renderer](../src/meshproject.cpp#L29-L61) keeps
+translucent faces for later drawing. Rust previously lit and shadowed
+factory light cards like solid hulls. Installed unlit textures with
+full alpha now blend over completed models with depth testing and
+without writing depth or casting shadows. Player paint, construction
+masks and replacement PNGs keep their existing paths. Overlapping
+transparent faces use submission order. This pass adds neither texture
+animation nor light cast onto adjacent buildings.
+
 ## Recovery replies for invalid seats and conflicting histories
 
 Previously a recovering guest could see different socket errors across
