@@ -8,6 +8,9 @@ mod board_test;
 mod capture;
 mod mip;
 mod model;
+mod msaa;
+#[cfg(test)]
+mod msaa_test;
 
 use super::{Canvas, Vertex, models, terrain};
 use pollster::block_on;
@@ -25,11 +28,15 @@ struct Varyings {
     @builtin(position) position: vec4f,
     @location(0) color: vec4f,
     @location(1) uv: vec3f,
+    // A partly covered MSAA pixel can have its center outside the
+    // triangle. Select the atlas tile from a vertex inside it. Keep
+    // center interpolation for stable derivatives and procedural detail.
+    @location(2) @interpolate(flat) tile_uv: vec2f,
 }
 
 @vertex fn vertex(@location(0) pos: vec2f, @location(1) color: vec4f,
                   @location(2) uv: vec2f) -> Varyings {
-    return Varyings(vec4f(pos, 0.0, 1.0), color, vec3f(uv, min(uv.x, 0.0)));
+    return Varyings(vec4f(pos, 0.0, 1.0), color, vec3f(uv, min(uv.x, 0.0)), uv);
 }
 
 // Mesh local +X points forward, +Y right. Headings are (sin, cos)
@@ -88,7 +95,7 @@ struct Shadow {
     let n = vec3f(rotate(normal.xy, heading), normal.z);
     let light = ambient + sunlight * clamp(dot(n, direction), 0.0, 1.0);
     let point = rect.xy + pos.xy * rect.zw;
-    return Varyings(vec4f(point, pos.z, 1.0), vec4f(light, 1.0), vec3f(uv, 1.0));
+    return Varyings(vec4f(point, pos.z, 1.0), vec4f(light, 1.0), vec3f(uv, 1.0), uv);
 }
 
 // Generated terrain uses map coordinates. Neither the camera position
@@ -150,12 +157,12 @@ fn tile_sample(uv: vec2f, tile: vec2f, grid: vec2f, level: u32) -> vec3f {
     return textureSampleLevel(atlas, filtering, p, f32(level)).rgb;
 }
 
-fn terrain_color(uv: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
+fn terrain_color(uv: vec2f, tile_uv: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
     let size = vec2f(textureDimensions(atlas, 0));
     let footprint = max(length(dx * size), length(dy * size));
     let last = textureNumLevels(atlas) - 1u;
     let grid = vec2f(textureDimensions(atlas, last));
-    let tile = floor(uv * grid);
+    let tile = floor(tile_uv * grid);
     let lod = min(log2(max(1.0, footprint)), f32(last));
     let lo = u32(lod);
     let base = tile_sample(uv, tile, grid, lo);
@@ -183,7 +190,7 @@ fn paint(v: Varyings) -> vec4f {
         return v.color;
     }
     if v.uv.z == 0.0 {
-        return vec4f(v.color.rgb * terrain_color(v.uv.xy, dx, dy), 1.0);
+        return vec4f(v.color.rgb * terrain_color(v.uv.xy, v.tile_uv, dx, dy), 1.0);
     }
     let texel = textureSampleGrad(atlas, filtering, v.uv.xy, dx, dy);
     return vec4f(v.color.rgb * texel.rgb, 1.0);
@@ -329,6 +336,8 @@ struct Renderer {
     pipeline: wgpu::RenderPipeline,
     atlas: wgpu::BindGroup,
     model: Option<model::Pass>,
+    samples: u32,
+    multisampled: Option<wgpu::Texture>,
     clear: wgpu::Color,
     vertices: wgpu::Buffer,
     packed: Vec<u8>,
@@ -342,6 +351,20 @@ impl Renderer {
         pixels: Option<&[u8]>,
         model: Option<&[models::Model]>,
     ) -> Result<Self> {
+        Self::with_samples(adapter, format, pixels, model, msaa::requested()?)
+    }
+
+    fn with_samples(
+        adapter: &wgpu::Adapter,
+        format: TextureFormat,
+        pixels: Option<&[u8]>,
+        model: Option<&[models::Model]>,
+        requested: u32,
+    ) -> Result<Self> {
+        let samples = msaa::supported(adapter, format, requested);
+        if samples != requested {
+            eprintln!("4x MSAA unavailable on this adapter. Using one sample per pixel.");
+        }
         let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()),
             ..Default::default()
@@ -387,7 +410,7 @@ impl Renderer {
             }),
             primitive: Default::default(),
             depth_stencil: None,
-            multisample: Default::default(),
+            multisample: wgpu::MultisampleState { count: samples, ..Default::default() },
             multiview_mask: None,
             cache: None,
         });
@@ -406,7 +429,7 @@ impl Renderer {
         };
         let atlas = Self::upload(&device, &queue, &pipeline, size, pixels, false);
         let model = model
-            .map(|m| model::Pass::new(&device, &queue, format, &shader, m))
+            .map(|m| model::Pass::new(&device, &queue, format, &shader, m, samples))
             .transpose()?;
         let renderer = Self {
             device,
@@ -414,6 +437,8 @@ impl Renderer {
             pipeline,
             atlas,
             model,
+            samples,
+            multisampled: None,
             vertices,
             packed: Vec::new(),
             clear: wgpu::Color { r, g, b, a: 1.0 },
@@ -491,6 +516,31 @@ impl Renderer {
         })
     }
 
+    // The surface and PNG readback stay single-sampled. The map, depth
+    // pass and overlay share one multisampled color attachment. Resolve
+    // once, after the overlay, including when the final range is empty.
+    fn color_buffer(&mut self, target: &wgpu::Texture) -> Option<wgpu::TextureView> {
+        if self.samples == 1 {
+            return None;
+        }
+        self.multisampled
+            .take_if(|t| t.size() != target.size() || t.format() != target.format());
+        let buffer = self.multisampled.get_or_insert_with(|| {
+            self.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("multisampled frame"),
+                size: target.size(),
+                mip_level_count: 1,
+                sample_count: self.samples,
+                dimension: wgpu::TextureDimension::D2,
+                texture_binding_view_dimension: None,
+                format: target.format(),
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            })
+        });
+        Some(buffer.create_view(&Default::default()))
+    }
+
     fn draw(
         &mut self,
         target: &wgpu::Texture,
@@ -520,17 +570,24 @@ impl Renderer {
         if count > 0 {
             self.queue.write_buffer(&self.vertices, 0, &self.packed);
         }
-        let view = target.create_view(&Default::default());
+        let output = target.create_view(&Default::default());
+        let msaa = self.color_buffer(target);
+        let view = msaa.as_ref().unwrap_or(&output);
         let mut encoder = self.device.create_command_encoder(&Default::default());
-        let layer = |encoder: &mut wgpu::CommandEncoder, range, load| {
+        let layer = |encoder: &mut wgpu::CommandEncoder, range, load, last: bool| {
+            let resolve = last && msaa.is_some();
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
+                    view,
                     depth_slice: None,
-                    resolve_target: None,
+                    resolve_target: resolve.then_some(&output),
                     ops: wgpu::Operations {
                         load,
-                        store: wgpu::StoreOp::Store,
+                        store: if resolve {
+                            wgpu::StoreOp::Discard
+                        } else {
+                            wgpu::StoreOp::Store
+                        },
                     },
                 })],
                 ..Default::default()
@@ -543,18 +600,28 @@ impl Renderer {
         if let Some(p) = placement.filter(|p| !p.instances.is_empty()) {
             let split = u32::try_from(p.split)?;
             let model = self.model.as_mut().ok_or("missing unit geometry")?;
-            layer(&mut encoder, 0..split, wgpu::LoadOp::Clear(self.clear));
+            layer(
+                &mut encoder,
+                0..split,
+                wgpu::LoadOp::Clear(self.clear),
+                false,
+            );
             model.draw(
                 &self.device,
                 &self.queue,
                 &mut encoder,
-                &view,
+                view,
                 target.size(),
                 p,
             )?;
-            layer(&mut encoder, split..count, wgpu::LoadOp::Load);
+            layer(&mut encoder, split..count, wgpu::LoadOp::Load, true);
         } else {
-            layer(&mut encoder, 0..count, wgpu::LoadOp::Clear(self.clear));
+            layer(
+                &mut encoder,
+                0..count,
+                wgpu::LoadOp::Clear(self.clear),
+                true,
+            );
         }
         let submission = self.queue.submit([encoder.finish()]);
         self.check()?;
@@ -781,10 +848,18 @@ fn offscreen_triangle_projected_shadow() -> Result<()> {
         },
     );
     let instance = wgpu::Instance::default();
-    for format in [TextureFormat::Rgba8Unorm, TextureFormat::Rgba8UnormSrgb] {
+    for (format, samples) in [TextureFormat::Rgba8Unorm, TextureFormat::Rgba8UnormSrgb]
+        .into_iter()
+        .flat_map(|format| [1, 4].map(|samples| (format, samples)))
+    {
         let adapter = block_on(instance.request_adapter(&Default::default()))?;
-        let mut renderer =
-            Renderer::new(&adapter, format, None, Some(std::slice::from_ref(&model)))?;
+        let mut renderer = Renderer::with_samples(
+            &adapter,
+            format,
+            None,
+            Some(std::slice::from_ref(&model)),
+            samples,
+        )?;
         renderer.clear = wgpu::Color::WHITE;
         let target = renderer.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("offscreen shadows"),

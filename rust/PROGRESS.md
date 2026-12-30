@@ -75,6 +75,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Optional 4× anti-aliasing at rules 116
+
+- `MOON_MSAA=4` checks adapter support for both attachments. Terrain,
+  shadows, models and HUD share a color buffer. Only the last pass
+  resolves to the presentation or capture texture. The atlas lookup
+  takes its tile ID from one vertex so partial pixels stay in the
+  right tile while procedural details stay fixed during a pan.
+- Strict Clippy and 454 graphics tests passed on Linux. All nine Vulkan
+  checks and six CLI exports passed with both settings. At 4× the
+  resized Xvfb guest and its rewound graphical replay reproduced the
+  host's 160 ticks and save. Native Metal and Direct3D 12 remain to test.
+
 ### Tracks and wakes at rules 116
 
 - [Motion history](src/display/facing.rs) records at most 1,024 steps.

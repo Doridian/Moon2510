@@ -39,14 +39,30 @@ fn offscreen_triangle_terrain_minification() -> Result<()> {
             tile(&mut vertices, [col, row], x, y, 11.);
         }
     }
-    tile(&mut vertices, middle, 4.4375, 36.4375, 1.);
+    // At one pixel per tile the pixel center and a covered sample can
+    // belong to different triangles. Surround the test tile with the
+    // same checkerboard so all the samples must still average to gray.
+    for y in 35..=37 {
+        for x in 3..=5 {
+            tile(
+                &mut vertices,
+                middle,
+                x as f32 + 0.4375,
+                y as f32 + 0.4375,
+                1.,
+            );
+        }
+    }
     tile(&mut vertices, middle, 64.5, 4.5, 45.);
     tile(&mut vertices, middle, 4.5, 64.5, 126.);
 
     let instance = wgpu::Instance::default();
-    for format in [TextureFormat::Rgba8Unorm, TextureFormat::Rgba8UnormSrgb] {
+    for (format, samples) in [TextureFormat::Rgba8Unorm, TextureFormat::Rgba8UnormSrgb]
+        .into_iter()
+        .flat_map(|format| [1, 4].map(|samples| (format, samples)))
+    {
         let adapter = block_on(instance.request_adapter(&Default::default()))?;
-        let mut renderer = Renderer::new(&adapter, format, Some(&pixels), None)?;
+        let mut renderer = Renderer::with_samples(&adapter, format, Some(&pixels), None, samples)?;
         let target = renderer.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("offscreen terrain"),
             size: wgpu::Extent3d {
@@ -72,10 +88,13 @@ fn offscreen_triangle_terrain_minification() -> Result<()> {
                 "{format:?} ({x},{y}) was {rgb:?}, expected gray {expected}"
             );
         };
+        // The outer pixel of an isolated quad has partial coverage
+        // under MSAA and correctly contains some background color.
+        let inset = usize::from(renderer.samples > 1);
         for left in [4, 20, 36] {
             for top in [4, 20] {
-                for y in top..top + 11 {
-                    for x in left..left + 11 {
+                for y in top + inset..top + 11 - inset {
+                    for x in left + inset..left + 11 - inset {
                         check(x, y, 128);
                     }
                 }

@@ -5,7 +5,7 @@ use crate::display::models::{Model, Placements};
 use std::ops::Range;
 use wgpu::TextureFormat;
 
-const DEPTH: TextureFormat = TextureFormat::Depth24Plus;
+pub(super) const DEPTH: TextureFormat = TextureFormat::Depth24Plus;
 // Twelve transform values, three light vectors, ground height and opacity.
 const INSTANCE_STRIDE: u64 = (12 + 9 + 2) * 4;
 
@@ -18,6 +18,7 @@ struct Batch {
 pub(super) struct Pass {
     pipeline: wgpu::RenderPipeline,
     shadow: wgpu::RenderPipeline,
+    samples: u32,
     srgb: bool,
     batches: Vec<Batch>,
     mesh: wgpu::Buffer,
@@ -32,6 +33,7 @@ impl Pass {
         format: TextureFormat,
         shader: &wgpu::ShaderModule,
         models: &[Model],
+        samples: u32,
     ) -> Result<Self> {
         let buffers = [
             Some(wgpu::VertexBufferLayout {
@@ -78,7 +80,10 @@ impl Pass {
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
-                multisample: Default::default(),
+                multisample: wgpu::MultisampleState {
+                    count: samples,
+                    ..Default::default()
+                },
                 multiview_mask: None,
                 cache: None,
             })
@@ -142,6 +147,7 @@ impl Pass {
         Ok(Self {
             pipeline,
             shadow,
+            samples,
             srgb,
             batches,
             mesh,
@@ -199,7 +205,7 @@ impl Pass {
                 label: Some("unit depth"),
                 size,
                 mip_level_count: 1,
-                sample_count: 1,
+                sample_count: self.samples,
                 dimension: wgpu::TextureDimension::D2,
                 texture_binding_view_dimension: None,
                 format: DEPTH,

@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Anti-aliasing at rules 116
+
+Rust supports one or four samples per pixel. The local graphics
+setting applies to the map, 3D models, tactical symbols and text.
+A different setting can change capture pixels. It is absent from
+saves, recordings and the network protocol.
+
 ## Tracks and wakes at rules 116
 
 Surface tracks and wakes fade over eight observed ticks. The renderer

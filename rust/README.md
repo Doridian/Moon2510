@@ -423,6 +423,12 @@ instruction budget. The demos still use Rust objectives for gameplay.
 The comparison covers specific observations. It does not apply mission
 grants, unlocks, cutscenes or campaign transitions to the world.
 
+Set `MOON_MSAA=4` to smooth edges in windows, screenshots and exported
+frames. This costs extra graphics memory. The default is one sample per
+pixel, which you can also select with `MOON_MSAA=1`. If the adapter
+cannot use four samples for the selected color and depth formats, the
+client prints a warning and uses one. Each player can choose independently.
+
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
 Terrain lighting follows the slopes and time of day. Water and lava show
