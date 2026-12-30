@@ -38,6 +38,22 @@ fn stem(key: &str) -> String {
         .to_ascii_lowercase()
 }
 
+pub(super) fn owner_palette(key: &str) -> bool {
+    matches!(stem(key).as_str(), "sidecolor" | "sidecolorb")
+}
+
+// Keep the source mask's neutral wear, shading and alpha. Installed
+// palettes and replacement artwork can use different hues than the HUD.
+pub(super) fn color_stripes(picture: &mut Picture, owner: Player) {
+    let [_, r, g, b] = crate::display::art::team(owner).to_be_bytes();
+    for [red, green, blue, _] in picture.pixels.as_chunks_mut::<4>().0 {
+        let low = (*red).min(*green).min(*blue);
+        let chroma = (*red).max(*green).max(*blue) - low;
+        [*red, *green, *blue] =
+            [r, g, b].map(|v| low + ((u16::from(v) * u16::from(chroma) + 127) / 255) as u8);
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Artwork {
     meshes: Files,
@@ -122,12 +138,15 @@ impl Artwork {
                 .map_err(Into::into)
                 .and_then(read_image)
                 .map(|mut image| {
-                    let name = stem(key);
-                    if !matches!(name.as_str(), "sidecolor" | "sidecolorb")
-                        && self.images.contains_key(&format!("{name}_001"))
-                        && self.images.contains_key(&format!("{name}_000"))
-                    {
-                        image.source = Some(super::damage::Source::Pack(name));
+                    if owner_palette(key) {
+                        color_stripes(&mut image, player);
+                    } else {
+                        let name = stem(key);
+                        if self.images.contains_key(&format!("{name}_001"))
+                            && self.images.contains_key(&format!("{name}_000"))
+                        {
+                            image.source = Some(super::damage::Source::Pack(name));
+                        }
                     }
                     image
                 }),

@@ -22,13 +22,20 @@ impl Picture {
 
     pub(super) fn installed(key: &str, bytes: &[u8], player: Player) -> Result<Self> {
         let sheet = sheet::parse(bytes, player)?;
-        let base = &sheet.images[0];
-        let mut picture = Self::new(base.size, base.pixels.to_vec());
+        let mut picture = Self::from_sheet(key, &sheet.images[0], sheet.per_player, player);
         if sheet.images.len() > 1 {
             let slot = if sheet.per_player { player.0 } else { 0 };
             picture.source = Some(Source::Archive(key.to_owned(), slot));
         }
         Ok(picture)
+    }
+
+    fn from_sheet(key: &str, image: &sheet::Image<'_>, per_player: bool, player: Player) -> Self {
+        let mut picture = Self::new(image.size, image.pixels.to_vec());
+        if per_player && replacements::owner_palette(key) {
+            replacements::color_stripes(&mut picture, player);
+        }
+        picture
     }
 
     fn reduced(mut self, target: [u32; 2]) -> Self {
@@ -94,8 +101,8 @@ impl Source {
         for i in 1..count {
             let picture = match self {
                 Self::Archive(..) => {
-                    let image = sheet.as_ref()?.images.get(i)?;
-                    Picture::new(image.size, image.pixels.to_vec())
+                    let sheet = sheet.as_ref()?;
+                    Picture::from_sheet(key, sheet.images.get(i)?, sheet.per_player, owner)
                 }
                 Self::Pack(name) => art.damage_frame(name, i)?,
             };
@@ -136,6 +143,82 @@ impl Models {
 mod tests {
     use super::*;
     use crate::display::models::{Product, design};
+
+    #[test]
+    fn only_named_player_palettes_use_the_hud_color() -> Result<()> {
+        let mut bytes = Vec::new();
+        for word in [0x584554u32, 1, 0x1000_0000, 16] {
+            bytes.extend(word.to_le_bytes());
+        }
+        for slot in 0..16 {
+            for word in [0x584554u32, 1, 2, 0x8888] {
+                bytes.extend(word.to_le_bytes());
+            }
+            bytes.extend([0, 255, 0, slot]);
+        }
+        for slot in 0..16 {
+            let owner = Player(slot);
+            let [_, r, g, b] = crate::display::art::team(owner).to_be_bytes();
+            for key in [r"Textures\SIDECOLOR.tex", "textures/SideColorB.tex"] {
+                let image = Picture::installed(key, &bytes, owner)?;
+                assert_eq!(image.pixels, [r, g, b, slot]);
+            }
+            let other = Picture::installed("MySideColor.tex", &bytes, owner)?;
+            assert_eq!(other.pixels, [0, 255, 0, slot]);
+        }
+        // A single authored texture is not an installed player array.
+        let single = Picture::installed("SideColor.tex", &bytes[16..36], Player(2))?;
+        assert_eq!(single.pixels, [0, 255, 0, 0]);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_lc_player_two_stripes_match_hud() -> Result<()> {
+        use moon2510::parameters::{LC_DEFENDER, LC_DEFENDER_GUN};
+        let wd = std::path::PathBuf::from(std::env::var_os("MOON_WD").ok_or("missing MOON_WD")?);
+        let data = Archive::open(&wd)?;
+        let params = data.parameters()?;
+        let owner = Player(2);
+        let [_, r, g, b] = crate::display::art::team(owner).to_be_bytes();
+        for (appearance, key) in [
+            (design(LC_DEFENDER, Some(LC_DEFENDER_GUN)), "SideColor.tex"),
+            (design("LCBBF", None), "SideColorB.tex"),
+        ] {
+            let model = Model::load(&data, &params, &appearance, owner, None)?;
+            let bytes = data.texture(key)?;
+            let sheet = sheet::parse(&bytes, owner)?;
+            let source = &sheet.images[0];
+            let painted = Picture::installed(key, &bytes, owner)?;
+            assert!(
+                model
+                    .batches
+                    .iter()
+                    .any(|(_, image)| image.size == source.size && image.pixels == painted.pixels)
+            );
+            // Each channel should match the HUD at the swatch's original
+            // brightness, within half a channel value after rounding.
+            let mut colored = false;
+            for (raw, pixel) in source
+                .pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(painted.pixels.as_chunks::<4>().0)
+            {
+                let low = raw[0].min(raw[1]).min(raw[2]);
+                let chroma = raw[0].max(raw[1]).max(raw[2]) - low;
+                colored |= chroma > 0;
+                assert_eq!(raw[3], pixel[3]);
+                for (&value, channel) in pixel.iter().zip([r, g, b]) {
+                    let tint = (i32::from(value) - i32::from(low)) * 255;
+                    assert!((tint - i32::from(channel) * i32::from(chroma)).abs() <= 127);
+                }
+            }
+            assert!(colored);
+        }
+        Ok(())
+    }
 
     #[test]
     fn only_whole_sets_fit_the_remaining_budget() {

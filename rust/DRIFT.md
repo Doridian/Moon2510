@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Team stripes on local models
+
+The installed player colors differ from the Rust minimap and health
+markers. Player 2, for instance, had green stripes and gold markers.
+Rust now uses the HUD color on the SideColor and SideColorB masks
+from installed player arrays and replacement packs. Other textures
+keep their authored colors. This is local to the renderer.
+
 ## Guests competing for the same slot
 
 The Rust `--from-host` query and admission use separate TCP connections.

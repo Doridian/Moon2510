@@ -75,6 +75,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Consistent team colors at rules 128
+
+- Player 2 had gold markers and green stripes on the LCUMO1.
+  Apply the HUD color to the two team palettes while preserving
+  shade, wear and alpha. Basin uses the same path exactly once.
+- The installed LC vehicle and factory test and synthetic 16-player
+  palette test passed. At tick 50 of the same Aegean Sea recording,
+  P2 and P3 show their own colors. The P2 trace and final save
+  matched the original. Strict Clippy, 582 client tests, 20 Metal
+  checks and nine screenshot tests passed.
+
 ### Concurrent joins at rules 128
 
 - Implicit `join --from-host` now retries originally open seats only on

@@ -2,10 +2,7 @@
 //! masks, prices and unit designs never come from this directory.
 use super::{Artwork, LIMIT, Picture, Result, fs, geometry, stem};
 use crate::display::models::{Model, Models, Product, builders::Kind, design};
-use moon2510::{
-    session::Session,
-    world::{Building, Player},
-};
+use moon2510::{session::Session, world::Building};
 use std::{collections::BTreeMap, io::Read};
 
 const STRUCTURES: [(Building, &str, &str); 3] = [
@@ -46,18 +43,6 @@ fn trim(texture: &str) -> Result<Picture> {
         .flat_map(|[r, g, b]| [r, g, b, 255].repeat(8))
         .collect();
     Ok(Picture::new([8, 8], pixels))
-}
-
-// Reuse the wear and dark stripes from the local mask. The pack's
-// default faction colors differ from the built-in skirmish slot colors.
-fn color_stripes(picture: &mut Picture, owner: Player) {
-    let [_, r, g, b] = crate::display::art::team(owner).to_be_bytes();
-    for [red, green, blue, _] in picture.pixels.as_chunks_mut::<4>().0 {
-        let low = (*red).min(*green).min(*blue);
-        let chroma = (*red).max(*green).max(*blue) - low;
-        [*red, *green, *blue] =
-            [r, g, b].map(|v| low + ((u16::from(v) * u16::from(chroma) + 127) / 255) as u8);
-    }
 }
 
 impl Models {
@@ -118,11 +103,7 @@ impl Artwork {
                     let mut picture = self
                         .picture(texture, owner)
                         .unwrap_or_else(|| trim(texture))?;
-                    let surface = stem(texture);
-                    if surface == "sidecolorb" {
-                        color_stripes(&mut picture, owner);
-                    }
-                    if surface != *key {
+                    if stem(texture) != *key {
                         picture.source = None;
                     }
                     Ok(picture)
@@ -141,7 +122,7 @@ impl Artwork {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use moon2510::skirmish;
+    use moon2510::{skirmish, world::Player};
     use std::sync::Arc;
 
     #[test]
@@ -149,7 +130,7 @@ mod tests {
         for slot in 0..4 {
             let owner = Player(slot);
             let mut sample = Picture::new([2, 1], vec![255, 255, 0, 160, 32, 32, 32, 200]);
-            color_stripes(&mut sample, owner);
+            super::super::color_stripes(&mut sample, owner);
             let [_, r, g, b] = crate::display::art::team(owner).to_be_bytes();
             assert_eq!(sample.pixels, [r, g, b, 160, 32, 32, 32, 200]);
         }
@@ -199,6 +180,18 @@ mod tests {
         let mut art = Artwork::open(std::path::Path::new(super::super::SOURCE))?;
         let models = art.basin_catalog(&game);
         assert_eq!(models.meshes.len(), 36);
+        // The pack loader supplies the colored stripes. Basin should not
+        // tint them a second time or change other PNGs with the same pixels.
+        let swatch = art.images["sidecolorb_002"].clone();
+        let mut expected = super::super::read_image(fs::File::open(&swatch)?)?;
+        let mut sample = Artwork::default();
+        sample.images.insert("hull".into(), swatch.clone());
+        let hull = sample.picture("hull.tex", Player(2)).unwrap()?;
+        assert!(hull.pixels == expected.pixels);
+        super::super::color_stripes(&mut expected, Player(2));
+        sample.images.insert("sidecolor".into(), swatch);
+        let stripe = sample.picture("SideColor.tex", Player(2)).unwrap()?;
+        assert!(stripe.pixels == expected.pixels);
         for (kind, name, _) in STRUCTURES {
             let mut shared = None;
             let mut indices = std::collections::BTreeSet::new();
@@ -209,6 +202,13 @@ mod tests {
                 assert!(indices.insert(index));
                 let mesh = &models.meshes[index];
                 assert!(!mesh.vertices.is_empty());
+                if player == Player(2) {
+                    assert!(
+                        mesh.batches
+                            .iter()
+                            .any(|(_, image)| image.pixels == expected.pixels)
+                    );
+                }
                 assert_eq!(mesh.damage.len(), 1, "{name}");
                 let frames = mesh.damage.values().next().unwrap();
                 assert!(Arc::ptr_eq(shared.get_or_insert(frames), frames));
