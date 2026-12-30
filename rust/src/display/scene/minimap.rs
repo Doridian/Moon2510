@@ -12,6 +12,7 @@ const DECK: u32 = 0xe1c993;
 const ORE: u32 = 0xffb53f;
 const LAVA: u32 = 0xd74712;
 const MAX_ORDER_MARKERS: usize = 24;
+const STRUCTURE_SIZE: f32 = 6.6;
 
 pub(super) struct Minimap {
     x: f32,
@@ -34,6 +35,14 @@ fn ground_color(land: &Land, x: u16, y: u16) -> u32 {
         0x394944, 0x586064, 0x474f52, 0x34433e, 0x405b43, 0x675e44, 0x554f42, 0x2c5042,
     ];
     base[usize::from(p.terrain & 7)] + u32::from(p.height / 512) * 0x030303
+}
+
+// Sighting one cell identifies the building, but the minimap must not
+// trace its remaining shape into the fog. LC3 remembers scouted emplacements.
+fn structure_visible(world: &World, player: Player, owner: Player, layer: Layer, at: Pos) -> bool {
+    owner == player
+        || world.visible_on(player, layer, at)
+        || world.lc3() && player == Player(1) && world.explored_on(player, layer, at)
 }
 
 pub(in crate::display) fn preview(c: &mut Canvas, land: &Land, [x, y]: [f32; 2], extent: f32) {
@@ -215,6 +224,70 @@ impl Minimap {
         [x(0.), y(TOP), x(c.w), y(c.h - BOTTOM)]
     }
 
+    // Use the occupied cells themselves, so a vehicle in a cutout stays
+    // visible. At long range the whole visible mask can be smaller than a dot.
+    fn structure(
+        &self,
+        c: &mut Canvas,
+        tiles: impl Iterator<Item = Pos>,
+        color: u32,
+        outline: bool,
+    ) {
+        // Footprints are 4x4 bit masks. Keep both passes allocation-free.
+        let mut cells = [[0.; 2]; 16];
+        let mut count = 0;
+        let mut left = f32::MAX;
+        let mut top = f32::MAX;
+        let mut right = f32::MIN;
+        let mut bottom = f32::MIN;
+        for tile in tiles {
+            let [x, y] = self.center(tile);
+            cells[count] = [x, y];
+            count += 1;
+            left = left.min(x);
+            top = top.min(y);
+            right = right.max(x);
+            bottom = bottom.max(y);
+        }
+        let cells = &cells[..count];
+        if cells.is_empty() {
+            return;
+        }
+        let center = [(left + right) * 0.5, (top + bottom) * 0.5];
+        let small = (right - left).max(bottom - top) + self.scale < STRUCTURE_SIZE;
+        let size = if small { STRUCTURE_SIZE } else { self.scale };
+        let face = if small {
+            std::slice::from_ref(&center)
+        } else {
+            cells
+        };
+        let r = size * 0.5 + if outline { 1.2 } else { 0. };
+        for &[x, y] in face {
+            c.rect(x - r, y - r, r * 2., r * 2., color);
+        }
+        if !outline {
+            // Put the dark inset on the closest occupied part of an
+            // irregular mask. A bounding-box center can be an open exit.
+            let inset = (size * 0.2).min(1.5);
+            let span = r - inset;
+            let nearest = |[x, y]: [f32; 2]| {
+                [
+                    center[0].clamp(x - span, x + span),
+                    center[1].clamp(y - span, y + span),
+                ]
+            };
+            let distance = |[x, y]: [f32; 2]| (x - center[0]).abs() + (y - center[1]).abs();
+            if let Some([x, y]) = face
+                .iter()
+                .copied()
+                .map(nearest)
+                .min_by(|a, b| distance(*a).total_cmp(&distance(*b)))
+            {
+                c.rect(x - inset, y - inset, inset * 2., inset * 2., INK);
+            }
+        }
+    }
+
     pub(super) fn orders(
         &self,
         c: &mut Canvas,
@@ -314,33 +387,28 @@ impl Minimap {
         for outline in [true, false] {
             for unit in world.visible_units_on(player, view.layer) {
                 let stack = super::stack_tile(unit, stacks);
-                let [x, y] = if let Some(at) = stack {
-                    self.center(at)
-                } else {
-                    let ([u, v], _) = super::symbol(unit);
-                    [self.x + u * self.scale, self.y + v * self.scale]
-                };
-                let building = ((world.builder_skirmish() || world.tutorial_ucs())
-                    || world.conquest()
-                    || world.ed_campaign()
-                    || world.lc())
-                    && unit.building().is_some();
-                let size = if building { 3.3 } else { 2.3 };
-                let (r, color) = if outline {
-                    let edge = if crate::terminal::teammate(world, player, unit.player()) {
+                let color = if outline {
+                    if crate::terminal::teammate(world, player, unit.player()) {
                         art::ALLY
                     } else {
                         INK
-                    };
-                    (size + 1.2, edge)
+                    }
+                } else if unit.player() == player {
+                    super::ed3::highlight(world, unit).unwrap_or_else(|| art::unit_color(unit))
                 } else {
-                    let color = if unit.player() == player {
-                        super::ed3::highlight(world, unit).unwrap_or_else(|| art::unit_color(unit))
-                    } else {
-                        art::unit_color(unit)
-                    };
-                    (size, color)
+                    art::unit_color(unit)
                 };
+                let building = unit.building().is_some();
+                if building && stack.is_none() {
+                    let tiles = unit.tiles().filter(|&at| {
+                        structure_visible(world, player, unit.player(), view.layer, at)
+                    });
+                    self.structure(c, tiles, color, outline);
+                    continue;
+                }
+                let [x, y] = self.center(stack.unwrap_or_else(|| unit.pos()));
+                let size = if building { STRUCTURE_SIZE * 0.5 } else { 2.3 };
+                let r = size + if outline { 1.2 } else { 0. };
                 // Separate the halves even when both units share a team color.
                 if stack.is_some() {
                     let gap = if outline { 0. } else { 0.5 };
@@ -353,9 +421,6 @@ impl Minimap {
                     continue;
                 }
                 c.rect(x - r, y - r, 2. * r, 2. * r, color);
-                if !outline && building {
-                    c.rect(x - 1., y - 1., 2., 2., INK);
-                }
             }
         }
     }
@@ -386,6 +451,93 @@ mod tests {
     use super::super::{Camera, visible_orders};
     use super::*;
     use moon2510::world::{Player, Pos};
+
+    fn squares(c: &Canvas, rgb: u32) -> Vec<[f32; 3]> {
+        let color = [16, 8, 0].map(|shift| ((rgb >> shift) & 255u32) as f32 / 255.);
+        c.vertices
+            .as_chunks::<6>()
+            .0
+            .iter()
+            .filter(|q| q[0].color[..3] == color)
+            .map(|q| {
+                let [x, y] = q[0].pos;
+                let [u, v] = q[2].pos;
+                [
+                    (2. + x + u) * c.w * 0.25,
+                    (2. - y - v) * c.h * 0.25,
+                    (u - x) * c.w * 0.5,
+                ]
+            })
+            .collect()
+    }
+
+    #[test]
+    fn skirmish_factories_have_a_hollow_badge_even_at_minimum_scale() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(256, 256)?, 12);
+        let player = Player(0);
+        let factory = Pos { x: 5, y: 5 };
+        w.spawn_factory(player, factory)?;
+        w.spawn(player, Pos { x: 22, y: 22 })?;
+        w.spawn_factory(Player(1), Pos { x: 200, y: 200 })?;
+        w.enable_fog()?;
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, w.land());
+        let view = Camera::new(&w, player).view(&c, &w);
+        map.draw(&mut c, &w, player, &view, &BTreeSet::new());
+        let markers = squares(&c, art::team(player));
+        assert_eq!(markers.len(), 2);
+        assert!((markers[0][2] - STRUCTURE_SIZE).abs() < 0.001);
+        assert!(markers[0][2] > markers[1][2]);
+        let [x, y] = map.center(factory);
+        assert!(squares(&c, INK).iter().any(|[a, b, side]| {
+            (a - x).abs() < 0.001 && (b - y).abs() < 0.001 && *side < markers[0][2]
+        }));
+        assert!(squares(&c, art::team(Player(1))).is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn irregular_structure_keeps_the_exit_clear_and_clips_to_sighted_tiles() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(32, 32)?, 3);
+        let player = Player(0);
+        let owner = Player(1);
+        w.spawn(player, Pos { x: 1, y: 1 })?;
+        w.enable_fog()?;
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, w.land());
+        // Place an L-shaped pad across the current sight boundary.
+        let x = (1..32)
+            .find(|&x| !w.visible(player, Pos { x, y: 1 }))
+            .unwrap();
+        let cells = [
+            Pos { x: x - 1, y: 1 },
+            Pos { x, y: 1 },
+            Pos { x: x - 1, y: 2 },
+        ];
+        let color = art::team(owner);
+        map.structure(&mut c, cells.into_iter(), color, false);
+        let markers = squares(&c, color);
+        assert_eq!(markers.len(), 3);
+        for (at, [a, b, size]) in cells.into_iter().zip(markers) {
+            let [u, v] = map.center(at);
+            assert!((a - u).abs() < 0.001 && (b - v).abs() < 0.001);
+            assert!((size - map.scale).abs() < 0.001);
+        }
+        c.vertices.clear();
+        let visible = cells
+            .into_iter()
+            .filter(|&at| structure_visible(&w, player, owner, Layer::Surface, at));
+        map.structure(&mut c, visible, color, false);
+        let clipped = squares(&c, color);
+        assert_eq!(clipped.len(), 2);
+        let boundary = map.x + f32::from(x) * map.scale;
+        assert!(
+            clipped
+                .iter()
+                .all(|[a, _, side]| a + side * 0.5 <= boundary + 0.001)
+        );
+        Ok(())
+    }
 
     fn check_orders(
         world: &World,

@@ -1,9 +1,9 @@
-//! Visual headings are reconstructed from presented frames only. No command,
+//! Movement, bursts and headings come from presented frames only. No command,
 //! save, replay or network packet carries this presentation history.
 use moon2510::mission::Layer;
-use moon2510::world::{Command, Player, Pos, UnitId, World};
+use moon2510::world::{Command, Player, Pos, Unit, UnitId, World};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     f32::consts::{FRAC_PI_4, PI, TAU},
 };
 
@@ -31,6 +31,9 @@ impl Default for Facing {
 #[derive(Clone)]
 struct Pose {
     pos: Pos,
+    previous: Option<Pos>,
+    // Owner and altitude, only when the symbol can move at full size.
+    motion: Option<(Player, u8)>,
     course: f32,
     destination: Option<Pos>,
     facing: Facing,
@@ -40,6 +43,8 @@ struct Pose {
 pub(super) struct Headings {
     last: Option<(Player, u64, Layer)>,
     units: BTreeMap<UnitId, Pose>,
+    moving: bool,
+    bursts: Vec<(Pos, u8)>,
 }
 
 fn bearing(from: Pos, to: Pos) -> f32 {
@@ -63,7 +68,68 @@ pub(super) fn seen(world: &World, player: Player, layer: Layer, pos: Pos) -> boo
     world.visible_on(player, layer, pos) || world.visible_unit_at_on(player, layer, pos).is_some()
 }
 
+// A hidden occupant must not affect a visible unit's size, aim or movement.
+pub(super) fn stacks(world: &World, viewer: Player, layer: Layer) -> BTreeSet<Pos> {
+    let air: BTreeSet<_> = world
+        .visible_units_on(viewer, layer)
+        .filter(|u| u.airborne())
+        .map(Unit::pos)
+        .collect();
+    if air.is_empty() {
+        return air;
+    }
+    world
+        .visible_units_on(viewer, layer)
+        .filter(|u| !u.airborne())
+        .flat_map(Unit::tiles)
+        .filter(|p| air.contains(p))
+        .collect()
+}
+
+fn motion_of(unit: &Unit, stacks: &BTreeSet<Pos>) -> Option<(Player, u8)> {
+    (unit.building().is_none()
+        && (!unit.is_aircraft() || unit.in_flight())
+        && !stacks.contains(&unit.pos()))
+    .then_some((unit.player(), unit.altitude()))
+}
+
 impl Headings {
+    pub fn bursts(&self) -> &[(Pos, u8)] {
+        &self.bursts
+    }
+
+    // Changing speed restarts the tick deadline. Do not replay the
+    // current step if the player returns to normal speed mid-turn.
+    pub fn settle(&mut self) {
+        self.moving = false;
+        for pose in self.units.values_mut() {
+            pose.previous = None;
+        }
+    }
+
+    /// Whether the last observed step has any visible motion to animate.
+    pub fn moving(&self) -> bool {
+        self.moving
+    }
+
+    /// Tile displacement from the current position. No extrapolation.
+    pub fn offset(&self, id: UnitId, phase: f32) -> [f32; 2] {
+        if phase >= 1. || !phase.is_finite() {
+            return [0.; 2];
+        }
+        let Some(pose) = self.units.get(&id) else {
+            return [0.; 2];
+        };
+        let Some(from) = pose.previous else {
+            return [0.; 2];
+        };
+        let remaining = 1. - phase.max(0.);
+        [
+            (f32::from(from.x) - f32::from(pose.pos.x)) * remaining,
+            (f32::from(from.y) - f32::from(pose.pos.y)) * remaining,
+        ]
+    }
+
     pub fn get(&self, id: UnitId) -> Facing {
         self.units
             .get(&id)
@@ -80,8 +146,23 @@ impl Headings {
             z != layer || who != viewer || t.checked_add(1) != Some(now.1)
         }) {
             self.units.clear();
+            self.bursts.clear();
+        }
+        // A missing unit could have entered fog, changed layers or been
+        // sold. Require both a combat event and a visible previous pose.
+        // A burst that leaves sight cannot return when the tile reopens.
+        self.bursts.retain_mut(|(at, age)| {
+            *age += 1;
+            *age < 10 && world.visible_on(viewer, layer, *at)
+        });
+        for &(id, z, at) in world.destructions() {
+            if z == layer && self.units.contains_key(&id) && world.visible_on(viewer, layer, at) {
+                self.bursts.push((at, 0));
+            }
         }
         self.last = Some(now);
+        self.moving = false;
+        let stacks = stacks(world, viewer, layer);
         let shots: BTreeMap<_, _> = world
             .shots_on(layer)
             .iter()
@@ -92,9 +173,7 @@ impl Headings {
                 from != to
                     && seen(world, viewer, layer, from)
                     && seen(world, viewer, layer, to)
-                    && !(layer == Layer::Surface
-                        && world.visible_aircraft_at(viewer, from).is_some()
-                        && world.visible_unit_at_on(viewer, layer, from).is_some())
+                    && !stacks.contains(&from)
             })
             .collect();
         self.units.retain(|&id, _| {
@@ -138,6 +217,8 @@ impl Headings {
                 let hull = destination.map_or(REST, |to| bearing(pos, to));
                 Pose {
                     pos,
+                    previous: None,
+                    motion: None,
                     course: hull,
                     destination,
                     facing: Facing {
@@ -147,6 +228,19 @@ impl Headings {
                 }
             });
             let moved = pose.pos != pos;
+            let motion = motion_of(u, &stacks);
+            // A visible unit may have just crossed the edge of a moving
+            // sight radius. Never draw it back into a now-hidden tile.
+            pose.previous = (moved
+                && motion.is_some()
+                && motion == pose.motion
+                && pose.pos.x.abs_diff(pos.x) <= 1
+                && pose.pos.y.abs_diff(pos.y) <= 1
+                && !stacks.contains(&pose.pos)
+                && world.visible_on(viewer, layer, pose.pos))
+            .then_some(pose.pos);
+            pose.motion = motion;
+            self.moving |= pose.previous.is_some();
             if moved {
                 pose.course = bearing(pose.pos, pos);
                 pose.pos = pos;
@@ -181,6 +275,182 @@ mod tests {
 
     fn at(x: u16, y: u16) -> Pos {
         Pos { x, y }
+    }
+
+    #[test]
+    fn casualties_require_consecutive_sight_and_fade_once_per_tick() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(32, 32)?, 17);
+        let viewer = Player(0);
+        let a = w.spawn(viewer, at(1, 1))?;
+        let b = w.spawn(Player(1), at(2, 2))?;
+        // A third player beyond the sight of either combatant.
+        let remote = Player(2);
+        w.spawn(remote, at(28, 28))?;
+        w.spawn(viewer, at(6, 1))?;
+        w.enable_fog()?;
+        w.issue(viewer, Command::Attack { unit: a, target: b })?;
+        w.issue(Player(1), Command::Attack { unit: b, target: a })?;
+
+        let mut local = Headings::default();
+        let mut away = Headings::default();
+        for _ in 0..=32 {
+            local.observe(&w, viewer, Layer::Surface);
+            away.observe(&w, remote, Layer::Surface);
+            assert!(away.bursts().is_empty());
+            if !w.destructions().is_empty() {
+                break;
+            }
+            w.step()?;
+        }
+        assert_eq!(local.bursts().len(), 2);
+        let mut fresh = Headings::default();
+        fresh.observe(&w, viewer, Layer::Surface);
+        assert!(fresh.bursts().is_empty());
+        let mut switched = local.clone();
+        switched.observe(&w, viewer, Layer::Tunnel);
+        assert!(switched.bursts().is_empty());
+        switched.observe(&w, viewer, Layer::Surface);
+        assert!(switched.bursts().is_empty());
+        for age in 0..10 {
+            for _ in 0..2 {
+                local.observe(&w, viewer, Layer::Surface);
+                assert_eq!(local.bursts(), &[(at(1, 1), age), (at(2, 2), age)]);
+            }
+            w.step()?;
+        }
+        local.observe(&w, viewer, Layer::Surface);
+        assert!(local.bursts().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn a_diagonal_step_interpolates_once_and_redraws_do_not_reset_it() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(16, 16)?, 17);
+        let player = Player(0);
+        let unit = w.spawn(player, at(3, 8))?;
+        let mut poses = Headings::default();
+        poses.observe(&w, player, Layer::Surface);
+        assert!(!poses.moving());
+        w.issue(player, Command::Move { unit, to: at(4, 7) })?;
+        w.step()?;
+        assert_eq!(w.unit(unit).unwrap().pos(), at(4, 7));
+        let saved = w.snapshot();
+        for _ in 0..2 {
+            poses.observe(&w, player, Layer::Surface);
+            assert!(poses.moving());
+            assert_eq!(poses.offset(unit, 0.), [-1., 1.]);
+            assert_eq!(poses.offset(unit, 0.25), [-0.75, 0.75]);
+            assert_eq!(poses.offset(unit, 1.), [0.; 2]);
+            assert_eq!(poses.offset(unit, 1.5), [0.; 2]);
+            assert_eq!(poses.offset(UnitId::new(99).unwrap(), 0.), [0.; 2]);
+        }
+        assert_eq!(w.snapshot(), saved);
+        w.step()?;
+        poses.observe(&w, player, Layer::Surface);
+        assert!(!poses.moving());
+        assert_eq!(poses.offset(unit, 0.), [0.; 2]);
+        Ok(())
+    }
+
+    #[test]
+    fn jumps_owner_changes_and_buildings_do_not_interpolate() -> crate::Result<()> {
+        let me = Player(0);
+        let mut first = World::new(Land::flat(16, 16)?, 17);
+        let id = first.spawn(me, at(3, 8))?;
+        for (owner, x, building) in [(me, 5, false), (Player(1), 4, false), (me, 4, true)] {
+            let mut next = World::new(first.land().clone(), 17);
+            let next_id = if building {
+                next.spawn_factory(owner, at(x, 8))?
+            } else {
+                next.spawn(owner, at(x, 8))?
+            };
+            assert_eq!(next_id, id);
+            next.spawn(me, at(12, 12))?;
+            next.step()?;
+            let mut poses = Headings::default();
+            poses.observe(&first, me, Layer::Surface);
+            poses.observe(&next, me, Layer::Surface);
+            assert!(poses.units.contains_key(&id));
+            assert!(!poses.moving());
+            assert_eq!(poses.offset(id, 0.), [0.; 2]);
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_visible_stack_excludes_both_occupants_from_motion() -> crate::Result<()> {
+        let path = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let data = crate::Archive::open(&path)?;
+        let (game, plane, tank) = crate::terminal::aircraft_stack(&data, false)?;
+        let world = game.world();
+        let mut poses = Headings::default();
+        poses.observe(world, Player(1), Layer::Surface);
+        for id in [plane, tank] {
+            let unit = world.unit(id).unwrap();
+            assert_eq!(poses.units[&id].motion, None);
+            assert_eq!(
+                motion_of(unit, &BTreeSet::new()),
+                Some((Player(1), unit.altitude()))
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn movement_history_resets_on_seeks_viewer_and_layer_changes() -> crate::Result<()> {
+        let player = Player(0);
+        let mut w = World::new(Land::flat(16, 16)?, 17);
+        let unit = w.spawn(player, at(3, 8))?;
+        w.spawn(Player(1), at(14, 14))?;
+        w.issue(player, Command::Move { unit, to: at(4, 8) })?;
+        let start = w.clone();
+        let mut poses = Headings::default();
+        poses.observe(&start, player, Layer::Surface);
+        let mut skipped = poses.clone();
+        w.step()?;
+        poses.observe(&w, player, Layer::Surface);
+        assert!(poses.moving());
+        for (frame, viewer, layer) in [
+            (&start, player, Layer::Surface),
+            (&w, Player(1), Layer::Surface),
+            (&w, player, Layer::Tunnel),
+        ] {
+            let mut reset = poses.clone();
+            reset.observe(frame, viewer, layer);
+            assert!(!reset.moving());
+            assert_eq!(reset.offset(unit, 0.), [0.; 2]);
+        }
+        w.step()?;
+        skipped.observe(&w, player, Layer::Surface);
+        assert!(!skipped.moving());
+        assert_eq!(skipped.offset(unit, 0.), [0.; 2]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_visible_enemy_cannot_slide_back_into_fog() -> crate::Result<()> {
+        let (me, other) = (Player(0), Player(1));
+        let mut w = World::new(Land::flat(32, 16)?, 1);
+        let scout = w.spawn(me, at(4, 4))?;
+        let foe = w.spawn(other, at(12, 4))?;
+        w.enable_fog()?;
+        let mut poses = Headings::default();
+        poses.observe(&w, me, Layer::Surface);
+        assert!(w.visible(me, at(12, 4)));
+        // Both cross west into a new vision cell. The enemy remains
+        // visible, but its previous cell is now remembered terrain.
+        for (player, unit, x) in [(me, scout, 3), (other, foe, 11)] {
+            w.issue(player, Command::Move { unit, to: at(x, 4) })?;
+        }
+        w.step()?;
+        assert!(!w.visible(me, at(12, 4)));
+        assert_eq!(w.unit(foe).unwrap().pos(), at(11, 4));
+        poses.observe(&w, me, Layer::Surface);
+        assert!(poses.units.contains_key(&foe));
+        assert_eq!(poses.offset(foe, 0.), [0.; 2]);
+        assert_eq!(poses.offset(scout, 0.), [1., 0.]);
+        Ok(())
     }
 
     #[test]
@@ -301,6 +571,7 @@ mod tests {
         w.step().unwrap();
         poses.observe(&w, me, Layer::Surface);
         assert!(!poses.units.contains_key(&foe));
+        assert!(!poses.moving());
         w.issue(
             other,
             Command::Move {
@@ -313,5 +584,7 @@ mod tests {
         poses.observe(&w, me, Layer::Surface);
         assert!(poses.units.contains_key(&foe));
         assert_eq!(poses.get(foe), Facing::default());
+        assert!(!poses.moving());
+        assert_eq!(poses.offset(foe, 0.), [0.; 2]);
     }
 }

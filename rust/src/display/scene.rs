@@ -5,6 +5,7 @@ pub(super) mod bookmarks;
 mod bridge;
 mod builders;
 mod conquest;
+mod damage;
 mod defense;
 mod ed1;
 mod ed2;
@@ -389,28 +390,34 @@ impl Camera {
         camera
     }
 
+    fn tracked<'a>(&self, world: &'a World) -> Option<&'a Unit> {
+        self.following.and_then(|p| {
+            self.mission_unit
+                .and_then(|id| world.unit(id))
+                .or_else(|| {
+                    if world.lc2() || world.lc_outposts() || world.ed3() {
+                        conquest::army(world, p).next()
+                    } else {
+                        world
+                            .units()
+                            .find(|u| u.player() == p && u.layer() == self.layer && u.range() > 0)
+                    }
+                })
+                .or_else(|| world.units().find(|u| u.player() == p && u.is_builder()))
+        })
+    }
+
     pub fn position(&self, world: &World) -> [f32; 2] {
-        self.following
-            .and_then(|p| {
-                self.mission_unit
-                    .and_then(|id| world.unit(id))
-                    .or_else(|| {
-                        if world.lc2() || world.lc_outposts() || world.ed3() {
-                            conquest::army(world, p).next()
-                        } else {
-                            world.units().find(|u| {
-                                u.player() == p && u.layer() == self.layer && u.range() > 0
-                            })
-                        }
-                    })
-                    .or_else(|| world.units().find(|u| u.player() == p && u.is_builder()))
-            })
+        self.tracked(world)
             .map(|u| [f32::from(u.pos().x) + 0.5, f32::from(u.pos().y) + 0.5])
             .unwrap_or(self.focus)
     }
 
     pub fn view(&self, c: &Canvas, w: &World) -> View {
-        let focus = self.position(w);
+        self.focused(c, w, self.position(w))
+    }
+
+    fn focused(&self, c: &Canvas, w: &World, focus: [f32; 2]) -> View {
         let [cols, rows] = [w.land().width() as f32, w.land().height() as f32];
         let width = c.w - 40.;
         let height = c.h - TOP - BOTTOM - 24.;
@@ -433,6 +440,7 @@ impl Camera {
             y: TOP + 12. + offset(height, rows, focus[1], 0.),
             size,
             minimap,
+            offsets: BTreeMap::new(),
         }
     }
 }
@@ -443,6 +451,9 @@ pub(super) struct View {
     y: f32,
     size: f32,
     minimap: Option<Minimap>,
+    // Only currently visible one-tile steps. Board picking and drawing
+    // share these offsets. Terrain commands always use the original grid.
+    offsets: BTreeMap<UnitId, [f32; 2]>,
 }
 
 fn symbol(unit: &Unit) -> ([f32; 2], f32) {
@@ -532,6 +543,7 @@ fn large_meshes_stay_visible_at_the_edge_and_under_minimap_corners() {
         y: 0.,
         size: 32.,
         minimap: Some(map),
+        offsets: BTreeMap::new(),
         layer: Layer::Surface,
     };
     for at in [
@@ -563,20 +575,36 @@ impl View {
     // Both the drag rectangle and the renderer must use the *visible*
     // occupants. A unit hidden by fog cannot shrink a friendly symbol.
     pub(super) fn stacks(&self, world: &World, player: Player) -> BTreeSet<Pos> {
-        let air: BTreeSet<_> = world
-            .visible_units_on(player, self.layer)
-            .filter(|u| u.airborne())
-            .map(Unit::pos)
-            .collect();
-        if air.is_empty() {
-            return air;
+        super::facing::stacks(world, player, self.layer)
+    }
+
+    pub(super) fn hit<'a>(
+        &self,
+        world: &'a World,
+        cursor: [f32; 2],
+        tile: Option<&'a Unit>,
+    ) -> Option<&'a Unit> {
+        if self.offsets.is_empty() {
+            return tile;
         }
-        world
-            .visible_units_on(player, self.layer)
-            .filter(|u| !u.airborne())
-            .flat_map(Unit::tiles)
-            .filter(|p| air.contains(p))
-            .collect()
+        // A visually occupied tile can belong to another moving unit by
+        // now. Prefer the closest drawn center, preserving stationary
+        // stacks and multi-cell buildings.
+        let still = tile.filter(|u| !self.offsets.contains_key(&u.id()));
+        if still.is_some() {
+            return still;
+        }
+        self.offsets
+            .keys()
+            .filter_map(|&id| {
+                let u = world.unit(id)?;
+                let ([x, y], size) = self.unit_symbol(u);
+                let dx = (x - cursor[0]).abs();
+                let dy = (y - cursor[1]).abs();
+                (dx.max(dy) <= size * 0.5).then_some((u, dx * dx + dy * dy))
+            })
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(u, _)| u)
     }
 
     pub(super) fn placement(&self, unit: &Unit, stacks: &BTreeSet<Pos>) -> ([f32; 2], f32) {
@@ -590,6 +618,8 @@ impl View {
 
     pub(super) fn unit_symbol(&self, unit: &Unit) -> ([f32; 2], f32) {
         let ([x, y], scale) = symbol(unit);
+        let [dx, dy] = self.offsets.get(&unit.id()).copied().unwrap_or_default();
+        let (x, y) = (x + dx, y + dy);
         let lift = f32::from(unit.altitude()) / 64.;
         (
             [self.x + x * self.size, self.y + (y - lift) * self.size],
@@ -1381,6 +1411,31 @@ impl super::App {
         }
     }
 
+    pub(super) fn board_focus(&self, world: &World) -> [f32; 2] {
+        let [x, y] = self.camera.position(world);
+        let Some(unit) = self.camera.tracked(world) else {
+            return [x, y];
+        };
+        let [dx, dy] = self.headings.offset(unit.id(), self.phase);
+        [x + dx, y + dy]
+    }
+
+    pub(super) fn board_view(&self, c: &Canvas, world: &World) -> View {
+        if self.phase >= 1. || !self.headings.moving() {
+            return self.camera.view(c, world);
+        }
+        let mut view = self.camera.focused(c, world, self.board_focus(world));
+        if let Some(state) = &self.state {
+            for u in world.visible_units_on(state.player, view.layer) {
+                let delta = self.headings.offset(u.id(), self.phase);
+                if delta != [0., 0.] {
+                    view.offsets.insert(u.id(), delta);
+                }
+            }
+        }
+        view
+    }
+
     fn match_frame(&self, c: &mut Canvas, state: &crate::Match) {
         let world = self.visible_world(state);
         let player = state.player;
@@ -1388,7 +1443,7 @@ impl super::App {
             .single()
             .filter(|&id| world.unit(id).is_some_and(|u| u.player() == player));
         let team = art::team(state.player);
-        let view = self.camera.view(c, world);
+        let view = self.board_view(c, world);
         c.rect(0., 0., c.w, c.h, INK);
         view.terrain(c, world, player, self.terrain.as_deref());
         let orders = visible_orders(world, player, self.selected.iter().copied(), &self.inputs);
@@ -1500,7 +1555,8 @@ impl super::App {
             }
             let modeled = visual(unit).is_some();
             if unit.airborne() && !stacks.contains(&unit.pos()) {
-                let [x, y] = view.center(unit.pos());
+                let [x, y] = at;
+                let y = y + f32::from(unit.altitude()) / 64. * view.size;
                 c.rect(
                     x - size * 0.25,
                     y + view.size * 0.39,
@@ -1518,6 +1574,7 @@ impl super::App {
                 self.selected.contains(&unit.id()),
                 modeled,
             );
+            damage::smoke(c, unit, at, size, world.tick());
             if world.tutorial_ed2() && world.disabled(unit) {
                 c.waypoint_ring(at, (size * 0.47).clamp(5., 22.));
             }
@@ -1548,6 +1605,24 @@ impl super::App {
         if lc::research_defense(world) && player == Player(1) {
             view.mark_labs(c, world);
         }
+        // Tile events have no slot identifier. Keep stacked and vertical
+        // hits at the tile center rather than guessing which unit fired.
+        let shot_center = |pos| {
+            if !view.offsets.is_empty()
+                && !stacks.contains(&pos)
+                && let Some(u) = world
+                    .visible_unit_at_on(player, view.layer, pos)
+                    .or_else(|| {
+                        (view.layer == Layer::Surface)
+                            .then(|| world.visible_aircraft_at(player, pos))
+                            .flatten()
+                    })
+                && view.offsets.contains_key(&u.id())
+            {
+                return view.unit_symbol(u).0;
+            }
+            view.center(pos)
+        };
         let mut volley = BTreeMap::new();
         for &(from, to) in world.shots_on(view.layer) {
             if super::facing::seen(world, player, view.layer, from)
@@ -1574,11 +1649,17 @@ impl super::App {
                         .map(|[x, y]| [center[0] + x * size, center[1] + y * size]);
                     *ordinal += 1;
                 }
-                art::shot(c, view.center(from), view.center(to), view.size, muzzle);
+                art::shot(c, shot_center(from), shot_center(to), view.size, muzzle);
             }
         }
         for trail in world.projectile_trails() {
             view.projectile_trail(c, world, player, trail);
+        }
+        for &(at, age) in self.headings.bursts() {
+            let center = view.center(at);
+            if view.intersects(c, center) && world.visible_on(player, view.layer, at) {
+                damage::burst(c, center, view.size, age);
+            }
         }
         let done = state.game.frame_finished(self.frame_index);
         // Mission guidance stays visible without disclosing units at the goal.

@@ -1738,7 +1738,15 @@ builder dies give no construction refund.
 
 ## Reading the tactical view
 
-The minimap shows ore deposits in gold and lava in orange. Orders for
+At normal speed the view draws up to three positions per confirmed
+step. Click or drag over the vehicle where you see it. Shift and right
+click still targets the terrain beneath it. Fast playback skips the
+intermediate positions. At close zoom, smoke indicates a unit below
+33% hull. Visible combat deaths give a brief flash and sparks.
+
+The minimap draws the visible parts of buildings or a hollow square
+when the footprint is too small. It shows ore deposits in gold and
+lava in orange. Orders for
 your selection appear as destination markers. Nearby markers share space
 and the map shows up to 24, prioritizing pending orders. Use the main
 view to target a unit, harvest ore or place buildings.

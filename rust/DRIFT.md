@@ -20,6 +20,15 @@ minimap deliberately target terrain. Attack and harvest orders that
 require an explicit target use the main view. The amber sale bar and red
 manual power switch are local indicators visible only to the owner.
 
+The window shows movement between consecutive visible steps at 1×.
+It snaps on a change of viewer, layer or owner, after a visibility gap,
+on an altitude change or when ground and air units share a tile. The
+minimap stays on confirmed tile positions. Timing never drives movement
+in the world. Critical hull smoke and the half-second destruction burst
+are local effects. A burst requires a previously visible casualty and
+current sight of its anchor tile. Loading a game starts without them.
+Selling a building never generates a combat death effect.
+
 ## Training missions at rules 52
 
 The [tutorial controls](README.md#training-missions) lead through the

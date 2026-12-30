@@ -161,6 +161,7 @@ impl App {
                 state.remaining = b.remaining;
                 self.camera = b.camera;
                 self.headings.clone_from(&b.headings);
+                self.phase = 1.;
                 self.selected.clone_from(&b.selected);
                 self.groups.clone_from(&b.groups);
                 self.placing = None;

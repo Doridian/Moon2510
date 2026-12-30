@@ -9,6 +9,8 @@ mod groups;
 mod idle;
 mod light;
 mod models;
+#[cfg(test)]
+mod motion_tests;
 mod quicksave;
 mod rescue;
 mod rescue_panel;
@@ -86,6 +88,7 @@ struct App {
     model: Option<Arc<models::Models>>,
     factory_key: Option<String>,
     headings: facing::Headings,
+    phase: f32,
     camera: scene::Camera,
     cursor: [f32; 2],
     selected: BTreeSet<UnitId>,
@@ -145,6 +148,7 @@ impl App {
             model: None,
             factory_key: None,
             headings,
+            phase: 1.,
             camera,
             cursor: [0.; 2],
             selected: selected.into_iter().collect(),
@@ -369,7 +373,7 @@ impl App {
     fn pointer(&self, size: PhysicalSize<u32>, world: &World) -> (Canvas, scene::View, [f32; 2]) {
         let c = Canvas::new(size.width, size.height);
         let cursor = self.cursor.map(|p| p / c.scale);
-        let view = self.camera.view(&c, world);
+        let view = self.board_view(&c, world);
         (c, view, cursor)
     }
 
@@ -396,7 +400,7 @@ impl App {
             return Ok(());
         };
         let world = self.visible_world(state);
-        let view = self.camera.view(&c, world);
+        let view = self.board_view(&c, world);
         if button == MouseButton::Left
             && !state.auto
             && state.playback.is_none()
@@ -536,6 +540,7 @@ impl App {
             cursor[1] < view.center(pos)[1],
             button,
         );
+        let hit = view.hit(world, cursor, hit);
         if button == MouseButton::Right
             && hit.is_some_and(|u| {
                 u.player() != state.player && !world.hostile(state.player, u.player())
@@ -779,7 +784,7 @@ impl App {
         ) && let Some(state) = &self.state
         {
             // Start a manual pan from the currently visible vehicle.
-            self.camera.focus = self.camera.position(self.visible_world(state));
+            self.camera.focus = self.board_focus(self.visible_world(state));
             self.camera.following = None;
         }
         match key {
@@ -966,6 +971,7 @@ impl App {
 
     fn show_frame(&mut self, index: usize) {
         self.frame_index = index;
+        self.phase = 1.;
         if let Some(state) = &self.state {
             // A confirmed casualty can still be alive in earlier frames.
             let world = state.game.frame(index);
@@ -980,10 +986,8 @@ impl App {
                 self.camera.focus = [f32::from(u.pos().x) + 0.5, f32::from(u.pos().y) + 0.5];
                 self.drag_start = None;
             }
-            if self.model.is_some() {
-                self.headings
-                    .observe(world, state.player, self.camera.layer);
-            }
+            self.headings
+                .observe(world, state.player, self.camera.layer);
             self.selected.retain(|&id| {
                 world
                     .unit(id)
@@ -1007,6 +1011,8 @@ impl App {
     fn set_speed(&mut self, speed: Speed) {
         if self.state.as_ref().is_some_and(|s| s.peer.is_none()) && self.speed != speed {
             self.speed = speed;
+            self.phase = 1.;
+            self.headings.settle();
             if self.running || self.frame_index < TICKS_PER_TURN {
                 self.next = presentation_time() + self.frame_time();
             }
@@ -1015,6 +1021,27 @@ impl App {
 
     fn frame_time(&self) -> Duration {
         Duration::from_secs(1) / (TICKS_PER_SECOND * self.speed as u32)
+    }
+
+    // At 20 ticks per second, present each observed step at three
+    // positions. Finish before the turn boundary can block on a peer.
+    // A late redraw skips missed samples without delaying the next tick.
+    fn motion_sample(&self, now: Instant) -> (f32, Instant) {
+        if self.speed != Speed::Normal
+            || self.frame_index >= TICKS_PER_TURN
+            || self.bookmarks.open
+            || !self.headings.moving()
+        {
+            return (1., self.next);
+        }
+        let interval = self.frame_time() / 3;
+        if now < self.next - 2 * interval {
+            (1. / 3., self.next - 2 * interval)
+        } else if now < self.next - interval {
+            (2. / 3., self.next - interval)
+        } else {
+            (1., self.next)
+        }
     }
 
     fn present(&mut self, now: Instant) -> Result<()> {
@@ -1113,6 +1140,12 @@ impl App {
             return Ok(());
         }
         self.present(presentation_time())?;
+        let (phase, deadline) = self.motion_sample(presentation_time());
+        if phase != self.phase
+            && let Some(window) = &self.window
+        {
+            window.request_redraw();
+        }
         if self.frame_index == TICKS_PER_TURN
             && !self.bookmarks.open
             && self.state.as_ref().is_some_and(|s| s.remaining == 0)
@@ -1128,7 +1161,7 @@ impl App {
             ControlFlow::WaitUntil(if self.speed == Speed::Turbo && self.running {
                 self.next + Duration::from_millis(15)
             } else {
-                self.next
+                deadline
             })
         } else {
             ControlFlow::Wait
@@ -1156,6 +1189,8 @@ impl App {
     }
 
     fn redraw(&mut self, size: PhysicalSize<u32>) -> Result<()> {
+        // Input uses the last drawn sample, even between redraws.
+        self.phase = self.motion_sample(presentation_time()).0;
         let mut c = Canvas::new(size.width, size.height);
         if let Some(rescue) = &self.rescue {
             rescue.draw(&mut c);

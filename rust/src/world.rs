@@ -15,6 +15,8 @@ pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
 mod defense_air;
 mod design;
+#[cfg(test)]
+mod destruction_tests;
 mod economy;
 mod electronics;
 mod projectile;
@@ -797,6 +799,7 @@ pub struct World {
     projectiles: Vec<projectile::Shot>,
     shots: Vec<(Pos, Pos)>,
     underground_shots: Vec<(Pos, Pos)>,
+    destructions: Vec<(UnitId, Layer, Pos)>,
     shaft: Option<shaft::Shaft>,
     quake: Option<quake::Quake>,
     scout_wave: Option<scout::ScoutWave>,
@@ -867,6 +870,7 @@ impl World {
             projectiles: Vec::new(),
             shots: Vec::new(),
             underground_shots: Vec::new(),
+            destructions: Vec::new(),
             shaft: None,
             quake: None,
             scout_wave: None,
@@ -1084,6 +1088,13 @@ impl World {
     /// Snapshots omit these events, so a restored world starts with none.
     pub fn shots(&self) -> &[(Pos, Pos)] {
         &self.shots
+    }
+
+    /// Combat deaths on the last tick in unit ID order, with the occupied
+    /// layer and final anchor. Apply fog at presentation time. These events
+    /// exclude building sales and are omitted from snapshots.
+    pub fn destructions(&self) -> &[(UnitId, Layer, Pos)] {
+        &self.destructions
     }
 
     /// Participants in slot order, including eliminated players.
@@ -1791,6 +1802,7 @@ impl World {
         }
         self.shots.clear();
         self.underground_shots.clear();
+        self.destructions.clear();
         if self.lc() && !self.lc7() && self.tick == 1 {
             self.credits[0] = self.starting_credits(0);
             self.credits[1] = self.starting_credits(1);
@@ -2013,6 +2025,7 @@ impl World {
         // Commit all shots before casualties. Resolve expanding waves first,
         // then conventional hits in shooter ID order for armor and shields.
         let mut electrical = Vec::new();
+        let had_hits = !hits.is_empty();
         for hit in hits {
             let target = self.units.get_mut(&hit.target).expect("live volley target");
             if matches!(hit.effect, Effect::Ion(_)) {
@@ -2030,6 +2043,16 @@ impl World {
                 electrical.push((hit.target, hit.damage - target.charge, hit.effect));
             }
             target.take_volley(hit.damage, hit.harm, hit.rounds);
+        }
+        // Several volleys can hit the same hull. Record it once, before
+        // completed sales use the same casualty cleanup as combat.
+        if had_hits {
+            self.destructions.extend(
+                self.units
+                    .values()
+                    .filter(|u| u.hp == 0)
+                    .map(|u| (u.id, u.layer, u.pos)),
+            );
         }
         // Combat on the final countdown tick can still prevent a sale.
         self.tick_sales();

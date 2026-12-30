@@ -75,6 +75,26 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Movement and combat in wgpu at rules 111
+
+- The client presents three positions per visible step at 1×. Picking,
+  drag selection, shadows, orders, muzzle flashes and camera tracking
+  use the same position. The minimap shows the visible building mask
+  or a hollow square at small scales. Keep terrain orders on the grid.
+- Combat deaths are transient events, like shots. The renderer keeps
+  them for ten visible ticks. No effects on sales, hidden casualties
+  or rewinds. Snapshots, wire commands and replay files are unchanged.
+- Mac checks passed with strict Clippy, 814 library, 88 terminal, 308
+  graphics and 15 installed or GPU tests. The four-player Every Army
+  demo at seed 12 produced two simultaneous bursts at tick 29. The
+  save stayed byte-identical across the three draws of each of the
+  first 39 ticks. All 328 output files still match the Linux and Windows
+  artifacts from the rules 111 comparison. Linux passed strict Clippy,
+  308 graphics tests, both Vulkan checks and the sale and destruction
+  regressions.
+- Test movement with `display::motion_tests`, sight
+  resets with `display::facing` and combat with `world::destruction_tests`.
+
 ### Skirmish models and minimap controls at rules 111
 
 - Standard installed skirmishes now load factory and vehicle meshes per
@@ -86,7 +106,8 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   enemy cargo under fog and the minimap could skip isolated ore tiles.
 - At `0856b9af`, all 328 files from local Apple silicon matched both
   Linux and Windows CI artifacts byte for byte. Mixed-platform replay
-  and restore tests passed locally. The hosted Mac job was still queued.
+  and restore tests passed locally. GitHub cancelled
+  the hosted Mac job before assigning a runner.
   This display update leaves network, save and simulation formats unchanged.
 - On Mac, 296 graphical tests and 14 installed or GPU checks passed.
   Every Army at tick 2505 showed all five sites, a disabled power plant
