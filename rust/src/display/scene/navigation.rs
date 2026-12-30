@@ -23,6 +23,41 @@ impl View {
 }
 
 impl App {
+    pub(in crate::display) fn camera_view(&mut self, right: bool) {
+        let Some(state) = &self.state else { return };
+        if state.auto
+            || state.playback.is_some()
+            || state.game.objective() != crate::Objective::None
+        {
+            return;
+        }
+        let layer = usize::from(self.camera.layer == moon2510::mission::Layer::Tunnel);
+        let slot = usize::from(right);
+        let key = if right { ']' } else { '[' };
+        if self.assign_group {
+            // Freeze the rendered position even between two movement ticks.
+            self.camera_views[layer][slot] = Some(super::Camera {
+                focus: self.board_focus(self.visible_world(state)),
+                zoom: self.camera.zoom,
+                layer: self.camera.layer,
+                following: None,
+                subject: None,
+            });
+            self.notice = Some(format!("VIEW {key} SAVED"));
+        } else if let Some(view) = self.camera_views[layer][slot] {
+            self.camera = view;
+            self.drag_start = None;
+            self.panning_map = false;
+        } else {
+            let modifier = if cfg!(target_os = "macos") {
+                "CMD"
+            } else {
+                "CTRL"
+            };
+            self.notice = Some(format!("NO VIEW SAVED   {modifier}+{key} TO SAVE"));
+        }
+    }
+
     pub(in crate::display) fn camera_shortcut(&mut self, key: super::KeyCode) -> crate::Result<()> {
         let Some(state) = &self.state else {
             return Ok(());
@@ -161,8 +196,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn tracking_a_vehicle_uses_the_drawn_position_and_never_issues_an_order() -> crate::Result<()> {
+    fn tracking_halfway() -> crate::Result<(App, [f32; 2])> {
         use moon2510::world::{Command, Pos};
         let mut app = open();
         let unit = app.single().unwrap();
@@ -196,7 +230,13 @@ mod tests {
             f32::from(from.y + p.y + 1) * 0.5,
         ];
         close(app.board_focus(w), halfway);
-        let save = state.game.save();
+        Ok((app, halfway))
+    }
+
+    #[test]
+    fn tracking_a_vehicle_uses_the_drawn_position_and_never_issues_an_order() -> crate::Result<()> {
+        let (mut app, halfway) = tracking_halfway()?;
+        let save = app.state.as_ref().unwrap().game.save();
         app.key(KeyCode::F2)?;
         assert!(app.camera.following.is_none());
         close(app.camera.focus, halfway);
@@ -205,6 +245,111 @@ mod tests {
         assert!(app.camera.following.is_none());
         assert!(app.key(KeyCode::F3).is_err());
         assert_eq!(app.state.as_ref().unwrap().game.save(), save);
+        Ok(())
+    }
+
+    fn save_view(app: &mut App, slot: KeyCode) -> crate::Result<()> {
+        app.assign_group = true;
+        app.key(slot)?;
+        app.assign_group = false;
+        Ok(())
+    }
+
+    #[test]
+    fn camera_slots_capture_the_drawn_focus_without_recalling_orders() -> crate::Result<()> {
+        use KeyCode::{Backspace, BracketLeft, BracketRight};
+        let (mut app, halfway) = tracking_halfway()?;
+        let save = app.state.as_ref().unwrap().game.save();
+        let selected = app.selected.clone();
+        app.camera.zoom = 2.;
+        save_view(&mut app, BracketLeft)?;
+        assert!(app.camera.following.is_some());
+        app.show_frame(1);
+        let world = app.visible_world(app.state.as_ref().unwrap());
+        assert_ne!(app.board_focus(world), halfway);
+
+        app.key(KeyCode::KeyW)?;
+        let hold = app.inputs.clone();
+        app.key(KeyCode::KeyS)?;
+        let orders = app.inputs.clone();
+        assert_eq!(app.undo.len(), 2);
+        app.camera.zoom = 3.;
+        app.key(BracketLeft)?;
+        assert!(app.camera.following.is_none() && app.camera.subject.is_none());
+        close(app.camera.focus, halfway);
+        assert_eq!(app.camera.zoom, 2.);
+        assert_eq!(app.selected, selected);
+
+        let distant = [93.25, 70.75];
+        app.camera.focus = distant;
+        app.camera.zoom = 1.25;
+        save_view(&mut app, BracketRight)?;
+        app.selected.clear();
+        for (slot, focus, zoom) in [(BracketLeft, halfway, 2.), (BracketRight, distant, 1.25)] {
+            app.key(slot)?;
+            close(app.camera.focus, focus);
+            assert_eq!(app.camera.zoom, zoom);
+            assert!(app.selected.is_empty());
+            assert_eq!(app.inputs, orders);
+            assert_eq!(app.undo.len(), 2);
+        }
+        app.key(Backspace)?;
+        assert_eq!(app.inputs, hold);
+        assert!(app.undo[0].hold);
+        app.key(Backspace)?;
+        assert!(app.inputs.is_empty() && app.undo.is_empty());
+        assert_eq!(app.state.as_ref().unwrap().game.save(), save);
+        Ok(())
+    }
+
+    #[test]
+    fn camera_slots_are_local_to_each_layer_and_empty_recall_only_notifies() -> crate::Result<()> {
+        use KeyCode::{BracketLeft, KeyL};
+        use moon2510::{mission::Layer, session::Session};
+        let mut state = open().state.unwrap();
+        state.game = Session::new(crate::terminal::tunnel_fixture(), 2)?;
+        let mut app = App::new(state);
+        let surface = [11.25, 5.5];
+        let tunnel = [21.5, 9.75];
+        app.camera.focus = surface;
+        save_view(&mut app, BracketLeft)?;
+        app.key(KeyL)?;
+        app.camera.focus = tunnel;
+        app.notice = None;
+        app.key(BracketLeft)?;
+        assert!(app.notice.is_some());
+        assert_eq!(app.camera.layer, Layer::Tunnel);
+        close(app.camera.focus, tunnel);
+        save_view(&mut app, BracketLeft)?;
+        for (layer, focus) in [(Layer::Surface, surface), (Layer::Tunnel, tunnel)] {
+            app.key(KeyL)?;
+            app.key(BracketLeft)?;
+            assert_eq!(app.camera.layer, layer);
+            close(app.camera.focus, focus);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn camera_slots_leave_help_and_automatic_play_alone() -> crate::Result<()> {
+        let mut app = open();
+        let original = app.camera.focus;
+        save_view(&mut app, KeyCode::BracketLeft)?;
+        let elsewhere = [35., 29.];
+        app.camera.focus = elsewhere;
+        app.key(KeyCode::F1)?;
+        assert!(app.help_open);
+        app.key(KeyCode::BracketLeft)?;
+        close(app.camera.focus, elsewhere);
+        assert!(app.help_open);
+        app.key(KeyCode::F1)?;
+        app.state.as_mut().unwrap().auto = true;
+        app.key(KeyCode::BracketLeft)?;
+        close(app.camera.focus, elsewhere);
+        save_view(&mut app, KeyCode::BracketLeft)?;
+        app.state.as_mut().unwrap().auto = false;
+        app.key(KeyCode::BracketLeft)?;
+        close(app.camera.focus, original);
         Ok(())
     }
 

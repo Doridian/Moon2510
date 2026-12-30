@@ -75,6 +75,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Camera views in manual skirmishes
+
+- Store two fixed views on each layer with Ctrl or Command and either
+  bracket. Tap the bracket alone to return, even after tracking a vehicle.
+  The position uses the visible frame between turns. Recall ends tracking
+  and preserves selection, pending orders and undo history.
+- [Navigation tests](src/display/scene/navigation.rs) cover the two layers,
+  empty slots, moving units, help and automatic play. Views stay in the
+  window. They never enter saves, replays or network messages.
+
 ### Repeatable live host changes at rules 124
 
 - From `rust/`, [run the four-peer test](tests/live_docker.py) with

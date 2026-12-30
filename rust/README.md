@@ -176,6 +176,8 @@ display effects and stay out of saves and tick checksums.
 | F12 | Save a PNG of the current match window |
 | F5 or F9 | Save or restore the selected local bookmark. Restoring leaves the game paused. |
 | Home | Recenter on your side or follow the mission vehicle in a demo |
+| Ctrl + `[` or Ctrl + `]` | Save a fixed view in a manual skirmish. Command also works on macOS. |
+| `[` or `]` | Recall the position and zoom on the current layer. Each layer has two slots for this window. In replays, switch players. |
 | Arrow keys or middle drag | Pan the board |
 | Wheel or pinch | Zoom toward the pointer up to 5×. While following a unit, keep it centered. |
 | +/- | Zoom around the camera focus |

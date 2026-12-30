@@ -175,6 +175,8 @@ struct App {
     review_seed: review::Seed,
     phase: f32,
     camera: scene::Camera,
+    // Two fixed views per layer. No unit or player tracking survives a recall.
+    camera_views: [[Option<scene::Camera>; 2]; 2],
     cursor: [f32; 2],
     cursor_size: Option<PhysicalSize<u32>>,
     selected: BTreeSet<UnitId>,
@@ -257,6 +259,7 @@ impl App {
             review_seed: review::Seed::default(),
             phase: 1.,
             camera,
+            camera_views: [[None; 2]; 2],
             cursor: NO_CURSOR,
             cursor_size: None,
             selected: selected.into_iter().collect(),
@@ -954,6 +957,10 @@ impl App {
                 }
                 _ => {}
             }
+        }
+        if matches!(key, KeyCode::BracketLeft | KeyCode::BracketRight) {
+            self.camera_view(key == KeyCode::BracketRight);
+            return Ok(());
         }
         if self.group_key(key) {
             return Ok(());
