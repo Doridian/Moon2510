@@ -175,13 +175,15 @@ impl World {
     pub(super) fn aviation_stalemate(&self) -> bool {
         let mut aircraft = 0u16;
         let mut guns = 0u16;
+        let mut producer = false;
         for u in self.units() {
             if u.electronics_permanent() {
                 continue;
             }
-            if (u.can_attack_ground() && !u.ion_weapon()) || u.production().is_some() {
+            if u.can_attack_ground() && !u.ion_weapon() {
                 return false;
             }
+            producer |= u.production().is_some();
             let owner = 1u16 << self.team(u.player).unwrap_or(u.player.0);
             if u.is_aircraft() {
                 aircraft |= owner;
@@ -190,7 +192,53 @@ impl World {
                 guns |= owner;
             }
         }
-        guns == 0 || aircraft == 0 || (guns | aircraft).count_ones() == 1
+        if guns != 0 && aircraft != 0 && (guns | aircraft).count_ones() > 1 {
+            return false;
+        }
+        // Only inspect exits once we know no existing weapon can end the game.
+        if !producer {
+            return true;
+        }
+        let mut mineable = None;
+        !self.units().any(|u| {
+            let Some((queued, _)) = u.production() else {
+                return false;
+            };
+            if u.electronics_permanent() || !self.factory_exit_possible(u.id, None) {
+                return false;
+            }
+            if queued > 0 {
+                return true;
+            }
+            if self.require_spare_id().is_err() {
+                return false;
+            }
+            let funds = self.potential_credits(u.player);
+            let cost = u64::from(self.vehicle_cost(u.id));
+            funds >= cost || funds + self.harvest_bound(u.player, &mut mineable) >= cost
+        })
+    }
+
+    // Consider all deposits for a potential hauler, even if the current
+    // route is blocked. A teammate can unload only at their own factory.
+    fn harvest_bound(&self, player: Player, mineable: &mut Option<u64>) -> u64 {
+        let collectors = self.team_mask(player)
+            & self
+                .units()
+                .filter(|u| u.is_factory())
+                .fold(0u16, |mask, u| mask | 1 << u.player.0);
+        let mut available = None;
+        for u in self.units().filter(|u| {
+            u.building().is_none() && !u.is_aircraft() && !u.is_ship() && !u.electronics_permanent()
+        }) {
+            if collectors & (1 << u.player.0) == 0 {
+                continue;
+            }
+            let funds = available
+                .get_or_insert_with(|| *mineable.get_or_insert_with(|| self.possible_ore(None)));
+            *funds += u64::from(u.cargo());
+        }
+        available.unwrap_or(0)
     }
 
     pub(crate) fn configure_aviation(

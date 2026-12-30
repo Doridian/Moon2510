@@ -5,6 +5,7 @@ mod browser;
 pub(super) use browser::browse;
 mod facing;
 mod gpu;
+mod groups;
 mod light;
 mod models;
 mod scene;
@@ -76,6 +77,8 @@ struct App {
     camera: scene::Camera,
     cursor: [f32; 2],
     selected: BTreeSet<UnitId>,
+    groups: groups::Groups,
+    assign_group: bool,
     shift: bool,
     drag_start: Option<[f32; 2]>,
     placing: Option<Building>,
@@ -128,6 +131,8 @@ impl App {
             camera,
             cursor: [0.; 2],
             selected: selected.into_iter().collect(),
+            groups: Default::default(),
+            assign_group: false,
             shift: false,
             drag_start: None,
             placing: None,
@@ -324,7 +329,9 @@ impl App {
                 || self.mission_guide(state).is_some())
             && let Some(key) = self.builder_hud_hit(&c, state, cursor)
         {
-            return self.key(key);
+            // HUD labels name the original shortcuts even when the
+            // corresponding number key recalls a custom control group.
+            return self.command_key(key);
         }
         if button == MouseButton::Left
             && self
@@ -555,6 +562,13 @@ impl App {
         if self.bookmarks.open || matches!(key, KeyCode::F5 | KeyCode::F6 | KeyCode::F9) {
             return self.bookmark_key(key);
         }
+        if self.group_key(key) {
+            return Ok(());
+        }
+        self.command_key(key)
+    }
+
+    fn command_key(&mut self, key: KeyCode) -> Result<()> {
         if matches!(
             key,
             KeyCode::KeyL | KeyCode::KeyE | KeyCode::Digit1 | KeyCode::KeyG
@@ -922,6 +936,7 @@ impl ApplicationHandler for App {
         let Some(window) = self.window.clone() else {
             return;
         };
+        let mut key_notice = None;
         let result = match event {
             WindowEvent::CloseRequested => {
                 events.exit();
@@ -954,10 +969,13 @@ impl ApplicationHandler for App {
             }
             WindowEvent::ModifiersChanged(modifiers) => {
                 self.shift = modifiers.state().shift_key();
+                self.assign_group = modifiers.state().control_key()
+                    || cfg!(target_os = "macos") && modifiers.state().super_key();
                 return;
             }
             WindowEvent::Focused(false) => {
                 self.shift = false;
+                self.assign_group = false;
                 self.drag_start = None;
                 Ok(())
             }
@@ -1002,12 +1020,15 @@ impl ApplicationHandler for App {
                     }
                     Ok(())
                 } else {
-                    self.key(key)
+                    self.notice = None;
+                    let result = self.key(key);
+                    key_notice = self.notice.take();
+                    result
                 }
             }
             _ => return,
         };
-        self.notice = result.err().map(|e| e.to_string());
+        self.notice = result.err().map(|e| e.to_string()).or(key_notice);
         window.request_redraw();
     }
 

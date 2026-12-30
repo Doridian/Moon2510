@@ -62,6 +62,7 @@ pub use lc8::lc8_orders;
 pub use lc9::lc9_orders;
 pub use lc10::lc10_orders;
 mod patrol;
+mod relief;
 #[cfg(test)]
 mod targeting;
 pub use conquest::conquest_orders;
@@ -438,6 +439,10 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     };
     let mut returning = Vec::new();
     let check_routes = objective == Objective::None && world.generic_skirmish();
+    let team_arena = check_routes && world.has_teams();
+    if team_arena && let Some(gift) = relief::gift(world, player) {
+        return vec![gift];
+    }
     let patrolling = check_routes && world.fog_enabled() && patrol::explored(world, player);
     let mut scouts = Vec::new();
     let mut regions = std::collections::BTreeMap::new();
@@ -468,7 +473,11 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                 continue;
             }
             let cost = world.vehicle_cost(unit);
-            if queued == 0 && budget >= cost && world.powered(unit) {
+            if queued == 0
+                && budget >= cost
+                && world.powered(unit)
+                && (!team_arena || world.factory_exit_possible(unit, Some(player)))
+            {
                 commands.push(Command::Produce { unit });
                 budget -= cost;
             }

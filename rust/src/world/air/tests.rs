@@ -239,6 +239,178 @@ fn stranded_scouts_and_air_defenses_draw_only_without_a_possible_enemy_target() 
     assert!(!w.finished(), "production can break the draw");
 }
 
+// A corner factory has three potential exits. Flood the second row
+// and leave a short strip of dry land along the top edge.
+fn coastal_factory(dry_width: usize) -> (World, UnitId) {
+    const WATER: usize = 32 + 256 * 5 + 4;
+    let mut bytes = vec![0; WATER + 256 * 2];
+    bytes[0] = 16;
+    bytes[4] = 16;
+    for cell in (dry_width..3).chain(16..19) {
+        bytes[WATER + 2 * cell] = 1;
+    }
+    let mut w = World::new(Land::parse(&bytes, None).unwrap(), 12);
+    let factory = w.spawn_factory(GUNNER, p(0, 0)).unwrap();
+    (w, factory)
+}
+
+fn scout_or_air_defense(w: &mut World, owner: Player, at: Pos, scout: bool) -> UnitId {
+    let profile = Combat {
+        travel: Travel::Vehicle { straight: 2 },
+        ..Combat::STOCK
+    };
+    let id = w.spawn_profile(owner, at, profile, 100).unwrap();
+    let (rotor, air) = if scout {
+        (Some(false), AirWeapon::None)
+    } else {
+        (None, AirWeapon::Separate(gun(7)))
+    };
+    w.configure_aviation(id, rotor, air).unwrap();
+    id
+}
+
+#[test]
+fn flooded_or_built_over_exits_cannot_break_an_aviation_draw() {
+    for scout in [false, true] {
+        for dry_width in [1, 2] {
+            let (mut w, factory) = coastal_factory(dry_width);
+            if dry_width == 2 {
+                // Each factory's only dry exit is the other factory.
+                w.spawn_factory(GUNNER, p(1, 0)).unwrap();
+            }
+            // Even a paid vehicle needs somewhere to launch.
+            w.issue(GUNNER, Command::Produce { unit: factory }).unwrap();
+            scout_or_air_defense(&mut w, GUNNER, p(4, 4), scout);
+            scout_or_air_defense(&mut w, PILOT, p(6, 4), scout);
+            assert!(w.finished());
+            let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+            assert!(restored.finished());
+            assert_eq!(restored.winner(), None);
+        }
+    }
+}
+
+#[test]
+fn a_mobile_blocker_can_clear_the_only_exit_after_production_finishes() {
+    for scout in [false, true] {
+        let (mut w, factory) = coastal_factory(3);
+        let exit = p(1, 0);
+        let unit = scout_or_air_defense(&mut w, GUNNER, exit, scout);
+        scout_or_air_defense(&mut w, PILOT, p(6, 4), scout);
+        for _ in 0..QUEUE_LIMIT {
+            w.issue(GUNNER, Command::Produce { unit: factory }).unwrap();
+        }
+        assert_eq!(w.credits(GUNNER), 0);
+        for _ in 0..BUILD_TICKS {
+            w.step().unwrap();
+        }
+        assert_eq!(
+            w.unit(factory).unwrap().production(),
+            Some((QUEUE_LIMIT, 0))
+        );
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert!(!w.finished());
+        w.issue(GUNNER, Command::Move { unit, to: p(2, 0) })
+            .unwrap();
+        // The scout clears the ground slot on takeoff. The AA vehicle
+        // needs two ticks to finish its move.
+        for _ in 0..2 {
+            w.step().unwrap();
+        }
+        let launched = w.unit_at(exit).unwrap();
+        assert!(launched.can_attack_ground());
+        assert_eq!(launched.player(), GUNNER);
+        assert_eq!(w.credits(GUNNER), 0);
+    }
+}
+
+#[test]
+fn a_surviving_ally_can_fund_production_for_unarmed_scouts() {
+    let ally = Player(2);
+    let (mut w, unit) = coastal_factory(3);
+    scout_or_air_defense(&mut w, PILOT, p(4, 4), true);
+    let donor = scout_or_air_defense(&mut w, ally, p(6, 4), true);
+    w.set_teams(&[0, 1, 0]).unwrap();
+    w.issue(
+        GUNNER,
+        Command::Give {
+            to: ally,
+            amount: u32::MAX,
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    let mut lost = w.clone();
+    lost.units.remove(&donor);
+    let lost = World::restore(lost.land().clone(), &lost.snapshot()).unwrap();
+    assert_eq!(lost.credits(ally), 2 * STARTING_CREDITS);
+    assert!(!lost.can_give(ally, GUNNER));
+    assert!(lost.finished());
+    assert_eq!(lost.winner(), None);
+
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert!(!w.finished());
+    let produce = Command::Produce { unit };
+    assert_eq!(w.issue(GUNNER, produce), Err(Error::InsufficientCredits));
+    w.issue(
+        ally,
+        Command::Give {
+            to: GUNNER,
+            amount: VEHICLE_COST,
+        },
+    )
+    .unwrap();
+    w.issue(GUNNER, produce).unwrap();
+    for _ in 0..BUILD_TICKS {
+        w.step().unwrap();
+    }
+    assert!(w.unit_at(p(1, 0)).unwrap().can_attack_ground());
+}
+
+#[test]
+fn an_air_defense_vehicle_can_pay_for_production_with_the_last_load_of_ore() {
+    let ally = Player(2);
+    let at = p(1, 0);
+    let land = Land::flat(16, 16)
+        .unwrap()
+        .with_deposit(at.x, at.y, CARGO_CAPACITY);
+    let mut w = World::new(land, 12);
+    let factory = w.spawn_factory(GUNNER, p(0, 0)).unwrap();
+    let collector = scout_or_air_defense(&mut w, GUNNER, at, false);
+    scout_or_air_defense(&mut w, PILOT, p(4, 4), false);
+    let donor = scout_or_air_defense(&mut w, ally, p(6, 4), false);
+    w.set_teams(&[0, 1, 0]).unwrap();
+    w.issue(
+        GUNNER,
+        Command::Give {
+            to: ally,
+            amount: u32::MAX,
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    w.units.remove(&donor);
+    assert_eq!(w.credits(GUNNER), 0);
+    assert!(!w.finished(), "the last deposit can fund one armed vehicle");
+    w.issue(
+        GUNNER,
+        Command::Harvest {
+            unit: collector,
+            at,
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert_eq!(w.resources(at), 0);
+    assert_eq!(w.unit(collector).unwrap().cargo(), CARGO_CAPACITY);
+    assert!(!w.finished(), "the ore is in transit");
+    w.step().unwrap();
+    assert_eq!(w.credits(GUNNER), VEHICLE_COST);
+    w.issue(GUNNER, Command::Produce { unit: factory }).unwrap();
+    assert!(!w.finished(), "the vehicle is already paid for");
+}
+
 #[test]
 fn dual_mount_cannot_skip_its_reload_on_liftoff() {
     let (mut w, unit, target) = exercise(true, AirWeapon::Shared);

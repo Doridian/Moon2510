@@ -3,7 +3,9 @@
 use super::{Camera, Canvas, GOLD, INK, KeyCode, MUTED, PAPER};
 use crate::{
     Match, Result,
-    display::{App, MouseButton, TICKS_PER_TURN, facing::Headings, presentation_time},
+    display::{
+        App, MouseButton, TICKS_PER_TURN, facing::Headings, groups::Groups, presentation_time,
+    },
 };
 use moon2510::{replay::MAX_SAVE, session::Session, world::UnitId};
 use std::collections::BTreeSet;
@@ -21,6 +23,7 @@ struct Bookmark {
     camera: Camera,
     headings: Headings,
     selected: BTreeSet<UnitId>,
+    groups: Groups,
 }
 
 #[derive(Clone, Copy)]
@@ -138,6 +141,7 @@ impl App {
                     camera: self.camera,
                     headings: self.headings.clone(),
                     selected: self.selected.clone(),
+                    groups: self.groups.clone(),
                 });
                 self.bookmarks.message = Some(format!("Saved slot {} at tick {tick}.", i + 1));
             }
@@ -150,6 +154,7 @@ impl App {
                 self.camera = b.camera;
                 self.headings.clone_from(&b.headings);
                 self.selected.clone_from(&b.selected);
+                self.groups.clone_from(&b.groups);
                 self.placing = None;
                 self.orbital = None;
                 self.undo.clear();
@@ -331,6 +336,29 @@ mod tests {
         app.cursor = [(x + w / 2.) * c.scale, (y + h / 2.) * c.scale];
         app.select_button(size, ElementState::Pressed)?;
         app.select_button(size, ElementState::Released)
+    }
+
+    #[test]
+    fn panel_digits_take_priority_and_restore_local_control_groups() -> Result<()> {
+        let mut app = client();
+        let unit = app.single().unwrap();
+        app.assign_group = true;
+        app.key(KeyCode::Digit1)?;
+        app.key(KeyCode::F5)?;
+        app.key(KeyCode::Digit2)?;
+        assert_eq!(app.bookmarks.active, 1);
+        assert!(app.groups[2].is_empty());
+        app.key(KeyCode::Digit1)?;
+        app.key(KeyCode::Escape)?;
+        app.selected.clear();
+        app.key(KeyCode::Digit1)?;
+        assert!(app.groups[1].is_empty());
+        app.assign_group = false;
+        app.key(KeyCode::F9)?;
+        app.selected.clear();
+        app.key(KeyCode::Digit1)?;
+        assert_eq!(app.single(), Some(unit));
+        Ok(())
     }
 
     #[test]

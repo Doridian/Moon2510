@@ -684,7 +684,7 @@ impl World {
 
     // Without a fixed mine, overestimate the builder's choices rather than
     // declaring a draw while a movable builder can reach another deposit.
-    fn possible_ore(&self, mine: Option<Pos>) -> u64 {
+    pub(super) fn possible_ore(&self, mine: Option<Pos>) -> u64 {
         let bounds = |center: Option<u16>, size: u16| match center {
             None => 0..size,
             Some(n) => {

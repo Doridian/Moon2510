@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 96. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 97. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,20 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## Skirmish bots and stalemates at rules 97
+
+The Rust arena bot now offers a gift only when its team has no mobile
+units, no viable launch already queued and no player who can afford one
+at a usable factory. Bots fund the smallest shortfall first, breaking
+ties by slot. Their plan assumes all prospective donors contribute.
+A human ally may choose to spend differently.
+
+Ground production can keep a game of unarmed scouts or anti-air units
+alive if a producer can still launch. A building or water can block the
+last door permanently. Available income includes transferable balances,
+cargo and potential deposits. The estimate counts ore even when the
+route is obstructed. Some unreachable deposits may still delay a draw.
 
 ## Starting skirmishes
 

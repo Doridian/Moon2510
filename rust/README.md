@@ -55,6 +55,8 @@ display effects and stay out of saves and tick checksums.
 | P, H, M, R or F, then right click | With the ED builder selected, place a power plant, base, mine, refinery or factory on a highlighted tile |
 | 8 | Cycle through your surface anti-air units and towers |
 | 9 | Cycle through aircraft you can control |
+| Ctrl + 0–9 | Assign the skirmish selection to a group. Use an empty selection to clear it. Command also works on macOS. |
+| 0–9 or Shift + 0–9 | Recall a group and center the camera, or add its vehicles to the selection with Shift. Unassigned digits keep their usual shortcuts. |
 | S | Stop selected vehicles |
 | Backspace | Cancel placement or undo the last unsent gesture, including a whole group order |
 | Space | Commit one turn and pause |
@@ -65,6 +67,10 @@ display effects and stay out of saves and tick checksums.
 | Home | Recenter on your side or follow the mission vehicle in a demo |
 | Arrows and scroll wheel or +/- | Pan and zoom |
 | Escape | Close the window |
+
+A group holds either mobile units or one building. If members split
+between the surface and tunnels, recall selects the layer of the first
+survivor. Group assignments are local and saved with bookmarks.
 
 Bookmarks last until the window closes. They restore the committed turn,
 camera, selection and remaining turn budget. Submit or undo outstanding

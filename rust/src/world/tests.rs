@@ -2137,3 +2137,33 @@ fn team_builders_can_avoid_a_draw_by_funding_one_factory() {
     );
     World::restore(w.land().clone(), &w.snapshot()).unwrap();
 }
+
+#[test]
+fn two_collectors_cannot_count_the_same_deposit_twice() {
+    for ore in [99, 100] {
+        let mut w = World::new(Land::flat(16, 16).unwrap().with_deposit(4, 4, ore), 1);
+        w.spawn_factory(RED, pos(2, 4)).unwrap();
+        let scout = Combat {
+            travel: Travel::Vehicle { straight: 2 },
+            ..Combat::STOCK
+        };
+        w.spawn_profile(RED, pos(3, 5), scout, 100).unwrap();
+        w.spawn_profile(RED, pos(3, 4), scout, 100).unwrap();
+        w.spawn_profile(BLUE, pos(12, 12), scout, 100).unwrap();
+        let ally = Player(2);
+        let lost = w.spawn_profile(ally, pos(10, 3), scout, 100).unwrap();
+        w.set_teams(&[1, 0, 1]).unwrap();
+        w.issue(
+            RED,
+            Command::Give {
+                to: ally,
+                amount: u32::MAX,
+            },
+        )
+        .unwrap();
+        w.step().unwrap();
+        w.units.remove(&lost);
+        let w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        assert_eq!(w.finished(), ore < 100);
+    }
+}

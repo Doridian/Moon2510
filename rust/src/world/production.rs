@@ -144,6 +144,23 @@ impl World {
             .unwrap_or(0)
     }
 
+    // Skirmish units can vacate the door. Buildings cannot. A bot may
+    // only use visible blockers while the referee checks the whole map.
+    pub(crate) fn factory_exit_possible(&self, id: UnitId, viewer: Option<Player>) -> bool {
+        let Some(site) = self.unit(id).filter(|u| u.production().is_some()) else {
+            return false;
+        };
+        exits(site.footprint(), site.pos).any(|p| {
+            self.standable(p)
+                && !self.units().any(|u| {
+                    u.layer == site.layer
+                        && (u.building().is_some() && u.occupies(p)
+                            || u.construction_tiles().any(|tile| tile == p))
+                        && viewer.is_none_or(|player| self.visible_unit(player, u))
+                })
+        })
+    }
+
     // A draw is final. Count voluntary transfers that can still take place
     // before the next purchase, excluding eliminated players' wallets.
     // The actual enqueue path always debits only the owner.
