@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Terrain flashes at rules 117
+
+A visible explosion, projectile impact or beam hit briefly tints nearby
+terrain. Rust scales the tint with daylight, clips it to current sight
+and limits it to 1.5 tiles around the event. This is an approximation
+for the tactical view. Neither visibility nor game time depends on it.
+
 ## Airborne shadows at rules 117
 
 The Rust model shader used to lift the shadow along with the aircraft.

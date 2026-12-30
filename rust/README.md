@@ -1982,6 +1982,9 @@ Visible combat deaths give a brief flash and sparks. If a
 rocket destroys an aircraft above a tank, both effects stay in the
 upper half of the tile.
 
+At close zoom, a hit from a beam or projectile lights nearby visible
+terrain. The flash is stronger at night and fades with the impact.
+
 A flying model casts a shadow on the ground as it rises. The shadow
 disappears while another unit occupies the same tile.
 

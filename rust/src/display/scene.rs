@@ -17,6 +17,7 @@ mod ed4;
 mod ed5;
 mod ed6;
 mod ed7;
+mod flash;
 mod fog;
 mod foundations;
 pub(super) mod gifts;
@@ -1649,6 +1650,53 @@ impl super::App {
         }
     }
 
+    // The ground catches light before units and their shadows are drawn.
+    // Use the viewer's existing effects history, even on replay seeks.
+    fn combat_light(&self, c: &mut Canvas, view: &View, world: &World, player: Player) {
+        use moon2510::world::Beam;
+        if view.size < 16. {
+            return;
+        }
+        let contrast = 1. - c.placements.light.sun[0];
+        let mut count = 0;
+        let mut light = |tile, age: u8, ticks: f32, radius: f32, [r, g, b]: [f32; 3]| {
+            let life = 1. - (f32::from(age) + self.phase) / ticks;
+            if life <= 0. || count >= 64 {
+                return;
+            }
+            let [x, y] = view.center(tile);
+            let reach = radius * view.size;
+            if x + reach < 0.
+                || x - reach > c.w
+                || y + reach < c.board_top()
+                || y - reach > c.board_bottom()
+            {
+                return;
+            }
+            count += 1;
+            let alpha = (0.14 + contrast * 0.54) * life * life;
+            flash::draw(c, view, world, player, tile, [r, g, b, alpha], radius);
+        };
+        for burst in self.headings.bursts() {
+            light(burst.tile, burst.age, 7., 1.5, [1., 0.54, 0.14]);
+        }
+        for hit in self.headings.impacts() {
+            let tint = match hit.kind {
+                ProjectileKind::Ion => [0.60, 0.48, 1.],
+                ProjectileKind::Plasma => [1., 0.21, 0.41],
+                ProjectileKind::Rocket => [1., 0.50, 0.09],
+            };
+            light(hit.tile, hit.age, 5., 1.12, tint);
+        }
+        for (tile, age, beam) in self.headings.beam_lights() {
+            let tint = match beam {
+                Beam::Electric => [0.14, 0.77, 1.],
+                Beam::Thermal => [1., 0.29, 0.06],
+            };
+            light(tile, age, 4., 0.95, tint);
+        }
+    }
+
     fn match_frame(&self, c: &mut Canvas, state: &crate::Match) {
         let world = self.visible_world(state);
         let player = state.player;
@@ -1660,6 +1708,7 @@ impl super::App {
         c.rect(0., 0., c.w, c.h, INK);
         view.terrain(c, world, player, self.terrain.as_deref());
         self.movement_trails(c, &view, world, player);
+        self.combat_light(c, &view, world, player);
         if !c.no_hud
             && self.show_range
             && let Some(unit) = selected.and_then(|id| world.unit(id))

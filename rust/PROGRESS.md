@@ -75,6 +75,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Local combat lighting
+
+- [Terrain flashes](src/display/scene/flash.rs) follow the visible
+  beam hit, projectile impact and destruction history. Draw at most 64
+  on-screen lights before models and orders. The [shader](src/display/gpu.rs)
+  keeps the same radial falloff across clipped cells and viewport edges.
+- Strict Clippy, 482 graphics tests, ten Vulkan readbacks and eight
+  export checks passed on Linux. The new readback checks all pixels
+  of a 65×65 light at 1× and 4×. A 4× frame at tick 17 from the native
+  beam recording showed blue light on the ground. The final save matched.
+
 ### Grounded aircraft shadows
 
 - [Model instances](src/display/models.rs) carry independent hull and

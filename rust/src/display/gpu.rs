@@ -6,6 +6,8 @@ mod atlas_test;
 #[cfg(test)]
 mod board_test;
 mod capture;
+#[cfg(test)]
+mod flash_test;
 mod mip;
 mod model;
 mod msaa;
@@ -190,6 +192,13 @@ fn paint(v: Varyings) -> vec4f {
         return v.color;
     }
     if v.uv.z == 0.0 {
+        // Flash quads use terrain's nonnegative U and a negative V tag.
+        // Test the flat value even for partial coverage on MSAA edges.
+        if v.tile_uv.y < -1.5 {
+            let p = (v.uv.xy - vec2f(0.5, -2.5)) * 2.0;
+            let fade = max(0.0, 1.0 - dot(p, p));
+            return vec4f(v.color.rgb, v.color.a * fade * fade);
+        }
         return vec4f(v.color.rgb * terrain_color(v.uv.xy, v.tile_uv, dx, dy), 1.0);
     }
     let texel = textureSampleGrad(atlas, filtering, v.uv.xy, dx, dy);

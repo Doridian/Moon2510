@@ -285,6 +285,12 @@ impl Headings {
             .filter_map(|(&tile, &(age, beam))| (age > 0).then_some((tile, age, beam)))
     }
 
+    pub fn beam_lights(&self) -> impl Iterator<Item = (Pos, u8, Beam)> + '_ {
+        self.direct_hits
+            .iter()
+            .filter_map(|(&tile, &(age, beam))| beam.map(|kind| (tile, age, kind)))
+    }
+
     fn observe_direct_hits(
         &mut self,
         shots: impl Iterator<Item = (Pos, Pos, Option<Beam>)>,
