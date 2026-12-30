@@ -1169,7 +1169,7 @@ impl Parameters {
     // The secondary launcher is stored outside the ground combat profile
     // in ED7 and ED8. Restore must verify it independently of the product.
     pub(crate) fn ed7_loadout(&self) -> io::Result<(Recipe, Weapon)> {
-        let mut recipe = self.ed_recipe()?;
+        let mut recipe = self.timed_ed_recipe()?;
         let mut price = 0u32;
         let mut ticks = 0u16;
         for key in [ED7_TANK, ED7_GUN, ED7_ROCKET] {
@@ -1227,13 +1227,6 @@ impl Parameters {
     }
 
     pub(crate) fn timed_ed_recipe(&self) -> io::Result<Recipe> {
-        self.validate_ed_timing()?;
-        self.ed_recipe()
-    }
-
-    // ED9 shares the ED7 heavy tank but uses the same mine and refinery
-    // timing as the earlier missions. Check these independently of the tank.
-    pub(crate) fn validate_ed_timing(&self) -> io::Result<()> {
         // Building::tick_mine only puts a load on the dock when one of
         // the two carrier bits in VALUE_DOCKS is set (src/unitvalues.h).
         let mine = self.ed_building(Building::Mine)?;
@@ -1250,7 +1243,7 @@ impl Parameters {
         {
             return Err(invalid("unsupported ED refinery sale duration"));
         }
-        Ok(())
+        self.ed_recipe()
     }
 
     pub(crate) fn ed_recipe(&self) -> io::Result<Recipe> {
@@ -1616,6 +1609,12 @@ pub(crate) mod tests {
         assert_eq!(tank.combat.shield.unwrap().capacity, 1800);
         assert_eq!(tank.combat.weapon.unwrap().damage, 240);
         let mut p = p;
+        set_ed_sale_ticks(&mut p, 51);
+        assert!(p.ed7_loadout().is_err());
+        assert!(p.ed7_recipe().is_err());
+        assert!(p.ed_recipe().is_ok());
+        set_ed_sale_ticks(&mut p, 50);
+        assert_eq!(p.ed7_recipe()?.vehicle, tank);
         p.entries
             .get_mut(&ED7_ROCKET.to_ascii_lowercase())
             .unwrap()

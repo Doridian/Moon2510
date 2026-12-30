@@ -557,6 +557,8 @@ impl World {
 }
 
 #[cfg(test)]
+mod mine_tests;
+#[cfg(test)]
 pub(super) mod tests {
     use super::*;
     use crate::{
@@ -568,9 +570,13 @@ pub(super) mod tests {
     use std::io::Write;
 
     pub(in crate::world) fn start() -> Session {
-        let mut w = World::new(Land::flat(32, 32).unwrap(), 33);
+        start_on(Land::flat(32, 32).unwrap(), 500)
+    }
+
+    pub(super) fn start_on(land: Land, capacity: u16) -> Session {
+        let mut w = World::new(land, 33);
         let mut recipe = crate::world::tests::builder_recipe();
-        recipe.capacity = 500;
+        recipe.capacity = capacity;
         recipe.reach = 32;
         let mut points = [Pos { x: 17, y: 13 }; 22];
         points[5] = Pos { x: 15, y: 24 };
@@ -736,8 +742,8 @@ pub(super) mod tests {
 
     #[test]
     fn fortification_interchange() {
-        let mut game = checkpoint(&start());
-        let land = game.world().land().clone();
+        let land = crate::interchange::fortification_land();
+        let mut game = checkpoint(&start_on(land.clone(), 500));
         let mut tape = Recorder::start(Vec::new(), &game).unwrap();
         let mut trace = Vec::new();
         let mut mid = Vec::new();
@@ -784,6 +790,10 @@ pub(super) mod tests {
             tape.record(&orders, &ticks).unwrap();
             trace.extend(ticks);
             match game.world().tick() {
+                155 | 160 | 165 | 320 | 355 => {
+                    game = checkpoint(&game);
+                    mine_tests::check_fortification(game.world());
+                }
                 365 | 370 | 880 | 6880 => game = checkpoint(&game),
                 885 => {
                     game = checkpoint(&game);
@@ -793,6 +803,7 @@ pub(super) mod tests {
                 }
                 1000 => {
                     game = checkpoint(&game);
+                    mine_tests::check_fortification(game.world());
                     assert!(game.world().courier_queued(base));
                     assert_eq!(game.world().units[&base].production(), Some((1, 180)));
                     mid = game.save();

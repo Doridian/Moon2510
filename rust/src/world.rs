@@ -597,8 +597,9 @@ pub struct World {
     factory_design: Option<[u32; 2]>,
     factory_aa: bool,
     accounts: [construction::Account; 4],
-    ed_sales: economy::Refinery,
-    ed_mine: economy::Mine,
+    ed_sales: BTreeMap<UnitId, economy::Refinery>,
+    ed_mines: BTreeMap<UnitId, economy::Mine>,
+    ed_losses: economy::Losses,
     income: [u32; 16],
     remaining: BTreeMap<Pos, u8>,
     participants: u16, // includes eliminated players, even after a save
@@ -661,8 +662,9 @@ impl World {
             factory_design: None,
             factory_aa: false,
             accounts: [construction::Account::default(); 4],
-            ed_sales: economy::Refinery::default(),
-            ed_mine: economy::Mine::default(),
+            ed_sales: BTreeMap::new(),
+            ed_mines: BTreeMap::new(),
+            ed_losses: economy::Losses::default(),
             income: [0; 16],
             remaining: BTreeMap::new(),
             participants: 0,
@@ -1668,8 +1670,10 @@ impl World {
             if unit.hp == 0 {
                 if timed && unit.player == Player(1) {
                     match unit.building() {
-                        Some(Building::Refinery) => self.ed_sales.lose(),
-                        Some(Building::Mine) => self.ed_mine.lose(),
+                        Some(Building::Refinery) => {
+                            self.ed_losses.refinery(self.ed_sales.remove(id))
+                        }
+                        Some(Building::Mine) => self.ed_losses.mine(self.ed_mines.remove(id)),
                         _ => {}
                     }
                 }

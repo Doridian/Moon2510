@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52468088838) passed at rules 75. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback and host changes. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52654730152) passed at rules 81. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, selection, local models and terrain. | Complete menus, production controls, rendering and audio. |
@@ -62,8 +62,30 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 81, world snapshot 81, save format 3 and TCP protocol 9 are in use.
+Rules 82, world snapshot 82, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### Multiple mines and refineries at rules 82
+
+- [Independent production](DRIFT.md#ed6-ed7-ed8-and-ed10-mining-at-rules-82)
+  covers the four missions with supplied mining sites. The HUD and
+  terminal show progress at the selected building. Restore checks
+  reject impossible vein choices, loads switched between disjoint
+  mining areas and sales closed by combining work from two sites.
+- The ED6 interchange case saves two simultaneous sales. ED7 saves
+  two mines competing for the last ore in one vein. The installed ED10
+  recovery case changes hosts while four refineries are selling.
+- ED6, ED7, ED8 and ED10 won with and without fog. With fog, ED7
+  finished at tick 72,186 after 19 waves. ED8 finished at 47,621.
+  The installed script checks, all ten ED missions in sequence,
+  eight host recovery cases and five client tests passed.
+- Linux and Apple silicon passed strict Clippy and 538 library tests.
+  All 246 replay files matched, as did 51 mixed replay tests and two
+  recovery tests. The live Mac to Linux to Mac handoff reproduced
+  all 200 ticks after a retry on a free port.
+- [Native CI at rules 81](https://github.com/Doridian/Moon2510/actions/runs/52654730152)
+  passed on Windows, Linux and macOS. Both x86-64 artifact sets matched
+  all 246 locally generated Apple silicon files.
 
 ### ED5 and ED9 mining at rules 81
 

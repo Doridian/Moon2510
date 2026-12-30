@@ -8,6 +8,7 @@ pub(super) const MINE_REACH: u16 = 4;
 // Carriers transfer ore on tiles adjacent to powered docks.
 #[derive(Clone, Copy)]
 pub(super) struct Dock {
+    id: super::UnitId,
     pub(super) at: Pos,
     shape: super::Footprint,
 }
@@ -15,6 +16,7 @@ pub(super) struct Dock {
 impl Dock {
     fn new(u: &Unit) -> Self {
         Self {
+            id: u.id,
             at: u.pos,
             shape: u.footprint(),
         }
@@ -84,8 +86,16 @@ impl World {
             self.units()
                 .filter(move |u| u.player == player && u.building() == Some(kind))
         };
+        let powered = self
+            .timed_ed_economy()
+            .then(|| self.powered_economy_sites(player));
+        let supplied = |id| {
+            powered
+                .as_ref()
+                .map_or_else(|| self.powered(id), |ids| ids.contains(&id))
+        };
         let refineries: Vec<_> = sites(Building::Refinery)
-            .map(|u| (u, self.powered(u.id)))
+            .map(|u| (u, supplied(u.id)))
             .collect();
         sites(Building::Mine)
             .filter_map(|mine| {
@@ -95,7 +105,8 @@ impl World {
                 Some(Docks {
                     mine: Dock::new(mine),
                     refinery: Dock::new(refinery),
-                    loading: self.ed_mine.ready() || self.powered(mine.id),
+                    loading: self.ed_mines.get(&mine.id).is_some_and(|m| m.ready())
+                        || supplied(mine.id),
                     unloading,
                 })
             })
@@ -170,10 +181,9 @@ impl World {
 
     pub(super) fn tick_harvest(&mut self) {
         // Sell previously unloaded ore even after the final carrier stops.
-        self.sell_ed_ore();
         let timed = self.timed_ed_economy();
         if timed {
-            self.tick_ed_mine();
+            self.tick_ed_ore();
         }
         if !self.units().any(|u| matches!(u.order(), Order::Harvest(_))) {
             return;
@@ -205,15 +215,20 @@ impl World {
             .collect();
         for &(id, player, pos, carrier, load, at) in &routes {
             let slot = usize::from(player.0);
+            let mut site = None;
             let (deliver, collect) = if carrier {
                 let Some(d) = docks[slot].iter().find(|d| d.mine.at == at) else {
                     continue;
                 };
+                site = Some(if load != 0 { d.refinery.id } else { d.mine.id });
                 (
                     load != 0 && d.unloading && d.refinery.adjacent(pos),
                     if load == 0 && d.loading && d.mine.adjacent(pos) {
                         if timed {
-                            self.ed_mine.ready().then_some(d.mine.at)
+                            self.ed_mines
+                                .get(&d.mine.id)
+                                .is_some_and(|m| m.ready())
+                                .then_some(d.mine.at)
                         } else {
                             self.mine_deposit(d.mine.at)
                         }
@@ -238,7 +253,10 @@ impl World {
                 unit.travel_progress = 0;
                 let load = std::mem::take(cargo);
                 if timed {
-                    self.ed_sales.unload();
+                    self.ed_sales
+                        .entry(site.expect("ED refinery"))
+                        .or_default()
+                        .unload();
                     continue;
                 }
                 let delivered = if per_load {
@@ -251,7 +269,11 @@ impl World {
             } else if let Some(source) = collect {
                 unit.travel_progress = 0;
                 if timed {
-                    *cargo = self.ed_mine.collect();
+                    *cargo = self
+                        .ed_mines
+                        .remove(&site.expect("ED mine"))
+                        .expect("ready load")
+                        .ore;
                     continue;
                 }
                 let left = self.remaining.entry(source).or_insert_with(|| {

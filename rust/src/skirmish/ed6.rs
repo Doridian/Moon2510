@@ -2,7 +2,7 @@
 //! faction's buildings block the extraction.
 use crate::objective::Ed6;
 use crate::turns::ORDERS_PER_MACHINE;
-use crate::world::{Building, Command, Player, World};
+use crate::world::{Building, Command, Player, Pos, UnitId, World};
 
 const ED: Player = Player(1);
 const ENEMY: Player = Player(0);
@@ -100,7 +100,13 @@ pub(super) fn economy(w: &World, commands: &mut Vec<Command>, limit: usize) {
         budget -= cost;
     }
     let mut count = own().filter(|u| u.weapon_damage().is_some()).count();
-    for f in own().filter(|u| u.is_factory()) {
+    let mut factories = own().filter(|u| u.is_factory()).collect::<Vec<_>>();
+    // The western ED7 approach needs reinforcements before the next
+    // mixed wave. Preserve ID order on ties and on other maps.
+    if let Some(entry) = w.ed7_point(5) {
+        factories.sort_by_key(|u| u.pos().distance(entry));
+    }
+    for f in factories {
         let cost = w.vehicle_cost(f.id());
         if count < limit && budget >= cost && f.production() == Some((0, 0)) && w.powered(f.id()) {
             commands.push(Command::Produce { unit: f.id() });
@@ -108,33 +114,70 @@ pub(super) fn economy(w: &World, commands: &mut Vec<Command>, limit: usize) {
             count += 1;
         }
     }
-    if !own().any(|u| u.building() == Some(Building::Refinery)) {
+    let carriers = || own().filter(|u| u.is_carrier());
+    let mut idle = carriers().filter(|u| u.command().is_none()).peekable();
+    if idle.peek().is_none() || !own().any(|u| u.building() == Some(Building::Refinery)) {
         return;
     }
-    let mut assigned = vec![];
-    for u in own().filter(|u| u.is_carrier() && u.command().is_none()) {
-        if let Some(mine) = own()
-            .filter(|m| {
-                m.building() == Some(Building::Mine)
-                    && w.powered(m.id())
-                    && (u.cargo() != 0 || w.mine_deposit(m.pos()).is_some())
-            })
-            .min_by_key(|m| {
-                (
-                    w.ed7() && w.mine_deposit(m.pos()).is_none(),
-                    assigned.contains(&m.id()),
-                    u.pos().distance(m.pos()),
-                    m.id(),
-                )
-            })
-        {
-            assigned.push(mine.id());
-            commands.push(Command::Harvest {
-                unit: u.id(),
-                at: mine.pos(),
-            });
+    let mut routes: Vec<_> = own()
+        .filter(|m| m.building() == Some(Building::Mine))
+        .map(|m| {
+            let at = m.pos();
+            let id = m.id();
+            // An unpowered mine can still release a completed load.
+            let working = w.mine_available(at) && w.powered(id);
+            let pickup = if working && w.mine_deposit(at).is_some() {
+                Pickup::Mining
+            } else if working || matches!(w.ed_mining_at(id), Some((World::ED_MINE_TICKS, _))) {
+                Pickup::Last
+            } else {
+                Pickup::None
+            };
+            let assigned = carriers()
+                .filter(|u| matches!(u.command(), Some(Command::Harvest { at: p, .. }) if p == at))
+                .count();
+            Route {
+                id,
+                at,
+                assigned,
+                pickup,
+            }
+        })
+        .collect();
+    for u in idle {
+        if let Some(at) = assign(&mut routes, u.pos(), u.cargo() != 0) {
+            commands.push(Command::Harvest { unit: u.id(), at });
         }
     }
+}
+
+enum Pickup {
+    Mining,
+    Last,
+    None,
+}
+
+struct Route {
+    id: UnitId,
+    at: Pos,
+    assigned: usize,
+    pickup: Pickup,
+}
+
+fn assign(routes: &mut [Route], from: Pos, loaded: bool) -> Option<Pos> {
+    // A loaded carrier can deliver via an exhausted mine. Send at most
+    // one empty carrier for a final load and spread the rest evenly.
+    let pickup = |r: &Route| match r.pickup {
+        Pickup::Mining => true,
+        Pickup::Last => r.assigned == 0,
+        Pickup::None => false,
+    };
+    let route = routes
+        .iter_mut()
+        .filter(|r| loaded || pickup(r))
+        .min_by_key(|r| (!pickup(r), r.assigned, from.distance(r.at), r.id))?;
+    route.assigned += 1;
+    Some(route.at)
 }
 
 #[cfg(test)]
@@ -145,6 +188,37 @@ mod tests {
     use crate::session::Session;
     use crate::turns::{Host, MachineId, OrderSource};
     use std::io;
+
+    #[test]
+    fn carriers_share_working_mines_and_collect_the_last_load_once() {
+        let from = Pos { x: 8, y: 9 };
+        let near = Pos { x: 8, y: 8 };
+        let far = Pos { x: 18, y: 8 };
+        let mut routes = [
+            Route {
+                id: UnitId::new(1).unwrap(),
+                at: near,
+                assigned: 1,
+                pickup: Pickup::Mining,
+            },
+            Route {
+                id: UnitId::new(2).unwrap(),
+                at: far,
+                assigned: 0,
+                pickup: Pickup::Mining,
+            },
+        ];
+        for expected in [far, near, far] {
+            assert_eq!(assign(&mut routes, from, false), Some(expected));
+        }
+        routes[0].pickup = Pickup::None;
+        routes[0].assigned = 0;
+        routes[1].pickup = Pickup::Last;
+        routes[1].assigned = 0;
+        assert_eq!(assign(&mut routes, from, true), Some(far));
+        assert_eq!(assign(&mut routes, from, false), None);
+        assert_eq!(assign(&mut routes, from, true), Some(near));
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles and run in release mode"]

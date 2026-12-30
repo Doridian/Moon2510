@@ -34,8 +34,12 @@ impl World {
     // KillArea covers the whole ED1 surface. Clear pending sites and all
     // hostile target references even when the script ends inside the turn.
     pub(crate) fn evacuate_ed(&mut self) {
-        self.ed_sales.lose();
-        self.ed_mine.lose();
+        for (_, sale) in std::mem::take(&mut self.ed_sales) {
+            self.ed_losses.refinery(Some(sale));
+        }
+        for (_, mine) in std::mem::take(&mut self.ed_mines) {
+            self.ed_losses.mine(Some(mine));
+        }
         self.units.retain(|_, u| {
             if u.player == Player(1) {
                 if let Some((kind, _, _)) = u.construction() {

@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x51";
+const VERSION: &[u8; 4] = b"M25\x52";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -517,8 +517,7 @@ impl World {
             bytes.extend(self.constructor_id.map_or(0, UnitId::get).to_le_bytes());
         }
         if self.timed_ed_economy() {
-            self.ed_sales.write(&mut bytes);
-            self.ed_mine.write(&mut bytes);
+            self.write_ed_ore(&mut bytes);
         }
         if let Some(load) = self.shipment {
             load.write(&mut bytes);
@@ -1090,8 +1089,7 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         if self.timed_ed_economy() {
-            self.ed_sales = super::economy::Refinery::read(input)?;
-            self.ed_mine = super::economy::Mine::read(input)?;
+            self.read_ed_ore(input)?;
         }
         if flags & 0x80 != 0 {
             self.shipment = Some(super::relay::Shipment::read(input)?);
@@ -1190,8 +1188,7 @@ impl World {
         // Ore leaves the map exactly once. Any cargo missing from the living
         // fleet and the players' accounts must have gone down with a vehicle.
         let mut unaccounted = extracted;
-        if self.timed_ed_economy() {
-            let mine = self.ed_mine;
+        for mine in self.ed_mines.values() {
             if mine.ore != 0 {
                 let stock = &mut loads[usize::from(mine.ore)];
                 *stock = stock.checked_sub(1).ok_or(Error::InvalidSnapshot)?;
@@ -1335,25 +1332,15 @@ impl World {
                 .map(|a| u64::from(a.production[1].launched))
                 .sum();
             // Include cross-level and preplaced vehicles, even after death.
-            (launched
-                + u64::from(self.imported_carriers())
-                + if self.ed8() {
-                    4
-                } else if self.ed6() || self.ed10() {
-                    8
-                } else if self.ed7() {
-                    6
-                } else {
-                    0
-                })
-            .checked_sub(self.units().filter(|u| u.is_carrier()).count() as u64)
-            .ok_or(Error::InvalidSnapshot)?
+            (launched + u64::from(self.imported_carriers()) + self.ed_initial_carriers())
+                .checked_sub(self.units().filter(|u| u.is_carrier()).count() as u64)
+                .ok_or(Error::InvalidSnapshot)?
         } else {
             u64::from(deaths)
         };
         if self.timed_ed_economy() {
             unaccounted = unaccounted
-                .checked_sub(self.ed_mine.abandoned)
+                .checked_sub(self.ed_losses.mined)
                 .ok_or(Error::InvalidSnapshot)?;
         }
         if u64::from(unaccounted)

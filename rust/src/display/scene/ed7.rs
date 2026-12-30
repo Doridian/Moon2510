@@ -127,6 +127,8 @@ pub(super) fn help(w: &World, goal: Ed7, p: Player, selected: Option<&Unit>) -> 
         "2 ARMY   3 SUPPORT   5 VISIBLE TARGET   RMB MOVE OR ATTACK"
     } else if let Some(hint) = supply_help(w, p, selected) {
         hint
+    } else if let Some(hint) = super::ed1::economy_help(selected) {
+        hint
     } else if selected.is_some_and(Unit::is_carrier) {
         "RMB MINE TO HAUL   4 CARRIER   S STOP"
     } else {
@@ -225,11 +227,11 @@ mod tests {
         let selected = app.single();
         let courier = w.unit(couriers[0]).unwrap();
         assert!(
-            crate::terminal::supply_status(w, courier, HUMAN)
+            super::super::supply_or_sales(w, HUMAN, Some(courier))
                 .unwrap()
                 .starts_with("COURIER LOAD")
         );
-        assert!(crate::terminal::supply_status(w, courier, Player(2)).is_none());
+        assert!(super::super::supply_or_sales(w, Player(0), Some(courier)).is_none());
         assert!(
             supply_help(w, HUMAN, Some(courier))
                 .unwrap()

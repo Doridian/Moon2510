@@ -775,6 +775,15 @@ Keep at least two of the three demolition trucks alive. Use 7 to cycle
 through them. Move them west of the base before the counterattack. Press
 4 to select a carrier and right-click a mine to start hauling. Use 6 to
 select a factory, B to produce a tank and 2 to select the army.
+On ED6, ED7, ED8 and ED10, the starting mines and refineries already
+follow the [ED1 timing](#ed-mission-1). Select a building to check its
+progress. Each refinery can sell one load at a time, so two powered
+refineries can earn ten credits per tick together. Each carrier uses
+the powered refinery nearest its mine. Spread carriers among mines
+to keep more than one refinery busy. If two mines both try to extract
+the last ore on the same tick, the lower building ID gets it and
+the other mine starts over.
+
 The first counterattack at tick 13,064 can include armed rotorcraft.
 Use 8 to cycle defenders if you selected a dual-purpose primary.
 

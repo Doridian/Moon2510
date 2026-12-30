@@ -416,10 +416,27 @@ impl World {
         if self.lc() {
             return self.lc_power().0.contains(&id);
         }
-        unit.building() == Some(Building::LandingZone)
+        if unit.building() == Some(Building::LandingZone)
             || self.tutorial_ed3()
             || !self.has_account(unit.player)
-            || self.power_grid(unit.player, Some(id)).0
+        {
+            return true;
+        }
+        let mut powered = false;
+        self.power_grid(unit.player, |u| powered |= u.id == id);
+        powered
+    }
+
+    // Every consumer competes for the same ED grid, including factories
+    // and depots. Collect only the sites needed by the harvest tick.
+    pub(super) fn powered_economy_sites(&self, player: Player) -> BTreeSet<UnitId> {
+        let mut sites = BTreeSet::new();
+        self.power_grid(player, |u| {
+            if matches!(u.building(), Some(Building::Mine | Building::Refinery)) {
+                sites.insert(u.id);
+            }
+        });
+        sites
     }
 
     pub fn spare_power(&self, player: Player) -> Option<u16> {
@@ -430,7 +447,7 @@ impl World {
             return (player == Player(1)).then(|| self.lc_power().1);
         }
         self.has_account(player)
-            .then(|| self.power_grid(player, None).1)
+            .then(|| self.power_grid(player, |_| {}))
     }
 
     // EDBAB is a supplied outpost, not a buildable base. Both installed
@@ -443,7 +460,11 @@ impl World {
         }
         let building = unit.building()?;
         // ED releases the mine's power allocation after the final pickup.
-        if self.timed_ed_economy() && building == Building::Mine && !self.mine_available(unit.pos) {
+        if self.timed_ed_economy()
+            && building == Building::Mine
+            && !self.ed_mines.contains_key(&unit.id)
+            && self.mine_deposit(unit.pos).is_none()
+        {
             return Some(0);
         }
         // UCSBAB and UCSBFA both consume 50 in the campaign parameters.
@@ -456,45 +477,42 @@ impl World {
     }
 
     // Consumers draw from the nearest plant with room in ascending unit ID order.
-    // Return whether the requested building has power and the remaining supply.
-    fn power_grid(&self, player: Player, query: Option<UnitId>) -> (bool, u16) {
+    // Visit powered consumers and return the remaining supply.
+    fn power_grid(&self, player: Player, mut visit: impl FnMut(&Unit)) -> u16 {
         let (capacity, reach) = if let Some(kit) = self.kit {
             (kit.capacity, kit.reach)
         } else if let Some(recipe) = self.recipe_for(player) {
             (recipe.capacity, recipe.reach)
         } else {
-            return (false, 0);
+            return 0;
         };
-        let mut plants: Vec<_> = self
+        let mut plants = self
             .units()
             .filter(|u| u.player == player && u.is_power_plant())
-            .map(|u| (u, capacity))
-            .collect();
-        if plants.is_empty() {
-            return (false, 0);
-        }
-        let mut powered = false;
+            .map(|u| (u, capacity));
+        // The common single-plant grid needs no heap storage.
+        let Some(mut first) = plants.next() else {
+            return 0;
+        };
+        let mut others: Vec<_> = plants.collect();
         for unit in self.units().filter(|u| u.player == player) {
             let Some(demand) = self.power_demand(unit) else {
                 continue;
             };
-            if let Some((_, spare)) = plants
-                .iter_mut()
+            if let Some((_, spare)) = std::iter::once(&mut first)
+                .chain(&mut others)
                 .filter(|(plant, spare)| {
                     demand <= *spare && power_distance(plant.pos, unit.pos) <= reach
                 })
                 .min_by_key(|(plant, _)| (power_distance(plant.pos, unit.pos), plant.id))
             {
                 *spare -= demand;
-                powered |= query == Some(unit.id);
+                visit(unit);
             }
         }
-        (
-            powered,
-            plants
-                .into_iter()
-                .fold(0u16, |sum, (_, n)| sum.saturating_add(n)),
-        )
+        others
+            .into_iter()
+            .fold(first.1, |sum, (_, n)| sum.saturating_add(n))
     }
 
     pub(super) fn construct(
@@ -1148,6 +1166,34 @@ pub(super) const SURFACE_PAD: Plan = Plan {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn economy_sites_match_individual_power_checks_through_blackouts() {
+        let mut w = ed7::tests::start().world().clone();
+        let human = Player(1);
+        w.land = Arc::new(w.land().clone().with_deposit(1, 3, 8));
+        w.recipe.as_mut().unwrap().capacity = 45;
+        let [a, b, factory, mine, other_mine, refinery, other_refinery] =
+            [1, 2, 25, 54, 55, 61, 62].map(|n| UnitId::new(n).unwrap());
+        let sites = [mine, other_mine, refinery, other_refinery];
+        w.units
+            .retain(|&id, _| [a, b, factory].contains(&id) || sites.contains(&id));
+        let check = |w: &World, expected: &[UnitId], spare| {
+            let powered = w.powered_economy_sites(human);
+            assert_eq!(powered, expected.iter().copied().collect());
+            assert_eq!(w.spare_power(human), Some(spare));
+            for id in sites {
+                assert_eq!(powered.contains(&id), w.powered(id));
+            }
+        };
+        // The earlier factory draws 30. Each mine needs 15, leaving
+        // room for only the first 25-unit refinery on the second plant.
+        check(&w, &[mine, other_mine, refinery], 5);
+        w.units.remove(&b);
+        check(&w, &[mine], 0);
+        w.units.remove(&a);
+        check(&w, &[], 0);
+    }
 
     #[test]
     fn depot_shares_power_with_earlier_consumers() {

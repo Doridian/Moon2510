@@ -2,7 +2,7 @@
 
 Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 81. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 82. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,30 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## ED6, ED7, ED8 and ED10 mining at rules 82
+
+Every numbered ED mission with ore production now uses the
+[ED1 timing](#ed1-mining-at-rules-79). ED3 has no mining. Each mine
+chooses its vein on its first powered tick. It keeps that target
+through a blackout. When two mines finish together the lower ID
+extracts first. A mine that finds an empty vein at extraction loses
+that cycle and searches again on its next powered tick.
+
+The [simulation](src/world/economy/mine.rs) checks power once for all
+sales and extraction work before carrier transfers. Refinery queues
+advance independently. An arriving carrier uses the nearest powered
+refinery to its mine, breaking ties by building ID. Rust still omits
+the C++ [dock sequence](../src/building.cpp#L1307). Several carriers
+can unload alongside the same refinery on one tick. The simulation
+keeps credits paid before the refinery was destroyed and discards
+its remaining queue.
+
+The ED7 pilot prioritizes nearby factories, checks anti-air readiness
+separately and splits the defenders at tick 32,000. Each group can
+intercept raids within 48 tiles until the final wave. With fog enabled,
+ED8 patrols mission markers when no unexplored tile is reachable.
+These are Rust pilot choices. They do not change the mission goals.
 
 ## ED5 and ED9 mining at rules 81
 

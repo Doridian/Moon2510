@@ -69,6 +69,7 @@ pub fn ed8_orders(w: &World, player: Player, m: Ed8) -> Vec<Command> {
     }
     let mut commands = vec![];
     let mut searches = vec![];
+    let mut patrols = [const { Vec::new() }; 7];
     if player == ED {
         if m.enabled()[2] {
             capture(w, &mut commands, (10..14).filter_map(|i| w.ed8_point(i)));
@@ -111,10 +112,14 @@ pub fn ed8_orders(w: &World, player: Player, m: Ed8) -> Vec<Command> {
             if matches!(u.command(),Some(Command::Move{to,..}) if !w.explored(ED,to)) {
                 continue;
             }
-            let marker = (0..7)
-                .filter_map(|i| w.ed8_point(i))
-                .find(|&p| !w.explored(ED, p));
-            let Some(to) = w.scout(u, marker, &searches) else {
+            // The briefing explores the seven markers. Fog can still
+            // hide structures there once the first scouts move on.
+            if matches!(u.command(), Some(Command::Move { .. })) && !w.tick().is_multiple_of(250) {
+                continue;
+            }
+            let Some(to) = w.scout(u, None, &searches) else {
+                let leg = ((w.tick() / 2500) % 7) as usize;
+                patrols[(unit.get() as usize % 7 + leg) % 7].push(unit);
                 continue;
             };
             searches.push(to);
@@ -124,6 +129,13 @@ pub fn ed8_orders(w: &World, player: Player, m: Ed8) -> Vec<Command> {
         };
         if u.command() != Some(cmd) {
             commands.push(cmd)
+        }
+    }
+    for (i, patrol) in patrols.iter().enumerate() {
+        if !patrol.is_empty()
+            && let Some(point) = w.ed8_point(i)
+        {
+            commands.extend(super::formation(w, ED, patrol, point));
         }
     }
     commands.truncate(ORDERS_PER_MACHINE as usize);
@@ -196,7 +208,7 @@ mod tests {
             };
             eprintln!("ED8 fog={fog} result at {:?}", m.result_tick());
             assert_eq!(m.outcome(), Some(true));
-            assert_eq!(m.result_tick(), Some(if fog { 28330 } else { 18028 }));
+            assert_eq!(m.result_tick(), Some(if fog { 47_621 } else { 20_452 }));
         }
         Ok(())
     }

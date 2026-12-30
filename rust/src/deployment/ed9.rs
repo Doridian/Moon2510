@@ -137,7 +137,6 @@ impl Session {
                 },
             ));
         }
-        params.validate_ed_timing()?;
         let g = Session::start_ed9(world, params.ed7_recipe()?, points, profiles)?;
         Ok((g, roster))
     }

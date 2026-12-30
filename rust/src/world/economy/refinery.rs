@@ -1,110 +1,137 @@
-//! Each supported mission has a single refinery at a time. Deliveries are FIFO and every
+//! Each refinery processes its own deliveries in order. Every
 //! load has the same value, including the final partial load of a vein.
 use super::*;
 const HUMAN: Player = Player(1);
-const STEP: u32 = SALE / World::ED_SALE_TICKS as u32;
+pub(super) const STEP: u32 = SALE / World::ED_SALE_TICKS as u32;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(in crate::world) struct Refinery {
-    queued: u32,
-    paid: u8,
-    // Retain the count of loads abandoned by destroyed refineries and
-    // the installments already credited for their interrupted sales.
-    abandoned: u32,
-    retained: u32,
+    pub(super) queued: u32,
+    pub(super) paid: u8,
 }
 
 impl Refinery {
     pub(in crate::world) fn unload(&mut self) {
         self.queued += 1;
     }
-    pub(in crate::world) fn lose(&mut self) {
-        self.abandoned += self.queued;
-        self.retained += u32::from(self.paid) * STEP;
-        self.queued = 0;
-        self.paid = 0;
-    }
-    pub(in crate::world) fn write(self, out: &mut Vec<u8>) {
+    pub(super) fn write(self, out: &mut Vec<u8>) {
         out.extend(self.queued.to_le_bytes());
         out.push(self.paid);
-        out.extend(self.abandoned.to_le_bytes());
-        out.extend(self.retained.to_le_bytes());
     }
-    pub(in crate::world) fn read(r: &mut snapshot::Reader<'_>) -> Result<Self, Error> {
-        Ok(Self {
-            queued: u32::from_le_bytes(r.take()?),
-            paid: r.take::<1>()?[0],
-            abandoned: u32::from_le_bytes(r.take()?),
-            retained: u32::from_le_bytes(r.take()?),
-        })
+    pub(super) fn read(r: &mut snapshot::Reader<'_>) -> Result<Self, Error> {
+        let queued = u32::from_le_bytes(r.take()?);
+        let paid = r.take::<1>()?[0];
+        if paid > World::ED_SALE_TICKS || queued == 0 && paid != 0 {
+            return Err(Error::InvalidSnapshot);
+        }
+        Ok(Self { queued, paid })
     }
 }
 
 impl World {
     pub(crate) const ED_SALE_TICKS: u8 = 50;
 
-    /// Loads still at the refinery (including the active sale), and
-    /// installments received on the active load. Tick 51 closes the sale.
+    /// Loads at this refinery, including the current sale, and the
+    /// installments already credited. Powered tick 51 closes a sale.
+    pub fn ed_refining_at(&self, id: UnitId) -> Option<(u32, u8)> {
+        self.ed_sales.get(&id).map(|r| (r.queued, r.paid))
+    }
+
     pub fn ed_refining(&self) -> Option<(u32, u8)> {
-        let r = self.ed_sales;
-        (r.queued != 0).then_some((r.queued, r.paid))
-    }
-
-    fn ed_refinery(&self) -> Option<UnitId> {
-        self.units()
-            .find(|u| u.player == HUMAN && u.building() == Some(Building::Refinery))
-            .map(Unit::id)
-    }
-
-    pub(in crate::world) fn sell_ed_ore(&mut self) {
-        if self.ed_sales.queued == 0 || !self.ed_refinery().is_some_and(|id| self.powered(id)) {
-            return;
+        let (&id, _) = self.ed_sales.first_key_value()?;
+        if self.ed_sales.len() != 1 {
+            return None;
         }
-        let r = &mut self.ed_sales;
-        if r.paid == Self::ED_SALE_TICKS {
-            r.queued -= 1;
-            r.paid = 0;
-        } else {
-            r.paid += 1;
-            self.income[1] += STEP;
-            self.credits[1] += STEP;
-        }
+        self.ed_refining_at(id)
     }
 
-    // Return all unloaded loads for the ore conservation check. They
-    // no longer occupy a carrier, even before the first installment.
+    pub(super) fn sell_ed_ore(&mut self, powered: &BTreeSet<UnitId>) {
+        self.ed_sales.retain(|id, r| {
+            if powered.contains(id) {
+                if r.paid == Self::ED_SALE_TICKS {
+                    r.queued -= 1;
+                    r.paid = 0;
+                } else {
+                    r.paid += 1;
+                    self.income[1] += STEP;
+                    self.credits[1] += STEP;
+                }
+            }
+            r.queued != 0
+        });
+    }
+
+    // Return all unloaded loads for the ore conservation check, including
+    // unsettled balances from parallel sales and destroyed sites.
     pub(crate) fn ed_delivered(&self, grant: u64) -> Result<u32, Error> {
         self.validate_ed_mine(grant)?;
         let bad = Error::InvalidSnapshot;
-        let r = self.ed_sales;
-        let live = self.ed_refinery().is_some();
-        let lost = self
-            .completed_buildings(HUMAN, Building::Refinery)
-            .ok_or(bad)?
-            .checked_sub(u32::from(live))
-            .ok_or(bad)?;
-        if r.paid > Self::ED_SALE_TICKS
-            || r.queued == 0 && r.paid != 0
-            || r.queued != 0 && !live
-            || r.abandoned != 0 && lost == 0
+        let r = self.ed_losses;
+        let (built, lost) = self.ed_site_counts(Building::Refinery)?;
+        if r.queued != 0 && lost == 0
             || !r.retained.is_multiple_of(STEP)
-            || u64::from(r.retained) > u64::from(r.abandoned.min(lost)) * u64::from(SALE)
+            || u64::from(r.retained) > u64::from(r.queued.min(lost)) * u64::from(SALE)
         {
             return Err(bad);
         }
-        let paid = u32::from(r.paid) * STEP;
+        let active: u32 = self.ed_sales.values().map(|s| u32::from(s.paid)).sum();
         let completed = self.income[1]
             .checked_sub(r.retained)
-            .and_then(|sum| sum.checked_sub(paid))
+            .and_then(|n| n.checked_sub(active * STEP))
             .ok_or(bad)?;
         let closed = completed / SALE;
         let work = u64::from(closed) * (u64::from(Self::ED_SALE_TICKS) + 1)
-            + u64::from(r.paid)
+            + u64::from(active)
             + u64::from(r.retained / STEP);
-        let delivered = closed
-            .checked_add(r.abandoned)
-            .and_then(|n| n.checked_add(r.queued))
-            .ok_or(bad)?;
+        let delivered = self
+            .ed_sales
+            .values()
+            .try_fold(closed.checked_add(r.queued).ok_or(bad)?, |sum, q| {
+                sum.checked_add(q.queued).ok_or(bad)
+            })?;
+        let supplied = self.ed_initial_carriers();
+        let elapsed = if supplied != 0 {
+            self.tick.saturating_sub(u64::from(Self::ED_MINE_TICKS) - 1)
+        } else {
+            self.delivery_ticks(grant)?
+        };
+        let carriers = supplied
+            + u64::from(self.accounts[1].production[1].launched)
+            + u64::from(self.imported_carriers());
+        let cargo = self
+            .units()
+            .filter(|u| u.player == HUMAN && u.cargo() != 0)
+            .count() as u64;
+        let parallel = if supplied != 0 { built } else { 1 };
+        let selling = elapsed.saturating_sub(2);
+        // Work in different queues cannot be combined to finish one
+        // load. Each active installment also uses a tick at its own site.
+        let cycle = u64::from(Self::ED_SALE_TICKS) + 1;
+        let active_sites = self.ed_sales.len() as u64;
+        let idle_sites = u64::from(parallel).checked_sub(active_sites).ok_or(bad)?;
+        let closures = self
+            .ed_sales
+            .values()
+            .fold(idle_sites.saturating_mul(selling / cycle), |sum, s| {
+                sum.saturating_add(selling.saturating_sub(u64::from(s.paid)) / cycle)
+            });
+        // Combat and evacuation remove a site before it can pay that tick.
+        let interrupted = u64::from(r.queued.min(lost));
+        if !completed.is_multiple_of(SALE)
+            || u64::from(closed) > closures
+            || u64::from(r.retained / STEP) > interrupted.saturating_mul(selling.saturating_sub(1))
+            || work > selling.saturating_mul(u64::from(parallel))
+            || self.ed_sales.values().any(|s| u64::from(s.paid) > selling)
+            || delivered > 0 && elapsed < 2
+            || 2 * u64::from(delivered) + cargo > elapsed.saturating_mul(carriers)
+        {
+            return Err(bad);
+        }
+        Ok(delivered)
+    }
+
+    fn delivery_ticks(&self, grant: u64) -> Result<u64, Error> {
+        let bad = Error::InvalidSnapshot;
         // Count only the sites the single builder has to construct.
         // ED4 supplies power and bases. A carrier arriving from home
         // can replace local production after its landing pad is ready.
@@ -132,23 +159,9 @@ impl World {
             }
         };
         let first_pickup = mine + u64::from(Self::ED_MINE_TICKS);
-        let elapsed = self
+        Ok(self
             .tick
             .saturating_sub(grant)
-            .saturating_sub(setup.max(first_pickup - 1));
-        let carriers = launched + imported;
-        let cargo = self
-            .units()
-            .filter(|u| u.player == HUMAN && u.cargo() != 0)
-            .count() as u64;
-        // Picking up and unloading require separate ticks. The first
-        // installment follows unloading, even at adjacent docks.
-        if !completed.is_multiple_of(SALE)
-            || work > elapsed.saturating_sub(2)
-            || 2 * u64::from(delivered) + cargo > elapsed.saturating_mul(carriers)
-        {
-            return Err(bad);
-        }
-        Ok(delivered)
+            .saturating_sub(setup.max(first_pickup - 1)))
     }
 }

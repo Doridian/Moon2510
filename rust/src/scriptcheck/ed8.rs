@@ -245,6 +245,12 @@ pub(crate) fn verify_ed8(dir: &Path) -> Result<()> {
             let captures = (0..4)
                 .filter(|&n| previous_centers[n] != 4 && next[n] == 4)
                 .count() as i32;
+            if captures > 0 {
+                println!(
+                    "Tick {}   ED8 command centers captured this tick   {captures}",
+                    w.tick()
+                );
+            }
             for (old, new) in host.centers.iter_mut().zip(next) {
                 if new == 4 {
                     *old = 4;

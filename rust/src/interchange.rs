@@ -7,6 +7,20 @@ use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 
+pub(crate) fn dam_land() -> Land {
+    Land::flat(32, 32)
+        .unwrap()
+        .with_deposit(0, 2, 8)
+        .with_deposit(8, 2, 3)
+}
+
+pub(crate) fn fortification_land() -> Land {
+    Land::flat(32, 32)
+        .unwrap()
+        .with_deposit(0, 1, 11)
+        .with_deposit(0, 2, 5)
+}
+
 pub(crate) fn tunnel_land() -> Land {
     (2..=28).fold(Land::flat(32, 32).unwrap(), |land, x| {
         land.with_tunnel(x, 14)
@@ -155,7 +169,7 @@ fn interchange_native_recordings() {
             (Land::flat(32, 32).unwrap(), "capture"),
             (Land::flat(32, 32).unwrap(), "pact"),
             (Land::flat(32, 32).unwrap(), "radar"),
-            (Land::flat(32, 32).unwrap(), "dam"),
+            (dam_land(), "dam"),
             (Land::flat(16, 16).unwrap(), "expansion"),
             (Land::flat(32, 32).unwrap(), "travel"),
             (Land::flat(16, 16).unwrap(), "capacity"),
@@ -165,7 +179,7 @@ fn interchange_native_recordings() {
             (Land::basin(), "blockade"),
             (Land::airlift(), "airlift"),
             (Land::flat(32, 32).unwrap(), "orbital"),
-            (Land::flat(32, 32).unwrap(), "fortification"),
+            (fortification_land(), "fortification"),
             (Land::flat(32, 32).unwrap(), "centers"),
             (Land::flat(32, 32).unwrap(), "vanguard"),
             (invasion_land(), "invasion"),

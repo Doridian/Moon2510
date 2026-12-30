@@ -232,7 +232,7 @@ fn unpowered_mine_releases_ready_final_load_even_after_vein_is_empty() {
 fn restore_rejects_extra_load_and_unearned_installment() {
     let (mut w, _) = first_delivery();
     let mut extra = w.clone();
-    extra.ed_sales.unload();
+    extra.ed_sales.values_mut().next().unwrap().unload();
     assert!(World::restore(w.land().clone(), &extra.snapshot()).is_err());
 
     // Keep the spending ledger balanced, but claim a payment on unload.
@@ -247,7 +247,7 @@ fn restore_rejects_installments_that_would_predate_construction() {
     let credits = w.credits(HUMAN);
     // Advance the sale and both balances without advancing the world.
     for _ in 0..10 {
-        w.sell_ed_ore();
+        w.sell_ed_ore(&w.powered_economy_sites(HUMAN));
     }
     assert_eq!(w.ed_refining(), Some((1, 10)));
     assert_eq!(w.income(HUMAN), 50);

@@ -103,7 +103,7 @@ pub(crate) fn mine_status(world: &World, mine: &Unit, viewer: Player) -> Option<
     {
         return None;
     }
-    let (ticks, stored) = world.ed_mining()?;
+    let (ticks, stored) = world.ed_mining_at(mine.id())?;
     if ticks == 0 && stored == 0 && world.mine_deposit(mine.pos()).is_none() {
         return Some("DEPLETED".into());
     }
@@ -122,15 +122,20 @@ fn refinery_line(loads: u32, paid: u8, powered: bool) -> String {
     format!("REFINERY  {loads} {noun}  {paid}/50 TICKS  {phase}")
 }
 
-pub(crate) fn refinery_status(world: &World, viewer: Player) -> Option<String> {
-    if viewer != Player(1) || !world.timed_ed_economy() {
+pub(crate) fn refinery_status(world: &World, site: &Unit, viewer: Player) -> Option<String> {
+    if !world.timed_ed_economy()
+        || viewer != Player(1)
+        || site.player() != viewer
+        || site.building() != Some(Building::Refinery)
+    {
         return None;
     }
-    let (loads, paid) = world.ed_refining()?;
-    let powered = world.units().any(|u| {
-        u.player() == viewer && u.building() == Some(Building::Refinery) && world.powered(u.id())
-    });
-    Some(refinery_line(loads, paid, powered))
+    let powered = world.powered(site.id());
+    Some(match world.ed_refining_at(site.id()) {
+        Some((loads, paid)) if loads > 0 => refinery_line(loads, paid, powered),
+        _ if powered => "REFINERY  IDLE".into(),
+        _ => "REFINERY  NO POWER".into(),
+    })
 }
 
 pub(crate) fn supply_status(world: &World, u: &Unit, viewer: Player) -> Option<String> {
@@ -1098,7 +1103,7 @@ fn read_at(
             if world.timed_ed_economy() && player == Player(1) {
                 writeln!(
                     out,
-                    "A mine digs for 160 powered ticks, then lifts one load for 32 powered ticks. Carriers can collect ready ore without power."
+                    "Place mines within 3 tiles of ore. Each mine digs for 160 powered ticks, then lifts one load for 32 powered ticks. Carriers can collect ready ore without power."
                 )?;
                 writeln!(
                     out,
@@ -1485,9 +1490,6 @@ fn draw_on(
         map.width(),
         map.height()
     )?;
-    if let Some(status) = refinery_status(world, player) {
-        writeln!(out, "{status}")?;
-    }
     writeln!(
         out,
         "a/A P0, b/B P1, ...    Uppercase buildings    ~ water  # border  + ore"
@@ -1683,7 +1685,13 @@ fn draw_on(
                 let next = world.mine_deposit(u.pos());
                 writeln!(out, "Mine, next deposit {next:?}")?;
             }
-            None if u.building() == Some(Building::Refinery) => writeln!(out, "Refinery")?,
+            None if u.building() == Some(Building::Refinery) => {
+                if let Some(status) = refinery_status(world, u, player) {
+                    writeln!(out, "{status}")?;
+                } else {
+                    writeln!(out, "Refinery")?;
+                }
+            }
             None if u.is_builder() => match u.construction() {
                 Some((building, at, ticks))
                     if u.player() == player || world.visible(player, at) =>
@@ -2225,10 +2233,10 @@ mod tests {
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_ed_pad_help_only_on_eligible_builders() -> crate::Result<()> {
-        use crate::Surface::{Ed2, Ed4, Ed5, Ed9};
+        use crate::Surface::{Ed2, Ed4, Ed5, Ed6, Ed7, Ed8, Ed9, Ed10};
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = crate::Archive::open(&wd)?;
-        for map in [Ed2, Ed4, Ed5, Ed9] {
+        for map in [Ed2, Ed4, Ed5, Ed6, Ed7, Ed8, Ed9, Ed10] {
             let (mission, land) = data.mission(map.name())?;
             let game = map.start(&data, land, &mission, 12)?;
             let game = if map.supports_pad() {
@@ -2240,7 +2248,9 @@ mod tests {
                 let mut out = Vec::new();
                 read_turn(game.world(), side, &b"\n"[..], &mut out)?;
                 let text = String::from_utf8(out)?;
-                let eligible = matches!(map, Ed2 | Ed5 | Ed9) && side == Player(1);
+                let eligible =
+                    matches!(map, Ed2 | Ed5 | Ed6 | Ed8 | Ed9 | Ed10) && side == Player(1);
+                assert_eq!(text.contains("within 3 tiles of ore"), side == Player(1));
                 assert_eq!(text.contains("160 powered ticks"), side == Player(1));
                 assert_eq!(
                     text.contains("5 credits per powered tick"),
@@ -2429,6 +2439,10 @@ mod tests {
             read_turn(world, viewer, &b"\n"[..], &mut out)?;
             let view = String::from_utf8(out)?;
             let own = viewer == Player(1);
+            if map == 10 {
+                assert_eq!(view.matches("Mine  ").count(), if own { 8 } else { 0 });
+                assert_eq!(view.matches("REFINERY  ").count(), if own { 4 } else { 0 });
+            }
             assert_eq!(
                 view.matches("COURIER LOAD 500/500 WEIGHT").count(),
                 if own { couriers } else { 0 }

@@ -98,6 +98,70 @@ pub(super) fn next_build_step(world: &World) -> &'static str {
     }
 }
 
+/// Group totals are useful while commanding carriers. Selecting a site
+/// always shows its own clock, even if another refinery is selling ore.
+pub(super) fn site_panel(
+    world: &World,
+    viewer: Player,
+    selected: Option<&Unit>,
+    kind: Building,
+) -> Option<String> {
+    if viewer != HUMAN || !world.timed_ed_economy() {
+        return None;
+    }
+    let owns = |u: &Unit| u.player() == viewer && u.building() == Some(kind);
+    let site = if let Some(site) = selected.filter(|u| owns(u)) {
+        site
+    } else {
+        let mut sites = world.units().filter(|u| owns(u)).peekable();
+        let first = sites.next()?;
+        if sites.peek().is_some() {
+            let mut count = 0;
+            let mut total = 0u64;
+            for u in std::iter::once(first).chain(sites) {
+                count += 1;
+                total += match kind {
+                    Building::Mine => u64::from(
+                        world
+                            .ed_mining_at(u.id())
+                            .is_some_and(|(ticks, _)| ticks == World::ED_MINE_TICKS),
+                    ),
+                    Building::Refinery => world
+                        .ed_refining_at(u.id())
+                        .map_or(0, |(loads, _)| u64::from(loads)),
+                    _ => return None,
+                };
+            }
+            return Some(if kind == Building::Mine {
+                format!("{count} MINES  {total} READY   SELECT FOR DETAILS")
+            } else {
+                let noun = if total == 1 { "LOAD" } else { "LOADS" };
+                format!("{count} REFINERIES  {total} {noun}   SELECT FOR DETAILS")
+            });
+        }
+        if kind == Building::Refinery
+            && world
+                .ed_refining_at(first.id())
+                .is_none_or(|(loads, _)| loads == 0)
+        {
+            return None;
+        }
+        first
+    };
+    let id = site.id().get();
+    match kind {
+        Building::Mine => Some(format!(
+            "MINE #{id}  {}",
+            crate::terminal::mine_status(world, site, viewer)?
+        )),
+        Building::Refinery => Some(format!(
+            "#{id}  {}",
+            crate::terminal::refinery_status(world, site, viewer)?
+        )),
+        _ => None,
+    }
+}
+
 pub(super) fn economy_help(selected: Option<&Unit>) -> Option<&'static str> {
     match selected.filter(|u| u.player() == HUMAN)?.building()? {
         Building::Mine => {
@@ -141,6 +205,41 @@ mod tests {
         },
     };
     use moon2510::world::{Command, Pos};
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ed10_selection_replaces_totals_with_the_owners_exact_site() -> Result<()> {
+        let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
+        let data = crate::Archive::open(&wd)?;
+        let (mission, land) = data.mission("!ds_edmission10")?;
+        let game = crate::Session::ed10(land, &mission, &data.parameters()?, &data, 12)?;
+        let w = game.world();
+        for (kind, summary) in [
+            (Building::Mine, "8 MINES  0 READY"),
+            (Building::Refinery, "4 REFINERIES  0 LOADS"),
+        ] {
+            assert!(site_panel(w, HUMAN, None, kind).is_some_and(|s| s.starts_with(summary)));
+            assert!(site_panel(w, Player(0), None, kind).is_none());
+            for site in w
+                .units()
+                .filter(|u| u.player() == HUMAN && u.building() == Some(kind))
+            {
+                let panel = site_panel(w, HUMAN, Some(site), kind).ok_or("missing site details")?;
+                assert!(panel.contains(&format!("#{}  ", site.id().get())));
+                assert!(site_panel(w, Player(0), Some(site), kind).is_none());
+                if kind == Building::Refinery {
+                    assert_eq!(panel.contains("IDLE"), w.powered(site.id()));
+                    assert_eq!(panel.contains("NO POWER"), !w.powered(site.id()));
+                } else if w.mine_deposit(site.pos()).is_some() {
+                    assert!(panel.contains("DIG 0/160"));
+                    assert_eq!(panel.contains("NO POWER"), !w.powered(site.id()));
+                } else {
+                    assert!(panel.contains("DEPLETED"));
+                }
+            }
+        }
+        Ok(())
+    }
 
     fn installed() -> Result<Match> {
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
@@ -244,9 +343,13 @@ mod tests {
             .find(|u| u.building() == Some(Building::Mine))
             .unwrap();
         let mine = site.pos();
-        let refinery = w.units().find(|u| u.building() == Some(Building::Refinery));
+        let refinery = w
+            .units()
+            .find(|u| u.building() == Some(Building::Refinery))
+            .ok_or("missing refinery")?;
+        let refinery_id = refinery.id();
         assert!(economy_help(Some(site)).is_some_and(|s| s.contains("DIG 160 + LIFT 32")));
-        assert!(economy_help(refinery).is_some_and(|s| s.contains("5 CR PER POWERED TICK")));
+        assert!(economy_help(Some(refinery)).is_some_and(|s| s.contains("5 CR PER POWERED TICK")));
         assert!(economy_help(w.unit(carrier)).is_none());
         let guide = app.mission_guide(state).unwrap();
         assert_eq!(guide.target, Some(mine));
@@ -258,7 +361,7 @@ mod tests {
                 .contains(&format!("{}/50000 CR", w.credits(HUMAN)))
         );
         assert!(crate::terminal::mine_status(w, site, Player(0)).is_none());
-        assert!(crate::terminal::refinery_status(w, HUMAN).is_none());
+        assert!(site_panel(w, HUMAN, None, Building::Refinery).is_none());
         let before = w.income(HUMAN);
         let step_ticks = usize::from(w.diagonal_ticks(w.unit(carrier).unwrap()));
         order(&mut app, mine)?;
@@ -278,15 +381,17 @@ mod tests {
             let earned = state.game.world().income(HUMAN);
             if earned > before {
                 let world = state.game.world();
-                let (loads, paid) = world.ed_refining().ok_or("missing active sale")?;
+                let (loads, paid) = world
+                    .ed_refining_at(refinery_id)
+                    .ok_or("missing active sale")?;
                 // Even adjacent docks must wait a full cycle for the next load.
                 assert_eq!(loads, 1);
                 assert_eq!(earned - before, u32::from(paid) * 5);
-                let status = crate::terminal::refinery_status(world, HUMAN)
+                let status = site_panel(world, HUMAN, None, Building::Refinery)
                     .ok_or("missing refinery status")?;
                 assert!(status.contains(&format!("REFINERY  {loads} LOAD")));
                 assert!(status.contains(&format!("  {paid}/50 TICKS  +5 CR/T")));
-                assert!(crate::terminal::refinery_status(world, Player(0)).is_none());
+                assert!(site_panel(world, Player(0), None, Building::Refinery).is_none());
                 assert!(
                     app.mission_guide(state)
                         .unwrap()

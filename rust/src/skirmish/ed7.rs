@@ -25,6 +25,8 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
         .collect();
     // After the fifth mixed wave divide the column in time to reach
     // the eastern approach. Base membership on stable IDs across losses.
+    // Once split, each group must still intercept raids across its half of the base.
+    // A shorter response radius leaves attackers among the power plants.
     let split = w.tick() >= 32_000;
     // Estimate the damage already committed by ready guns this turn.
     // Prefer finishing a contact over piling more shots onto a lethal volley.
@@ -40,6 +42,17 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
         } else {
             [false; 2]
         };
+        // The two mounts reload independently. Estimate only shots
+        // available before the next order turn.
+        let ready = |air| {
+            let left = if air {
+                u.anti_air_reload().unwrap_or(u8::MAX)
+            } else {
+                u.reload_ticks()
+            };
+            usize::from(left) < crate::session::TICKS_PER_TURN
+        };
+        let laser = u.weapon_damage() == Some(240);
         let target = enemies
             .iter()
             .copied()
@@ -47,33 +60,34 @@ pub fn ed7_orders(w: &World, player: Player, m: Ed7) -> Vec<Command> {
             .filter(|e| {
                 u.firing_gap(e) == 0
                     || (player != ED && u.command().is_none() && u.firing_gap(e) <= 2)
-                    || player == ED && (u.firing_gap(e) <= 28 || !split || w.tick() >= 72_000)
+                    || player == ED && (u.firing_gap(e) <= 48 || !split || w.tick() >= 72_000)
             })
             .min_by_key(|e| {
+                let gap = u.firing_gap(e);
+                if player != ED {
+                    let priority = 10 * u32::from(e.building().is_none())
+                        + u32::from(u.pos().distance(e.pos()));
+                    return (gap, false, false, priority, e.id());
+                }
+                let hp = u32::from(e.hp()) + u32::from(e.shield().map_or(0, |s| s.0));
+                let taken = assigned.get(&e.id()).copied().unwrap_or(0);
+                // Prefer a mount that can fire this turn unless the
+                // estimated volley already covers the target's HP.
                 (
-                    u.firing_gap(e),
-                    if player == ED {
-                        let hp = u32::from(e.hp()) + u32::from(e.shield().map_or(0, |s| s.0));
-                        let taken = *assigned.get(&e.id()).unwrap_or(&0);
-                        if hp > taken {
-                            hp - taken
-                        } else {
-                            10_000 + taken
-                        }
-                    } else {
-                        10 * u32::from(e.building().is_none())
-                            + u32::from(u.pos().distance(e.pos()))
-                    },
+                    gap,
+                    taken >= hp,
+                    taken < hp && !ready(e.airborne()),
+                    if taken < hp { hp - taken } else { taken },
                     e.id(),
                 )
             });
         if let Some(e) = target {
-            if player == ED && u.firing_gap(e) == 0 && u.reload_ticks() < 5 {
+            if player == ED && u.firing_gap(e) == 0 && ready(e.airborne()) {
                 // The installed AA rockets hit aircraft for 30, the laser bypasses
                 // armor and each of the two cannon rounds deals 12 against tanks.
                 *assigned.entry(e.id()).or_insert(0) += if e.airborne() {
                     30
-                } else if u.weapon_damage() == Some(240) {
+                } else if laser {
                     240
                 } else {
                     24
@@ -256,6 +270,7 @@ fn expand(w: &World, commands: &mut Vec<Command>) {
                 (p.x.saturating_sub(4)..=p.x.saturating_add(4)).map(move |x| Pos { x, y })
             })
             .filter(|&at| w.can_place(unit, building, at))
+            .filter(|&at| building != Building::Mine || w.mine_deposit(at).is_some())
             .min_by_key(|at| at.distance(goal));
         if let Some(at) = best {
             commands.push(Command::Construct { unit, building, at });

@@ -498,18 +498,25 @@ fn installed_ed2_home_ore_recovery() {
     recover_ed_ore(2, &[EdEvent::Extraction, EdEvent::Pickup, EdEvent::Sale]);
 }
 
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed10_parallel_sales_recovery() {
+    recover_ed_ore(10, &[EdEvent::ParallelSales]);
+}
+
 #[derive(Clone, Copy, Debug)]
 enum EdEvent {
     Extraction,
     Pickup,
     Sale,
+    ParallelSales,
 }
 
 impl EdEvent {
     // The first host plays three turns from this checkpoint. The next
     // five ticks must include the event on both replacement hosts.
     fn checkpoint(self, w: &moon2510::world::World) -> bool {
-        use moon2510::world::{Player, World};
+        use moon2510::world::{Building, Player, World};
         let due = |tick: u16| {
             w.ed_mining()
                 .is_some_and(|(progress, _)| (progress + 16..=progress + 20).contains(&tick))
@@ -520,6 +527,17 @@ impl EdEvent {
             // second cycle the carrier returns before the mine is ready.
             Self::Pickup => w.income(Player(1)) > 0 && due(World::ED_MINE_TICKS),
             Self::Sale => matches!(w.ed_refining(), Some((_, 31..=34))),
+            // Leave both sales at least twenty installments before closing.
+            Self::ParallelSales => {
+                w.units()
+                    .filter(|u| {
+                        u.building() == Some(Building::Refinery)
+                            && matches!(w.ed_refining_at(u.id()), Some((1.., 0..=30)))
+                            && w.powered(u.id())
+                    })
+                    .count()
+                    >= 2
+            }
         }
     }
 }
@@ -527,8 +545,9 @@ impl EdEvent {
 fn recover_ed_ore(number: u8, events: &[EdEvent]) {
     use moon2510::{
         archive::Archive,
+        objective::Objective,
         session::Session,
-        skirmish::{delivery_order, mission_bot},
+        skirmish::{delivery_order, ed10_orders, mission_bot},
         turns::{Host, MachineId, OrderSource},
         world::Player,
     };
@@ -541,6 +560,7 @@ fn recover_ed_ore(number: u8, events: &[EdEvent]) {
         2 => Session::ed2(land, &mission, &params, &data, 12)
             .unwrap()
             .with_pad_manifest(0, 2),
+        10 => Session::ed10(land, &mission, &params, &data, 12),
         _ => unreachable!(),
     }
     .unwrap()
@@ -553,6 +573,15 @@ fn recover_ed_ore(number: u8, events: &[EdEvent]) {
                 !game.finished() && game.world().tick() < 18_400,
                 "missing {event:?}"
             );
+            // ED10's preplaced mines work through the opening briefing.
+            if number == 10 && game.world().tick() == 195 {
+                let w = game.world();
+                let ready = w.units().filter(|u| {
+                    matches!(w.ed_mining_at(u.id()), Some((192, 1..=8))) && w.powered(u.id())
+                });
+                assert!(ready.count() >= 2);
+                assert_eq!(w.income(Player(1)), 0);
+            }
             let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
             for player in [Player(0), Player(1)] {
                 let mut source = OrderSource::new(
@@ -561,8 +590,11 @@ fn recover_ed_ore(number: u8, events: &[EdEvent]) {
                 )
                 .unwrap();
                 // The CLI reserves the builder's turn for the landing zone.
-                let orders = delivery_order(&game, player)
-                    .map_or_else(|| mission_bot(&game, player), |order| vec![order]);
+                let orders = match game.objective() {
+                    Objective::Ed10(m) => ed10_orders(game.world(), player, m),
+                    _ => delivery_order(&game, player)
+                        .map_or_else(|| mission_bot(&game, player), |order| vec![order]),
+                };
                 for order in orders {
                     host.submit(source.issue(order).unwrap()).unwrap();
                 }
@@ -619,9 +651,46 @@ fn check_ed_ore(
         }
         match event {
             EdEvent::Sale => check_refinery(&w, &game),
+            EdEvent::ParallelSales => check_parallel_sales(&w, &game),
             EdEvent::Extraction | EdEvent::Pickup => check_mine(&w, &game, event),
         }
         assert!(game.save() == after);
+    }
+}
+
+fn check_parallel_sales(before: &moon2510::world::World, game: &moon2510::session::Session) {
+    use moon2510::world::{Building, Player};
+    let ed = Player(1);
+    let sites: Vec<_> = before
+        .units()
+        .filter(|u| u.player() == ed && u.building() == Some(Building::Refinery))
+        .map(|u| u.id())
+        .collect();
+    assert_eq!(sites.len(), 4);
+    let mut previous = before;
+    for frame in 0..5 {
+        let current = game.frame(frame);
+        let mut paying = 0;
+        for &site in &sites {
+            // New deliveries may join a queue during this turn. Only a
+            // load already present at the start of the tick can pay.
+            let paid = match previous.ed_refining_at(site) {
+                Some((1.., paid)) if previous.powered(site) && paid < 50 => {
+                    paying += 1;
+                    paid + 1
+                }
+                Some((_, paid)) if !previous.powered(site) => paid,
+                _ => 0,
+            };
+            assert_eq!(
+                current.ed_refining_at(site).map_or(0, |(_, n)| n),
+                paid,
+                "{site:?}"
+            );
+        }
+        assert!(paying >= 2);
+        assert_eq!(current.income(ed), previous.income(ed) + 5 * paying);
+        previous = current;
     }
 }
 
@@ -911,7 +980,7 @@ fn check_delivery(wd: &Path, dir: &Path, mission: u8, frontier: u32, last_peer: 
 #[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed8_capture_recovery() {
     // Restore just before the first command center changes hands.
-    recover_mission::<3>("--ed8", 25195);
+    recover_mission::<3>("--ed8", 47_315);
 }
 
 #[test]

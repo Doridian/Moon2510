@@ -152,9 +152,6 @@ impl World {
         let Some(recipe) = self.recipe.filter(|_| self.factory_race() == Some(2)) else {
             return Ok(false);
         };
-        if self.timed_ed_economy() {
-            params.validate_ed_timing()?;
-        }
         if let Some(d) = &self.demolition
             && params.air_weapon(&["EDWHL3".into(), "EDWSR3".into()])?
                 != AirWeapon::Separate(d.launcher)
@@ -192,7 +189,7 @@ impl World {
             }
             default
         } else {
-            params.ed_recipe()?
+            params.timed_ed_recipe()?
         };
         if self.factory_design.is_some() {
             expected.vehicle = recipe.vehicle;
@@ -443,7 +440,7 @@ mod tests {
                 )
                 .unwrap();
         }
-        let default = params.ed_recipe()?;
+        let default = params.timed_ed_recipe()?;
         let mut changed = data.parameters()?;
         crate::parameters::tests::set_ed_sale_ticks(&mut changed, 51);
         let custom = params.ground_design(&queue, "EDUHT1", "EDWART")?;
@@ -469,27 +466,25 @@ mod tests {
             let (mission, land) = data.mission(&format!("!ds_edmission{n}"))?;
             let (game, _) = open(land.clone(), &mission, &params, &data, 12)?;
             assert_eq!(game.world().factory_design(), None);
+            assert_eq!(game.world().timed_ed_economy(), n != 3);
             if n == 3 {
                 assert!(game.world().factory_race().is_none());
+                open(land, &mission, &changed, &data, 12)?;
                 assert!(game.with_factory_design(&params, &queue, ids).is_err());
                 continue;
             }
             assert!(game.world().matches_default_factory_design(&params)?);
-            let timed = matches!(n, 1 | 2 | 4 | 5 | 9);
-            assert_eq!(game.world().timed_ed_economy(), timed);
-            if timed {
-                assert!(open(land.clone(), &mission, &changed, &data, 12).is_err());
-                assert!(
-                    game.world()
-                        .matches_default_factory_design(&changed)
-                        .is_err()
-                );
-                assert!(
-                    game.fork()
-                        .with_factory_design(&changed, &queue, ids)
-                        .is_err()
-                );
-            }
+            assert!(open(land.clone(), &mission, &changed, &data, 12).is_err());
+            assert!(
+                game.world()
+                    .matches_default_factory_design(&changed)
+                    .is_err()
+            );
+            assert!(
+                game.fork()
+                    .with_factory_design(&changed, &queue, ids)
+                    .is_err()
+            );
             if n == 2 {
                 let mut forged = game.world().clone();
                 forged.recipe.as_mut().unwrap().buildings[Building::Factory as usize].price = 1;
@@ -528,11 +523,7 @@ mod tests {
             assert!(w.matches_factory_economy(&params)?);
             // A custom product replaces only the vehicle. The installed
             // mine and refinery timing must still match after restore.
-            if timed {
-                assert!(w.matches_factory_economy(&changed).is_err());
-            } else {
-                assert!(w.matches_factory_economy(&changed)?);
-            }
+            assert!(w.matches_factory_economy(&changed).is_err());
             if n == 10 {
                 let mut bad = w.clone();
                 bad.finale.as_mut().unwrap().aa.damage += 1;

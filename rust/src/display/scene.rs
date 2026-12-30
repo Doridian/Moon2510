@@ -1336,14 +1336,6 @@ impl super::App {
         } else {
             selected_text(world, selected, action)
         };
-        // Ore sales continue across selection changes. ED7/10 use this
-        // line for the selected unit's supply and magazine counts.
-        if let Some(status) = crate::terminal::refinery_status(world, player)
-            .or_else(|| crate::terminal::supply_status(world, world.unit(selected?)?, player))
-        {
-            let scale = (600. / (9. * status.len() as f32)).min(1.25);
-            c.text(24., y + 40., &status, scale, GOLD);
-        }
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
         if let Some(product) = self
@@ -1491,17 +1483,16 @@ impl super::App {
             self.producer_panel(c, world, producer, state.peer.is_none());
             return;
         }
-        // ED1 shows its mine in the goal bar. Other missions keep their
-        // objective visible and show mine progress beside refinery sales.
-        if world.timed_ed_economy()
-            && !world.ed1()
-            && player == Player(1)
-            && let Some(mine) = world
-                .units()
-                .find(|u| u.player() == player && u.building() == Some(Building::Mine))
-            && let Some(status) = crate::terminal::mine_status(world, mine, player)
+        if let Some(status) = supply_or_sales(world, player, selected) {
+            let scale = (600. / (9. * status.len() as f32)).min(1.25);
+            c.text(24., y + 40., &status, scale, GOLD);
+        }
+        // ED1 already displays its mine in the goal bar.
+        if !world.ed1()
+            && let Some(status) = ed1::site_panel(world, player, selected, Building::Mine)
         {
-            c.text(660., y + 40., &format!("MINE  {status}"), 1.25, GOLD);
+            let scale = (510. / (9. * status.len() as f32)).min(1.25);
+            c.text(660., y + 40., &status, scale, GOLD);
         }
         // A distant stack should not replace the current mission controls.
         let stack_help = selected
@@ -1539,6 +1530,10 @@ impl super::App {
                 "BRIEFING   ORDERS PAUSED"
             } else if let Some(hint) = ed7::supply_help(world, player, selected) {
                 hint
+            } else if let Some(hint) = ed1::economy_help(selected) {
+                hint
+            } else if selected.is_some_and(Unit::is_carrier) && player == Player(1) {
+                "RMB MINE TO HAUL   4 NEXT CARRIER   S STOP"
             } else if player == Player(1) {
                 "2 ARMY   5 TARGET   CLEAR ALL LC UNITS AND BUILDINGS"
             } else {
@@ -1565,8 +1560,12 @@ impl super::App {
                 "BRIEFING   ORDERS PAUSED"
             } else if player != Player(1) {
                 "DEFEND YOUR BASE"
+            } else if let Some(hint) = ed1::economy_help(selected) {
+                hint
             } else if goal.enabled()[2] {
                 "RIGHT CLICK BESIDE EACH CENTER WITH A BUILDER OR CARRIER"
+            } else if selected.is_some_and(Unit::is_carrier) {
+                "RMB MINE TO HAUL   4 NEXT CARRIER   S STOP"
             } else {
                 "6 FACTORY   B PRODUCE   2 ARMY   PROTECT ALL FOUR CENTERS"
             }
@@ -1854,6 +1853,13 @@ fn shipment(world: &World, player: Player, done: bool) -> Option<String> {
     Some(status)
 }
 
+// ED7 and ED10 use this space for both ammunition and refinery activity.
+fn supply_or_sales(world: &World, viewer: Player, selected: Option<&Unit>) -> Option<String> {
+    selected
+        .and_then(|u| crate::terminal::supply_status(world, u, viewer))
+        .or_else(|| ed1::site_panel(world, viewer, selected, Building::Refinery))
+}
+
 fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) -> String {
     let Some(u) = selected.and_then(|id| w.unit(id)) else {
         return "NO SELECTION".into();
@@ -1949,7 +1955,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         if building == Building::PowerPlant {
             name.into()
         } else if building == Building::Mine
-            && let Some((_, ore @ 1..)) = w.ed_mining()
+            && let Some((_, ore @ 1..)) = w.ed_mining_at(u.id())
         {
             // The last load is already out of the ground during the lift.
             // A finished load remains available after the grid goes down.

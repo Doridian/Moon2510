@@ -425,7 +425,10 @@ mod tests {
         with_permission(false)
     }
     fn with_permission(allow: bool) -> Session {
-        let mut w = World::new(Land::flat(32, 32).unwrap(), 33);
+        setup(Land::flat(32, 32).unwrap(), allow)
+    }
+    fn setup(land: Land, allow: bool) -> Session {
+        let mut w = World::new(land, 33);
         if allow {
             w.allow_ed_pad(construction::SURFACE_PAD).unwrap();
         }
@@ -594,6 +597,95 @@ mod tests {
     }
 
     #[test]
+    fn parallel_refineries_keep_separate_sale_clocks_after_loss_and_restore() {
+        let mut w = setup(crate::interchange::dam_land(), false).world().clone();
+        let p = |x, y| Pos { x, y };
+        // Mine 1 and mine 5 win the two veins in ID order. The nearest
+        // powered refinery is 1 (tie with 2) and 4 respectively.
+        let first = w.unit_at(p(1, 5)).unwrap().id();
+        let last = w.unit_at(p(4, 5)).unwrap().id();
+        let mines = [p(1, 4), p(5, 4)];
+        let [west, east] = mines.map(|at| w.unit_at(at).unwrap().id());
+        let [a, b, ..] = w.demolition.as_ref().unwrap().carriers;
+        let initial = w.credits(HUMAN);
+        let advance = |w: &mut World, ticks: u16| {
+            for _ in 0..ticks {
+                w.step().unwrap();
+            }
+        };
+        let restore = |w: &World| {
+            let bytes = w.snapshot();
+            let restored = World::restore(w.land().clone(), &bytes).unwrap();
+            assert_eq!(restored.snapshot(), bytes);
+            restored
+        };
+        // Park one carrier adjacent to each pair of docks.
+        for (unit, to) in [(a, p(0, 4)), (b, p(5, 5))] {
+            w.issue(HUMAN, Command::Move { unit, to }).unwrap();
+        }
+        advance(&mut w, World::ED_EXTRACTION_TICKS);
+        assert_eq!(w.ed_mining_at(west), Some((160, 8)));
+        assert_eq!(w.ed_mining_at(east), Some((160, 3)));
+        let mut swapped = w.clone();
+        swapped.ed_mines.get_mut(&west).unwrap().ore = 3;
+        swapped.ed_mines.get_mut(&east).unwrap().ore = 8;
+        assert!(World::restore(w.land().clone(), &swapped.snapshot()).is_err());
+        w = restore(&w);
+        w.issue(
+            HUMAN,
+            Command::Harvest {
+                unit: a,
+                at: mines[0],
+            },
+        )
+        .unwrap();
+        advance(&mut w, 33);
+        assert_eq!(w.ed_refining_at(first), Some((1, 0)));
+        assert_eq!(w.ed_refining_at(last), None);
+        assert_eq!(w.ed_mining_at(east), Some((192, 3)));
+        advance(&mut w, 6);
+        w.issue(
+            HUMAN,
+            Command::Harvest {
+                unit: b,
+                at: mines[1],
+            },
+        )
+        .unwrap();
+        advance(&mut w, 2);
+        assert_eq!(w.ed_refining_at(first), Some((1, 8)));
+        assert_eq!(w.ed_refining_at(last), Some((1, 0)));
+        assert_eq!(w.income(HUMAN), 40);
+        w = restore(&w);
+        advance(&mut w, 10);
+        assert_eq!(w.ed_refining_at(first), Some((1, 18)));
+        assert_eq!(w.ed_refining_at(last), Some((1, 10)));
+        assert_eq!(w.income(HUMAN), 140);
+        // The four refineries have 72 payment ticks between them, but
+        // none has had the 51 powered ticks needed to close a load.
+        assert_eq!(w.tick(), 211);
+        let mut early = w.clone();
+        early.ed_sales.remove(&first).unwrap();
+        early.income[1] += 160;
+        early.credits[1] += 160;
+        assert!(World::restore(w.land().clone(), &early.snapshot()).is_err());
+        w.units.get_mut(&first).unwrap().hp = 0;
+        w.step().unwrap();
+        assert!(w.unit(first).is_none());
+        assert_eq!(w.ed_refining_at(first), None);
+        assert_eq!(w.ed_refining_at(last), Some((1, 11)));
+        assert_eq!(w.income(HUMAN), 145);
+        w = restore(&w);
+        advance(&mut w, 39);
+        assert_eq!(w.ed_refining_at(last), Some((1, 50)));
+        w = restore(&w);
+        w.step().unwrap();
+        assert_eq!(w.ed_refining_at(last), None);
+        assert_eq!(w.income(HUMAN), 18 * 5 + 250);
+        assert_eq!(restore(&w).credits(HUMAN), initial + 340);
+    }
+
+    #[test]
     fn ed_pad_death_rebuild_and_cancel_preserve_payment_and_ids() {
         let game = with_permission(true);
         let mut w = game.world().clone();
@@ -756,7 +848,13 @@ mod tests {
 
     #[test]
     fn dam_interchange() {
-        let mut game = restore(&start());
+        let mut game = restore(&setup(crate::interchange::dam_land(), false));
+        let w = game.world();
+        let [a, b, ..] = w.demolition.as_ref().unwrap().carriers;
+        let p = |x, y| Pos { x, y };
+        let mines = [p(1, 4), p(5, 4)];
+        let [west, east] = mines.map(|at| w.unit_at(at).unwrap().id());
+        let refineries = [p(1, 5), p(4, 5)].map(|at| w.unit_at(at).unwrap().id());
         let mut tape = Recorder::start(Vec::new(), &game).unwrap();
         let mut source = OrderSource::new(MachineId(1), game.next_sequences()[1]).unwrap();
         let mut trace = Vec::new();
@@ -779,6 +877,20 @@ mod tests {
                         .unwrap()
                         .id;
                     vec![Command::Attack { unit, target }]
+                }
+                // Both routes must be issued before the dam sequence
+                // locks controls. Mining started at the opening tick.
+                100 => [(a, p(0, 4)), (b, p(5, 5))]
+                    .map(|(unit, to)| Command::Move { unit, to })
+                    .into(),
+                160 => {
+                    assert_eq!(w.ed_mining_at(west), Some((160, 8)));
+                    assert_eq!(w.ed_mining_at(east), Some((160, 3)));
+                    [a, b]
+                        .into_iter()
+                        .zip(mines)
+                        .map(|(unit, at)| Command::Harvest { unit, at })
+                        .collect()
                 }
                 455 => [7, 8]
                     .into_iter()
@@ -812,6 +924,12 @@ mod tests {
                 200 => {
                     assert_eq!(goal(&game).timers(), [20, 0, 13064, 0]);
                     assert!(!goal(&game).controls());
+                    // Pickup on 192, unload on 193, then seven payments
+                    // per refinery, including the final three-unit load.
+                    for id in refineries {
+                        assert_eq!(game.world().ed_refining_at(id), Some((1, 7)));
+                    }
+                    assert_eq!(game.world().income(HUMAN), 70);
                     mid = game.save();
                     game = restore(&game);
                 }
@@ -820,6 +938,12 @@ mod tests {
         }
         assert_eq!(goal(&game).goals(), [1; 3]);
         assert_eq!(goal(&game).result_tick(), Some(554));
+        assert_eq!(game.world().income(HUMAN), 500);
+        assert!(
+            refineries
+                .into_iter()
+                .all(|id| game.world().ed_refining_at(id).is_none())
+        );
         let recording = tape.finish().unwrap();
         let saved = restore(&game).save();
         let mut replayed = Vec::new();

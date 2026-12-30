@@ -73,6 +73,8 @@ pub(super) fn help(goal: Ed6, player: Player, selected: Option<&Unit>) -> &'stat
         "SPACE ADVANCE   ENTER RUN/PAUSE   HOME CENTER"
     } else if player != HUMAN {
         "2 ARMY   3 SUPPORT   5 VISIBLE TARGET   RMB MOVE OR ATTACK"
+    } else if let Some(hint) = super::ed1::economy_help(selected) {
+        hint
     } else if goal.goals()[0] == 1 {
         "7 NEXT TRUCK   5 NEXT SITE   PARK ONE TRUCK AT EACH MARKER"
     } else if selected.is_some_and(Unit::is_factory) {

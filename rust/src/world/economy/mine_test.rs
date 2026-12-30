@@ -55,7 +55,7 @@ fn destruction_before_extraction_does_not_charge_a_lost_load() {
     let mut w = completed_mine();
     advance(&mut w, 159);
     destroy(&mut w, Building::Mine);
-    assert_eq!(w.ed_mine.abandoned, 0);
+    assert_eq!(w.ed_losses.mined, 0);
     assert_eq!(w.resources(VEIN), 11);
     let mut w = resume(&w);
     build(&mut w, Building::Mine, MINE);
@@ -72,22 +72,30 @@ fn rejected(w: &World) {
 #[test]
 fn restore_checks_mine_time_load_size_and_losses_against_completed_sites() {
     let mut w = completed_mine();
-    w.ed_mine.progress = 159;
+    let id = w.ore_sites().find(|s| s.1 == Building::Mine).unwrap().0;
+    w.ed_mines.insert(
+        id,
+        Mine {
+            progress: 159,
+            target: Some(VEIN),
+            ore: 0,
+        },
+    );
     rejected(&w);
-    w.ed_mine.progress = 0;
+    w.ed_mines.clear();
     advance(&mut w, 160);
     for (progress, ore) in [(159, 8), (160, 0), (160, 3), (192, 8), (193, 8)] {
         let mut early = w.clone();
-        early.ed_mine.progress = progress;
-        early.ed_mine.ore = ore;
+        early.ed_mines.get_mut(&id).unwrap().progress = progress;
+        early.ed_mines.get_mut(&id).unwrap().ore = ore;
         rejected(&early);
     }
     // The ore and elapsed time balance, but the only mine is still alive.
     let mut lost = w.clone();
-    lost.ed_mine.lose();
+    lost.ed_losses.mine(lost.ed_mines.remove(&id));
     rejected(&lost);
     destroy(&mut w, Building::Mine);
-    assert_eq!(resume(&w).ed_mine.abandoned, 1);
-    w.ed_mine.abandoned = 0;
+    assert_eq!(resume(&w).ed_losses.mined, 1);
+    w.ed_losses.mined = 0;
     rejected(&w);
 }

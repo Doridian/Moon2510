@@ -190,7 +190,7 @@ impl Session {
         }
         let game = Self::start_ed6(
             world,
-            params.ed_recipe()?,
+            params.timed_ed_recipe()?,
             points,
             profiles,
             launcher,
