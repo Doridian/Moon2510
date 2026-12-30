@@ -54,12 +54,16 @@ fn shade(depths: [Option<u16>; 4], x: f32, y: f32, lava: bool) -> Color {
     }
 }
 
-fn vertex(c: &mut Canvas, [x, y]: [f32; 2], color: Color) {
+fn emit(c: &mut Canvas, [x, y]: [f32; 2], color: Color, uv: [f32; 2]) {
     c.vertices.push(Vertex {
         pos: [2. * x / c.w - 1., 1. - 2. * y / c.h],
         color,
-        uv: [-1.; 2],
+        uv,
     });
+}
+
+fn vertex(c: &mut Canvas, pos: [f32; 2], color: Color) {
+    emit(c, pos, color, [-1.; 2]);
 }
 
 // A short broken crest. The ends fade out before reaching the next tile.
@@ -244,19 +248,35 @@ pub(super) fn draw(
         let v = if i < 2 { 0. } else { 1. };
         let depths = [Some(d), sides[i], sides[(i + 3) % 4], diagonals[i]];
         let color = shade(depths, f32::from(at.x) + u, f32::from(at.y) + v, lava);
-        ([x + u * size, y + v * size], color)
+        ([u, v], color)
     });
 
+    // Match the C++ 4096-tick loop. Remembered water stays still.
+    let visible = w.visible(player, at);
+    let fraction = if visible {
+        (w.tick() & 4095) as f32 / 4096.
+    } else {
+        0.
+    };
+    let screen = |[u, v]: [f32; 2]| [x + u * size, y + v * size];
+    // Only the opaque water surface uses two negative map coordinates
+    // and carries the animation fraction in the alpha channel.
+    let surface = |c: &mut Canvas, ([u, v], mut color): ([f32; 2], Color)| {
+        let uv = if lava {
+            [-1.; 2]
+        } else {
+            color[3] = fraction;
+            [-2. - (f32::from(at.x) + u), -2. - (f32::from(at.y) + v)]
+        };
+        emit(c, screen([u, v]), color, uv);
+    };
     if size < 16. {
         for i in [0, 1, 2, 0, 2, 3] {
-            vertex(c, corners[i].0, corners[i].1);
+            surface(c, corners[i]);
         }
         return;
     }
-    // Match the C++ 4096-tick loop. Remembered water stays still.
-    let visible = w.visible(player, at);
-    let tick = if visible { w.tick() & 4095 } else { 0 };
-    let phase = tick as f32 * (TAU / 4096.);
+    let phase = fraction * TAU;
     let px = f32::from(at.x) + 0.5;
     let py = f32::from(at.y) + 0.5;
     let wave = if lava {
@@ -277,9 +297,9 @@ pub(super) fn draw(
         }
     }
     for i in 0..4 {
-        vertex(c, corners[i].0, corners[i].1);
-        vertex(c, corners[(i + 1) % 4].0, corners[(i + 1) % 4].1);
-        vertex(c, [x + 0.5 * size, y + 0.5 * size], center);
+        surface(c, corners[i]);
+        surface(c, corners[(i + 1) % 4]);
+        surface(c, ([0.5; 2], center));
     }
 
     if !lava {
@@ -317,8 +337,8 @@ pub(super) fn draw(
         if side != Some(0) {
             continue;
         }
-        let [a, b] = corners[i].0;
-        let [u, v] = corners[(i + 1) % 4].0;
+        let [a, b] = screen(corners[i].0);
+        let [u, v] = screen(corners[(i + 1) % 4].0);
         let (dx, dy) = (u - a, v - b);
         let t = 0.42 + 0.16 * sample();
         let inset = 0.055 + 0.015 * wave;
@@ -368,7 +388,8 @@ mod tests {
 
     #[test]
     fn adjacent_tiles_share_colors_and_low_zoom_uses_just_two_triangles() -> crate::Result<()> {
-        let w = lake()?;
+        let mut w = lake()?;
+        w.step()?;
         for size in [10., 16., 60.] {
             let mut a = Canvas::new(1200, 740);
             let mut b = Canvas::new(1200, 740);
@@ -377,13 +398,30 @@ mod tests {
             if size < 16. {
                 assert_eq!(a.vertices.len(), 6);
             }
+            let count = if size < 16. { 6 } else { 12 };
+            for (tile, x) in [(&a, -13.), (&b, -14.)] {
+                let (water, overlays) = tile.vertices.split_at(count);
+                assert_eq!(water[0].uv, [x, -5.]);
+                assert!(water.iter().all(|v| v.color[3] == 1. / 4096.));
+                if size >= 16. {
+                    assert!(
+                        water
+                            .iter()
+                            .skip(2)
+                            .step_by(3)
+                            .all(|v| v.uv == [x - 0.5, -5.5])
+                    );
+                }
+                // Foam, sand and wavelets keep their ordinary alpha.
+                assert!(overlays.iter().all(|v| v.uv[1] >= -1.));
+            }
             let edge = 2. * size / a.w - 1.;
             let samples = |c: &Canvas| {
                 let mut v: Vec<_> = c
                     .vertices
                     .iter()
                     .filter(|v| v.pos[0] == edge)
-                    .map(|v| (v.pos[1], v.color))
+                    .map(|v| (v.pos[1], v.color, v.uv))
                     .collect();
                 v.sort_by(|a, b| a.0.total_cmp(&b.0));
                 v.dedup();
@@ -556,18 +594,18 @@ mod tests {
         w.enable_fog()?;
         assert!(w.visible(owner, at));
         assert_eq!(depth(&w, owner, at, 0, 1), None);
-        let sample = |w: &World| {
+        let sample = |w: &World, size| {
             let mut c = Canvas::new(1200, 740);
-            draw(&mut c, w, owner, at, [100., 200.], 64.);
+            draw(&mut c, w, owner, at, [100., 200.], size);
             c.vertices
                 .into_iter()
-                .map(|v| (v.pos, v.color))
+                .map(|v| (v.pos, v.color, v.uv))
                 .collect::<Vec<_>>()
         };
-        let before = sample(&w);
-        assert_eq!(sample(&w), before);
+        let before = sample(&w, 64.);
+        assert_eq!(sample(&w, 64.), before);
         w.step()?;
-        assert_ne!(sample(&w), before);
+        assert_ne!(sample(&w, 64.), before);
         w.issue(
             owner,
             Command::Move {
@@ -579,10 +617,18 @@ mod tests {
             w.step()?;
         }
         assert!(w.explored(owner, at) && !w.visible(owner, at));
-        let remembered = sample(&w);
-        assert!(!remembered.is_empty());
+        let frozen = |w: &World| [10., 64.].map(|size| sample(w, size));
+        let remembered = frozen(&w);
+        for (tile, count) in remembered.iter().zip([6, 12]) {
+            assert_eq!(tile[0].2, [-14., -5.]);
+            assert!(
+                tile[..count]
+                    .iter()
+                    .all(|(_, color, uv)| color[3] == 0. && uv[1] <= -2.)
+            );
+        }
         w.step()?;
-        assert_eq!(sample(&w), remembered);
+        assert_eq!(frozen(&w), remembered);
         Ok(())
     }
 

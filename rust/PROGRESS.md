@@ -75,6 +75,20 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Water shading at rules 116
+
+- [The shader](src/display/gpu.rs) uses both negative UV coordinates
+  to identify surface water. The fourth color channel is the fraction
+  of the visible 4096-tick cycle. The shader returns opaque color.
+  Remembered tiles have a fixed phase. Dry land, lava, shore foam,
+  models and ordinary alpha-blended triangles retain their own paths.
+- Linux passed 436 graphics tests, seven Vulkan tests, six CLI export
+  tests and strict Clippy. A GPU check compares the same water before
+  and after a 13×7 pixel pan. A 540-frame Arena export reproduced the
+  previous tick 185 save byte for byte.
+- The [b9440414 graphics job](https://github.com/Doridian/Moon2510/actions/runs/52756011726/job/163284539895)
+  passed on hosted Ubuntu, including the updated Xvfb network test.
+
 ### Battlefield exports and X11 at rules 116
 
 - `--no-hud` fills the offline PNG or frame target without the HUD

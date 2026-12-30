@@ -96,3 +96,84 @@ fn offscreen_triangle_basin_construction_and_fog() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn offscreen_triangle_water_is_opaque_animated_and_anchored_to_the_map() -> Result<()> {
+    let instance = wgpu::Instance::default();
+    let adapter = block_on(instance.request_adapter(&Default::default()))?;
+    let format = TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::new(&adapter, format, None, None)?;
+    // A transparent background exposes any phase accidentally used as alpha.
+    renderer.clear = wgpu::Color {
+        r: 0.,
+        g: 0.,
+        b: 0.,
+        a: 0.,
+    };
+    let target = renderer.capture_target(256, 256, format)?;
+    let mut render = |tick: u16, pan: [usize; 2]| {
+        let mut vertices = Vec::new();
+        // A single 100px water tile at (10, 9), its dry-ground counterpart,
+        // and a plain translucent UI quad. Only the water tile moves.
+        for ([x, y], [u, v], [du, dv], color) in [
+            (
+                [8 + pan[0], 8 + pan[1]],
+                [-12., -11.],
+                [-1., -1.],
+                [0.13, 0.32, 0.4, f32::from(tick) / 4096.],
+            ),
+            ([136, 8], [-12., 9.], [-1., 1.], [0.13, 0.32, 0.4, 1.]),
+            ([8, 136], [-1.; 2], [0.; 2], [1., 0., 0., 0.5]),
+        ] {
+            let corners = [[0., 0.], [1., 0.], [1., 1.], [0., 1.]];
+            for i in [0, 1, 2, 0, 2, 3] {
+                let [a, b] = corners[i];
+                vertices.push(Vertex {
+                    pos: [
+                        (x as f32 + 100. * a) / 128. - 1.,
+                        1. - (y as f32 + 100. * b) / 128.,
+                    ],
+                    color,
+                    uv: [u + a * du, v + b * dv],
+                });
+            }
+        }
+        renderer.draw(&target, &vertices, None)?;
+        read_frame(&renderer, &target)
+    };
+    let first = render(0, [0, 0])?;
+    let later = render(73, [0, 0])?;
+    let shifted = render(73, [13, 7])?;
+    let pixel = |frame: &[u8], x: usize, y: usize| frame.as_chunks::<4>().0[y * 256 + x];
+    let (mut low, mut high) = (u8::MAX, 0);
+    let (mut dry_low, mut dry_high) = (u8::MAX, 0);
+    let mut animated = 0;
+    let mut pan_errors = 0;
+    for y in 10..106 {
+        for x in 10..106 {
+            let a = pixel(&first, x, y);
+            let b = pixel(&later, x, y);
+            let c = pixel(&shifted, x + 13, y + 7);
+            assert_eq!([a[3], b[3], c[3]], [255; 3]);
+            low = low.min(a[2]);
+            high = high.max(a[2]);
+            animated += usize::from(a[2].abs_diff(b[2]) > 3);
+            pan_errors += usize::from(b.iter().zip(c).any(|(p, q)| p.abs_diff(q) > 2));
+            let ground = pixel(&first, x + 128, y);
+            dry_low = dry_low.min(ground[2]);
+            dry_high = dry_high.max(ground[2]);
+            assert_eq!(ground, pixel(&later, x + 128, y));
+            assert_eq!(ground, pixel(&shifted, x + 128, y));
+            assert_eq!(ground[3], 255);
+        }
+    }
+    assert!(high - low > 12, "flat water: blue range {low}..{high}");
+    assert!(dry_high - dry_low > 12, "missing ground detail");
+    assert!(animated > 96 * 96 / 4, "only {animated} pixels changed");
+    assert!(pan_errors < 96, "{pan_errors} pixels drifted during pan");
+    let [r, g, b, alpha] = pixel(&first, 50, 180);
+    assert_eq!((g, b), (0, 0));
+    assert!(r.abs_diff(128) <= 1 && alpha.abs_diff(128) <= 1);
+    Ok(())
+}

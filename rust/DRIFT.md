@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Surface water at rules 116
+
+The Rust water shader shades ripples in map coordinates. The
+4096-tick cycle follows the displayed world. A player who loses
+sight sees still water until the tile becomes visible again.
+Daylight tints the highlights. The existing wavelets, foam, sandy
+banks and lava keep their separate draw paths. Water depth and
+terrain passability stay in the simulation.
+
 ## Battlefield-only replay exports at rules 116
 
 `--no-hud` applies only to PNG and raw frame export. The camera fits

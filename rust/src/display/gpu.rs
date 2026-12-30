@@ -123,6 +123,24 @@ fn ground(base: vec3f, p: vec2f, footprint: f32) -> vec3f {
     return base * (vec3f(1.0 + detail) + vec3f(0.05, 0.01, -0.05) * broad);
 }
 
+// Base water has two negative coordinates. Its fourth color channel
+// carries the fraction of the 4096-tick cycle. The alpha output is opaque.
+// All drift frequencies are whole cycles so frame 4095 flows back into 0.
+fn water(base: vec3f, p: vec2f, phase: f32, footprint: f32) -> vec3f {
+    let t = phase * 6.28318530718;
+    let tide = vec2f(cos(t * 11.0), sin(t * 11.0));
+    let swell = octave(p * vec2f(1.8, 4.0) + 1.45 * tide, footprint * 4.0);
+    let cross = octave(p * vec2f(4.8, 7.5) - 1.8 * tide.yx, footprint * 7.5);
+    let drift = vec2f(sin(t * 23.0), cos(t * 17.0));
+    let bend = 0.85 * swell + 0.45 * cross;
+    let crests = octave(p * vec2f(5.2, 21.0) + vec2f(cross, bend) + drift, footprint * 21.0);
+    let flecks = octave(p * vec2f(11.0, 49.0) + bend - drift.yx, footprint * 49.0);
+    let glint = smoothstep(0.36, 0.96, crests + 0.37 * flecks + 0.14 * cross);
+    let shade = 1.0 + 0.085 * swell + 0.064 * cross + 0.085 * crests + 0.07 * flecks;
+    // Modulate by the lit surface so that highlights recede after dusk.
+    return base * shade + vec3f(0.55, 0.85, 0.95) * base.g * glint * 0.34;
+}
+
 // The last atlas level has one texel per tile. Clamp each bilinear
 // footprint separately before blending levels. A single inset for the
 // coarser level would move the edge as the camera crosses an integer LOD.
@@ -153,6 +171,11 @@ fn paint(v: Varyings) -> vec4f {
     // Ground starts at -2. Plain UI triangles carry -1 and model
     // vertices use a positive tag even for wrapping negative UVs.
     if v.uv.z < -1.5 {
+        if v.uv.y < -1.5 {
+            let pos = -v.uv.xy - vec2f(2.0);
+            let rgb = water(v.color.rgb, pos, v.color.a, max(length(dx), length(dy)));
+            return vec4f(rgb, 1.0);
+        }
         let p = vec2f(-2.0 - v.uv.x, v.uv.y);
         return vec4f(ground(v.color.rgb, p, max(length(dx), length(dy))), v.color.a);
     }
