@@ -102,6 +102,7 @@ impl<'a> Lobby<'a> {
             }
             SkirmishMap::Builders => world.builder_skirmish() && world.factory_race() == Some(2),
             SkirmishMap::Loose | SkirmishMap::Mission => world.generic_skirmish(),
+            SkirmishMap::Placements => world.generic_skirmish() && world.factory_design().is_none(),
         };
         if !matches {
             return Err(invalid("map differs from opening skirmish"));
@@ -511,7 +512,7 @@ mod tests {
                 .is_err()
         );
         let builders = crate::skirmish::builders(3, 12).unwrap();
-        for map in [Mission, Loose, Builders] {
+        for map in [Mission, Loose, Builders, Placements] {
             assert!(
                 Lobby::new(host, &builders)
                     .unwrap()
@@ -545,6 +546,62 @@ mod tests {
             std::thread::sleep(Duration::from_millis(1));
         }
         panic!("settings request did not complete");
+    }
+
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn placement_preview_checks_profiles_and_keeps_guest_slots_free() {
+        use crate::world::{Combat, Pos, Travel, Weapon, World};
+        let opening = |damage| {
+            let mut world = World::new(Land::flat(16, 16).unwrap(), 42);
+            let profile = Combat {
+                max_hp: 100,
+                max_temperature: 0,
+                armor: 0,
+                sight: 3,
+                travel: Travel::vehicle(2),
+                shield: None,
+                electronics: None,
+                weapon: Some(Weapon {
+                    damage,
+                    ..Weapon::test_gun()
+                }),
+            };
+            for id in 0..3 {
+                let at = Pos {
+                    x: 2 + 4 * u16::from(id),
+                    y: 7,
+                };
+                world.spawn_profile(Player(id), at, profile, 100).unwrap();
+            }
+            Session::new(world, 3).unwrap().with_fog().unwrap()
+        };
+        let game = opening(25);
+        let host = MachineId(2);
+        let mut lobby = Lobby::new(host, &game)
+            .unwrap()
+            .with_settings(SkirmishMap::Placements, 42, 80)
+            .unwrap()
+            .with_bots(&[MachineId(1)])
+            .unwrap();
+        let now = Instant::now();
+        let (server, client) = sockets();
+        lobby.enqueue(server, now).unwrap();
+        let query = std::thread::spawn(move || settings::query_settings(client));
+        finish_query(&mut lobby, now);
+        let preview = query.join().unwrap().unwrap();
+        assert_eq!(preview.map, SkirmishMap::Placements);
+        assert_eq!((preview.host, preview.bots, preview.open), (2, 2, 1));
+        assert_eq!((preview.design, preview.factory_slots), (None, 0));
+        assert!(preview.fog && preview.matches(&game));
+        assert!(!preview.matches(&opening(26)));
+        assert!(lobby.open_slots().eq([MachineId(0)]));
+        assert!(
+            Lobby::recovery(host, Recovery::new(&game))
+                .unwrap()
+                .with_settings(SkirmishMap::Placements, 42, 80)
+                .is_err()
+        );
     }
 
     #[test]

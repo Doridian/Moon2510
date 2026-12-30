@@ -65,6 +65,12 @@ The preview shows the actual starting positions, including any
 adjustments to reach dry land. The setup screen verifies the map again
 before starting. Reopen setup if you replace the files.
 
+For the vehicles, ships and factories already placed on a map, add
+`--placements "$WD"` to `--browse "$WD"` or `--mission "$WD" NAME`.
+The setup list counts owners with usable units. A side without a
+factory gets a start pin on a vehicle. This mode uses skirmish
+victory conditions and excludes scripted objectives.
+
 For a construction game with two to four players, add `--builders` to
 `--browse` or `--mission`. Each player starts with a builder and 20,000
 credits. The browser skips maps where it cannot place the selected
@@ -2445,6 +2451,21 @@ differ. The host sends no file names. Use `--mission "$WD" NAME` to pin a
 map or choose one outside the list, and `--land FILE` for a loose map.
 Use manual joins for existing saves and recovery.
 
+For a fresh placement game, supply local parameters on each machine.
+For example, these commands start five sides with one open guest slot.
+Replace the loopback address with the host's LAN address for another
+machine.
+
+```sh
+target/release/moon2510 host 127.0.0.1:2510 --mission "$WD" marenectaris --placements "$WD" --teams 0,1,0,1,1 --bots 2,3,4 --fog
+target/release/moon2510 join 127.0.0.1:2510 --from-host --browse "$WD" --placements "$WD"
+```
+
+The browser compares the entire opening after resolving placements
+and weapons. A mismatch leaves the slot free. Use the same local flags
+with graphical `skirmish` setup to fetch a placement host. For an
+existing recording, save or recovery file, omit `--placements`.
+
 ### Host-controlled bots
 
 Two computers can run a larger skirmish. Set the total number of players
@@ -2627,6 +2648,15 @@ Both systems replay every leg. The combined trace and final save must
 match one uninterrupted local run. The test needs Docker Desktop's
 `host.docker.internal` connection back to a loopback listener.
 It removes the container and scratch files on exit.
+
+To exercise an installed map, run
+`python3 -I tests/live_docker.py --mare "$WD"` with the local Docker
+socket. It copies only `Levels.wd` and `Parameters.wd` from the named
+installation into temporary test directories on the desktop and in
+the container. Four peers and a fifth, host-controlled side play Mare
+Nectaris for 310 ticks. The guests search their own copies of the map
+archive and the host changes twice. This check uses the base archives
+without the update packs.
 
 ### Window and graphics checks
 

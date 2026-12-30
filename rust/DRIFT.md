@@ -10,6 +10,19 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Placement skirmishes in the lobby
+
+The Rust host can now advertise fresh placement starts. The optional
+preview adds map type 6 in the existing 66-byte reply. Older guests
+reject an unknown map type. Use matching builds for automatic joins.
+The actual match still uses TCP 9 and rules 128. Each machine must
+supply its own map and parameters. A guest can have a different path
+or map name as long as the terrain and full starting state agree.
+
+The placement browser counts active owners after deployment filtering.
+Karthago, for example, has six markers but five deployable sides. The
+host preview deliberately excludes saved and recovered sessions.
+
 ## Team stripes on local models
 
 The installed player colors differ from the Rust minimap and health

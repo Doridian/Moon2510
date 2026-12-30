@@ -1,22 +1,34 @@
-"""Four live peers on this host and Linux under Docker Desktop, no game data."""
+"""Four live peers on this host and Linux under Docker Desktop."""
 
 import argparse
 from contextlib import contextmanager
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 import time
+from typing import Optional
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OPENING = ["--teams", "0,1,0,1", "--fog", "--seed", "12"]
 BUILD = ["cargo", "build", "--locked", "--release", "--bin", "moon2510"]
 PORT = 23911
 # (host slot, turn budget). The last host plays through victory.
 LEGS = [(0, 8), (3, 8), (2, 46)]
+
+
+@dataclass(frozen=True)
+class Opening:
+    terrain: tuple = ("--arena",)
+    options: tuple = ("--teams", "0,1,0,1", "--fog", "--seed", "12")
+    host: tuple = ()
+    # None means manual slots. An empty tuple still fetches the preview.
+    guest: Optional[tuple] = None
+    tick: int = 0
 
 
 def build_local():
@@ -76,7 +88,8 @@ def wait_for_host(process, log):
     raise RuntimeError(f"{log.name} did not announce a listening socket\n{text}")
 
 
-def play_leg(folder, clients, published, leg, host, turns, opening, auto_join):
+def play_leg(folder, clients, published, leg, host, turns, opening):
+    auto_join = leg == 0 and opening.guest is not None
     # Even slots run natively. Odd slots run inside the same Linux container.
     jobs = []
 
@@ -85,13 +98,16 @@ def play_leg(folder, clients, published, leg, host, turns, opening, auto_join):
         if auto_join and slot != host:
             # Launch every guest before waiting for any admission. The
             # filename identifies the process, not its assigned seat.
-            args = ["join", address, "--from-host"]
+            args = ["join", address, "--from-host", *opening.guest]
         else:
             args = ["host", address] if slot == host else ["join", address, "--slot", str(slot)]
+            if slot == host:
+                args.extend(opening.host)
+            args.extend(opening.terrain)
             if leg == 0:
-                args.extend(["--arena", *opening])
+                args.extend(opening.options)
             else:
-                args.extend(["--arena", "--recover", f"{leg - 1}-{slot}.resume"])
+                args.extend(["--recover", f"{leg - 1}-{slot}.resume"])
             args.extend(["--host-slot", str(host), "--turns", str(turns)])
         args.extend(["--auto", "--trace", "--record", stem + ".rec",
                      "--save", stem + ".save", "--autosave", stem + ".resume"])
@@ -139,8 +155,8 @@ def play_leg(folder, clients, published, leg, host, turns, opening, auto_join):
             job.wait()
 
 
-def trace_for(client, folder, args):
-    result = subprocess.run([*client, *args, "--arena", "--trace"], cwd=folder,
+def trace_for(client, folder, terrain, args):
+    result = subprocess.run([*client, *args, *terrain, "--trace"], cwd=folder,
                             timeout=60, capture_output=True)
     if result.returncode:
         raise RuntimeError(result.stderr.decode(errors="replace"))
@@ -158,20 +174,35 @@ def repair_start(folder, container):
     start = folder / "repair-mid.save"
     subprocess.run(["docker", "cp", str(start), f"{container}:/game/{start.name}"],
                    check=True, timeout=30)
-    return ["--load", start.name]
+    return Opening(options=("--load", start.name), tick=15)
 
 
-def verify(folder, clients, published_address, opening, end_tick, auto_join):
+def mare_start(folder, container, wd):
+    # The local installation stays outside the source tree. Copy just the
+    # two archives necessary for this test, after compiling the clients.
+    for name in ("Levels.wd", "Parameters.wd"):
+        shutil.copyfile(wd / name, folder / name)
+        subprocess.run(["docker", "cp", str(folder / name), f"{container}:/game/{name}"],
+                       check=True, timeout=30)
+    return Opening(
+        terrain=("--mission", "Levels.wd", "marenectaris"),
+        options=("--placements", "Parameters.wd", "--teams", "0,1,0,1,1", "--fog", "--seed", "12"),
+        host=("--bots", "4"),
+        guest=("--browse", "Levels.wd", "--placements", "Parameters.wd"),
+    )
+
+
+def verify(folder, clients, published_address, opening):
+    end_tick = opening.tick
     native, linux = clients
     budget = sum(turns for _, turns in LEGS)
-    reference = trace_for(native, folder, [
-        "demo", *opening, "--turns", str(budget), "--save", "whole.save",
+    reference = trace_for(native, folder, opening.terrain, [
+        "demo", *opening.options, "--turns", str(budget), "--save", "whole.save",
     ])
     offset = 0
     for leg, (host, turns) in enumerate(LEGS):
         # Recovery explicitly assigns seats again from identical files.
-        play_leg(folder, clients, published_address, leg, host, turns, opening,
-                 auto_join and leg == 0)
+        play_leg(folder, clients, published_address, leg, host, turns, opening)
         for ext in ("trace", "rec", "save", "resume"):
             expected = (folder / f"{leg}-0.{ext}").read_bytes()
             for slot in (1, 2, 3):
@@ -186,7 +217,7 @@ def verify(folder, clients, published_address, opening, end_tick, auto_join):
                     raise RuntimeError(f"{name} differs from slot 0 or is empty")
         trace = (folder / f"{leg}-0.trace").read_bytes()
         for slot, client in enumerate(clients):
-            replay = trace_for(client, folder, ["replay", f"{leg}-{slot}.rec"])
+            replay = trace_for(client, folder, opening.terrain, ["replay", f"{leg}-{slot}.rec"])
             if replay != trace:
                 raise RuntimeError(f"Replay differs on leg {leg}, slot {slot}")
         if not reference.startswith(trace, offset):
@@ -210,10 +241,25 @@ if __name__ == "__main__":
                       help="start from the four-player repair checkpoint at tick 15")
     mode.add_argument("--auto-join", action="store_true",
                       help="open with three concurrent join --from-host guests")
+    mode.add_argument("--mare", type=Path, metavar="WDFILES",
+                      help="use local Levels.wd and Parameters.wd for five sides on Mare Nectaris")
     args = parser.parse_args()
+    if args.mare:
+        endpoint = subprocess.check_output(
+            ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
+            text=True, timeout=15,
+        ).strip()
+        if not all(url.startswith(("unix://", "npipe://"))
+                   for url in (endpoint, os.environ.get("DOCKER_HOST") or endpoint)):
+            parser.error("--mare requires a local Docker socket")
     local = build_local()
     with TemporaryDirectory(prefix="moon-live-") as work:
         with linux_client(args.image) as (remote, published_address, container):
-            opening, start = (repair_start(Path(work), container), 15) if args.repair else (OPENING, 0)
-            verify(Path(work), ([local], remote), published_address, opening, start, args.auto_join)
+            if args.mare:
+                opening = mare_start(Path(work), container, args.mare)
+            elif args.repair:
+                opening = repair_start(Path(work), container)
+            else:
+                opening = Opening(guest=() if args.auto_join else None)
+            verify(Path(work), ([local], remote), published_address, opening)
     print("Four peers, two host changes, all replays, checkpoints and traces matched.")

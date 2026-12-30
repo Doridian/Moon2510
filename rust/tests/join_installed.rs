@@ -1,5 +1,6 @@
 //! Host settings choose the rules. Each peer supplies the installed mission.
 use moon2510::archive::Archive;
+use moon2510::deployment::Deployment;
 use moon2510::parameters::Parameters;
 use moon2510::replay::Replay;
 use moon2510::research::{Mode, Queue};
@@ -23,6 +24,15 @@ enum Join {
     BrowseBuilder,
     BrowseMission,
     HiddenBuilder,
+    BrowsePlacements,
+    PinnedPlacements,
+}
+
+#[derive(Clone, Copy)]
+enum Units {
+    Standard,
+    Builders,
+    Placements,
 }
 
 fn hidden(name: &str) -> bool {
@@ -125,7 +135,7 @@ impl Lobby {
         &self,
         name: &'static str,
         mission: Option<&str>,
-        builders: bool,
+        units: Units,
         args: &[&str],
     ) -> Client {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_moon2510"));
@@ -139,8 +149,14 @@ impl Lobby {
         } else {
             cmd.arg("--browse").arg(&self.wd);
         }
-        if builders {
-            cmd.arg("--builders");
+        match units {
+            Units::Standard => {}
+            Units::Builders => {
+                cmd.arg("--builders");
+            }
+            Units::Placements => {
+                cmd.arg("--placements").arg(&self.wd);
+            }
         }
         let child = cmd
             .args([
@@ -199,6 +215,19 @@ impl Lobby {
             self.pause(&client);
         }
     }
+
+    fn reject_before_admission(&mut self, client: Client, diagnostic: &str) -> io::Result<()> {
+        let name = client.name;
+        self.finish(client, 1);
+        let log = self.log(name);
+        assert!(log.contains(diagnostic), "{log}");
+        assert!(fs::read(self.dir.join(format!("{name}.trace")))?.is_empty());
+        for ext in ["save", "rec", "resume", "resume.part"] {
+            assert!(!self.dir.join(format!("{name}.{ext}")).exists());
+        }
+        assert!(!self.log("host").contains("Accepted slot"));
+        Ok(())
+    }
 }
 
 #[test]
@@ -225,13 +254,48 @@ fn installed_hidden_map_needs_an_explicit_mission() -> Result<(), Box<dyn std::e
     exercise(Join::HiddenBuilder)
 }
 
+#[test]
+#[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
+fn installed_placement_join_browses_for_mare_nectaris() -> Result<(), Box<dyn std::error::Error>> {
+    exercise(Join::BrowsePlacements)
+}
+
+#[test]
+#[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
+fn installed_placement_join_pins_aegean_sea() -> Result<(), Box<dyn std::error::Error>> {
+    exercise(Join::PinnedPlacements)
+}
+
 fn exercise(case: Join) -> Result<(), Box<dyn std::error::Error>> {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").ok_or("missing MOON_WD")?)?;
     let data = Archive::open(&wd)?;
-    let browse = matches!(case, Join::BrowseBuilder | Join::BrowseMission);
-    let builders = !matches!(case, Join::BrowseMission);
-    let params = builders.then(|| data.parameters()).transpose()?;
-    let (name, mut game, other) = missions(&data, params.as_ref(), case)?;
+    let browse = matches!(
+        case,
+        Join::BrowseBuilder | Join::BrowseMission | Join::BrowsePlacements
+    );
+    let units = match case {
+        Join::BrowseMission => Units::Standard,
+        Join::BrowsePlacements | Join::PinnedPlacements => Units::Placements,
+        _ => Units::Builders,
+    };
+    let params = matches!(units, Units::Builders)
+        .then(|| data.parameters())
+        .transpose()?;
+    let teams: &[u8] = match case {
+        Join::BrowsePlacements => &[15, 3, 2, 1, 0],
+        Join::PinnedPlacements => &[15, 3, 2, 1],
+        _ => &[15, 3],
+    };
+    let (name, mut game, other) = if matches!(units, Units::Placements) {
+        let name = if browse { "marenectaris" } else { "aegeansea" };
+        let (mission, land) = data.mission(name)?;
+        let deployment = Deployment::read(land, &mission, &data.parameters()?, SEED)?;
+        let game = deployment.start(teams.len().try_into()?)?;
+        // An ordinary mission with the same terrain cannot reproduce the roster.
+        (name, game, Some(name))
+    } else {
+        missions(&data, params.as_ref(), case)?
+    };
     let design = if let Some(params) = &params {
         let queue = Queue::new(2, Mode::Skirmish)?;
         let design = params
@@ -243,7 +307,7 @@ fn exercise(case: Join) -> Result<(), Box<dyn std::error::Error>> {
     } else {
         None
     };
-    let reference = game.with_teams(&[15, 3])?.with_fog()?;
+    let reference = game.with_teams(teams)?.with_fog()?;
     let dir = std::env::temp_dir().join(format!(
         "moon-join-installed-{case:?}-{}",
         std::process::id()
@@ -256,6 +320,16 @@ fn exercise(case: Join) -> Result<(), Box<dyn std::error::Error>> {
     };
     let seed = SEED.to_string();
     let turns = TURNS.to_string();
+    let players = teams.len().to_string();
+    let bots = (2..teams.len())
+        .map(|slot| slot.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    let teams = teams
+        .iter()
+        .map(u8::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
     let mut flags = vec![
         "host",
         "127.0.0.1:0",
@@ -264,34 +338,37 @@ fn exercise(case: Join) -> Result<(), Box<dyn std::error::Error>> {
         "--seed",
         &seed,
         "--teams",
-        "15,3",
+        &teams,
         "--fog",
         "--turns",
         &turns,
     ];
+    if !bots.is_empty() {
+        flags.extend(["--players", &players, "--bots", &bots]);
+    }
     if let Some(design) = design {
         flags.extend(["--factory-design", design.hull, design.weapon]);
     }
-    let mut host = lobby.launch("host", Some(name), builders, &flags);
+    let mut host = lobby.launch("host", Some(name), units, &flags);
     let address = lobby.address(&mut host);
     let join = ["join", address.as_str(), "--from-host"];
-    let (wrong_builders, diagnostic) = match case {
-        Join::PinnedBuilder => (true, "Terrain differs"),
-        Join::BrowseBuilder => (false, "Add --builders"),
-        Join::BrowseMission => (true, "Omit --builders"),
-        Join::HiddenBuilder => (true, "No local skirmish map matches"),
+    let (wrong_units, diagnostic) = match case {
+        Join::PinnedBuilder => (Units::Builders, "Terrain differs"),
+        Join::BrowseBuilder => (Units::Standard, "Add --builders"),
+        Join::BrowseMission => (Units::Builders, "Omit --builders"),
+        Join::HiddenBuilder => (Units::Builders, "No local skirmish map matches"),
+        Join::BrowsePlacements | Join::PinnedPlacements => (Units::Standard, "--placements"),
     };
-    let wrong = lobby.launch("wrong", other, wrong_builders, &join);
-    lobby.finish(wrong, 1);
-    let log = lobby.log("wrong");
-    assert!(log.contains(diagnostic), "{log}");
-    assert!(fs::read(lobby.dir.join("wrong.trace"))?.is_empty());
-    for ext in ["save", "rec", "resume", "resume.part"] {
-        assert!(!lobby.dir.join(format!("wrong.{ext}")).exists());
+    let wrong = lobby.launch("wrong", other, wrong_units, &join);
+    lobby.reject_before_admission(wrong, diagnostic)?;
+    if matches!(case, Join::PinnedPlacements) {
+        // Both placements support four players. A valid local deployment
+        // on the wrong terrain must still fail before admission.
+        let other = lobby.launch("other", Some("marenectaris"), Units::Placements, &join);
+        lobby.reject_before_admission(other, "Terrain differs")?;
     }
-    assert!(!lobby.log("host").contains("Accepted slot"));
 
-    let guest = lobby.launch("guest", (!browse).then_some(name), builders, &join);
+    let guest = lobby.launch("guest", (!browse).then_some(name), units, &join);
     lobby.finish(guest, 0);
     lobby.finish(host, 0);
     // The wrong map should have failed locally before guest admission.
@@ -310,6 +387,16 @@ fn exercise(case: Join) -> Result<(), Box<dyn std::error::Error>> {
     }
     let (mut game, mut replay) = Replay::open(reference.world().land().clone(), tape.as_slice())?;
     assert_eq!(game.save(), reference.save());
+    if matches!(case, Join::BrowsePlacements) {
+        // All three placed LCUFG3 units carry four linked launchers.
+        assert_eq!(
+            game.world()
+                .units()
+                .filter(|u| u.linked_guns() == 4)
+                .count(),
+            3
+        );
+    }
     for _ in 0..TURNS {
         assert!(replay.advance(&mut game)?.is_some());
     }

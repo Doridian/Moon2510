@@ -176,6 +176,134 @@ fn mission<'a>(opts: &'a Options, dir: &str) -> &'a str {
 
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placement_setup_counts_usable_owners_and_verifies_mare_nectaris() -> Result<()> {
+    let dir = std::env::var("MOON_WD")?;
+    // Karthago has six start markers, but only five deployable owners.
+    let mut single = setup(&["--mission", &dir, "x_karthago", "--placements", &dir])?;
+    assert_eq!(single.catalog.capacity(), 5);
+    single.change(1, false)?;
+    assert_eq!(single.opts.players, Some(5));
+    single.change(1, true)?;
+    assert_eq!(single.opts.players, Some(2));
+
+    let name = "marenectaris";
+    let host = setup(&[
+        "--mission",
+        &dir,
+        name,
+        "--placements",
+        &dir,
+        "--teams",
+        "4,8,4,8,4",
+        "--seed",
+        "712",
+        "--turns",
+        "137",
+        "--fog",
+    ])?;
+    assert!(host.value(0).ends_with(" / Placements"));
+    let expected = host.game.save();
+    assert_eq!(host.game.world().units().count(), 29);
+    assert_eq!(host.launch_data()?.unwrap().game().save(), expected);
+    let settings = HostSettings {
+        map: SkirmishMap::Placements,
+        count: 5,
+        host: 1,
+        open: 0b11101,
+        bots: 0,
+        teams: host.opts.teams.clone(),
+        seed: 712,
+        turns: 137,
+        fog: true,
+        design: None,
+        factory_slots: 0,
+        terrain: host.terrain,
+        checksum: u64::from_le_bytes(*expected.last_chunk::<8>().unwrap()),
+    };
+    assert!(settings.matches(&host.game));
+
+    // A host cannot opt a local standard game into loading parameters.
+    let mut standard = setup(&["--mission", &dir, name])?;
+    edit(&mut standard, &[KeyN, ArrowRight]);
+    let before = standard.game.save();
+    assert!(
+        standard
+            .adopt_settings(&settings)
+            .unwrap_err()
+            .to_string()
+            .contains("--placements")
+    );
+    assert!(standard.opts.placements.is_none());
+    assert_eq!(standard.game.save(), before);
+
+    let mut guest = setup(&[
+        "--browse",
+        &dir,
+        "--placements",
+        &dir,
+        "--seed",
+        "711",
+        "--turns",
+        "29",
+    ])?;
+    edit(&mut guest, &[KeyN, ArrowRight]);
+    let original = guest.game.save();
+    let original_map = guest.catalog.choices(2);
+    for bad in [
+        HostSettings {
+            map: SkirmishMap::Mission,
+            ..settings.clone()
+        },
+        HostSettings {
+            map: SkirmishMap::Builders,
+            ..settings.clone()
+        },
+        HostSettings {
+            checksum: settings.checksum ^ 1,
+            ..settings.clone()
+        },
+    ] {
+        assert!(guest.adopt_settings(&bad).is_err());
+        let opts = guest.network.as_ref().unwrap().options(&guest.opts)?;
+        assert_eq!(opts.placements.as_ref(), Some(&dir));
+        assert_eq!((opts.host_slot, opts.slot), (Some(0), Some(1)));
+        assert_eq!((opts.seed, opts.turns), (Some(711), Some(29)));
+        assert!(opts.teams.is_none() && !opts.fog && !opts.builders);
+        assert_eq!(guest.catalog.choices(2), original_map);
+        assert_eq!(guest.game.save(), original);
+    }
+
+    guest.adopt_settings(&settings)?;
+    let opts = guest.network.as_ref().unwrap().options(&guest.opts)?;
+    assert_eq!(opts.placements.as_ref(), Some(&dir));
+    assert_eq!((opts.host_slot, opts.slot), (Some(1), Some(0)));
+    assert_eq!((opts.seed, opts.turns), (Some(712), Some(137)));
+    assert_eq!(opts.teams, host.opts.teams);
+    assert_eq!(opts.players, Some(5));
+    assert!(opts.fog && !opts.builders);
+    assert!(
+        mission(&opts, &dir)
+            .to_ascii_lowercase()
+            .ends_with("marenectaris.mis")
+    );
+    assert_eq!(guest.game.save(), expected);
+    assert_eq!(guest.launch_data()?.unwrap().game().save(), expected);
+    // A failed refresh also keeps the already verified roster and slots.
+    let mut changed = settings.clone();
+    changed.seed ^= 1;
+    changed.open = 0b10000;
+    assert!(guest.adopt_settings(&changed).is_err());
+    let after = guest.network.as_ref().unwrap().options(&guest.opts)?;
+    assert_eq!(
+        (after.slot, after.host_slot, after.seed),
+        (opts.slot, opts.host_slot, opts.seed)
+    );
+    assert_eq!(guest.game.save(), expected);
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
 fn browse_guest_finds_another_installed_map_and_navigates_from_the_verified_match() -> Result<()> {
     let dir = std::env::var("MOON_WD")?;
     let mut guest = setup(&["--browse", &dir, "--seed", "711", "--turns", "29"])?;

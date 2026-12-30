@@ -668,7 +668,12 @@ impl Picker for Setup {
         if let Some(draft) = &self.draft {
             return draft.draw(c, [x, y], self.error.as_deref());
         }
-        c.text(x + 40., y + 35., "SKIRMISH", 3.4, PAPER);
+        let title = if self.opts.placements.is_some() {
+            "PLACEMENT SKIRMISH"
+        } else {
+            "SKIRMISH"
+        };
+        c.text(x + 40., y + 35., title, 3.4, PAPER);
         self.draw_design(c, x, y);
         c.text(x + 40., y + 78., "UP/DOWN SELECT    < > CHANGE", 1.5, CYAN);
         let can_cycle = self.catalog.can_cycle(self.opts.players.unwrap_or(2));
@@ -710,12 +715,16 @@ impl Picker for Setup {
             );
         }
         let isolated = self.game.finished();
-        let hint = if isolated && self.opts.bots.is_empty() {
+        let hint = if isolated && self.opts.placements.is_some() {
+            "These placed units cannot contest the map."
+        } else if isolated && self.opts.bots.is_empty() {
             "Separated by water. Press N, choose Join, then F."
         } else if isolated {
             "Opposing forces are separated by water."
         } else if self.opts.builders && self.external() {
             "Builders start on connected land near ore."
+        } else if self.opts.placements.is_some() {
+            "Start with the units placed on this map."
         } else if can_cycle {
             "Map arrows skip levels with too few starts."
         } else if matches!(self.opts.map, Map::Loose(_)) {
@@ -739,6 +748,12 @@ impl Picker for Setup {
         } else {
             let note = if self.opts.builders && self.external() {
                 format!("Terrain {:016x}    2 to 4 builders", self.terrain)
+            } else if self.opts.placements.is_some() {
+                format!(
+                    "Terrain {:016x}    {} usable slots",
+                    self.terrain,
+                    self.catalog.capacity()
+                )
             } else if matches!(self.opts.map, Map::Loose(_)) {
                 format!("Terrain {:016x}    Up to 16 players", self.terrain)
             } else if self.external() {

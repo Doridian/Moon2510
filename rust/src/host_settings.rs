@@ -48,6 +48,7 @@ pub(super) fn inspect(addr: &str) -> Result<()> {
         SkirmishMap::Loose => "local land",
         SkirmishMap::Mission => "installed mission",
         SkirmishMap::Builders => "installed builders",
+        SkirmishMap::Placements => "installed placements",
     };
     writeln!(out, "Map      {map}")?;
     writeln!(out, "Terrain  {:016x}", info.terrain)?;
@@ -102,7 +103,7 @@ pub(super) fn fetch(opts: &mut Options, progress: &Progress) -> Result<HostSetti
     if let Map::Browse(path) = &opts.map {
         check_variant(opts, &info)?;
         progress.update(|s| s.message = "Finding local skirmish map".into())?;
-        let maps = catalog(path, opts.builders, progress)?;
+        let maps = catalog(path, opts.builders, opts.placements.as_deref(), progress)?;
         let (_, matched, _) = locate(opts, &info, &maps, None, progress)?;
         *opts = matched;
     } else {
@@ -122,18 +123,19 @@ pub(super) fn apply(opts: &mut Options, settings: &HostSettings) -> Result<()> {
     if settings.open == 0 {
         return Err("No guest slots are currently available.".into());
     }
+    check_placements(opts, settings)?;
     // Local files are never selected by a remote name. Retain the
     // active catalogue and its capacity when using installed maps.
     match (settings.map, &opts.map) {
         (SkirmishMap::Arena, Map::Flat | Map::Arena) => opts.map = Map::Arena,
         (SkirmishMap::Flat | SkirmishMap::Basin, Map::Flat | Map::Arena) => opts.map = Map::Flat,
         (SkirmishMap::Loose, Map::Loose(_)) => {}
-        (SkirmishMap::Mission, Map::Mission(..)) if !opts.builders => {}
+        (SkirmishMap::Mission | SkirmishMap::Placements, Map::Mission(..)) if !opts.builders => {}
         (SkirmishMap::Builders, Map::Mission(..)) if opts.builders => {}
         (SkirmishMap::Builders, _) => {
             return Err("Select the host map with --builders and retry.".into());
         }
-        (SkirmishMap::Mission | SkirmishMap::Loose, _) => {
+        (SkirmishMap::Mission | SkirmishMap::Placements | SkirmishMap::Loose, _) => {
             return Err("Select the host map locally and retry.".into());
         }
         _ => return Err("Open a built-in skirmish map and retry.".into()),
@@ -180,9 +182,15 @@ pub(crate) struct Entry {
 pub(crate) fn catalog(
     dir: &std::path::Path,
     builders: bool,
+    placements: Option<&str>,
     progress: &Progress,
 ) -> Result<Vec<Entry>> {
     let data = crate::archive(dir)?;
+    let params = if let Some(path) = placements {
+        Some(crate::archive(path)?.parameters()?)
+    } else {
+        None
+    };
     let mut entries = Vec::new();
     for name in data.missions() {
         progress.check()?;
@@ -197,7 +205,14 @@ pub(crate) fn catalog(
         let Ok((mission, land)) = data.mission(name) else {
             continue;
         };
-        let capacity = if builders {
+        let terrain = terrain_id(&land);
+        let capacity = if let Some(params) = &params {
+            // A marker does not guarantee a deployable vehicle or factory.
+            let Ok(roster) = crate::Deployment::read(land, &mission, params, 0) else {
+                continue;
+            };
+            roster.slots().len().min(16) as u8
+        } else if builders {
             4
         } else {
             mission.starts().len().min(16) as u8
@@ -206,7 +221,7 @@ pub(crate) fn catalog(
             entries.push(Entry {
                 name: name.to_owned(),
                 capacity,
-                terrain: terrain_id(&land),
+                terrain,
             });
         }
     }
@@ -214,9 +229,21 @@ pub(crate) fn catalog(
     Ok(entries)
 }
 
+fn check_placements(opts: &Options, info: &HostSettings) -> Result<()> {
+    match (info.map, opts.placements.is_some()) {
+        (SkirmishMap::Placements, true) if !opts.builders => Ok(()),
+        (SkirmishMap::Placements, _) => Err(
+            "Host uses placed units. Supply --placements PARAMS with --browse or --mission.".into(),
+        ),
+        (_, true) => Err("Host does not use placed units. Omit --placements and retry.".into()),
+        _ => Ok(()),
+    }
+}
+
 fn check_variant(opts: &Options, info: &HostSettings) -> Result<()> {
+    check_placements(opts, info)?;
     match info.map {
-        SkirmishMap::Mission if !opts.builders => Ok(()),
+        SkirmishMap::Mission | SkirmishMap::Placements if !opts.builders => Ok(()),
         SkirmishMap::Builders if opts.builders => Ok(()),
         SkirmishMap::Mission => Err("Host uses standard units. Omit --builders and retry.".into()),
         SkirmishMap::Builders => Err("Host uses construction. Add --builders and retry.".into()),

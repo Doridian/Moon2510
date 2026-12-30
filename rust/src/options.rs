@@ -5,7 +5,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 skirmish             Set up local or network play (requires graphics)
                                 Defaults to --arena. Builders default to the basin.
                                 Choose terrain with --browse, --mission or --land.
-                                For --builders use --browse WDFILES or --mission WDFILES NAME.
+                                Use --builders or --placements PARAMS with --browse or --mission.
                                 Use --autosave or --recover to open network setup.
                                 Use --load FILE to resume a checkpoint.
                                 For --load or --recover, specify the original terrain or
@@ -25,7 +25,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 Built-in maps are automatic. Use --land FILE for loose terrain.
                                 Use --browse WDFILES to find the hosted map locally or
                                 --mission WDFILES NAME to specify it. Add --builders
-                                for installed builder missions in either case.
+                                for construction games or --placements PARAMS for placed units.
   moon2510 replay FILE          Verify a recording, optionally showing a range of ticks.
                                 Use equal --from-tick and --to-tick values with --save FILE
                                 to extract a checkpoint at that tick.
@@ -429,7 +429,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             || matches!(opts.mode, Mode::Join(_) | Mode::Replay(_))
             || matches!(
                 flag.as_str(),
-                "--factory-design" | "--factory-slots" | "--browse"
+                "--factory-design" | "--factory-slots" | "--browse" | "--placements"
             );
         let mut value = || {
             args.next()
@@ -438,6 +438,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         };
         match flag.as_str() {
             // Skirmish setup shares these options with direct launches.
+            "--placements" if opts.placements.is_none() => opts.placements = Some(value()?),
             "--builders" if !opts.builders => opts.builders = true,
             "--factory-design" if opts.factory_design.is_none() => {
                 opts.factory_design = Some([value()?, value()?]);
@@ -718,7 +719,6 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--slot" if opts.slot.is_none() || matches!(opts.mode, Mode::Join(_)) => {
                 opts.slot = Some(value()?.parse()?)
             }
-            "--placements" => opts.placements = Some(value()?),
             "--auto" => opts.auto = true,
             "--detour" => opts.detour = true,
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
@@ -786,7 +786,6 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     if from_host {
         if opts.load.is_some()
             || opts.recover.is_some()
-            || opts.placements.is_some()
             || !matches!(
                 opts.map,
                 Map::Flat | Map::Loose(_) | Map::Mission(..) | Map::Browse(_)
@@ -929,11 +928,12 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         return Err("--select needs --campaign WDFILES SCRIPT".into());
     }
     if opts.placements.is_some()
-        && (!matches!(opts.map, Map::Mission(..))
-            || opts.load.is_some()
-            || matches!(opts.mode, Mode::Replay(_)))
+        && (!fresh
+            || opts.builders
+            || !(matches!(opts.map, Map::Mission(..))
+                || (opts.setup || from_host) && matches!(opts.map, Map::Browse(_))))
     {
-        return Err("--placements needs a new match with --mission".into());
+        return Err("--placements requires a new --mission or a skirmish or --from-host map search without --builders".into());
     }
     if picker && (!opts.window || !matches!(opts.mode, Mode::Play | Mode::Demo)) {
         return Err(
@@ -1568,7 +1568,8 @@ mod tests {
             "--browse",
             "--browse data --recover old --players 2",
             "--recover old --browse data --fog",
-            "--mission data map --placements params",
+            "--placements params",
+            "--mission data map --placements params --placements other",
             "--browse data --teams 0,1 --players 3",
             "--campaign data name",
             "--ed1 data",
@@ -1844,7 +1845,7 @@ mod tests {
             ("--players 2", "--recover already specifies"),
             ("--seed 2510", "--recover already specifies"),
             ("--load save", "--recover already specifies"),
-            ("--placements units", "does not accept --placements"),
+            ("--placements units", "--recover already specifies"),
         ] {
             let args = format!("--recover state {preset}");
             let error = parse(
@@ -2030,6 +2031,32 @@ mod tests {
     }
 
     #[test]
+    fn placed_rosters_use_local_parameters_on_setup_and_automatic_join() {
+        for map in ["--mission dir map", "--browse dir"] {
+            for args in [
+                format!("{map} --placements params"),
+                format!("--placements params {map}"),
+            ] {
+                let guest = format!("addr --from-host {args}");
+                let opts =
+                    parse("join".into(), guest.split_whitespace().map(str::to_owned)).unwrap();
+                assert!(opts.settings == Source::Query && !opts.builders);
+                assert_eq!(opts.placements.as_deref(), Some("params"));
+                #[cfg(feature = "graphics")]
+                {
+                    let opts = parse(
+                        "skirmish".into(),
+                        args.split_whitespace().map(str::to_owned),
+                    )
+                    .unwrap();
+                    assert!(opts.setup && !opts.builders);
+                    assert_eq!(opts.placements.as_deref(), Some("params"));
+                }
+            }
+        }
+    }
+
+    #[test]
     fn from_host_rejects_match_overrides_in_either_order() {
         for flag in [
             "--teams 0,1",
@@ -2042,7 +2069,9 @@ mod tests {
             "--builders",
             "--builders --land map.lnd",
             "--builders --mission dir map --factory-design hull gun",
-            "--mission dir map --placements params",
+            "--placements params",
+            "--placements params --land map.lnd",
+            "--builders --browse dir --placements params",
             "--bots 1",
             "--load save",
             "--recover state",

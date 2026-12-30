@@ -310,8 +310,15 @@ fn start_lobby<'a>(
 // Advertise settings only for freshly generated skirmishes. A save at
 // tick zero can still contain a different roster or deployment.
 fn fresh_map(opts: &options::Options) -> Option<SkirmishMap> {
-    if opts.load.is_some() || opts.recover.is_some() || opts.placements.is_some() {
+    if opts.load.is_some() || opts.recover.is_some() {
         return None;
+    }
+    if opts.placements.is_some() {
+        return (matches!(opts.map, Map::Mission(..))
+            && !opts.builders
+            && opts.factory_design.is_none()
+            && opts.factory_slots == 0)
+            .then_some(SkirmishMap::Placements);
     }
     match opts.map {
         Map::Flat if opts.builders => Some(SkirmishMap::Basin),
@@ -1144,8 +1151,10 @@ fn prepare_observed(
         Map::Surface(_, kind) => Some(kind),
         _ => None,
     };
+    // Frozen setup already supplied the simulation. Keep the mission name
+    // as a hint for the renderer's checked roster lookup in that case.
     #[cfg(feature = "graphics")]
-    let want_visuals = surface.is_some() || opts.placements.is_some();
+    let want_visuals = surface.is_some() || (opts.placements.is_some() && input.is_none());
     #[cfg(feature = "graphics")]
     let stock_member = match &opts.map {
         Map::Mission(_, name) if !builders && !want_visuals => Some(name.clone()),

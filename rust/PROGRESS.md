@@ -75,6 +75,27 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Placement lobbies at rules 128
+
+- Host and guests can use `--placements "$WD"` with a pinned mission.
+  The setup screen and `join --from-host` can search with `--browse`.
+  Setup counts usable owners and displays a vehicle marker for a side
+  without a factory. A stale or mismatched opening cannot claim a slot.
+- The optional lobby query adds map type 6, keeping the existing
+  66-byte reply. No path or mission name travels between machines.
+  Explicitly request placements on each side. A saved game already
+  contains its roster.
+- All six installed joins, three placement and setup checks, strict
+  Clippy, 1,164 headless tests, 583 graphics tests, 20 Metal checks
+  and nine screenshot checks passed on Mac. The four-peer
+  `--mare "$WD"` test matched through tick 310, with host changes
+  at 40 and 80 and a fifth side run by the current host. Tested
+  Mac with Docker Linux ARM64 and emulated Linux x86-64 using the
+  base Levels.wd and Parameters.wd. The repair test also passed.
+- Downloaded the Windows and Linux outputs from
+  [rules 127](https://github.com/Doridian/Moon2510/actions/runs/52854172771).
+  All 399 files per platform matched the local Mac set.
+
 ### Consistent team colors at rules 128
 
 - Player 2 had gold markers and green stripes on the LCUMO1.

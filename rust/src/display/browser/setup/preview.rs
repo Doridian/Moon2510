@@ -23,6 +23,8 @@ fn starts(game: &Session, center: [f32; 2], extent: f32) -> Vec<Start> {
             world
                 .units()
                 .find(|u| u.player() == slot && (u.is_factory() || u.is_builder()))
+                // A placement slot can consist entirely of mobile units.
+                .or_else(|| world.units().find(|u| u.player() == slot))
         })
         .map(|u| Start {
             slot: u.player(),
@@ -266,7 +268,7 @@ mod tests {
         let builders = skirmish::builders(4, 12)?.with_fog()?;
         let full = skirmish::start_match(Land::flat(64, 64)?, 16, None, 12)?
             .with_teams(&[0, 0, 15, 15, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7])?;
-        for game in [duel, builders, full] {
+        for game in [duel, builders, full, crate::terminal::ship_fixture()?] {
             let world = game.world();
             assert_eq!(starts(&game, [0., 0.], 256.).len(), world.players().count());
             let mut c = Canvas::new(800, 500);

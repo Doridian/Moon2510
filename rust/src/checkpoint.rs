@@ -87,7 +87,7 @@ impl Input {
 pub(super) fn locate(dir: &Path, id: u64, progress: &Progress) -> Result<Map> {
     // A checkpoint already contains all units and starts. Multiple
     // missions on the same terrain need no opening reconstruction.
-    let maps = host_settings::catalog(dir, true, progress)?;
+    let maps = host_settings::catalog(dir, true, None, progress)?;
     let found = maps
         .into_iter()
         .find(|entry| entry.terrain == id)

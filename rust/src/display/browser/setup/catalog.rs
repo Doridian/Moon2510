@@ -1,5 +1,5 @@
 //! Resolve archive names locally. A match always uses the actual mission
-//! and active starts, never a catalogue index or a translated display label.
+//! and active starts or placements, never a catalogue index or a translated display label.
 use super::{Map, Options, Result};
 use crate::{
     archive,
@@ -54,7 +54,13 @@ pub(super) fn map_label(opts: &Options) -> String {
         Map::Flat => return "Flat".into(),
         _ => return "Arena".into(),
     };
-    let suffix = if opts.builders { " / Builders" } else { "" };
+    let suffix = if opts.builders {
+        " / Builders"
+    } else if opts.placements.is_some() {
+        " / Placements"
+    } else {
+        ""
+    };
     label_chars(name)
         .take(25 - suffix.len())
         .chain(suffix.chars())
@@ -67,12 +73,17 @@ impl Catalog {
         match &opts.map {
             Map::Browse(path) => {
                 let dir = path.to_str().ok_or("Invalid archive path")?.to_owned();
-                maps = host_settings::catalog(path, opts.builders, &Progress::default())?;
+                maps = host_settings::catalog(
+                    path,
+                    opts.builders,
+                    opts.placements.as_deref(),
+                    &Progress::default(),
+                )?;
                 let count = opts.players.unwrap_or(2);
                 let selected = maps
                     .iter()
                     .position(|m| m.capacity >= count)
-                    .ok_or("No skirmish maps have enough player starts")?;
+                    .ok_or("No skirmish maps support this many players")?;
                 opts.map = Map::Mission(dir.clone(), maps[selected].name.clone());
                 return Ok(Self {
                     maps,
@@ -85,10 +96,24 @@ impl Catalog {
                 if opts.recover.is_none() && opts.load.is_none() && !opts.builders =>
             {
                 let (mission, land) = archive(path)?.mission(name)?;
+                let terrain = super::terrain_id(&land);
+                let capacity = if let Some(params) = &opts.placements {
+                    // Only owners with usable units survive deployment.
+                    crate::Deployment::read(
+                        land,
+                        &mission,
+                        &archive(params)?.parameters()?,
+                        opts.seed.unwrap_or(2510),
+                    )?
+                    .slots()
+                    .len()
+                } else {
+                    mission.starts().len()
+                };
                 maps.push(Entry {
                     name: name.clone(),
-                    capacity: mission.starts().len().min(16) as u8,
-                    terrain: super::terrain_id(&land),
+                    capacity: capacity.min(16) as u8,
+                    terrain,
                 });
             }
             _ => {}

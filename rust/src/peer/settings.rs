@@ -17,6 +17,7 @@ pub enum SkirmishMap {
     Loose = 3,
     Mission = 4,
     Builders = 5,
+    Placements = 6,
 }
 
 /// An advisory snapshot. A normal join still checks the game and claims a slot.
@@ -43,11 +44,13 @@ pub struct HostSettings {
 
 impl HostSettings {
     pub(super) fn valid_factory_slots(&self) -> bool {
+        if self.map != SkirmishMap::Builders {
+            return self.design.is_none() && self.factory_slots == 0;
+        }
         // Builder slots are contiguous from zero. The all-slots mask
         // would encode a uniform design a second way.
         self.factory_slots == 0
-            || self.map == SkirmishMap::Builders
-                && self.design.is_some()
+            || self.design.is_some()
                 && (2..=4).contains(&self.count)
                 && self.factory_slots < (1u8 << self.count) - 1
     }
@@ -56,6 +59,7 @@ impl HostSettings {
     pub fn matches(&self, session: &Session) -> bool {
         usize::from(self.count) == session.next_sequences().len()
             && self.valid_factory_slots()
+            && (self.map != SkirmishMap::Placements || session.world().generic_skirmish())
             && self.factory_slots == session.world().factory_slots()
             && self.design == session.world().factory_design()
             && self.terrain == terrain_id(session.world().land())
@@ -139,6 +143,7 @@ fn decode(reply: &[u8; REPLY_BYTES], hello: (u8, u8, u64)) -> io::Result<HostSet
         3 => SkirmishMap::Loose,
         4 => SkirmishMap::Mission,
         5 => SkirmishMap::Builders,
+        6 => SkirmishMap::Placements,
         _ => return Err(invalid("unknown skirmish map")),
     };
     let bots = u16::from_le_bytes(take(&mut input)?);
@@ -332,16 +337,18 @@ mod tests {
         s.fog = false;
         s.open = 0;
         s.turns = 0;
-        for map in [
-            SkirmishMap::Flat,
-            SkirmishMap::Arena,
-            SkirmishMap::Basin,
-            SkirmishMap::Loose,
-            SkirmishMap::Builders,
-            SkirmishMap::Mission,
+        for (tag, map) in [
+            (0, SkirmishMap::Flat),
+            (1, SkirmishMap::Arena),
+            (2, SkirmishMap::Basin),
+            (3, SkirmishMap::Loose),
+            (4, SkirmishMap::Mission),
+            (5, SkirmishMap::Builders),
+            (6, SkirmishMap::Placements),
         ] {
             s.map = map;
             let bytes = encode(&s);
+            assert_eq!(bytes[6], tag);
             assert_eq!(&bytes[42..], &[0; 24]);
             assert_eq!(decode(&bytes, greeting(&hello(&s)).unwrap()).unwrap(), s);
         }
@@ -402,6 +409,7 @@ mod tests {
             SkirmishMap::Builders,
             SkirmishMap::Basin,
             SkirmishMap::Mission,
+            SkirmishMap::Placements,
         ] {
             let mut bytes = encode(&sample());
             bytes[6] = map as u8;
@@ -409,6 +417,24 @@ mod tests {
             bytes[42..50].fill(0);
             assert!(decode(&bytes, expected).is_err());
         }
+    }
+
+    #[test]
+    fn placement_preview_keeps_the_header_and_rejects_factory_designs() {
+        let mut settings = sample();
+        let expected = greeting(&hello(&settings)).unwrap();
+        let mut bytes = encode(&settings);
+        bytes[6] = 6;
+        assert!(decode(&bytes, expected).is_err());
+        settings.map = SkirmishMap::Placements;
+        assert_eq!(encode(&settings), [0; REPLY_BYTES]);
+        settings.design = None;
+        let mut bytes = encode(&settings);
+        assert_eq!(bytes.len(), 66);
+        assert_eq!(&bytes[..7], b"M25I\x01\0\x06");
+        assert_eq!(decode(&bytes, expected).unwrap(), settings);
+        bytes[6] = 7;
+        assert!(decode(&bytes, expected).is_err());
     }
 
     #[test]
