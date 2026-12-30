@@ -75,6 +75,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Smoother turning at rules 116
+
+- [Presentation history](src/display/facing.rs) samples the short arc
+  between consecutive headings at normal speed, including when a
+  vehicle turns in place. Visible gunfire and launches snap the gun
+  to its firing direction. Recheck after a seek, sight loss, changing
+  player, changing speed or switching between models and symbols.
+- [Aircraft shadows](src/display/scene/air_shadow.rs) now use the
+  projected ground position for culling. The shadow can still be
+  visible after the raised symbol leaves the top of the viewport.
+- Linux passed 425 graphics tests, five Vulkan readbacks, two CLI
+  screenshot tests and strict Clippy. A separate four-player Arena
+  replay rendered 480 frames at three samples per tick and matched
+  the headless tick 160 save byte for byte.
+
 ### Window capture and two-platform checks at rules 116
 
 - F12 submits the current [match frame](src/display/capture.rs) to a

@@ -1681,21 +1681,11 @@ impl super::App {
                     continue;
                 }
                 let (at, size) = placement(unit);
-                if !view.symbol_visible(c, (at, size)) {
-                    continue;
-                }
-                let heading = self.headings.get(unit.id()).hull;
+                let heading = || self.headings.sample(unit.id(), self.phase).hull;
                 if unit.airborne() {
-                    let lift = f32::from(unit.altitude()) / 64.;
-                    air_shadow::draw(
-                        c,
-                        [at[0], at[1] + lift * view.size],
-                        view.size,
-                        unit.altitude(),
-                        heading,
-                    );
-                } else if !unit.is_aircraft() {
-                    ground_shadow::draw(c, at, size, heading, unit.is_carrier());
+                    view.air_shadow(c, at, unit.altitude(), heading());
+                } else if !unit.is_aircraft() && view.symbol_visible(c, (at, size)) {
+                    ground_shadow::draw(c, at, size, heading(), unit.is_carrier());
                 }
             }
         }
@@ -1724,7 +1714,7 @@ impl super::App {
                             2. * size / c.w,
                             -2. * size / c.h,
                         ],
-                        self.headings.get(unit.id()),
+                        self.headings.sample(unit.id(), self.phase),
                     ));
             }
             c.placements.split = c.vertices.len();
@@ -1787,7 +1777,7 @@ impl super::App {
                     facing: unit
                         .building()
                         .is_none()
-                        .then(|| self.headings.get(unit.id())),
+                        .then(|| self.headings.sample(unit.id(), self.phase)),
                 },
             );
             damage::smoke(c, unit, at, size, world.tick());
@@ -1878,7 +1868,7 @@ impl super::App {
                     && let (center, size) = view.placement(unit, &stacks)
                     && view.symbol_visible(c, (center, size))
                 {
-                    let facing = self.headings.get(unit.id());
+                    let facing = self.headings.sample(unit.id(), self.phase);
                     if let Some(index) = visual(unit)
                         && let Some(models) = models
                     {

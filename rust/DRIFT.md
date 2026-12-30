@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Hull and turret motion at rules 116
+
+The tactical view turns hulls and turrets along the shorter arc between
+observed headings. The angle comes from movement, the player's own
+orders and visible shots. A shot overrides the animated aim, including
+a visible rocket leaving its launcher. This timing is local to the Rust
+renderer. It does not constrain when the simulation can fire. Aircraft
+symbols and their shadows are culled independently so an offscreen
+aircraft can still cast a visible shadow near the edge of the view.
+
 ## Window PNGs at rules 116
 
 F12 captures the presented match, including a partial turn while

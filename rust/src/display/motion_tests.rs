@@ -368,26 +368,33 @@ fn a_visible_tank_tracer_starts_at_the_rotated_barrel() -> Result<()> {
                 continue;
             }
             assert_eq!(w.shots_on(app.camera.layer), &[(from, to)]);
-            for zoom in [0.5, 2.] {
-                app.camera.zoom = zoom;
-                let mut canvas = Canvas::new(1280, 768);
-                app.frame(&mut canvas, state);
-                let view = app.board_view(&canvas, w);
-                let (center, size) = view.unit_symbol(w.unit(unit).unwrap());
-                let [x, y] = art::vehicle_muzzle(center, size, app.headings.get(unit));
-                assert!(x > center[0] && y < center[1]);
-                // The first and fifth vertices straddle the start of a line.
-                let mut color = Canvas::new(1280, 768);
-                color.rect(0., 0., 1., 1., 0xef7128);
-                let line: Vec<_> = canvas
-                    .vertices
-                    .iter()
-                    .filter(|v| v.color == color.vertices[0].color)
-                    .collect();
-                assert_eq!(line.len(), 6);
-                let midpoint = |axis: usize| (line[0].pos[axis] + line[4].pos[axis]) * 0.5;
-                assert!(((1. + midpoint(0)) * canvas.w * 0.5 - x).abs() < 0.001);
-                assert!(((1. - midpoint(1)) * canvas.h * 0.5 - y).abs() < 0.001);
+            for phase in [1. / 3., 2. / 3., 1.] {
+                app.phase = phase;
+                assert_eq!(
+                    app.headings.sample(unit, phase).turret,
+                    app.headings.get(unit).turret
+                );
+                for zoom in [0.5, 2.] {
+                    app.camera.zoom = zoom;
+                    let mut canvas = Canvas::new(1280, 768);
+                    app.frame(&mut canvas, state);
+                    let view = app.board_view(&canvas, w);
+                    let (center, size) = view.unit_symbol(w.unit(unit).unwrap());
+                    let [x, y] = art::vehicle_muzzle(center, size, app.headings.get(unit));
+                    assert!(x > center[0] && y < center[1]);
+                    // The first and fifth vertices straddle the start of a line.
+                    let mut color = Canvas::new(1280, 768);
+                    color.rect(0., 0., 1., 1., 0xef7128);
+                    let line: Vec<_> = canvas
+                        .vertices
+                        .iter()
+                        .filter(|v| v.color == color.vertices[0].color)
+                        .collect();
+                    assert_eq!(line.len(), 6);
+                    let midpoint = |axis: usize| (line[0].pos[axis] + line[4].pos[axis]) * 0.5;
+                    assert!(((1. + midpoint(0)) * canvas.w * 0.5 - x).abs() < 0.001);
+                    assert!(((1. - midpoint(1)) * canvas.h * 0.5 - y).abs() < 0.001);
+                }
             }
             return Ok(());
         }

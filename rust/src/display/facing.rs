@@ -39,6 +39,7 @@ struct Pose {
     course: f32,
     destination: Option<Pos>,
     facing: Facing,
+    previous_facing: Option<Facing>,
 }
 
 // Capture the symbol layout on the hit frame. Subsequent movement, loss
@@ -144,8 +145,12 @@ fn bearing(from: Pos, to: Pos) -> f32 {
     (dx * SIN).atan2(-dy)
 }
 
+fn angle_delta(from: f32, to: f32) -> f32 {
+    (to - from + PI).rem_euclid(TAU) - PI
+}
+
 fn turn(from: f32, to: f32, rate: f32) -> f32 {
-    let delta = (to - from + PI).rem_euclid(TAU) - PI;
+    let delta = angle_delta(from, to);
     if delta.abs() <= rate {
         to
     } else {
@@ -232,6 +237,7 @@ impl Headings {
         self.moving = false;
         for pose in self.units.values_mut() {
             pose.previous = None;
+            pose.previous_facing = None;
         }
     }
 
@@ -262,6 +268,25 @@ impl Headings {
         self.units
             .get(&id)
             .map_or_else(Facing::default, |p| p.facing)
+    }
+
+    /// Interpolate the last observed turn along the shorter arc. Both
+    /// endpoints belong to presented frames, including when turning in place.
+    pub fn sample(&self, id: UnitId, phase: f32) -> Facing {
+        if phase >= 1. || !phase.is_finite() {
+            return self.get(id);
+        }
+        let Some(pose) = self.units.get(&id) else {
+            return Facing::default();
+        };
+        let Some(from) = pose.previous_facing else {
+            return pose.facing;
+        };
+        let blend = |a, b| a + angle_delta(a, b) * phase.max(0.);
+        Facing {
+            hull: blend(from.hull, pose.facing.hull),
+            turret: blend(from.turret, pose.facing.turret),
+        }
     }
 
     pub fn observe(&mut self, world: &World, viewer: Player, layer: Layer) {
@@ -348,8 +373,9 @@ impl Headings {
         // A visible rocket can be much slower than one tile per tick.
         // Take its direction from actual motion, without reading an
         // opponent's order or turning another unit stacked at the origin.
+        let mut departures = BTreeMap::new();
         for (id, segment) in world.visible_departures(viewer, layer) {
-            if let Some(pose) = self.units.get_mut(&id)
+            if let Some(pose) = self.units.get(&id)
                 && pose.pos == segment.previous.tile
                 && moving_shot(world, viewer, layer, segment)
             {
@@ -360,7 +386,7 @@ impl Headings {
                 let to = segment.current.tile;
                 let dx = delta(pose.pos.x, to.x, x);
                 let dy = delta(pose.pos.y, to.y, y);
-                pose.facing.turret = (dx * SIN).atan2(-dy);
+                departures.insert(id, (dx * SIN).atan2(-dy));
             }
         }
         self.units.retain(|&id, _| {
@@ -393,7 +419,8 @@ impl Headings {
             } else {
                 u.tiles()
                     .find_map(|at| shots.get(&at).map(|&to| bearing(at, to)))
-            };
+            }
+            .or_else(|| departures.get(&u.id()).copied());
             let destination = match order {
                 Some(
                     Command::Move { to, .. }
@@ -408,6 +435,7 @@ impl Headings {
                 Pose {
                     pos,
                     previous: None,
+                    previous_facing: None,
                     motion: None,
                     course: hull,
                     destination,
@@ -419,11 +447,11 @@ impl Headings {
             });
             let moved = pose.pos != pos;
             let motion = motion_of(u, &stacks);
+            let continuous = motion.is_some() && motion == pose.motion;
             // A visible unit may have just crossed the edge of a moving
             // sight radius. Never draw it back into a now-hidden tile.
             pose.previous = (moved
-                && motion.is_some()
-                && motion == pose.motion
+                && continuous
                 && pose.pos.x.abs_diff(pos.x) <= 1
                 && pose.pos.y.abs_diff(pos.y) <= 1
                 && !stacks.contains(&pose.pos)
@@ -445,14 +473,23 @@ impl Headings {
             // Approximate the original 256-step turn scale. Follow an actual
             // volley immediately so the tracer always leaves an aimed gun.
             let f = &mut pose.facing;
+            let mut start = *f;
             let turning = moved || f.hull != pose.course;
             f.hull = turn(f.hull, pose.course, TAU / 32.);
             f.turret = match (shot, aim) {
-                (Some(a), _) => a,
+                (Some(a), _) => {
+                    // Fire overrides aim at every sample, even while the
+                    // hull continues turning under the gun.
+                    start.turret = a;
+                    a
+                }
                 (_, Some(a)) => turn(f.turret, a, TAU / 24.),
                 _ if turning => turn(f.turret, f.hull, TAU / 24.),
                 _ => f.turret,
             };
+            pose.previous_facing =
+                (continuous && (!moved || pose.previous.is_some()) && start != *f).then_some(start);
+            self.moving |= pose.previous_facing.is_some();
         }
     }
 }
@@ -667,6 +704,10 @@ mod tests {
         for _ in 0..2 {
             poses.observe(&w, player, Layer::Surface);
             assert!(poses.moving());
+            assert_eq!(poses.sample(unit, 0.), Facing::default());
+            let halfway = poses.sample(unit, 0.5);
+            assert!((halfway.hull - REST - TAU / 64.).abs() < 0.00001);
+            assert!((halfway.turret - halfway.hull).abs() < 0.00001);
             assert_eq!(poses.offset(unit, 0.), [-1., 1.]);
             assert_eq!(poses.offset(unit, 0.25), [-0.75, 0.75]);
             assert_eq!(poses.offset(unit, 1.), [0.; 2]);
@@ -674,11 +715,117 @@ mod tests {
             assert_eq!(poses.offset(UnitId::new(99).unwrap(), 0.), [0.; 2]);
         }
         assert_eq!(w.snapshot(), saved);
+        let before = poses.get(unit);
         w.step()?;
         poses.observe(&w, player, Layer::Surface);
-        assert!(!poses.moving());
+        // The hull is still turning after reaching the adjacent cell.
+        assert!(poses.moving());
         assert_eq!(poses.offset(unit, 0.), [0.; 2]);
+        assert_eq!(poses.sample(unit, 0.), before);
+        assert_ne!(poses.sample(unit, 0.5), before);
+        for _ in 0..16 {
+            w.step()?;
+            poses.observe(&w, player, Layer::Surface);
+        }
+        assert!(!poses.moving());
         Ok(())
+    }
+
+    #[test]
+    fn both_axes_take_the_short_arc_and_settle_without_replaying() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(16, 16)?, 17);
+        let player = Player(0);
+        let unit = w.spawn(player, at(4, 4))?;
+        let mut poses = Headings::default();
+        poses.observe(&w, player, Layer::Surface);
+        let pose = poses.units.get_mut(&unit).unwrap();
+        pose.facing = Facing {
+            hull: PI - 0.04,
+            turret: PI - 0.08,
+        };
+        pose.course = -PI + 0.04;
+        let start = pose.facing;
+        w.step()?;
+        poses.observe(&w, player, Layer::Surface);
+        let end = poses.get(unit);
+        assert!(poses.moving());
+        assert_eq!(poses.sample(unit, -1.), start);
+        assert_eq!(poses.sample(unit, 0.), start);
+        assert_eq!(
+            poses.sample(UnitId::new(99).unwrap(), 0.5),
+            Facing::default()
+        );
+        let half = poses.sample(unit, 0.5);
+        assert!((half.hull - PI).abs() < 0.00001);
+        assert!((half.turret - (PI - 0.02)).abs() < 0.00001);
+        for phase in [1., 2., f32::INFINITY, f32::NAN] {
+            assert_eq!(poses.sample(unit, phase), end);
+        }
+        poses.settle();
+        poses.observe(&w, player, Layer::Surface);
+        assert!(!poses.moving());
+        assert_eq!(poses.sample(unit, 0.), end);
+        Ok(())
+    }
+
+    #[test]
+    fn turret_snaps_on_fire_then_animates_retargeting_during_reload() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(16, 16)?, 17);
+        let me = Player(0);
+        let unit = w.spawn(me, at(5, 5))?;
+        let north = w.spawn(Player(1), at(5, 3))?;
+        let east = w.spawn(Player(1), at(7, 5))?;
+        let mut poses = Headings::default();
+        poses.observe(&w, me, Layer::Surface);
+        w.issue(
+            me,
+            Command::Attack {
+                unit,
+                target: north,
+            },
+        )?;
+        w.step()?;
+        poses.observe(&w, me, Layer::Surface);
+        assert_eq!(w.shots(), &[(at(5, 5), at(5, 3))]);
+        for phase in [0., 1. / 3., 2. / 3., 1.] {
+            assert_eq!(poses.sample(unit, phase).turret, 0.);
+        }
+        w.issue(me, Command::Attack { unit, target: east })?;
+        w.step()?;
+        poses.observe(&w, me, Layer::Surface);
+        assert!(w.shots().is_empty());
+        assert!(poses.moving());
+        assert_eq!(poses.sample(unit, 0.).turret, 0.);
+        let half = poses.sample(unit, 0.5);
+        assert_eq!(half.hull, REST);
+        assert!((half.turret - TAU / 48.).abs() < 0.00001);
+        Ok(())
+    }
+
+    #[test]
+    fn visible_departure_snaps_an_enemy_launcher_without_reading_its_order() -> crate::Result<()> {
+        let mut w = crate::terminal::ship_fixture()?.world().clone();
+        let layer = Layer::Surface;
+        let viewer = Player(1);
+        let unit = w.unit_at(at(12, 7)).unwrap().id();
+        let target = w.unit_at(at(19, 7)).unwrap().id();
+        let mut poses = Headings::default();
+        poses.observe(&w, viewer, layer);
+        w.issue(Player(0), Command::Attack { unit, target })?;
+        for _ in 0..100 {
+            w.step()?;
+            poses.observe(&w, viewer, layer);
+            if w.visible_departures(viewer, layer)
+                .any(|(id, s)| id == unit && moving_shot(&w, viewer, layer, s))
+            {
+                for phase in [0., 0.5, 1.] {
+                    assert!((poses.sample(unit, phase).turret - FRAC_PI_2).abs() < 0.001);
+                }
+                return Ok(());
+            }
+            assert_eq!(poses.sample(unit, 0.5), Facing::default());
+        }
+        panic!("missing visible projectile departure")
     }
 
     #[test]
@@ -702,6 +849,7 @@ mod tests {
             assert!(poses.units.contains_key(&id));
             assert!(!poses.moving());
             assert_eq!(poses.offset(id, 0.), [0.; 2]);
+            assert_eq!(poses.sample(id, 0.), poses.get(id));
         }
         Ok(())
     }
@@ -761,11 +909,13 @@ mod tests {
             reset.observe(frame, viewer, layer);
             assert!(!reset.moving());
             assert_eq!(reset.offset(unit, 0.), [0.; 2]);
+            assert_eq!(reset.sample(unit, 0.), reset.get(unit));
         }
         w.step()?;
         skipped.observe(&w, player, Layer::Surface);
         assert!(!skipped.moving());
         assert_eq!(skipped.offset(unit, 0.), [0.; 2]);
+        assert_eq!(skipped.sample(unit, 0.), skipped.get(unit));
         Ok(())
     }
 
@@ -842,6 +992,7 @@ mod tests {
         poses.observe(&w, me, Layer::Surface);
         assert!(poses.units.contains_key(&foe));
         assert_eq!(poses.offset(foe, 0.), [0.; 2]);
+        assert_eq!(poses.sample(foe, 0.), poses.get(foe));
         assert_eq!(poses.offset(scout, 0.), [1., 0.]);
         Ok(())
     }
@@ -979,5 +1130,6 @@ mod tests {
         assert_eq!(poses.get(foe), Facing::default());
         assert!(!poses.moving());
         assert_eq!(poses.offset(foe, 0.), [0.; 2]);
+        assert_eq!(poses.sample(foe, 0.), Facing::default());
     }
 }

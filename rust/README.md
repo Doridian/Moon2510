@@ -1884,7 +1884,9 @@ to remove the last planned action. Hover for details. Run and Pause
 toggle continuous play. Space Step submits one turn and pauses.
 
 At normal speed the view draws up to three positions per confirmed
-step. Click or drag over the vehicle where you see it. Shift and right
+step. Hulls, turrets and shadows turn together between those positions.
+A firing gun points along the shot immediately, even mid-turn.
+Click or drag over the vehicle where you see it. Shift and right
 click still targets the terrain beneath it. Fast playback skips the
 intermediate positions. At close zoom, smoke indicates a unit below
 33% hull. Visible combat deaths give a brief flash and sparks. If a
