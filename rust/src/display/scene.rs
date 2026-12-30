@@ -21,6 +21,7 @@ mod ed4;
 mod ed5;
 mod ed6;
 mod ed7;
+mod fire;
 mod flash;
 mod fog;
 mod foundations;
@@ -1095,8 +1096,8 @@ impl View {
         world: &World,
         orders: &BTreeMap<UnitId, OrderMarker>,
         stacks: &BTreeSet<Pos>,
-    ) -> bool {
-        let mut blocked = BTreeSet::new();
+    ) -> fire::Warnings {
+        let mut blocked = fire::Warnings::default();
         for (&id, marker) in orders {
             let Some(unit) = world.unit(id) else { continue };
             if unit.layer() != self.layer {
@@ -1143,8 +1144,8 @@ impl View {
                     };
                     // visible_orders has already restricted shooters to the
                     // viewer. Keep the order and its reticle on the enemy.
-                    if let Some(tile) = world.friendly_cover(unit.player(), id, target) {
-                        blocked.insert(tile);
+                    if let Some(obstruction) = world.fire_obstruction(unit.player(), id, target) {
+                        blocked.add(id, obstruction);
                     }
                     let contact = partial_contact(world, unit.player(), t);
                     (
@@ -1233,12 +1234,8 @@ impl View {
                 }
             }
         }
-        // A group can share a blocker. Draw each warning once, above all
-        // the dashed order lines, at the actual intercepted tile.
-        for &tile in &blocked {
-            self.warning_cross(c, tile, GOLD);
-        }
-        !blocked.is_empty()
+        blocked.draw(self, c);
+        blocked
     }
 }
 
@@ -2001,7 +1998,7 @@ impl super::App {
         }
         let supply = ed7::marks(world, player, selected);
         let mut site_power = None;
-        let mut friendly_cover = false;
+        let mut blocked_shots = fire::Warnings::default();
         let board_hint =
             self.board_hint(state, hover_tile.filter(|_| view.layer == Layer::Surface));
         if !c.no_hud {
@@ -2016,7 +2013,7 @@ impl super::App {
                     );
                 }
             }
-            friendly_cover = view.orders(c, world, &orders, &stacks);
+            blocked_shots = view.orders(c, world, &orders, &stacks);
             if let Some(mode) = self.advance
                 && let Some(to) = hover_tile
             {
@@ -2443,8 +2440,10 @@ impl super::App {
             }
             details
         };
-        if friendly_cover {
-            details.push_str("  ALLY BLOCKS FIRE");
+        let warning = blocked_shots.status(&self.selected);
+        if !group && let Some(text) = &warning {
+            details.push_str("  ");
+            details.push_str(text);
         }
         // Leave a gutter between the command vehicle's status and queue.
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
@@ -2480,6 +2479,7 @@ impl super::App {
                     format!("RALLY {point}   RMB SET   RMB ON {name} TO CLEAR")
                 })
             })
+            .or(warning.filter(|_| group))
         {
             c.text(24., y + 8., &details, scale, PAPER);
             c.text(
@@ -4091,16 +4091,46 @@ mod tests {
         let draw = |world: &World, viewer, selected, inputs: &[Command]| {
             let orders = visible_orders(world, viewer, selected, inputs);
             let mut c = Canvas::new(1200, 740);
-            let warning = view.orders(&mut c, world, &orders, &BTreeSet::new());
+            let blocked = view.orders(&mut c, world, &orders, &BTreeSet::new());
+            let warning = blocked.status(&[unit].into());
             (warning, c.vertices)
         };
         let (warning, marked) = draw(&w, owner, Some(unit), &[]);
-        assert!(warning);
-        assert!(draw(&w, owner, None, &[attack]).0);
-        assert!(!draw(&w, owner, Some(unit), &[Command::Stop { unit }]).0);
+        assert_eq!(warning.as_deref(), Some("ALLY BLOCKS FIRE"));
+        assert_eq!(draw(&w, owner, None, &[attack]).0, warning);
+        assert!(
+            draw(&w, owner, Some(unit), &[Command::Stop { unit }])
+                .0
+                .is_none()
+        );
         for viewer in [Player(1), Player(2)] {
             let (warning, vertices) = draw(&w, viewer, Some(unit), &[attack]);
-            assert!(!warning && vertices.is_empty());
+            assert!(warning.is_none() && vertices.is_empty());
+        }
+        // Place a ridge before the ally on the same firing line. A loose
+        // v4 grid has its height samples after the 32-byte header.
+        let mut bytes = vec![0; 32 + 7 * 16 * 16 + 4];
+        bytes[0] = 16;
+        bytes[4] = 16;
+        let peak = Pos { x: 4, y: 6 };
+        let offset = 32 + 2 * usize::from(peak.y * 16 + peak.x);
+        bytes[offset..offset + 2].copy_from_slice(&180u16.to_le_bytes());
+        let ridge = World::restore(Land::parse(&bytes, None)?, &w.snapshot())?;
+        let (warning, terrain) = draw(&ridge, owner, Some(unit), &[]);
+        assert_eq!(warning.as_deref(), Some("TERRAIN BLOCKS FIRE"));
+        assert_eq!(draw(&ridge, owner, None, &[attack]).0, warning);
+        assert!(
+            draw(&ridge, owner, Some(unit), &[Command::Stop { unit }])
+                .0
+                .is_none()
+        );
+        assert!(draw(&ridge, Player(2), Some(unit), &[attack]).1.is_empty());
+        assert_eq!(terrain.len(), marked.len() - 24 + 36);
+        let [x, y] = view.center(peak);
+        for vertex in &terrain[terrain.len() - 18..] {
+            assert_eq!(vertex.color, [1., 121. / 255., 100. / 255., 1.]);
+            assert!(((vertex.pos[0] + 1.) * 600. - x).abs() < 14.);
+            assert!(((1. - vertex.pos[1]) * 370. - y).abs() < 14.);
         }
         w.issue(
             Player(2),
@@ -4112,16 +4142,18 @@ mod tests {
         w.step()?;
         assert_eq!(w.unit(unit).unwrap().command(), Some(attack));
         let (warning, clear) = draw(&w, owner, Some(unit), &[]);
-        assert!(!warning && !clear.is_empty());
+        assert!(warning.is_none() && !clear.is_empty());
         // The target ticks and dashed line stay put. Only the two outlined
         // strokes at the intercepted tile disappear when the ally moves.
         assert_eq!(marked.len(), clear.len() + 24);
-        assert!(
-            marked
-                .iter()
-                .zip(clear)
-                .all(|(a, b)| a.pos == b.pos && a.color == b.color)
-        );
+        for overlay in [&marked, &terrain] {
+            assert!(
+                overlay
+                    .iter()
+                    .zip(&clear)
+                    .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+            );
+        }
         let [x, y] = view.center(tile);
         for vertex in &marked[marked.len() - 12..] {
             assert_eq!(vertex.color, [1., 204. / 255., 89. / 255., 1.]);

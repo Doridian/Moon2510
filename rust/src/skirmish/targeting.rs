@@ -1,3 +1,5 @@
+mod ridges;
+
 use super::bot;
 use crate::land::Land;
 use crate::mesh::Footprint;
@@ -402,6 +404,22 @@ fn islands_have_separate_ground_routes_but_hovercraft_cross() {
             },
         ]
     );
+}
+
+#[test]
+fn fog_does_not_create_a_crossing_to_a_closer_enemy() {
+    let mut w = channel(14);
+    let unit = w.spawn(US, pos(9, 5)).unwrap();
+    let across = w.spawn(THEM, pos(15, 5)).unwrap();
+    let target = w.spawn(THEM, pos(2, 5)).unwrap();
+    w.enable_fog().unwrap();
+    // Both targets are visible. Treating the unexplored end of the
+    // channel as passable would strand the tank chasing the nearer one.
+    assert!(w.visible(US, pos(15, 5)) && w.visible(US, pos(2, 5)));
+    assert!(!w.explored(US, pos(12, 20)));
+    bot_turn(&mut w, Command::Attack { unit, target });
+    assert!(w.unit(target).unwrap().hp() < 100);
+    assert_eq!(w.unit(across).unwrap().hp(), 100);
 }
 
 #[test]

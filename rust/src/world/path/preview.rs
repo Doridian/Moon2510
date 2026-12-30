@@ -25,24 +25,11 @@ impl World {
         self.known_travel(viewer, id, unit.pos)?.ticks?;
         self.known_travel(viewer, id, to)?.ticks?;
 
-        // A sighted corner identifies a structure for the simulation.
-        // Only individual cells actually drawn may affect this preview.
         let mut blocked = self.obstacle_cells(viewer, Layer::Surface, false, |_| false, Some(self));
         if blocked[self.index(to)] {
             return None;
         }
-        // Mark unknown corners as obstacles before searching, including
-        // the two intervening cells needed to take a diagonal step.
-        if self.tracks_exploration() || self.land.border() == 0 {
-            for y in 0..self.land.height() {
-                for x in 0..self.land.width() {
-                    let at = Pos { x, y };
-                    if !self.explored_corners(viewer, at) {
-                        blocked[self.index(at)] = true;
-                    }
-                }
-            }
-        }
+        self.block_unknown_surface(viewer, &mut blocked);
         let mut previous = vec![unit.pos; blocked.len()];
         self.travel_with_steps(
             unit,
@@ -66,5 +53,20 @@ impl World {
         }
         steps.reverse();
         Some(RoutePreview { steps, ticks })
+    }
+
+    pub(super) fn block_unknown_surface(&self, viewer: Player, blocked: &mut [bool]) {
+        // Mark unknown corners as obstacles before searching, including
+        // the two intervening cells needed to take a diagonal step.
+        if self.tracks_exploration() || self.land.border() == 0 {
+            for y in 0..self.land.height() {
+                for x in 0..self.land.width() {
+                    let at = Pos { x, y };
+                    if !self.explored_corners(viewer, at) {
+                        blocked[self.index(at)] = true;
+                    }
+                }
+            }
+        }
     }
 }

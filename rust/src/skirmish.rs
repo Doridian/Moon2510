@@ -76,7 +76,7 @@ use crate::land::Land;
 use crate::objective::{EdLesson, Objective};
 use crate::session::{Session, invalid};
 use crate::turns::ORDERS_PER_MACHINE;
-use crate::world::{Building, Command, Player, Pos, Unit, World};
+use crate::world::{Building, Command, FireObstruction, Player, Pos, Unit, World};
 use std::cmp::Reverse;
 use std::io;
 
@@ -479,6 +479,7 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     };
     let mut returning = Vec::new();
     let check_routes = objective == Objective::None && world.generic_skirmish();
+    let check_fire = check_routes || objective == Objective::None && world.builder_skirmish();
     let mut budget = world.credits(player);
     let priority = resume::priority(world, player);
     if check_routes && let Some((order, remaining)) = relief::funding(world, player) {
@@ -498,7 +499,7 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
         }
         // Replacing an active order discards the rest of a paid burst.
         // The firing check already requires a live, visible target in range.
-        if check_routes && actor.sustaining_beam() {
+        if check_fire && actor.sustaining_beam() {
             continue;
         }
         let unit = actor.id();
@@ -518,7 +519,9 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                 commands.push(cmd);
                 budget -= cost;
             }
-        } else if let Some((queued, _)) = actor.production() {
+            continue;
+        }
+        if let Some((queued, _)) = actor.production() {
             if priority != resume::Priority::Normal && actor.building() == Some(Building::Base) {
                 // An inherited repeat can spend the reserve as
                 // soon as the existing carrier leaves the queue.
@@ -547,7 +550,9 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                 commands.push(Command::Produce { unit });
                 budget -= cost;
             }
-        } else if actor.is_carrier() {
+            continue;
+        }
+        if actor.is_carrier() {
             if !waiting(4)
                 && refinery
                 && let Some(mine) = mine
@@ -559,57 +564,82 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                     at: mine.pos(),
                 });
             }
-        } else if actor.building().is_some() || waiting(7) || ed && actor.weapon_damage().is_none()
-        {
             continue;
-        } else if let Some(enemy) = world
-            .visible_units(player)
-            .filter(|u| u.player() != player && actor.can_attack(u))
-            .filter(|u| !world.has_teams() || world.hostile(player, u.player()))
-            .filter(|target| {
-                !check_routes
-                    || (actor.layer() == target.layer()
-                        && (actor.firing_gap(target) == 0
-                            || regions
-                                .entry(actor.domain())
-                                .or_insert_with(|| world.firing_regions(actor))
-                                .reaches(actor, target)))
-            })
-            // The garrison defends each position. Seeing an intruder from
-            // one outpost does not send every guard across the map.
-            .filter(|u| {
-                !ed || player == Player(1)
-                    || actor.firing_gap(u) == 0
-                    || actor.pos().distance(u.closest_tile(actor.pos())) <= u16::from(actor.sight())
-            })
-            .min_by_key(|u| {
-                (
-                    // Keep the ED2 assault on local targets when distant
-                    // reinforcements become visible.
-                    // At equal range, still prefer an armed opponent.
-                    if objective.is_ed2() && player == Player(1) {
-                        actor.firing_gap(u)
-                    } else {
-                        0
-                    },
-                    ed && u.weapon_damage().is_none(),
-                    actor.pos().distance(u.closest_tile(actor.pos())),
-                    u.building().is_some(),
-                    u.id(),
-                )
-            })
-        {
-            // Try a clear target before spending a step on a blocked gun.
-            let mut target = enemy.id();
-            if check_routes && world.friendly_cover(player, unit, target).is_some() {
+        }
+        if actor.building().is_some() || waiting(7) || ed && actor.weapon_damage().is_none() {
+            continue;
+        }
+        let mut nearest = |skip_ridges: bool| {
+            world
+                .visible_units(player)
+                .filter(|u| u.player() != player && actor.can_attack(u))
+                .filter(|u| !world.has_teams() || world.hostile(player, u.player()))
+                .filter(|target| {
+                    !check_fire
+                        || (actor.layer() == target.layer()
+                            && (actor.firing_gap(target) == 0
+                                || regions
+                                    .entry(actor.domain())
+                                    .or_insert_with(|| world.firing_regions(actor))
+                                    .reaches(actor, target)))
+                })
+                .filter(|target| {
+                    !skip_ridges
+                        || !matches!(
+                            world.fire_obstruction(player, unit, target.id()),
+                            Some(FireObstruction::Terrain(_))
+                        )
+                })
+                // The garrison defends each position. Seeing an intruder from
+                // one outpost does not send every guard across the map.
+                .filter(|u| {
+                    !ed || player == Player(1)
+                        || actor.firing_gap(u) == 0
+                        || actor.pos().distance(u.closest_tile(actor.pos()))
+                            <= u16::from(actor.sight())
+                })
+                .min_by_key(|u| {
+                    (
+                        // Keep the ED2 assault on local targets when distant
+                        // reinforcements become visible.
+                        // At equal range, still prefer an armed opponent.
+                        if objective.is_ed2() && player == Player(1) {
+                            actor.firing_gap(u)
+                        } else {
+                            0
+                        },
+                        ed && u.weapon_damage().is_none(),
+                        actor.pos().distance(u.closest_tile(actor.pos())),
+                        u.building().is_some(),
+                        u.id(),
+                    )
+                })
+        };
+        let enemy = nearest(false);
+        let mut target = enemy.map(Unit::id);
+        if check_fire && let Some(enemy) = enemy {
+            if let Some(Command::Move { to, .. }) = actor.command()
+                && !claimed.contains(&to)
+                && world.approaching_post(actor, enemy, to)
+            {
+                claimed.push(to);
+                continue;
+            }
+            // Prefer a clear shot now. If there is no known route around
+            // a ridge, pursue another visible contact before waiting.
+            if let Some(block) = world.fire_obstruction(player, unit, enemy.id()) {
                 if let Some(clear) = world.advance_target(actor) {
-                    target = clear;
-                } else if let Some(to) = world.firing_step(actor, enemy, &claimed) {
+                    target = Some(clear);
+                } else if let Some(to) = world.firing_post(actor, enemy, block, &claimed) {
                     claimed.push(to);
                     commands.push(Command::Move { unit, to });
                     continue;
+                } else if matches!(block, FireObstruction::Terrain(_)) {
+                    target = nearest(true).map(Unit::id).or(target);
                 }
             }
+        }
+        if let Some(target) = target {
             let cmd = Command::Attack { unit, target };
             if !ed || actor.command() != Some(cmd) {
                 commands.push(cmd);

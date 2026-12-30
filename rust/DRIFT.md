@@ -2,13 +2,39 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 129. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 130. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Terrain in the line of fire at rules 130
+
+[C++ tracing](../src/weapon.cpp#L2216-L2286) samples a three-dimensional
+path from the muzzle. [Collision checks](../src/shot.cpp#L152-L191)
+can find an intervening unit or the ground. Rust uses a deterministic
+[height check](src/world/screen/terrain.rs) for surface kind 4 shots
+and beam pulses on imported skirmish maps. It projects each crossed
+cell center onto the segment between shooter and target, comparing
+integer heights before division. An occupied cell intercepts first.
+Otherwise the higher of ground and water, or the deck elevation on
+a bridge, blocks the shot only if strictly above the line.
+
+Rust uses 80 height units of clearance at both ends, borrowing the
+C++ offset for kinds 3–5. It also applies that clearance to beams.
+Sampling one point per tile leaves differences from the C++ muzzle,
+target mesh and partial cover. The simulation uses no local artwork.
+The terrain ID now includes deck height. Changing a deck model name
+still leaves the ID unchanged.
+
+A player keeps the ordered target and can relocate the shooter.
+The owner sees a red triangle for blocking terrain and a gold X for
+a friendly unit, only with live sight of the line and target. Bots
+seek a clear alternative or a visible firing position around a ridge.
+Ordinary scouting still uses real terrain for connectivity. Scripted
+combat, airborne weapons, tunnels and rockets keep their prior rules.
 
 ## Switching a factory during play at rules 129
 
@@ -460,9 +486,8 @@ hostile takes the hit. The original aim and retry schedule survive.
 
 The [grid trace](src/world/screen.rs) uses integer tile centers. At an
 exact corner it advances along both axes. The C++ muzzle-height trace
-samples in three dimensions and can clear low obstacles. Rust has no
-height, terrain or partial-cover test on this path. A blocked shooter
-does not seek a new firing position. Airborne units, tunnels, dedicated
+samples in three dimensions and can clear low obstacles. Rules 130 add
+terrain height and bot detours. Explicit orders still hold position. Airborne units, tunnels, dedicated
 projectiles and scripted missions retain their prior behavior. A
 [team replay](src/world/screen_test.rs) covers both kinds of obstruction.
 
@@ -2456,7 +2481,7 @@ exception for duplicate integral LC mounts.
 | Mounted weapons in [vehicle.cpp](../src/vehicle.cpp#L1020-L1037) | C++ can fire several compatible guns. Rust selects the first supported ground gun and shares it for air if possible, otherwise the first supported AA gun. Matching beams and point rockets can fire together in generic placements. Mixed mounts remain open. | Equip two cannons and a child launcher. Save after one fires and inspect each reload and magazine. |
 | Unarmed hulls in [deployment.rs](src/deployment.rs) | **Corrected in rules 40.** C++ needs an installed weapon. Imported Rust trucks and ships with empty loadouts now stay unarmed after a save. Only synthetic arena vehicles and generic factory products keep the random gun. | Run `empty_placement_moves_and_delivers_ore_without_gaining_a_gun` and `only_arena_units_roll_damage_even_with_otherwise_identical_stats`. Check the cargo order survives and only the arena shooter advances the RNG. |
 | First shot and supply in [weapon.cpp](../src/weapon.cpp#L1658-L1676) | C++ initializes loading and requests external ammunition. Rust starts ready, tracks self-refilling magazines and assumes external supplies are available except on the ED7 and ED10 defenders described above. | Compare first-hit ticks for a new reinforcement and an initial unit. Fire a 100-round EDWAA1 without resupply and check the 26th four-round volley. |
-| Impact in [weapon.cpp](../src/weapon.cpp#L1314-L1351) and [unitbase.cpp](../src/unitbase.cpp#L647-L676) | C++ can check intervening units, heat and electronics. Rust splits electric and thermal beams into pulses. Other direct hits resolve immediately. Armed ground vehicles can lose electronics. Surface beams and ordinary kind 4 shots check intervening units. Height and other shutdown targets remain open. | Place a friendly unit in a straight shot's path. Separately try an electronics-only hit on an unshielded vehicle. |
+| Impact in [weapon.cpp](../src/weapon.cpp#L1314-L1351) and [unitbase.cpp](../src/unitbase.cpp#L647-L676) | C++ can check intervening units, heat and electronics. Rust splits electric and thermal beams into pulses. Other direct hits resolve immediately. Armed ground vehicles can lose electronics. Surface beams and ordinary kind 4 shots check units and terrain. Mesh heights and other shutdown targets remain open. | Place a friendly unit in a straight shot's path. Separately try an electronics-only hit on an unshielded vehicle. |
 | Armor per projectile | **Corrected in rules 39.** The earlier Rust combined hit gave EDWAA1 75 damage against 25% armor. Four hits now deal 72. Each gun still starts one reload. | Run `installed_anti_air_damage_uses_per_projectile_rounding` and `aviation_interchange`. The latter saves between takeoff and the next burst. |
 | Dry terrain in [vehicleway.cpp](../src/vehicleway.cpp) | Rust uses one dry speed and separate shallow and deep water timings. C++ can vary speed or block passage by terrain class. | Cross adjacent dry classes with different costs, including one with zero speed. Compare the route and arrival tick. |
 | Aircraft in [vehicleflight.cpp](../src/vehicleflight.cpp) and [weapon.cpp](../src/weapon.cpp#L1533-L1549) | C++ has multiple height bands and most weapons use height in range checks. Rust permits one airborne slot above one surface slot, uses planar range and supports flight in generic deployments and selected scripted missions. See the [mission checks](src/world/flight.rs). Early campaign aircraft can still follow surface routes. | Fly over a moving vehicle, abort a landing, save on ascent and approach the AA range boundary at two heights. Check [flight tests](src/world/flight/tests.rs). |

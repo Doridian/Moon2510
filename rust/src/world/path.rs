@@ -14,7 +14,7 @@ mod room;
 mod timing;
 #[cfg(test)]
 mod timing_test;
-use super::{Domain, Order, Player, Pos, Role, Unit, UnitId, World};
+use super::{Domain, FireObstruction, Order, Player, Pos, Role, Unit, UnitId, World};
 use crate::mission::Layer;
 use std::collections::{BTreeMap, VecDeque};
 
@@ -125,24 +125,51 @@ impl World {
             .map(|(first, _)| first)
     }
 
-    /// One visible step to open a clear lane to a screened surface
-    /// target. Require current sight along the new line before looking
-    /// for occupants, as for the owner's obstruction warning.
-    pub(crate) fn firing_step(&self, actor: &Unit, target: &Unit, claimed: &[Pos]) -> Option<Pos> {
+    /// A detour can briefly leave weapon range. Replacing the move with
+    /// an attack there would send the bot back to the blocked position.
+    pub(crate) fn approaching_post(&self, actor: &Unit, target: &Unit, to: Pos) -> bool {
         let player = actor.player();
-        let occupied = self.known_obstacles(player, actor.layer(), false, |_| false);
-        self.neighbours(actor.domain(), actor.pos, &occupied)
-            .find(|&at| {
-                if claimed.contains(&at)
-                    || !self.visible(player, at)
-                    || !actor.reaches_target_from(at, target)
-                {
-                    return false;
-                }
-                let end = target.closest_tile(at);
-                super::screen::cells(at, end).all(|cell| self.visible(player, cell))
-                    && self.first_contact(actor, at, end).is_none()
-            })
+        self.traces_surface(actor, target)
+            && actor.firing_gap(target) > 0
+            && target.tiles().all(|at| self.visible(player, at))
+            && self.clear_post(actor, target, to)
+            && self.known_route(player, actor.id, to).is_some()
+    }
+
+    fn clear_post(&self, actor: &Unit, target: &Unit, at: Pos) -> bool {
+        let end = target.closest_tile(at);
+        actor.reaches_target_from(at, target)
+            && self.visible_lane(actor.player(), at, end)
+            && self.first_contact(actor, at, end).is_none()
+    }
+
+    /// A friendly may move away next tick, so only sidestep it. For a
+    /// ridge, search the explored ground for a reachable firing position.
+    pub(crate) fn firing_post(
+        &self,
+        actor: &Unit,
+        target: &Unit,
+        obstruction: FireObstruction,
+        claimed: &[Pos],
+    ) -> Option<Pos> {
+        let player = actor.player();
+        if !self.can_attack_move(actor.id) || self.unknown_ground(player, actor.pos) {
+            return None;
+        }
+        let mut occupied =
+            self.obstacle_cells(player, Layer::Surface, false, |_| false, Some(self));
+        self.block_unknown_surface(player, &mut occupied);
+        // fire_obstruction has already established full target visibility.
+        // Each prospective firing line still requires its own live sight.
+        let clear = |at| !claimed.contains(&at) && self.clear_post(actor, target, at);
+        match obstruction {
+            FireObstruction::Friendly(_) => self
+                .neighbours(actor.domain(), actor.pos, &occupied)
+                .find(|&at| clear(at)),
+            FireObstruction::Terrain(_) => self
+                .travel_search(actor, &occupied, clear)
+                .map(|(_, end)| end),
+        }
     }
 
     /// Find a route using only occupancy the player can see. Prefer the

@@ -16,7 +16,7 @@ use crate::mesh::Footprint;
 
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x81";
+const VERSION: &[u8; 4] = b"M25\x82";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const SPLIT_RECIPE: u8 = 6;
@@ -2603,7 +2603,7 @@ mod tests {
                 assert_ne!(crate::session::checksum(&a), crate::session::checksum(&b));
             }
             let mut old = a;
-            old[3] = 128;
+            old[3] = 129;
             assert!(matches!(
                 World::restore(land.clone(), &old),
                 Err(Error::UnsupportedSnapshot)

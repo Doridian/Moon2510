@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 129;
+pub const RULES: u32 = 130;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -63,20 +63,21 @@ pub fn terrain_id(land: &Land) -> u64 {
     for n in [land.width(), land.height(), land.border()] {
         bytes.extend(n.to_le_bytes());
     }
-    bytes.push(u8::from(land.has_relief()));
+    bytes.push(u8::from(land.has_relief()) | u8::from(land.screens_fire()) << 1);
     for p in land.points() {
         bytes.extend(p.height.to_le_bytes());
         bytes.extend(p.water.to_le_bytes());
         bytes.extend([p.tunnel, p.terrain, p.resources]);
     }
-    // Only the deck locations affect ground movement. Model names and
-    // graphical orientation are local. Raw LND maps have no overlay.
+    // Ground movement uses deck locations and traced weapons use deck
+    // elevations. Model names and graphical orientation stay local.
     for b in land.bridges() {
         bytes.extend(b.x.to_le_bytes());
         bytes.extend(b.y.to_le_bytes());
+        bytes.extend(b.height.to_le_bytes());
     }
-    // These suffixes total at most three bytes, distinct from a four-byte
-    // bridge location. Bind climate without including tile names or artwork.
+    // These suffixes total at most three bytes, distinct from a six-byte
+    // bridge record. Bind climate without including tile names or artwork.
     if land.is_lava() {
         bytes.push(1);
     }

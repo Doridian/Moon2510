@@ -2,7 +2,8 @@
 use moon2510::mission::Layer;
 use moon2510::turns::ORDERS_PER_MACHINE;
 use moon2510::world::{
-    Building, Command, FlightPhase, MAX_WAYPOINTS, Orbital, Player, Pos, Unit, UnitId, World,
+    Building, Command, FireObstruction, FlightPhase, MAX_WAYPOINTS, Orbital, Player, Pos, Unit,
+    UnitId, World,
 };
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
@@ -2184,9 +2185,13 @@ fn draw_on(
         if u.player() == player {
             match u.command() {
                 Some(Command::Attack { target, .. })
-                    if let Some(at) = world.friendly_cover(player, u.id(), target) =>
+                    if let Some(block) = world.fire_obstruction(player, u.id(), target) =>
                 {
-                    write!(out, "Friendly blocking fire at {},{}  ", at.x, at.y)?;
+                    let (cause, at) = match block {
+                        FireObstruction::Friendly(at) => ("Friendly", at),
+                        FireObstruction::Terrain(at) => ("Terrain", at),
+                    };
+                    write!(out, "{cause} blocking fire at {},{}  ", at.x, at.y)?;
                 }
                 Some(Command::Move { to, .. }) if world.can_waypoint(u.id()) => {
                     if let Some((first, rest)) = u.waypoints().split_first() {
@@ -4002,6 +4007,49 @@ mod tests {
         let mut solo = Vec::new();
         read_turn(w, Player(2), &b"\n"[..], &mut solo)?;
         assert!(!String::from_utf8(solo)?.contains("give SLOT AMOUNT"));
+        Ok(())
+    }
+
+    #[test]
+    fn explicit_attack_warns_only_the_owner_about_terrain_or_a_friendly() -> crate::Result<()> {
+        let owner = Player(0);
+        for (height, friendly, expected) in [
+            (0, false, None),
+            (0, true, Some("Friendly")),
+            (180, false, Some("Terrain")),
+        ] {
+            let mut w = fleet::ridge_duel(height)?.world().clone();
+            let [unit, target] = [11, 17].map(|x| w.unit_at(Pos { x, y: 7 }).unwrap().id());
+            if friendly {
+                w.spawn(owner, Pos { x: 15, y: 7 })?;
+            }
+            assert!(!roster(&w, owner)?.contains("blocking fire"));
+            w.issue(owner, Command::Attack { unit, target })?;
+            let text = roster(&w, owner)?;
+            assert_eq!(
+                text.matches("blocking fire").count(),
+                usize::from(expected.is_some())
+            );
+            if let Some(cause) = expected {
+                assert!(
+                    text.contains(&format!("{cause} blocking fire at 15,7")),
+                    "{text}"
+                );
+            }
+            assert!(!roster(&w, Player(1))?.contains("blocking fire"));
+            if !friendly {
+                w.enable_fog()?;
+                assert!(w.visible(owner, Pos { x: 17, y: 7 }));
+                assert!(!w.visible(owner, Pos { x: 15, y: 7 }));
+                assert_eq!(
+                    w.unit(unit).unwrap().command(),
+                    Some(Command::Attack { unit, target })
+                );
+                assert!(!roster(&w, owner)?.contains("blocking fire"));
+            }
+            w.issue(owner, Command::Stop { unit })?;
+            assert!(!roster(&w, owner)?.contains("blocking fire"));
+        }
         Ok(())
     }
 

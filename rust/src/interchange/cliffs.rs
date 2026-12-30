@@ -10,7 +10,7 @@ fn at(x: u16, y: u16) -> Pos {
     Pos { x, y }
 }
 
-pub(super) fn level(rise: u16, kind: u8) -> Land {
+pub(crate) fn level(rise: u16, kind: u8) -> Land {
     // Loose v4 grid. A single high point at (8, 6) touches four cells.
     const AREA: usize = 16 * 16;
     const PEAK: usize = 32 + 2 * (6 * 16 + 8);

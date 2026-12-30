@@ -1,9 +1,10 @@
-//! An armed and an unarmed ship per side through the normal placement loader.
+//! Synthetic ship and ground engagements through the normal placement loader.
+use moon2510::land::Land;
 use moon2510::parameters::Parameters;
 
 fn parameters(repair: u32) -> crate::Result<Parameters> {
     let mut bytes = b"PAR\0".to_vec();
-    for n in [0u32, 1, u32::MAX, 0, 1, 5] {
+    for n in [0u32, 1, u32::MAX, 0, 1, 6] {
         bytes.extend(n.to_le_bytes());
     }
     let mut entry = |name: &[u8], fields: &[u32], ammo: Option<&[u8]>| {
@@ -30,6 +31,11 @@ fn parameters(repair: u32) -> crate::Result<Parameters> {
     boat[21] = 2;
     boat[35..39].copy_from_slice(&[7, 8, 4, 16]);
     entry(b"boat", &boat, None);
+    let mut tank = [0; 49];
+    tank[0] = 0x00c0_0101;
+    tank[14] = 100;
+    tank[31] = 1;
+    entry(b"tank", &tank, None);
     let mut gun = [0; 37];
     gun[0] = 0x102;
     gun[14] = 3;
@@ -65,7 +71,6 @@ pub(crate) fn repair_fleet() -> crate::Result<crate::Session> {
 }
 
 fn fleet(repair: u32, mounts: &str, starts: &[(u8, u8)]) -> crate::Result<crate::Session> {
-    let params = parameters(repair)?;
     let mut sea = vec![0; 32 + 5 * 32 * 16 + 4];
     sea[0] = 32;
     sea[4] = 16;
@@ -81,12 +86,41 @@ fn fleet(repair: u32, mounts: &str, starts: &[(u8, u8)]) -> crate::Result<crate:
             sea.extend(depth.to_le_bytes());
         }
     }
-    let land = moon2510::land::Land::parse(&sea, None)?;
+    deploy(Land::parse(&sea, None)?, repair, "boat", mounts, 9, starts)
+}
+
+pub(super) fn ridge_duel(height: u16) -> crate::Result<crate::Session> {
+    let mut bytes = vec![0; 32 + 7 * 32 * 16 + 4];
+    bytes[0] = 32;
+    bytes[4] = 16;
+    let offset = 32 + 2 * (7 * 32 + 15);
+    bytes[offset..offset + 2].copy_from_slice(&height.to_le_bytes());
+    // Each scout sees the opposing gun's four-tile sight cell. Neither
+    // side can see the cell between them when fog is enabled.
+    deploy(
+        Land::parse(&bytes, None)?,
+        0,
+        "tank",
+        " # beam",
+        6,
+        &[(11, 17), (17, 11)],
+    )
+}
+
+fn deploy(
+    land: Land,
+    repair: u32,
+    hull: &str,
+    mounts: &str,
+    escort_y: u8,
+    starts: &[(u8, u8)],
+) -> crate::Result<crate::Session> {
+    let params = parameters(repair)?;
     let mut map = b"MD\0\x06".to_vec();
     map.extend(0u32.to_le_bytes()); // no title
     map.extend(3u32.to_le_bytes());
     map.extend(b"sea");
-    map.push(1); // navigable water
+    map.push(u8::from(hull == "boat")); // navigable water
     map.extend(0u32.to_le_bytes()); // ore
     map.extend(32u16.to_le_bytes());
     map.extend(16u16.to_le_bytes());
@@ -97,8 +131,8 @@ fn fleet(repair: u32, mounts: &str, starts: &[(u8, u8)]) -> crate::Result<crate:
     }
     map.extend(vec![0; (16 - starts.len()) * 6 + 4]); // inactive slots, no grid edits or script points
     for (slot, &(x, escort)) in starts.iter().enumerate() {
-        for (at, y, gun) in [(x, 7, mounts), (escort, 9, "")] {
-            let line = format!("{at},{y},0,0,{slot},100,0,0,-1 boat{gun}");
+        for (at, y, gun) in [(x, 7, mounts), (escort, escort_y, "")] {
+            let line = format!("{at},{y},0,0,{slot},100,0,0,-1 {hull}{gun}");
             map.extend((line.len() as u32).to_le_bytes());
             map.extend(line.as_bytes());
         }

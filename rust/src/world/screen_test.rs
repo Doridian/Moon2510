@@ -15,7 +15,11 @@ fn duel() -> (World, UnitId, UnitId) {
 }
 
 fn duel_with(effect: Effect) -> (World, UnitId, UnitId) {
-    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    on_land(effect, Land::flat(16, 16).unwrap())
+}
+
+fn on_land(effect: Effect, land: Land) -> (World, UnitId, UnitId) {
+    let mut w = World::new(land, 12);
     let mut gun = Weapon::test_gun();
     if let Effect::Beam(beam) = effect {
         let hold = match beam {
@@ -393,4 +397,134 @@ fn traced_fire_interchange() {
     assert_eq!(game.world().unit(target).unwrap().hp(), 75);
     assert_eq!(game.world().unit(guard).unwrap().hp(), 75);
     assert_eq!(game.world().unit(ally).unwrap().hp(), 100);
+}
+
+const RIDGE: Pos = Pos { x: 8, y: 6 };
+
+fn ridge_duel(effect: Effect) -> (World, UnitId, UnitId) {
+    on_land(effect, crate::interchange::cliffs::level(180, 3))
+}
+
+#[test]
+fn ridge_holds_fire_without_starting_a_beam_or_consuming_a_round() {
+    for effect in [Effect::Traced, THERMAL, ELECTRIC] {
+        let (mut w, unit, target) = ridge_duel(effect);
+        assert_eq!(w.friendly_cover(RED, unit, target), None);
+        assert_eq!(
+            w.fire_obstruction(RED, unit, target),
+            Some(FireObstruction::Terrain(RIDGE))
+        );
+        assert_eq!(w.fire_obstruction(BLUE, unit, target), None);
+        assert_eq!(w.advance_target(w.unit(unit).unwrap()), None);
+        w.issue(RED, Command::Attack { unit, target }).unwrap();
+        for _ in 0..12 {
+            w.step().unwrap();
+            assert!(w.shots().is_empty());
+            let actor = w.unit(unit).unwrap();
+            assert_eq!(actor.reload_ticks(), 0);
+            assert_eq!(actor.ammo(), Some((4, 4)));
+            assert!(!actor.sustaining_beam());
+            assert_eq!(w.unit(target).unwrap().hp(), 100);
+            w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        }
+    }
+}
+
+#[test]
+fn the_first_obstruction_decides_even_with_units_on_both_sides_of_the_ridge() {
+    for (owner, warning, hp) in [
+        (RED, Some(FireObstruction::Friendly(COVER)), 100),
+        (BLUE, None, 75),
+    ] {
+        let (mut w, unit, target) = ridge_duel(Effect::Traced);
+        let behind = w.spawn(BLUE, Pos { x: 9, y: 6 }).unwrap();
+        assert_eq!(
+            w.fire_obstruction(RED, unit, target),
+            Some(FireObstruction::Terrain(RIDGE))
+        );
+        let first = w.spawn(owner, COVER).unwrap();
+        assert_eq!(w.fire_obstruction(RED, unit, target), warning);
+        w.issue(RED, Command::Attack { unit, target }).unwrap();
+        w.step().unwrap();
+        assert_eq!(w.unit(first).unwrap().hp(), hp);
+        assert_eq!(w.unit(behind).unwrap().hp(), 100);
+        assert_eq!(w.unit(target).unwrap().hp(), 100);
+    }
+}
+
+#[test]
+fn unknown_ridge_is_silent_even_when_both_ends_are_visible() {
+    for rise in [0, 180] {
+        let (mut w, unit, target) =
+            on_land(Effect::Traced, crate::interchange::cliffs::level(rise, 3));
+        let mut gun = w.unit(unit).unwrap().combat;
+        gun.sight = 0;
+        w.set_initial_profile(unit, gun, 100).unwrap();
+        w.spawn_profile(
+            RED,
+            Pos { x: 10, y: 5 },
+            Combat {
+                sight: 0,
+                ..Combat::STOCK
+            },
+            100,
+        )
+        .unwrap();
+        w.enable_fog().unwrap();
+        assert!(w.visible(RED, AIM));
+        assert!(!w.visible(RED, COVER));
+        assert_eq!(w.fire_obstruction(RED, unit, target), None);
+        assert_eq!(w.advance_target(w.unit(unit).unwrap()), Some(target));
+        w.issue(RED, Command::Attack { unit, target }).unwrap();
+        w.step().unwrap();
+        assert_eq!(
+            w.unit(target).unwrap().hp(),
+            if rise == 0 { 75 } else { 100 }
+        );
+    }
+}
+
+#[test]
+fn traced_fire_interchange_ridge() {
+    use crate::{
+        interchange::mission_with_orders,
+        session::Session,
+        turns::{Host, MachineId, OrderSource},
+    };
+    let (w, unit, target) = ridge_duel(Effect::Traced);
+    let game = Session::new(w, 2).unwrap();
+    let game = mission_with_orders(game, "ridgefire", 5, |g| {
+        let mut host = Host::resume(g.next_turn(), g.next_sequences()).unwrap();
+        let order = match g.world().tick() {
+            0 => Some((0, Command::Attack { unit, target })),
+            5 => {
+                assert_eq!(g.world().unit(unit).unwrap().ammo(), Some((4, 4)));
+                assert_eq!(g.world().unit(target).unwrap().hp(), 100);
+                Some((
+                    1,
+                    Command::Move {
+                        unit: target,
+                        to: Pos { x: 10, y: 4 },
+                    },
+                ))
+            }
+            10 => {
+                assert_eq!(g.world().fire_obstruction(RED, unit, target), None);
+                assert_eq!(g.world().unit(target).unwrap().hp(), 100);
+                None
+            }
+            15 => {
+                assert_eq!(g.world().unit(target).unwrap().hp(), 75);
+                None
+            }
+            _ => None,
+        };
+        if let Some((slot, cmd)) = order {
+            let mut source =
+                OrderSource::new(MachineId(slot), g.next_sequences()[usize::from(slot)]).unwrap();
+            assert!(host.submit(source.issue(cmd).unwrap()).unwrap());
+        }
+        host.seal().unwrap()
+    });
+    assert_eq!(game.world().unit(target).unwrap().hp(), 50);
 }

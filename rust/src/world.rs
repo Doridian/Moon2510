@@ -164,6 +164,13 @@ impl Pos {
     }
 }
 
+/// A visible obstruction between the gunner and the ordered target.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FireObstruction {
+    Friendly(Pos),
+    Terrain(Pos),
+}
+
 /// Monotonic, never recycled. A delayed order cannot select a replacement unit.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct UnitId(NonZeroU32);
@@ -2186,11 +2193,15 @@ impl World {
             // successful launch can spend ammunition or restart reload.
             let (target, impact) = if self.traces_surface(unit, enemy) {
                 match self.first_contact(unit, from, impact) {
-                    Some((hit, at)) if self.hostile(unit.player, hit.player) => (hit.id, at),
+                    Some(screen::Contact::Unit(hit, at))
+                        if self.hostile(unit.player, hit.player) =>
+                    {
+                        (hit.id, at)
+                    }
                     Some(_) => {
                         // A blocked launch starts only the failed check.
                         // Leaving the full beam hold here would generate
-                        // unpaid pulses after the friendly moves. Once
+                        // unpaid pulses after the lane clears. Once
                         // launched, cover blocks just the current pulse.
                         if fire
                             && weapon.is_some_and(|w| matches!(w.effect, Effect::Beam(_)))

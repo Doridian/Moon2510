@@ -35,6 +35,7 @@ pub struct Land {
     tiles: Tiles,
     points: Vec<Point>,
     grades: Vec<cliffs::Grade>,
+    uneven_surface: bool,
     bridges: BTreeMap<(u16, u16), Bridge>,
 }
 
@@ -170,6 +171,9 @@ impl Land {
             border: border as u16,
             tiles,
             grades: cliffs::classify(width, &points),
+            uneven_surface: points
+                .iter()
+                .any(|p| p.height.max(p.water) != points[0].height.max(points[0].water)),
             points,
         })
     }
@@ -192,6 +196,7 @@ impl Land {
             border: 0,
             tiles: Tiles::Generated,
             grades: Vec::new(),
+            uneven_surface: false,
             points: vec![point; usize::from(width) * usize::from(height)],
         })
     }
@@ -289,6 +294,12 @@ impl Land {
             };
         }
         land
+    }
+
+    // A flat grid cannot block a level shot. Synthetic Arena and Basin
+    // heights are decorative. Decks can add a ridge even on a flat grid.
+    pub(crate) fn screens_fire(&self) -> bool {
+        self.uneven_surface || !self.bridges.is_empty()
     }
 
     pub fn width(&self) -> u16 {
@@ -576,6 +587,11 @@ mod tests {
             entry: "other".into(),
             ..deck.clone()
         }]);
+        let raised = dry.clone().with_bridges(&[Bridge {
+            height: deck.height + 1,
+            ..deck
+        }]);
+        assert_ne!(terrain_id(&cross), terrain_id(&raised));
         assert_eq!(terrain_id(&cross), terrain_id(&other));
         assert_ne!(terrain_id(&cross), terrain_id(&dry));
         assert_eq!(cross.points(), dry.points());
@@ -589,6 +605,7 @@ mod tests {
         w.spawn(Player(1), Pos { x: 15, y: 15 }).unwrap();
         let save = Session::new(w.clone(), 2).unwrap().save();
         assert!(Session::restore(dry, &save).is_err());
+        assert!(Session::restore(raised, &save).is_err());
         assert!(Session::restore(other, &save).is_ok());
         w.issue(Player(0), Command::Move { unit, to }).unwrap();
         w.step().unwrap();

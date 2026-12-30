@@ -7,7 +7,7 @@ use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 
-mod cliffs;
+pub(crate) mod cliffs;
 mod dam;
 mod deck;
 mod slope;
@@ -222,6 +222,7 @@ fn check_recordings(rockets_only: bool) {
             (deck::land(), "deck"),
             (timing::land(), "depth"),
             (Land::flat(16, 16).unwrap(), "screen"),
+            (cliffs::level(180, 3), "ridgefire"),
             (Land::arena(), "shore"),
             (Land::arena(), "fleet"),
             (Land::basin(), "blockade"),

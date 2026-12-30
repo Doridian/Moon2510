@@ -279,7 +279,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 129 on every peer. Finish older saves and view older
+Use rules 130 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -296,8 +296,14 @@ Move a friendly blocker aside to open a firing lane. When the whole
 line and target are visible, a gold X marks the friendly blocker and
 the reticle stays on the intended target. The terminal lists the
 blocker's coordinates. Only the gunner's owner sees the warning.
-A skirmish bot can switch to a clear target or step one visible tile
-aside to open a lane. It finishes an active beam before changing targets.
+On imported maps a high ridge or bridge can also block these shots.
+A red triangle shows where terrain first breaks the line. The display
+counts affected gunners when you select a group. The terminal reports
+the cause and tile. Move your gunner to open the line, or wait for the
+target to leave cover. Arena and Basin keep their decorative relief.
+A skirmish bot can switch to a clear target, step aside for an ally
+or take a longer route around a ridge. It finishes an active beam
+before changing targets.
 Air combat and scripted missions keep their existing targeting behavior.
 
 Ion and plasma shots travel across

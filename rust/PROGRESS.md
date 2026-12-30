@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 125 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52850711623) at `a292f9d7` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 127 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52854172771) at `22bf79af` including comparison. | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 129, world snapshot 129, save format 3 and TCP protocol 9 are in use.
+Rules 130, world snapshot 130, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,30 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Surface firing lanes at rules 130
+
+- [First contact](src/world/screen.rs) now tests terrain between
+  occupied cells on imported skirmish maps. Deck heights participate
+  in the terrain checksum. Keep bridge name and orientation local.
+- Run `cargo test --locked --lib traced_fire_interchange` with a fresh
+  `MOON_TEST_OUTPUT` directory to generate `screen` and `ridgefire`.
+  The latter saves with a blocked gun, moves the target out of cover
+  and checks the first retry. With the same directory, run
+  `cargo test --locked --features graphics --bin moon2510 friendly_cover -- --ignored`
+  to check both clients.
+- [Bot detours](src/skirmish/targeting/ridges.rs) need a known route
+  and a currently visible firing line. A slow vehicle may temporarily
+  leave range. The fogged channel test covers a closer enemy on a
+  different bank. Assuming an unseen crossing can strand the gunner.
+- Verified 1,190 headless tests, 587 graphics tests, 20 Metal checks,
+  nine screenshot checks, 12 installed client checks, six installed
+  joins, strict Clippy and the 411-file Mac replay set. The installed
+  library pass ran all 179 checks before the final channel routing
+  correction. The new targeted checks and full headless suite passed
+  after the correction. Live Mare Nectaris on Mac and Docker Linux
+  ARM64 and emulated x86-64 matched through tick 310 with host changes
+  at ticks 40 and 80.
 
 ### Switching installed factory designs at rules 129
 

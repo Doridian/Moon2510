@@ -1,4 +1,11 @@
-use super::{Effect, Layer, Player, Pos, Unit, UnitId, World};
+use super::{Effect, FireObstruction, Layer, Player, Pos, Unit, UnitId, World};
+
+mod terrain;
+
+pub(super) enum Contact<'a> {
+    Unit(&'a Unit, Pos),
+    Terrain(Pos),
+}
 
 /// Cells crossed between two centres, excluding the source and target.
 /// A line through a corner enters the diagonal cell directly.
@@ -33,6 +40,19 @@ impl World {
     /// position. Require sight of every intervening cell before checking
     /// occupants, so the hint cannot disclose a hidden intercept.
     pub fn friendly_cover(&self, viewer: Player, shooter: UnitId, target: UnitId) -> Option<Pos> {
+        match self.fire_obstruction(viewer, shooter, target)? {
+            FireObstruction::Friendly(at) => Some(at),
+            FireObstruction::Terrain(_) => None,
+        }
+    }
+
+    /// Visible reason a surface gun cannot open fire from its current tile.
+    pub fn fire_obstruction(
+        &self,
+        viewer: Player,
+        shooter: UnitId,
+        target: UnitId,
+    ) -> Option<FireObstruction> {
         let unit = self.unit(shooter)?;
         let enemy = self.unit(target)?;
         if unit.player != viewer
@@ -47,17 +67,27 @@ impl World {
 
     // Automatic acquisition uses the same information as the owner's
     // warning. A gap in current sight leaves the shot undecided.
-    pub(super) fn visible_cover(&self, unit: &Unit, enemy: &Unit) -> Option<Pos> {
+    pub(super) fn visible_cover(&self, unit: &Unit, enemy: &Unit) -> Option<FireObstruction> {
         let viewer = unit.player;
         if !self.traces_surface(unit, enemy) || !enemy.tiles().all(|at| self.visible(viewer, at)) {
             return None;
         }
         let end = enemy.closest_tile(unit.pos);
-        if !cells(unit.pos, end).all(|at| self.visible(viewer, at)) {
+        if !self.visible_lane(viewer, unit.pos, end) {
             return None;
         }
-        let (hit, at) = self.first_contact(unit, unit.pos, end)?;
-        (!self.hostile(viewer, hit.player)).then_some(at)
+        match self.first_contact(unit, unit.pos, end)? {
+            Contact::Unit(hit, at) => {
+                (!self.hostile(viewer, hit.player)).then_some(FireObstruction::Friendly(at))
+            }
+            Contact::Terrain(at) => Some(FireObstruction::Terrain(at)),
+        }
+    }
+
+    pub(super) fn visible_lane(&self, viewer: Player, from: Pos, end: Pos) -> bool {
+        self.visible(viewer, from)
+            && self.visible(viewer, end)
+            && cells(from, end).all(|at| self.visible(viewer, at))
     }
 
     pub(super) fn traces_surface(&self, shooter: &Unit, target: &Unit) -> bool {
@@ -72,16 +102,17 @@ impl World {
                 .is_some_and(|w| matches!(w.effect, Effect::Traced | Effect::Beam(_)))
     }
 
-    pub(super) fn first_contact(
-        &self,
-        shooter: &Unit,
-        from: Pos,
-        end: Pos,
-    ) -> Option<(&Unit, Pos)> {
+    pub(super) fn first_contact(&self, shooter: &Unit, from: Pos, end: Pos) -> Option<Contact<'_>> {
+        let ray = terrain::Ray::new(self, from, end);
         cells(from, end).find_map(|at| {
-            self.unit_at_on(shooter.layer, at)
-                .filter(|hit| hit.id != shooter.id)
-                .map(|hit| (hit, at))
+            if let Some(hit) = self.unit_at_on(shooter.layer, at)
+                && hit.id != shooter.id
+            {
+                return Some(Contact::Unit(hit, at));
+            }
+            ray.as_ref()
+                .is_some_and(|r| r.blocks(self, at))
+                .then_some(Contact::Terrain(at))
         })
     }
 }
