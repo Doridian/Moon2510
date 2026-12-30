@@ -1,12 +1,17 @@
 //! A second projection of the same visible tick as the board.
-use super::{BOTTOM, Canvas, INK, MUTED, PAPER, Player, TOP, UNSEEN, View, Visibility, World, art};
+use super::{
+    ATTACK_MOVE, BOTTOM, Canvas, Command, GOLD, INK, MOVE, MUTED, OrderMarker, PAPER, PATROL,
+    Player, TOP, UNSEEN, UnitId, View, Visibility, World, art,
+};
 use moon2510::{land::Land, mission::Layer, world::Pos};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 const PAD: f32 = 6.;
 const EXTENT: f32 = 168.;
 const DECK: u32 = 0xe1c993;
 const ORE: u32 = 0xffb53f;
+const LAVA: u32 = 0xd74712;
+const MAX_ORDER_MARKERS: usize = 24;
 
 pub(super) struct Minimap {
     x: f32,
@@ -23,7 +28,7 @@ fn ground_color(land: &Land, x: u16, y: u16) -> u32 {
     }
     let p = land.points()[usize::from(y) * usize::from(land.width()) + usize::from(x)];
     if p.water > p.height {
-        return 0x23618c;
+        return if land.is_lava() { LAVA } else { 0x23618c };
     }
     let base = [
         0x394944, 0x586064, 0x474f52, 0x34433e, 0x405b43, 0x675e44, 0x554f42, 0x2c5042,
@@ -102,18 +107,42 @@ impl Minimap {
         let shade = |x, y| match Visibility::at(world, player, Pos { x, y }) {
             Visibility::Unseen => UNSEEN,
             Visibility::Explored => (ground(x, y) & 0xfefefe) >> 1,
-            Visibility::Visible
-                if ((world.builder_skirmish() || world.tutorial_ucs())
-                    || world.ed_campaign()
-                    || world.lc())
-                    && world.resources(Pos { x, y }) > 0 =>
-            {
-                ORE
-            }
             Visibility::Visible => ground(x, y),
         };
         self.draw_ground(c, land, layer, shade);
+        if world.builder_skirmish() || world.tutorial_ucs() || world.ed_campaign() || world.lc() {
+            self.deposits(c, world, player);
+        }
         self.decks(c, land, |p| Visibility::at(world, player, p));
+    }
+
+    // A coarse terrain sample would either miss a vein or paint the whole
+    // block. Only original deposits need a visibility and depletion check.
+    fn deposits(&self, c: &mut Canvas, world: &World, player: Player) {
+        let land = world.land();
+        let rows = land.points().chunks_exact(usize::from(land.width()));
+        let b = usize::from(land.border());
+        // A single tile can be narrower than one physical pixel.
+        let size = self.scale.max(1. / c.scale);
+        for (y, row) in rows
+            .enumerate()
+            .take(usize::from(land.height()) - b)
+            .skip(b)
+        {
+            for (x, point) in row.iter().enumerate().take(row.len() - b).skip(b) {
+                if point.resources == 0 || point.water > point.height {
+                    continue;
+                }
+                let at = Pos {
+                    x: x as u16,
+                    y: y as u16,
+                };
+                if world.visible(player, at) && world.resources(at) > 0 {
+                    let [u, v] = self.center(at);
+                    c.rect(u - size * 0.5, v - size * 0.5, size, size, ORE);
+                }
+            }
+        }
     }
 
     // The ground sampler can skip both lanes on a 256-tile map.
@@ -184,6 +213,69 @@ impl Minimap {
         let x = |u: f32| self.x + ((u - view.x) * ratio).clamp(0., self.w);
         let y = |v: f32| self.y + ((v - view.y) * ratio).clamp(0., self.h);
         [x(0.), y(TOP), x(c.w), y(c.h - BOTTOM)]
+    }
+
+    pub(super) fn orders(
+        &self,
+        c: &mut Canvas,
+        world: &World,
+        player: Player,
+        layer: Layer,
+        orders: &BTreeMap<UnitId, OrderMarker>,
+    ) {
+        // Reserve space for new orders first. A formation converging on a
+        // few neighbouring tiles needs only one symbol at minimap scale.
+        let mut centers: Vec<[f32; 2]> = Vec::new();
+        for pending in [true, false] {
+            for (&id, marker) in orders {
+                let Some(unit) = world.unit(id) else { continue };
+                if unit.player() != player
+                    || unit.layer() != layer
+                    || !world.visible_unit(player, unit)
+                {
+                    continue;
+                }
+                // Only player-specified coordinates. Never resolve a combat
+                // target or inspect the terrain or occupants under the fog.
+                let (to, color) = match marker.order {
+                    Command::Move { to, .. } | Command::Waypoint { to, .. } => (to, MOVE),
+                    Command::Patrol { to, .. } => (to, PATROL),
+                    Command::AttackMove { to, .. } => (to, ATTACK_MOVE),
+                    Command::Rally { to: Some(to), .. } => (to, GOLD),
+                    _ => continue,
+                };
+                let stops = if marker.route.is_empty() {
+                    std::slice::from_ref(&to)
+                } else {
+                    &marker.route[..]
+                };
+                for (i, &stop) in stops.iter().enumerate() {
+                    if pending != (i >= marker.confirmed)
+                        || stop.x >= world.land().width()
+                        || stop.y >= world.land().height()
+                    {
+                        continue;
+                    }
+                    let [x, y] = self.center(stop);
+                    if centers
+                        .iter()
+                        .any(|[a, b]| (x - a).abs() + (y - b).abs() < 9.)
+                    {
+                        continue;
+                    }
+                    centers.push([x, y]);
+                    let color = if pending && !marker.route.is_empty() {
+                        GOLD
+                    } else {
+                        color
+                    };
+                    destination(c, [x, y], color, pending);
+                    if centers.len() == MAX_ORDER_MARKERS {
+                        return;
+                    }
+                }
+            }
+        }
     }
 
     pub(super) fn draw(
@@ -269,11 +361,228 @@ impl Minimap {
     }
 }
 
+// Leave the center clear for unit dots. Pending orders have an open
+// gold lower edge, including when the order itself is a gold rally flag.
+fn destination(c: &mut Canvas, [x, y]: [f32; 2], color: u32, pending: bool) {
+    for (width, upper, lower) in [
+        (3., INK, INK),
+        (1.5, color, if pending { GOLD } else { color }),
+    ] {
+        for dx in [-4., 4.] {
+            let side = [x + dx, y];
+            c.line(side, [x, y - 4.], width, upper);
+            let end = if pending {
+                [x + dx * 0.4, y + 2.4]
+            } else {
+                [x, y + 4.]
+            };
+            c.line(side, end, width, lower);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::super::Camera;
+    use super::super::{Camera, visible_orders};
     use super::*;
     use moon2510::world::{Player, Pos};
+
+    fn check_orders(
+        world: &World,
+        viewer: Player,
+        layer: Layer,
+        orders: &BTreeMap<UnitId, OrderMarker>,
+        expected: &[(Pos, u32, bool)],
+    ) {
+        let mut actual = Canvas::new(1200, 740);
+        let mut reference = Canvas::new(1200, 740);
+        let map = Minimap::new(&actual, world.land());
+        map.orders(&mut actual, world, viewer, layer, orders);
+        for &(pos, color, pending) in expected {
+            destination(&mut reference, map.center(pos), color, pending);
+        }
+        assert_eq!(actual.vertices.len(), reference.vertices.len());
+        for (a, b) in actual.vertices.iter().zip(&reference.vertices) {
+            assert_eq!((a.pos, a.color), (b.pos, b.color));
+        }
+    }
+
+    #[test]
+    fn pending_route_and_confirmed_stops_are_private_even_over_fog() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(64, 64)?, 9);
+        let owner = Player(0);
+        let unit = w.spawn(owner, Pos { x: 3, y: 3 })?;
+        let a = Pos { x: 15, y: 15 };
+        let b = Pos { x: 50, y: 50 };
+        let target = w.spawn(Player(1), b)?;
+        w.enable_fog()?;
+        assert!(!w.visible(owner, b));
+        w.issue(owner, Command::Move { unit, to: a })?;
+        let waypoint = Command::Waypoint { unit, to: b };
+        let orders = visible_orders(&w, owner, None, &[waypoint]);
+        check_orders(
+            &w,
+            owner,
+            Layer::Surface,
+            &orders,
+            &[(b, GOLD, true), (a, MOVE, false)],
+        );
+        check_orders(&w, Player(1), Layer::Surface, &orders, &[]);
+        check_orders(&w, owner, Layer::Tunnel, &orders, &[]);
+        w.issue(owner, waypoint)?;
+        let active = visible_orders(&w, owner, Some(unit), &[]);
+        check_orders(
+            &w,
+            owner,
+            Layer::Surface,
+            &active,
+            &[(a, MOVE, false), (b, MOVE, false)],
+        );
+        for input in [Command::Stop { unit }, Command::Attack { unit, target }] {
+            let orders = visible_orders(&w, owner, Some(unit), &[input]);
+            check_orders(&w, owner, Layer::Surface, &orders, &[]);
+        }
+        // Never look up a target, even if passed a stale combat marker.
+        let stale =
+            BTreeMap::from([(unit, OrderMarker::pending(Command::Attack { unit, target }))]);
+        check_orders(&w, owner, Layer::Surface, &stale, &[]);
+        Ok(())
+    }
+
+    #[test]
+    fn patrol_and_attack_move_follow_their_units_plane() {
+        let w = crate::terminal::tunnel_fixture();
+        let owner = Player(0);
+        let at = Pos { x: 5, y: 6 };
+        let surface = w.unit_at_on(Layer::Surface, at).unwrap().id();
+        let tunnel = w.unit_at_on(Layer::Tunnel, at).unwrap().id();
+        let a = Pos { x: 8, y: 6 };
+        let b = Pos { x: 12, y: 6 };
+        let orders = visible_orders(
+            &w,
+            owner,
+            None,
+            &[
+                Command::AttackMove {
+                    unit: surface,
+                    to: a,
+                },
+                Command::Patrol {
+                    unit: tunnel,
+                    to: b,
+                },
+            ],
+        );
+        check_orders(
+            &w,
+            owner,
+            Layer::Surface,
+            &orders,
+            &[(a, ATTACK_MOVE, true)],
+        );
+        check_orders(&w, owner, Layer::Tunnel, &orders, &[(b, PATROL, true)]);
+    }
+
+    #[test]
+    fn rally_preview_confirms_then_clears_without_a_stale_flag() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(32, 32)?, 6);
+        let owner = Player(0);
+        let unit = w.spawn_factory(owner, Pos { x: 3, y: 4 })?;
+        let to = Pos { x: 14, y: 10 };
+        let rally = Command::Rally { unit, to: Some(to) };
+        let check = |w: &World, inputs: &[Command], expected: &[_]| {
+            let orders = visible_orders(w, owner, Some(unit), inputs);
+            check_orders(w, owner, Layer::Surface, &orders, expected);
+        };
+        check(&w, &[rally], &[(to, GOLD, true)]);
+        w.issue(owner, rally)?;
+        check(&w, &[], &[(to, GOLD, false)]);
+        check(&w, &[Command::Rally { unit, to: None }], &[]);
+        Ok(())
+    }
+
+    #[test]
+    fn large_formations_share_markers_and_leave_room_for_pending_moves() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(64, 64)?, 6);
+        let owner = Player(0);
+        let mut selected = Vec::new();
+        let mut expected = Vec::new();
+        for i in 0..30 {
+            let unit = w.spawn(owner, Pos { x: i, y: 0 })?;
+            let to = Pos {
+                x: 5 + (i % 6) * 8,
+                y: 5 + (i / 6) * 8,
+            };
+            w.issue(owner, Command::Move { unit, to })?;
+            selected.push(unit);
+            expected.push((to, MOVE, false));
+        }
+        let to = Pos { x: 50, y: 60 };
+        let pending = [
+            Command::Move {
+                unit: selected[28],
+                to,
+            },
+            Command::Move {
+                unit: selected[29],
+                to: Pos { x: to.x + 1, ..to },
+            },
+        ];
+        let orders = visible_orders(&w, owner, selected, &pending);
+        expected.insert(0, (to, MOVE, true));
+        check_orders(
+            &w,
+            owner,
+            Layer::Surface,
+            &orders,
+            &expected[..MAX_ORDER_MARKERS],
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn isolated_deposits_survive_subsampling_without_painting_the_cell() -> crate::Result<()> {
+        // Two deposits in the same 4x4 sample and one outside our vision.
+        let mut bytes = vec![0; 32 + 7 * 256 * 32 + 4];
+        bytes[..4].copy_from_slice(&256u32.to_le_bytes());
+        bytes[4..8].copy_from_slice(&32u32.to_le_bytes());
+        for (x, y) in [(4, 4), (5, 5), (222, 5)] {
+            bytes[32 + 4 * 256 * 32 + 256 * y + x] = 80;
+        }
+        let mut w = World::new(Land::parse(&bytes, None)?, 4);
+        let owner = Player(0);
+        let unit = w.spawn(owner, Pos { x: 4, y: 6 })?;
+        w.spawn(Player(1), Pos { x: 222, y: 6 })?;
+        w.enable_fog()?;
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, w.land());
+        map.deposits(&mut c, &w, owner);
+        assert_eq!(c.vertices.len(), 12);
+        for (quad, tile) in c.vertices.as_chunks::<6>().0.iter().zip([4, 5]) {
+            let [x, y] = map.center(Pos { x: tile, y: tile });
+            let [x0, y0] = quad[0].pos;
+            let [x1, y1] = quad[2].pos;
+            assert!(((x1 - x0) * c.w * 0.5 - 1.).abs() < 0.001);
+            assert!(((y0 - y1) * c.h * 0.5 - 1.).abs() < 0.001);
+            assert!(((2. + x0 + x1) * c.w * 0.25 - x).abs() < 0.001);
+            assert!(((2. - y0 - y1) * c.h * 0.25 - y).abs() < 0.001);
+        }
+        w.issue(
+            owner,
+            Command::Move {
+                unit,
+                to: Pos { x: 40, y: 6 },
+            },
+        )?;
+        for _ in 0..40 {
+            w.step()?;
+        }
+        assert!(w.explored(owner, Pos { x: 5, y: 5 }));
+        c.vertices.clear();
+        map.deposits(&mut c, &w, owner);
+        assert!(c.vertices.is_empty());
+        Ok(())
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]

@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Skirmish display at rules 111
+
+Standard skirmishes have no faction deployment roster. The Rust client
+uses ED tank and factory meshes in each player's colors as stand-ins.
+These models have no effect on collision, vision, weapon range or cost.
+At distant zoom the client uses tactical symbols. Right clicks on the
+minimap deliberately target terrain. Attack and harvest orders that
+require an explicit target use the main view. The amber sale bar and red
+manual power switch are local indicators visible only to the owner.
+
 ## Training missions at rules 52
 
 The [tutorial controls](README.md#training-missions) lead through the

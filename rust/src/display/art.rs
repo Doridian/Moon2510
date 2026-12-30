@@ -10,6 +10,8 @@ pub(super) const SHIELD: u32 = 0x55bbff;
 pub(super) const TRAVEL: u32 = 0x61f2d5;
 pub(super) const ALLY: u32 = 0x74ff92;
 const SHIELD_TRACK: u32 = 0x1b4567;
+const SWITCH_OFF: u32 = 0xff7867;
+const SALE: u32 = 0xffb05a;
 
 pub(super) fn team(player: Player) -> u32 {
     const COLORS: [u32; 16] = [
@@ -147,7 +149,7 @@ impl Sprite<'_> {
             .line(self.at(a), self.at(b), self.scale.max(1.0), rgb);
     }
 
-    fn body(&mut self, unit: &Unit, size: f32) {
+    fn body(&mut self, unit: &Unit, size: f32, loaded: bool) {
         let color = unit_color(unit);
         if unit.is_aircraft() {
             // Swept wings and two tail fins remain distinct from the tank
@@ -169,7 +171,7 @@ impl Sprite<'_> {
                 self.stroke([13, 17], [26, 6], 0xffd551);
             } else if unit.is_carrier() {
                 self.box_at(7, 9, 12, 14, INK);
-                if unit.cargo() > 0 {
+                if loaded {
                     self.box_at(9, 11, 8, 10, 0xffc33d);
                 }
             }
@@ -205,12 +207,12 @@ impl Sprite<'_> {
             self.builder(color);
         } else if unit.is_carrier() {
             self.flip = unit.player().0 % 2 == 1;
-            self.carrier(color, unit.cargo() > 0);
+            self.carrier(color, loaded);
             self.flip = false;
         } else {
             self.flip = unit.player().0 % 2 == 1;
             self.vehicle(color);
-            if unit.cargo() > 0 {
+            if loaded {
                 // A loaded vehicle keeps its ore when given a different order.
                 self.box_at(2, 10, 8, 11, INK);
                 self.box_at(3, 11, 6, 8, 0xbd6d1c);
@@ -291,6 +293,56 @@ impl Sprite<'_> {
     fn bolt(&mut self) {
         self.face([17, 7], [10, 18], [18, 18], 0xffea68);
         self.face([15, 14], [22, 14], [14, 26], 0xffc73a);
+    }
+
+    // Keep the roof and the lower progress bars clear at close zoom.
+    fn power_badge(&mut self, switched_off: bool) {
+        let scale = (self.scale * 0.58).clamp(0.36, 1.05);
+        let center = self.at(if self.scale >= 1. { [8, 11] } else { [16, 16] });
+        let mut badge = Sprite {
+            canvas: self.canvas,
+            origin: center.map(|v| v - 16. * scale),
+            scale,
+            flip: false,
+        };
+        if switched_off {
+            badge.power_switch_off();
+        } else {
+            badge.box_at(6, 6, 20, 21, INK);
+            badge.bolt();
+            badge.canvas.line(
+                badge.at([8, 8]),
+                badge.at([24, 24]),
+                (2. * scale).max(1.),
+                0xff6545,
+            );
+        }
+    }
+
+    fn power_switch_off(&mut self) {
+        let [x, y] = self.at([16, 16]);
+        let r = 6.6 * self.scale;
+        let edge = r * 1.5;
+        let width = (r * 0.36).max(1.);
+        self.canvas
+            .rect(x - edge, y - edge, 2. * edge, 2. * edge, INK);
+        let mut prev = [x + 0.6 * r, y - 0.8 * r];
+        for [dx, dy] in [
+            [1., -0.25],
+            [0.93, 0.4],
+            [0.55, 0.85],
+            [0., 1.],
+            [-0.55, 0.85],
+            [-0.93, 0.4],
+            [-1., -0.25],
+            [-0.6, -0.8],
+        ] {
+            let next = [x + dx * r, y + dy * r];
+            self.canvas.line(prev, next, width, SWITCH_OFF);
+            prev = next;
+        }
+        self.canvas
+            .line([x, y - 1.2 * r], [x, y + 0.12 * r], width, SWITCH_OFF);
     }
 
     fn power_plant(&mut self, color: u32) {
@@ -431,6 +483,23 @@ impl Sprite<'_> {
         }
     }
 
+    fn sale(&mut self, left: u8, modeled: bool) {
+        // Five seconds drain from right to left. Leave the stripe under
+        // a 3D model visible and keep a final pip until the payment tick.
+        let [x, y] = self.at([5, if modeled { 24 } else { 29 }]);
+        let w = 22. * self.scale;
+        let h = self.bar_height();
+        self.canvas.rect(x - 1., y - 1., w + 2., h + 2., INK);
+        self.canvas.rect(x, y, w, h, 0x643631);
+        self.canvas
+            .rect(x, y, (w * f32::from(left) / 100.).max(1.), h, SALE);
+        if w >= 20. {
+            for second in 1..5 {
+                self.canvas.rect(x + second as f32 * w / 5., y, 1., h, INK);
+            }
+        }
+    }
+
     fn shield(&mut self, charge: u16, max: u16) {
         let [x, top] = self.at([5, 1]);
         let h = self.bar_height();
@@ -489,8 +558,14 @@ pub(super) fn unit(
         scale: size / 32.0,
         flip: false,
     };
+    // The load is also painted directly on the fallback sprite. Apply
+    // the same visibility rules as its bar, even at distant zoom.
+    let own = unit.player() == viewer;
+    let details = own
+        || !(world.fog_enabled()
+            || unit.is_outpost() && world.supply_depots().contains(&unit.id()));
     if !modeled {
-        icon.body(unit, size);
+        icon.body(unit, size, details && unit.cargo() > 0);
     }
     if unit.airborne() {
         // Use the same altitude marker on sprites and local 3D meshes.
@@ -524,27 +599,29 @@ pub(super) fn unit(
         );
     }
     // Depot power remains private even in clear-vision games.
-    if unit.player() != viewer
-        && (world.fog_enabled() || unit.is_outpost() && world.supply_depots().contains(&unit.id()))
-    {
+    if !details {
         return;
     }
     let no_power = unit
         .building()
         .is_some_and(|kind| kind != Building::PowerPlant)
         && !world.powered(unit.id());
-    if no_power || (unit.player() == viewer && unit.electronics_offline()) {
-        icon.box_at(9, 7, 14, 19, INK);
-        icon.bolt();
-        icon.stroke([8, 7], [24, 25], 0xff6545);
+    // Clear sight can expose an outage, but only the owner sees the
+    // switch setting, including whether a plant was turned off.
+    if own && world.can_switch_power(unit.id()) && !world.power_enabled(unit.id()) {
+        icon.power_badge(true);
+    } else if no_power || (own && unit.electronics_offline()) {
+        icon.power_badge(false);
     }
-    if unit.cargo() > 0 {
+    if own && let Some(left) = unit.sale_ticks() {
+        icon.sale(left, modeled);
+    } else if unit.cargo() > 0 {
         icon.bar(
             29,
             f32::from(unit.cargo()) / f32::from(world.cargo_capacity()),
             0xffc33d,
         );
-    } else if selected && unit.player() == viewer && unit.travel_progress() > 0 {
+    } else if selected && own && unit.travel_progress() > 0 {
         icon.bar(
             29,
             f32::from(unit.travel_progress()) / f32::from(world.diagonal_ticks(unit)),
@@ -614,6 +691,163 @@ pub(super) fn shot(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use moon2510::world::{Command, Pos, UnitId};
+
+    const OWNER: Player = Player(0);
+    const MINE: Pos = Pos { x: 9, y: 10 };
+
+    fn buildings(fog: bool) -> crate::Result<(World, UnitId, UnitId)> {
+        let game = moon2510::skirmish::builders(3, 12)?.with_teams(&[0, 0, 1])?;
+        let mut w = game.world().clone();
+        if fog {
+            w.enable_fog()?;
+        }
+        let unit = w.units().find(|u| u.player() == OWNER).unwrap().id();
+        let plant = Pos { x: 9, y: 8 };
+        let base = Pos { x: 10, y: 9 };
+        for (building, at) in [
+            (Building::PowerPlant, plant),
+            (Building::Base, base),
+            (Building::Mine, MINE),
+            (Building::Refinery, Pos { x: 8, y: 9 }),
+        ] {
+            w.issue(OWNER, Command::Construct { unit, at, building })?;
+            for _ in 0..w.construction_ticks(building).unwrap() {
+                w.step()?;
+            }
+        }
+        let [plant, base] = [plant, base].map(|at| w.unit_at(at).unwrap().id());
+        Ok((w, plant, base))
+    }
+
+    fn picture(
+        w: &World,
+        id: UnitId,
+        viewer: Player,
+        size: f32,
+        modeled: bool,
+    ) -> Vec<([f32; 2], [f32; 4])> {
+        let mut c = Canvas::new(1200, 740);
+        unit(
+            &mut c,
+            w,
+            w.unit(id).unwrap(),
+            viewer,
+            ([120., 120.], size),
+            false,
+            modeled,
+        );
+        c.vertices.into_iter().map(|v| (v.pos, v.color)).collect()
+    }
+
+    #[test]
+    fn only_owner_sees_switches_and_sales_even_with_clear_vision() -> crate::Result<()> {
+        let (online, plant, base) = buildings(false)?;
+        let mut producing = online.clone();
+        producing.issue(OWNER, Command::Produce { unit: base })?;
+        producing.step()?;
+        let mut outage = online.clone();
+        outage.issue(
+            OWNER,
+            Command::Power {
+                unit: plant,
+                enabled: false,
+            },
+        )?;
+        let mut disabled = outage.clone();
+        disabled.issue(
+            OWNER,
+            Command::Power {
+                unit: base,
+                enabled: false,
+            },
+        )?;
+        let mut selling = disabled.clone();
+        selling.issue(
+            OWNER,
+            Command::Sell {
+                unit: base,
+                enabled: true,
+            },
+        )?;
+        for viewer in [OWNER, Player(1), Player(2)] {
+            for modeled in [false, true] {
+                let view = |w: &World, id| picture(w, id, viewer, 64., modeled);
+                assert_ne!(view(&online, base), view(&producing, base));
+                assert_ne!(view(&online, base), view(&outage, base));
+                assert_eq!(
+                    view(&online, plant) != view(&outage, plant),
+                    viewer == OWNER
+                );
+                assert_eq!(
+                    view(&outage, base) != view(&disabled, base),
+                    viewer == OWNER
+                );
+                assert_eq!(
+                    view(&disabled, base) != view(&selling, base),
+                    viewer == OWNER
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn sale_bar_drains_until_the_payment_tick() -> crate::Result<()> {
+        let (mut w, _, base) = buildings(false)?;
+        w.issue(
+            OWNER,
+            Command::Sell {
+                unit: base,
+                enabled: true,
+            },
+        )?;
+        let mut swatch = Canvas::new(1200, 740);
+        swatch.rect(0., 0., 1., 1., SALE);
+        for left in (1..=100u8).rev() {
+            if matches!(left, 100 | 50 | 1) {
+                for (size, modeled) in [(12., false), (64., true)] {
+                    let image = picture(&w, base, OWNER, size, modeled);
+                    let mut fill = image.iter().filter(|v| v.1 == swatch.vertices[0].color);
+                    let x = fill.next().unwrap().0[0];
+                    let width = (fill.next().unwrap().0[0] - x) * swatch.w * 0.5;
+                    let expected = (size * 22. / 32. * f32::from(left) / 100.).max(1.);
+                    assert!((width - expected).abs() < 0.001);
+                }
+            }
+            w.step()?;
+        }
+        assert!(w.unit(base).is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn cargo_in_sprites_and_bars_has_the_same_fog_privacy() -> crate::Result<()> {
+        for fog in [false, true] {
+            let (mut w, _, base) = buildings(fog)?;
+            w.issue(OWNER, Command::Produce { unit: base })?;
+            for _ in 0..w.vehicle_ticks(base) {
+                w.step()?;
+            }
+            let unit = w.units().find(|u| u.is_carrier()).unwrap().id();
+            let empty = w.clone();
+            w.issue(OWNER, Command::Harvest { unit, at: MINE })?;
+            for _ in 0..20 {
+                w.step()?;
+                if w.unit(unit).unwrap().cargo() > 0 {
+                    break;
+                }
+            }
+            assert!(w.unit(unit).unwrap().cargo() > 0);
+            for viewer in [OWNER, Player(1), Player(2)] {
+                for (size, modeled) in [(12., false), (32., false), (64., true)] {
+                    let view = |w: &World| picture(w, unit, viewer, size, modeled);
+                    assert_eq!(view(&empty) != view(&w), !fog || viewer == OWNER);
+                }
+            }
+        }
+        Ok(())
+    }
 
     #[test]
     fn shield_strip_scales_with_charge_and_stays_below_the_hull() {

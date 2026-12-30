@@ -124,3 +124,117 @@ fn installed_skirmish_maps_cycle_once_and_match_direct_launches() -> Result<()> 
     assert!(single.apply(Action::Start).unwrap().state.game.save() == save);
     Ok(())
 }
+
+fn check_stock_models(app: &mut crate::display::App, tanks: usize) {
+    let state = app.state.as_ref().unwrap();
+    let w = state.game.world();
+    assert_eq!(state.player, Player(0));
+    assert_eq!(state.game.objective(), Objective::None);
+    assert!(w.stock_skirmish() && w.fog_enabled());
+    assert!(app.terrain.is_some());
+    let models = app.model.as_ref().expect("installed stock models");
+    let mut catalog = BTreeSet::new();
+    let mut home = Canvas::new(1200, 740);
+    app.frame(&mut home, state);
+    for slot in 0..4 {
+        let owned = || w.units().filter(|u| u.player() == Player(slot));
+        let factory = owned().find(|u| u.is_factory()).unwrap();
+        let factory_mesh = models.resolve(factory, w).expect("factory mesh");
+        let vehicles: Vec<_> = owned()
+            .filter(|u| u.building().is_none())
+            .map(|u| models.resolve(u, w).expect("tank mesh"))
+            .collect();
+        assert_eq!(vehicles.len(), tanks);
+        let tank_mesh = vehicles[0];
+        assert!(vehicles.iter().all(|&i| i == tank_mesh));
+        for mesh in [factory_mesh, tank_mesh] {
+            assert!(!models.meshes[mesh].vertices.is_empty());
+            assert!(catalog.insert(mesh), "shared factory, tank or owner mesh");
+        }
+        if slot == 0 {
+            assert_eq!(home.placements.instances[&factory_mesh].len(), 1);
+            assert_eq!(home.placements.instances[&tank_mesh].len(), tanks);
+        }
+    }
+    assert_eq!(w.units().count(), 4 * (1 + tanks));
+    // Check fog at a hidden factory with its actual model in the catalog
+    // and its tile in the middle of the viewport.
+    let enemy = w
+        .units()
+        .find(|u| u.is_factory() && !w.visible_unit(state.player, u))
+        .unwrap();
+    let pos = enemy.pos();
+    let focus = app.camera.focus;
+    app.camera.focus = [f32::from(pos.x) + 0.5, f32::from(pos.y) + 0.5];
+    let mut away = Canvas::new(1200, 740);
+    let view = app.camera.view(&away, w);
+    assert!(view.on_board(&away, view.center(pos)));
+    app.frame(&mut away, state);
+    assert!(
+        !away
+            .placements
+            .instances
+            .contains_key(&models.resolve(enemy, w).unwrap())
+    );
+    app.camera.focus = focus;
+}
+
+#[test]
+#[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
+fn installed_stock_models_follow_production_and_resume_without_a_mission_roster() -> Result<()> {
+    use moon2510::{
+        session::TICKS_PER_TURN,
+        turns::{Host, MachineId, OrderNo, OrderSource},
+        world::Command,
+    };
+    let dir = std::env::var("MOON_WD")?;
+    let options = |extra: &[&str]| {
+        crate::options::parse(
+            "skirmish".into(),
+            ["--mission", &dir, "levels/Every Army.mis"]
+                .into_iter()
+                .chain(extra.iter().copied())
+                .map(String::from),
+        )
+    };
+    let mut menu = Setup::new(options(&["--players", "4", "--seed", "712", "--fog"])?)?;
+    let ready = menu.apply(Action::Start).expect("start standard skirmish");
+    assert!(ready.mission.is_none());
+    let mut app = crate::display::with_assets(ready);
+    check_stock_models(&mut app, 1);
+    let game = &mut app.state.as_mut().unwrap().game;
+    assert_eq!(game.save(), menu.game.save());
+
+    // Advance the model-free preview alongside the graphical session.
+    let mut host = Host::new(4)?;
+    let w = game.world();
+    let mut ticks = 0;
+    for factory in w.units().filter(|u| u.is_factory()) {
+        let unit = factory.id();
+        let mut source = OrderSource::new(MachineId(factory.player().0), OrderNo(0))?;
+        host.submit(source.issue(Command::Produce { unit })?)?;
+        ticks = ticks.max(usize::from(w.vehicle_ticks(unit)));
+    }
+    for _ in 0..ticks.div_ceil(TICKS_PER_TURN) {
+        let turn = host.seal()?;
+        assert_eq!(game.advance(turn.clone())?, menu.game.advance(turn)?);
+    }
+    check_stock_models(&mut app, 2);
+    let save = menu.game.save();
+    assert_eq!(app.state.as_ref().unwrap().game.save(), save);
+    drop(app);
+
+    let path = std::env::temp_dir().join(format!("moon-stock-models-{}.save", std::process::id()));
+    let opts = options(&["--load", path.to_str().unwrap()])?;
+    crate::recovery_file::write_new(&path, &save)?;
+    let loaded = Setup::new(opts);
+    std::fs::remove_file(path)?;
+    let ready = loaded?
+        .apply(Action::Start)
+        .expect("resume standard skirmish");
+    assert!(ready.mission.is_none());
+    let mut app = crate::display::with_assets(ready);
+    check_stock_models(&mut app, 2);
+    assert_eq!(app.state.as_ref().unwrap().game.save(), save);
+    Ok(())
+}

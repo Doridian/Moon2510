@@ -81,15 +81,20 @@ impl Islands {
 }
 
 impl World {
-    pub(super) fn separated_by_water(&self) -> bool {
-        if !self.generic_skirmish()
-            || self.shaft.is_some()
-            || !self.gates.is_empty()
-            || !self.units().all(|u| {
+    /// Only single-tile factories and standard arena vehicles remain.
+    /// Installed missions with custom profiles need their own roster.
+    pub fn stock_skirmish(&self) -> bool {
+        self.generic_skirmish()
+            && self.shaft.is_none()
+            && self.gates.is_empty()
+            && self.units().all(|u| {
                 u.layer == Layer::Surface
                     && (u.arena_gun() || (u.is_factory() && u.footprint() == Footprint::SINGLE))
             })
-        {
+    }
+
+    pub(super) fn separated_by_water(&self) -> bool {
+        if !self.stock_skirmish() {
             return false;
         }
         let islands = self.islands.get_or_init(|| Islands::new(self));

@@ -890,7 +890,7 @@ fn installed_conquest_offscreen() -> Result<()> {
         assert_eq!(
             drawn,
             w.units()
-                .filter(|u| view.on_board(&c, view.unit_symbol(u).0))
+                .filter(|u| view.symbol_visible(&c, view.unit_symbol(u)))
                 .count()
         );
         batched |= drawn > c.placements.instances.len();

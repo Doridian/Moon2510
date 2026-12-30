@@ -1,4 +1,4 @@
-//! Installed skirmishes use one ED recipe for every slot. No unit comes
+//! Stock and builder matches use shared art per unit type. No unit comes
 //! from the source mission's roster, even when loading a late checkpoint.
 use super::{
     Appearance, Archive, Artwork, Building, ED_BUILDER, Models, Product, Result, Session, Unit,
@@ -38,6 +38,30 @@ fn products(game: &Session, shared: &[(Kind, Appearance)]) -> Vec<(Product, Appe
 }
 
 impl Models {
+    /// Stock skirmishes have synthetic rules. Borrow the same two ED
+    /// designs for every player, preserving the stock combat profile.
+    pub fn stock(data: &Archive, game: &Session) -> Result<Self> {
+        let world = game.world();
+        if !world.stock_skirmish() {
+            return Err("expected a standard skirmish".into());
+        }
+        let params = data.parameters()?;
+        let shared = [
+            (Kind::Vehicle, ed_product(&params, world)?),
+            (
+                Kind::Structure(Building::Factory),
+                design(params.ed_building_design(Building::Factory)?, None),
+            ),
+        ];
+        Self::load_catalog(
+            data,
+            params,
+            Vec::new(),
+            products(game, &shared),
+            &Artwork::discover(),
+        )
+    }
+
     pub fn builders(data: &Archive, game: &Session) -> Result<Self> {
         let world = game.world();
         if !world.builder_skirmish() || world.factory_race() != Some(2) {

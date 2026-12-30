@@ -103,7 +103,8 @@ display effects and stay out of saves and tick checksums.
 | Left click | Select one of your vehicles or buildings |
 | Drag with the left button | Select your vehicles in a rectangle |
 | Shift and left click or drag | Toggle a vehicle or add vehicles to the selection |
-| Left click on the minimap | Pan to that part of the map without changing selection or issuing an order |
+| Left click or drag on the minimap | Pan without changing selection or issuing an order |
+| Right click on the skirmish minimap | Move the selection or set a rally point. Ctrl or Command adds a waypoint. A and Q also work. This always targets terrain, even on an enemy or deposit. |
 | Right click | Move a formation, attack an enemy or harvest an orange deposit with one vehicle |
 | Ctrl and right click | Append a skirmish movement waypoint. Command also works on macOS. |
 | Shift and right click | Move over a tile without issuing an attack, even when an enemy is there |
@@ -1734,6 +1735,17 @@ In the terminal, use `abort UNIT` with the builder's ID. You can spend
 the refund in the same turn. For example, `abort 1, give 2 37` sends
 37 credits to teammate 2. Completed buildings and sites lost when a
 builder dies give no construction refund.
+
+## Reading the tactical view
+
+The minimap shows ore deposits in gold and lava in orange. Orders for
+your selection appear as destination markers. Nearby markers share space
+and the map shows up to 24, prioritizing pending orders. Use the main
+view to target a unit, harvest ore or place buildings.
+
+A crossed lightning bolt marks a power shortage. A red power switch
+means you turned the site off. An amber bar with five segments counts
+down a sale. Only the owner sees the switch and sale status.
 
 ## Sell a skirmish building
 

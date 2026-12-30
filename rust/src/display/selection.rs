@@ -147,11 +147,28 @@ impl App {
         Some([x.min(u), y.min(v), x.max(u), y.max(v)])
     }
 
+    pub(super) fn pan_minimap(&mut self, size: PhysicalSize<u32>) -> bool {
+        if !self.panning_map || self.bookmarks.open || self.viewing_results() {
+            return false;
+        }
+        let Some(state) = &self.state else {
+            return false;
+        };
+        let (_, view, cursor) = self.pointer(size, self.visible_world(state));
+        let Some(focus) = view.minimap_focus(cursor) else {
+            return false;
+        };
+        self.camera.focus = focus;
+        self.camera.following = None;
+        true
+    }
+
     pub(super) fn select_button(
         &mut self,
         size: PhysicalSize<u32>,
         button: ElementState,
     ) -> Result<()> {
+        self.panning_map = false;
         if self.bookmarks.open || self.viewing_results() {
             if button == ElementState::Pressed {
                 self.click(size, MouseButton::Left)?;
@@ -170,7 +187,8 @@ impl App {
                 self.drag_start = Some(self.cursor);
                 return Ok(());
             }
-            // Navigation is immediate. A minimap press cannot begin a drag.
+            // A minimap drag cannot turn into a selection on the board.
+            self.panning_map = view.minimap_focus(cursor).is_some();
             return self.click(size, MouseButton::Left);
         }
         if self.drag_start.is_none() {

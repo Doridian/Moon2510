@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. [Native comparison](https://github.com/Doridian/Moon2510/actions/runs/52711761259) passed at rules 109. | Live native Windows play. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. All 328 rules 111 files matched on local Apple silicon and [native Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52716172022). | Live native Windows play. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, local models and terrain. | Complete menus, more production choices, rendering and audio. |
@@ -74,6 +74,24 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Skirmish models and minimap controls at rules 111
+
+- Standard installed skirmishes now load factory and vehicle meshes per
+  player, including after resume. The zoomed-out view keeps its symbols.
+  Large models remain visible at the viewport and minimap edges.
+- [Minimap orders and indicators](README.md#reading-the-tactical-view)
+  use the presented tick. A drag ending outside the map preserves the
+  selection. Fixed two Rust display bugs. Distant sprites could reveal
+  enemy cargo under fog and the minimap could skip isolated ore tiles.
+- At `0856b9af`, all 328 files from local Apple silicon matched both
+  Linux and Windows CI artifacts byte for byte. Mixed-platform replay
+  and restore tests passed locally. The hosted Mac job was still queued.
+  This display update leaves network, save and simulation formats unchanged.
+- On Mac, 296 graphical tests and 14 installed or GPU checks passed.
+  Every Army at tick 2505 showed all five sites, a disabled power plant
+  and a refinery sale with 95 ticks left. The four-player test covers
+  fresh and resumed standard skirmishes with installed models.
 
 ### Building sales and the tactical renderer at rules 111
 

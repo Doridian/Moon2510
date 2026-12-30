@@ -93,6 +93,7 @@ struct App {
     assign_group: bool,
     shift: bool,
     drag_start: Option<[f32; 2]>,
+    panning_map: bool,
     placing: Option<Building>,
     advance: Option<Advance>,
     orbital: Option<Orbital>,
@@ -151,6 +152,7 @@ impl App {
             assign_group: false,
             shift: false,
             drag_start: None,
+            panning_map: false,
             placing: None,
             advance: None,
             orbital: None,
@@ -447,14 +449,33 @@ impl App {
         {
             return self.choose_building(building);
         }
-        if button == MouseButton::Left
-            && let Some(focus) = view.minimap_focus(cursor)
-        {
-            self.camera.focus = focus;
-            self.camera.following = None;
-            return Ok(());
-        }
-        let Some(pos) = view.pick(&c, world, cursor) else {
+        let minimap = view.minimap_focus(cursor);
+        let pos = if let Some(focus) = minimap {
+            if button == MouseButton::Left {
+                self.camera.focus = focus;
+                self.camera.following = None;
+                return Ok(());
+            }
+            // The map is a terrain target only. Do not inspect units or
+            // resources under a dot, or place a structure through the map.
+            if button != MouseButton::Right
+                || self.placing.is_some()
+                || self.orbital.is_some()
+                || self.selected.is_empty()
+                || state.auto
+                || state.playback.is_some()
+                || state.finished()
+                || state.game.objective() != crate::Objective::None
+            {
+                return Ok(());
+            }
+            moon2510::world::Pos {
+                x: (focus[0] as u16).min(world.land().width() - 1),
+                y: (focus[1] as u16).min(world.land().height() - 1),
+            }
+        } else if let Some(pos) = view.pick(&c, world, cursor) {
+            pos
+        } else {
             return Ok(());
         };
         // Both movement orders target the tile, regardless of who occupies it.
@@ -497,7 +518,10 @@ impl App {
         }
         // Move over a unit without converting the click to an attack.
         // This also lets an unarmed scout hover over an enemy structure.
-        if button == MouseButton::Right && self.shift && self.placing.is_none() {
+        if button == MouseButton::Right
+            && (self.shift || minimap.is_some())
+            && self.placing.is_none()
+        {
             if let Some(unit) = self.single() {
                 return self.queue(&[Command::Move { unit, to: pos }]);
             }
@@ -1172,6 +1196,7 @@ impl ApplicationHandler for App {
                 return;
             }
             WindowEvent::Resized(size) => {
+                self.panning_map = false;
                 self.drag_start = None;
                 if let Some(gpu) = &mut self.gpu {
                     gpu.resize(size);
@@ -1202,7 +1227,8 @@ impl ApplicationHandler for App {
             _ if self.rescue.is_some() => return,
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = [position.x as f32, position.y as f32];
-                if self.drag_start.is_some()
+                if self.pan_minimap(window.inner_size())
+                    || self.drag_start.is_some()
                     || self.placing.is_some()
                     || self.orbital.is_some()
                     || self.advance.is_some()
@@ -1212,8 +1238,12 @@ impl ApplicationHandler for App {
                 return;
             }
             WindowEvent::CursorLeft { .. }
-                if self.placing.is_some() || self.orbital.is_some() || self.advance.is_some() =>
+                if self.panning_map
+                    || self.placing.is_some()
+                    || self.orbital.is_some()
+                    || self.advance.is_some() =>
             {
+                self.panning_map = false;
                 self.cursor = [-1.; 2];
                 window.request_redraw();
                 return;
@@ -1225,6 +1255,7 @@ impl ApplicationHandler for App {
                 return;
             }
             WindowEvent::Focused(false) => {
+                self.panning_map = false;
                 self.shift = false;
                 self.assign_group = false;
                 self.advance = None;
@@ -1242,6 +1273,7 @@ impl ApplicationHandler for App {
                 ..
             } => {
                 self.drag_start = None;
+                self.panning_map = false;
                 self.click(window.inner_size(), button)
             }
             WindowEvent::MouseWheel { delta, .. } => {
@@ -1320,8 +1352,14 @@ fn with_assets(ready: crate::Prepared) -> App {
     let model = data.as_ref().and_then(|data| {
         let loaded = if state.game.world().builder_skirmish() {
             models::Models::builders(data, &state.game)
+        } else if let Some(roster) = mission {
+            models::Models::load(data, &state.game, roster)
+        } else if state.game.objective() == crate::Objective::None
+            && state.game.world().stock_skirmish()
+        {
+            models::Models::stock(data, &state.game)
         } else {
-            models::Models::load(data, &state.game, mission?)
+            return None;
         };
         match loaded {
             Ok(model) => Some(Arc::new(model)),
@@ -1954,9 +1992,10 @@ mod tests {
         app.cursor = [1002. * 2. / 3., 166. * 2. / 3.];
         app.click(size, MouseButton::Left).unwrap();
         assert_eq!(app.camera.following, Some(Player(0)));
+        app.click(size, MouseButton::Right).unwrap();
+        assert!(app.inputs.is_empty());
         app.cursor = [1090. * 2. / 3., 166. * 2. / 3.];
         app.scroll(size, 1.);
-        app.click(size, MouseButton::Right).unwrap();
         assert_eq!(app.camera.zoom, 1.);
         assert_eq!(app.camera.focus, start);
         app.click(size, MouseButton::Left).unwrap();
@@ -1969,6 +2008,159 @@ mod tests {
         assert_eq!(app.state.as_ref().unwrap().game.save(), before);
         app.key(KeyCode::Home).unwrap();
         assert_eq!(app.camera.focus, start);
+    }
+
+    #[test]
+    fn minimap_right_click_targets_terrain_without_changing_focus() -> Result<()> {
+        let mut map = vec![0; 32 + 7 * 96 * 96 + 4];
+        map[0] = 96;
+        map[4] = 96;
+        map[32 + 4 * 96 * 96 + 55 * 96 + 61] = 100;
+        let mut app = client_on(Land::parse(&map, None)?);
+        let size = PhysicalSize::new(800, 500);
+        let point = |x: u16, y: u16| {
+            [
+                1006. + (f32::from(x) + 0.5) * 1.75,
+                82. + (f32::from(y) + 0.5) * 1.75,
+            ]
+            .map(|p| p * 2. / 3.)
+        };
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        let unit = app.single().unwrap();
+        let enemy = w
+            .units()
+            .find(|u| u.player() != state.player && u.building().is_none())
+            .unwrap()
+            .pos();
+        let (factory, at) = w
+            .units()
+            .find(|u| u.player() == state.player && u.is_factory())
+            .map(|u| (u.id(), u.pos()))
+            .unwrap();
+        let start = app.camera.focus;
+        let before = state.game.save();
+        let ore = Pos { x: 61, y: 55 };
+        app.cursor = point(61, 55);
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(app.inputs, [Command::Move { unit, to: ore }]);
+        app.cursor = point(enemy.x, enemy.y);
+        app.assign_group = true;
+        app.click(size, MouseButton::Right)?;
+        app.assign_group = false;
+        assert_eq!(app.inputs[1], Command::Waypoint { unit, to: enemy });
+        app.key(KeyCode::Backspace)?;
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(app.inputs[1], Command::Move { unit, to: enemy });
+        app.key(KeyCode::KeyA)?;
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(app.inputs[2], Command::AttackMove { unit, to: enemy });
+        assert!(app.advance.is_none());
+        app.key(KeyCode::KeyQ)?;
+        app.cursor = point(44, 23);
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(
+            app.inputs[3],
+            Command::Patrol {
+                unit,
+                to: Pos { x: 44, y: 23 }
+            }
+        );
+        app.selected = [factory].into();
+        app.cursor = point(61, 55);
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(
+            app.inputs[4],
+            Command::Rally {
+                unit: factory,
+                to: Some(ore)
+            }
+        );
+        app.cursor = point(at.x, at.y);
+        app.click(size, MouseButton::Right)?;
+        assert_eq!(
+            app.inputs[5],
+            Command::Rally {
+                unit: factory,
+                to: None
+            }
+        );
+        assert_eq!(app.camera.focus, start);
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        Ok(())
+    }
+
+    #[test]
+    fn minimap_orders_respect_preview_modes_and_undo_formations_together() -> Result<()> {
+        let mut app = client_on(Land::flat(96, 96)?);
+        let size = PhysicalSize::new(1200, 750);
+        app.cursor = [1091., 167.];
+        app.placing = Some(Building::PowerPlant);
+        app.click(size, MouseButton::Right)?;
+        assert!(app.inputs.is_empty());
+        app.placing = None;
+        app.state.as_mut().unwrap().auto = true;
+        app.click(size, MouseButton::Right)?;
+        assert!(app.inputs.is_empty());
+        app.state.as_mut().unwrap().auto = false;
+        app.selected.clear();
+        app.click(size, MouseButton::Right)?;
+        assert!(app.inputs.is_empty());
+        let w = app.state.as_ref().unwrap().game.world();
+        let unit = w
+            .units()
+            .find(|u| u.player() == Player(0) && u.is_factory())
+            .unwrap()
+            .id();
+        app.queue(&[Command::Produce { unit }])?;
+        for _ in 0..4 {
+            app.submit()?;
+        }
+        app.show_frame(TICKS_PER_TURN);
+        app.selected = app
+            .state
+            .as_ref()
+            .unwrap()
+            .game
+            .world()
+            .units()
+            .filter(|u| u.player() == Player(0) && u.building().is_none())
+            .map(|u| u.id())
+            .collect();
+        assert_eq!(app.selected.len(), 2);
+        app.click(size, MouseButton::Right)?;
+        assert!(
+            matches!(app.inputs.as_slice(), [Command::Move{to:a,..},Command::Move{to:b,..}] if a!=b)
+        );
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn minimap_drag_never_becomes_a_box_selection_or_an_order() -> Result<()> {
+        let mut app = client_on(Land::flat(96, 96)?);
+        let size = PhysicalSize::new(1200, 740);
+        let selected = app.selected.clone();
+        let before = app.state.as_ref().unwrap().game.save();
+        app.cursor = [1090., 166.];
+        app.select_button(size, ElementState::Pressed)?;
+        assert!(app.panning_map);
+        assert_eq!(app.camera.focus, [48., 48.]);
+        app.cursor = [1048., 208.];
+        assert!(app.pan_minimap(size));
+        assert_eq!(app.camera.focus, [24., 72.]);
+        app.cursor = [150., 200.];
+        assert!(!app.pan_minimap(size));
+        app.select_button(size, ElementState::Released)?;
+        assert!(!app.panning_map);
+        app.cursor = [1090., 166.];
+        assert!(!app.pan_minimap(size));
+        assert_eq!(app.camera.focus, [24., 72.]);
+        assert_eq!(app.selected, selected);
+        assert!(app.inputs.is_empty());
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        Ok(())
     }
 
     // Gold on this flat board comes only from the two goal markers.
@@ -2076,7 +2268,7 @@ mod tests {
         assert!(canvas.placements.instances.len() > 1);
         let visible = world
             .visible_units(state.player)
-            .filter(|u| view.on_board(&canvas, view.center(u.pos())))
+            .filter(|u| view.symbol_visible(&canvas, view.unit_symbol(u)))
             .count();
         assert_eq!(
             canvas.placements.instances.values().flatten().count(),

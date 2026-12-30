@@ -521,6 +521,35 @@ fn irregular_models_use_the_solid_pad_without_covering_an_exit() {
     }
 }
 
+#[test]
+fn large_meshes_stay_visible_at_the_edge_and_under_minimap_corners() {
+    let c = Canvas::new(1200, 740);
+    let land = moon2510::land::Land::flat(96, 96).unwrap();
+    let map = Minimap::new(&c, &land);
+    let center = map.center(Pos { x: 48, y: 48 });
+    let view = View {
+        x: 0.,
+        y: 0.,
+        size: 32.,
+        minimap: Some(map),
+        layer: Layer::Surface,
+    };
+    for at in [
+        [-45., 300.],
+        [c.w + 45., 300.],
+        [300., TOP - 45.],
+        [300., c.h - BOTTOM + 45.],
+    ] {
+        assert!(view.symbol_visible(&c, (at, 96.)));
+        assert!(!view.symbol_visible(&c, (at, 32.)));
+    }
+    assert!(!view.symbol_visible(&c, (center, 96.)));
+    let half_under = [center[0] - 60., center[1]];
+    assert!(view.over_minimap(half_under));
+    assert!(view.symbol_visible(&c, (half_under, 96.)));
+    assert!(!view.symbol_visible(&c, ([-48., 300.], 96.)));
+}
+
 // A building can have several aircraft over different cells. Draw its
 // symbol only once, paired with the first overlap in footprint order.
 fn stack_tile(unit: &Unit, stacks: &BTreeSet<Pos>) -> Option<Pos> {
@@ -620,6 +649,19 @@ impl View {
 
     pub(super) fn on_board(&self, c: &Canvas, [x, y]: [f32; 2]) -> bool {
         (0. ..c.w).contains(&x) && (TOP..c.h - BOTTOM).contains(&y) && !self.over_minimap([x, y])
+    }
+
+    // Use the actual projected footprint for both the mesh and its
+    // overlays. A building can extend several tiles past its center.
+    pub(super) fn symbol_visible(&self, c: &Canvas, ([x, y], size): ([f32; 2], f32)) -> bool {
+        let r = size * 0.5;
+        let left = (x - r).max(0.);
+        let right = (x + r).min(c.w);
+        let top = (y - r).max(TOP);
+        let bottom = (y + r).min(c.h - BOTTOM);
+        left < right
+            && top < bottom
+            && !(self.over_minimap([left, top]) && self.over_minimap([right, bottom]))
     }
 
     // Keep partially visible status bars and construction frames at the edge.
@@ -1401,7 +1443,7 @@ impl super::App {
         {
             for unit in world.visible_units_on(player, view.layer) {
                 let ([x, y], size) = view.placement(unit, &stacks);
-                if !view.on_board(c, [x, y]) {
+                if !view.symbol_visible(c, ([x, y], size)) {
                     continue;
                 }
                 let Some(index) = visual(unit) else { continue };
@@ -1453,10 +1495,10 @@ impl super::App {
                 );
             }
             let (at, size) = view.placement(unit, &stacks);
-            if !view.intersects(c, at) {
+            if !view.symbol_visible(c, (at, size)) {
                 continue;
             }
-            let modeled = view.on_board(c, at) && visual(unit).is_some();
+            let modeled = visual(unit).is_some();
             if unit.airborne() && !stacks.contains(&unit.pos()) {
                 let [x, y] = view.center(unit.pos());
                 c.rect(
@@ -1524,7 +1566,7 @@ impl super::App {
                     && let Some(index) = visual(unit)
                     && let Some(models) = &self.model
                     && let (center, size) = view.placement(unit, &stacks)
-                    && view.on_board(c, center)
+                    && view.symbol_visible(c, (center, size))
                 {
                     let ordinal = volley.entry(unit.id()).or_insert(0);
                     muzzle = models.meshes[index]
@@ -1601,6 +1643,9 @@ impl super::App {
         }
         if let Some(map) = &view.minimap {
             map.draw(c, world, player, &view, &stacks);
+            if state.game.objective() == crate::Objective::None {
+                map.orders(c, world, player, view.layer, &orders);
+            }
             for mark in &supply {
                 mark.draw(c, map.center(mark.at), 0.85);
             }
