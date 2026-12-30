@@ -1798,6 +1798,23 @@ replays it while rendering. A failed write stops the export.
 ends earlier. Use `--trace`, `--screenshot`, `--window` and turn
 ranges in a separate run. Use `--perspective` for skirmish fog.
 
+To add combat sounds, append `--effects "$WD" arena.wav` to the
+`replay` command before the pipe. Set `WD` to your installed WDFiles
+directory. After both outputs finish, combine them with
+
+```sh
+ffmpeg -n -i arena.mp4 -i arena.wav -c:v copy -c:a aac arena-sound.mp4
+```
+
+The separate 44.1 kHz stereo track covers exactly the selected ticks.
+It starts with no earlier sounds playing and cuts off at the end of
+the clip. Gunfire needs both endpoints in sight and the shooter on
+screen. Visible projectile impacts and deaths sound once on screen.
+The camera and perspective determine stereo position and visibility.
+The client reads five combat effects from the local archives. Missing
+or unsupported samples fail the export before the first frame.
+Use a new path for the WAV. A closed encoder can leave a partial video.
+
 Add `--no-hud` to either `--frames` or `--screenshot` to use the
 full canvas for the battlefield. This removes the minimap, menus,
 orders, selection and unit bars. It keeps the selected player's fog,

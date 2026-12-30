@@ -1,9 +1,12 @@
 #![cfg(feature = "graphics")]
 
 use std::fs;
-use std::io::Cursor;
+use std::io::{self, Cursor, Read};
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
+
+#[path = "support/effects.rs"]
+mod effects;
 
 const ROW: usize = 1280 * 4;
 const FRAME: usize = ROW * 768;
@@ -19,7 +22,7 @@ fn image(bytes: &[u8]) -> Vec<u8> {
     pixels
 }
 
-struct Run(PathBuf);
+struct Run(PathBuf, &'static str);
 
 impl Drop for Run {
     fn drop(&mut self) {
@@ -28,11 +31,17 @@ impl Drop for Run {
 }
 
 impl Run {
+    fn new(case: &str, map: &'static str) -> Self {
+        let dir = std::env::temp_dir().join(format!("moon-shot-{case}-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        Self(dir, map)
+    }
+
     fn invoke(&self, args: &[&str], code: i32) -> Output {
         let output = Command::new(env!("CARGO_BIN_EXE_moon2510"))
             .current_dir(&self.0)
             .args(args)
-            .arg("--builders")
+            .arg(self.1)
             .output()
             .unwrap();
         assert_eq!(
@@ -47,9 +56,7 @@ impl Run {
     // Record ticks 11..=30 so the requested tick 23 only works as an
     // absolute tick and falls between confirmed turn boundaries.
     fn demo(case: &str) -> (Self, Vec<u8>) {
-        let dir = std::env::temp_dir().join(format!("moon-shot-{case}-{}", std::process::id()));
-        fs::create_dir(&dir).unwrap();
-        let run = Self(dir);
+        let run = Self::new(case, "--builders");
         run.invoke(
             &[
                 "demo", "--fog", "--seed", "12", "--turns", "2", "--save", "start",
@@ -66,6 +73,148 @@ impl Run {
         assert_eq!(demo.stdout.split_inclusive(|&b| b == b'\n').count(), 20);
         (run, demo.stdout)
     }
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn frames_with_effects_preserve_pixels_and_sync_the_first_shot() {
+    let run = Run::new("effects", "--arena");
+    let (recording, end) = effects::duel();
+    fs::write(run.0.join("game.rec"), &recording).unwrap();
+    fs::write(run.0.join("Sounds.wd"), effects::archive()).unwrap();
+    let read = |name| fs::read(run.0.join(name)).unwrap();
+
+    // The last turn follows the selected clip. A bad digest must leave both
+    // streams untouched, including the WAV header.
+    let mut broken = recording;
+    let last = broken.len() - 5;
+    broken[last] ^= 1;
+    fs::write(run.0.join("broken.rec"), broken).unwrap();
+    let bad = run.invoke(
+        &[
+            "replay",
+            "broken.rec",
+            "--frames",
+            "6",
+            "6",
+            "--effects",
+            ".",
+            "bad.wav",
+            "--save",
+            "bad.save",
+        ],
+        1,
+    );
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("tick 15 orders diverged"));
+    assert!(bad.stdout.is_empty());
+    assert!(!run.0.join("bad.wav").exists());
+    assert!(!run.0.join("bad.save").exists());
+
+    let quiet = run.invoke(
+        &[
+            "replay",
+            "game.rec",
+            "--frames",
+            "0",
+            "1",
+            "--effects",
+            ".",
+            "quiet.wav",
+        ],
+        0,
+    );
+    assert_eq!(quiet.stdout.len(), 6 * FRAME);
+    drop(quiet);
+    let silence = read("quiet.wav");
+    assert!(effects::samples(&silence, 2).iter().all(|&b| b == 0));
+
+    // Reusing the silent clip's name must fail before any video is sent.
+    let refused = run.invoke(
+        &[
+            "replay",
+            "game.rec",
+            "--frames",
+            "6",
+            "6",
+            "--effects",
+            ".",
+            "quiet.wav",
+            "--save",
+            "refused.save",
+        ],
+        1,
+    );
+    assert!(refused.stdout.is_empty());
+    assert!(read("quiet.wav") == silence);
+    assert!(!run.0.join("refused.save").exists());
+
+    let shot = run.invoke(
+        &[
+            "replay",
+            "game.rec",
+            "--frames",
+            "6",
+            "6",
+            "--effects",
+            ".",
+            "shot.wav",
+            "--save",
+            "mixed.save",
+        ],
+        0,
+    );
+    assert_eq!(shot.stdout.len(), 3 * FRAME);
+    assert!(
+        effects::samples(&read("shot.wav"), 1)
+            .iter()
+            .any(|&b| b != 0)
+    );
+    let plain = run.invoke(
+        &[
+            "replay",
+            "game.rec",
+            "--frames",
+            "6",
+            "6",
+            "--save",
+            "plain.save",
+        ],
+        0,
+    );
+    assert!(shot.stdout == plain.stdout);
+    assert!(read("mixed.save") == end && read("plain.save") == end);
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn frames_with_effects_remove_incomplete_audio_when_the_encoder_quits() {
+    let run = Run::new("effects-closed", "--arena");
+    fs::write(run.0.join("game.rec"), effects::duel().0).unwrap();
+    fs::write(run.0.join("Sounds.wd"), effects::archive()).unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_moon2510"))
+        .current_dir(&run.0)
+        .args(["replay", "game.rec", run.1, "--frames", "6", "7"])
+        .args(["--effects", ".", "lost.wav", "--save", "lost.save"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // Start reading the second tick so the first tick of audio has already
+    // been mixed. Dropping the reader breaks the remaining video writes.
+    let limit = (3 * FRAME + 1) as u64;
+    let mut video = child.stdout.take().unwrap().take(limit);
+    let encoder = std::thread::spawn(move || io::copy(&mut video, &mut io::sink()));
+    let output = child.wait_with_output().unwrap();
+    let received = encoder.join().unwrap().unwrap();
+    let message = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(received, limit, "{message}");
+    assert_eq!(output.status.code(), Some(1), "{message}");
+    assert!(
+        message.contains("moon2510:") && !message.contains("panicked"),
+        "{message}"
+    );
+    assert!(!run.0.join("lost.wav").exists());
+    assert!(!run.0.join("lost.save").exists());
 }
 
 #[test]

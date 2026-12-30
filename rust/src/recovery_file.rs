@@ -61,6 +61,14 @@ pub(super) fn preflight(opts: &crate::options::Options) -> crate::Result<()> {
             "--screenshot",
             opts.screenshot.as_ref().map(|(_, path)| Path::new(path)),
         ),
+        (
+            "--effects",
+            opts.effects.as_ref().map(|(_, path)| Path::new(path)),
+        ),
+        (
+            "--save-journal",
+            opts.effects.as_ref().and(opts.save_journal.as_deref()),
+        ),
         ("--record", opts.record.as_deref().map(Path::new)),
         ("--save", opts.save.as_deref().map(Path::new)),
         ("--autosave", opts.autosave.as_deref()),
@@ -149,6 +157,60 @@ mod tests {
                     .flat_map(|(flag, path)| [flag.to_string(), path.display().to_string()]),
             );
         preflight(&crate::options::parse(mode.to_owned(), args)?)
+    }
+
+    #[test]
+    #[cfg(feature = "graphics")]
+    fn replay_effects_preflight_preserves_existing_files_and_rejects_aliases() -> crate::Result<()>
+    {
+        let dir = std::env::temp_dir().join(format!("moon-effects-output-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let data = dir.join("WDFiles");
+        fs::create_dir(&data)?;
+        let audio = dir.join("clip.wav");
+        let checkpoint = dir.join("clip.save");
+        let check = |output: &Path, flag: &str, other: &Path| {
+            let args = [
+                "match.rec",
+                "--campaign",
+                data.to_str().unwrap(),
+                "campaignED_LS",
+                "--frames",
+                "0",
+                "4",
+                "--effects",
+                data.to_str().unwrap(),
+                output.to_str().unwrap(),
+                flag,
+                other.to_str().unwrap(),
+            ];
+            let opts = crate::options::parse("replay".into(), args.into_iter().map(str::to_owned))?;
+            preflight(&opts)
+        };
+        check(&audio, "--save", &checkpoint)?;
+        assert!(!audio.exists() && !checkpoint.exists());
+        for flag in ["--save", "--save-journal"] {
+            let error = check(&audio, flag, &data.join("../clip.wav"))
+                .unwrap_err()
+                .to_string();
+            assert!(
+                error.contains("--effects") && error.contains(flag),
+                "{error}"
+            );
+        }
+        write_new(&audio, b"keep")?;
+        for output in [&audio, &dir.join("missing/clip.wav")] {
+            let error = check(output, "--save", &checkpoint)
+                .unwrap_err()
+                .to_string();
+            assert!(error.contains("--effects"), "{error}");
+        }
+        assert_eq!(fs::read(&audio)?, b"keep");
+        assert!(!checkpoint.exists());
+        fs::remove_file(audio)?;
+        fs::remove_dir(data)?;
+        fs::remove_dir(dir)?;
+        Ok(())
     }
 
     #[test]

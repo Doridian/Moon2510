@@ -67,7 +67,13 @@ pub(super) fn screenshot(mut app: App, wanted: u64, path: &Path, no_hud: bool) -
     Ok(state)
 }
 
-pub(super) fn frames(mut app: App, first: u64, last: u64, no_hud: bool) -> Result<Match> {
+pub(super) fn frames(
+    mut app: App,
+    first: u64,
+    last: u64,
+    no_hud: bool,
+    effects: Option<(String, String)>,
+) -> Result<Match> {
     if io::stdout().is_terminal() {
         return Err("--frames writes binary RGBA. Redirect stdout to a file or encoder".into());
     }
@@ -84,6 +90,11 @@ pub(super) fn frames(mut app: App, first: u64, last: u64, no_hud: bool) -> Resul
         return Err(format!("replay stopped at tick {end} before requested tick {last}").into());
     }
     let mut renderer = gpu::BoardRenderer::new(&app)?;
+    let mut sound = effects
+        .map(|(wd, path)| {
+            super::effects::Track::start(Path::new(&wd), Path::new(&path), first, last)
+        })
+        .transpose()?;
     let mut out = io::stdout().lock();
     let result = walk(&mut app, first, last, |app| {
         for phase in [1. / 3., 2. / 3., 1.] {
@@ -92,9 +103,19 @@ pub(super) fn frames(mut app: App, first: u64, last: u64, no_hud: bool) -> Resul
             canvas.no_hud = no_hud;
             app.frame(&mut canvas, app.state.as_ref().expect("offline replay"));
             out.write_all(&renderer.rgba(&canvas)?)?;
+            // The settled sample contributes one audio tick. The other
+            // two samples interpolate the same already verified events.
+            if phase == 1.
+                && let Some(sound) = &mut sound
+            {
+                sound.tick(app, &canvas)?;
+            }
         }
         Ok(())
     })?;
     out.flush()?;
+    if let Some(track) = sound {
+        track.finish()?;
+    }
     Ok(result)
 }

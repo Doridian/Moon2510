@@ -166,6 +166,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 with 3 frames per tick. --save writes the final state.
                                 Cannot combine with --trace, --window, --screenshot,
                                 --from-tick or --to-tick.
+  --effects WDFILES OUTPUT.wav  Write sound effects for the --frames range to a new
+                                WAV file using the installed WDFiles directory.
   --no-hud                      Use the full canvas for --screenshot or --frames.
                                 Hide the HUD, selection, minimap, orders and unit bars.
                                 Keep the replay perspective, fog and tactical art.
@@ -302,6 +304,7 @@ pub(super) struct Options {
     pub(super) to_tick: Option<u64>,
     pub(super) screenshot: Option<(u64, String)>,
     pub(super) frames: Option<(u64, u64)>,
+    pub(super) effects: Option<(String, String)>,
     pub(super) no_hud: bool,
     pub(super) perspective: Option<u8>,
     pub(super) camera: Option<(u16, u16, f32)>,
@@ -384,6 +387,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         to_tick: None,
         screenshot: None,
         frames: None,
+        effects: None,
         no_hud: false,
         perspective: None,
         camera: None,
@@ -449,6 +453,20 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--bots" if opts.bots.is_empty() => opts.bots = bot_slots(&value()?)?,
             "--seed" => opts.seed = Some(value()?.parse()?),
             "--turns" => opts.turns = Some(value()?.parse()?),
+            "--effects" => {
+                if !matches!(opts.mode, Mode::Replay(_)) {
+                    return Err("--effects only applies to replay --frames".into());
+                }
+                if opts.effects.is_some() {
+                    return Err("duplicate --effects".into());
+                }
+                let wd = value()?;
+                let output = value()?;
+                if wd.trim().is_empty() || output.trim().is_empty() {
+                    return Err("--effects requires a WDFiles directory and an output file".into());
+                }
+                opts.effects = Some((wd, output));
+            }
             "--no-hud" => {
                 if !matches!(opts.mode, Mode::Replay(_)) {
                     return Err("--no-hud only applies to replay".into());
@@ -709,6 +727,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     if opts.no_hud && (opts.window || (opts.screenshot.is_none() && opts.frames.is_none())) {
         return Err("--no-hud requires --screenshot or --frames without --window".into());
     }
+    if opts.effects.is_some() && opts.frames.is_none() {
+        return Err("--effects requires replay --frames FIRST LAST".into());
+    }
     if opts.frames.is_some()
         && (opts.trace
             || opts.window
@@ -726,12 +747,19 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             return Err("--perspective requires --window, --screenshot or --frames".into());
         }
     }
-    if let Some((_, output)) = &opts.screenshot {
-        if opts.window || opts.from_tick.is_some() || opts.to_tick.is_some() {
-            return Err(
-                "--screenshot cannot be used with --window, --from-tick or --to-tick".into(),
-            );
-        }
+    if opts.screenshot.is_some()
+        && (opts.window || opts.from_tick.is_some() || opts.to_tick.is_some())
+    {
+        return Err("--screenshot cannot be used with --window, --from-tick or --to-tick".into());
+    }
+    for (flag, output) in [
+        (
+            "--screenshot",
+            opts.screenshot.as_ref().map(|(_, file)| file),
+        ),
+        ("--effects", opts.effects.as_ref().map(|(_, file)| file)),
+    ] {
+        let Some(output) = output else { continue };
         // Compare relative names consistently, including a leading "./".
         let path = |file: &str| {
             let mut p = PathBuf::from(".").join(file);
@@ -745,7 +773,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             .as_ref()
             .is_some_and(|save| path(save) == path(output))
         {
-            return Err("--screenshot and --save require different output files".into());
+            return Err(format!("{flag} and --save require different output files").into());
         }
     }
     let from_host = opts.settings == Source::Query;
@@ -975,6 +1003,95 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replay_frame_effects_keep_separate_archive_and_output_paths() {
+        let replay =
+            |args: &[&str]| parse("replay".into(), args.iter().copied().map(str::to_owned));
+        assert_eq!(replay(&["match.rec"]).unwrap().effects, None);
+        for args in [
+            [
+                "match.rec",
+                "--effects",
+                "World Data",
+                "match audio.wav",
+                "--frames",
+                "2",
+                "9",
+                "--no-hud",
+            ],
+            [
+                "match.rec",
+                "--frames",
+                "2",
+                "9",
+                "--no-hud",
+                "--effects",
+                "World Data",
+                "match audio.wav",
+            ],
+        ] {
+            let result = replay(&args);
+            if cfg!(feature = "graphics") {
+                let opts = result.unwrap();
+                assert_eq!(opts.frames, Some((2, 9)));
+                assert!(opts.no_hud);
+                assert_eq!(
+                    opts.effects,
+                    Some(("World Data".into(), "match audio.wav".into()))
+                );
+            } else {
+                assert!(
+                    result
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("--features graphics")
+                );
+            }
+        }
+        for (wd, output) in [
+            ("", "clip.wav"),
+            ("   ", "clip.wav"),
+            ("data", ""),
+            ("data", "   "),
+        ] {
+            assert!(
+                replay(&["rec", "--frames", "1", "2", "--effects", wd, output])
+                    .err()
+                    .unwrap()
+                    .to_string()
+                    .contains("--effects")
+            );
+        }
+    }
+
+    #[test]
+    fn effects_require_one_complete_flag_and_replay_frames() {
+        for args in [
+            "replay rec --effects data out.wav",
+            "replay rec --window --effects data out.wav",
+            "replay rec --screenshot 5 out.png --effects data out.wav",
+            "replay rec --frames 0 5 --effects",
+            "replay rec --frames 0 5 --effects data",
+            "replay rec --effects --frames 0 5",
+            "replay rec --effects data --frames 0 5",
+            "replay rec --frames 0 5 --effects wd out.wav --effects wd new.wav",
+            "replay rec --frames 0 5 --effects wd out.wav --save ./out.wav",
+            "play --effects wd out.wav",
+            "demo --effects wd out.wav",
+            "skirmish --effects wd out.wav",
+            "host addr --effects wd out.wav",
+            "join addr --effects wd out.wav",
+        ] {
+            let mut words = args.split_whitespace().map(str::to_owned);
+            let error = parse(words.next().unwrap(), words)
+                .err()
+                .unwrap()
+                .to_string();
+            assert!(error.contains("--effects"), "{args} {error}");
+        }
+    }
 
     #[test]
     fn replay_exports_can_hide_the_hud_and_keep_the_camera_and_perspective() {

@@ -10,6 +10,17 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Combat sound export at rules 117
+
+Rust can write a WAV alongside replay frames. Window playback is
+still silent. Each shot uses the first sample in SHT_SC, SHT_HE or
+SHT_HL for conventional, electric or thermal fire respectively.
+Visible projectile hits and deaths use EXP_FS_G and EXP_FM_G.
+These choices do not model C++ per-weapon variation, distances or WPK
+weights. The mixer groups sounds by class and screen quarter, allows
+12 new sounds per tick and mixes up to 32 voices. It starts fresh at
+the first selected tick. No voices, music or audio data enter a replay.
+
 ## Tactical ships and beams at rules 117
 
 Rust draws a deck and an independently aimed gun for close views of

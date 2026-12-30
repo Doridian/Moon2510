@@ -37,6 +37,8 @@ const MAX_LAND: usize = 1024 * 1024;
 // Missions contain a variable number of text records. Limit decoded bytes
 // even if the directory claims a larger allocation is needed.
 const MAX_MISSION: usize = 16 * 1024 * 1024;
+const MAX_EFFECT_PACK: usize = 64 * 1024;
+const MAX_EFFECT_WAVE: usize = 2 * 1024 * 1024;
 
 pub struct Archive {
     sources: Vec<Source>,
@@ -175,6 +177,25 @@ fn path_string(bytes: &[u8]) -> String {
         .replace('/', "\\")
 }
 
+fn effect_key(key: &[u8]) -> bool {
+    !key.iter().any(|b| b.is_ascii_control() || *b == b':')
+        && key
+            .split(|&b| matches!(b, b'/' | b'\\'))
+            .all(|part| !matches!(part, b"" | b"." | b".."))
+}
+
+// Scope the index itself so an external WD link, including a GUID,
+// cannot redirect an effect lookup outside its archive namespace.
+fn effect_path(path: &[u8], root: &[u8]) -> bool {
+    let Some((prefix, rest)) = path.split_at_checked(root.len()) else {
+        return false;
+    };
+    prefix.eq_ignore_ascii_case(root)
+        && rest.len() > 5
+        && matches!(rest[0], b'/' | b'\\')
+        && effect_key(&rest[1..rest.len() - 4])
+}
+
 fn directory(
     source: usize,
     data: &[u8],
@@ -226,6 +247,12 @@ fn directory(
             {
                 (".tex", 32 * 1024 * 1024)
             }
+            Some(ext) if ext.eq_ignore_ascii_case(b".wpk") && effect_path(path, b"Sounds") => {
+                (".wpk", MAX_EFFECT_PACK)
+            }
+            Some(ext) if ext.eq_ignore_ascii_case(b".wav") && effect_path(path, b"Wave22kH") => {
+                (".wav", MAX_EFFECT_WAVE)
+            }
             Some(ext) if ext.eq_ignore_ascii_case(b".lan") => (".lan", labels::MAX_BYTES),
             Some(ext) if ext.eq_ignore_ascii_case(b".lnd") => (".lnd", MAX_LAND),
             Some(ext) if ext.eq_ignore_ascii_case(b".msh") => (".msh", 16 * 1024 * 1024),
@@ -240,9 +267,11 @@ fn directory(
             _ => continue,
         };
         // Bound compressed input independently of its advertised output.
-        // Optional language members have a cumulative limit checked at
-        // lookup. A bad size there need not prevent loading simulation data.
-        if extension != ".lan" && (size > limit || stored.len() > limit + 64 * 1024) {
+        // Optional language and sound members are bounded on demand.
+        // An oversized effect must not prevent loading simulation data.
+        if !matches!(extension, ".lan" | ".wpk" | ".wav")
+            && (size > limit || stored.len() > limit + 64 * 1024)
+        {
             return Err(invalid("oversized WD member"));
         }
         entries.push(Member {
@@ -320,6 +349,43 @@ impl Archive {
     pub fn mesh(&self, name: &str) -> Result<crate::mesh::Mesh> {
         let member = self.find(name, ".msh")?;
         crate::mesh::Mesh::parse(&self.contents(member)?)
+    }
+
+    /// Read a named pack from Sounds, without its .wpk extension.
+    pub fn effect_pack(&self, stem: &str) -> Result<Vec<u8>> {
+        if stem.contains(['/', '\\']) {
+            return Err(Error::new(
+                ErrorKind::InvalidInput,
+                "expected a sound pack stem",
+            ));
+        }
+        self.effect("Sounds", stem, ".wpk", MAX_EFFECT_PACK)
+    }
+
+    /// Read a pack's relative wave filename, including its .wav extension.
+    pub fn effect_wave(&self, path: &str) -> Result<Vec<u8>> {
+        let Some((stem, _)) = path
+            .rsplit_once('.')
+            .filter(|(_, ext)| ext.eq_ignore_ascii_case("wav"))
+        else {
+            return Err(Error::new(ErrorKind::InvalidInput, "expected a .wav path"));
+        };
+        self.effect("Wave22kH", stem, ".wav", MAX_EFFECT_WAVE)
+    }
+
+    fn effect(&self, root: &str, stem: &str, ext: &str, limit: usize) -> Result<Vec<u8>> {
+        // WD name bytes map to at most two UTF-8 bytes each.
+        if stem.len() > 2 * 255 || !effect_key(stem.as_bytes()) {
+            return Err(Error::new(
+                ErrorKind::InvalidInput,
+                "invalid WD effect name",
+            ));
+        }
+        let member = self.find(&format!("{root}\\{stem}{ext}"), ext)?;
+        if member.size > limit || member.stored.len() > limit + 64 * 1024 {
+            return Err(invalid("oversized WD sound effect"));
+        }
+        Ok(self.contents(member)?.into_owned())
     }
 
     pub fn missions(&self) -> impl Iterator<Item = &str> {
@@ -715,6 +781,107 @@ mod tests {
                 .terrain_dat([7; 16])
                 .is_err()
         );
+    }
+
+    #[test]
+    fn effects_resolve_only_scoped_archive_paths() {
+        let a = Archive::parse(fixture(
+            true,
+            &[
+                ("Sounds/Hit.WPK", COMPRESSED),
+                (r"wave22KH\FX\Hit.wav", 0),
+                ("Wave44KH/other.wav", 0),
+                ("Elsewhere/other.wpk", 0),
+                ("Wave22kH/../escape.wav", 0),
+                ("Sounds/../escape.wpk", 0),
+            ],
+        ))
+        .unwrap();
+        let bytes = a.effect_pack("HIT").unwrap();
+        assert!(!bytes.is_empty());
+        assert_eq!(a.effect_wave("fx/hit.WAV").unwrap(), bytes);
+        assert_eq!(a.effect_wave(r"FX\hit.wav").unwrap(), bytes);
+        assert_eq!(a.members.len(), 2);
+        assert!(a.effect_pack("other").is_err());
+        for key in ["", "..", "../escape", r"Sounds\Hit", "/Hit", "C:Hit"] {
+            assert_eq!(
+                a.effect_pack(key).unwrap_err().kind(),
+                ErrorKind::InvalidInput
+            );
+        }
+        for key in [
+            "hit.wav",
+            "other.wav",
+            "fx/hit",
+            "/fx/hit.wav",
+            r"C:\fx\hit.wav",
+            "fx/./hit.wav",
+            "../escape.wav",
+            "fx//hit.wav",
+            ".wav",
+            "hit\0.wav",
+        ] {
+            assert!(a.effect_wave(key).is_err(), "{key}");
+        }
+    }
+
+    #[test]
+    fn oversized_effects_fail_only_on_demand() {
+        for (key, limit) in [
+            ("Sounds/hit.wpk", MAX_EFFECT_PACK),
+            ("Wave22kH/hit.wav", MAX_EFFECT_WAVE),
+        ] {
+            let mut bytes = fixture(false, &[(key, COMPRESSED), ("Levels/A.lnd", 0)]);
+            let dir = bytes.len() - u32::from_le_bytes(*bytes.last_chunk().unwrap()) as usize;
+            let size = dir + 10 + 1 + key.len() + 1 + 8;
+            bytes[size..size + 4].copy_from_slice(&(limit as u32 + 1).to_le_bytes());
+            let a = Archive::parse(bytes).unwrap();
+            assert!(a.land("A").is_ok());
+            let result = if key.ends_with(".wpk") {
+                a.effect_pack("hit")
+            } else {
+                a.effect_wave("hit.wav")
+            };
+            assert_eq!(result.unwrap_err().to_string(), "oversized WD sound effect");
+        }
+    }
+
+    #[test]
+    fn effect_links_follow_overlays_without_leaving_the_sound_roots() {
+        use std::fs;
+        let dir = std::env::temp_dir().join(format!("moon-effects-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        fs::write(
+            dir.join("a.wd"),
+            fixture(false, &[("Wave22KH/Fx.wav", VALUE), ("Other/fx.wav", ID)]),
+        )
+        .unwrap();
+        fs::write(
+            dir.join("b.wd"),
+            stamped(true, &[("wave22kh/fx.wav", COMPRESSED)], 5, 8, ""),
+        )
+        .unwrap();
+        for (name, link) in [
+            ("inside", "Wave22KH/Fx.wav"),
+            ("outside", "Other/fx.wav"),
+            ("guid", ">07070707-0707-0707-0707-070707070707"),
+        ] {
+            let path = format!("Wave22KH/{name}.wav");
+            fs::write(
+                dir.join(format!("{name}.wd")),
+                stamped(false, &[(&path, EXTERNAL)], 10, 0, link),
+            )
+            .unwrap();
+        }
+        let a = Archive::open(&dir).unwrap();
+        let inside = a.effect_wave("inside.wav").unwrap();
+        assert!(inside.starts_with(b"LD\0\x03"));
+        assert_eq!(inside, a.effect_wave("fx.wav").unwrap());
+        for name in ["outside.wav", "guid.wav"] {
+            assert_eq!(a.effect_wave(name).unwrap_err().kind(), ErrorKind::NotFound);
+        }
+        drop(a);
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

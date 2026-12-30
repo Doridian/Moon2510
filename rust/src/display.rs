@@ -3,6 +3,7 @@
 mod art;
 mod browser;
 mod capture;
+mod effects;
 mod export;
 pub(super) use browser::browse;
 mod facing;
@@ -1615,6 +1616,7 @@ pub(super) struct ReplayView {
     pub camera: Option<(u16, u16, f32)>,
     pub screenshot: Option<(u64, String)>,
     pub frames: Option<(u64, u64)>,
+    pub effects: Option<(String, String)>,
     pub no_hud: bool,
 }
 
@@ -1637,7 +1639,7 @@ pub(super) fn run(ready: crate::Prepared, view: ReplayView) -> Result<Match> {
         return export::screenshot(app, tick, std::path::Path::new(&path), view.no_hud);
     }
     if let Some((first, last)) = view.frames {
-        return export::frames(app, first, last, view.no_hud);
+        return export::frames(app, first, last, view.no_hud, view.effects);
     }
     EventLoop::new()?.run_app(&mut app)?;
     result(app)

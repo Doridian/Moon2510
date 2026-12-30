@@ -75,6 +75,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Optional replay combat sound export
+
+- [Frame export](src/display/export.rs) accepts `--effects WDFILES OUTPUT.wav`.
+  A bounded [local reader](src/display/effects/bank.rs) decodes the first
+  mono 22,050 Hz sample of each of five combat packs. Each tick contributes
+  2,205 stereo frames at 44,100 Hz alongside three video frames at 60 fps.
+  The mixer only sees events from the selected camera, layer and viewer.
+- [CLI tests](tests/screenshot.rs) use synthetic clicks and a recorded duel.
+  The installed-data test `installed_first_shot_and_explosion_effects_decode`
+  needs local `MOON_WD`. Window playback and wider sound coverage remain open.
+- Linux passed strict Clippy, 1,044 headless tests, 476 graphics tests,
+  nine Vulkan readbacks and eight CLI export tests. Audio preserved the
+  pixels and save. Hidden shots stayed silent and a broken pipe removed
+  the unfinished WAV.
+
 ### Ship silhouettes and visible combat pulses
 
 - [Ship symbols](src/display/art/naval.rs) distinguish armed and empty

@@ -986,6 +986,7 @@ fn play(opts: options::Options) -> Result<Option<Match>> {
             camera: opts.camera,
             screenshot: opts.screenshot.clone(),
             frames: opts.frames,
+            effects: opts.effects.clone(),
             no_hud: opts.no_hud,
         };
         return display::run(prepare(opts)?, view).map(Some);
