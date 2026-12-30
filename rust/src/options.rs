@@ -4,6 +4,7 @@ use super::{PathBuf, Result, Surface};
 pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 skirmish             Set up local or network play (requires graphics)
                                 Defaults to --arena. Use --builders for the basin.
+                                Use --autosave or --recover to open network setup.
   moon2510 demo                 Run bots to victory or the turn limit
   moon2510 play                 Command your side against bots
   moon2510 host IP:PORT         Accept trusted peers
@@ -285,7 +286,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 .ok_or_else(|| format!("missing value for {flag}"))
         };
         match flag.as_str() {
-            // Local setup shares these options with direct launches.
+            // Skirmish setup shares these options with direct launches.
             "--builders" if !opts.builders => opts.builders = true,
             "--arena" if matches!(opts.map, Map::Flat) => opts.map = Map::Arena,
             "--players" => opts.players = Some(value()?.parse()?),
@@ -294,6 +295,8 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--turns" => opts.turns = Some(value()?.parse()?),
             "--record" => opts.record = Some(value()?),
             "--save" => opts.save = Some(value()?),
+            "--autosave" => opts.autosave = Some(value()?.into()),
+            "--recover" => opts.recover = Some(value()?.into()),
             "--trace" => opts.trace = true,
             "--window" => opts.window = true,
             "--fog" => opts.fog = true,
@@ -456,8 +459,6 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--slot" => opts.slot = Some(value()?.parse()?),
             "--placements" => opts.placements = Some(value()?),
             "--load" => opts.load = Some(value()?),
-            "--autosave" => opts.autosave = Some(value()?.into()),
-            "--recover" => opts.recover = Some(value()?.into()),
             "--auto" => opts.auto = true,
             "--detour" => opts.detour = true,
             _ => return Err(format!("unknown or conflicting option {flag}").into()),
@@ -488,9 +489,10 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         return Err("--detour requires demo or --auto".into());
     }
     if (opts.autosave.is_some() || opts.recover.is_some())
+        && !opts.setup
         && !matches!(opts.mode, Mode::Host(_) | Mode::Join(_))
     {
-        return Err("--autosave and --recover require host or join".into());
+        return Err("--autosave and --recover require host, join or skirmish setup".into());
     }
     if opts.recover.is_some()
         && (opts.load.is_some()
@@ -658,8 +660,8 @@ mod tests {
             "--campaign data name",
             "--ed1 data",
             "--load file",
-            "--recover state",
-            "--autosave state",
+            "--recover",
+            "--autosave",
             "--slot 1",
             "--host-slot 1",
             "--auto",
@@ -673,6 +675,75 @@ mod tests {
                 args.split_whitespace().map(str::to_owned),
             );
             assert!(result.is_err(), "{args}");
+        }
+    }
+
+    #[test]
+    fn network_files_require_setup_or_a_network_launch() {
+        for flag in ["--autosave", "--recover"] {
+            for mode in ["play", "demo"] {
+                assert!(
+                    parse(mode.into(), [flag, "state"].into_iter().map(str::to_owned)).is_err()
+                );
+            }
+            let result = parse(
+                "skirmish".into(),
+                [flag, "state"].into_iter().map(str::to_owned),
+            );
+            if cfg!(feature = "graphics") {
+                let opts = result.unwrap();
+                assert!(opts.setup && opts.window && matches!(opts.map, Map::Arena));
+                assert_eq!(opts.autosave.is_some(), flag == "--autosave");
+                assert_eq!(opts.recover.is_some(), flag == "--recover");
+            } else {
+                assert!(
+                    result
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("--features graphics")
+                );
+            }
+        }
+    }
+
+    #[cfg(feature = "graphics")]
+    #[test]
+    fn network_setup_keeps_terrain_and_fresh_outputs_when_recovering() {
+        let args = "--recover old --builders --autosave next --record rec --save game --turns 8";
+        let opts = parse(
+            "skirmish".into(),
+            args.split_whitespace().map(str::to_owned),
+        )
+        .unwrap();
+        assert!(opts.setup && opts.window && opts.builders && matches!(opts.map, Map::Flat));
+        assert_eq!(opts.recover, Some("old".into()));
+        assert_eq!(opts.autosave, Some("next".into()));
+        assert_eq!(opts.record.as_deref(), Some("rec"));
+        assert_eq!(opts.save.as_deref(), Some("game"));
+        assert_eq!(opts.turns, Some(8));
+        assert!(opts.players.is_none() && opts.teams.is_none() && opts.seed.is_none());
+    }
+
+    #[test]
+    fn network_setup_recovery_rejects_new_match_settings() {
+        for (preset, reason) in [
+            ("--fog", "--recover already specifies"),
+            ("--teams 0,1", "--teams only applies"),
+            ("--players 2", "--recover already specifies"),
+            ("--seed 2510", "--recover already specifies"),
+            ("--load save", "does not accept --load"),
+            ("--placements units", "does not accept --placements"),
+        ] {
+            let args = format!("--recover state {preset}");
+            let error = parse(
+                "skirmish".into(),
+                args.split_whitespace().map(str::to_owned),
+            )
+            .err()
+            .unwrap()
+            .to_string();
+            assert!(error.contains(reason), "{preset} {error}");
         }
     }
 

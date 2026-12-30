@@ -175,7 +175,16 @@ impl Network {
         let cfg = &self.config;
         c.rect(0., 0., c.w, c.h, INK);
         c.text(x + 40., y + 35., "SKIRMISH", 3.4, PAPER);
-        c.text(x + 40., y + 78., "NETWORK MATCH", 1.5, CYAN);
+        let recovery = opts.recover.is_some();
+        let mode = if recovery {
+            "NETWORK RECOVERY"
+        } else {
+            "NETWORK MATCH"
+        };
+        c.text(x + 40., y + 78., mode, 1.5, CYAN);
+        if opts.autosave.is_some() {
+            c.text(x + 730., y + 78., "ROTATING AUTOSAVE ON", 1.5, GOLD);
+        }
         let host = format!("P{}", cfg.host_slot);
         let guest = format!("P{}", cfg.slot);
         let fields = [
@@ -289,10 +298,10 @@ impl Network {
         } else {
             "ENTER  JOIN MATCH"
         };
-        for ([l, t, w, h], label, bg, fg) in [
-            (BACK, "ESC  BACK", ACTIVE, PAPER),
-            (START, label, GOLD, INK),
-        ] {
+        let back = if recovery { "ESC  EXIT" } else { "ESC  BACK" };
+        for ([l, t, w, h], label, bg, fg) in
+            [(BACK, back, ACTIVE, PAPER), (START, label, GOLD, INK)]
+        {
             c.rect(x + l, y + t, w, h, bg);
             c.text(
                 x + l + w / 2. - 9. * label.len() as f32,
@@ -332,7 +341,11 @@ fn summary(c: &mut Canvas, opts: &Options, x: f32, y: f32) {
         ("Map", map.to_owned()),
         ("Players", opts.players.unwrap_or(2).to_string()),
         ("Fog", if opts.fog { "On" } else { "Off" }.into()),
-        ("Seed", opts.seed.unwrap_or(2510).to_string()),
+        if opts.recover.is_some() {
+            ("Recovery", "From file".into())
+        } else {
+            ("Seed", opts.seed.unwrap_or(2510).to_string())
+        },
         ("Turns", turns.to_string()),
     ];
     for (i, (name, value)) in rows.into_iter().enumerate() {
@@ -424,6 +437,49 @@ mod tests {
         assert!(game.auto && game.fog);
         assert_eq!((game.seed, game.teams), (opts.seed, opts.teams));
         Ok(())
+    }
+
+    #[test]
+    fn recovery_preview_shows_file_source_turn_budget_and_autosave() {
+        let mut opts = setup();
+        opts.recover = Some("last.state".into());
+        opts.autosave = Some("next.state".into());
+        opts.turns = Some(75);
+        opts.seed = None;
+        let form = Network::new(&opts);
+        assert_eq!(form.key(KeyCode::Escape), Some(Input::Back));
+        let mut c = Canvas::new(1200, 740);
+        form.draw(&mut c, &opts, None);
+        let label = |x, y, text: &str, size, color| {
+            let mut expected = Canvas::new(1200, 740);
+            expected.text(x, y, text, size, color);
+            c.vertices.windows(expected.vertices.len()).any(|row| {
+                row.iter()
+                    .zip(&expected.vertices)
+                    .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+            })
+        };
+        assert!(label(40., 78., "NETWORK RECOVERY", 1.5, CYAN));
+        assert!(label(730., 78., "ROTATING AUTOSAVE ON", 1.5, GOLD));
+        assert!(label(748., 292., "Recovery", 1.5, MUTED));
+        assert!(label(
+            1141. - 9. * 1.54 * 9.,
+            292.,
+            "From file",
+            1.54,
+            PAPER
+        ));
+        assert!(label(1141. - 9. * 1.54 * 2., 331., "75", 1.54, PAPER));
+        assert!(label(66.5, 661., "ESC  EXIT", 2., PAPER));
+        for (w, h) in [(800, 1200), (3100, 1350)] {
+            let mut c = Canvas::new(w, h);
+            form.draw(&mut c, &opts, None);
+            assert!(
+                c.vertices
+                    .iter()
+                    .all(|v| v.pos.iter().all(|p| p.abs() <= 1.001))
+            );
+        }
     }
 
     #[test]

@@ -439,14 +439,14 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     };
     let mut returning = Vec::new();
     let check_routes = objective == Objective::None && world.generic_skirmish();
-    let team_arena = check_routes && world.has_teams();
-    if team_arena && let Some(gift) = relief::gift(world, player) {
-        return vec![gift];
+    let mut budget = world.credits(player);
+    if check_routes && let Some((order, remaining)) = relief::funding(world, player) {
+        commands.push(order);
+        budget = remaining;
     }
     let patrolling = check_routes && world.fog_enabled() && patrol::explored(world, player);
     let mut scouts = Vec::new();
     let mut regions = std::collections::BTreeMap::new();
-    let mut budget = world.credits(player);
     for actor in world.units().filter(|unit| unit.player() == player) {
         if commands.len() == ORDERS_PER_MACHINE as usize {
             break;
@@ -469,15 +469,20 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                 budget -= cost;
             }
         } else if let Some((queued, _)) = actor.production() {
-            if actor.building() == Some(Building::Base) && carriers >= 2 {
+            if queued != 0 || actor.building() == Some(Building::Base) && carriers >= 2 {
                 continue;
             }
             let cost = world.vehicle_cost(unit);
-            if queued == 0
-                && budget >= cost
-                && world.powered(unit)
-                && (!team_arena || world.factory_exit_possible(unit, Some(player)))
-            {
+            // Even an empty repeat queue could spend a teammate's gift
+            // on the next tick. Vehicles in the doorway can still move.
+            if check_routes && !world.factory_exit_possible(unit, Some(player)) {
+                if world.repeat_production(unit) {
+                    commands.push(Command::RepeatProduction {
+                        unit,
+                        enabled: false,
+                    });
+                }
+            } else if budget >= cost && world.powered(unit) {
                 commands.push(Command::Produce { unit });
                 budget -= cost;
             }

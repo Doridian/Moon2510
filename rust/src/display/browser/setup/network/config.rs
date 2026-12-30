@@ -80,6 +80,14 @@ impl Config {
         game.auto = self.auto;
         game.setup = false;
         game.window = true;
+        if game.recover.is_some() {
+            // Restored settings describe the roster for this form only.
+            // The recovery file supplies them again at connection time.
+            game.players = None;
+            game.teams = None;
+            game.fog = false;
+            game.seed = None;
+        }
         Ok(game)
     }
 }
@@ -96,7 +104,7 @@ mod tests {
 
     #[test]
     fn host_and_guest_match_direct_window_commands() -> Result<()> {
-        let flags = "--arena --teams 15,1,15,3 --fog --seed 12 --turns 99 --record game.rec --save game.sav --trace";
+        let flags = "--arena --teams 15,1,15,3 --fog --seed 12 --turns 99 --record game.rec --save game.sav --autosave game.state --trace";
         let setup = cli(&format!("skirmish {flags}"));
         let mut config = Config::new(&setup);
         let host = config.options(&setup)?;
@@ -124,9 +132,47 @@ mod tests {
             assert_eq!(actual.turns, expected.turns);
             assert_eq!(actual.record, expected.record);
             assert_eq!(actual.save, expected.save);
+            assert_eq!(actual.autosave, expected.autosave);
             assert!(actual.trace && actual.fog && !actual.builders);
         }
         assert!(setup.setup && matches!(setup.mode, Mode::Play));
+        Ok(())
+    }
+
+    #[test]
+    fn recovery_uses_the_restored_roster_for_slots_without_launch_overrides() -> Result<()> {
+        let flags = "--arena --turns 75 --recover last.state --autosave next.state";
+        let mut setup = cli(&format!("skirmish {flags}"));
+        setup.players = Some(4);
+        setup.teams = Some(vec![15, 3, 15, 3]);
+        setup.fog = true;
+        // Even a stale local preview seed must never override a recovery.
+        setup.seed = Some(2510);
+        let mut config = Config::new(&setup);
+        config.rotate_slot(true, false);
+        let host = config.options(&setup)?;
+        config.toggle_role();
+        config.rotate_slot(false, true);
+        let guest = config.options(&setup)?;
+        for (actual, command) in [
+            (host, "host 127.0.0.1:2510 --host-slot 3"),
+            (guest, "join 127.0.0.1:2510 --host-slot 3 --slot 2"),
+        ] {
+            let expected = cli(&format!("{command} --window {flags}"));
+            assert_eq!(actual.host_slot, expected.host_slot);
+            assert_eq!(actual.slot, expected.slot);
+            assert_eq!(actual.recover, expected.recover);
+            assert_eq!(actual.autosave, expected.autosave);
+            assert_eq!(actual.turns, expected.turns);
+            assert_eq!(actual.players, expected.players);
+            assert_eq!(actual.teams, expected.teams);
+            assert_eq!(actual.fog, expected.fog);
+            assert_eq!(actual.seed, expected.seed);
+            assert!(!actual.setup && actual.window && matches!(actual.map, Map::Arena));
+        }
+        assert_eq!(setup.players, Some(4));
+        assert_eq!(setup.teams, Some(vec![15, 3, 15, 3]));
+        assert!(setup.fog);
         Ok(())
     }
 

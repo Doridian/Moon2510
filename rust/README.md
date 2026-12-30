@@ -1596,7 +1596,10 @@ encryption. Use the same Rust build on all machines.
 Click a field or use Tab. Typing replaces the selected address or port.
 Left and Right move within the text. Backspace removes a digit or dot
 and Delete clears the whole field. The host waits for all slots.
-Use the command line for recovery files, installed maps and IPv6.
+For rotating checkpoints, start the setup screen with
+`skirmish --autosave p0.resume`. Enter then opens Network. Pick a
+fresh filename on each machine. Use direct launches for installed
+maps and IPv6.
 
 ### Direct launches
 
@@ -1649,7 +1652,14 @@ reach only some players. Use recovery files when a common save is unavailable.
 
 ### Recover from a disconnect
 
-Give each peer a fresh local filename with `--autosave FILE` when starting
+For an Arena recovery, each player can reopen the network form with
+`skirmish --recover p0.resume --autosave p0-next.resume`, substituting
+their own filenames. For Basin add `--builders`. Select your old slot
+and the agreed new host slot. The form reads the roster and fog setting
+from the checkpoint. A retry uses the same checkpoint even if the file
+has changed. Exit and reopen to select newer data.
+
+For direct launches, give each peer a fresh local filename with `--autosave FILE` when starting
 the match. The client writes the initial state and replaces its file after
 each confirmed turn. Keep the adjacent `.part` name free for updates.
 If a player disconnects, agree on a new host and have every slot reconnect

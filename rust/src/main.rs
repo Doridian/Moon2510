@@ -866,13 +866,14 @@ fn prepare(opts: options::Options) -> Result<Prepared> {
 // The picker can already have an active surface (e.g. UCS5). Preserve
 // the campaign identity for production and never select the slot twice.
 fn prepare_with_active(opts: options::Options, active: Option<Map>) -> Result<Prepared> {
-    prepare_observed(opts, active, &Progress::default())
+    prepare_observed(opts, active, &Progress::default(), None)
 }
 
 fn prepare_observed(
     mut opts: options::Options,
     active: Option<Map>,
     progress: &Progress,
+    previewed_recovery: Option<&[u8]>,
 ) -> Result<Prepared> {
     let campaign = if let Map::Campaign(dir, name) = opts.map {
         opts.map = match active {
@@ -917,9 +918,15 @@ fn prepare_observed(
     let restoring =
         opts.recover.is_some() || opts.load.is_some() || matches!(opts.mode, Mode::Replay(_));
     let (start, playback) = if let Some(path) = opts.recover {
-        let bytes = read_file(path, MAX_RECOVERY)?;
+        let loaded;
+        let bytes = if let Some(preview) = previewed_recovery {
+            preview
+        } else {
+            loaded = read_file(path, MAX_RECOVERY)?;
+            &loaded
+        };
         (
-            Start::Recover(Box::new(Recovery::decode(land, &bytes)?)),
+            Start::Recover(Box::new(Recovery::decode(land, bytes)?)),
             None,
         )
     } else if let Mode::Replay(ref path) = opts.mode {

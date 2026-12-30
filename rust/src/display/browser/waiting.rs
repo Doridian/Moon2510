@@ -1,5 +1,7 @@
 //! Show connection progress without moving the event loop onto a socket.
 mod panel;
+#[cfg(test)]
+mod reconnect;
 use super::*;
 use crate::{NetworkStatus, Prepared, Progress, network_status::Monitor};
 use std::sync::Mutex;
@@ -8,6 +10,7 @@ type Job = JoinHandle<std::result::Result<Prepared, String>>;
 
 pub(super) struct Waiting {
     options: Option<Options>,
+    recovery: Option<Arc<[u8]>>,
     job: Option<Job>,
     monitor: Arc<Mutex<Monitor>>,
     shown: NetworkStatus,
@@ -16,6 +19,10 @@ pub(super) struct Waiting {
 
 impl Waiting {
     pub(super) fn new(options: Options) -> Self {
+        Self::from_setup(options, None)
+    }
+
+    pub(super) fn from_setup(options: Options, recovery: Option<Arc<[u8]>>) -> Self {
         let address = match &options.mode {
             Mode::Host(a) | Mode::Join(a) => a.clone(),
             _ => unreachable!("network mode"),
@@ -30,6 +37,7 @@ impl Waiting {
         monitor.status = shown.clone();
         Self {
             options: Some(options),
+            recovery,
             job: None,
             monitor: Arc::new(Mutex::new(monitor)),
             shown,
@@ -41,12 +49,14 @@ impl Waiting {
     // must not open a listener or claim a place on a remote host.
     fn advance(&mut self) -> Result<Option<Prepared>> {
         if let Some(options) = self.options.take() {
+            let recovery = self.recovery.take();
             let progress = Progress(Some(Arc::downgrade(&self.monitor)));
             self.job = Some(
                 std::thread::Builder::new()
                     .name("lobby".into())
                     .spawn(move || {
-                        crate::prepare_observed(options, None, &progress).map_err(|e| e.to_string())
+                        crate::prepare_observed(options, None, &progress, recovery.as_deref())
+                            .map_err(|e| e.to_string())
                     })?,
             );
         }

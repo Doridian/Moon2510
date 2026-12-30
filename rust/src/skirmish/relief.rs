@@ -1,26 +1,31 @@
-//! If a team's remaining factories cannot launch independently, combine
-//! enough credits for one vehicle. Every bot plans from the same turn.
+//! Recover the cost of one launch when only buildings remain.
+//! Every bot plans from the same turn.
 use super::{Command, Player, World};
 
-pub(super) fn gift(world: &World, player: Player) -> Option<Command> {
-    let team = world.team(player)?;
-    if world.credits(player) == 0 {
-        return None;
-    }
+/// Return the first order and the local budget left for purchases.
+pub(super) fn funding(world: &World, player: Player) -> Option<(Command, u32)> {
+    let team = world.team(player);
     let mut best = None;
+    let mut refund = None;
     for unit in world
         .visible_units(player)
-        .filter(|u| world.team(u.player()) == Some(team))
+        .filter(|u| u.player() == player || team.is_some() && world.team(u.player()) == team)
     {
         // A mobile teammate can still affect the outcome without a gift.
         unit.building()?;
-        if !unit.is_factory()
-            || !world.powered(unit.id())
-            || !world.factory_exit_possible(unit.id(), Some(player))
-        {
+        if !unit.is_factory() {
             continue;
         }
         let (queued, _) = unit.production()?;
+        if !world.factory_exit_possible(unit.id(), Some(player)) {
+            if queued > 0 {
+                refund.get_or_insert((unit.player(), unit.id()));
+            }
+            continue;
+        }
+        if !world.powered(unit.id()) {
+            continue;
+        }
         let cost = world.vehicle_cost(unit.id());
         let balance = world.credits(unit.player());
         if queued != 0 || balance >= cost {
@@ -47,7 +52,21 @@ pub(super) fn gift(world: &World, player: Player) -> Option<Command> {
             break;
         }
     }
-    (shortfall == 0 && amount > 0).then_some(Command::Give { to, amount })
+    let cash = world.credits(player);
+    if shortfall == 0 {
+        return (amount > 0).then_some((Command::Give { to, amount }, cash - amount));
+    }
+
+    // No launch can be funded from cash alone. Refund one stranded
+    // purchase in factory ID order. Its owner can spend it immediately,
+    // or the team can allocate the actual balance on the next turn.
+    let (owner, unit) = refund?;
+    (owner == player).then(|| {
+        (
+            Command::CancelProduction { unit },
+            cash + world.vehicle_cost(unit),
+        )
+    })
 }
 
 #[cfg(test)]
@@ -161,5 +180,115 @@ mod tests {
         w.issue(FIRST, give(SECOND, w.credits(FIRST) - VEHICLE_COST))
             .unwrap();
         assert_eq!(bot(&w, FIRST), [Command::Produce { unit }]);
+    }
+
+    fn boxed(w: &mut World, owner: Player, x: u16, y: u16) -> UnitId {
+        let unit = w.spawn_factory(owner, Pos { x, y }).unwrap();
+        for (x, y) in [(x ^ 1, y), (x, y ^ 1), (x ^ 1, y ^ 1)] {
+            w.spawn_factory(BLOCKED, Pos { x, y }).unwrap();
+        }
+        unit
+    }
+
+    #[test]
+    fn solo_takeover_redirects_one_prepaid_order_to_a_good_exit() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        let stuck = boxed(&mut w, FIRST, 0, 0);
+        let open = w.spawn_factory(FIRST, Pos { x: 8, y: 8 }).unwrap();
+        let buy = Command::Produce { unit: open };
+        assert_eq!(bot(&w, FIRST), [buy]);
+        while w.credits(FIRST) >= VEHICLE_COST {
+            w.issue(FIRST, Command::Produce { unit: stuck }).unwrap();
+        }
+        for _ in 0..BUILD_TICKS {
+            w.step().unwrap();
+        }
+        let orders = bot(&w, FIRST);
+        assert_eq!(orders, [Command::CancelProduction { unit: stuck }, buy]);
+        for order in orders {
+            w.issue(FIRST, order).unwrap();
+        }
+        assert!(bot(&w, FIRST).is_empty());
+        for _ in 0..BUILD_TICKS {
+            w.step().unwrap();
+        }
+        assert!(
+            w.units()
+                .any(|u| u.player() == FIRST && u.building().is_none())
+        );
+    }
+
+    #[test]
+    fn team_takeover_prevents_an_idle_repeat_from_spending_the_refund() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        let paid = [boxed(&mut w, FIRST, 0, 0), boxed(&mut w, FIRST, 15, 0)];
+        let idle = boxed(&mut w, SECOND, 0, 15);
+        let open = w.spawn_factory(SECOND, Pos { x: 8, y: 8 }).unwrap();
+        w.set_teams(&[0, 0, 1]).unwrap();
+        for (unit, donor) in paid.into_iter().zip([FIRST, SECOND]) {
+            if donor != FIRST {
+                w.issue(donor, give(FIRST, u32::MAX)).unwrap();
+            }
+            while w.credits(FIRST) >= VEHICLE_COST {
+                w.issue(FIRST, Command::Produce { unit }).unwrap();
+            }
+        }
+        let repeat = |enabled| Command::RepeatProduction {
+            unit: idle,
+            enabled,
+        };
+        w.issue(SECOND, repeat(true)).unwrap();
+        w.enable_fog().unwrap();
+        let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+        let turn = |w: &mut World| {
+            let players = [FIRST, SECOND];
+            let orders = players.map(|p| bot(w, p));
+            for (player, batch) in players.into_iter().zip(&orders) {
+                for &order in batch {
+                    w.issue(player, order).unwrap();
+                }
+            }
+            w.step().unwrap();
+            orders
+        };
+        assert_eq!(
+            turn(&mut w),
+            [
+                vec![Command::CancelProduction { unit: paid[0] }],
+                vec![repeat(false)]
+            ]
+        );
+        assert_eq!(turn(&mut w), [vec![give(SECOND, VEHICLE_COST)], vec![]]);
+        assert_eq!(
+            turn(&mut w),
+            [vec![], vec![Command::Produce { unit: open }]]
+        );
+        assert_eq!(w.unit(idle).unwrap().production(), Some((0, 0)));
+    }
+
+    #[test]
+    fn moving_traffic_does_not_strand_a_paid_order() {
+        let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+        let unit = w.spawn_factory(FIRST, Pos { x: 0, y: 0 }).unwrap();
+        w.spawn_factory(FIRST, Pos { x: 8, y: 8 }).unwrap();
+        for (x, y) in [(1, 0), (0, 1), (1, 1)] {
+            w.spawn(SECOND, Pos { x, y }).unwrap();
+        }
+        w.issue(
+            FIRST,
+            Command::RepeatProduction {
+                unit,
+                enabled: true,
+            },
+        )
+        .unwrap();
+        while w.credits(FIRST) >= VEHICLE_COST {
+            w.issue(FIRST, Command::Produce { unit }).unwrap();
+        }
+        for _ in 0..BUILD_TICKS {
+            w.step().unwrap();
+        }
+        assert_eq!(w.unit(unit).unwrap().production().unwrap().1, 0);
+        assert!(bot(&w, FIRST).is_empty());
     }
 }

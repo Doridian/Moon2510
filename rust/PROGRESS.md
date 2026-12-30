@@ -75,6 +75,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Recovery from skirmish setup and bot takeover
+
+- [Network setup](README.md#recover-from-a-disconnect) accepts rotating
+  autosaves and recovery files. The [reconnection test](src/display/browser/waiting/reconnect.rs)
+  replaces a guest's input file after preview, joins a direct host with
+  the original bytes and compares both new files after a purchase.
+  The client checks output paths before opening the form.
+- [Bot tests](src/skirmish/relief.rs) cover a new controller taking over
+  a team or solo position with money stranded at a blocked factory.
+  Traffic alone does not warrant a refund.
+- Mac and Linux passed strict Clippy, 704 library tests, 58 terminal
+  tests and 168 graphical tests. All 36 network and economy files matched
+  each other and the first rules 101 build. The live 2v2 recovery with
+  an interrupted connection at tick 10 again matched through tick 225.
+
 ### Skirmish attack-move at rules 101
 
 - [Attack-move and guard](README.md#skirmish-attack-move) work with

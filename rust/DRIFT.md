@@ -150,6 +150,11 @@ The host checks the starting state before play. There is no discovery,
 public matchmaking or automatic settings download. The form shows the
 turn limit for comparison. That limit is local to each client.
 
+The player chooses the rotating checkpoint path at launch. The setup
+screen holds a copy of the recovery file it read. Cancelling a failed
+connection and retrying uses that same copy. Reopen setup to load a
+different one.
+
 ## Waiting for players
 
 The Rust TCP host can wait on 32 partial greetings alongside verified
@@ -169,6 +174,13 @@ units, no viable launch already queued and no player who can afford one
 at a usable factory. Bots fund the smallest shortfall first, breaking
 ties by slot. Their plan assumes all prospective donors contribute.
 A human ally may choose to spend differently.
+
+At rules 101 a replacement bot also looks for stranded prepaid orders
+when no team member has mobile units and pooled cash cannot buy a launch.
+It refunds one item from the first visibly blocked factory by unit ID.
+A solo bot can use its own refund in the same turn. Empty blocked sites
+switch automatic production off. Temporary traffic and unseen buildings
+do not count as permanent obstructions.
 
 Ground production can keep a game of unarmed scouts or anti-air units
 alive if a producer can still launch. A building or water can block the

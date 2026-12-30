@@ -46,7 +46,8 @@ fn output_key(path: &Path) -> io::Result<PathBuf> {
 /// Diagnose local output problems before any peer waits for this machine.
 /// No files are reserved here. All writes still require create_new.
 pub(super) fn preflight(opts: &crate::options::Options) -> crate::Result<()> {
-    if !matches!(opts.mode, crate::Mode::Host(_) | crate::Mode::Join(_)) {
+    // Setup chooses host or join later, after main has taken the save path.
+    if !opts.setup && !matches!(opts.mode, crate::Mode::Host(_) | crate::Mode::Join(_)) {
         return Ok(());
     }
     let temp = opts.autosave.as_deref().map(part_path);
@@ -124,8 +125,14 @@ impl RecoveryFile {
 mod tests {
     use super::*;
 
+    fn network_modes() -> impl Iterator<Item = &'static str> {
+        ["host", "join"]
+            .into_iter()
+            .chain(cfg!(feature = "graphics").then_some("skirmish"))
+    }
+
     fn check(mode: &str, paths: &[(&str, &Path)]) -> crate::Result<()> {
-        let args = (mode != "play")
+        let args = matches!(mode, "host" | "join")
             .then(|| "127.0.0.1:2510".to_owned())
             .into_iter()
             .chain(
@@ -149,7 +156,7 @@ mod tests {
             ("--save", &save),
             ("--autosave", &resume),
         ];
-        for mode in ["host", "join"] {
+        for mode in network_modes() {
             check(mode, &paths)?;
             assert!(fs::read_dir(&dir)?.next().is_none());
             for path in [&record, &save, &resume, &part] {
@@ -183,10 +190,15 @@ mod tests {
             ("--autosave", "--record", &part),
             ("--autosave", "--save", &part),
         ] {
-            let error = check("join", &[(first, &file), (second, path)])
-                .unwrap_err()
-                .to_string();
-            assert!(error.contains(first) && error.contains(second), "{error}");
+            for mode in network_modes() {
+                let error = check(mode, &[(first, &file), (second, path)])
+                    .unwrap_err()
+                    .to_string();
+                assert!(
+                    error.contains(first) && error.contains(second),
+                    "{mode} {error}"
+                );
+            }
         }
         check("play", &[("--record", &file), ("--save", &alias)])?;
         #[cfg(any(windows, target_os = "macos"))]

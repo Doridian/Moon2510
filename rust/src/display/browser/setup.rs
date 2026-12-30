@@ -2,7 +2,9 @@
 mod network;
 mod preview;
 use super::{ActiveEventLoop, ControlFlow, Window, waiting::Waiting};
+use crate::{Land, MAX_RECOVERY, Objective, Player, Recovery, read_file};
 use network::Network;
+use std::sync::Arc;
 
 use super::{
     ACTIVE, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Map, Mode, Options, PANEL, PAPER, Picker,
@@ -37,10 +39,43 @@ pub(super) struct Setup {
     error: Option<String>,
     network: Option<Network>,
     waiting: Option<Waiting>,
+    // A rolling checkpoint may change while editing the address or retrying.
+    // Every launch from this screen uses exactly the data we inspected.
+    recovery: Option<Arc<[u8]>>,
 }
 
 impl Setup {
     pub(super) fn new(mut opts: Options) -> Result<Self> {
+        if let Some(path) = &opts.recover {
+            let bytes = read_file(path, MAX_RECOVERY)?;
+            let land = if opts.builders {
+                Land::basin()
+            } else {
+                Land::arena()
+            };
+            let game = Recovery::decode(land, &bytes)?.into_latest();
+            let count = game.next_sequences().len() as u8;
+            if count < 2
+                || game.objective() != Objective::None
+                || opts.builders != game.world().builder_skirmish()
+            {
+                return Err("Expected a matching skirmish recovery file".into());
+            }
+            opts.players = Some(count);
+            opts.teams = (0..count)
+                .map(|slot| game.world().team(Player(slot)))
+                .collect();
+            opts.fog = game.world().fog_enabled();
+            return Ok(Self {
+                network: Some(Network::new(&opts)),
+                opts,
+                game,
+                focus: 0,
+                error: None,
+                waiting: None,
+                recovery: Some(bytes.into()),
+            });
+        }
         opts.players.get_or_insert(2);
         opts.seed.get_or_insert(2510);
         Ok(Self {
@@ -49,6 +84,7 @@ impl Setup {
             focus: 0,
             error: None,
             network: None,
+            recovery: None,
             waiting: None,
         })
     }
@@ -60,10 +96,27 @@ impl Setup {
 
     fn preview(opts: &Options) -> Result<Session> {
         // Use the exact match initializer, including placement, teams and fog.
-        // These options are restricted to fresh local games by the parser.
+        // Opening the preview must never create files or start a connection.
         let mut local = opts.clone();
         local.record = None;
+        local.autosave = None;
         Ok(crate::prepare(local)?.state.game)
+    }
+
+    fn network_action(&self, input: network::Input) -> Action {
+        if self.recovery.is_some() && input == network::Input::Back {
+            Action::Quit
+        } else {
+            Action::Edit(input)
+        }
+    }
+
+    fn start_action(&self) -> Action {
+        if self.opts.autosave.is_some() {
+            Action::Network
+        } else {
+            Action::Start
+        }
     }
 
     fn value(&self, index: usize) -> String {
@@ -164,12 +217,12 @@ impl Picker for Setup {
             return waiting.key(key).map(|()| Action::Cancel);
         }
         if let Some(network) = &self.network {
-            return network.key(key).map(Action::Edit);
+            return network.key(key).map(|input| self.network_action(input));
         }
         Some(match key {
             KeyCode::KeyN => Action::Network,
             KeyCode::Escape => Action::Quit,
-            KeyCode::Enter | KeyCode::NumpadEnter => Action::Start,
+            KeyCode::Enter | KeyCode::NumpadEnter => self.start_action(),
             KeyCode::ArrowUp => Action::Focus(false),
             KeyCode::ArrowDown | KeyCode::Tab => Action::Focus(true),
             KeyCode::ArrowLeft => Action::Change(self.focus, false),
@@ -183,15 +236,17 @@ impl Picker for Setup {
             return waiting.click(c, [x, y]).map(|()| Action::Cancel);
         }
         if let Some(network) = &self.network {
-            return network.click(c, [x, y]).map(Action::Edit);
+            return network
+                .click(c, [x, y])
+                .map(|input| self.network_action(input));
         }
         let x = x / c.scale - (c.w - 1200.) * 0.5;
         let y = y / c.scale - (c.h - 740.) * 0.5;
         let hit = |[l, t, w, h]: [f32; 4]| (l..l + w).contains(&x) && (t..t + h).contains(&y);
         if hit(START) {
-            return Some(Action::Start);
+            return Some(self.start_action());
         }
-        if hit(NETWORK) {
+        if hit(NETWORK) && self.opts.autosave.is_none() {
             return Some(Action::Network);
         }
         if hit(BACK) {
@@ -224,7 +279,7 @@ impl Picker for Setup {
             Action::Edit(network::Input::Start) => {
                 let opts = self.network.as_ref()?.options(&self.opts);
                 opts.map(|options| {
-                    self.waiting = Some(Waiting::new(options));
+                    self.waiting = Some(Waiting::from_setup(options, self.recovery.clone()));
                     None
                 })
             }
@@ -336,11 +391,20 @@ impl Picker for Setup {
             };
             c.text(x + 40., y + 596., note, 1.35, MUTED);
         }
+        let start = if self.opts.autosave.is_some() {
+            "ENTER  NETWORK"
+        } else {
+            "ENTER  PLAY LOCAL"
+        };
         for ([l, t, w, h], label, bg, fg) in [
             (BACK, "ESC  EXIT", ACTIVE, PAPER),
             (NETWORK, "N  NETWORK", ACTIVE, CYAN),
-            (START, "ENTER  PLAY LOCAL", GOLD, INK),
+            (START, start, GOLD, INK),
         ] {
+            if l == NETWORK[0] && self.opts.autosave.is_some() {
+                c.text(x + l + 12., y + t + 22., "RECOVERY AUTOSAVE ON", 1.7, CYAN);
+                continue;
+            }
             c.rect(x + l, y + t, w, h, bg);
             c.text(
                 x + l + w * 0.5 - 9. * label.len() as f32,
@@ -478,6 +542,27 @@ mod tests {
             menu.apply(Action::Start).unwrap().state.game.save(),
             opening
         );
+    }
+
+    #[test]
+    fn autosave_routes_start_to_the_network_form_without_creating_files() {
+        let mut menu = setup("--autosave local.resume --fog --players 3");
+        menu.apply(Action::Change(5, true));
+        let opening = menu.game.save();
+        assert_eq!(menu.key(KeyCode::Enter), Some(Action::Network));
+        assert_eq!(
+            menu.click(&Canvas::new(1200, 740), [900., 675.]),
+            Some(Action::Network)
+        );
+        menu.apply(Action::Network);
+        let opts = menu.network.as_ref().unwrap().options(&menu.opts).unwrap();
+        assert_eq!(
+            opts.autosave.as_deref(),
+            Some(std::path::Path::new("local.resume"))
+        );
+        menu.apply(menu.key(KeyCode::Escape).unwrap());
+        assert_eq!(menu.game.save(), opening);
+        assert!(menu.network.is_none());
     }
 
     #[test]
