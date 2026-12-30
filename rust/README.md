@@ -2143,7 +2143,9 @@ switch sooner because each gets half the space.
 
 Select a unit or point at it to see its hull and shield bars. They
 also appear for three seconds of game time after a visible loss of
-health or shield charge. An idle model keeps a small team-colored tag.
+health or shield charge. At close zoom a shield hit lights a cyan rim for six ticks. The rim
+breaks into arcs when the last charge is lost. The effect also appears
+in clean replays. An idle model keeps a small team-colored tag.
 At close zoom, select or point at one of your own units to see the
 magazine levels along its right edge. Gold shows primary ammunition,
 lavender a separate anti-air magazine. Shared ammunition appears once.

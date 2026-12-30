@@ -75,6 +75,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Visible shield hits at rules 130
+
+- The [shield rim](src/display/scene/shield.rs) follows the visible
+  unit for six ticks. A break produces eight arcs. Observation history
+  resets on gaps in sight, changes of owner or viewer and skipped ticks.
+- [Presentation tests](src/display/shield_test.rs) fire three rounds
+  at a 15-point shield. The Metal check compares a continuous observer
+  with a new observer at the same displayed tick and checks the save
+  after redrawing. Draw the rim above symbols so the hull cannot hide it.
+- Mac passed 591 graphics tests, 21 Metal checks and strict Clippy.
+
 ### Surface firing lanes at rules 130
 
 - [First contact](src/world/screen.rs) now tests terrain between

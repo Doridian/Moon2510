@@ -101,11 +101,21 @@ struct Health {
     hp: u16,
     shield: u16,
     hit_ticks: u8,
+    // Age and depletion at impact. A recharge does not undo a break.
+    shield_flash: Option<(u8, bool)>,
 }
 
 impl Health {
     fn observe(previous: Option<Self>, owner: Player, hp: u16, shield: u16) -> Self {
-        let hit_ticks = match previous.filter(|old| old.owner == owner) {
+        let previous = previous.filter(|old| old.owner == owner);
+        let shield_flash = previous.and_then(|old| {
+            if shield < old.shield {
+                return Some((0, shield == 0));
+            }
+            let (age, broken) = old.shield_flash?;
+            (age < 5).then_some((age + 1, broken))
+        });
+        let hit_ticks = match previous {
             Some(old) if hp < old.hp || shield < old.shield => 60,
             Some(old) => old.hit_ticks.saturating_sub(1),
             None => 0,
@@ -115,6 +125,7 @@ impl Health {
             hp,
             shield,
             hit_ticks,
+            shield_flash,
         }
     }
 }
@@ -315,6 +326,10 @@ impl Headings {
             .get(&id)
             .and_then(|pose| pose.health)
             .is_some_and(|health| health.hit_ticks != 0)
+    }
+
+    pub(super) fn shield_flash(&self, id: UnitId) -> Option<(u8, bool)> {
+        self.units.get(&id)?.health?.shield_flash
     }
 
     // Like bursts, a marker cannot return after a gap in sight. Keep
@@ -1605,6 +1620,18 @@ mod tests {
         assert_eq!(again.hit_ticks, 60);
         let captured = Health::observe(Some(again), Player(1), 75, 0);
         assert_eq!(captured.hit_ticks, 0);
+        assert_eq!(seen.shield_flash, None);
+        assert_eq!(hit.shield_flash, Some((0, false)));
+        assert_eq!(rising.shield_flash, Some((1, false)));
+        assert_eq!(again.shield_flash, Some((0, false)));
+        assert_eq!(captured.shield_flash, None);
+        let mut flat = Health::observe(Some(again), owner, 78, 0);
+        for age in 0..6 {
+            assert_eq!(flat.shield_flash, Some((age, true)));
+            flat = Health::observe(Some(flat), owner, 77 - u16::from(age), u16::from(age) + 1);
+        }
+        assert_eq!(flat.shield_flash, None);
+        assert_eq!(flat.hit_ticks, 60);
     }
 
     #[test]

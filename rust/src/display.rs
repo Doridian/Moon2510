@@ -26,6 +26,8 @@ mod review;
 mod review_tests;
 mod scene;
 mod selection;
+#[cfg(test)]
+mod shield_test;
 mod terrain;
 #[cfg(test)]
 mod watch_test;

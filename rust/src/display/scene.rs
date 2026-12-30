@@ -41,6 +41,7 @@ mod reach;
 mod relief;
 mod results;
 mod route_preview;
+mod shield;
 mod sites;
 mod treads;
 mod tunnels;
@@ -1988,6 +1989,11 @@ impl super::App {
                         .then(|| self.headings.sample(unit.id(), self.phase)),
                 },
             );
+            if size >= 16.
+                && let Some((age, broken)) = self.headings.shield_flash(unit.id())
+            {
+                shield::flare(c, at, size, f32::from(age) + self.phase, broken);
+            }
             damage::smoke(c, unit, at, size, world.tick());
             if !c.no_hud && world.tutorial_ed2() && world.disabled(unit) {
                 c.waypoint_ring(at, (size * 0.47).clamp(5., 22.));

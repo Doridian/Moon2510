@@ -641,7 +641,12 @@ C++ `src/bars.cpp` uses selection, mouse focus and a last-hit timer.
 Rust observes hull or shield decreases on consecutive visible ticks.
 Bars last 60 ticks. A fully absorbed shot with no change to either
 value does not start the timer. Reacquiring an already damaged unit
-does not disclose when it was hit.
+does not disclose when it was hit. At rules 130 an observed shield
+decrease also triggers a six-tick cyan flare on the displayed hull.
+It records whether the shield broke at impact. A subsequent recharge
+or hull hit does not restart the effect. The local renderer infers this
+from visible charge levels, so a hit exactly offset by recharge can go
+unmarked. The flare carries no data about the attacker.
 
 Rust uses the same terrain lighting with and without an installed
 atlas. It traces up to six grid steps toward the light, softening
