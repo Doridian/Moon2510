@@ -1,10 +1,11 @@
 //! One-turn recovery for trusted peers. The final confirmation can reach
 //! only part of the group, but the next turn needs a proposal from *every*
-//! slot. This bounds the skew to one turn. All slots (or their replacements)
-//! reconnect on fresh TCP streams and compute the same common checkpoint.
+//! slot. This bounds the skew to one turn. Each guest reconnects on a fresh
+//! TCP stream. Explicitly reserved bots share the host's checkpoint.
 //! Unconfirmed inputs and any rolled-back turn must be submitted again.
 use super::{Guests, Links, Peer, identify, state_checksum};
 use crate::land::Land;
+use crate::objective::Objective;
 use crate::replay::MAX_SAVE;
 use crate::session::{Session, checksum, invalid, take};
 use crate::turns::{MachineId, Turn};
@@ -236,6 +237,7 @@ pub(super) struct Negotiation {
     host: MachineId,
     attempt: u64,
     offers: Vec<Option<Offer>>,
+    bots: Vec<MachineId>,
 }
 
 impl Negotiation {
@@ -252,6 +254,7 @@ impl Negotiation {
             host,
             attempt,
             offers,
+            bots: Vec::new(),
         })
     }
 
@@ -261,6 +264,34 @@ impl Negotiation {
 
     pub(super) fn count(&self) -> u8 {
         self.offers.len() as u8
+    }
+
+    pub(super) fn reserve_bots(&mut self, slots: &[MachineId]) -> io::Result<()> {
+        if slots.is_empty() {
+            return Ok(());
+        }
+        if self.recovery.latest.objective() != Objective::None {
+            return Err(invalid("bot slots require a skirmish"));
+        }
+        if self.offers.iter().flatten().count() != 1 {
+            return Err(invalid("reserve recovery bots before admitting guests"));
+        }
+        if slots.len() >= self.offers.len() - 1 {
+            return Err(invalid("expected at least one network guest"));
+        }
+        for (i, &slot) in slots.iter().enumerate() {
+            if slot == self.host || slot.0 >= self.count() || slots[..i].contains(&slot) {
+                return Err(invalid("invalid or duplicate recovery bot slot"));
+            }
+        }
+        // Keep the wire array slot-ordered. A local bot has no independent
+        // history or challenge and never supplies a guest acknowledgement.
+        let own = self.offers[usize::from(self.host.0)];
+        for &slot in slots {
+            self.offers[usize::from(slot.0)] = own;
+        }
+        self.bots.extend_from_slice(slots);
+        Ok(())
     }
 
     pub(super) fn accept(
@@ -291,6 +322,7 @@ impl Negotiation {
 
     pub(super) fn remove(&mut self, slot: MachineId) {
         if slot != self.host
+            && !self.bots.contains(&slot)
             && let Some(entry) = self.offers.get_mut(usize::from(slot.0))
         {
             *entry = None;
@@ -299,11 +331,10 @@ impl Negotiation {
 
     pub(super) fn finish(self, mut guests: Guests) -> io::Result<(Peer, Session)> {
         let host = self.host;
-        if guests.len() + 1 != self.offers.len()
-            || guests
-                .keys()
-                .any(|&slot| slot == host || slot.0 >= self.count())
-        {
+        let expected = (0..self.count())
+            .map(MachineId)
+            .filter(|slot| *slot != host && !self.bots.contains(slot));
+        if guests.keys().copied().ne(expected) {
             return Err(invalid("invalid recovery guest slots"));
         }
         let offers = self
@@ -522,6 +553,90 @@ mod tests {
         negotiation.accept(first, 30, replacement).unwrap();
         assert_eq!(negotiation.offers, [Some(replacement), own, Some(other)]);
         assert!(negotiation.finish(Guests::new()).is_err());
+    }
+
+    #[test]
+    fn bot_reservations_are_explicit_atomic_and_protected() {
+        let host = MachineId(2);
+        let bot = MachineId(0);
+        let guest = MachineId(1);
+        let last = MachineId(3);
+        let state = Recovery::new(&match_for(4));
+        let remote = offer(&state, 42).unwrap();
+        let mut negotiation = Negotiation::new(host, state).unwrap();
+        let own = negotiation.offers[2];
+        for invalid in [
+            &[bot, host][..],
+            &[bot, MachineId(4)],
+            &[bot, bot],
+            &[bot, guest, last],
+        ] {
+            assert!(negotiation.reserve_bots(invalid).is_err());
+            assert_eq!(negotiation.offers, [None, None, own, None]);
+        }
+        negotiation.reserve_bots(&[last, bot]).unwrap();
+        negotiation.remove(bot);
+        negotiation.remove(host);
+        assert!(negotiation.accept(bot, 42, remote).is_err());
+        assert_eq!(negotiation.offers, [own, None, own, own]);
+        negotiation.accept(guest, 42, remote).unwrap();
+        negotiation.remove(guest);
+        assert_eq!(negotiation.offers, [own, None, own, own]);
+        assert!(negotiation.finish(Guests::new()).is_err());
+
+        let mut late = Negotiation::new(host, Recovery::new(&match_for(4))).unwrap();
+        late.accept(guest, 42, remote).unwrap();
+        assert!(late.reserve_bots(&[bot]).is_err());
+        let tutorial = match_for(2).with_ed_tutorial(&[1, 2]).unwrap();
+        let mut scripted = Negotiation::new(bot, Recovery::new(&tutorial)).unwrap();
+        scripted.reserve_bots(&[]).unwrap();
+        let error = scripted.reserve_bots(&[guest]).unwrap_err();
+        assert!(error.to_string().contains("skirmish"));
+    }
+
+    #[test]
+    fn bot_slots_share_host_rollback_but_cannot_replace_a_guest_or_its_ack() {
+        let host = MachineId(2);
+        let guest = MachineId(1);
+        let bot = MachineId(0);
+        let base = match_for(3);
+        let remote = offer(&Recovery::new(&base), 42).unwrap();
+        let setup = || {
+            let mut negotiation = Negotiation::new(host, extend(base.fork(), &[])).unwrap();
+            negotiation.reserve_bots(&[bot]).unwrap();
+            negotiation.accept(guest, 42, remote).unwrap();
+            negotiation
+        };
+        // A socket for the wrong slot is still a missing guest, even
+        // after that guest supplied its valid offer.
+        let (server, client) = sockets();
+        client.shutdown(std::net::Shutdown::Write).unwrap();
+        let failure = setup().finish(Guests::from([(bot, server)])).err().unwrap();
+        assert!(failure.to_string().contains("guest slots"));
+
+        let (server, client) = sockets();
+        client.shutdown(std::net::Shutdown::Write).unwrap();
+        let failure = setup()
+            .finish(Guests::from([(guest, server)]))
+            .err()
+            .unwrap();
+        assert_eq!(failure.kind(), io::ErrorKind::UnexpectedEof);
+
+        let negotiation = setup();
+        let own = negotiation.offers[2].unwrap();
+        let expected = [own, remote, own];
+        let (server, mut client) = sockets();
+        client
+            .write_all(&confirmation(&expected, host, guest, 0, ACK))
+            .unwrap();
+        let (peer, restored) = negotiation.finish(Guests::from([(guest, server)])).unwrap();
+        assert_eq!(restored.save(), base.save());
+        assert!(peer.last_turn().is_none());
+        drop(peer);
+        let mut received = [[0; OFFER]; 3];
+        client.read_exact(received.as_flattened_mut()).unwrap();
+        assert_eq!(received, expected);
+        expect(&mut client, confirmation(&expected, host, guest, 0, READY)).unwrap();
     }
 
     #[test]

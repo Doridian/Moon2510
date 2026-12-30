@@ -1649,6 +1649,32 @@ fresh filename on each machine. For [installed skirmish maps](#installed-skirmis
 compare the terrain ID as well as the settings. Each peer needs a local
 copy of the map. Paths may differ. Use direct launches for IPv6.
 
+### Host-controlled bots
+
+Two computers can run a larger skirmish. Set the total number of players
+including bots on both computers. On the **Host** form press **B** or
+click **Edit bots**. Click slots to switch them between guest and bot.
+You can also select slots with Up and Down and toggle them with Space.
+Press R to clear all bots, Escape to cancel or Enter to apply. Keep the
+host and at least one network guest. Tell guests which slots are open.
+
+For example, these commands put two people on team 0 against two bots on
+team 1. Run the first on the host, then the second in another terminal.
+Replace the loopback address with the host's LAN address for separate
+computers.
+
+```sh
+target/release/moon2510 host 127.0.0.1:2510 --arena --teams 0,1,0,1 --fog --bots 1,3
+target/release/moon2510 join 127.0.0.1:2510 --arena --teams 0,1,0,1 --fog --slot 2
+```
+
+Only the host supplies `--bots`. The same option works with `skirmish`,
+`--load` and `--recover`. The separate `--auto` option puts your own
+slot under computer control. Every remote player still needs a connection.
+When changing hosts, the new host must choose the bot slots again. To
+replace a departed player with a bot, agree on that change before recovery.
+A timeout never converts a guest to a bot.
+
 ### Direct launches
 
 The following example uses three terminals on the same host.
@@ -1685,8 +1711,9 @@ and drops each after 30 seconds. This deadline covers the greeting and,
 for `--recover`, the entire checkpoint offer. A partial offer reserves
 no player slot.
 
-All 2–16 participants must connect before play begins. The host orders inputs
-by machine and sequence. Every slot sends a batch for every turn, even if empty.
+Every non-bot slot must connect before play begins. The host generates bot
+orders locally and sorts all inputs by slot and sequence. Every slot has a
+batch for every turn, even if empty.
 A slow peer stalls everyone. A timeout never substitutes a pass. Each participant
 compares world and command checksums for every tick before continuing.
 These checks detect disagreement and provide no protection against cheating.
@@ -1713,7 +1740,7 @@ has changed. Exit and reopen to select newer data.
 For direct launches, give each peer a fresh local filename with `--autosave FILE` when starting
 the match. The client writes the initial state and replaces its file after
 each confirmed turn. Keep the adjacent `.part` name free for updates.
-If a player disconnects, agree on a new host and have every slot reconnect
+If a player disconnects, agree on a new host and have every network peer reconnect
 with its own `--recover FILE` and the same map. For example, for a three-player
 arena with slot 2 taking over, start these in separate terminals.
 

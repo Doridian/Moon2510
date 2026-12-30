@@ -4,6 +4,8 @@
 //! No authentication, encryption, automatic host election or live reconnect.
 //! Each guest proposes inputs. The host commits one turn, then everyone
 //! compares every tick before proceeding.
+//! A host can reserve specific slots for bots before admission. Their
+//! ordinary inputs are committed in slot order alongside guest proposals.
 //! A transport timeout stops the match. It never inserts an empty turn.
 //!
 //! All integers are little-endian. The hello carries magic, protocol, slot,
@@ -50,6 +52,9 @@ enum Links {
 
 pub struct Peer {
     links: Links,
+    // Only assigned by a validated host lobby. Missing guests never
+    // silently become bots. A new host must choose its roster explicitly.
+    bots: Vec<MachineId>,
     machine: MachineId,
     count: usize,
     next: Option<TurnNo>,
@@ -131,6 +136,7 @@ impl Peer {
     fn new(links: Links, machine: MachineId, session: &Session) -> Self {
         Self {
             links,
+            bots: Vec::new(),
             machine,
             count: session.next_sequences().len(),
             next: Some(session.next_turn()),
@@ -201,12 +207,24 @@ impl Peer {
         let mut source =
             OrderSource::new(machine, session.next_sequences()[usize::from(machine.0)])
                 .map_err(queue_error)?;
-        let orders = commands
+        let mut orders = commands
             .iter()
             .map(|&command| source.issue(command))
             .collect::<Result<Vec<_>, _>>()
             .map_err(queue_error)?;
 
+        for &slot in &self.bots {
+            let player = crate::world::Player(slot.0);
+            let inputs = crate::skirmish::bot(session.world(), player);
+            if inputs.len() > ORDERS_PER_MACHINE as usize {
+                return Err(invalid("too many bot commands"));
+            }
+            let mut source = OrderSource::new(slot, session.next_sequences()[usize::from(slot.0)])
+                .map_err(queue_error)?;
+            for command in inputs {
+                orders.push(source.issue(command).map_err(queue_error)?);
+            }
+        }
         let proposal = Turn { number, orders };
         let turn = match &mut self.links {
             Links::Host(guests) => commit(guests, session, proposal)?,

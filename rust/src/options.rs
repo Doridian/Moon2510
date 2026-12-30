@@ -64,6 +64,9 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 Sets --players if omitted. Use at least two teams.
   --slot N                      Guest player ID (required to join with 3+ players)
   --host-slot N                 Host player ID on all peers (default 0, scripted games 1)
+  --bots 1,3                    Give these skirmish slots to host-controlled bots
+                                Host or skirmish setup only. Use distinct IDs from 0 to 15.
+                                Include bots in the total for --players.
   --arena                       Synthetic map with water and deposits
   --builders                    Start with builders for 2 to 4 players
   --fog                         Limit visibility to friendly sight on a new map
@@ -180,6 +183,23 @@ fn team_ids(value: &str) -> Result<Vec<u8>> {
     Ok(teams)
 }
 
+fn bot_slots(value: &str) -> Result<Vec<u8>> {
+    let mut slots = Vec::new();
+    for part in value.split(',') {
+        let id = part
+            .parse::<u8>()
+            .ok()
+            .filter(|&id| id < 16 && part.bytes().all(|b| b.is_ascii_digit()))
+            .ok_or("--bots requires comma-separated slot IDs from 0 to 15")?;
+        if slots.contains(&id) {
+            return Err(format!("--bots repeats slot {id}").into());
+        }
+        slots.push(id);
+    }
+    slots.sort_unstable();
+    Ok(slots)
+}
+
 #[derive(Clone)]
 pub(super) enum Map {
     Flat,
@@ -200,6 +220,7 @@ pub(super) struct Options {
     pub(super) turns: Option<u32>,
     pub(super) players: Option<u8>,
     pub(super) teams: Option<Vec<u8>>,
+    pub(super) bots: Vec<u8>,
     pub(super) slot: Option<u8>,
     pub(super) host_slot: Option<u8>,
     pub(super) placements: Option<String>,
@@ -257,6 +278,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         turns: None,
         players: None,
         teams: None,
+        bots: Vec::new(),
         slot: None,
         host_slot: None,
         placements: None,
@@ -300,6 +322,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--land" if matches!(opts.map, Map::Flat) => opts.map = Map::Loose(value()?),
             "--players" => opts.players = Some(value()?.parse()?),
             "--teams" if opts.teams.is_none() => opts.teams = Some(team_ids(&value()?)?),
+            "--bots" if opts.bots.is_empty() => opts.bots = bot_slots(&value()?)?,
             "--seed" => opts.seed = Some(value()?.parse()?),
             "--turns" => opts.turns = Some(value()?.parse()?),
             "--record" => opts.record = Some(value()?),
@@ -485,6 +508,11 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     // The skirmish browser allows the same roster options as a pinned map.
     let restricted_roster = matches!(opts.map, Map::Campaign(..) | Map::Surface(..))
         || !opts.setup && matches!(opts.map, Map::Browse(_));
+    if !opts.bots.is_empty()
+        && (restricted_roster || !opts.setup && !matches!(opts.mode, Mode::Host(_)))
+    {
+        return Err("--bots requires host or skirmish setup with a skirmish map".into());
+    }
     if let Some(teams) = &opts.teams {
         if restricted_roster
             || matches!(opts.mode, Mode::Replay(_))
@@ -878,6 +906,75 @@ mod tests {
             .unwrap()
             .to_string();
             assert!(error.contains(reason), "{preset} {error}");
+        }
+    }
+
+    #[test]
+    fn host_bot_slots_are_ordered_without_inferring_a_roster() {
+        for args in [
+            "addr --bots 15,0 --host-slot 2",
+            "addr --arena --bots 0,15 --load save --host-slot 2",
+            "addr --recover old --host-slot 2 --bots 15,0",
+        ] {
+            let opts = parse("host".into(), args.split_whitespace().map(str::to_owned)).unwrap();
+            assert_eq!(opts.bots, [0, 15]);
+            assert_eq!(opts.players, None);
+            assert_eq!(opts.host_slot, Some(2));
+        }
+        let args = "addr --mission data map --builders --auto --teams 0,1,0,1 --bots 1,3";
+        let opts = parse("host".into(), args.split_whitespace().map(str::to_owned)).unwrap();
+        assert_eq!(opts.bots, [1, 3]);
+        assert_eq!(opts.players, Some(4));
+        assert!(opts.auto);
+        let plain = parse("host".into(), ["addr".to_owned()].into_iter()).unwrap();
+        assert!(plain.bots.is_empty());
+    }
+
+    #[cfg(feature = "graphics")]
+    #[test]
+    fn setup_keeps_bots_for_new_and_recovered_skirmishes() {
+        for args in [
+            "--bots 1 --fog --players 3",
+            "--browse data --builders --teams 0,1,0 --bots 1",
+            "--bots 1 --mission data map --autosave next",
+            "--land map.lnd --bots 1 --recover old",
+        ] {
+            let opts = parse(
+                "skirmish".into(),
+                args.split_whitespace().map(str::to_owned),
+            )
+            .unwrap();
+            assert!(opts.setup && opts.window);
+            assert_eq!(opts.bots, [1]);
+        }
+    }
+
+    #[test]
+    fn bots_require_distinct_valid_slots_and_a_skirmish_host() {
+        for value in [
+            "", ",1", "1,", "1,,3", "1, 2", "x", "+1", "-1", "16", "256", "1,1", "1,3,01",
+        ] {
+            let args = ["addr", "--bots", value].into_iter().map(str::to_owned);
+            assert!(parse("host".into(), args).is_err(), "{value}");
+        }
+        for args in [
+            "host addr --bots",
+            "host addr --bots 1 --bots 3",
+            "skirmish --bots 1 --bots 3",
+            "host addr --campaign data name --bots 1",
+            "host addr --bots 1 --campaign data name --builders",
+            "host addr --bots 1 --ed1 data",
+            "join addr --bots 1",
+            "play --bots 1",
+            "demo --bots 1",
+            "replay file --bots 1",
+        ] {
+            let mut parts = args.split_whitespace().map(str::to_owned);
+            let error = parse(parts.next().unwrap(), parts)
+                .err()
+                .unwrap()
+                .to_string();
+            assert!(error.contains("--bots"), "{args} {error}");
         }
     }
 

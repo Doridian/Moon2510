@@ -155,6 +155,20 @@ screen holds a copy of the recovery file it read. Cancelling a failed
 connection and retrying uses that same copy. Reopen setup to load a
 different one.
 
+## Host-controlled skirmish slots
+
+A trusted Rust host can assign bot slots before admission. Guests still
+check the opening state and every committed tick. There is no roster
+broadcast. The host must tell guests which slots to choose. The host
+submits ordinary commands for the bots in the same order as local play.
+No simulation or wire-format change was needed.
+
+Controller assignments are local to the current connection. A bot has
+no independent checkpoint and uses the host's recovery offer. Every
+network guest still contributes its own offer and acknowledgement.
+On reconnect the new host can explicitly change which slots run locally.
+The client never makes that decision on a timeout.
+
 ## Waiting for players
 
 The Rust TCP host can wait on 32 partial greetings alongside verified

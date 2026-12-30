@@ -1,5 +1,7 @@
 //! Configure a skirmish before creating its recording or opening the match.
 #[cfg(test)]
+mod bot_tests;
+#[cfg(test)]
 mod builder_tests;
 mod catalog;
 #[cfg(test)]
@@ -207,7 +209,7 @@ impl Setup {
     }
 
     fn start_action(&self) -> Action {
-        if self.opts.autosave.is_some() {
+        if self.opts.autosave.is_some() || !self.opts.bots.is_empty() {
             Action::Network
         } else {
             Action::Start
@@ -366,7 +368,7 @@ impl Picker for Setup {
         if hit(START) {
             return Some(self.start_action());
         }
-        if hit(NETWORK) && self.opts.autosave.is_none() {
+        if hit(NETWORK) && self.opts.autosave.is_none() && self.opts.bots.is_empty() {
             return Some(Action::Network);
         }
         if hit(BACK) {
@@ -394,6 +396,11 @@ impl Picker for Setup {
                 self.network = Some(Network::new(&self.opts));
                 Ok(None)
             }
+            Action::Edit(network::Input::Bots(edit)) => self
+                .network
+                .as_mut()?
+                .edit_bots(&mut self.opts, edit)
+                .map(|()| None),
             Action::Edit(network::Input::Back) => {
                 self.network = None;
                 Ok(None)
@@ -544,7 +551,7 @@ impl Picker for Setup {
             };
             c.text(x + 40., y + 596., &note, 1.35, MUTED);
         }
-        let start = if self.opts.autosave.is_some() {
+        let start = if self.opts.autosave.is_some() || !self.opts.bots.is_empty() {
             "ENTER  NETWORK"
         } else {
             "ENTER  PLAY LOCAL"
@@ -554,6 +561,16 @@ impl Picker for Setup {
             (NETWORK, "N  NETWORK", ACTIVE, CYAN),
             (START, start, GOLD, INK),
         ] {
+            if l == NETWORK[0] && !self.opts.bots.is_empty() {
+                c.text(
+                    x + l + 12.,
+                    y + t + 22.,
+                    &format!("HOST BOTS   {}", self.opts.bots.len()),
+                    1.7,
+                    CYAN,
+                );
+                continue;
+            }
             if l == NETWORK[0] && self.opts.autosave.is_some() {
                 c.text(x + l + 12., y + t + 22., "RECOVERY AUTOSAVE ON", 1.7, CYAN);
                 continue;

@@ -75,6 +75,22 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Host-controlled bots
+
+- [Host controls](README.md#host-controlled-bots) support skirmishes
+  with two or more connected peers. The host reserves bot slots before
+  admitting guests. Rehosting requires an explicit choice of bot slots.
+  The [process test](tests/host_bots.rs) compares both legs with a single
+  local demo, including every tick in the recordings.
+- Mac and Linux passed strict Clippy, 718 library tests, 196 graphical tests and 62 terminal
+  tests. All 43 exchange files matched one another and the earlier
+  rules 102 build. A live Mac host ran slots 1 and 2 as bots with slot 3
+  on Linux. After tick 10 Linux took over both bots and hosting. Traces,
+  recordings, saves and recovery files matched through victory at tick
+  225. The two-client and four-client matches ended identically.
+- Press B in the Host form to edit slots. Use R to clear reservations.
+  Address, port, local control and host slot survive draft edits.
+
 ### Custom teams in skirmish setup
 
 - [Team editing](src/display/browser/setup/teams.rs) works before local

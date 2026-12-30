@@ -6,6 +6,7 @@ use super::{
     Guests, HELLO_BYTES, Links, Peer, READY, TIMEOUT, configure, header, hello, invalid,
     parse_header, state_checksum,
 };
+use crate::objective::Objective;
 use crate::session::Session;
 use crate::turns::MachineId;
 use std::io::{self, Read, Write};
@@ -23,6 +24,7 @@ pub struct Lobby<'a> {
     host: MachineId,
     opening: Opening<'a>,
     count: u8,
+    bots: Vec<MachineId>,
     guests: Guests,
     pending: Vec<Pending>,
 }
@@ -40,6 +42,7 @@ impl<'a> Lobby<'a> {
             host,
             opening: Opening::Fresh(session, state_checksum(session)),
             count: count as u8,
+            bots: Vec::new(),
             guests: Guests::new(),
             pending: Vec::new(),
         })
@@ -52,15 +55,49 @@ impl<'a> Lobby<'a> {
             host,
             count,
             opening: Opening::Recover(Box::new(offers)),
+            bots: Vec::new(),
             guests: Guests::new(),
             pending: Vec::new(),
         })
     }
 
+    /// Reserve skirmish slots for the host to control before admission.
+    /// Keep the full machine count and at least one remote participant.
+    pub fn with_bots(mut self, slots: &[MachineId]) -> io::Result<Self> {
+        if !self.guests.is_empty() || !self.pending.is_empty() || !self.bots.is_empty() {
+            return Err(invalid("bot slots require an empty lobby"));
+        }
+        if slots.is_empty() {
+            return Ok(self);
+        }
+        for &slot in slots {
+            if slot == self.host || slot.0 >= self.count {
+                return Err(invalid(format!("invalid bot slot {}", slot.0)));
+            }
+            if self.bots.contains(&slot) {
+                return Err(invalid(format!("duplicate bot slot {}", slot.0)));
+            }
+            self.bots.push(slot);
+        }
+        if let Opening::Fresh(game, _) = self.opening
+            && game.objective() != Objective::None
+        {
+            return Err(invalid("bot slots require a skirmish"));
+        }
+        if self.bots.len() + 1 == usize::from(self.count) {
+            return Err(invalid("bot slots must leave at least one network guest"));
+        }
+        self.bots.sort_unstable();
+        if let Opening::Recover(offers) = &mut self.opening {
+            offers.reserve_bots(&self.bots)?;
+        }
+        Ok(self)
+    }
+
     pub fn open_slots(&self) -> impl Iterator<Item = MachineId> + '_ {
-        (0..self.count)
-            .map(MachineId)
-            .filter(|id| *id != self.host && !self.guests.contains_key(id))
+        (0..self.count).map(MachineId).filter(|id| {
+            *id != self.host && !self.bots.contains(id) && !self.guests.contains_key(id)
+        })
     }
 
     pub fn admit(&mut self, mut stream: TcpStream) -> io::Result<MachineId> {
@@ -68,6 +105,7 @@ impl<'a> Lobby<'a> {
             return Err(invalid("use enqueue and poll for recovery"));
         };
         let slot = hello(&mut stream, self.host, self.host, session)?;
+        check_guest(&self.bots, slot, &mut stream)?;
         self.insert(slot, stream)
     }
 
@@ -118,6 +156,7 @@ impl<'a> Lobby<'a> {
                 }
                 let (slot, other) =
                     parse_header(&pending.input, self.host, self.host, self.count, magic)?;
+                check_guest(&self.bots, slot, &mut pending.stream)?;
                 match &mut self.opening {
                     Opening::Fresh(_, state) => {
                         if other != *state {
@@ -182,7 +221,9 @@ impl<'a> Lobby<'a> {
         let Opening::Recover(offers) = self.opening else {
             return Err(invalid("expected recovery lobby"));
         };
-        offers.finish(self.guests)
+        let (mut peer, session) = offers.finish(self.guests)?;
+        peer.bots = self.bots;
+        Ok((peer, session))
     }
 
     pub fn start(mut self) -> io::Result<Peer> {
@@ -195,8 +236,18 @@ impl<'a> Lobby<'a> {
         for stream in self.guests.values_mut() {
             stream.write_all(&[READY])?;
         }
-        Ok(Peer::new(Links::Host(self.guests), self.host, session))
+        let mut peer = Peer::new(Links::Host(self.guests), self.host, session);
+        peer.bots = self.bots;
+        Ok(peer)
     }
+}
+
+fn check_guest(bots: &[MachineId], slot: MachineId, stream: &mut TcpStream) -> io::Result<()> {
+    if bots.contains(&slot) {
+        let _ = stream.write_all(&[super::SLOT_TAKEN]);
+        return Err(invalid(format!("slot {} is reserved for a bot", slot.0)));
+    }
+    Ok(())
 }
 
 fn waiting(stream: &TcpStream) -> io::Result<()> {
@@ -272,6 +323,134 @@ mod tests {
     use super::*;
     use crate::peer::tests::{match_for, sockets};
     use std::time::Duration;
+
+    #[test]
+    fn bots_require_distinct_skirmish_slots_and_a_remote_guest() {
+        let game = match_for(4);
+        let host = MachineId(2);
+        let bot = MachineId(0);
+        let guest = MachineId(1);
+        let last = MachineId(3);
+        let lobbies = || {
+            [
+                Lobby::new(host, &game).unwrap(),
+                Lobby::recovery(host, Recovery::new(&game)).unwrap(),
+            ]
+        };
+        for slots in [
+            &[host][..],
+            &[MachineId(4)],
+            &[bot, bot],
+            &[bot, guest, last],
+        ] {
+            for lobby in lobbies() {
+                assert!(lobby.with_bots(slots).is_err());
+            }
+        }
+        for lobby in lobbies() {
+            let lobby = lobby.with_bots(&[last, bot]).unwrap();
+            assert!(lobby.open_slots().eq([guest]));
+            assert!(lobby.with_bots(&[]).is_err());
+        }
+        let tutorial = match_for(2).with_ed_tutorial(&[1, 2]).unwrap();
+        let lobby = Lobby::new(bot, &tutorial).unwrap().with_bots(&[]).unwrap();
+        let error = lobby.with_bots(&[guest]).err().unwrap();
+        assert!(error.to_string().contains("skirmish"));
+    }
+
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn reserve_bots_before_any_pending_or_admitted_guest() {
+        let game = match_for(4);
+        let host = MachineId(1);
+        let bot = MachineId(2);
+        let mut lobby = Lobby::new(host, &game).unwrap();
+        let (server, _client) = sockets();
+        lobby.enqueue(server, Instant::now()).unwrap();
+        assert!(lobby.with_bots(&[bot]).is_err());
+
+        let mut lobby = Lobby::new(host, &game).unwrap();
+        let (server, mut client) = sockets();
+        let greeting = header(MachineId(0), host, 4, *b"M25P", state_checksum(&game));
+        client.write_all(&greeting).unwrap();
+        lobby.admit(server).unwrap();
+        assert!(lobby.with_bots(&[bot]).is_err());
+    }
+
+    #[test]
+    fn blocking_admission_rejects_a_bot_and_starts_with_the_real_guest() {
+        let game = match_for(3);
+        let host = MachineId(1);
+        let bot = MachineId(2);
+        let guest = MachineId(0);
+        let mut lobby = Lobby::new(host, &game).unwrap().with_bots(&[bot]).unwrap();
+        let greeting = |slot| header(slot, host, 3, *b"M25P", state_checksum(&game));
+        let (server, mut client) = sockets();
+        client.set_read_timeout(Some(TIMEOUT)).unwrap();
+        client.write_all(&greeting(bot)).unwrap();
+        assert!(lobby.admit(server).is_err());
+        let mut response = [0; HELLO_BYTES + 1];
+        client.read_exact(&mut response).unwrap();
+        assert_eq!(response[HELLO_BYTES], crate::peer::SLOT_TAKEN);
+        assert!(lobby.open_slots().eq([guest]));
+
+        let (server, mut client) = sockets();
+        client.write_all(&greeting(guest)).unwrap();
+        assert_eq!(lobby.admit(server).unwrap(), guest);
+        assert_eq!(lobby.start().unwrap().bots, [bot]);
+    }
+
+    fn admission(lobby: &mut Lobby<'_>, now: Instant) -> io::Result<MachineId> {
+        for _ in 0..2000 {
+            if let Some(result) = lobby.poll(now).pop() {
+                return result;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        Err(io::ErrorKind::TimedOut.into())
+    }
+
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn polling_rejects_bot_headers_before_waiting_for_an_offer() {
+        let game = match_for(3);
+        let host = MachineId(1);
+        let bot = MachineId(2);
+        let guest = MachineId(0);
+        let now = Instant::now();
+        for (lobby, magic) in [
+            (Lobby::new(host, &game).unwrap(), *b"M25P"),
+            (
+                Lobby::recovery(host, Recovery::new(&game)).unwrap(),
+                recovery::MAGIC,
+            ),
+        ] {
+            let mut lobby = lobby.with_bots(&[bot]).unwrap();
+            let (server, mut client) = sockets();
+            lobby.enqueue(server, now).unwrap();
+            client
+                .write_all(&header(bot, host, 3, magic, state_checksum(&game)))
+                .unwrap();
+            let error = admission(&mut lobby, now).unwrap_err();
+            assert!(error.to_string().contains("bot"));
+            assert!(lobby.pending.is_empty());
+            assert!(lobby.guests.is_empty());
+            assert!(lobby.open_slots().eq([guest]));
+            if magic == recovery::MAGIC {
+                let (server, client) = sockets();
+                lobby.enqueue(server, now).unwrap();
+                let recovery = Recovery::new(&game);
+                let remote =
+                    std::thread::spawn(move || Peer::rejoin(client, guest, host, recovery));
+                assert_eq!(admission(&mut lobby, now).unwrap(), guest);
+                let (peer, restored) = lobby.resume().unwrap();
+                let (other, replica) = remote.join().unwrap().unwrap();
+                assert_eq!(peer.bots, [bot]);
+                assert!(other.bots.is_empty());
+                assert_eq!(restored.save(), replica.save());
+            }
+        }
+    }
 
     #[test]
     #[expect(

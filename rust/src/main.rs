@@ -208,8 +208,44 @@ fn admit_guests<'a>(
     }
 }
 
+fn start_lobby<'a>(
+    addr: &str,
+    host: MachineId,
+    lobby: Lobby<'a>,
+    bots: &[u8],
+    recovering: bool,
+    progress: &Progress,
+) -> Result<Lobby<'a>> {
+    let slots: Vec<_> = bots.iter().copied().map(MachineId).collect();
+    let lobby = lobby.with_bots(&slots)?;
+    let guests = lobby.open_slots().count();
+    let listener = TcpListener::bind(addr)?;
+    let bound = listener.local_addr()?;
+    progress.update(|s| {
+        s.address = bound.to_string();
+        s.message = if recovering {
+            "Waiting for recovery peers"
+        } else {
+            "Waiting for players"
+        }
+        .into();
+    })?;
+    let _ = writeln!(io::stderr(), "Waiting for {guests} peer(s) on {bound}");
+    if !bots.is_empty() {
+        let _ = writeln!(io::stderr(), "Host controls bot slots {bots:?}");
+    }
+    admit_guests(
+        listener,
+        host,
+        lobby,
+        Some(Duration::from_secs(300)),
+        progress,
+    )
+}
+
 fn connect(
     mode: &Mode,
+    bots: &[u8],
     player: Player,
     host: MachineId,
     start: Start,
@@ -238,44 +274,26 @@ fn connect(
     })?;
     let timeout = Some(Duration::from_secs(300));
     let (peer, game) = match mode {
-        Mode::Host(addr) => {
-            let listener = TcpListener::bind(addr)?;
-            let bound = listener.local_addr()?;
-            progress.update(|s| {
-                s.address = bound.to_string();
-                s.message = if recovering {
-                    "Waiting for recovery peers"
-                } else {
-                    "Waiting for players"
-                }
-                .into();
-            })?;
-            let guests = count - 1;
-            let _ = writeln!(
-                io::stderr(),
-                "Waiting for {guests} peer(s) on {}",
-                listener.local_addr()?
-            );
-            match start {
-                Start::Game(game) => {
-                    let lobby =
-                        admit_guests(listener, host, Lobby::new(host, &game)?, timeout, progress)?;
-                    (lobby.start()?, *game)
-                }
-                Start::Recover(state) => {
-                    let lobby = admit_guests(
-                        listener,
-                        host,
-                        Lobby::recovery(host, *state)?,
-                        timeout,
-                        progress,
-                    )?;
-                    progress.update(|s| s.message = "Confirming recovery checkpoint".into())?;
-                    lobby.watch_guests(|stream| progress.watch(stream))?;
-                    lobby.resume()?
-                }
+        Mode::Host(addr) => match start {
+            Start::Game(game) => {
+                let lobby =
+                    start_lobby(addr, host, Lobby::new(host, &game)?, bots, false, progress)?;
+                (lobby.start()?, *game)
             }
-        }
+            Start::Recover(state) => {
+                let lobby = start_lobby(
+                    addr,
+                    host,
+                    Lobby::recovery(host, *state)?,
+                    bots,
+                    true,
+                    progress,
+                )?;
+                progress.update(|s| s.message = "Confirming recovery checkpoint".into())?;
+                lobby.watch_guests(|stream| progress.watch(stream))?;
+                lobby.resume()?
+            }
+        },
         Mode::Join(addr) => {
             if player.0 == host.0 || usize::from(player.0) >= count {
                 return Err("join requires a non-host player slot in this match".into());
@@ -1124,7 +1142,7 @@ fn prepare_observed(
         }
     }
     drop(library);
-    let connection = connect(&opts.mode, player, host, start, progress);
+    let connection = connect(&opts.mode, &opts.bots, player, host, start, progress);
     // Release UI socket handles on errors too, even if the connection
     // diagnostic stays on screen until the player dismisses it.
     progress.handoff()?;

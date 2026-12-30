@@ -10,20 +10,49 @@ pub(super) struct Config {
     pub(super) slot: u8,
     pub(super) host_slot: u8,
     pub(super) auto: bool,
-    pub(super) players: u8,
+    peer_slots: Vec<u8>,
 }
 
 impl Config {
     pub(super) fn new(opts: &Options) -> Self {
+        let peer_slots: Vec<_> = (0..opts.players.unwrap_or(2))
+            .filter(|slot| !opts.bots.contains(slot))
+            .collect();
         Self {
             hosting: true,
             address: "127.0.0.1".into(),
             port: "2510".into(),
-            slot: 1,
-            host_slot: 0,
+            slot: peer_slots.get(1).copied().unwrap_or(1),
+            host_slot: peer_slots.first().copied().unwrap_or(0),
             auto: matches!(opts.mode, Mode::Demo),
-            players: opts.players.unwrap_or(2),
+            peer_slots,
         }
+    }
+
+    // Update only the roster: the address, port, control mode and host
+    // slot are still valid after assigning a guest to the host.
+    pub(super) fn assign_bots(&mut self, opts: &mut Options, ids: &[u8]) -> Result<()> {
+        let count = opts.players.unwrap_or(2);
+        if ids.contains(&self.host_slot) {
+            return Err("The host cannot occupy a bot slot.".into());
+        }
+        if ids.iter().any(|&id| id >= count) {
+            return Err("Bot outside this roster. Press R to clear.".into());
+        }
+        let peers: Vec<_> = (0..count).filter(|id| !ids.contains(id)).collect();
+        if peers.len() < 2 {
+            return Err("Leave at least one guest slot open.".into());
+        }
+        if !peers.contains(&self.slot) || self.slot == self.host_slot {
+            self.slot = *peers
+                .iter()
+                .find(|&&id| id != self.host_slot)
+                .expect("guest slot");
+        }
+        opts.bots = ids.to_vec();
+        opts.bots.sort_unstable();
+        self.peer_slots = peers;
+        Ok(())
     }
 
     pub(super) fn toggle_role(&mut self) {
@@ -31,18 +60,26 @@ impl Config {
     }
 
     pub(super) fn rotate_slot(&mut self, host: bool, next: bool) {
-        let step = if next { 1 } else { self.players - 1 };
-        let rotate = |slot| (slot + step) % self.players;
+        let count = self.peer_slots.len();
+        if count < 2 {
+            return;
+        }
+        let step = if next { 1 } else { count - 1 };
+        let current = if host { self.host_slot } else { self.slot };
+        let Some(index) = self.peer_slots.iter().position(|&id| id == current) else {
+            return;
+        };
+        let candidate = (index + step) % count;
         if host {
-            let new_host = rotate(self.host_slot);
+            let new_host = self.peer_slots[candidate];
             if new_host == self.slot {
                 self.slot = self.host_slot;
             }
             self.host_slot = new_host;
         } else {
-            self.slot = rotate(self.slot);
+            self.slot = self.peer_slots[candidate];
             if self.slot == self.host_slot {
-                self.slot = rotate(self.slot);
+                self.slot = self.peer_slots[(candidate + step) % count];
             }
         }
     }
@@ -62,6 +99,23 @@ impl Config {
             .filter(|&port| port != 0 && self.port.bytes().all(|b| b.is_ascii_digit()))
             .ok_or("Port must be 1 to 65535")?;
         let players = opts.players.unwrap_or(2);
+        if !(2..=16).contains(&players) {
+            return Err("Choose 2 to 16 players".into());
+        }
+        if !self.hosting && !opts.bots.is_empty() {
+            return Err("Only the host assigns bots. Launch without --bots to join.".into());
+        }
+        for (i, &id) in opts.bots.iter().enumerate() {
+            if id >= players || opts.bots[..i].contains(&id) {
+                return Err(format!("Invalid bot slot P{id} for {players} players").into());
+            }
+            if id == self.host_slot {
+                return Err(format!("Host slot P{id} is assigned to a bot").into());
+            }
+        }
+        if opts.bots.len() > usize::from(players - 2) {
+            return Err("Leave at least one guest slot free in addition to the host".into());
+        }
         if self.host_slot >= players {
             return Err("Choose a valid host slot".into());
         }
@@ -100,6 +154,43 @@ mod tests {
     fn cli(command: &str) -> Options {
         let mut args = command.split_whitespace().map(String::from);
         parse(args.next().unwrap(), args).unwrap()
+    }
+
+    #[test]
+    fn host_and_guest_skip_bot_slots_in_both_directions() -> Result<()> {
+        let setup = cli("skirmish --players 6 --bots 0,2,5");
+        let mut config = Config::new(&setup);
+        assert_eq!((config.host_slot, config.slot), (1, 3));
+        config.rotate_slot(true, false);
+        assert_eq!(config.host_slot, 4);
+        config.rotate_slot(true, true);
+        config.rotate_slot(true, true);
+        assert_eq!((config.host_slot, config.slot), (3, 1));
+        let game = config.options(&setup)?;
+        assert!(matches!(game.mode, Mode::Host(_)));
+        assert_eq!(game.host_slot, Some(3));
+        assert_eq!(game.bots, [0, 2, 5]);
+        config.toggle_role();
+        assert!(config.options(&setup).is_err());
+        config.rotate_slot(false, true);
+        assert_eq!(config.slot, 4);
+        config.toggle_role();
+        assert_eq!(config.options(&setup)?.bots, game.bots);
+        Ok(())
+    }
+
+    #[test]
+    fn bot_roster_needs_distinct_valid_slots_and_two_peers() {
+        let mut setup = cli("skirmish --players 4 --bots 1,3");
+        let mut config = Config::new(&setup);
+        config.host_slot = 3;
+        assert!(config.options(&setup).is_err());
+        for bots in [vec![4], vec![2, 2], vec![1, 2, 3], vec![0, 1, 2, 3]] {
+            setup.bots = bots;
+            let mut config = Config::new(&setup);
+            config.rotate_slot(true, false);
+            assert!(config.options(&setup).is_err());
+        }
     }
 
     #[test]

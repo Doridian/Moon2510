@@ -1,4 +1,5 @@
 //! Edit the endpoint locally. Only the parent picker can start a connection.
+mod bots;
 mod config;
 
 use super::{
@@ -16,6 +17,7 @@ pub(in crate::display::browser) enum Input {
     Insert(char),
     Clear(usize),
     Backspace,
+    Bots(bots::Edit),
 }
 
 const ROLE: usize = 0;
@@ -29,6 +31,7 @@ const LEFT: f32 = 257.;
 
 pub(super) struct Network {
     config: Config,
+    draft: Option<bots::Draft>,
     focus: usize,
     // None selects the entire field so typing replaces the default.
     caret: Option<usize>,
@@ -56,6 +59,7 @@ impl Network {
     pub(super) fn new(opts: &Options) -> Self {
         Self {
             config: Config::new(opts),
+            draft: None,
             focus: ROLE,
             caret: None,
         }
@@ -70,8 +74,12 @@ impl Network {
     }
 
     pub(super) fn key(&self, key: KeyCode) -> Option<Input> {
+        if let Some(draft) = &self.draft {
+            return draft.key(key).map(Input::Bots);
+        }
         let edit = matches!(self.focus, ADDRESS | PORT);
         Some(match key {
+            KeyCode::KeyB if self.config.hosting => Input::Bots(bots::Edit::Open),
             KeyCode::Escape => Input::Back,
             KeyCode::Enter | KeyCode::NumpadEnter => Input::Start,
             KeyCode::ArrowUp | KeyCode::ArrowDown | KeyCode::Tab => {
@@ -99,6 +107,12 @@ impl Network {
         let x = x / c.scale - (c.w - 1200.) * 0.5;
         let y = y / c.scale - (c.h - 740.) * 0.5;
         let hit = |[l, t, w, h]: [f32; 4]| (l..l + w).contains(&x) && (t..t + h).contains(&y);
+        if let Some(draft) = &self.draft {
+            return draft.click([x, y]).map(Input::Bots);
+        }
+        if self.config.hosting && hit(super::NETWORK) {
+            return Some(Input::Bots(bots::Edit::Open));
+        }
         if hit(BACK) {
             return Some(Input::Back);
         }
@@ -115,6 +129,26 @@ impl Network {
         } else {
             Input::Change(i, !(235. ..289.).contains(&x))
         })
+    }
+
+    pub(super) fn edit_bots(&mut self, opts: &mut Options, edit: bots::Edit) -> Result<()> {
+        match edit {
+            bots::Edit::Open => self.draft = Some(bots::Draft::new(opts, self.config.host_slot)),
+            bots::Edit::Cancel => self.draft = None,
+            bots::Edit::Accept => {
+                let Some(draft) = &self.draft else {
+                    return Ok(());
+                };
+                self.config.assign_bots(opts, &draft.ids)?;
+                self.draft = None;
+            }
+            _ => {
+                if let Some(draft) = &mut self.draft {
+                    draft.update(edit)?;
+                }
+            }
+        }
+        Ok(())
     }
 
     pub(super) fn apply(&mut self, input: Input) {
@@ -178,9 +212,23 @@ impl Network {
     ) {
         let x = (c.w - 1200.) * 0.5;
         let y = (c.h - 740.) * 0.5;
+        if let Some(draft) = &self.draft {
+            return draft.draw(c, opts, terrain_id, error);
+        }
         let cfg = &self.config;
         c.rect(0., 0., c.w, c.h, INK);
         c.text(x + 40., y + 35., "SKIRMISH", 3.4, PAPER);
+        if !opts.bots.is_empty() {
+            let slots = opts
+                .bots
+                .iter()
+                .map(|id| format!("P{id}"))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let label = format!("HOST BOTS   {slots}");
+            let scale = (810. / (9. * label.len() as f32)).min(1.6);
+            c.text(x + 350., y + 42., &label, scale, GOLD);
+        }
         let recovery = opts.recover.is_some();
         let mode = if recovery {
             "NETWORK RECOVERY"
@@ -284,7 +332,9 @@ impl Network {
             1.4,
             PAPER,
         );
-        let help = if cfg.hosting && cfg.address.starts_with("127.") {
+        let help = if !cfg.hosting && !opts.bots.is_empty() {
+            "Choose Host and clear bots with B, R, Enter before joining."
+        } else if cfg.hosting && cfg.address.starts_with("127.") {
             "Loopback is local only. To host on a LAN, enter this computer's LAN IPv4 address."
         } else if cfg.hosting {
             "Give each guest a different slot. Share your reachable IPv4 address and port."
@@ -316,6 +366,12 @@ impl Network {
                 2.,
                 fg,
             );
+        }
+        if cfg.hosting {
+            let [l, t, w, h] = super::NETWORK;
+            c.rect(x + l, y + t, w, h, ACTIVE);
+            c.text(x + l + w / 2. - 108., y + t + 24., "B  EDIT BOTS", 2., CYAN);
+            return;
         }
         c.text(
             x + 280.,
@@ -434,6 +490,38 @@ mod tests {
         assert_eq!((game.host_slot, game.slot), (Some(1), Some(15)));
         assert!(game.auto && game.fog);
         assert_eq!((game.seed, game.teams), (opts.seed, opts.teams));
+        Ok(())
+    }
+
+    #[test]
+    fn bot_roster_fits_above_match_settings_and_host_skips_reserved_slots() -> Result<()> {
+        let mut opts = setup();
+        opts.bots = (2..16).collect();
+        opts.autosave = Some("next.state".into());
+        let mut form = Network::new(&opts);
+        press(
+            &mut form,
+            &[KeyCode::ArrowUp, KeyCode::ArrowUp, KeyCode::ArrowLeft],
+        );
+        assert_eq!(form.options(&opts)?.host_slot, Some(1));
+        for teams in [opts.teams.clone(), None] {
+            opts.teams = teams;
+            let mut c = Canvas::new(1200, 740);
+            form.draw(&mut c, &opts, u64::MAX, None);
+            let mut expected = Canvas::new(1200, 740);
+            let label = "HOST BOTS   P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15";
+            expected.text(350., 42., label, 810. / (9. * label.len() as f32), GOLD);
+            assert!(c.vertices.windows(expected.vertices.len()).any(|row| {
+                row.iter()
+                    .zip(&expected.vertices)
+                    .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+            }));
+            assert!(
+                c.vertices
+                    .iter()
+                    .all(|v| v.pos.iter().all(|p| p.abs() <= 1.001))
+            );
+        }
         Ok(())
     }
 
