@@ -11,7 +11,7 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
-const VERSION: &[u8; 4] = b"M25\x4d";
+const VERSION: &[u8; 4] = b"M25\x4e";
 const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
@@ -516,6 +516,9 @@ impl World {
         if self.conquest() || self.ed1() || self.ed2() || self.ed4() || self.ed5() {
             bytes.extend(self.constructor_id.map_or(0, UnitId::get).to_le_bytes());
         }
+        if self.ed1() {
+            self.ed1_sales.write(&mut bytes);
+        }
         if let Some(load) = self.shipment {
             load.write(&mut bytes);
         }
@@ -938,6 +941,7 @@ impl World {
                 self.reinforcements = Some(profiles);
                 self.constructor_id = UnitId::new(u32::from_le_bytes(input.take()?));
                 if tag == 7 {
+                    self.ed1_sales = super::ed1::Refinery::read(input)?;
                     Scenario::Ed1
                 } else {
                     Scenario::Ed2
@@ -1203,7 +1207,9 @@ impl World {
         }
         for (slot, queued) in pending.into_iter().enumerate() {
             let income = self.income[slot];
-            let sold = if per_load {
+            let delivered = if self.ed1() && slot == 1 {
+                self.ed1_delivered(0)?
+            } else if per_load {
                 if !income.is_multiple_of(super::ed1::SALE)
                     || (slot == 0
                         || (self.ed5()
@@ -1222,14 +1228,14 @@ impl World {
                 income
             };
             unaccounted = unaccounted
-                .checked_sub(sold)
+                .checked_sub(delivered)
                 .ok_or(Error::InvalidSnapshot)?;
             let active = self.participants & (1 << slot) != 0;
             // Delivery takes a later tick than loading. Either party may
             // have been destroyed after accessing the ore.
-            if income != 0 && (!active || self.tick < 2)
+            if delivered != 0 && (!active || self.tick < 2)
                 || deaths == 0
-                    && (income != 0 || carrying[slot])
+                    && (delivered != 0 || carrying[slot])
                     && !(vehicles[slot] && receivers[slot])
             {
                 return Err(Error::InvalidSnapshot);
@@ -1252,7 +1258,7 @@ impl World {
                     && !self.ed7()
                     && !self.ed10()
                     && !self.ed8()
-                    && (income != 0 || carrying[slot])
+                    && (delivered != 0 || carrying[slot])
                     && (account.production[1].launched == 0 && self.imported_carriers() == 0
                         || !self.tutorial_ucs()
                             && self.completed_buildings(player, Building::Mine) == Some(0)

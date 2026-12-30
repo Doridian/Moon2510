@@ -102,6 +102,10 @@ pub(super) fn next_build_step(world: &World) -> &'static str {
 pub(super) fn help(world: &World, selected: Option<&Unit>, goal: Ed1) -> &'static str {
     if goal.goals()[0] == 0 {
         "2 ARMY   5 LC BASE   RMB MOVE OR ATTACK   DESTROY ALL LC STRUCTURES"
+    } else if selected
+        .is_some_and(|u| u.player() == HUMAN && u.building() == Some(Building::Refinery))
+    {
+        "EACH LOAD PAYS 5 CR PER POWERED TICK FOR 50 TICKS   THEN 1 TICK TO CLOSE"
     } else if !world
         .units()
         .any(|u| u.player() == HUMAN && u.building() == Some(Building::Mine))
@@ -236,6 +240,7 @@ mod tests {
         let guide = app.mission_guide(state).unwrap();
         assert_eq!(guide.target, Some(mine));
         assert!(guide.label.contains("50000 CR"));
+        assert!(crate::terminal::refinery_status(w, HUMAN).is_none());
         let before = w.income(HUMAN);
         let step_ticks = usize::from(w.diagonal_ticks(w.unit(carrier).unwrap()));
         order(&mut app, mine)?;
@@ -246,13 +251,23 @@ mod tests {
                 at: mine
             })
         );
-        // Allow up to twenty timed steps for collection and delivery.
-        for _ in (0..20 * step_ticks).step_by(crate::display::TICKS_PER_TURN) {
+        // Allow twenty timed steps for collection and delivery, then a sale tick.
+        for _ in (0..20 * step_ticks + 1).step_by(crate::display::TICKS_PER_TURN) {
             app.submit()?;
             app.show_frame(crate::display::TICKS_PER_TURN);
             let state = app.state.as_ref().unwrap();
             let earned = state.game.world().income(HUMAN);
             if earned > before {
+                let world = state.game.world();
+                let (loads, paid) = world.ed1_refining().ok_or("missing active sale")?;
+                // Adjacent docks can exchange multiple loads within one turn.
+                assert!((1..=3).contains(&loads));
+                assert_eq!(earned - before, u32::from(paid) * 5);
+                let status = crate::terminal::refinery_status(world, HUMAN)
+                    .ok_or("missing refinery status")?;
+                assert!(status.contains(&format!("REFINERY  {loads} LOAD")));
+                assert!(status.contains(&format!("  {paid}/50 TICKS  +5 CR/T")));
+                assert!(crate::terminal::refinery_status(world, Player(0)).is_none());
                 assert!(
                     app.mission_guide(state)
                         .unwrap()

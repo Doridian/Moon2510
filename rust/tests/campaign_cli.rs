@@ -561,35 +561,66 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         assert!(opening.contains("18480 ticks left"), "{opening}");
         let selected = research(&["--journal", "orders", "--select", "1", "--design", "EDWART"])?;
         assert!(
-            selected.contains("29976 credits") && selected.contains("Queued   RES_ED_MOBART"),
+            selected.contains("29976 credits")
+                && selected.contains("24/22000 credits paid")
+                && selected.contains("Locked   Weapon   EDWART")
+                && selected.contains("Queued   RES_ED_MOBART"),
             "{selected}"
         );
-        run(&[
+        let finish_first = |orders: &str, journal: &str| {
+            run(&[
+                "--journal",
+                orders,
+                "--select",
+                "1",
+                "--load",
+                "one",
+                "--save-journal",
+                journal,
+            ])
+        };
+        finish_first("orders", "paid")?;
+        let paid = research(&["--journal", "paid", "--design", "edwart"])?;
+        assert!(
+            paid.contains("Home base   18000 credits")
+                && paid.contains("research idle")
+                && paid.contains("Ready   Weapon   EDWART"),
+            "{paid}"
+        );
+        // ED1 now lasts long enough to finish the artillery. Queue SDI
+        // behind it on a separate branch to exercise a partial refund.
+        let extra = "RES_ED_SDI";
+        research(&[
             "--journal",
             "orders",
-            "--select",
-            "1",
-            "--load",
-            "one",
+            "--queue",
+            extra,
             "--save-journal",
-            "paid",
+            "both",
         ])?;
-        let partial = research(&["--journal", "paid", "--design", "edwart"])?;
+        finish_first("both", "partial")?;
+        let partial = research(&["--journal", "partial", "--design", "EDWART"])?;
+        let (amount, _) = partial
+            .split_once("Active   RES_ED_SDI   ")
+            .and_then(|(_, entry)| entry.split_once("/10000 credits paid"))
+            .ok_or_else(|| format!("expected partially funded SDI in {partial}"))?;
+        let spent: u32 = amount.parse()?;
+        assert!((1..10_000).contains(&spent), "{partial}");
         assert!(
-            partial.contains("18744/22000 credits paid") && partial.contains("Locked"),
+            partial.contains(&format!("Home base   {} credits", 18_000 - spent)),
             "{partial}"
         );
-        let refund = research(&[
+        research(&[
             "--journal",
-            "paid",
+            "partial",
             "--cancel",
-            key,
+            extra,
             "--save-journal",
             "cancelled",
         ])?;
-        assert!(
-            refund.contains("40000 credits") && refund.contains("idle"),
-            "{refund}"
+        assert_eq!(
+            research(&["--journal", "cancelled", "--design", "EDWART"])?,
+            paid
         );
         run(&[
             "--journal",
@@ -603,8 +634,10 @@ fn play_missions(faction: &str) -> Result<(), Box<dyn std::error::Error>> {
         ])?;
         let complete = research(&["--journal", "researched", "--design", "EDWART"])?;
         assert!(complete.contains("Ready   Weapon   EDWART"), "{complete}");
-        let still_pending = research(&["--journal", "paid", "--design", "EDWART"])?;
-        assert_eq!(partial, still_pending);
+        assert_eq!(
+            paid,
+            research(&["--journal", "paid", "--design", "EDWART"])?
+        );
         // The surface grants the heavy hull on entry to ED3. The
         // weapon is earned separately, so the very same three victories
         // without the research order cannot authorize this save.

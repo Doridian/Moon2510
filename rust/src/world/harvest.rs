@@ -167,6 +167,9 @@ impl World {
     }
 
     pub(super) fn tick_harvest(&mut self) {
+        // Sell previously unloaded ore even after the final carrier stops.
+        self.sell_ed1_ore();
+        let timed = self.ed1();
         if !self.units().any(|u| matches!(u.order(), Order::Harvest(_))) {
             return;
         }
@@ -225,6 +228,10 @@ impl World {
             if deliver {
                 unit.travel_progress = 0;
                 let load = std::mem::take(cargo);
+                if timed {
+                    self.ed1_sales.unload();
+                    continue;
+                }
                 let delivered = if per_load {
                     super::ed1::SALE
                 } else {

@@ -1,5 +1,9 @@
 //! Surface rules specific to the first ED Lost Souls mission.
 use super::*;
+mod refinery;
+pub(super) use refinery::Refinery;
+#[cfg(test)]
+mod refinery_test;
 
 // Eight ore units per load, a flat sale price even for the final partial
 // load (src/start.cpp and src/buildingticks.cpp).
@@ -40,6 +44,7 @@ impl World {
     // KillArea covers the whole ED1 surface. Clear pending sites and all
     // hostile target references even when the script ends inside the turn.
     pub(crate) fn evacuate_ed(&mut self) {
+        self.ed1_sales.lose();
         self.units.retain(|_, u| {
             if u.player == Player(1) {
                 if let Some((kind, _, _)) = u.construction() {

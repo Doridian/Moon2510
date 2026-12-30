@@ -376,15 +376,15 @@ moon=target/release/moon2510
 ```
 
 With the tested installation, the three home labs reduce the project
-to 18,480 ticks. After ED1 it has 2,695 ticks left with 18,744 credits
-paid. After ED2 the artillery weapon is ready. To try cancelling after
-ED1 while keeping the original branch, run
+to 18,480 ticks. The seed 12 run now takes long enough to finish the
+22,000-credit project during ED1. The home base has 18,000 credits left
+and EDWART is ready. To cancel before launch on a separate branch, run
 
 ```sh
-"$moon" research "$WD" campaignED_LS --journal first.journal --cancel RES_ED_MOBART --save-journal refund.journal
+"$moon" research "$WD" campaignED_LS --journal orders.journal --cancel RES_ED_MOBART --save-journal refund.journal
 ```
 
-This returns the balance to 40,000 credits. Other actions are
+This drops the queued project. Other actions are
 `--hold KEY`, `--release KEY`, `--pause` and `--resume`. Choose one
 action per invocation. `--queue` includes unfinished prerequisites.
 A locked prerequisite rejects the whole order. Cancelling a project
@@ -594,7 +594,11 @@ the base with 3, then B to order a carrier. Press 4 to cycle carriers
 and right click the mine. The fifth shortcut now centers on the mine.
 
 Reach 50,000 credits to evacuate. Each trip delivers up to eight ore
-for 250 credits, including the final partial load. Reinforcements attack
+for 250 credits, including the final partial load. The refinery pays
+five credits per powered tick for 50 ticks, then takes one tick to close
+the sale. The displayed load count includes the active sale. Blackouts
+pause the queue. Losing the refinery costs you the unpaid balance of
+every load already unloaded there. Reinforcements attack
 if you take too long. Losing the whole army while LC buildings remain
 ends in defeat. The installed script can stall in this case. The campaign
 requests a 10,000-credit transfer on victory and offers the second map.

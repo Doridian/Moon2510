@@ -7,7 +7,7 @@ The [client guide](README.md) covers controls and command lines.
 The [behavior drift log](DRIFT.md) tracks C++ changes, intentional
 differences, open gaps and the scenarios that exercise them.
 
-## Completion estimate, 28 December 2026
+## Completion estimate, 29 December 2026
 
 About **66%** of the full port is playable and tested, with a rough range
 of **55–70%**. This estimate weighs shared systems, campaign coverage and
@@ -62,8 +62,27 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 77, world snapshot 77, save format 3 and TCP protocol 9 are in use.
+Rules 78, world snapshot 78, save format 3 and TCP protocol 9 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
+
+### ED1 ore sales at rules 78
+
+- The [previous three-platform comparison](https://github.com/Doridian/Moon2510/actions/runs/52637645185)
+  passed at `19ffe7a0`. Windows still needs a live multiplayer run.
+- ED1 now [pays for ore over time](DRIFT.md#ed1-refinery-at-rules-78).
+  The queue survives saves, blackouts and host changes. The world checks
+  ore, credits and the time needed to build and deliver. The session also
+  checks elapsed time since the constructor grant.
+- The installed script checks won at 24,174 ticks with immediate harvesting
+  and 27,002 with a delayed start. Both faced ten LC arrivals at 18,400 and forwarded 10,000
+  credits. The synthetic raid resumes mid-sale at 5,170 and plays through
+  two waves. The installed TCP regression switches hosts during a sale.
+- Strict Clippy and 518 library tests passed on Apple silicon and Linux.
+  All 246 generated files matched. The mixed run passed 51 replay and
+  two recovery tests. A live flight game changed hosts from Mac to Linux
+  at tick 30 and back at 50, matching an uninterrupted run for 200 ticks.
+  The full installed ED campaign passed, including cancellation and refund
+  of partially funded SDI after artillery finished.
 
 ### ED automatic orders at rules 77
 
@@ -100,8 +119,7 @@ Use a matching build on every peer. Earlier saves and recordings are incompatibl
   synthetic flight match moved from Mac to Linux at tick 30 and back
   at tick 50. Both peers' traces, saves, recordings and recovery files
   matched. The full 200 ticks matched the uninterrupted run.
-- Next, check the three-target CI results for rules 77. Windows still
-  needs a live game with the other two operating systems. ED1 needs
+- ED1 needs
   a supply route before finite magazines can apply to its opening army.
 
 ### ED7 and ED10 helicopter orders at rules 76

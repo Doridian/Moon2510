@@ -480,6 +480,96 @@ fn installed_ucs4_escort_recovery() {
 
 #[test]
 #[ignore = "set MOON_WD and allow loopback sockets"]
+fn installed_ed1_refinery_recovery() {
+    use moon2510::{
+        archive::Archive,
+        session::Session,
+        skirmish::mission_bot,
+        turns::{Host, MachineId, OrderSource},
+        world::Player,
+    };
+    let wd = fs::canonicalize(std::env::var_os("MOON_WD").unwrap()).unwrap();
+    let data = Archive::open(&wd).unwrap();
+    let (mission, land) = data.mission("!ds_edmission1").unwrap();
+    let mut game = Session::ed1(land, &mission, &data.parameters().unwrap(), &data, 12)
+        .unwrap()
+        .with_fog()
+        .unwrap();
+    // Fast-forward offline. Three network turns later the active sale
+    // will have 46–49 payments, so the rolled-back turn must close it.
+    while !matches!(game.world().ed1_refining(), Some((_, 31..=34))) {
+        assert!(!game.finished() && game.world().tick() < 18_400);
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        for player in [Player(0), Player(1)] {
+            let mut source = OrderSource::new(
+                MachineId(player.0),
+                game.next_sequences()[usize::from(player.0)],
+            )
+            .unwrap();
+            for order in mission_bot(&game, player) {
+                host.submit(source.issue(order).unwrap()).unwrap();
+            }
+        }
+        game.advance(host.seal().unwrap()).unwrap();
+    }
+    let frontier = u32::try_from(game.world().tick()).unwrap() + 15;
+    recover_from_map::<2>("--ed1", frontier, Opening::Refinery(game.save()));
+}
+
+fn check_refinery(wd: &Path, dir: &Path, frontier: u32, last_peer: usize) {
+    use moon2510::{archive::Archive, replay::Replay, world::Player};
+    let (_, land) = Archive::open(wd)
+        .unwrap()
+        .mission("!ds_edmission1")
+        .unwrap();
+    let before = fs::read(dir.join("before-0.save")).unwrap();
+    let after = fs::read(dir.join("after-0.save")).unwrap();
+    let ed = Player(1);
+    for path in ["after-0.rec".to_owned(), format!("finish-{last_peer}.rec")] {
+        let (mut game, mut replay) =
+            Replay::open(land.clone(), fs::File::open(dir.join(path)).unwrap()).unwrap();
+        assert!(game.save() == before);
+        let w = game.world();
+        assert!(w.fog_enabled());
+        assert_eq!(w.tick(), u64::from(frontier));
+        let (mut pending, mut paid) = w.ed1_refining().unwrap();
+        assert!(pending > 1 && (46..=49).contains(&paid));
+        let carrier = w
+            .units()
+            .find(|u| u.player() == ed && u.is_carrier())
+            .unwrap();
+        let mut cargo = carrier.cargo();
+        let carrier = carrier.id();
+        let mut income = w.income(ed);
+        let mut credits = w.credits(ed);
+        assert_eq!(income % 250, u32::from(paid) * 5);
+        game.capture_frames();
+        assert!(replay.advance(&mut game).unwrap().is_some());
+        for frame in 0..5 {
+            // The 51st powered tick only retires the load.
+            if paid == 50 {
+                pending -= 1;
+                paid = 0;
+            } else {
+                paid += 1;
+                income += 5;
+                credits += 5;
+            }
+            let w = game.frame(frame);
+            // A delivery by the first carrier can coincide with closing.
+            let remaining = w.unit(carrier).unwrap().cargo();
+            pending += u32::from(cargo != 0 && remaining == 0);
+            cargo = remaining;
+            assert_eq!(w.ed1_refining(), Some((pending, paid)));
+            assert_eq!(w.income(ed), income);
+            assert_eq!(w.credits(ed), credits);
+        }
+        assert!(game.save() == after);
+    }
+}
+
+#[test]
+#[ignore = "set MOON_WD and allow loopback sockets"]
 fn installed_ed2_air_recovery() {
     recover_mission::<2>("--ed2", 6_695);
 }
@@ -866,6 +956,7 @@ fn installed_ed2_carrier_recovery() {
 }
 
 enum Opening {
+    Refinery(Vec<u8>),
     Courier,
     Harbor,
     Hold,
@@ -911,7 +1002,9 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
     };
     // Give the first host three turns before the event.
     let turns = (frontier / 5 - 3).to_string();
-    if matches!(opening, Opening::Courier) {
+    if let Opening::Refinery(save) = &opening {
+        fs::write(dir.join("start.save"), save).unwrap();
+    } else if matches!(opening, Opening::Courier) {
         order_courier(&wd, &dir);
     } else if matches!(opening, Opening::Harbor) {
         use moon2510::{
@@ -1340,6 +1433,9 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         false,
     );
     match (flag, frontier) {
+        ("--ed1", _) if matches!(opening, Opening::Refinery(_)) => {
+            check_refinery(&wd, &dir, frontier, N - 1);
+        }
         ("--ed7", ED7_SUPPLY_FRONTIER) => check_delivery(&wd, &dir, 7, frontier, N - 1),
         ("--ed10", ED10_SUPPLY_FRONTIER) => check_delivery(&wd, &dir, 10, frontier, N - 1),
         ("--ed10", ED10_COURIER_FRONTIER) => check_courier_launch(&wd, &dir, N - 1),

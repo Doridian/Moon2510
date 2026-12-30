@@ -101,6 +101,7 @@ struct Design {
     demand: u32,
     capacity: u32,
     reach: u32,
+    sale_ticks: u32,
     facility: Option<Box<lc::Facility>>,
 }
 
@@ -447,6 +448,7 @@ impl<'a> Reader<'a> {
                 demand: values[53].unwrap_or_default(),
                 capacity: values[57].unwrap_or_default(),
                 reach: values[58].unwrap_or_default(),
+                sale_ticks: values[65].unwrap_or_default(),
                 facility: (side == 3 && group == 4 && kind & BUILDING == BUILDING)
                     .then(|| lc::Facility::read(integral, &values))
                     .transpose()?,
@@ -1220,6 +1222,17 @@ impl Parameters {
         Ok((recipe, aa))
     }
 
+    pub(crate) fn ed1_recipe(&self) -> io::Result<Recipe> {
+        // ED1 fixes BuildingValues::load_sale_ticks in the simulation.
+        // Keep that restriction local to the mission that relies on it.
+        if self.ed_building(Building::Refinery)?.sale_ticks
+            != u32::from(crate::world::World::ED1_SALE_TICKS)
+        {
+            return Err(invalid("unsupported ED1 refinery sale duration"));
+        }
+        self.ed_recipe()
+    }
+
     pub(crate) fn ed_recipe(&self) -> io::Result<Recipe> {
         let plant = self.ed_building(Building::PowerPlant)?;
         let narrow = |value| u16::try_from(value).map_err(|_| invalid("ED recipe field overflow"));
@@ -1970,6 +1983,7 @@ pub(crate) mod tests {
         building[53] = 1;
         for (kind, name) in [(5, "base"), (9, "mine"), (10, "refinery")] {
             building[31] = kind;
+            building[65] = if kind == 10 { 50 } else { 0 };
             add(2, 4, name.as_bytes(), &building, None, false);
         }
         let mut hull = [0; 64];
@@ -2047,6 +2061,20 @@ pub(crate) mod tests {
             ),
             (3, 2, 2)
         );
+    }
+
+    #[test]
+    fn only_ed1_rejects_incompatible_refinery_sale_ticks() {
+        let mut p = Parameters::parse(&ed_fixture()).unwrap();
+        assert!(p.ed1_recipe().is_ok());
+        for ticks in [0, 49, 51, 256 + 50] {
+            p.ed.iter_mut()
+                .find(|d| d.name == "refinery")
+                .unwrap()
+                .sale_ticks = ticks;
+            assert!(p.ed1_recipe().is_err());
+            assert!(p.ed_recipe().is_ok());
+        }
     }
 
     #[test]

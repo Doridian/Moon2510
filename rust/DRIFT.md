@@ -1,8 +1,8 @@
 # Where Rust and C++ behave differently
 
-Reviewed 28 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
+Reviewed 29 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 77. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 78. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
@@ -104,6 +104,22 @@ Tactical saves and replays carry no home queue. Orders from the local
 chooser become persistent with a victory journal. To keep an order
 across an interrupted battle, write a research journal before launch
 and pass that same journal on resume. See the [ED example](README.md#research-between-missions).
+
+## ED1 refinery at rules 78
+
+The [Rust refinery](src/world/ed1/refinery.rs) follows the C++
+[payment loop](../src/buildingticks.cpp#L317-L353) and
+[sale before unloading](../src/buildingticks.cpp#L472-L490). ED1 checks
+EDBRE field 65 for 50 ticks. Power loss freezes the queue, including
+the closing tick. Destruction and evacuation keep the credits already
+paid and discard unsettled ore. The queue stores a count because every
+load earns 250 credits regardless of its size.
+
+Carriers still collect instantly from a vein and unload from adjacent
+tiles, without a building animation or a dock reservation. Several can
+unload on one tick. Other ED missions retain their earlier payment timing.
+The longer ED1 gives the home labs time to finish RES_ED_MOBART during
+the first mission in the seed 12 campaign test.
 
 ## Automatic courier replacements at rules 77
 

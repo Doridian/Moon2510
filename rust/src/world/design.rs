@@ -188,6 +188,8 @@ impl World {
                 return Ok(false);
             }
             default
+        } else if self.ed1() {
+            params.ed1_recipe()?
         } else {
             params.ed_recipe()?
         };

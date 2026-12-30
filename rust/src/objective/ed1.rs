@@ -187,6 +187,7 @@ impl Ed1 {
             || self.grant != 0
                 && (!poll(self.grant)
                     || self.grant > self.tick
+                    || w.ed1_delivered(self.grant).is_err()
                     || enemy != 0
                     || w.lost_units() == 0)
             || self.decision == 0 && self.failed

@@ -79,6 +79,29 @@ fn supply_guns(
     Some(status)
 }
 
+fn refinery_line(loads: u32, paid: u8, powered: bool) -> String {
+    let noun = if loads == 1 { "LOAD" } else { "LOADS" };
+    let phase = if !powered {
+        "PAUSED - NO POWER"
+    } else if paid == 50 {
+        "CLOSING 1T"
+    } else {
+        "+5 CR/T  THEN 1T CLOSE"
+    };
+    format!("REFINERY  {loads} {noun}  {paid}/50 TICKS  {phase}")
+}
+
+pub(crate) fn refinery_status(world: &World, viewer: Player) -> Option<String> {
+    if viewer != Player(1) || !world.ed1() {
+        return None;
+    }
+    let (loads, paid) = world.ed1_refining()?;
+    let powered = world.units().any(|u| {
+        u.player() == viewer && u.building() == Some(Building::Refinery) && world.powered(u.id())
+    });
+    Some(refinery_line(loads, paid, powered))
+}
+
 pub(crate) fn supply_status(world: &World, u: &Unit, viewer: Player) -> Option<String> {
     if viewer != Player(1) || u.player() != viewer || !(world.ed7() || world.ed10()) {
         return None;
@@ -1041,6 +1064,12 @@ fn read_at(
                 out,
                 "build BASE_ID for a carrier, then harvest CARRIER_ID MINE_X MINE_Y"
             )?;
+            if world.ed1() && player == Player(1) {
+                writeln!(
+                    out,
+                    "Each load pays 5 credits per powered tick for 50 ticks, then takes one tick to close."
+                )?;
+            }
         }
     }
     if world.tunnels_enabled() {
@@ -1421,6 +1450,9 @@ fn draw_on(
         map.width(),
         map.height()
     )?;
+    if let Some(status) = refinery_status(world, player) {
+        writeln!(out, "{status}")?;
+    }
     writeln!(
         out,
         "a/A P0, b/B P1, ...    Uppercase buildings    ~ water  # border  + ore"
@@ -1776,6 +1808,23 @@ pub(crate) fn aircraft_stack(
 mod tests {
     use super::*;
     use moon2510::land::Land;
+
+    #[test]
+    fn refinery_progress_counts_active_load_and_distinguishes_closing_from_payment() {
+        assert_eq!(
+            refinery_line(2, 0, true),
+            "REFINERY  2 LOADS  0/50 TICKS  +5 CR/T  THEN 1T CLOSE"
+        );
+        assert_eq!(
+            refinery_line(1, 49, false),
+            "REFINERY  1 LOAD  49/50 TICKS  PAUSED - NO POWER"
+        );
+        assert_eq!(
+            refinery_line(1, 50, true),
+            "REFINERY  1 LOAD  50/50 TICKS  CLOSING 1T"
+        );
+        assert!(refinery_line(1, 50, false).contains("PAUSED"));
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]

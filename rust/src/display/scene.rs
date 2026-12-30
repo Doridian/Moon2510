@@ -1334,10 +1334,10 @@ impl super::App {
         } else {
             selected_text(world, selected, action)
         };
-        // A separate line keeps both magazine counts legible alongside
-        // attack orders, cooldowns and the travel progress bar.
-        if let Some(status) =
-            selected.and_then(|id| crate::terminal::supply_status(world, world.unit(id)?, player))
+        // ED1 sales continue across selection changes. ED7/10 use this
+        // line for the selected unit's supply and magazine counts.
+        if let Some(status) = crate::terminal::refinery_status(world, player)
+            .or_else(|| crate::terminal::supply_status(world, world.unit(selected?)?, player))
         {
             let scale = (600. / (9. * status.len() as f32)).min(1.25);
             c.text(24., y + 40., &status, scale, GOLD);

@@ -170,7 +170,7 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
         (Building::Mine, mine),
         (Building::Refinery, Pos { x: 13, y: 12 }),
     ];
-    while !game.finished() && game.world().tick() < 5600 {
+    while !game.finished() && game.world().tick() < 10_500 {
         let w = game.world();
         let cmd = match w.tick() {
             0 => Some(attack),
@@ -187,8 +187,8 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
                     .id();
                 Some(Command::Produce { unit })
             }
-            // Delay collection so evacuation overlaps the first enemy wave.
-            4750 => {
+            // Sell through the first wave and evacuate during the second.
+            2950 => {
                 let unit = w.units().find(|u| u.is_carrier()).unwrap().id();
                 Some(Command::Harvest { unit, at: mine })
             }
@@ -199,22 +199,39 @@ fn raid_hauls_ore_and_evacuates_across_a_wave() {
         tape.record(&orders, &report).unwrap();
         ticks.extend(report);
         let w = game.world();
-        if checkpoint.is_none() && w.income(HUMAN) >= 32 * 250 && w.units().any(|u| u.cargo() == 8)
-        {
-            // The first 255 ore included one partial, fully paid load.
-            assert!(w.income(HUMAN).is_multiple_of(250));
+        if w.tick() == 5170 {
+            // Each of five veins yielded 31 full loads and a partial one.
+            // Restore partway through selling load 44 after the first wave.
+            let (loads, paid) = w.ed1_refining().unwrap();
+            assert_eq!(loads, 5 * 32 - 43);
+            assert!((1..50).contains(&paid));
+            assert_eq!(w.income(HUMAN), 43 * 250 + 5 * u32::from(paid));
             assert_eq!(w.cargo_capacity(), 8);
+            assert_eq!(w.conquest_counts(ENEMY), (10, 0));
             checkpoint = Some(game.save());
             game = resume(&game);
+        } else if w.tick() == 10_170 {
+            let mut d = mission(&game);
+            assert_eq!(d.decision, 10_166);
+            assert_eq!(
+                Objective::decode(&d.encode(), w).unwrap(),
+                Objective::Ed1(d)
+            );
+            // The preceding poll is a valid grant date, but one poll
+            // interval cannot pay for the observed victory.
+            d.grant = 10_065;
+            assert!(Objective::decode(&d.encode(), w).is_err());
         }
     }
     let d = mission(&game);
     assert_eq!(d.goals(), [1, 1]);
     assert_eq!(d.outcome(), Some(true));
+    assert_eq!(d.decision, 10_166);
     assert_eq!(d.result_tick(), Some(d.decision + 272));
     assert!(game.world().credits(HUMAN) >= GOAL);
     assert_eq!(game.world().conquest_counts(HUMAN), (0, 0));
-    assert_eq!(game.world().conquest_counts(ENEMY), (10, 0));
+    assert_eq!(game.world().conquest_counts(ENEMY), (20, 0));
+    assert_eq!(game.world().ed1_refining(), None);
     resume(&game);
     let checkpoint = checkpoint.unwrap();
     let recording = tape.finish().unwrap();

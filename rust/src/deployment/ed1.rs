@@ -115,7 +115,7 @@ impl Session {
             second.combat,
             params.combat_with_shield(ED_BUILDER, &[], 0)?,
         ];
-        let game = Self::start_ed1(world, params.ed_recipe()?, profiles, points)?;
+        let game = Self::start_ed1(world, params.ed1_recipe()?, profiles, points)?;
         Ok((game, roster))
     }
 }
