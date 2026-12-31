@@ -873,6 +873,35 @@ impl App {
                     unit,
                     target: enemy.id(),
                 }
+            } else if selected.player() == state.player
+                && let Some(stock) = world.courier_load(unit)
+                && let Some(site) = hit.filter(|u| {
+                    u.player() == state.player
+                        && (u.is_supply_center() || u.placed_ammo().is_some())
+                })
+            {
+                // Resolve against the visible tick. Peers receive an ordinary
+                // move and never need to repeat a local landing search.
+                let to = world
+                    .supply_landing(state.player, unit, site.id())
+                    .ok_or_else(|| {
+                        if site.is_supply_center() && stock == World::COURIER_ROOM {
+                            "Courier already full"
+                        } else if site.is_supply_center() && !world.powered(site.id()) {
+                            "Supply center needs power"
+                        } else if !site.is_supply_center()
+                            && !site.can_receive_ammo(World::COURIER_ROOM)
+                        {
+                            "Unit already fully supplied"
+                        } else if !site.is_supply_center() && !site.can_receive_ammo(stock) {
+                            "Load the courier at a supply center first"
+                        } else if site.travel_progress() > 0 {
+                            "Stop the recipient before choosing a landing"
+                        } else {
+                            "No suitable visible landing tile for this target"
+                        }
+                    })?;
+                Command::Move { unit, to }
             } else {
                 // A carrier targets a mine. UCS tanks collect at a deposit
                 // and deliver to a friendly factory as in skirmishes.

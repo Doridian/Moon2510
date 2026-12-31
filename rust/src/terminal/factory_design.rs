@@ -67,7 +67,7 @@ fn factory_design_syntax_and_hidden_ids() -> Result<()> {
     let unit = UnitId::new(2).unwrap();
     for (name, alternate) in [("default", false), ("alternate", true)] {
         assert_eq!(
-            parse_command(&format!("design 2 {name}"), |_| None),
+            parse_command(&format!("design 2 {name}"), |_| None, |_, _| None),
             Ok(Command::FactoryDesign { unit, alternate })
         );
     }
@@ -78,7 +78,10 @@ fn factory_design_syntax_and_hidden_ids() -> Result<()> {
         "design 2 custom",
         "design 2 default now",
     ] {
-        assert!(parse_command(input, |_| None).is_err(), "{input}");
+        assert!(
+            parse_command(input, |_| None, |_, _| None).is_err(),
+            "{input}"
+        );
     }
     let game = skirmish::start(Land::arena(), None, 12)?.with_fog()?;
     let w = game.world();
@@ -241,6 +244,7 @@ fn installed_placed_courier_controls_and_queues_are_private() -> Result<()> {
                 };
                 assert!(text.contains(help) && text.contains("Couriers launch empty"));
                 assert!(text.contains("move COURIER_ID X Y"));
+                assert!(text.contains("supply COURIER_ID TARGET_ID"));
                 assert!(
                     text.contains("40 powered ticks")
                         && text.contains("30 ticks near your depleted tower")
@@ -285,6 +289,22 @@ fn installed_courier_load_target_and_progress_stay_private() -> Result<()> {
     let (center, elapsed, ticks) = w.courier_service(courier).unwrap();
     assert!(w.unit(center).unwrap().is_supply_center());
     assert_eq!(ticks, 40);
+    let id = courier.get();
+    let before = w.snapshot();
+    let unknown = commands(&w, owner, &format!("supply {id} 9999")).unwrap_err();
+    assert_eq!(unknown, "Command 1, unknown player unit");
+    for site in w
+        .units()
+        .filter(|u| u.is_supply_center() && u.player() != owner)
+    {
+        let order = format!("supply {id} {}", site.id().get());
+        // A real allied or enemy site, or the courier seen from that player's
+        // terminal, must produce the same error as an unknown ID.
+        for player in [owner, site.player()] {
+            assert_eq!(commands(&w, player, &order).unwrap_err(), unknown);
+        }
+    }
+    assert_eq!(w.snapshot(), before);
     let status = format!("COURIER LOAD 0/500  LOAD #{} {elapsed}/40T", center.get());
     for viewer in w.players() {
         let text = prompt(&w, viewer)?;
@@ -299,6 +319,14 @@ fn installed_courier_load_target_and_progress_stay_private() -> Result<()> {
         w.step()?;
     }
     assert_eq!(w.courier_service(courier), None);
+    let before = w.snapshot();
+    let batch = format!("stop {id}, supply {id} {}", center.get());
+    let error = commands(&w, owner, &batch).unwrap_err();
+    assert!(
+        error.contains("Command 2, no supply landing available"),
+        "{error}"
+    );
+    assert_eq!(w.snapshot(), before);
     for viewer in w.players() {
         assert_eq!(
             supply_status(&w, w.unit(courier).unwrap(), viewer),

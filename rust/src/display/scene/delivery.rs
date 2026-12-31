@@ -7,7 +7,7 @@ use super::{
 use moon2510::world::FlightPhase;
 
 pub(super) const CENTER_HELP: &str =
-    "O TOGGLE POWER   LAND A COURIER WITHIN 2 TILES TO LOAD WHILE POWERED";
+    "O TOGGLE POWER   SELECT A COURIER AND RMB THIS CENTER TO LOAD";
 
 pub(super) fn needs_ammo(unit: &Unit) -> bool {
     unit.can_receive_ammo(World::COURIER_ROOM)
@@ -54,7 +54,7 @@ pub(in crate::display) fn resupply_help(world: &World, site: &Unit) -> String {
             "ALT RANGE"
         };
         return format!(
-            "{need}   LAND COURIER #{} WITHIN 2 TILES FOR {}T   {instruction}",
+            "{need}   SELECT COURIER #{} AND RMB HERE   {}T   {instruction}",
             id.get(),
             World::COURIER_DELIVERY_TICKS
         );
@@ -62,7 +62,7 @@ pub(in crate::display) fn resupply_help(world: &World, site: &Unit) -> String {
     let action = if !center {
         "NO SUPPLY CENTER"
     } else if courier {
-        "LOAD COURIER AT POWERED SUPPLY CENTER"
+        "SELECT COURIER AND RMB POWERED CENTER TO LOAD"
     } else if factory {
         "C AT AIRFIELD OR LC FACTORY   LOAD AT POWERED CENTER"
     } else {
@@ -196,7 +196,7 @@ impl<'a> Guide<'a> {
                 return "MOVE QUEUED   LEAVING RESETS SERVICE".into();
             }
             if self.sites.iter().any(|(site, _)| site.occupies(to)) {
-                return "LANDING BLOCKED   RMB A CLEAR TILE WITHIN 2".into();
+                return "LANDING BLOCKED   RMB TARGET FOR A CLEAR TILE".into();
             }
             // Where a center overlaps a recipient, a complete delivery
             // takes precedence. Do not promise a specific target in flight.
@@ -229,7 +229,7 @@ impl<'a> Guide<'a> {
             return "LANDING   STAY IDLE TO START SERVICE".into();
         }
         if self.unit.in_flight() && self.unit.command().is_none() {
-            return "WAITING TO LAND   RMB A CLEAR TILE WITHIN 2".into();
+            return "WAITING TO LAND   RMB TARGET FOR A CLEAR TILE".into();
         }
         let too_little = self.sites.iter().any(|(site, _)| !site.is_supply_center())
             && !self
@@ -239,12 +239,9 @@ impl<'a> Guide<'a> {
         if self.load == 0 || too_little {
             if self.sites.iter().any(|(_, kind)| *kind == Site::Powered) {
                 if self.load > 0 {
-                    return "NO COMPLETE AMMO SET   REFILL WITHIN 2 TILES OF BLUE D".into();
+                    return "NO COMPLETE AMMO SET   RMB BLUE D TO REFILL".into();
                 }
-                return format!(
-                    "RMB CLEAR TILE WITHIN 2 OF BLUE D   WAIT {}T",
-                    World::COURIER_LOAD_TICKS
-                );
+                return format!("RMB BLUE D TO LOAD   WAIT {}T", World::COURIER_LOAD_TICKS);
             }
             if self.sites.iter().any(|(_, kind)| *kind == Site::Offline) {
                 return "GRAY D OFFLINE   POWER YOUR SUPPLY CENTER".into();
@@ -255,7 +252,7 @@ impl<'a> Guide<'a> {
             return "NO UNIT NEEDS AMMO   WAIT OR MOVE".into();
         }
         format!(
-            "RMB CLEAR TILE WITHIN 2 OF ! DRY OR + LOW   KEEP BOTH STILL {}T",
+            "RMB ! DRY OR + LOW   KEEP BOTH STILL {}T",
             World::COURIER_DELIVERY_TICKS
         )
     }
@@ -274,7 +271,71 @@ impl<'a> Guide<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::display::scene::{Camera, selected_text};
+    use crate::display::{
+        App, KeyCode, MouseButton, PhysicalSize,
+        scene::{Camera, selected_text},
+        tests::client,
+    };
+
+    fn right_click(app: &mut App, at: Pos) -> crate::Result<()> {
+        let size = PhysicalSize::new(1200, 740);
+        let c = Canvas::new(size.width, size.height);
+        let world = app.visible_world(app.state.as_ref().unwrap());
+        let pos = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+        let view = app.camera.focused(&c, world, pos);
+        let cursor = view.center(at);
+        assert!(view.on_board(&c, cursor));
+        app.camera.focus = pos;
+        app.cursor = cursor;
+        app.click(size, MouseButton::Right)
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_courier_right_click_picks_a_landing_and_shift_keeps_the_tile() -> crate::Result<()>
+    {
+        let (game, unit) = crate::terminal::empty_courier()?;
+        let w = game.world();
+        let player = w.unit(unit).unwrap().player();
+        let (center, to) = w
+            .units()
+            .filter(|u| u.player() == player && u.is_supply_center())
+            .find_map(|u| Some((u, w.supply_landing(player, unit, u.id())?)))
+            .unwrap();
+        let target = center.tiles().last().unwrap();
+        assert!(!center.occupies(to));
+        let defense = w
+            .units()
+            .find(|u| u.player() == player && u.placed_ammo().is_some())
+            .unwrap()
+            .pos();
+        let ally = w
+            .units()
+            .find(|u| crate::terminal::teammate(w, player, u.player()) && u.is_supply_center())
+            .unwrap()
+            .pos();
+        let before = game.save();
+        let mut state = client().state.unwrap();
+        state.game = game;
+        state.player = player;
+        let mut app = App::new(state);
+        app.selected = [unit].into();
+        assert!(right_click(&mut app, defense).is_err());
+        assert!(right_click(&mut app, ally).is_err());
+        assert!(app.inputs.is_empty());
+        right_click(&mut app, target)?;
+        assert_eq!(app.inputs, [Command::Move { unit, to }]);
+        app.key(KeyCode::Backspace)?;
+        app.shift = true;
+        right_click(&mut app, target)?;
+        assert_eq!(app.inputs, [Command::Move { unit, to: target }]);
+        app.key(KeyCode::Backspace)?;
+        app.shift = false;
+        right_click(&mut app, to)?;
+        assert_eq!(app.inputs, [Command::Move { unit, to }]);
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        Ok(())
+    }
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]

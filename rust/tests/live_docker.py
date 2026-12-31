@@ -26,8 +26,8 @@ FACTORY_LEGS = [*LEGS[:2], (2, 86)]
 TOWER_LEGS = [(0, 78), (3, 60), (2, 104)]
 # Start at tick 5. ED and LC launch under the second host at tick 300.
 # Host 2 restores power for the last 20 ticks of the UCS order. Host 1
-# lands the courier and hands off to host 0 partway through loading.
-COURIER_LEGS = ((0, 57), (3, 2), (2, 4), (1, 20), (0, 4))
+# lands the courier and host 0 completes the last 15 loading ticks.
+COURIER_LEGS = ((0, 57), (3, 2), (2, 4), (1, 20), (0, 3))
 
 
 @dataclass(frozen=True)
@@ -320,7 +320,7 @@ def installed_start(folder, container, wd, factory, towers, solar, courier):
         orders[0] = b"courier 697"
         orders[56] = b"power 697 off"
         orders[59] = b"power 697 on"
-        orders[63] = b"move 703 42 174"
+        orders[63] = b"supply 703 691"
         return Opening(terrain=("--mission", "Levels.wd", "aegeansea"),
                        options=("--load", start.name), tick=5,
                        legs=COURIER_LEGS, orders=tuple(orders))
@@ -450,7 +450,8 @@ if __name__ == "__main__":
             if args.courier:
                 production_checkpoint(Path(work), "courier_handoff")
                 print("ED and LC couriers launched at tick 300. UCS resumed its paid order "
-                      "and launched at tick 320. Loading resumed at 21/40 ticks and reached 500 rounds.")
+                      "and launched at tick 320. Supply center 691 resumed loading at 25/40 ticks "
+                      "and filled the courier with 500 rounds at tick 435.")
             if args.solar:
                 solar_checkpoint(Path(work))
                 print("Three batteries supplied 1,640 power per tick to 80 towers, "

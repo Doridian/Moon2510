@@ -75,6 +75,20 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Courier landing controls at rules 150
+
+- [The landing search](src/world/delivery.rs) uses the same service
+  priority as the tick loop. The terminal and the tactical view send
+  one normal move. Changes to power, traffic or the recipient's position
+  during flight can still interrupt delivery.
+- The [Aegean Sea test](tests/production_live.rs) now routes courier
+  703 to depot 691 through the terminal. With both Linux ARM64 and
+  emulated Linux x86-64, all four peers agreed across four host changes
+  including a partial load at tick 420 and a full one at 435.
+- All 483 Mac files matched the previous rules 150 build. Passed 1,339
+  headless tests, strict Clippy, 637 client tests and seven installed
+  courier and supply client tests.
+
 ### Vehicle ammunition at rules 150
 
 - [Factory launches](src/world/production/placed_test.rs) exhaust an ED

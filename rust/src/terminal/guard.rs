@@ -17,7 +17,7 @@ fn only_a_valid_batch_announces_the_final_guard_setting() -> Result<()> {
     let owner = Player(0);
     for invalid in ["guard", "guard yes", "guard 1 on", "guard off 2"] {
         assert_eq!(
-            parse_command(invalid, |_| None),
+            parse_command(invalid, |_| None, |_, _| None),
             Err("expected guard on or guard off")
         );
     }

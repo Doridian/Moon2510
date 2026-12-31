@@ -8,6 +8,51 @@ fn prompt(w: &World, viewer: Player) -> Result<String> {
 }
 
 #[test]
+fn supply_shortcut_resolves_owned_ids_to_a_single_move() {
+    let unit = UnitId::new(4).unwrap();
+    let target = UnitId::new(8).unwrap();
+    let to = Pos { x: 21, y: 23 };
+    let owned = |id| (id == unit || id == target).then_some(Pos { x: 8, y: 9 });
+    assert_eq!(
+        parse_command("supply 4 8", owned, |craft, site| {
+            assert_eq!((craft, site), (unit, target));
+            Some(to)
+        }),
+        Ok(Command::Move { unit, to })
+    );
+    for input in [
+        "supply",
+        "supply 4",
+        "supply 0 8",
+        "supply 4 -1",
+        "supply 4 8 9",
+    ] {
+        assert!(
+            parse_command(input, owned, |_, _| Some(to)).is_err(),
+            "{input}"
+        );
+    }
+    for input in ["supply 6 8", "supply 4 6"] {
+        assert_eq!(
+            parse_command(input, owned, |_, _| panic!("queried non-owned ID")),
+            Err("unknown player unit")
+        );
+    }
+}
+
+#[test]
+fn supply_masks_hidden_and_other_layer_ids() {
+    let w = tunnel_fixture();
+    let owner = Player(0);
+    let unknown = commands(&w, owner, "supply 1 9999").unwrap_err();
+    assert_eq!(unknown, "Command 1, unknown player unit");
+    // Unit 2 belongs to the player underground. Unit 3 is hidden by fog.
+    for input in ["supply 1 2", "supply 2 1", "supply 1 3", "supply 3 1"] {
+        assert_eq!(commands(&w, owner, input).unwrap_err(), unknown);
+    }
+}
+
+#[test]
 fn public_courier_reports_stock_target_and_elapsed_ticks() {
     let site = UnitId::new(26).unwrap();
     assert_eq!(courier_line(0, None), "COURIER LOAD 0/500");

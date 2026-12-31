@@ -164,15 +164,26 @@ impl World {
         {
             return None;
         }
+        self.service_at(aircraft.player, aircraft.pos, stock, Some(waiting))
+    }
+
+    fn service_at(
+        &self,
+        owner: Player,
+        pos: Pos,
+        stock: u16,
+        waiting: Option<&BTreeMap<UnitId, Pos>>,
+    ) -> Option<UnitId> {
         self.units()
-            .filter(|u| u.player == aircraft.player && (u.belt.is_some() || u.is_supply_center()))
+            .filter(|u| u.player == owner && (u.belt.is_some() || u.is_supply_center()))
             .filter_map(|site| {
                 if site.building().is_none()
-                    && (site.travel_progress != 0 || waiting.get(&site.id) != Some(&site.pos))
+                    && (site.travel_progress != 0
+                        || waiting.is_some_and(|before| before.get(&site.id) != Some(&site.pos)))
                 {
                     return None;
                 }
-                let distance = site.tiles().map(|tile| tile.distance(aircraft.pos)).min()?;
+                let distance = site.tiles().map(|tile| tile.distance(pos)).min()?;
                 if distance > 2 {
                     return None;
                 }
@@ -188,6 +199,46 @@ impl World {
             })
             .min()
             .map(|(_, _, id)| id)
+    }
+
+    /// Resolve the client's supply shortcut to a normal move. Prefer
+    /// the shortest trip, then the tile nearest the intended recipient.
+    /// A later turn can change reservations, power or service priority.
+    pub fn supply_landing(&self, player: Player, courier: UnitId, target: UnitId) -> Option<Pos> {
+        let craft = self.unit(courier)?;
+        let site = self.unit(target)?;
+        if craft.player != player || site.player != player {
+            return None;
+        }
+        let stock = self.courier_load(courier)?;
+        if !site.is_supply_center() && !site.can_receive_ammo(stock) {
+            return None;
+        }
+        let blocked: BTreeSet<_> = self
+            .units()
+            .filter(|u| u.layer == Layer::Surface && u.id != courier)
+            .flat_map(|u| self.known_reservations(player, u))
+            .collect();
+        let mut candidates = BTreeSet::new();
+        for tile in site.tiles() {
+            for y in tile.y.saturating_sub(2)..=tile.y.saturating_add(2) {
+                for x in tile.x.saturating_sub(2)..=tile.x.saturating_add(2) {
+                    let at = Pos { x, y };
+                    if self.standable(at) && self.visible(player, at) && !blocked.contains(&at) {
+                        candidates.insert((
+                            craft.pos.distance(at),
+                            site.closest_tile(at).distance(at),
+                            y,
+                            x,
+                        ));
+                    }
+                }
+            }
+        }
+        candidates.into_iter().find_map(|(_, _, y, x)| {
+            let at = Pos { x, y };
+            (self.service_at(player, at, stock, None) == Some(target)).then_some(at)
+        })
     }
 
     fn service_defenses(&mut self, waiting: &BTreeMap<UnitId, Pos>) {

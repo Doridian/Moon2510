@@ -286,6 +286,42 @@ fn restored_world(w: &World) -> World {
 }
 
 #[test]
+fn landing_uses_the_depot_edge_and_the_same_priority_as_service() {
+    let (mut w, unit, _) = opening(true);
+    let depot = w.unit_at(DEPOT).unwrap().id();
+    let gun = w.unit_at(TOWER).unwrap().id();
+    let enemy = w.unit_at(TARGET).unwrap().id();
+    let plane = UnitId::new(w.last_issued() + 1).unwrap();
+    w.issue(LC, Command::ProduceCourier { unit }).unwrap();
+    while w.tick() < 300 {
+        w.step().unwrap();
+    }
+    assert_eq!(w.supply_landing(LC, plane, depot), Some(EXIT));
+    assert_eq!(w.supply_landing(LC, plane, gun), None);
+    assert_eq!(w.supply_landing(Player(1), plane, depot), None);
+    assert_eq!(w.supply_landing(LC, unit, depot), None);
+    while w.tick() < 340 {
+        w.step().unwrap();
+    }
+    assert_eq!(w.supply_landing(LC, plane, depot), None);
+    assert_eq!(w.supply_landing(LC, plane, enemy), None);
+    assert_eq!(w.supply_landing(LC, plane, gun), Some(EXIT));
+    while w.tick() < 370 {
+        w.step().unwrap();
+    }
+    // Now there's room to top up. If the gun is short too, that
+    // request takes precedence at EXIT, so choose another clear tile.
+    while w.tick() < 391 && !w.unit(gun).unwrap().can_receive_ammo(World::COURIER_ROOM) {
+        w.step().unwrap();
+    }
+    let alt = w.supply_landing(LC, plane, depot).unwrap();
+    assert_ne!(alt, EXIT);
+    assert!(w.unit_at(alt).is_none());
+    assert!(w.visible(LC, alt));
+    assert!(alt.distance(TOWER) > 2);
+}
+
+#[test]
 fn losing_power_restarts_loading_and_takeoff_cancels_delivery() {
     let (mut w, unit, _) = opening(true);
     let depot = w.unit_at(DEPOT).unwrap().id();
@@ -452,6 +488,10 @@ fn reloading_twin_rockets_does_not_erase_the_last_volley_in_flight() {
 }
 
 fn interrupt_tank_service(w: &World, tank: UnitId, plane: UnitId) {
+    assert_eq!(
+        w.supply_landing(LC, plane, tank),
+        Some(w.unit(plane).unwrap().pos())
+    );
     let mut moving = w.clone();
     let to = Pos { x: 4, y: 2 };
     moving.issue(LC, Command::Move { unit: tank, to }).unwrap();

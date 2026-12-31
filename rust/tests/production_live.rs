@@ -141,7 +141,7 @@ fn courier_handoff() -> Result<(), Box<dyn std::error::Error>> {
         (1, 300, [20, 0, 0], 2),
         (2, 320, [0, 0, 0], 3),
         (3, 420, [0, 0, 0], 3),
-        (4, 440, [0, 0, 0], 3),
+        (4, 435, [0, 0, 0], 3),
     ] {
         let bytes = fs::read(folder.join(format!("{leg}-0.save")))?;
         let game = Session::restore(land.clone(), &bytes)?;
@@ -190,26 +190,34 @@ fn courier_handoff() -> Result<(), Box<dyn std::error::Error>> {
             if slot == 0 {
                 let plane = unit.id();
                 assert_eq!(plane.get(), 703);
-                let landing = Pos { x: 42, y: 174 };
+                let depot = w.unit_at(Pos { x: 41, y: 175 }).unwrap();
+                assert_eq!(depot.id().get(), 691);
+                assert!(depot.is_supply_center() && w.powered(depot.id()));
+                assert_eq!(depot.player(), unit.player());
+                // The first clear tile in row order among the six-step
+                // approaches to the north edge of this depot.
+                let landing = Pos { x: 38, y: 172 };
+                let resolved = w.supply_landing(unit.player(), plane, depot.id());
                 if tick == birth {
                     assert_eq!(unit.pos(), Pos { x: 42, y: 166 });
                     assert!(w.standable(landing) && w.unit_at(landing).is_none());
+                    assert_eq!(resolved, Some(landing));
                     continue;
                 }
-                let depot = w.unit_at(Pos { x: 41, y: 175 }).unwrap();
-                assert!(depot.is_supply_center() && w.powered(depot.id()));
-                assert_eq!(depot.player(), unit.player());
                 assert_eq!(unit.pos(), landing);
                 assert_eq!(unit.flight_phase(), Some(FlightPhase::Grounded));
                 assert_eq!(unit.command(), None);
-                // Eight ticks up, eight tiles at eight ticks each, eight
-                // down. Touchdown at tick 400 counts as the first tick.
+                // Eight ticks up, two straight steps at eight ticks each,
+                // four diagonal at eleven, eight down. Touchdown at tick
+                // 396 counts toward loading, so tick 435 completes it.
                 if tick == 420 {
-                    assert_eq!(w.courier_service(plane), Some((depot.id(), 21, 40)));
+                    assert_eq!(resolved, Some(landing));
+                    assert_eq!(w.courier_service(plane), Some((depot.id(), 25, 40)));
                     assert_eq!(w.courier_load(plane), Some(0));
                 } else {
                     assert_eq!(w.courier_service(plane), None);
                     assert_eq!(w.courier_load(plane), Some(500));
+                    assert_eq!(resolved, None);
                 }
             }
         }

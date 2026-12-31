@@ -3119,7 +3119,7 @@ impl super::App {
             selected.filter(|u| u.player() == player && world.is_airfield(u.id()))
         {
             format!(
-                "C COURIER {} CR / {} TICKS   LOAD AT SUPPLY CENTER",
+                "C COURIER {} CR / {} TICKS   RMB SUPPLY CENTER TO LOAD",
                 world.vehicle_cost(u.id()),
                 world.vehicle_ticks(u.id())
             )
@@ -3208,7 +3208,7 @@ impl super::App {
             help.push_str("   8 NEXT AA");
         }
         if courier.is_some() && !state.auto {
-            help.push_str("   S STOP   9 NEXT AIRCRAFT");
+            help.push_str("   SHIFT+RMB EXACT TILE   S STOP   9 NEXT AIRCRAFT");
         } else if !state.auto && self.placing.is_none() && self.orbital.is_none() {
             if self.advance.is_none() && state.game.objective() == crate::Objective::None {
                 help.push_str("   I NEXT IDLE");

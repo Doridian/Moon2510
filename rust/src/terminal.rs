@@ -1831,7 +1831,11 @@ fn read_at(
     {
         writeln!(
             out,
-            "Couriers launch empty. Use move COURIER_ID X Y to land on a clear tile within 2 tiles of the target, including diagonals."
+            "Couriers launch empty. Use supply COURIER_ID TARGET_ID for one move to a clear landing tile near your supply center, depleted tower or vehicle."
+        )?;
+        writeln!(
+            out,
+            "The courier will not follow a moving target. Use move COURIER_ID X Y to choose a tile within 2 tiles, including diagonals."
         )?;
         writeln!(
             out,
@@ -2003,7 +2007,8 @@ fn orbital_name(building: Orbital) -> &'static str {
 
 fn parse_command(
     input: &str,
-    owned_position: impl FnOnce(UnitId) -> Option<Pos>,
+    owned_position: impl Fn(UnitId) -> Option<Pos>,
+    supply_landing: impl FnOnce(UnitId, UnitId) -> Option<Pos>,
 ) -> Result<Command, &'static str> {
     let id = |s: &str| {
         s.parse()
@@ -2086,6 +2091,17 @@ fn parse_command(
             ["dispatch", unit] => Command::Dispatch { unit: id(unit)? },
             ["build", unit] => Command::Produce { unit: id(unit)? },
             ["courier", unit] => Command::ProduceCourier { unit: id(unit)? },
+            ["supply", unit, target] => {
+                let unit = id(unit)?;
+                let target = id(target)?;
+                if owned_position(unit).is_none() || owned_position(target).is_none() {
+                    return Err("unknown player unit");
+                }
+                let to = supply_landing(unit, target)
+                    .ok_or("no supply landing available. Check the courier's load, target and nearby clear tiles")?;
+                Command::Move { unit, to }
+            }
+            ["supply", ..] => return Err("expected supply COURIER_ID TARGET_ID"),
             ["attack", unit, target] => Command::Attack {
                 unit: id(unit)?,
                 target: id(target)?,
@@ -2183,7 +2199,7 @@ fn commands_on(
     if line.is_empty() {
         return Ok(Vec::new());
     }
-    // Anchor hold to the confirmed tile, even after an earlier order in this batch.
+    // Resolve hold and supply against the confirmed map, including in a batch.
     let owned_position = |id| {
         world
             .unit(id)
@@ -2201,7 +2217,10 @@ fn commands_on(
                 "Each turn allows up to {ORDERS_PER_MACHINE} commands"
             ));
         }
-        let order = parse_command(text, owned_position).map_err(|e| format!("Command {n}, {e}"))?;
+        let order = parse_command(text, owned_position, |unit, target| {
+            world.supply_landing(player, unit, target)
+        })
+        .map_err(|e| format!("Command {n}, {e}"))?;
         // The recycling lesson encodes an immediate scripted sale as Produce.
         let order = match order {
             Command::Sell {
@@ -3172,11 +3191,13 @@ pub(crate) fn armed_products() -> crate::Result<(World, [UnitId; 3])> {
     Ok((w, products))
 }
 
-/// Start a UCS courier loading on Aegean Sea, with both ally and enemy
-/// observers. Both front ends exercise real movement and landing.
+/// An empty UCS courier on Aegean Sea with ally and enemy observers.
 #[cfg(test)]
-pub(crate) fn loading_courier() -> crate::Result<(World, UnitId)> {
-    let mut w = placed_solar_fixture()?.world().clone();
+pub(crate) fn empty_courier() -> crate::Result<(crate::Session, UnitId)> {
+    use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
+    let mut game = placed_solar_fixture()?;
+    let mut host = Host::new(4)?;
+    let w = game.world();
     let owner = Player(0);
     let unit = w
         .units()
@@ -3185,37 +3206,46 @@ pub(crate) fn loading_courier() -> crate::Result<(World, UnitId)> {
         .id();
     let (price, ticks) = w.courier_terms(unit).unwrap();
     if price > w.credits(owner) {
-        w.issue(
-            Player(2),
-            Command::Give {
-                to: owner,
-                amount: price - w.credits(owner),
-            },
-        )?;
+        let mut ally = OrderSource::new(MachineId(2), OrderNo(0))?;
+        assert!(host.submit(ally.issue(Command::Give {
+            to: owner,
+            amount: price - w.credits(owner),
+        })?)?);
     }
-    w.issue(owner, Command::ProduceCourier { unit })?;
-    for _ in 0..ticks {
-        w.step()?;
+    game.advance(host.seal()?)?;
+    let launch = game.world().tick() + u64::from(ticks);
+    let mut buyer = OrderSource::new(MachineId(owner.0), OrderNo(0))?;
+    assert!(host.submit(buyer.issue(Command::ProduceCourier { unit })?)?);
+    while game.world().tick() < launch {
+        game.advance(host.seal()?)?;
     }
+    let w = game.world();
     let courier = w.units().find(|u| w.placed_courier(u.id())).unwrap().id();
     assert_eq!(w.courier_load(courier), Some(0));
+    Ok((game, courier))
+}
+
+/// Both front ends exercise movement, landing and loading.
+#[cfg(test)]
+pub(crate) fn loading_courier() -> crate::Result<(World, UnitId)> {
+    let (game, courier) = empty_courier()?;
+    let mut w = game.world().clone();
+    let owner = w.unit(courier).unwrap().player();
     let from = w.unit(courier).unwrap().pos();
-    let to = w
+    let (target, to) = w
         .units()
-        .filter(|u| u.player() == owner && u.is_supply_center() && w.powered(u.id()))
-        .flat_map(Unit::tiles)
-        .flat_map(|p| {
-            (p.y.saturating_sub(2)..=p.y + 2)
-                .flat_map(move |y| (p.x.saturating_sub(2)..=p.x + 2).map(move |x| Pos { x, y }))
-        })
-        .filter(|&at| w.standable(at) && !w.units().any(|u| u.occupies(at)))
-        .min_by_key(|at| at.x.abs_diff(from.x) + at.y.abs_diff(from.y))
+        .filter(|u| u.player() == owner && u.is_supply_center())
+        .filter_map(|u| Some((u.id(), w.supply_landing(owner, courier, u.id())?)))
+        .min_by_key(|(_, at)| at.x.abs_diff(from.x) + at.y.abs_diff(from.y))
         .unwrap();
-    let order = format!("move {} {} {}", courier.get(), to.x, to.y);
-    w.issue(owner, commands(&w, owner, &order).unwrap()[0])?;
+    let order = format!("supply {} {}", courier.get(), target.get());
+    let orders = commands(&w, owner, &order).unwrap();
+    assert_eq!(orders, [Command::Move { unit: courier, to }]);
+    w.issue(owner, orders[0])?;
     for _ in 0..1000 {
         w.step()?;
-        if w.courier_service(courier).is_some() {
+        if let Some((site, _, _)) = w.courier_service(courier) {
+            assert_eq!(site, target);
             return Ok((w, courier));
         }
     }
@@ -3277,7 +3307,7 @@ mod tests {
     use moon2510::land::Land;
 
     fn command(input: &str) -> Result<Command, &'static str> {
-        parse_command(input, |_| None)
+        parse_command(input, |_| None, |_, _| None)
     }
 
     fn duel_results(mut w: World, a: UnitId, b: UnitId) -> crate::Result<Vec<String>> {
@@ -5238,6 +5268,7 @@ mod tests {
             ] {
                 assert_eq!(view.contains(hint), own);
             }
+            assert!(!view.contains("supply COURIER_ID TARGET_ID"));
             if map == 7 {
                 assert_eq!(
                     view.matches("MAIN 100/100   AA 100/100").count(),

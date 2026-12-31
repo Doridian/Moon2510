@@ -189,7 +189,12 @@ opening 600 credits fall short. **X** cancels and refunds the purchase.
 LC shares one queue between vehicles and couriers. Empty the vehicle
 queue and disable repeat before ordering a courier.
 
-Land the courier on a clear tile within two tiles of your powered
+Select one courier and right-click your supply center, depleted defense
+or vehicle. In the terminal use `supply COURIER_ID TARGET_ID`. This
+sends a single move to a visible clear landing tile. It does not follow
+a moving target. Shift keeps the normal waypoint controls.
+
+You can also land manually on a clear tile within two tiles of your powered
 supply center. Keep it idle for 40 ticks to load 500 rounds. Then land
 within two tiles of a depleted defense or factory-built vehicle. Keep
 both stationary for 30 ticks to transfer ammunition. A vehicle can
@@ -2930,8 +2935,8 @@ The test uses the same two local archives as Mare Nectaris.
 Run `python3 -I tests/live_docker.py --courier "$WD"` to verify ED
 and LC launches at tick 300 and UCS at tick 320 after a power cut.
 The four peers change hosts four times. UCS lands beside its supply
-center and hands off at 21 of 40 loading ticks. The last host checks
-the full 500 rounds at tick 440.
+center using `supply 703 691` and hands off at 25 of 40 loading ticks.
+The last host checks the full 500 rounds at tick 435.
 
 Run `python3 -I tests/live_docker.py --solar "$WD"` to use the three
 local update archives too. This match starts at tick 7,300 after dark.
