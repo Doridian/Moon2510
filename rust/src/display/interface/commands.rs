@@ -755,6 +755,60 @@ mod tests {
     }
 
     #[test]
+    fn cancelling_the_last_order_during_a_launch_clears_repeat_and_refund() -> Result<()> {
+        let mut app = client();
+        let state = app.state.as_ref().unwrap();
+        let unit = state
+            .game
+            .world()
+            .units()
+            .find(|u| u.player() == state.player && u.is_factory())
+            .unwrap()
+            .id();
+        app.selected = [unit].into();
+        for key in [KeyB, KeyB, KeyV] {
+            app.key(key)?;
+        }
+        for _ in 0..4 {
+            app.submit()?;
+        }
+        let state = app.state.as_ref().unwrap();
+        let displayed = app.visible_world(state);
+        let confirmed = state.game.world();
+        assert_eq!(displayed.unit(unit).unwrap().production(), Some((2, 4)));
+        assert_eq!(confirmed.unit(unit).unwrap().production(), Some((1, 20)));
+        let saved = state.game.save();
+        assert_eq!(app.queue_preview(unit, 2).total, 2);
+        click(&mut app, 2, KeyX)?;
+        assert_eq!(refund(&app, 0), None);
+        assert!(!pressed(&app, 3));
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(
+            app.planned_queue_line(app.visible_world(state), state.player, unit, None)
+                .as_deref(),
+            Some("PLAN EMPTY")
+        );
+        click(&mut app, 3, KeyV)?;
+        assert_eq!(
+            app.inputs.last(),
+            Some(&Command::RepeatProduction {
+                unit,
+                enabled: true
+            })
+        );
+        app.key(Backspace)?;
+        app.key(Backspace)?;
+        assert!(pressed(&app, 3));
+        assert_eq!(app.queue_preview(unit, 2).total, 2);
+        app.key(KeyX)?;
+        app.show_frame(TICKS_PER_TURN);
+        assert_eq!(refund(&app, 0), None);
+        assert!(!pressed(&app, 3));
+        assert_eq!(saved, app.state.as_ref().unwrap().game.save());
+        Ok(())
+    }
+
+    #[test]
     fn paused_purchases_and_refunds_use_the_last_free_queue_slot() -> Result<()> {
         let mut app = client();
         let state = app.state.as_ref().unwrap();
@@ -1036,6 +1090,15 @@ mod tests {
             let mut app = App::new(state);
             app.selected = [id].into();
             let slot = usize::from(!airfield);
+            let courier_tip = |app: &App| {
+                let state = app.state.as_ref().unwrap();
+                let grid = app.dock_grid(state);
+                let choice = grid.0[slot].as_ref().unwrap();
+                assert_eq!(choice.key, KeyC);
+                let [action, _] = tooltip::explain(app, state, choice).unwrap();
+                action
+            };
+            assert!(courier_tip(&app).contains("Queue 0/1"));
             if short > 0 {
                 blocked(&app, slot, KeyC, &format!("Need {short} more"));
                 assert!(app.key(KeyC).is_err());
@@ -1060,13 +1123,16 @@ mod tests {
                 click(&mut app, 3, KeyV)?;
                 click(&mut app, 0, KeyB)?;
                 blocked(&app, slot, KeyC, "empty queue");
+                assert!(courier_tip(&app).contains("Ground queue 1/5"));
                 assert_eq!(refund(&app, 0), Some(ground));
                 assert_eq!(refund(&app, slot), None);
                 click(&mut app, 2, KeyX)?;
                 assert_eq!(refund(&app, 0), None);
+                assert!(courier_tip(&app).contains("Queue 0/1"));
             }
             click(&mut app, slot, KeyC)?;
             blocked(&app, slot, KeyC, "Courier in production");
+            assert!(courier_tip(&app).contains("Queue 1/1"));
             assert_eq!(refund(&app, slot), Some(price));
             if !airfield {
                 blocked(&app, 0, KeyB, "Courier in production");
@@ -1075,6 +1141,7 @@ mod tests {
             }
             click(&mut app, 2, KeyX)?;
             assert_eq!(refund(&app, slot), None);
+            assert!(courier_tip(&app).contains("Queue 0/1"));
             click(&mut app, slot, KeyC)?;
             assert_eq!(refund(&app, slot), Some(price));
         }

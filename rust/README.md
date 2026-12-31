@@ -2749,7 +2749,13 @@ one job five ticks into a 20-tick build, **B** then **X** adds and
 cancels a second job. **Keep 5/20** means the original job survives.
 **X** then **B** refunds the first job and buys a new one. **Restart
 0/20** warns that you lose all five ticks. The first line shows the
-confirmed state until you submit the turn.
+displayed state until you submit the turn.
+
+If a vehicle launches during the turn animation, an accepted purchase
+or refund counts the paid jobs remaining at the turn boundary. The
+next vehicle starts with a fresh progress bar. Undo all edits to return
+to the displayed queue. A courier uses the whole line, so its tooltip
+shows one slot or the ground orders you need to clear.
 
 **Auto** (V) buys one vehicle whenever the queue is empty and power,
 credits and unit capacity allow. Manual orders go first. If two idle

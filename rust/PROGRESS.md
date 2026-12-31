@@ -79,6 +79,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Editing a factory queue during launch at rules 153
+
+Reproduced a spurious 100-credit refund and incorrect Auto toggle by
+buying twice, enabling repeat, then cancelling at displayed tick 16
+of confirmed tick 20. The [queue planner](src/display/scene/builders.rs)
+now bases edits on the owned queue that actually receives them. Undo
+and unrelated sites continue to follow the displayed frame. The courier
+tip distinguishes one exclusive slot from a blocking ground queue.
+Thirty-four focused tests, three installed checks and strict Clippy
+passed. Simulation rules and the protocol are unchanged.
+
 ### Smaller multiplayer rosters at rules 153
 
 [Fetching a host](src/host_settings.rs) clears the local preview seat

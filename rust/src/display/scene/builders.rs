@@ -114,6 +114,7 @@ pub(in crate::display) struct QueuePlan {
     pub(in crate::display) pending: usize,
     pub(in crate::display) cancelled: usize,
     pub(in crate::display) lost_head: bool,
+    pub(in crate::display) next_head: bool,
     pub(in crate::display) repeat: Option<bool>,
 }
 
@@ -661,11 +662,36 @@ impl App {
         )
     }
 
+    // An accepted edit applies after the whole turn, even if an earlier
+    // frame still shows a vehicle that has already left the queue. Keep
+    // untouched sites, observers and undo on the displayed frame.
+    fn edited_queue(&self, id: UnitId) -> Option<(usize, bool)> {
+        let state = self.state.as_ref()?;
+        let confirmed = state.game.world();
+        let displayed = self.visible_world(state);
+        if displayed.tick() == confirmed.tick()
+            || !self.inputs.iter().any(|&input| {
+                matches!(input,
+                Command::Produce { unit } | Command::ProduceCourier { unit }
+                | Command::CancelProduction { unit } if unit == id)
+            })
+        {
+            return None;
+        }
+        let owned = |site: &&Unit| site.player() == state.player;
+        let (before, left) = displayed.unit(id).filter(owned)?.production()?;
+        let (after, remaining) = confirmed.unit(id).filter(owned)?.production()?;
+        // Repeat can replace the head without changing the queue count.
+        Some((usize::from(after), before != after || remaining > left))
+    }
+
     // X switches off repeat only when it empties the queue. Apply gestures
     // in order so a later purchase doesn't quietly switch it on again.
     pub(in crate::display) fn queue_preview(&self, id: UnitId, queued: usize) -> QueuePlan {
+        let (queued, next_head) = self.edited_queue(id).unwrap_or((queued, false));
         let mut plan = QueuePlan {
             total: queued,
+            next_head,
             ..QueuePlan::default()
         };
         for &cmd in &self.inputs {
@@ -721,7 +747,7 @@ impl App {
             };
             let (action, done) = if plan.lost_head {
                 ("RESTART", 0)
-            } else if queued == 0 {
+            } else if plan.next_head || queued == 0 {
                 ("START", 0)
             } else {
                 ("KEEP", ticks.saturating_sub(left))

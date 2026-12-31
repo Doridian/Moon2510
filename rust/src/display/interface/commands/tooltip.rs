@@ -252,6 +252,18 @@ fn describe(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
     })
 }
 
+// A mixed factory can take several ground orders or one exclusive courier.
+// When ground work blocks C, identify the queue that must be cleared.
+fn queue_text(key: KeyCode, making_courier: bool, total: usize) -> String {
+    if making_courier || key == KeyCode::KeyC && total == 0 {
+        format!("Queue {total}/1")
+    } else if key == KeyCode::KeyC {
+        format!("Ground queue {total}/{QUEUE_LIMIT}")
+    } else {
+        format!("Queue {total}/{QUEUE_LIMIT}")
+    }
+}
+
 fn producer(
     app: &App,
     state: &Match,
@@ -309,15 +321,8 @@ fn producer(
         ));
     }
     let balance = app.available(world, state.player);
-    let limit = if world.is_airfield(id) || making_courier {
-        1
-    } else {
-        usize::from(QUEUE_LIMIT)
-    };
-    let stats = format!(
-        "{ticks} ticks   Queue {}/{limit}   {balance} credits available",
-        plan.total
-    );
+    let queue = queue_text(choice.key, making_courier, plan.total);
+    let stats = format!("{ticks} ticks   {queue}   {balance} credits available");
     let advice = if paused {
         "Production paused. U resumes all queues."
     } else if choice.key == KeyC {
@@ -346,6 +351,15 @@ mod tests {
         let grid = app.dock_grid(state);
         let choice = grid.0.iter().flatten().find(|v| v.key == key)?;
         explain(app, state, choice)
+    }
+
+    #[test]
+    fn mixed_factory_tooltip_distinguishes_the_exclusive_courier_from_ground_work() {
+        assert_eq!(queue_text(KeyB, false, 0), "Queue 0/5");
+        assert_eq!(queue_text(KeyC, false, 0), "Queue 0/1");
+        assert_eq!(queue_text(KeyC, false, 3), "Ground queue 3/5");
+        assert_eq!(queue_text(KeyC, true, 1), "Queue 1/1");
+        assert_eq!(queue_text(KeyB, true, 1), "Queue 1/1");
     }
 
     #[test]

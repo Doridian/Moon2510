@@ -131,7 +131,7 @@ impl App {
         {
             status.insert_str(0, "PLAN  ");
         }
-        let retained = queued > 0 && !plan.lost_head;
+        let retained = queued > 0 && !plan.lost_head && !plan.next_head;
         let done = if retained {
             ticks.saturating_sub(left)
         } else {
@@ -375,6 +375,40 @@ mod tests {
         assert!(new.lines[2].contains("AUTO OFF"));
         assert_eq!(new.progress.unwrap().done, 0);
         assert_eq!(saved, app.state.as_ref().unwrap().game.save());
+        Ok(())
+    }
+
+    #[test]
+    fn next_vehicle_never_inherits_the_launching_vehicles_progress() -> crate::Result<()> {
+        let mut app = client();
+        let state = app.state.as_ref().unwrap();
+        let unit = state
+            .game
+            .world()
+            .units()
+            .find(|u| u.is_factory() && u.player() == state.player)
+            .unwrap()
+            .id();
+        app.selected = [unit].into();
+        app.key(KeyB)?;
+        app.key(KeyB)?;
+        for _ in 0..4 {
+            app.submit()?;
+        }
+        let original = read(&app, unit);
+        assert_eq!(original.progress.unwrap().done, 16);
+        app.key(KeyB)?;
+        let changed = read(&app, unit);
+        assert_eq!(changed.queue.unwrap().count, 2);
+        assert_eq!(changed.lines[1], "PLAN START 0/20 TICKS");
+        assert_eq!(changed.progress.unwrap().done, 0);
+        app.key(Backspace)?;
+        assert_eq!(read(&app, unit).lines, original.lines);
+        app.key(KeyX)?;
+        let empty = read(&app, unit);
+        assert_eq!(empty.lines[1], "PLAN EMPTY");
+        assert!(empty.lines[3].contains("COST"));
+        assert_eq!(empty.progress.unwrap().done, 0);
         Ok(())
     }
 

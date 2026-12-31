@@ -114,6 +114,11 @@ The [C++ queue controls](../src/pages.cpp#L2828) let the player right-click
 to cancel. In Rust a right-click uses the existing X action only when
 the displayed queue and pending orders match that product. The confirmed
 turn still decides whether the order has already launched.
+Rust used to apply an accepted refund to the earlier displayed queue.
+A launch between that frame and the confirmed tick could leave a second
+refund lit and reverse the next Auto command. The plan now starts at
+the confirmed queue for a site with an accepted edit. Pending display
+progress never carries over to a new head.
 
 ## Large group selection at rules 153
 
