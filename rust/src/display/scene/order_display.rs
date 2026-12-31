@@ -4,8 +4,9 @@ use super::{
 };
 use crate::display::App;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(in crate::display) enum OrderDisplay {
+    #[default]
     Selection,
     All,
     Off,

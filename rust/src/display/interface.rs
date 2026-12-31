@@ -88,6 +88,7 @@ pub(super) struct Dock {
     pub menu: bool,
     pub diagnostic: bool,
     pub no_tips: bool,
+    pub hide_compass: bool,
     pub system_cursor: bool,
     pub portrait_stats: bool,
     resume: bool,
@@ -103,6 +104,7 @@ impl Default for Dock {
             menu: false,
             diagnostic: false,
             no_tips: false,
+            hide_compass: false,
             system_cursor: false,
             portrait_stats: false,
             resume: false,
@@ -469,7 +471,7 @@ impl App {
         } else {
             label(c, [465., c.h - 30., w, 28.], info, GOLD);
         }
-        if let Some(ui) = &self.interface
+        if let Some(ui) = c.compass_interface()
             && let [base, needle, ..] = ui.compass[..]
         {
             let perspective =
@@ -631,16 +633,19 @@ impl Canvas {
         ([self.w - 60., 56.], 42.)
     }
 
+    // Rendering and picking must release this area in the same frame.
+    fn compass_interface(&self) -> Option<&Interface> {
+        if self.no_hud || self.dock?.hide_compass {
+            return None;
+        }
+        self.interface.as_deref().filter(|ui| ui.compass.len() >= 2)
+    }
+
     // The needle rotates within this square. Keep a stable input boundary
     // as the camera tilts and only reserve it while the art is visible.
     pub(super) fn over_compass(&self, point: [f32; 2]) -> bool {
         let ([x, y], r) = self.compass_geometry();
-        self.dock.is_some()
-            && self
-                .interface
-                .as_ref()
-                .is_some_and(|ui| ui.compass.len() >= 2)
-            && inside([x - r, y - r, 2. * r, 2. * r], point)
+        self.compass_interface().is_some() && inside([x - r, y - r, 2. * r, 2. * r], point)
     }
 
     pub(super) fn attach_interface(&mut self, ui: &Arc<Interface>) {

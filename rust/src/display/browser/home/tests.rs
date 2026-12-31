@@ -173,13 +173,14 @@ fn installed_main_menu_sixteen_builders_keep_their_preview_on_return() -> Result
 #[test]
 #[ignore = "set MOON_WD to the installed WDFiles directory"]
 fn installed_main_menu_replay_controls_and_profile_hitboxes() -> Result<()> {
+    use crate::display::{art::HealthBars, scene::OrderDisplay};
     use KeyCode::*;
     let mut home = super::Home::new(std::env::var("MOON_WD")?)?;
     home.name = "Sample".into();
     home.prefs = Preferences::default();
     press(&mut home, KeyO);
     let last = home.settings_count() - 1;
-    assert_eq!(last, 11 + usize::from(cfg!(feature = "sound")));
+    assert_eq!(last, 14 + usize::from(cfg!(feature = "sound")));
     for (w, h) in [(1200, 740), (1024, 768), (1920, 1080), (2560, 1080)] {
         let c = Canvas::new(w, h);
         for i in 0..=last {
@@ -201,11 +202,25 @@ fn installed_main_menu_replay_controls_and_profile_hitboxes() -> Result<()> {
     press(&mut home, ArrowLeft);
     assert!(!home.prefs.edge_scroll);
     press(&mut home, ArrowRight);
+    let scaled = Canvas::new(2400, 1480);
+    let [x, y, w, h] = Preferences::rect(&scaled, last - 4);
+    let point = [x + w / 2., y + h / 2.].map(|n| n * scaled.scale);
+    home.apply(home.click(&scaled, point).unwrap());
+    assert!(home.prefs.hide_compass);
+    press(&mut home, ArrowDown);
+    press(&mut home, ArrowRight);
+    assert_eq!(home.prefs.order_display, OrderDisplay::All);
+    press(&mut home, Tab);
+    press(&mut home, Enter);
+    assert_eq!(home.prefs.health_bars, HealthBars::Damaged);
     render(&home, "profile-settings")?;
     press(&mut home, Escape);
     crate::display::watch_test::replay("menu", |mut app, saves| {
         home.configure(&mut app);
         assert!(app.edge.enabled);
+        assert!(app.dock.hide_compass);
+        assert_eq!(app.order_display, OrderDisplay::All);
+        assert_eq!(app.health_bars, HealthBars::Damaged);
         assert!(app.interface.is_some());
         app.submit()?;
         let mut c = gpu::board_canvas();

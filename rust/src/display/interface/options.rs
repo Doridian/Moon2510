@@ -15,6 +15,7 @@ enum Setting {
     Tips,
     Cursor,
     Edge,
+    Compass,
     #[cfg(feature = "sound")]
     Volume,
     Back,
@@ -30,6 +31,7 @@ const ROWS: &[Setting] = &[
     Setting::Tips,
     Setting::Cursor,
     Setting::Edge,
+    Setting::Compass,
     #[cfg(feature = "sound")]
     Setting::Volume,
     Setting::Back,
@@ -103,6 +105,7 @@ impl App {
                 },
             ),
             Setting::Edge => ("Edge scrolling", toggle(self.edge.enabled)),
+            Setting::Compass => ("Compass", toggle(!self.dock.hide_compass)),
             #[cfg(feature = "sound")]
             Setting::Volume => ("Sound effects", "No sound files"),
             Setting::Back => ("Esc   Back", ""),
@@ -210,6 +213,7 @@ impl App {
             Setting::Tips => self.dock.no_tips = !self.dock.no_tips,
             Setting::Cursor => self.dock.system_cursor = !self.dock.system_cursor,
             Setting::Edge => self.edge.enabled = !self.edge.enabled,
+            Setting::Compass => self.dock.hide_compass = !self.dock.hide_compass,
             #[cfg(feature = "sound")]
             Setting::Volume => {
                 let volume = self.sound.as_ref().map_or(0, |sound| sound.volume());
@@ -341,6 +345,7 @@ mod tests {
                 Setting::Tips,
                 Setting::Cursor,
                 Setting::Edge,
+                Setting::Compass,
             ] {
                 click(&mut app, setting)?;
                 assert_eq!(app.options, Some(index(setting)));
@@ -353,7 +358,7 @@ mod tests {
             assert_eq!(app.health_bars, crate::display::art::HealthBars::Context);
             app.options_key(ArrowLeft)?;
             assert_eq!(app.health_bars, crate::display::art::HealthBars::Hidden);
-            assert!(app.dock.system_cursor && app.edge.enabled);
+            assert!(app.dock.system_cursor && app.edge.enabled && app.dock.hide_compass);
             app.notice = Some("Device unavailable\n".repeat(16));
             app.draw_options(&mut c, [0., 0.]);
             assert!(c.vertices[..6].iter().all(|v| v.color[3] == 0.62));

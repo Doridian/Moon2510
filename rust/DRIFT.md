@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## HUD preferences at rules 153
+
+Like the [C++ compass preference](../src/options.cpp#L1171), Rust can
+hide the compass. The same switch releases its hit area. In Rust,
+Home settings persist in version 4 of the local profile file. Older
+files remain readable. Health bar and order marker modes stay local
+to each machine, including when playing back a recording.
+
 ## Layer and view icons at rules 153
 
 The [C++ bar](../src/panels.cpp#L575) uses looks 26 and 29 for tunnels
@@ -307,7 +315,7 @@ for tunnels, map, panel and views, plus text with keyboard shortcuts in a fixed
 grid. Purchase and construction hints account for planned costs and
 power changes. Final validation stays with the order handler. A short
 drag from the board cannot activate a bar control on release. The
-compass reserves a fixed square, including on inclined terrain.
+compass reserves a fixed square while visible, even on inclined terrain.
 
 A guest can pick from the last fetched list of open seats. Admission
 still checks the host's current roster. Rust uses explicit refresh.

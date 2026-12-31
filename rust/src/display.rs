@@ -304,7 +304,7 @@ impl App {
             terrain: None,
             model: None,
             symbols_only: false,
-            order_display: scene::OrderDisplay::Selection,
+            order_display: scene::OrderDisplay::default(),
             health_bars: art::HealthBars::default(),
             replay_hud_hidden: false,
             factory_keys: BTreeMap::new(),

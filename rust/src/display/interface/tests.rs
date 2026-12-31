@@ -42,6 +42,38 @@ fn layer_and_views_icons_preserve_queued_orders_and_use_the_active_layer() -> Re
 }
 
 #[test]
+#[ignore = "set MOON_WD to the installed WDFiles directory"]
+fn installed_compass_option_releases_drawing_and_mouse_input_together() -> Result<()> {
+    let data = crate::archive(std::env::var("MOON_WD")?)?;
+    let mut app = crate::display::tests::client();
+    let before = app.state.as_ref().unwrap().game.save();
+    for scheme in ["EDsolid", "UCSsolid", "LC"] {
+        app.interface = Some(Arc::new(Interface::load(&data, scheme)?));
+        for (width, height) in [(600, 370), (1920, 1080), (900, 1400)] {
+            let size = PhysicalSize::new(width, height);
+            let layout = Canvas::new(width, height);
+            let (center, radius) = layout.compass_geometry();
+            app.cursor = center.map(|p| p * layout.scale);
+            let mut counts = Vec::new();
+            for hidden in [false, true, false] {
+                app.dock.hide_compass = hidden;
+                let state = app.state.as_ref().unwrap();
+                let (mut c, view, cursor) = app.pointer(size, app.visible_world(state));
+                assert_eq!(view.on_board(&c, cursor), hidden);
+                assert!(!c.over_compass([center[0] - radius - 1., center[1]]));
+                app.draw_dock(&mut c, state, [f32::NAN; 2], None);
+                counts.push(c.vertices.len());
+            }
+            // The two textured quads disappear, then return unchanged.
+            assert_eq!(counts[0], counts[1] + 12);
+            assert_eq!(counts[0], counts[2]);
+        }
+    }
+    assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+    Ok(())
+}
+
+#[test]
 #[ignore = "installed assets and an offscreen GPU"]
 fn installed_skirmish_dock_draw_and_pick() -> Result<()> {
     let dir = std::env::var("MOON_WD")?;

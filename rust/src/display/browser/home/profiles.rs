@@ -3,7 +3,10 @@
 //! in 30-degree steps and ASCII name. A little-endian CRC covers it all.
 //! Version 2 uses the six previously reserved flag bits for display choices.
 //! Version 3 inserts an edge scrolling flag before each name.
+//! Version 4 also stores hide compass, order display and health bars in
+//! bits 1, 2-3 and 4-5 of that byte. Bits 6-7 remain reserved.
 use super::Preferences;
+use crate::display::{art::HealthBars, scene::OrderDisplay};
 use crate::{Result, recovery_file::write_new};
 use std::{
     fs,
@@ -13,7 +16,7 @@ use std::{
 
 const FILE: &str = "moon2510.profile";
 const MAGIC: &[u8] = b"Moon2510Profile";
-const VERSION: u8 = 3;
+const VERSION: u8 = 4;
 const LIMIT: usize = 8;
 const NAME: usize = 24;
 const MAX_BYTES: usize = MAGIC.len() + 2 + LIMIT * (5 + NAME) + 4;
@@ -52,12 +55,23 @@ fn encode(entries: &[Entry]) -> Vec<u8> {
             | (u8::from(p.hide_panel) << 5)
             | (u8::from(p.no_tips) << 6)
             | (u8::from(p.system_cursor) << 7);
+        let orders = match p.order_display {
+            OrderDisplay::Selection => 0,
+            OrderDisplay::All => 1,
+            OrderDisplay::Off => 2,
+        };
+        let bars = match p.health_bars {
+            HealthBars::Context => 0,
+            HealthBars::Damaged => 1,
+            HealthBars::Owned => 2,
+            HealthBars::Hidden => 3,
+        };
         bytes.extend([
             name.len() as u8,
             flags,
             p.style as u8,
             (p.yaw / 30) as u8,
-            u8::from(p.edge_scroll),
+            u8::from(p.edge_scroll) | (u8::from(p.hide_compass) << 1) | (orders << 2) | (bars << 4),
         ]);
         bytes.extend(name.as_bytes());
     }
@@ -77,14 +91,27 @@ fn decode(bytes: &[u8]) -> Option<Vec<Entry>> {
     let mut entries: Vec<Entry> = Vec::new();
     for _ in 0..count {
         let (&[len, flags, style, yaw], data) = rest.split_first_chunk::<4>()?;
-        let (edge_scroll, data) = if version >= 3 {
-            match data.split_first()? {
-                (&0, name) => (false, name),
-                (&1, name) => (true, name),
-                _ => return None,
-            }
+        let (&hud, data) = if version >= 3 {
+            data.split_first()?
         } else {
-            (false, data)
+            (&0, data)
+        };
+        if version == 3 && hud > 1 {
+            return None;
+        }
+        let order_display = match (hud >> 2) & 3 {
+            0 => OrderDisplay::Selection,
+            1 => OrderDisplay::All,
+            2 => OrderDisplay::Off,
+            _ => return None,
+        };
+        // Reject reserved bits along with unknown health bar modes.
+        let health_bars = match hud >> 4 {
+            0 => HealthBars::Context,
+            1 => HealthBars::Damaged,
+            2 => HealthBars::Owned,
+            3 => HealthBars::Hidden,
+            _ => return None,
         };
         let (raw, next) = data.split_at_checked(usize::from(len))?;
         let name = std::str::from_utf8(raw).ok()?;
@@ -111,7 +138,10 @@ fn decode(bytes: &[u8]) -> Option<Vec<Entry>> {
                 hide_panel: flags & 32 != 0,
                 no_tips: flags & 64 != 0,
                 system_cursor: flags & 128 != 0,
-                edge_scroll,
+                edge_scroll: hud & 1 != 0,
+                hide_compass: hud & 2 != 0,
+                order_display,
+                health_bars,
             },
         ));
         rest = next;
@@ -253,7 +283,7 @@ mod tests {
         // Even when every preference is identical, the file version changed.
         profiles.save("A", &first)?;
         let upgraded = fs::read(&path)?;
-        assert!(upgraded.starts_with(b"Moon2510Profile\x03"));
+        assert!(upgraded.starts_with(b"Moon2510Profile\x04"));
         assert!(stale.save("C", &first).is_err());
         assert_eq!(fs::read(&path)?, upgraded);
         let second = Preferences {
@@ -299,6 +329,47 @@ mod tests {
     }
 
     #[test]
+    fn hud_modes_round_trip_and_legacy_scroll_cannot_set_new_bits() {
+        let orders = [
+            OrderDisplay::Selection,
+            OrderDisplay::All,
+            OrderDisplay::Off,
+        ];
+        let bars = [
+            HealthBars::Context,
+            HealthBars::Damaged,
+            HealthBars::Owned,
+            HealthBars::Hidden,
+        ];
+        for hud in 0..=u8::MAX {
+            for version in [3, 4] {
+                let mut bytes = MAGIC.to_vec();
+                bytes.extend([version, 1, 1, 0, 0, 0, hud, b'P']);
+                bytes.extend(checksum(&bytes));
+                if (version == 3 && hud > 1) || hud >= 64 || hud & 12 == 12 {
+                    assert!(decode(&bytes).is_none(), "v{version} hud={hud}");
+                    continue;
+                }
+                let prefs = Preferences {
+                    edge_scroll: hud & 1 != 0,
+                    hide_compass: hud & 2 != 0,
+                    order_display: orders[usize::from((hud >> 2) & 3)],
+                    health_bars: bars[usize::from(hud >> 4)],
+                    ..Default::default()
+                };
+                let entries = vec![("P".into(), prefs)];
+                assert_eq!(decode(&bytes).as_ref(), Some(&entries));
+                if version == 3 {
+                    bytes.truncate(bytes.len() - 4);
+                    bytes[MAGIC.len()] = 4;
+                    bytes.extend(checksum(&bytes));
+                }
+                assert_eq!(encode(&entries), bytes);
+            }
+        }
+    }
+
+    #[test]
     fn profiles_reopen_in_selection_order_and_update_at_capacity() -> Result<()> {
         let dir = Temp::new("selection")?;
         let mut profiles = Profiles::open(&dir.0)?;
@@ -312,6 +383,9 @@ mod tests {
                 yaw: i as u16 * 30,
                 sound: i & 2 != 0,
                 edge_scroll: i & 4 != 0,
+                hide_compass: i & 2 != 0,
+                order_display: OrderDisplay::All,
+                health_bars: HealthBars::Owned,
                 ..Default::default()
             };
             profiles.save(&format!(" {name} "), &prefs)?;
@@ -390,12 +464,12 @@ mod tests {
         let n = MAGIC.len() + 1;
         for (index, value) in [
             (n - 1, 0),
-            (n - 1, 4),
+            (n - 1, 5),
             (n, 9),
             (n + 1, 0),
             (n + 3, 4),
             (n + 4, 12),
-            (n + 5, 2),
+            (n + 5, 12),
         ] {
             let mut bad = bytes[..bytes.len() - 4].to_vec();
             bad[index] = value;

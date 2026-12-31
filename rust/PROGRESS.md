@@ -84,6 +84,19 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### HUD profiles at rules 153
+
+Home settings now remember compass visibility, order markers and
+health bars in local profile format 4. Versions 1–3 still load with
+the previous defaults. Older clients cannot read a newly saved v4
+profile. Match options only change the running window. Profile data
+does not enter network messages, saves or recordings.
+
+Twenty focused tests and strict Clippy passed. Tests cover all 256
+flag bytes in both v3 and v4. Two installed checks cover profile
+hitboxes, replay controls and the compass drawing and picking area
+at three window sizes with all three installed skins.
+
 ### Layer and view controls at rules 153
 
 The installed bar now toggles tunnels and opens the Views tab. The

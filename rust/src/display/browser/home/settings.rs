@@ -4,7 +4,7 @@ use super::{App, Canvas, Home, Preferences, STYLES, Screen, button, frame, inter
 
 // Even with sound and profile saving enabled, keep the hint above the
 // bottom error banner at the minimum logical height of 740 pixels.
-const ROW_STEP: f32 = 40.;
+const ROW_STEP: f32 = 32.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Setting {
@@ -20,6 +20,9 @@ enum Setting {
     EdgeScroll,
     #[cfg(feature = "sound")]
     Sound,
+    Compass,
+    Orders,
+    Health,
     Save,
     Back,
 }
@@ -35,6 +38,9 @@ impl Preferences {
         app.dock.no_tips = self.no_tips;
         app.dock.system_cursor = self.system_cursor;
         app.edge.enabled = self.edge_scroll;
+        app.dock.hide_compass = self.hide_compass;
+        app.order_display = self.order_display;
+        app.health_bars = self.health_bars;
     }
 
     pub(super) fn rect(c: &Canvas, i: usize) -> [f32; 4] {
@@ -87,6 +93,9 @@ impl Preferences {
             Setting::EdgeScroll => ("Edge scrolling", toggle(self.edge_scroll)),
             #[cfg(feature = "sound")]
             Setting::Sound => ("Sound effects", toggle(self.sound)),
+            Setting::Compass => ("Compass", toggle(!self.hide_compass)),
+            Setting::Orders => ("Order markers", self.order_display.label()),
+            Setting::Health => ("Health and shields", self.health_bars.label()),
             Setting::Save | Setting::Back => unreachable!("actions have no value"),
         };
         (name, value.to_owned())
@@ -107,6 +116,9 @@ impl Preferences {
             Setting::EdgeScroll => self.edge_scroll = !self.edge_scroll,
             #[cfg(feature = "sound")]
             Setting::Sound => self.sound = !self.sound,
+            Setting::Compass => self.hide_compass = !self.hide_compass,
+            Setting::Orders => self.order_display.cycle(forward),
+            Setting::Health => self.health_bars.cycle(forward),
             Setting::Save | Setting::Back => unreachable!("actions have no value"),
         }
     }
@@ -128,6 +140,9 @@ impl Home {
             EdgeScroll,
             #[cfg(feature = "sound")]
             Sound,
+            Compass,
+            Orders,
+            Health,
         ]
         .into_iter()
         .chain((!self.name.is_empty()).then_some(Save))
@@ -219,7 +234,7 @@ impl Home {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::display::tests::client;
+    use crate::display::{art::HealthBars, scene::OrderDisplay, tests::client};
 
     #[test]
     fn display_preferences_are_local_and_reversible() {
@@ -256,13 +271,53 @@ mod tests {
     }
 
     #[test]
+    fn compass_orders_and_health_use_match_labels_and_cycle_both_ways() {
+        let mut app = client();
+        let before = app.state.as_ref().unwrap().game.save();
+        let mut p = Preferences::default();
+        assert_eq!(p.describe(Setting::Compass), ("Compass", "On".into()));
+        p.change(Setting::Compass, true);
+        p.apply_display(&mut app);
+        assert!(app.dock.hide_compass);
+        assert_eq!(p.describe(Setting::Compass).1, "Off");
+        p.change(Setting::Compass, false);
+        for orders in [
+            OrderDisplay::All,
+            OrderDisplay::Off,
+            OrderDisplay::Selection,
+        ] {
+            p.change(Setting::Orders, true);
+            p.apply_display(&mut app);
+            assert_eq!(app.order_display, orders);
+            assert_eq!(p.describe(Setting::Orders).1, orders.label());
+        }
+        for bars in [
+            HealthBars::Hidden,
+            HealthBars::Owned,
+            HealthBars::Damaged,
+            HealthBars::Context,
+        ] {
+            p.change(Setting::Health, false);
+            p.apply_display(&mut app);
+            assert_eq!(app.health_bars, bars);
+            assert_eq!(p.describe(Setting::Health).1, bars.label());
+        }
+        assert!(!app.dock.hide_compass);
+        assert_eq!(p, Preferences::default());
+        assert_eq!(before, app.state.as_ref().unwrap().game.save());
+    }
+
+    #[test]
     fn full_settings_frame_clears_the_error_banner() {
-        let c = Canvas::new(1200, 740);
-        let [[_, top, _, panel], [_, hint, _, text]] = Preferences::frame_and_hint(&c, 13);
-        let [_, last, _, height] = Preferences::rect(&c, 12);
-        assert!(top >= 0.);
-        assert!(last + height < hint);
-        assert!(hint + text <= top + panel);
-        assert!(top + panel < c.h - 74.);
+        // Include Sound, Save and Back even when testing a graphics-only build.
+        for (w, h) in [(1200, 740), (800, 500), (1920, 1080)] {
+            let c = Canvas::new(w, h);
+            let [[_, top, _, panel], [_, hint, _, text]] = Preferences::frame_and_hint(&c, 16);
+            let [_, last, _, height] = Preferences::rect(&c, 15);
+            assert!(top >= 0.);
+            assert!(last + height < hint);
+            assert!(hint + text <= top + panel);
+            assert!(top + panel < c.h - 74.);
+        }
     }
 }

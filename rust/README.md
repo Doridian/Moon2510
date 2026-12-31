@@ -70,10 +70,12 @@ Use **S** for local play, **M** for multiplayer, **R** to resume,
 **I** for missions, **O** for settings and **Q** for the quit prompt.
 F11 toggles fullscreen. Settings choose initial rules, interface style,
 camera heading and view, models or symbols, map and panel visibility,
-command hints, pointer style, edge scrolling and, with sound support, effects. Use Left
-or Right to change the focused row. F5 saves to the named profile.
-Until saved, changes apply to this window only. Existing profiles keep
-their original preferences and gain the new defaults on load.
+compass, order markers, health bars, command hints, pointer style,
+edge scrolling and, with sound support, effects. Use Left or Right to
+change the focused row. F5 saves to the named profile. Until saved,
+changes apply to this window only. Profile versions 1–3 load with the
+compass visible, selection and pending order markers, and automatic
+health bars. Saving writes version 4, which older clients cannot read.
 
 In the local player dialog, type a name or choose one with Up and Down.
 Enter continues without writing a profile. **Save & play** or **F5**
@@ -184,8 +186,8 @@ Page Down to change pages or scroll over the list. Opening Menu pauses a
 running offline match. Escape closes the menu and restores play.
 
 Choose **Options** or press **O** while the menu is open. Use the arrow
-keys or mouse to switch camera, models, map, selection panel, order markers, hints,
-pointer or edge scrolling. With sound support, adjust effects in 10%
+keys or mouse to change the camera, models, map, selection panel,
+compass, order markers, health bars, hints, pointer or edge scrolling. With sound support, adjust effects in 10%
 steps. Escape returns to the match menu. Use Settings on Home for
 changes you want to keep in a player profile.
 
@@ -208,7 +210,7 @@ cancel the last queued item of that type when its refund is shown. This
 works even when low power or funds prevent another purchase. A factory
 shows progress on the current
 job, the queue and pending changes. A builder shows the site, price or
-refund. The compass covers its patch of terrain and blocks orders there. A single owned unit with a loaded model has a 3D portrait. Its
+refund. Hiding the compass also frees the terrain beneath it for orders. A single owned unit with a loaded model has a 3D portrait. Its
 view stays fixed as you rotate the map. Click the portrait for statistics
 and click again for the model. Damage is per mount before armor. Symbol
 mode and units without a model show statistics directly. The pointer uses local artwork

@@ -109,6 +109,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   refund. Test a remote plant shutdown and restart before advancing.
 - [x] **Explain the bottom bar.** [Hover hints](src/display/interface/strip_hints.rs)
   follow the current map, panel, speed and replay controls.
+- [x] **Keep HUD settings across launches.** Check old player profiles,
+  saved marker and health modes, hidden compass input and the error
+  banner at minimum size. In-game changes stay local to the match.
 - [x] **Use the layer and views icons.** Switch layers with a crossing
   queued, open Views, then dismiss it. Check the pause state and orders.
 - [x] **Page through F1.** Test Tab and the page button at different
