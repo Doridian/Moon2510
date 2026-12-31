@@ -132,6 +132,24 @@ impl World {
             .collect()
     }
 
+    /// Mine anchors and the unloading sites chosen by the current power
+    /// grid. The map display must follow the same pairing as the carrier.
+    pub fn carrier_refineries(&self, player: Player) -> impl Iterator<Item = (Pos, Pos)> {
+        self.carrier_docks(player)
+            .into_iter()
+            .map(|pair| (pair.mine.at, pair.refinery.at))
+    }
+
+    /// A deposit collector can unload at several factories. Only advertise
+    /// a fixed destination when the owner has exactly one such building.
+    pub fn sole_unloader(&self, player: Player) -> Option<Pos> {
+        let mut sites = self
+            .units()
+            .filter(|u| u.player == player && self.unloads_at(u));
+        let first = sites.next()?.pos;
+        sites.next().is_none().then_some(first)
+    }
+
     pub(super) fn all_docks(&self) -> [Vec<Docks>; 16] {
         let mut docks = [const { Vec::new() }; 16];
         if self.recipe.is_some() {

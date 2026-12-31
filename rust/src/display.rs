@@ -11,6 +11,7 @@ pub(super) use browser::{browse, check_menu, home_menu};
 mod facing;
 mod gpu;
 mod groups;
+mod haul;
 mod idle;
 mod interface;
 mod light;
@@ -1313,11 +1314,15 @@ impl App {
         if self.focus_builder_unit(key)? {
             return Ok(());
         }
-        if key == KeyCode::KeyR
-            && let Some(rally) = self.selected_rally()
-        {
-            self.show_rally(rally);
-            return Ok(());
+        if key == KeyCode::KeyR {
+            if let Some(rally) = self.selected_rally() {
+                self.show_rally(rally);
+                return Ok(());
+            }
+            if let Some(route) = self.selected_haul() {
+                self.show_haul(route);
+                return Ok(());
+            }
         }
         if let Some(state) = &self.state
             && let Some(building) = scene::build_key(self.visible_world(state), key)

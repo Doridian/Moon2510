@@ -2212,10 +2212,17 @@ fn carriers_use_the_ordered_mine_and_reroute_when_refinery_loses_power() {
     assert_eq!(w.unit(truck).unwrap().cargo(), 25);
     assert_eq!(w.resources(pos(5, 7)), 50);
     w.units.get_mut(&truck).unwrap().pos = pos(12, 9);
+    let destination = |world: &World| {
+        world
+            .carrier_refineries(BLUE)
+            .find_map(|(mine, site)| (mine == at).then_some(site))
+    };
+    assert_eq!(destination(&w), Some(pos(11, 9)));
     let mut outage = w.clone();
     w.tick_harvest();
     assert_eq!(w.unit(truck).unwrap().cargo(), 0);
     outage.units.remove(&plant);
+    assert_eq!(destination(&outage), Some(pos(6, 6)));
     outage.tick_harvest();
     assert_eq!(outage.unit(truck).unwrap().cargo(), 25);
     outage.units.get_mut(&truck).unwrap().pos = pos(7, 6);

@@ -426,6 +426,10 @@ impl App {
                 grid.set(2, KeyW, "W HOLD", false);
             }
             grid.set(3, KeyS, "S STOP", false);
+            if let Some(route) = self.selected_haul() {
+                grid.set(9, KeyR, route.label(self.shift), false).blocked =
+                    route.blocked(self.shift).map(Into::into);
+            }
         }
         grid.set(
             8,
@@ -479,7 +483,9 @@ impl App {
                     KeyB | KeyC | KeyD | KeyJ | KeyO | KeyS | KeyU | KeyV | KeyW | KeyX | KeyY
                 ) || (choice.key == KeyG && !self.shift)
                     || (scene::build_key(world, choice.key).is_some()
-                        && !(choice.key == KeyR && self.selected_rally().is_some()));
+                        && !(choice.key == KeyR
+                            && (self.selected_rally().is_some()
+                                || self.selected_haul().is_some())));
                 choice.block_if(
                     sends_order,
                     "Order limit reached. Undo or advance the turn.",
@@ -619,6 +625,60 @@ mod tests {
         let [_, hint] = tooltip::explain(app, state, choice).unwrap();
         assert!(hint.contains(reason), "{hint}");
         assert_eq!(key(app, slot), None);
+    }
+
+    #[test]
+    fn harvest_camera_follows_the_local_order_and_does_not_guess_among_factories() -> Result<()> {
+        use moon2510::{
+            land::Land,
+            session::Session,
+            world::{Pos, World},
+        };
+        let owner = Player(0);
+        let at = Pos { x: 3, y: 5 };
+        for multiple in [false, true] {
+            let mut w = World::new(Land::arena(), 12);
+            let factory = Pos { x: 1, y: 4 };
+            w.spawn_factory(owner, factory)?;
+            if multiple {
+                w.spawn_factory(owner, Pos { x: 3, y: 3 })?;
+            }
+            let unit = w.spawn(owner, Pos { x: 2, y: 5 })?;
+            let enemy = w.spawn(Player(1), Pos { x: 6, y: 4 })?;
+            let mut state = client().state.unwrap();
+            state.game = Session::new(w, 2)?.with_fog()?;
+            let mut app = App::new(state);
+            app.selected = [unit].into();
+            assert!(app.selected_haul().is_none());
+            let harvest = Command::Harvest { unit, at };
+            app.queue(&[harvest])?;
+            let save = app.state.as_ref().unwrap().game.save();
+            click(&mut app, 9, KeyR)?;
+            assert_eq!(app.camera.focus, [3.5, 5.5]);
+            app.shift = true;
+            if multiple {
+                blocked(&app, 9, KeyR, "No single delivery");
+                app.key(KeyR)?;
+                assert_eq!(app.camera.focus, [3.5, 5.5]);
+            } else {
+                click(&mut app, 9, KeyR)?;
+                assert_eq!(app.camera.focus, [1.5, 4.5]);
+            }
+            app.shift = false;
+            assert_eq!(app.inputs, [harvest]);
+            assert_eq!(app.single(), Some(unit));
+            assert_eq!(save, app.state.as_ref().unwrap().game.save());
+            app.key(KeyS)?;
+            assert!(app.selected_haul().is_none());
+            app.key(Backspace)?;
+            assert_eq!(app.selected_haul().unwrap().source, at);
+            app.selected = [enemy].into();
+            assert!(app.selected_haul().is_none());
+            app.selected = [unit].into();
+            app.submit()?;
+            assert_eq!(app.selected_haul().unwrap().source, at);
+        }
+        Ok(())
     }
 
     #[test]

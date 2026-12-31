@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Transport camera at rules 153
+
+[C++ transport controls](../src/gamekeys.cpp#L549) look through the
+selection for a transporter. Rust requires a single selected harvester
+and also previews queued orders. The delivery shortcut follows the
+mine's current powered refinery. A regular collector with several
+eligible factories has no fixed destination to show.
+
 ## Fog height in perspective at rules 153
 
 Rust projects missing terrain using a local height estimate. The

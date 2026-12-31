@@ -541,6 +541,7 @@ display effects and stay out of saves and tick checksums.
 | Ctrl and right click | Append a skirmish movement waypoint. Command also works on macOS. |
 | Shift and right click | Move over a tile without issuing an attack, even when an enemy is there |
 | Right click with a skirmish factory or base selected | Set a rally point. Right click the building itself to clear it. |
+| R / Shift+R with one skirmish harvester selected | Center on its ordered source or its delivery building. Shift+R needs a known destination. |
 | R with a skirmish factory or base selected | Center on its current or queued rally point. |
 | D | Switch an idle factory between the two starting designs in a mixed builder match. Hover Default or Alt to compare saved stats and click the other design to switch |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |

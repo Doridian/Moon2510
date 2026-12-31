@@ -84,6 +84,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Harvest routes at rules 153
+
+R and Shift+R inspect a single collector's source and delivery site.
+The carrier return line now follows the simulation's powered refinery
+for that mine. The command grid and keys respect pending orders and
+undo. Tests cover multiple factories, power failure and rerouting.
+The new world helpers only read state.
+
 ### Low ground at the fog boundary at rules 153
 
 The [perspective surface](src/display/scene/heightfield.rs) previously

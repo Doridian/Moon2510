@@ -101,6 +101,25 @@ fn describe(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
             "Right-click the producer to clear its rally point.",
         ));
     }
+    if key == KeyR
+        && let Some(route) = app.selected_haul()
+    {
+        let action = route.target(app.shift).map_or_else(
+            || "Show delivery site.".to_string(),
+            |at| {
+                format!(
+                    "Center on {} at {}, {}.",
+                    if app.shift { "delivery" } else { "pickup" },
+                    at.x,
+                    at.y
+                )
+            },
+        );
+        return Some(lines(
+            action,
+            "R shows pickup. Shift+R shows the delivery site.",
+        ));
+    }
     if let Some(kind) = scene::build_key(world, key) {
         let builder = owned()?;
         if !builder.is_builder() {

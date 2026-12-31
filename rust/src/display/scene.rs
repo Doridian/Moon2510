@@ -1308,6 +1308,8 @@ impl View {
         stacks: &BTreeSet<Pos>,
     ) -> fire::Warnings {
         let mut blocked = fire::Warnings::default();
+        // Compute routes once per owner, even with all orders visible.
+        let mut docks = BTreeMap::new();
         for (&id, marker) in orders {
             let Some(unit) = world.unit(id) else { continue };
             if unit.layer() != self.layer {
@@ -1330,13 +1332,20 @@ impl View {
                 Command::Rally { to: Some(to), .. } => (to, GOLD),
                 Command::Rally { to: None, .. } => continue,
                 Command::Enter { to, .. } => (to, tunnels::ACCESS),
-                Command::Harvest { .. } if returning && unit.is_carrier() => {
-                    let Some(refinery) = world.units().find(|u| {
-                        u.player() == unit.player() && u.building() == Some(Building::Refinery)
-                    }) else {
+                Command::Harvest { at, .. } if returning && unit.is_carrier() => {
+                    let owner = unit.player();
+                    let routes = docks.entry(owner.0).or_insert_with(|| {
+                        world.carrier_refineries(owner).collect::<BTreeMap<_, _>>()
+                    });
+                    let destination = if world.tutorial_ucs() {
+                        world.sole_unloader(owner)
+                    } else {
+                        routes.get(&at).copied()
+                    };
+                    let Some(refinery) = destination else {
                         continue;
                     };
-                    (refinery.pos(), GOLD)
+                    (refinery, GOLD)
                 }
                 Command::Harvest { at, .. } => (at, GOLD),
                 Command::Construct { at, building, .. } => {
