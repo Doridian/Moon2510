@@ -4,12 +4,82 @@ use super::Visibility;
 use moon2510::world::{Player, Pos, World};
 
 const FLAT: u16 = 0x800;
+const RISE: u16 = 64;
+// Beyond this distance even sea level reaches the default fog plane.
+const REACH: u16 = FLAT / RISE;
 
 pub(super) struct Heightfield {
     origin: [f32; 2],
     cols: usize,
     rows: usize,
     corners: Vec<f32>,
+}
+
+fn known_corners(world: &World, player: Player, [left, top, right, bottom]: [u16; 4]) -> Vec<f32> {
+    let land = world.land();
+    let cols = usize::from(right - left) + 1;
+    let rows = usize::from(bottom - top) + 1;
+    let mut corners = vec![f32::INFINITY; cols * rows];
+    let b = land.border();
+    let known = |x, y| {
+        (b..land.width() - b).contains(&x)
+            && (b..land.height() - b).contains(&y)
+            && Visibility::at(world, player, Pos { x, y }) != Visibility::Unseen
+    };
+    let mut paint = |x: u16, y: u16, height: u16| {
+        for v in y.max(top)..=(y + 1).min(bottom) {
+            for u in x.max(left)..=(x + 1).min(right) {
+                corners[usize::from(v - top) * cols + usize::from(u - left)] =
+                    f32::from(height) / 256.;
+            }
+        }
+    };
+    // Row-major overwrites give each corner its own point, falling back
+    // to west, north, then northwest. Each tile needs one visibility check.
+    for y in top.saturating_sub(1)..=bottom {
+        for x in left.saturating_sub(1)..=right {
+            if known(x, y)
+                && let Some(p) = land.point(x, y)
+            {
+                paint(x, y, p.height.max(p.water));
+            }
+        }
+    }
+    // A bridge is a whole tile. Known decks override all touching corners.
+    for deck in land.bridges() {
+        if deck.x + 1 >= left
+            && deck.x <= right
+            && deck.y + 1 >= top
+            && deck.y <= bottom
+            && known(deck.x, deck.y)
+        {
+            paint(deck.x, deck.y, deck.height);
+        }
+    }
+    corners
+}
+
+// An abrupt rise to the default fog plane can hide visible low ground.
+// Two sweeps compute the lowest known height plus a quarter tile per grid
+// step (Manhattan distance), without a neighbour search at every corner.
+fn limit_rise(heights: &mut [f32], cols: usize) {
+    let rise = f32::from(RISE) / 256.;
+    for i in 0..heights.len() {
+        if i >= cols {
+            heights[i] = heights[i].min(heights[i - cols] + rise);
+        }
+        if !i.is_multiple_of(cols) {
+            heights[i] = heights[i].min(heights[i - 1] + rise);
+        }
+    }
+    for i in (0..heights.len()).rev() {
+        if i + cols < heights.len() {
+            heights[i] = heights[i].min(heights[i + cols] + rise);
+        }
+        if !(i + 1).is_multiple_of(cols) {
+            heights[i] = heights[i].min(heights[i + 1] + rise);
+        }
+    }
 }
 
 impl Heightfield {
@@ -24,48 +94,23 @@ impl Heightfield {
         let bottom = bottom.clamp(top, land.height());
         let cols = usize::from(right - left) + 1;
         let rows = usize::from(bottom - top) + 1;
-        let mut corners = Vec::with_capacity(cols * rows);
-        let b = land.border();
-        let known = |x, y| {
-            (b..land.width() - b).contains(&x)
-                && (b..land.height() - b).contains(&y)
-                && Visibility::at(world, player, Pos { x, y }) != Visibility::Unseen
-        };
-        let surface = |x, y| {
-            if !known(x, y) {
-                return None;
+        let mut corners = known_corners(world, player, [left, top, right, bottom]);
+        if corners.contains(&f32::INFINITY) {
+            // Include all possible sources even at the edge of the view.
+            let x = left.saturating_sub(REACH);
+            let y = top.saturating_sub(REACH);
+            let end_x = (right + REACH).min(land.width());
+            let end_y = (bottom + REACH).min(land.height());
+            let stride = usize::from(end_x - x) + 1;
+            let start = usize::from(top - y) * stride + usize::from(left - x);
+            let flat = f32::from(FLAT) / 256.;
+            let mut ceiling = known_corners(world, player, [x, y, end_x, end_y]);
+            if ceiling.iter().any(|&z| z < flat) {
+                limit_rise(&mut ceiling, stride);
             }
-            let p = land.point(x, y)?;
-            Some(p.height.max(p.water))
-        };
-        for y in top..=bottom {
-            for x in left..=right {
-                // At the fog or map edge, extend the closest known tile
-                // touching this corner. Never read an unknown point, even
-                // to interpolate the far side of a visible tile.
-                let z = surface(x, y)
-                    .or_else(|| surface(x.checked_sub(1)?, y))
-                    .or_else(|| surface(x, y.checked_sub(1)?))
-                    .or_else(|| surface(x.checked_sub(1)?, y.checked_sub(1)?))
-                    .unwrap_or(FLAT);
-                corners.push(f32::from(z) / 256.);
-            }
-        }
-        // A bridge is a whole tile, not a single ground point. Include
-        // adjacent known deck tiles that touch the edge of this cache.
-        for deck in land.bridges() {
-            if deck.x + 1 < left
-                || deck.x > right
-                || deck.y + 1 < top
-                || deck.y > bottom
-                || !known(deck.x, deck.y)
-            {
-                continue;
-            }
-            for y in deck.y.max(top)..=(deck.y + 1).min(bottom) {
-                for x in deck.x.max(left)..=(deck.x + 1).min(right) {
-                    let index = usize::from(y - top) * cols + usize::from(x - left);
-                    corners[index] = f32::from(deck.height) / 256.;
+            for (i, z) in corners.iter_mut().enumerate() {
+                if *z == f32::INFINITY {
+                    *z = flat.min(ceiling[start + i / cols * stride + i % cols]);
                 }
             }
         }
@@ -164,6 +209,46 @@ mod tests {
         assert_eq!(near.sample([13., 4.]), 8.);
         assert_eq!(far.sample([12., 4.]), 8191. / 256.);
         assert_eq!(far.sample([13., 4.]), 16.);
+    }
+
+    #[test]
+    fn low_ground_at_the_fog_edge_stays_pickable_without_reading_hidden_heights() {
+        use super::super::{Camera, Canvas};
+        let c = Canvas::new(1200, 740);
+        let tile = Pos { x: 11, y: 4 };
+        let make = |hidden| {
+            let mut w = world(|x, _| (if x >= 13 { hidden } else { 4 * 256 }, 0));
+            w.enable_fog().unwrap();
+            assert!(w.visible(VIEWER, tile));
+            assert!(!w.explored(VIEWER, Pos { x: 13, y: 4 }));
+            w
+        };
+        let low = make(4 * 256);
+        let high = make(15 * 256);
+        let field = |w| Heightfield::new(w, VIEWER, [0, 0, 32, 16]);
+        let surface = field(&low);
+        assert_eq!(surface.corners, field(&high).corners);
+        assert_eq!(surface.sample([12., 4.]), 4.);
+        assert_eq!(surface.sample([13., 4.]), 4.25);
+        // The right-hand cache has no visible tiles. Its shared edge must
+        // still match the left-hand cache and the full view.
+        for bounds in [[8, 3, 14, 6], [14, 3, 18, 6]] {
+            let part = Heightfield::new(&low, VIEWER, bounds);
+            for y in [3., 4., 4.5, 6.] {
+                assert_eq!(part.sample([14., y]), surface.sample([14., y]));
+            }
+        }
+        for w in [&low, &high] {
+            let mut camera = Camera::new(w, VIEWER);
+            camera.perspective = true;
+            camera.yaw = std::f32::consts::FRAC_PI_2;
+            camera.focus = [11.5, 4.5];
+            for zoom in [0.4, 1., 5.] {
+                camera.zoom = zoom;
+                let view = camera.view(&c, w);
+                assert_eq!(view.pick(&c, w, view.center(tile)), Some(tile));
+            }
+        }
     }
 
     #[test]

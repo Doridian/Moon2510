@@ -84,6 +84,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Low ground at the fog boundary at rules 153
+
+The [perspective surface](src/display/scene/heightfield.rs) previously
+jumped to height eight in unseen areas. On a flat height-four map a
+click on visible tile (11, 4) could resolve to hidden tile (15, 4).
+A pair of sweeps now caps the rise into unseen space at one quarter
+tile per grid step from explored corners. The influence is bounded to
+32 tiles. Tests check three zoom levels, overlapping views, hidden
+terrain changes and an installed bridge. Forty-two focused tests and
+the installed bridge check passed locally.
+
 ### Roster tabs and scrolling at rules 153
 
 Use Tab or Shift+Tab in the skirmish menu, then Page Up or Down

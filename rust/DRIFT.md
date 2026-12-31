@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Fog height in perspective at rules 153
+
+Rust projects missing terrain using a local height estimate. The
+previous constant plane could obscure visible units on low ground.
+The new estimate starts from explored corners, including known bridge
+decks. Unseen land and water heights do not influence the camera,
+drawing or picking. This changes no line of sight or simulation rules.
+
 ## Roster navigation at rules 153
 
 [C++ panel commands](../src/gamekeys.cpp#L1105) cycle pages and scroll
