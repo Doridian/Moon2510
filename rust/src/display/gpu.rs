@@ -1065,6 +1065,17 @@ fn offscreen_triangle_projected_shadow() -> Result<()> {
                 draws.instances.insert(0, vec![placement]);
             }
         }
+        // Even a mesh submitted with a nonzero shadow rectangle cannot
+        // cast a sun shadow under the tunnel's uniform ambient light.
+        draws.light = Light::tunnel();
+        renderer.draw(&target, &[], Some(&draws))?;
+        let underground = read_frame(&renderer, &target)?;
+        let pixel = |x: usize, y: usize| &underground[(y * 64 + x) * 4..][..4];
+        let fin = pixel(33, 32);
+        assert_eq!(&fin[1..], &[0, 0, 255]);
+        assert!(fin[0].abs_diff((255. * draws.light.ambient[0]).round() as u8) <= 2);
+        assert_eq!(pixel(22, 34), &[255; 4]);
+        assert_eq!(pixel(41, 34), &[255; 4]);
         draws.instances.clear();
         renderer.draw(&target, &[], Some(&draws))?;
         assert!(read_frame(&renderer, &target)?.iter().all(|&b| b == 255));

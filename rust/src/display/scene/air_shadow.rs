@@ -1,6 +1,6 @@
 //! Aircraft shadows use the moving ground position, independently of hull lift.
 use super::{Canvas, View};
-use crate::display::facing::SIN;
+use crate::display::{facing::SIN, light::Light};
 
 // Nose to tail: distance forward, half-span and density at the spine.
 // The narrow waist separates the swept wing from the tailplane.
@@ -28,26 +28,35 @@ impl View {
         self.symbol_visible(c, (ground, self.size))
             .then_some(ground)
     }
-
-    pub(super) fn air_shadow(&self, c: &mut Canvas, center: [f32; 2], altitude: u8, heading: f32) {
-        if let Some(ground) = self.air_ground(c, center, altitude) {
-            draw(c, ground, self.size, altitude, heading);
-        }
-    }
 }
 
-fn draw(c: &mut Canvas, [x, y]: [f32; 2], size: f32, altitude: u8, heading: f32) {
+// The mesh shader projects the hull's own relief. Apply the additional
+// displacement due to flight here, shared with the tactical silhouette.
+// The whole shadow rectangle must fit in the interpolated ground tile.
+// At full height the inset is 0.11 on each side, exceeding either shift.
+fn pose(light: Light, [x, y]: [f32; 2], size: f32, height: f32) -> ([f32; 2], f32) {
+    let travel = size * height;
+    let x = x - travel * 0.055 * light.direction[0];
+    let y = y + travel * (0.094 - 0.014 * light.direction[1]);
+    ([x, y], size - travel * 0.22)
+}
+
+pub(super) fn model_rect(c: &Canvas, ground: [f32; 2], size: f32, altitude: u8) -> [f32; 4] {
+    let height = f32::from(altitude.min(8)) / 8.;
+    let (center, scale) = pose(c.placements.light, ground, size, height);
+    c.model_rect(center, scale)
+}
+
+pub(super) fn draw(c: &mut Canvas, ground: [f32; 2], size: f32, altitude: u8, heading: f32) {
     if altitude == 0 {
         return;
     }
     let height = f32::from(altitude.min(8)) / 8.;
     let light = c.placements.light;
     let opacity = (0.22 + 0.48 * light.sun[0]) * (1. - 0.22 * height);
-    // Offset away from the sun and toward the bottom of the tile so the
-    // gap below the rising aircraft remains visible on the tactical grid.
-    let x = x - size * 0.055 * height * light.direction[0];
-    let y = y + size * (0.05 + 0.15 * height);
-    let scale = size * (0.92 - 0.08 * height);
+    let ([x, y], scale) = pose(light, ground, size, height);
+    // Match project() in gpu.rs, which puts the model origin below center.
+    let y = y + scale * 0.09;
     let (east, north) = heading.sin_cos();
     let rows = SECTIONS.map(|[forward, span, density]| {
         [-span, 0., span].map(|right| {
@@ -76,7 +85,6 @@ fn draw(c: &mut Canvas, [x, y]: [f32; 2], size: f32, altitude: u8, heading: f32)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::display::light::Light;
     use crate::display::scene::{Layer, TOP};
     use std::f32::consts::{FRAC_PI_2, TAU};
 
@@ -93,25 +101,60 @@ mod tests {
             layer: Layer::Surface,
         };
         // Cruise lifts the center 11 pixels from y=40 and shrinks the
-        // aircraft to 66 pixels. The tail of its shadow still reaches y=74.
+        // aircraft to 66 pixels. The shadow still crosses the board edge.
         let plane = [600., 29.];
         assert!(!view.symbol_visible(&c, (plane, 66.)));
-        assert_eq!(view.air_ground(&c, plane, 8), Some([600., 40.]));
-        view.air_shadow(&mut c, plane, 8, 0.);
+        let ground = view.air_ground(&c, plane, 8).unwrap();
+        assert_eq!(ground, [600., 40.]);
+        let rect = model_rect(&c, ground, view.size, 8);
+        assert!((1. - rect[1] - rect[3] * 0.5) * c.h * 0.5 > TOP);
+        draw(&mut c, ground, view.size, 8, 0.);
         assert!(
             c.vertices
                 .iter()
                 .any(|v| v.color[3] > 0. && (1. - v.pos[1]) * c.h * 0.5 > TOP)
         );
-        c.vertices.clear();
         assert_eq!(view.air_ground(&c, [600., 8.], 8), None);
-        view.air_shadow(&mut c, [600., 8.], 8, 0.);
-        assert!(c.vertices.is_empty());
 
         // Preserve both sub-tile offsets while climbing between cells.
         for h in 1..=8 {
             let plane = [642.25, 216.5 - f32::from(h) * 1.375];
             assert_eq!(view.air_ground(&c, plane, h), Some([642.25, 216.5]));
+        }
+    }
+
+    #[test]
+    fn model_shadow_tracks_the_silhouette_inside_the_visible_ground_tile() {
+        let mut c = Canvas::new(1200, 740);
+        // A fractional movement sample, including when the adjacent
+        // cells outside this tile are unobserved.
+        let ground = [617.25, 281.5];
+        let size = 64.;
+        let tile = c.model_rect(ground, size);
+        for phase in 0..=u8::MAX {
+            c.placements.light = Light::phase(phase);
+            let mut previous = model_rect(&c, ground, size, 0);
+            assert_eq!(previous, tile);
+            for altitude in 1..=8 {
+                let rect = model_rect(&c, ground, size, altitude);
+                assert!(rect[1] < previous[1] && rect[2] < previous[2]);
+                let east = c.placements.light.direction[0];
+                if east.abs() > 0.01 {
+                    assert!((rect[0] - previous[0]) * east < 0.);
+                }
+                for i in 0..2 {
+                    let extent = (rect[i] - tile[i]).abs() + rect[i + 2].abs() * 0.5;
+                    assert!(extent < tile[i + 2].abs() * 0.5);
+                }
+                // The east-facing fallback nose lies on the projected
+                // spine, 0.44 of the shadow width ahead of its origin.
+                c.vertices.clear();
+                draw(&mut c, ground, size, altitude, FRAC_PI_2);
+                let [x, y] = c.vertices[1].pos;
+                assert!((x - rect[0] - 0.44 * rect[2]).abs() < 1e-6);
+                assert!((y - rect[1] - 0.09 * rect[3]).abs() < 1e-6);
+                previous = rect;
+            }
         }
     }
 

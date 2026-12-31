@@ -10,6 +10,20 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Aircraft and disabled vehicles at rules 140
+
+[Aircraft shadows](src/display/scene/air_shadow.rs) follow altitude and
+sun direction on models and fallback symbols. To avoid drawing over
+hidden ground or other units, they stay within one tile and disappear
+over occupied cells. The [tunnel lighting](src/display/light.rs) is
+constant ambient light. Local lamps and full terrain projection remain
+open. Neither setting contributes to the match state.
+
+A disabled vehicle used to display the building power warning. Its
+[chip](src/display/art/electronics.rs) now distinguishes a temporary
+shutdown from permanent damage. The recovery strip uses the longest
+possible shutdown for that hull. Only the owner sees this information.
+
 ## Public factory products at rules 140
 
 Aegean Sea is the installed public map with deployed factories.

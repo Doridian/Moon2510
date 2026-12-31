@@ -19,6 +19,17 @@ impl Default for Light {
 }
 
 impl Light {
+    // scenelight.cpp uses a single neutral ambient light underground.
+    // Keep small models readable on the tactical view's dark tunnel floor.
+    pub fn tunnel() -> Self {
+        Self {
+            direction: [0., 0., 1.],
+            ambient: [0.72; 3],
+            sun: [0.; 3],
+            ground: [1.; 3],
+        }
+    }
+
     pub fn phase(hour: u8) -> Self {
         // Six 86-step keys in scenelight.cpp, sampled once per game phase.
         let time = (usize::from(hour) * 64 + 43) * 516 / 16384;

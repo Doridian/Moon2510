@@ -75,6 +75,15 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Aircraft shadows and vehicle status at rules 140
+
+- [Aircraft](src/display/scene/air_shadow.rs) now cast smaller shadows
+  in flight, offset away from the sun. Underground models use constant
+  ambient lighting. The [owner's chip](src/display/art/electronics.rs)
+  distinguishes recoverable damage from permanent shutdown.
+- Strict Clippy, 625 client tests, 22 Metal readbacks, nine screenshots,
+  35 installed client checks and six joins passed on Mac.
+
 ### Public factory production at rules 140
 
 - [Aegean Sea](src/deployment/production_test.rs) now has 13 factories

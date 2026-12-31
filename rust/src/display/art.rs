@@ -1,6 +1,7 @@
 //! Procedural map symbols in screen space. Nothing here advances the world.
 mod ammo;
 mod beams;
+mod electronics;
 mod factory;
 pub(super) use factory::factory_signal;
 mod mine;
@@ -536,14 +537,19 @@ impl Sprite<'_> {
     }
 
     // Keep the roof and the lower progress bars clear at close zoom.
-    fn power_badge(&mut self, switched_off: bool) {
+    fn status_badge(&mut self) -> Sprite<'_> {
         let scale = (self.scale * 0.58).clamp(0.36, 1.05);
         let center = self.at(if self.scale >= 1. { [8, 11] } else { [16, 16] });
-        let mut badge = Sprite {
+        Sprite {
             canvas: self.canvas,
             origin: center.map(|v| v - 16. * scale),
             scale,
-        };
+        }
+    }
+
+    fn power_badge(&mut self, switched_off: bool) {
+        let mut badge = self.status_badge();
+        let scale = badge.scale;
         if switched_off {
             badge.power_switch_off();
         } else {
@@ -962,8 +968,13 @@ pub(super) fn unit(
     // switch setting, including whether a plant was turned off.
     if own && world.can_switch_power(unit.id()) && !world.power_enabled(unit.id()) {
         icon.power_badge(true);
-    } else if no_power || (own && unit.electronics_offline()) {
+    } else if no_power {
         icon.power_badge(false);
+    } else if own
+        && unit.electronics_offline()
+        && let Some(damage) = unit.electronics()
+    {
+        icon.electronics_badge(damage, unit.electronics_permanent());
     }
     if own && let Some(left) = unit.sale_ticks() {
         icon.sale(left, modeled);

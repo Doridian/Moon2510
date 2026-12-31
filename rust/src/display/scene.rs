@@ -1005,7 +1005,7 @@ impl View {
     ) {
         let s = self.size;
         let light = if self.layer == Layer::Tunnel {
-            super::light::Light::default()
+            super::light::Light::tunnel()
         } else {
             super::light::Light::phase(w.day_phase())
         };
@@ -1928,16 +1928,16 @@ impl super::App {
         let shared =
             |unit: &Unit| stacks.contains(&unit.pos()) || view.survivors.contains_key(&unit.id());
         for unit in world.visible_units_on(player, view.layer) {
-            let fallback_shadow = view.layer == Layer::Surface
+            let solo_mobile = view.layer == Layer::Surface
                 && unit.building().is_none()
                 && !unit.is_ship()
                 && !shared(unit);
-            if models.is_none() && !fallback_shadow {
+            if models.is_none() && !solo_mobile {
                 continue;
             }
             let (at, size) = placement(unit);
             let hull_visible = view.symbol_visible(c, (at, size));
-            let ground = if unit.airborne() && !shared(unit) {
+            let ground = if solo_mobile && unit.airborne() && world.visible(player, unit.pos()) {
                 view.air_ground(c, at, unit.altitude())
             } else {
                 None
@@ -1962,8 +1962,10 @@ impl super::App {
                 if unit.is_factory() {
                     instance.signal = art::factory_signal(world, unit, player);
                 }
-                if unit.airborne() {
-                    let shadow = ground.map_or([0.; 4], |p| c.model_rect(p, view.size));
+                if unit.airborne() || view.layer == Layer::Tunnel {
+                    let shadow = ground.map_or([0.; 4], |p| {
+                        air_shadow::model_rect(c, p, view.size, unit.altitude())
+                    });
                     instance = instance.with_shadow(shadow);
                 }
                 c.placements
@@ -1972,12 +1974,10 @@ impl super::App {
                     .or_default()
                     .push(instance);
                 meshes.insert(unit.id(), index);
-            } else if fallback_shadow {
-                if unit.airborne() {
-                    view.air_shadow(c, at, unit.altitude(), facing().hull);
-                } else if !unit.is_aircraft() {
-                    ground_shadow::draw(c, at, size, facing().hull, unit.is_carrier());
-                }
+            } else if let Some(p) = ground {
+                air_shadow::draw(c, p, view.size, unit.altitude(), facing().hull);
+            } else if solo_mobile && !unit.is_aircraft() {
+                ground_shadow::draw(c, at, size, facing().hull, unit.is_carrier());
             }
         }
         // Paint selection beneath the mesh but above all tactical shadows.
@@ -3898,6 +3898,41 @@ mod tests {
         let minimap = Minimap::new(&c, w.land());
         minimap.draw(&mut c, w, p, &view, &view.stacks(w, p), &BTreeSet::new());
         assert_eq!(c.vertices.iter().filter(|v| v.color == ally).count(), 6);
+        Ok(())
+    }
+
+    #[test]
+    fn tunnel_models_keep_ambient_light_without_surface_shadows() -> crate::Result<()> {
+        use crate::display::{App, light::Light, models::Models, tests::client};
+        let mut state = client().state.unwrap();
+        state.game = crate::Session::new(crate::terminal::tunnel_fixture(), 2)?;
+        let mut models = Models::default();
+        models.add_skirmish_models(state.game.world());
+        let mut app = App::new(state);
+        app.model = Some(std::sync::Arc::new(models));
+        for layer in [Layer::Surface, Layer::Tunnel, Layer::Surface] {
+            app.camera.layer = layer;
+            let state = app.state.as_ref().unwrap();
+            let mut c = Canvas::new(1200, 740);
+            c.no_hud = true;
+            app.frame(&mut c, state);
+            // The scouts share a tile on different layers. A distant
+            // enemy on the surface must contribute neither mesh nor shadow.
+            let mut draws = c.placements.instances.values().flatten();
+            let scout = draws.next().unwrap();
+            assert!(draws.next().is_none());
+            if layer == Layer::Tunnel {
+                assert_eq!(c.placements.light, Light::tunnel());
+                assert_eq!(c.placements.light.sun, [0.; 3]);
+                assert_eq!(scout.shadow, [0.; 4]);
+            } else {
+                assert_eq!(
+                    c.placements.light,
+                    Light::phase(state.game.world().day_phase())
+                );
+                assert_eq!(scout.shadow, scout.rect);
+            }
+        }
         Ok(())
     }
 

@@ -365,10 +365,14 @@ fn installed_aircraft_shadow_stays_on_the_pad_during_liftoff() -> Result<()> {
             assert_eq!(project((unit, pad), (Some(other), to)).0, at);
             assert_eq!(project((other, to), (Some(unit), pad)).1, at);
             let ground = c.model_rect(view.center(pad), view.size);
-            for (a, b) in placed.shadow.into_iter().zip(ground) {
-                assert!((a - b).abs() < 1e-5);
+            // The shrinking shadow moves away from the hull without
+            // reaching another tile, even as the light direction changes.
+            for i in 0..2 {
+                let edge = (placed.shadow[i] - ground[i]).abs() + placed.shadow[i + 2].abs() * 0.5;
+                assert!(edge < ground[i + 2].abs() * 0.5);
             }
-            assert!(placed.shadow[1] < placed.rect[1] && placed.shadow[2] > placed.rect[2]);
+            assert!(placed.shadow[1] < ground[1] && ground[1] < placed.rect[1]);
+            assert!(placed.rect[2] < placed.shadow[2] && placed.shadow[2] < ground[2]);
             return Ok(());
         }
         assert_eq!(placed.shadow, placed.rect);

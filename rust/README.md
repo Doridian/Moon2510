@@ -450,7 +450,8 @@ may still have to wait for its next target check.
 Electric hits through shields can disable armed ground vehicles and
 ships. The owner sees **FROZEN** and a countdown. Movement, weapon
 reload and shield recharge resume when the damage falls to the limit.
-Orders stay queued. Some vehicles cannot recover from 1,024 damage.
+Orders stay queued. The cyan chip over your vehicle shows a shrinking
+recovery bar. A red X means the electronics cannot recover.
 
 **ION GUN** identifies a ground weapon that drains shields and damages
 electronics. One point through the shield adds ten points of electrical
@@ -664,7 +665,9 @@ affect the pattern. Lava remains opaque. Ore clusters shrink as
 deposits run out. Visible 3D models cast shadows within their footprints.
 Concrete pads leave walkable corners open on both built-in and installed
 maps. At close zoom a tracked vehicle or hauler without a 3D model casts
-a short shadow in the direction opposite the sun.
+a short shadow in the direction opposite the sun. Aircraft shadows
+shrink at altitude and disappear over occupied or hidden ground.
+Tunnel models use steady ambient light throughout the day.
 The renderer filters between smaller copies of model textures at a
 distance to reduce shimmer. Terrain tiles use seven levels, down to one
 pixel per tile. Filtering stays within the selected tile even at a seam.
