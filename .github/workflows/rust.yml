@@ -194,6 +194,13 @@ jobs:
         run: |
           MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 native_presented_ticks -- --ignored
           test -s verified/presented.txt
+      - name: Verify every graphical tick through team elimination under fog
+        run: |
+          mkdir verified/team-view
+          cargo run --locked --release --bin moon2510 -- demo --arena --players 4 --teams 1,2,1,2 --fog --seed 2510 \
+            --trace --record verified/team-view/match.rec --save verified/team-view/final.save > verified/team-view/ticks.txt
+          MOON_TEST_OUTPUT=verified/team-view cargo test --locked --features graphics --bin moon2510 native_presented_ticks -- --ignored
+          test -s verified/team-view/presented.txt
       - name: Compare graphical host changes with and without rollback
         run: |
           MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 -- display::rescue_test setup::fetch_tests::recovery_setup_

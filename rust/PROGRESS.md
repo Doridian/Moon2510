@@ -101,6 +101,23 @@ work, independent of the percentage of tests passing.
    map, camera and selection in each client. Keep visuals local and
    preserve the same simulation outputs with graphics disabled.
 
+### Replay frame checks after elimination at rules 153
+
+The existing Arena check assumed every 3D frame contains at least
+one model. A four-player match with fog exposed a valid exception.
+The [frame test](src/display/watch_test.rs) now requires **zero**
+models when the viewer has no visible units. It still checks every
+world checksum and the final save. Empty frames cannot satisfy the
+model and symbol coverage requirement.
+
+The local graphical client matched a 150-tick three-player recording
+and a 230-tick fogged two-team recording from an earlier rules 153
+build. The 150-tick game also matched a restart from tick 60. CI now
+records the team case on each platform and compares the checksum for
+each tick and the final save. The graphical frames themselves may differ.
+A local run using all three CI viewports found four empty frames for
+each eliminated viewer (P0 and P2) and none for P1.
+
 ### Recessed command labels at rules 153
 
 An offscreen Metal capture on Aegean Sea showed the Cancel One and

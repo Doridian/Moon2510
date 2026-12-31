@@ -374,9 +374,21 @@ fn native_presented_ticks() -> Result<()> {
             let modeled = !c.placements.instances.is_empty();
             assert!(!c.vertices.is_empty());
             assert_eq!(c.no_hud, app.replay_hud_hidden);
-            assert_eq!(modeled, !app.symbols_only);
-            modes[usize::from(c.no_hud)][usize::from(modeled)] = true;
             let world = app.visible_world(state);
+            // An eliminated team may have no remaining vision. Such a
+            // frame must not reveal enemies, even with models enabled.
+            if world.fog_enabled() && world.visible_units(state.player).next().is_none() {
+                assert!(!modeled, "hidden model at tick {}", world.tick());
+            } else {
+                assert_eq!(
+                    modeled,
+                    !app.symbols_only,
+                    "tick {} viewer {:?}",
+                    world.tick(),
+                    state.player
+                );
+                modes[usize::from(c.no_hud)][usize::from(modeled)] = true;
+            }
             writeln!(
                 presented,
                 "{} {:016x}",
