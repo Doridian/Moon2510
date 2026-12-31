@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Layer and view icons at rules 153
+
+The [C++ bar](../src/panels.cpp#L575) uses looks 26 and 29 for tunnels
+and other views. Rust uses the same installed icons. The layer control
+shares the L shortcut on maps with tunnels. Views opens the current
+layer's camera slots in manual skirmishes. C++ can show multiple views
+at once. Rust keeps a single active camera.
+
 ## Guest admission at rules 153
 
 After a failed join from a fetched preview, Rust discards the old seat
@@ -294,8 +302,8 @@ open and reports final standings only on a verified result.
 ## Order controls, roster and artwork at rules 153
 
 C++ uses [text commands](../src/selectedtext.cpp#L716) and dedicated
-[bar looks](../src/panels.cpp#L540). The Rust dock uses looks 27 and 28
-for the map and panel, plus text with keyboard shortcuts in a fixed
+[bar looks](../src/panels.cpp#L540). The Rust dock uses looks 26 through 29
+for tunnels, map, panel and views, plus text with keyboard shortcuts in a fixed
 grid. Purchase and construction hints account for planned costs and
 power changes. Final validation stays with the order handler. A short
 drag from the board cannot activate a bar control on release. The
@@ -353,8 +361,9 @@ The [C++ panel code](../src/panels.cpp) and [game interface](../src/gameinterfac
 place the minimap and selection controls above the bottom strip. Rust now
 uses this layout for manual installed skirmishes. Local faction dialog
 frames and the compass come from the installation. The command grid still
-uses text, fixed logical sizes and Rust shortcuts. Group details show the
-first 24 owned units on the active layer. Production pages and control icons remain open. The offline
+uses text, fixed logical sizes and Rust shortcuts. Group details page through
+24 members at a time. The Production tab lists owned queues.
+More command icons remain open. The offline
 menu restores the prior running state on dismissal. Online it leaves the
 turn clock alone. See [UI.md](UI.md) for checks and scope.
 

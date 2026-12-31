@@ -3,6 +3,45 @@ use crate::display::{PhysicalSize, gpu, with_assets};
 use crate::{options, prepare};
 
 #[test]
+fn layer_and_views_icons_preserve_queued_orders_and_use_the_active_layer() -> Result<()> {
+    use crate::display::tests::client;
+    use moon2510::mission::Layer;
+    let mut state = client().state.unwrap();
+    state.game = crate::Session::new(crate::terminal::tunnel_fixture(), 2)?;
+    let mut app = App::new(state);
+    let mut c = Canvas::new(1200, 740);
+    c.dock = Some(app.dock);
+    app.key(KeyCode::KeyE)?;
+    assert!(!app.inputs.is_empty());
+    let queued = app.inputs.clone();
+    let before = app.state.as_ref().unwrap().game.save();
+    for layer in [Layer::Tunnel, Layer::Surface] {
+        app.dock_click(&mut c, [144., 720.], MouseButton::Left)?;
+        assert_eq!(app.camera.layer, layer);
+        assert!(app.selected.is_empty());
+        app.running = true;
+        app.dock_click(&mut c, [224., 720.], MouseButton::Left)?;
+        assert!(app.dock.menu && !app.running);
+        assert_eq!(app.dock.roster, selection::roster::Page::VIEWS);
+        app.key(KeyCode::Escape)?;
+        assert!(!app.dock.menu && app.running);
+        assert_eq!(app.inputs, queued);
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+    }
+    // A bot viewer has no skirmish view slots. The panel toggle
+    // occupies the old full width and the layer button still works.
+    app.state.as_mut().unwrap().auto = true;
+    let panel = app.dock.panel;
+    app.dock_click(&mut c, [224., 720.], MouseButton::Left)?;
+    assert_ne!(app.dock.panel, panel);
+    assert!(!app.dock.menu);
+    app.dock_click(&mut c, [144., 720.], MouseButton::Left)?;
+    assert_eq!(app.camera.layer, Layer::Tunnel);
+    assert_eq!(app.inputs, queued);
+    Ok(())
+}
+
+#[test]
 #[ignore = "installed assets and an offscreen GPU"]
 fn installed_skirmish_dock_draw_and_pick() -> Result<()> {
     let dir = std::env::var("MOON_WD")?;

@@ -1,11 +1,13 @@
 //! make_top_bar (src/panels.cpp) uses dedicated checkbox looks for the
-//! map and selection panel. Other commands retain their text buttons.
+//! map, tunnel layer, selection panel and alternate views.
 use super::{Canvas, GOLD, SCALE, button, inside};
 
 fn draw(c: &mut Canvas, [x, y, w, h]: [f32; 4], title: &str, checked: bool) -> Option<()> {
     let look = match title {
+        "LAYER" => 26,
         "MAP" => 27,
         "PANEL" => 28,
+        "VIEWS" => 29,
         _ => return None,
     };
     let ui = c.interface.clone()?;
@@ -60,7 +62,7 @@ mod tests {
 
     #[test]
     fn missing_toggle_uses_the_same_button_and_hit_box() {
-        for title in ["MAP", "PANEL", "MENU", "HOME"] {
+        for title in ["MAP", "PANEL", "MENU", "HOME", "VIEWS", "LAYER"] {
             for point in [[94., 710.], [159., 737.], [160., 738.]] {
                 let mut icon = Canvas::new(1200, 740);
                 let mut text = Canvas::new(1200, 740);
@@ -84,7 +86,7 @@ mod tests {
             c.attach_interface(&ui);
             assert!(draw(&mut c, RECT, "HOME", false).is_none());
             assert!(c.vertices.is_empty());
-            for (title, look) in [("MAP", 27), ("PANEL", 28)] {
+            for (title, look) in [("LAYER", 26), ("MAP", 27), ("PANEL", 28), ("VIEWS", 29)] {
                 for (checked, state) in [(true, 8), (false, 0)] {
                     c.vertices.clear();
                     assert!(!toggle(&mut c, RECT, [0., 0.], title, checked));

@@ -84,6 +84,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Layer and view controls at rules 153
+
+The installed bar now toggles tunnels and opens the Views tab. The
+clock, Home, and the resource and speed controls keep their positions.
+Checks cover pending tunnel entry, both layers, pause and resume,
+spectators, and the checked and unchecked textures for EDsolid,
+UCSsolid and LC.
+
 ### Refresh after losing a seat at rules 153
 
 F and Refresh Seats request a new list from a failed guest lobby.

@@ -194,6 +194,7 @@ pub(super) fn button(
 enum Action {
     Portrait,
     Menu,
+    Views,
     Map,
     Panel,
     Speed(Speed),
@@ -249,18 +250,51 @@ impl App {
     fn strip(&self, c: &mut Canvas, state: &Match, cursor: [f32; 2]) -> Option<Action> {
         let y = c.h - 30.;
         frame(c, 23, 0, [0., y - 2., c.w, 32.]);
+        let world = self.visible_world(state);
+        let layers = world.tunnels_enabled();
+        let views = self.selection_frame().is_some();
+        // Share the two existing icon slots. Home and the clock stay
+        // anchored when an observer or a single-level map needs fewer.
         let mut hit = None;
-        for (x, width, title, pressed, action) in [
-            (4., 86., "MENU", self.dock.menu, Action::Menu),
-            (94., 66., "MAP", self.dock.map, Action::Map),
-            (164., 90., "PANEL", self.dock.panel, Action::Panel),
-            (258., 78., "HOME", false, Action::Key(KeyCode::Home)),
-        ] {
+        let mut toggle = |x, width, title, pressed, action| {
             if icons::toggle(c, [x, y, width, 28.], cursor, title, pressed) {
                 hit = Some(action);
             }
+        };
+        toggle(4., 86., "MENU", self.dock.menu, Action::Menu);
+        toggle(
+            94.,
+            if layers { 31. } else { 66. },
+            "MAP",
+            self.dock.map,
+            Action::Map,
+        );
+        if layers {
+            toggle(
+                129.,
+                31.,
+                "LAYER",
+                self.camera.layer == moon2510::mission::Layer::Tunnel,
+                Action::Key(KeyCode::KeyL),
+            );
         }
-        let world = self.visible_world(state);
+        toggle(
+            164.,
+            if views { 43. } else { 90. },
+            "PANEL",
+            self.dock.panel,
+            Action::Panel,
+        );
+        if views {
+            toggle(
+                211.,
+                43.,
+                "VIEWS",
+                self.dock.menu && self.dock.roster == selection::roster::Page::VIEWS,
+                Action::Views,
+            );
+        }
+        toggle(258., 78., "HOME", false, Action::Key(KeyCode::Home));
         let t = world.tick() / u64::from(super::TICKS_PER_SECOND);
         let timer = format!("{:02}:{:02}:{:02}", t / 3600, t / 60 % 60, t % 60);
         label(c, timer_rect(c), &timer, TEXT);
@@ -550,7 +584,10 @@ impl App {
         };
         match hit {
             Some(Action::Leave) => self.ask_leave(),
-            Some(Action::Menu) => {
+            Some(action @ (Action::Menu | Action::Views)) => {
+                if action == Action::Views {
+                    self.dock.roster = selection::roster::Page::VIEWS;
+                }
                 self.dock.menu = true;
                 self.dock.resume = self.running && state.peer.is_none();
                 if self.dock.resume {

@@ -39,6 +39,13 @@ pub(in crate::display::interface) enum Browse {
     Stay,
 }
 
+impl Page {
+    pub(in crate::display::interface) const VIEWS: Self = Self {
+        tab: Tab::Views,
+        index: 0,
+    };
+}
+
 impl App {
     fn roster_units(&self, tab: Tab) -> impl Iterator<Item = &Unit> {
         self.selection_frame()

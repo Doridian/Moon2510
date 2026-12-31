@@ -40,6 +40,14 @@ impl App {
         Some(match hit {
             Some(Action::Menu) if state.peer.is_some() => "Open the menu. Network play continues.",
             Some(Action::Menu) => "Open the menu and pause local play.",
+            Some(Action::Views) => "Open saved camera views for this layer.",
+            Some(Action::Key(KeyCode::KeyL)) => {
+                if self.camera.layer == moon2510::mission::Layer::Tunnel {
+                    "L   Return to the surface."
+                } else {
+                    "L   Show the tunnel layer."
+                }
+            }
             Some(Action::Map) if self.dock.map => "Hide the minimap.",
             Some(Action::Map) => "Show the minimap.",
             Some(Action::Panel) if state.auto || state.playback.is_some() => {
@@ -115,6 +123,7 @@ mod tests {
             (4., "menu"),
             (94., "Hide the minimap"),
             (164., "Hide selection"),
+            (211., "camera views"),
             (258., "Home"),
             (338., "Elapsed"),
             (840., "normal"),
