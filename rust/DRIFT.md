@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Viewing a production destination at rules 153
+
+The [C++ camera command](../src/gamekeys.cpp#L399) also handles supply,
+transport, teleport and tunnel exits. Rust offers R and Show Rally for
+a single owned skirmish producer with an explicit point. The local
+preview follows pending changes, even before the next shared turn.
+
 ## Camera gestures at rules 153
 
 Rust allows free rotation on the perspective surface with Shift and

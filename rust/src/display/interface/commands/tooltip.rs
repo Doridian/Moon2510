@@ -86,6 +86,21 @@ fn describe(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
             .filter(|unit| unit.player() == state.player && unit.layer() == app.camera.layer)
     };
     let key = choice.key;
+    if key == KeyR
+        && let Some(rally) = app.selected_rally()
+    {
+        let caption = match rally.target {
+            Some(at) => {
+                let kind = if rally.planned { "planned" } else { "current" };
+                format!("Center on the {kind} rally point at {}, {}.", at.x, at.y)
+            }
+            None => "Show the selected site's rally point.".into(),
+        };
+        return Some(lines(
+            caption,
+            "Right-click the producer to clear its rally point.",
+        ));
+    }
     if let Some(kind) = scene::build_key(world, key) {
         let builder = owned()?;
         if !builder.is_builder() {

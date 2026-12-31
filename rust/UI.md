@@ -100,6 +100,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   refund. Test a remote plant shutdown and restart before advancing.
 - [x] **Explain the bottom bar.** [Hover hints](src/display/interface/strip_hints.rs)
   follow the current map, panel, speed and replay controls.
+- [x] **Find a rally point.** Try R and Show Rally after setting a
+  factory destination. Clear it, undo, then check the button after
+  confirmation. The builder's R still places a refinery.
 - [x] **Rotate the camera continuously.** Drag with Shift and the
   middle button in perspective. Check turning while following a unit,
   the trackpad direction and the north reset.

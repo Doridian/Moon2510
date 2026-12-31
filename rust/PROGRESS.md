@@ -79,6 +79,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Finding a rally point at rules 153
+
+The [rally control](src/display/rally.rs) reads the displayed producer
+and the latest local order, including a clear. R and the dock work even
+at the order limit. Tests cover ownership, layer, undo, confirmation,
+queued changes and the refinery shortcut. Nineteen focused tests, three
+installed-data tests and strict Clippy passed on macOS.
+
 ### Continuous camera rotation at rules 153
 
 [Navigation](src/display/scene/navigation.rs) chooses pan or turn on

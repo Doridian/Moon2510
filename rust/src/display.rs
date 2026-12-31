@@ -19,6 +19,7 @@ mod motion_tests;
 #[cfg(test)]
 mod placement_test;
 mod quicksave;
+mod rally;
 mod rescue;
 mod rescue_panel;
 #[cfg(test)]
@@ -1298,6 +1299,12 @@ impl App {
             return Ok(());
         }
         if self.focus_builder_unit(key)? {
+            return Ok(());
+        }
+        if key == KeyCode::KeyR
+            && let Some(rally) = self.selected_rally()
+        {
+            self.show_rally(rally);
             return Ok(());
         }
         if let Some(state) = &self.state

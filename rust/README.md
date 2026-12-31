@@ -527,6 +527,7 @@ display effects and stay out of saves and tick checksums.
 | Ctrl and right click | Append a skirmish movement waypoint. Command also works on macOS. |
 | Shift and right click | Move over a tile without issuing an attack, even when an enemy is there |
 | Right click with a skirmish factory or base selected | Set a rally point. Right click the building itself to clear it. |
+| R with a skirmish factory or base selected | Center on its current or queued rally point. |
 | D | Switch an idle factory between the two starting designs in a mixed builder match. Hover Default or Alt to compare saved stats and click the other design to switch |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |
 | X | Cancel an unfinished skirmish building or the last paid item at a factory or base for a full refund |
@@ -2762,6 +2763,9 @@ already in transit keep their orders.
 In the tactical view, select your producer and right click a land tile
 to place the gold flag. Right click its footprint to clear the point.
 Backspace undoes an unsent change. The flag appears only for the owner.
+Press R or click Show Rally to center on it without sending an order.
+A queued clear disables the button until you undo it or set a new point.
+With a builder selected, R still chooses a refinery.
 
 ## Team skirmishes
 

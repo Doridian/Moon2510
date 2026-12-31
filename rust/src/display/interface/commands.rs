@@ -255,6 +255,9 @@ impl Grid {
         if !world.skirmish_producer(id) || site.production().is_none() {
             return;
         }
+        if let Some(rally) = app.selected_rally() {
+            self.set(9, KeyR, "R SHOW RALLY", false).blocked = rally.blocked().map(Into::into);
+        }
         let courier = App::courier_after(world, id, &app.inputs);
         let airfield = world.is_airfield(id);
         let balance = app.available(world, site.player());
@@ -471,7 +474,8 @@ impl App {
                         | KeyW
                         | KeyX
                         | KeyY
-                ) || scene::build_key(world, choice.key).is_some();
+                ) || (scene::build_key(world, choice.key).is_some()
+                    && !(choice.key == KeyR && self.selected_rally().is_some()));
                 choice.block_if(
                     sends_order,
                     "Order limit reached. Undo or advance the turn.",
@@ -611,6 +615,68 @@ mod tests {
         let [_, hint] = tooltip::explain(app, state, choice).unwrap();
         assert!(hint.contains(reason), "{hint}");
         assert_eq!(key(app, slot), None);
+    }
+
+    #[test]
+    fn rally_button_centers_on_planned_and_confirmed_points_and_respects_clear() -> Result<()> {
+        use moon2510::world::Pos;
+        let mut app = client();
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        let site = |owner| {
+            w.units()
+                .find(|u| u.is_factory() && u.player() == owner)
+                .unwrap()
+                .id()
+        };
+        let (unit, enemy) = (site(Player(0)), site(Player(1)));
+        let before = state.game.save();
+        app.selected = [unit].into();
+        blocked(&app, 9, KeyR, "Right-click terrain");
+        let first = Pos { x: 10, y: 5 };
+        let second = Pos { x: 14, y: 7 };
+        app.queue(&[Command::Rally {
+            unit,
+            to: Some(first),
+        }])?;
+        let jump = key(&app, 9).expect("rally action");
+        assert_eq!(jump, KeyR);
+        app.camera.perspective = true;
+        app.camera.yaw = 1.25;
+        let orders = app.inputs.clone();
+        app.key(jump)?;
+        assert_eq!(app.camera.focus, [10.5, 5.5]);
+        assert_eq!(app.camera.yaw, 1.25);
+        assert_eq!(app.single(), Some(unit));
+        assert_eq!(app.inputs, orders);
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        assert!(!app.selected_rally().unwrap().planned);
+        app.queue(&[Command::Rally {
+            unit,
+            to: Some(second),
+        }])?;
+        app.key(KeyR)?;
+        assert_eq!(app.camera.focus, [14.5, 7.5]);
+        app.queue(&[Command::Rally { unit, to: None }])?;
+        blocked(&app, 9, KeyR, "clear queued");
+        app.key(KeyR)?;
+        assert_eq!(app.camera.focus, [14.5, 7.5]);
+        app.key(Backspace)?;
+        assert_eq!(key(&app, 9), Some(KeyR));
+        app.key(Backspace)?;
+        app.key(KeyR)?;
+        assert_eq!(app.camera.focus, [10.5, 5.5]);
+        app.selected = [enemy].into();
+        assert!(app.selected_rally().is_none());
+        assert_eq!(key(&app, 9), None);
+        app.selected = [unit].into();
+        app.camera.layer = moon2510::mission::Layer::Tunnel;
+        assert!(app.selected_rally().is_none());
+        assert_eq!(key(&app, 9), None);
+        assert!(app.inputs.is_empty());
+        Ok(())
     }
 
     #[test]
@@ -759,6 +825,20 @@ mod tests {
         app.selected = [plant].into();
         click(&mut app, 4, KeyO)?;
         app.key(Digit2)?;
+        let saved = app.inputs.clone();
+        let base = app.single().unwrap();
+        app.inputs.resize(
+            ORDERS_PER_MACHINE as usize,
+            Command::Rally {
+                unit: base,
+                to: Some(moon2510::world::Pos { x: 12, y: 4 }),
+            },
+        );
+        click(&mut app, 9, KeyR)?;
+        assert_eq!(app.camera.focus, [12.5, 4.5]);
+        assert!(app.placing.is_none());
+        assert_eq!(app.inputs.len(), ORDERS_PER_MACHINE as usize);
+        app.inputs = saved;
         blocked(&app, 0, KeyB, "No power");
         assert!(app.key(KeyB).is_err());
         click(&mut app, 3, KeyV)?;
