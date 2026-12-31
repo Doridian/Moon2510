@@ -18,6 +18,7 @@ pub(super) enum Leave {
     #[default]
     Disabled,
     Playing,
+    AfterExchange,
     Confirm,
     Accepted,
 }

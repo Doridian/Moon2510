@@ -376,3 +376,158 @@ fn cancelled_or_disconnected_fetch_keeps_the_builder_preview_and_endpoint() -> R
     }
     Ok(())
 }
+
+#[test]
+fn returned_local_preview_restarts_from_the_same_opening_and_seat() -> Result<()> {
+    let mut menu = Setup::new(parse(
+        "skirmish".into(),
+        "--arena --players 4 --seed 32 --fog"
+            .split_whitespace()
+            .map(String::from),
+    )?)?;
+    menu.set_seat(Some(3))?;
+    let opening = menu.preview_save();
+    for _ in 0..2 {
+        let mut game = menu.apply(Action::Start).expect("local launch").state;
+        assert_eq!(game.player, Player(3));
+        assert_eq!(game.game.save(), opening);
+        game.advance(Vec::new())?;
+        assert_ne!(game.game.save(), opening);
+        drop(game);
+        menu.returned();
+        assert!(menu.waiting.is_none() && menu.fetch.is_none() && menu.network.is_none());
+        assert!(menu.error.is_none());
+        assert_eq!(menu.key(KeyCode::Enter), Some(Action::Start));
+        assert_eq!(menu.preview_save(), opening);
+    }
+    Ok(())
+}
+
+#[test]
+fn returned_host_and_guest_refresh_a_changed_roster_before_a_loopback_rematch() -> Result<()> {
+    use crate::host_settings::Source;
+    use KeyCode::*;
+    let args = "--arena --teams 3,4,3,4 --seed 123 --bots 1,2 --turns 42 --fog";
+    let mut host = Setup::new(parse(
+        "skirmish".into(),
+        args.split_whitespace().map(String::from),
+    )?)?;
+    let port = TcpListener::bind("127.0.0.1:0")?;
+    let address = port.local_addr()?;
+    let mut guest = guest_form(&address.to_string())?;
+    let opening = host.preview_save();
+    for key in [KeyN, Tab, Tab] {
+        press(&mut host, key);
+    }
+    for digit in address.port().to_string().chars() {
+        host.apply(Action::Edit(Input::Insert(digit)));
+    }
+    // P3 hosts both games. Automatic local control survives on the guest.
+    for key in [Tab, ArrowRight] {
+        press(&mut host, key);
+    }
+    for key in [Tab, Tab, Tab, ArrowRight] {
+        press(&mut guest, key);
+    }
+    drop(port);
+
+    for (seat, bots) in [(0, 0b0110), (2, 0b0011)] {
+        if seat == 2 {
+            // The former guest P0 is now a bot. Opening P2 does not change
+            // the game checksum, so a replay of the old claim would be wrong.
+            for key in [KeyB, Space, ArrowDown, ArrowDown, Space, Enter] {
+                press(&mut host, key);
+            }
+        }
+        press(&mut host, Enter);
+        let waiting = host.waiting.as_mut().expect("new host admission");
+        until(|| {
+            assert!(waiting.advance().unwrap().is_none());
+            (waiting.status().open.as_deref() == Some(&[seat])).then_some(())
+        });
+        press(&mut guest, KeyF);
+        until(|| (!guest.poll_fetch()).then_some(()));
+        assert!(guest.error.is_none(), "{:?}", guest.error);
+        assert!(guest.waiting.is_none());
+        assert_eq!(guest.preview_save(), opening);
+        if seat == 2 {
+            guest.apply(Action::Edit(Input::SelectGuest(0)));
+        }
+        let preview = guest.network.as_ref().unwrap().options(&guest.opts)?;
+        assert_eq!(
+            (preview.slot, preview.host_slot, preview.turns),
+            (Some(seat), Some(3), Some(42))
+        );
+        assert!(matches!(preview.settings,Source::Preview{bots: mask} if mask == bots));
+        assert!(preview.auto && preview.bots.is_empty());
+        press(&mut guest, Enter);
+        let next =
+            |menu: &mut Setup| until(|| menu.waiting.as_mut().unwrap().advance().unwrap()).state;
+        let joined = next(&mut guest);
+        let hosted = next(&mut host);
+        assert_eq!((joined.player, hosted.player), (Player(seat), Player(3)));
+        assert_eq!(joined.game.save(), opening);
+        assert_eq!(hosted.game.save(), opening);
+        drop(joined);
+        drop(hosted);
+
+        for menu in [&mut host, &mut guest] {
+            menu.returned();
+            assert!(menu.waiting.is_none() && menu.fetch.is_none());
+            assert_eq!(menu.preview_save(), opening);
+        }
+        let settings = host.network.as_ref().unwrap().options(&host.opts)?;
+        assert!(matches!(settings.mode, Mode::Host(a) if a == address.to_string()));
+        assert_eq!(settings.host_slot, Some(3));
+        assert_eq!(settings.bots, if seat == 0 { [1, 2] } else { [0, 1] });
+        assert_eq!(host.key(Enter), Some(Action::Edit(Input::Start)));
+        assert!(host.error.is_none());
+        assert_eq!(guest.network.as_ref().unwrap().query_address()?, address);
+        assert!(
+            guest
+                .error
+                .as_deref()
+                .is_some_and(|message| message.contains("Press F"))
+        );
+        assert_eq!(guest.key(KeyF), Some(Action::Edit(Input::Fetch)));
+        assert_eq!(guest.key(Enter), None);
+        assert_eq!(
+            guest.click(&super::Canvas::new(1200, 740), [900., 670.]),
+            None
+        );
+        // Even an old Start event cannot bypass the refreshed-seat gate.
+        guest.apply(Action::Edit(Input::Start));
+        assert!(guest.waiting.is_none() && guest.fetch.is_none());
+    }
+    Ok(())
+}
+
+#[test]
+fn returned_query_cannot_later_replace_the_manual_guest_form() -> Result<()> {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    listener.set_nonblocking(true)?;
+    let address = listener.local_addr()?;
+    let mut menu = guest_form(&address.to_string())?;
+    let previous = menu.preview_save();
+    press(&mut menu, KeyCode::KeyF);
+    let socket = until(|| match listener.accept() {
+        Ok((stream, _)) => Some(stream),
+        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => None,
+        Err(e) => panic!("accept failed: {e}"),
+    });
+    assert!(menu.poll_fetch());
+    menu.returned();
+    drop(socket);
+    assert!(!menu.poll_fetch());
+    assert!(menu.waiting.is_none() && menu.fetch.is_none());
+    assert_eq!(menu.preview_save(), previous);
+    assert_eq!(menu.network.as_ref().unwrap().query_address()?, address);
+    // A manual guest never depended on a fetched list and can still join manually.
+    assert_eq!(menu.key(KeyCode::Enter), Some(Action::Edit(Input::Start)));
+    assert!(
+        menu.error
+            .as_deref()
+            .is_some_and(|text| text.contains("Press F"))
+    );
+    Ok(())
+}

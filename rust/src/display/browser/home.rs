@@ -194,7 +194,7 @@ impl Picker for Home {
             app.interface = interface::skirmish(&self.library, state);
         }
         if app.state.as_ref().is_some_and(|s| {
-            s.peer.is_none() && s.recording.is_none() && s.save.is_none() && s.recovery.is_none()
+            s.recording.is_none() && s.save.is_none() && (s.recovery.is_none() || s.peer.is_some())
         }) {
             app.dock.leave = interface::Leave::Playing;
         }
@@ -208,7 +208,9 @@ impl Picker for Home {
     fn returned(&mut self) {
         // Keep the accepted map, controllers and seed available for a rematch.
         // The picker still owns the frozen opening, never the played world.
-        if !matches!(self.screen, Screen::Setup(_)) {
+        if let Screen::Setup(setup) = &mut self.screen {
+            setup.returned();
+        } else {
             self.back();
         }
     }

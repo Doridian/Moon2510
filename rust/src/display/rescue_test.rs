@@ -369,3 +369,51 @@ fn disconnected_host_exports_only_confirmed_orders_and_rejoins_as_guest() -> Res
     }
     Ok(())
 }
+
+#[test]
+fn home_disconnect_confirms_only_after_exchange_and_preserves_the_last_turn() -> Result<()> {
+    use super::{KeyCode, interface::Leave};
+    let (mut app, mut guest, mut remote) = connected()?;
+    app.dock.leave = Leave::Playing;
+    app.running = true;
+    app.submit()?;
+    assert!(app.state.is_none());
+    app.ask_leave();
+    assert_eq!(app.dock.leave, Leave::AfterExchange);
+    app.leave_key(KeyCode::Enter);
+    assert_eq!(app.dock.leave, Leave::AfterExchange);
+    app.ask_leave();
+    assert_eq!(app.dock.leave, Leave::Playing);
+    app.ask_leave();
+    guest.advance(&mut remote, &[])?;
+    app.finish_exchange()?;
+    assert_eq!(app.dock.leave, Leave::Confirm);
+    assert!(!app.running);
+    assert_eq!(app.state.as_ref().unwrap().game.save(), remote.save());
+    app.leave_key(KeyCode::Escape);
+    assert!(app.running);
+    app.submit()?;
+    guest.advance(&mut remote, &[])?;
+    app.finish_exchange()?;
+    assert_eq!(app.dock.leave, Leave::Playing);
+    assert_eq!(app.state.as_ref().unwrap().game.save(), remote.save());
+    app.ask_leave();
+    app.leave_key(KeyCode::Enter);
+    app.finish_menu_return()
+}
+
+#[test]
+fn home_disconnect_during_exchange_keeps_recovery_until_dismissal() -> Result<()> {
+    use super::interface::Leave;
+    let (mut app, guest, _) = connected()?;
+    app.dock.leave = Leave::Playing;
+    app.submit()?;
+    app.ask_leave();
+    drop(guest);
+    app.finish_exchange()?;
+    assert!(app.state.is_none() && app.rescue.is_some());
+    assert!(app.error.is_some() && app.exchange.is_none());
+    assert_ne!(app.dock.leave, Leave::Accepted);
+    app.dock.leave = Leave::Accepted;
+    app.finish_menu_return()
+}

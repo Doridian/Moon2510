@@ -79,6 +79,12 @@ impl Config {
         !self.hosting && !self.recovery && !self.local_bots
     }
 
+    // A successful fetch always has an open seat. Returning from play
+    // expires availability until the next fetch or a manual endpoint edit.
+    pub(super) fn needs_refresh(&self) -> bool {
+        self.roster.as_ref().is_some_and(|r| r.open.is_empty())
+    }
+
     pub(super) fn adopt(&mut self, count: u8, host: u8, bots: u16, open: u16, turns: u32) {
         // The picker validated the host's settings before replacing its preview.
         self.peer_slots = (0..count).collect();

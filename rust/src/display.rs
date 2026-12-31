@@ -337,7 +337,9 @@ impl App {
     }
 
     fn can_return_to_menu(&self, state: &Match) -> bool {
-        self.dock.leave != interface::Leave::Disabled && state.peer.is_none()
+        self.dock.leave != interface::Leave::Disabled
+            && state.recording.is_none()
+            && state.save.is_none()
     }
 
     // The session may already know the outcome while the window is
@@ -1670,6 +1672,26 @@ impl App {
             window.set_title("Moon2510");
         }
         self.after_turn();
+        if self.dock.leave == interface::Leave::AfterExchange {
+            self.dock.leave = interface::Leave::Playing;
+            self.ask_leave();
+        }
+        Ok(())
+    }
+
+    fn finish_menu_return(self) -> Result<()> {
+        if self.dock.leave != interface::Leave::Accepted || self.exchange.is_some() {
+            return Err("Cannot leave before confirming the current turn".into());
+        }
+        if self.rescue.is_some() && self.state.is_none() {
+            // Recovery already closed this link. Leave the diagnostic in
+            // the log but do not try to finish or save an unconfirmed turn.
+            if let Some(error) = self.error {
+                eprintln!("Network session ended: {error}");
+            }
+            return Ok(());
+        }
+        drop(result(self)?);
         Ok(())
     }
 
@@ -1696,8 +1718,8 @@ impl App {
         Ok(())
     }
 
-    // Home games keep their final frame until the player leaves. Standalone
-    // and network sessions still exit on reaching the requested limit.
+    // Games opened from the home menu keep the final frame. Standalone
+    // sessions still exit on reaching the requested limit.
     fn next_poll(&self, deadline: Instant) -> Option<ControlFlow> {
         if self.frame_index == TICKS_PER_TURN
             && self.review_back == 0
@@ -1777,6 +1799,10 @@ impl App {
         self.phase = self.motion_sample(presentation_time()).0;
         let mut c = Canvas::new(size.width, size.height);
         if let Some(rescue) = &mut self.rescue {
+            c.from_home = self.dock.leave != interface::Leave::Disabled;
+            if let Some(ui) = &self.interface {
+                c.attach_interface(ui);
+            }
             rescue.draw(&mut c);
         } else if let Some(state) = &self.state {
             self.frame(&mut c, state);
@@ -1917,6 +1943,9 @@ impl ApplicationHandler for App {
                 }
                 if let Some(rescue) = &mut self.rescue {
                     match key {
+                        KeyCode::Escape if self.dock.leave != interface::Leave::Disabled => {
+                            self.dock.leave = interface::Leave::Accepted;
+                        }
                         KeyCode::Escape => events.exit(),
                         KeyCode::F7 => {
                             rescue.save_in(std::path::Path::new("."));
@@ -1932,7 +1961,10 @@ impl ApplicationHandler for App {
                     && !self.bookmarks.open
                     && self.advance.is_none()
                 {
-                    if self.dock.leave == interface::Leave::Playing {
+                    if matches!(
+                        self.dock.leave,
+                        interface::Leave::Playing | interface::Leave::AfterExchange
+                    ) {
                         self.ask_leave();
                         window.request_redraw();
                         return;
@@ -1961,6 +1993,14 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::ScaleFactorChanged { .. } => {
+                window.request_redraw();
+                return;
+            }
+            WindowEvent::CursorMoved { .. }
+            | WindowEvent::CursorLeft { .. }
+            | WindowEvent::Focused(_)
+                if self.rescue.is_some() =>
+            {
                 window.request_redraw();
                 return;
             }

@@ -92,6 +92,10 @@ impl Rescue {
     }
 
     pub(super) fn draw(&mut self, canvas: &mut Canvas) {
+        let cursor = self
+            .cursor
+            .unwrap_or([f32::NAN; 2])
+            .map(|v| v / canvas.scale);
         self.button = rescue_panel::draw(
             canvas,
             self.player,
@@ -99,6 +103,7 @@ impl Rescue {
             &self.error,
             self.status.as_deref(),
             self.saved,
+            cursor,
         );
     }
 }

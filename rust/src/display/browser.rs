@@ -1000,9 +1000,10 @@ impl<P: Picker> Browser<P> {
         let window = app.window.take().ok_or("missing game window")?;
         self.cursor = app.cursor;
         self.cursor_size = app.cursor_size;
-        // Only games launched by the home screen without output files or
-        // peers can come back here. Close the old surface before reuse.
-        drop(result(app)?);
+        // Release the finished peer and surface before reopening setup.
+        // A reported disconnect has already closed both sockets.
+        app.finish_menu_return()?;
+        window.set_title("Moon2510");
         window.set_cursor(winit::window::CursorIcon::Default);
         self.modifier = false;
         self.menu.returned();

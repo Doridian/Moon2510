@@ -1,13 +1,25 @@
-//! A local match started from the main menu can return there. Keep the
-//! pending orders and the previous play state intact until the user decides.
+//! Returning to setup keeps pending orders until the player confirms.
+//! Wait for any submitted turn before offering to disconnect.
 use super::{App, Canvas, GOLD, KeyCode, Leave, TEXT, button, frame, label};
 
 impl App {
     pub(in crate::display) fn ask_leave(&mut self) {
-        if self.dock.leave != Leave::Playing
-            || self.exchange.is_some()
-            || self.state.as_ref().is_none_or(|s| s.peer.is_some())
-        {
+        if self.exchange.is_some() {
+            let (next, title) = match self.dock.leave {
+                Leave::Playing => (
+                    Leave::AfterExchange,
+                    "Moon2510 | Leave after this turn? Esc cancels request",
+                ),
+                Leave::AfterExchange => (Leave::Playing, "Moon2510 | Waiting for peers"),
+                _ => return,
+            };
+            self.dock.leave = next;
+            if let Some(window) = &self.window {
+                window.set_title(title);
+            }
+            return;
+        }
+        if self.dock.leave != Leave::Playing || self.state.is_none() {
             return;
         }
         // An open game menu may already have paused this match.
@@ -56,11 +68,25 @@ impl App {
         frame(c, 0, 0, [x, y, 452., 158.]);
         let title = [x + 12., y + 12., 428., 32.];
         frame(c, 23, 0, title);
-        label(c, title, "RETURN TO MAIN MENU?", GOLD);
+        let network = self.state.as_ref().is_some_and(|s| s.peer.is_some());
+        label(
+            c,
+            title,
+            if network {
+                "LEAVE NETWORK GAME?"
+            } else {
+                "LEAVE MATCH?"
+            },
+            GOLD,
+        );
         label(
             c,
             [x + 12., y + 54., 428., 32.],
-            "Unsaved progress will be lost.",
+            if network {
+                "Disconnect and return to network setup."
+            } else {
+                "Unsaved progress will be lost."
+            },
             TEXT,
         );
         let mut hit = None;

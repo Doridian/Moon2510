@@ -83,6 +83,14 @@ After a fetch, choose a seat marked **Open**. This list reflects the
 last reply. If another guest gets there first, use Escape to return to
 the form and F to refresh before choosing again.
 
+In a network game launched from the main menu, Escape requests a return
+to setup. During a pending turn, Escape again cancels the request. After
+the turn confirms, Enter disconnects and Escape keeps playing. A fetched
+guest must refresh before a rematch. If a turn fails, export recovery
+with F7 before dismissing the failure screen. Reopen the exported file
+through Resume to recover the confirmed match. Returning to setup alone
+keeps the previous opening.
+
 **Resume** lists Rust skirmish saves (`.save`), recovery files (`.resume`)
 and recordings (`.rec`) in the working directory. Tab cycles filters and
 S sorts by time, name or size. Enter opens the selected file. Filtering

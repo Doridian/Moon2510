@@ -106,6 +106,18 @@ pub(super) struct Setup {
 }
 
 impl Setup {
+    pub(super) fn returned(&mut self) {
+        // Keep the picker's frozen opening and form. A completed Waiting
+        // has already handed off its game and cannot admit another one.
+        self.waiting = None;
+        self.fetch = None;
+        self.error = self
+            .network
+            .as_mut()
+            .and_then(Network::returned)
+            .map(str::to_owned);
+    }
+
     pub(super) fn new(mut opts: Options) -> Result<Self> {
         let input = checkpoint::Input::for_match(&mut opts, &crate::Progress::default())?;
         if let Some(input) = input {

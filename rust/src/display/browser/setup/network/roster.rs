@@ -5,11 +5,27 @@ use super::{
 };
 
 impl Network {
+    pub(in crate::display::browser::setup) fn returned(&mut self) -> Option<&'static str> {
+        if let Some(roster) = &mut self.config.roster {
+            // The preview remains valid, but every guest seat was taken
+            // when the previous match started. A failed fetch must not
+            // restore those seats or silently switch to a manual join.
+            roster.open.clear();
+            self.focus = super::ROLE;
+            self.caret = None;
+            Some(super::REFRESH)
+        } else if self.config.can_fetch() {
+            Some("Press F to check the host's current seats before joining again.")
+        } else {
+            None
+        }
+    }
+
     pub(super) fn fetched(&self) -> Option<&Roster> {
         self.config
             .roster
             .as_ref()
-            .filter(|_| self.draft.is_none() && self.config.can_fetch())
+            .filter(|r| !r.open.is_empty() && self.draft.is_none() && self.config.can_fetch())
     }
 }
 

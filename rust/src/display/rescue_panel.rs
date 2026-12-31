@@ -1,11 +1,12 @@
 //! Recovery after a stopped network turn, independent of the match view.
 use super::{
     Canvas,
-    scene::{GOLD, INK, MUTED, PAPER},
+    interface::{button, frame, heading, label},
+    scene::{GOLD, INK, PAPER},
 };
 
 const WIDTH: f32 = 1040.;
-const PANEL: u32 = 0x142432;
+const HEIGHT: f32 = 566.;
 const CORAL: u32 = 0xff9980;
 const MINT: u32 = 0x8be9b4;
 const CYAN: u32 = 0x79d6f1;
@@ -44,8 +45,16 @@ fn lines(message: &str, limit: usize) -> Vec<String> {
     result
 }
 
-// Return the visible export button in physical cursor coordinates. The
-// panel shifts vertically with the number of diagnostic lines.
+fn escape_hint(from_home: bool) -> &'static str {
+    if from_home {
+        "Esc returns to network setup."
+    } else {
+        "Esc exits Moon2510."
+    }
+}
+
+// Reserve the full diagnostic and feedback areas even for one line.
+// The only button is Export. Return its bounds in physical pixels.
 pub(super) fn draw(
     c: &mut Canvas,
     player: u8,
@@ -53,6 +62,7 @@ pub(super) fn draw(
     error: &str,
     status: Option<&str>,
     saved: bool,
+    cursor: [f32; 2],
 ) -> Option<[f32; 4]> {
     let mut reason = lines(error, 4);
     if reason.is_empty() {
@@ -62,78 +72,116 @@ pub(super) fn draw(
     if saved && feedback.is_empty() {
         feedback.push("Recovery file saved in the working directory.".into());
     }
-    let diagnostic_height = 28. + reason.len() as f32 * 25.;
-    let height = 438. + diagnostic_height;
     let x = (c.w - WIDTH) * 0.5;
-    let y = (c.h - height) * 0.5;
-    let left = x + 36.;
+    let y = (c.h - HEIGHT) * 0.5;
+    let row = |offset, height| [x + 26., y + offset, WIDTH - 52., height];
     c.rect(0., 0., c.w, c.h, INK);
-    c.rect(x + 6., y + 8., WIDTH, height, 0x050a10);
-    c.rect(x, y, WIDTH, height, PANEL);
-    c.rect(x, y, WIDTH, 5., CORAL);
-    c.text(left, y + 34., "NETWORK TURN STOPPED", 3.55, PAPER);
-    c.text(left, y + 82., &format!("PLAYER {player}"), 1.8, CYAN);
-    c.text(
-        left + 224.,
-        y + 82.,
-        &format!("LOCAL TICK {tick}"),
-        1.8,
-        MUTED,
-    );
-    c.rect(left, y + 122., WIDTH - 72., diagnostic_height, INK);
-    c.rect(left, y + 122., 4., diagnostic_height, CORAL);
-    for (i, row) in reason.iter().enumerate() {
-        c.text(left + 20., y + 142. + 25. * i as f32, row, 1.6, PAPER);
-    }
-
-    // Keep the recovery instructions stationary across retries and success.
-    let action = y + 154. + diagnostic_height;
-    let button = if saved {
-        c.text(left, action + 9., "RECOVERY FILE", 1.95, MINT);
-        None
+    c.rect(x + 6., y + 8., WIDTH, HEIGHT, 0x050a10);
+    frame(c, 0, 0, [x, y, WIDTH, HEIGHT]);
+    let title = row(18., 42.);
+    let text = "NETWORK TURN STOPPED";
+    if c.interface.is_some() {
+        frame(c, 23, 0, title);
+        heading(c, title, text, CORAL);
     } else {
-        let width = 208.;
-        let height = 40.;
-        c.rect(left, action, width, height, GOLD);
-        c.text(left + 15., action + 12., "EXPORT  F7", 2., INK);
+        let scale = 2.8;
         c.text(
-            left + width + 20.,
-            action + 13.,
-            "Save .resume in the working directory.",
-            1.85,
+            (c.w - 9. * scale * text.len() as f32) * 0.5,
+            y + 28.,
+            text,
+            scale,
+            CORAL,
+        );
+    }
+    label(
+        c,
+        row(66., 25.),
+        &format!("PLAYER {player}       LOCAL TICK {tick}"),
+        CYAN,
+    );
+    let [left, top, width, height] = row(102., 128.);
+    c.rect(left, top, width, height, INK);
+    label(c, row(109., 21.), "REASON", CORAL);
+    let start = 132. + (4 - reason.len()) as f32 * 11.;
+    for (i, message) in reason.iter().enumerate() {
+        label(
+            c,
+            [left + 14., y + start + 22. * i as f32, width - 28., 22.],
+            message,
             PAPER,
         );
-        Some([left, action, left + width, action + height].map(|v| v * c.scale))
+    }
+
+    let export = [x + (WIDTH - 320.) * 0.5, y + 248., 320., 46.];
+    let hitbox = if saved {
+        heading(c, export, "RECOVERY EXPORTED", MINT);
+        None
+    } else {
+        let action = if status.is_some() {
+            "F7  RETRY EXPORT"
+        } else {
+            "F7  EXPORT RECOVERY"
+        };
+        let [l, t, w, h] = export;
+        if c.interface.is_some() {
+            button(c, export, cursor, action, false);
+        } else {
+            c.rect(l, t, w, h, GOLD);
+            // The flat fallback has a bright face. Use dark ink without a shadow.
+            let scale = 1.65;
+            c.text(
+                l + (w - 9. * scale * action.len() as f32) * 0.5,
+                t + 16.,
+                action,
+                scale,
+                INK,
+            );
+        }
+        Some([l, t, l + w, t + h].map(|v| v * c.scale))
     };
-    for (i, row) in feedback.iter().enumerate() {
-        c.text(
-            left,
-            action + 52. + 24. * i as f32,
-            row,
-            1.65,
+    if saved && status.is_some_and(|s| !s.is_empty()) {
+        label(
+            c,
+            row(302., 24.),
+            "Check the working directory for your recovery file.",
+            PAPER,
+        );
+    } else if !saved {
+        label(
+            c,
+            row(302., 24.),
+            "Save your .resume file in the working directory before leaving.",
+            PAPER,
+        );
+    }
+    for (i, message) in feedback.iter().enumerate() {
+        label(
+            c,
+            row(332. + 24. * i as f32, 24.),
+            message,
             if saved { MINT } else { CORAL },
         );
     }
-    c.rect(left, action + 112., WIDTH - 72., 2., 0x304653);
-    c.text(left, action + 141., "RECONNECT", 1.7, CYAN);
-    c.text(
-        left,
-        action + 173.,
-        "Each player uses --recover FILE with their own .resume file",
-        1.75,
+    frame(c, 35, 0, row(392., 102.));
+    label(c, row(400., 24.), "RECONNECT", CYAN);
+    label(
+        c,
+        row(430., 24.),
+        "Each player needs their own .resume file and the same map.",
         PAPER,
     );
-    c.text(
-        left,
-        action + 201.,
-        "and the same map. Play may roll back one turn.",
-        1.75,
-        PAPER,
-    );
-    c.rect(left, action + 236., 76., 32., 0x294153);
-    c.text(left + 14., action + 245., "ESC", 1.8, PAPER);
-    c.text(left + 92., action + 245., "Close", 1.8, MUTED);
-    button
+    let reconnect = if c.from_home {
+        "Use Resume or --recover FILE. Play may roll back one turn."
+    } else {
+        "Use --recover FILE. Play may roll back one turn."
+    };
+    label(c, row(456., 24.), reconnect, PAPER);
+
+    // Esc is a keyboard hint only. Keep it apart from the clickable export.
+    let hint = escape_hint(c.from_home);
+    let color = if c.from_home { CYAN } else { CORAL };
+    label(c, row(510., 32.), hint, color);
+    hitbox
 }
 
 #[cfg(test)]
@@ -161,7 +209,7 @@ mod tests {
                 (None, true),
             ] {
                 let mut c = Canvas::new(w, h);
-                let button = draw(&mut c, 15, u64::MAX, &long, status, saved);
+                let button = draw(&mut c, 15, u64::MAX, &long, status, saved, [f32::NAN; 2]);
                 assert_eq!(button.is_some(), !saved);
                 let mut sample = Canvas::new(w, h);
                 sample.rect(0., 0., 1., 1., if saved { MINT } else { GOLD });
@@ -182,9 +230,80 @@ mod tests {
                 assert!(foreground.iter().all(|v| {
                     let px = v.pos[0] * c.w * 0.5;
                     let py = v.pos[1] * c.h * 0.5;
-                    px.abs() <= WIDTH * 0.5 + 7. && py.abs() < c.h * 0.5
+                    px.abs() <= WIDTH * 0.5 + 7. && py.abs() <= HEIGHT * 0.5 + 9.
                 }));
             }
         }
+    }
+
+    #[test]
+    fn escape_destination_and_diagnostics_do_not_move_the_export_target() {
+        assert_eq!(escape_hint(false), "Esc exits Moon2510.");
+        assert_eq!(escape_hint(true), "Esc returns to network setup.");
+        for (w, h) in [(800, 500), (900, 1440), (2560, 1080)] {
+            let mut c = Canvas::new(w, h);
+            let initial = draw(&mut c, 0, 0, "", None, false, [f32::NAN; 2]).unwrap();
+            let [left, top, right, bottom] = initial;
+            assert!(0. < left && left < right && right < w as f32);
+            assert!(0. < top && top < bottom && bottom < h as f32);
+            let mut retry = Canvas::new(w, h);
+            retry.from_home = true;
+            let cursor = [
+                (left + right) / (2. * c.scale),
+                (top + bottom) / (2. * c.scale),
+            ];
+            let error = "x".repeat(5000);
+            assert_eq!(
+                draw(
+                    &mut retry,
+                    15,
+                    u64::MAX,
+                    &error,
+                    Some(&error),
+                    false,
+                    cursor
+                ),
+                Some(initial)
+            );
+            let footer = (c.h - HEIGHT) * 0.5 + 510.;
+            assert!(bottom < footer * c.scale);
+            for (shown, color) in [(&c, CORAL), (&retry, CYAN)] {
+                let mut sample = Canvas::new(w, h);
+                sample.rect(0., 0., 1., 1., color);
+                assert!(
+                    shown
+                        .vertices
+                        .iter()
+                        .any(|v| v.color == sample.vertices[0].color
+                            && (1. - v.pos[1]) * c.h * 0.5 >= footer)
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_recovery_skin_preserves_export_bounds_and_saved_state() -> crate::Result<()> {
+        let data = crate::archive(std::env::var("MOON_WD")?)?;
+        let state = crate::display::tests::client().state.unwrap();
+        let ui = crate::display::interface::load(&data, &state).unwrap();
+        let mut plain = Canvas::new(800, 500);
+        let target = draw(&mut plain, 0, 5, "Disconnected", None, false, [0.; 2]);
+        assert!(target.is_some());
+        for saved in [false, true] {
+            let mut c = Canvas::new(800, 500);
+            c.from_home = true;
+            c.attach_interface(&ui);
+            let status = saved.then_some("Saved moon-p0-t5.resume");
+            let hitbox = draw(&mut c, 0, 5, "Disconnected", status, saved, [600., 360.]);
+            assert_eq!(hitbox, if saved { None } else { target });
+            assert!(c.vertices.iter().any(|v| v.uv[1] >= 2.));
+            assert!(
+                c.vertices
+                    .iter()
+                    .all(|v| v.pos.iter().all(|p| p.abs() <= 1.))
+            );
+        }
+        Ok(())
     }
 }

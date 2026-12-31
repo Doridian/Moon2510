@@ -79,6 +79,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Multiplayer return and recovery at rules 153
+
+A game launched from the home menu can return to the network form.
+Disconnect waits for any submitted turn. If confirmation fails, the
+recovery panel offers the last confirmed checkpoint before leaving.
+Returning releases the old worker and invalidates guest availability.
+The loopback tests replay that flow with a host in P3 and a changed
+guest slot. Both peers compare their confirmed opening and turn data.
+Local strict Clippy, 753 client tests, 54 installed and GPU checks and
+10 screenshot tests passed. Check native port reuse on Windows.
+
 ### Settings, resume and replay controls at rules 153
 
 The menu has six new local presentation options. Version 2 profiles

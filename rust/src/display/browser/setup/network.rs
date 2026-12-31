@@ -36,6 +36,7 @@ const CONTROL: usize = 5;
 const FIELD_LIMIT: usize = 19;
 const STEP: f32 = 15.;
 const LEFT: f32 = 257.;
+const REFRESH: &str = "Press F to refresh seats, then check your slot before joining again.";
 
 // The form uses keyboard focus. Painting a row must never give its
 // embedded controls a different click target from Network::click.
@@ -162,7 +163,7 @@ impl Network {
     }
 
     fn active(&self, i: usize) -> bool {
-        i != GUEST || !self.config.hosting
+        i != GUEST || (!self.config.hosting && !self.config.needs_refresh())
     }
 
     pub(super) fn key(&self, key: KeyCode) -> Option<Input> {
@@ -174,7 +175,7 @@ impl Network {
             KeyCode::KeyF if self.config.can_fetch() => Input::Fetch,
             KeyCode::KeyB if self.config.hosting => Input::Bots(bots::Edit::Open),
             KeyCode::Escape => Input::Back,
-            KeyCode::Enter | KeyCode::NumpadEnter => Input::Start,
+            KeyCode::Enter | KeyCode::NumpadEnter if !self.config.needs_refresh() => Input::Start,
             KeyCode::ArrowUp | KeyCode::ArrowDown | KeyCode::Tab => {
                 let step = if key == KeyCode::ArrowUp { CONTROL } else { 1 };
                 let next = (self.focus + step) % (CONTROL + 1);
@@ -222,7 +223,7 @@ impl Network {
         if hit(BACK) {
             return Some(Input::Back);
         }
-        if hit(START) {
+        if hit(START) && !self.config.needs_refresh() {
             return Some(Input::Start);
         }
         let i = (ROLE..=CONTROL).find(|&i| self.active(i) && hit(row(i)))?;
@@ -343,7 +344,11 @@ impl Network {
         let cfg = &self.config;
         let recovery = opts.recover.is_some();
         let host = format!("P{}", cfg.host_slot);
-        let guest = format!("P{}", cfg.slot);
+        let guest = if cfg.needs_refresh() {
+            format!("P{} (previous)", cfg.slot)
+        } else {
+            format!("P{}", cfg.slot)
+        };
         let fields = [
             ("Role", if cfg.hosting { "Host" } else { "Join" }),
             (
@@ -495,6 +500,8 @@ impl Network {
             "Loopback is local only. To host on a LAN, enter this computer's LAN IPv4 address."
         } else if cfg.hosting {
             "Give each guest a different slot. Share your reachable IPv4 address and port."
+        } else if cfg.needs_refresh() {
+            REFRESH
         } else if cfg.roster.is_some() {
             "Click an open seat. Enter requests it. If taken, press Esc, then F to refresh."
         } else if cfg.can_fetch() && opts.load.is_some() {
@@ -516,10 +523,15 @@ impl Network {
             "ENTER  JOIN MATCH"
         };
         let back = if recovery { "ESC  EXIT" } else { "ESC  BACK" };
-        for ([l, t, w, h], label, bg, fg) in
-            [(BACK, back, ACTIVE, PAPER), (START, label, GOLD, INK)]
-        {
-            action(c, [x + l, y + t, w, h], label, bg, fg);
+        let [l, t, w, h] = BACK;
+        action(c, [x + l, y + t, w, h], back, ACTIVE, PAPER);
+        let [l, t, w, h] = START;
+        let rect = [x + l, y + t, w, h];
+        if cfg.needs_refresh() {
+            panel(c, rect, PANEL);
+            interface::label(c, rect, "REFRESH BEFORE JOINING", MUTED);
+        } else {
+            action(c, rect, label, GOLD, INK);
         }
         if cfg.hosting || cfg.can_fetch() {
             let [l, t, w, h] = super::NETWORK;
@@ -530,7 +542,12 @@ impl Network {
             } else {
                 "F  Use host settings"
             };
-            action(c, [x + l, y + t, w, h], label, ACTIVE, CYAN);
+            let (bg, fg) = if cfg.needs_refresh() {
+                (GOLD, INK)
+            } else {
+                (ACTIVE, CYAN)
+            };
+            action(c, [x + l, y + t, w, h], label, bg, fg);
             return;
         }
         if c.interface.is_some() {

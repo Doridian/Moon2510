@@ -47,7 +47,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   takes an address and can fetch host settings. [Copy and paste](src/display/browser/setup/network/invite.rs)
   handle numeric IPv4 addresses and ports. The [guest list](src/display/browser/setup/network/roster.rs)
   shows open and occupied seats. F refreshes the list after a conflict.
-  Verify the complete window join and retry on separate machines.
+  Returning to setup clears the old connection. A loopback rematch
+  covers a changed seat. Verify the complete window join and retry on
+  separate machines.
 - [ ] **In-game HUD.** Compare [bar controls](../src/panels.cpp#L506),
   [map, selection and production panels](../src/gameinterface.cpp#L754)
   and [command buttons](../src/selectedtext.cpp#L660) against the Rust

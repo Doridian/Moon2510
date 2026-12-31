@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Returning to multiplayer setup at rules 153
+
+Rust allows a home-menu network game to return to the same form.
+An active exchange must finish before a disconnect is confirmed. Rust
+preserves the previous setup and expires the last guest seat offer.
+A dropped connection still requires explicit export and reopening of a
+recovery file to continue from a confirmed turn. The direct network
+commands retain their previous exit behavior. No wire change.
+
 ## Display preferences and recordings at rules 153
 
 Rust reads its own bounded profile format. The display choices control
