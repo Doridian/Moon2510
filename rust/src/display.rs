@@ -2078,7 +2078,7 @@ impl ApplicationHandler for App {
                     }
                     Ok(())
                 } else {
-                    self.key(key)
+                    self.keyboard_action(key, size)
                 }
             }
             WindowEvent::ScaleFactorChanged { .. } => {

@@ -1,6 +1,6 @@
 # Where Rust and C++ behave differently
 
-Reviewed 30 December 2026 against [C++ main at 22fd7c3b](https://github.com/Doridian/Moon2510/tree/22fd7c3b)
+Reviewed 31 December 2026 against [C++ main at 22fd7c3b](https://github.com/Doridian/Moon2510/tree/22fd7c3b)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
 simulation rules 153. The Rust branch includes this revision via merge `6407f9e3`.
 
@@ -9,6 +9,19 @@ systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Skirmish vehicle filters and cancellation at rules 153
+
+Rust maps the [visible selection commands](../src/gamekeys.cpp#L1081)
+to projected vehicle centers on the current layer. Armed and unarmed
+use the same distinction as the terminal. Aircraft retain their class
+while landed. Centering uses the first owned selection at its displayed
+position. The camera does not follow subsequent movement.
+
+The [C++ queue controls](../src/pages.cpp#L2828) let the player right-click
+to cancel. In Rust a right-click uses the existing X action only when
+the displayed queue and pending orders match that product. The confirmed
+turn still decides whether the order has already launched.
 
 ## Large group selection at rules 153
 

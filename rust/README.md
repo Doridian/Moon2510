@@ -170,7 +170,10 @@ steps. Escape returns to the match menu. Use Settings on Home for
 changes you want to keep in a player profile.
 
 Hover a command or bottom bar control for its shortcut or effect. Disabled purchases show
-the reason and ignore clicks. A factory shows progress on the current
+the reason and ignore left clicks. Right-click a production button to
+cancel the last queued item of that type when its refund is shown. This
+works even when low power or funds prevent another purchase. A factory
+shows progress on the current
 job, the queue and pending changes. A builder shows the site, price or
 refund. The compass covers its patch of terrain and blocks orders there. A single owned unit with a loaded model has a 3D portrait. Its
 view stays fixed as you rotate the map. Click the portrait for statistics
@@ -512,6 +515,9 @@ display effects and stay out of saves and tick checksums.
 | 8 | Cycle through your surface anti-air units and towers |
 | 9 | Cycle through aircraft you can control |
 | 0 | Cycle through your ships on a placement map |
+| Ctrl + A, G or F | Select all visible vehicles, ground vehicles or aircraft in a manual skirmish |
+| Ctrl + M or C | Select visible armed or unarmed vehicles. Hold Shift with any filter to add instead of replacing. |
+| Ctrl + Home | Center once on the first selected unit on this layer. Menu offers the same centering and selection actions. |
 | Ctrl + 0–9 | Assign the skirmish selection to a group. Use an empty selection to clear it. Command also works on macOS. |
 | 0–9 or Shift + 0–9 | Recall a group and center the camera, or add its vehicles to the selection with Shift. Unassigned digits keep their usual shortcuts. |
 | A, then right click | Attack-move selected skirmish combat vehicles and guard their destinations |

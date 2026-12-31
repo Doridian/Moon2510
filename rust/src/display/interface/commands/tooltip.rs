@@ -3,7 +3,7 @@
 use super::{
     App, Canvas, Choice, Grid, KeyCode, Match, SHORTCUTS, Unit, World, saved_group, scene,
 };
-use crate::display::interface::{GOLD, TEXT, frame, inside, label};
+use crate::display::interface::{GOLD, TEXT, frame, label};
 use moon2510::world::{Building, GridKind, QUEUE_LIMIT};
 
 type Lines = [String; 2];
@@ -13,8 +13,7 @@ fn lines(action: impl Into<String>, hint: impl Into<String>) -> Lines {
 }
 
 pub(super) fn draw(app: &App, c: &mut Canvas, state: &Match, area: [f32; 4], cursor: [f32; 2]) {
-    let Some(slot) = (0..super::SIDE * super::SIDE).find(|&i| inside(Grid::cell(area, i), cursor))
-    else {
+    let Some(slot) = Grid::slot(area, cursor) else {
         return;
     };
     let grid = app.dock_grid(state);
@@ -26,11 +25,12 @@ pub(super) fn draw(app: &App, c: &mut Canvas, state: &Match, area: [f32; 4], cur
     // inside the command column, away from the minimap on the left.
     let [x, top, width, _] = area;
     let w = width.min(c.w - x);
-    let y = top - if c.group_strip { 150. } else { 108. };
+    let height = if choice.refund.is_some() { 114. } else { 90. };
+    let y = top - height - if c.group_strip { 60. } else { 18. };
     if x < 0. || y < 0. || w < 40. {
         return;
     }
-    frame(c, 35, 0, [x, y, w, 90.]);
+    frame(c, 35, 0, [x, y, w, height]);
     for (i, (line, ink)) in [
         (choice.label.as_ref(), GOLD),
         (action.as_str(), TEXT),
@@ -47,6 +47,14 @@ pub(super) fn draw(app: &App, c: &mut Canvas, state: &Match, area: [f32; 4], cur
             [x + 12., y + 9. + i as f32 * 24., w - 24., 23.],
             line,
             ink,
+        );
+    }
+    if let Some(price) = choice.refund {
+        label(
+            c,
+            [x + 12., y + 81., w - 24., 23.],
+            &format!("Right-click to cancel one and refund {price} credits."),
+            GOLD,
         );
     }
 }
@@ -288,7 +296,7 @@ fn producer(
     } else if choice.key == KeyC {
         "After launch, right-click your supply center to load."
     } else {
-        "Add one paid order. Right-click to set a rally point."
+        "Add one paid order. Right-click the map to set a rally point."
     };
     Some(lines(stats, advice))
 }
@@ -355,6 +363,49 @@ mod tests {
         app.state.as_mut().unwrap().auto = true;
         app.dock_tooltip(&mut c, app.state.as_ref().unwrap(), area, [726., 554.]);
         assert!(c.vertices.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn refund_hint_keeps_the_disabled_reason_and_clears_the_group_strip() -> Result<()> {
+        let mut app = client();
+        let state = app.state.as_ref().unwrap();
+        let world = state.game.world();
+        let site = world
+            .units()
+            .find(|u| u.player() == state.player && u.is_factory())
+            .unwrap()
+            .id();
+        let price = world.vehicle_cost(site);
+        app.selected = [site].into();
+        for _ in 0..QUEUE_LIMIT {
+            app.key(KeyB)?;
+        }
+        assert!(tip(&app, KeyB).unwrap()[1].contains("Queue full"));
+        let mut c = Canvas::new(800, 500);
+        c.group_strip = true;
+        let area = [c.w - 476., c.h - 188., 464., 144.];
+        let [x, top, width, _] = area;
+        let cursor = [x + 10., top + 10.];
+        app.dock_tooltip(&mut c, app.state.as_ref().unwrap(), area, cursor);
+        let mut expected = Canvas::new(800, 500);
+        label(
+            &mut expected,
+            [x + 12., top - 93., width - 24., 23.],
+            &format!("Right-click to cancel one and refund {price} credits."),
+            GOLD,
+        );
+        let tail = &c.vertices[c.vertices.len() - expected.vertices.len()..];
+        assert!(
+            tail.iter()
+                .zip(expected.vertices)
+                .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+        );
+        assert!(
+            c.vertices
+                .iter()
+                .all(|v| (1. - v.pos[1]) * c.h * 0.5 < c.h - 242.)
+        );
         Ok(())
     }
 

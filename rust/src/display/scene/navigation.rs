@@ -27,6 +27,31 @@ impl View {
 }
 
 impl App {
+    /// Show the first selected object once, without enabling follow mode.
+    pub(in crate::display) fn center_selection(&mut self) -> crate::Result<()> {
+        let Some((world, player)) = self.selection_frame() else {
+            return Ok(());
+        };
+        let unit = self
+            .selected
+            .iter()
+            .filter_map(|&id| world.unit(id))
+            .find(|u| u.player() == player && u.layer() == self.camera.layer)
+            .ok_or("Select a unit on this layer to center the camera")?;
+        // Use the displayed position between ticks, and the visual center
+        // of irregular buildings rather than an unoccupied anchor tile.
+        let [x, y] = super::symbol(unit).0;
+        let [dx, dy] = self.headings.offset(unit.id(), self.phase);
+        self.camera.focus = [x + dx, y + dy];
+        self.camera.following = None;
+        self.camera.subject = None;
+        self.drag_start = None;
+        self.panning_map = false;
+        self.grab = None;
+        self.clicks = Default::default();
+        Ok(())
+    }
+
     pub(in crate::display) fn camera_view(&mut self, right: bool) {
         let Some(state) = &self.state else { return };
         if state.auto
@@ -243,6 +268,68 @@ mod tests {
         ];
         close(app.board_focus(w), halfway);
         Ok((app, halfway))
+    }
+
+    #[test]
+    fn centering_once_freezes_the_displayed_position_and_keeps_orders() -> crate::Result<()> {
+        let (mut app, halfway) = tracking_halfway()?;
+        let unit = app.single().unwrap();
+        app.queue(&[moon2510::world::Command::Stop { unit }])?;
+        let orders = app.inputs.clone();
+        let before = app.state.as_ref().unwrap().game.save();
+        app.camera.perspective = true;
+        app.camera.yaw = 1.25;
+        app.camera.zoom = 3.;
+        app.center_selection()?;
+        close(app.camera.focus, halfway);
+        assert!(app.camera.following.is_none() && app.camera.subject.is_none());
+        assert!(app.camera.perspective);
+        assert_eq!((app.camera.yaw, app.camera.zoom), (1.25, 3.));
+        app.phase = 1.;
+        let state = app.state.as_ref().unwrap();
+        close(app.board_focus(app.visible_world(state)), halfway);
+        assert_eq!(state.game.save(), before);
+        assert_eq!(app.single(), Some(unit));
+        assert_eq!(app.inputs, orders);
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn center_uses_first_owned_survivor_on_this_layer_only() -> crate::Result<()> {
+        use moon2510::{
+            mission::Layer,
+            session::Session,
+            world::{Player, Pos, World},
+        };
+        let mut state = open().state.unwrap();
+        let mut world = World::new(Land::flat(64, 32)?, 12);
+        let enemy = world.spawn(Player(1), Pos { x: 8, y: 8 })?;
+        let first = world.spawn(state.player, Pos { x: 7, y: 8 })?;
+        let next = world.spawn(state.player, Pos { x: 10, y: 8 })?;
+        let building = world.spawn_factory(state.player, Pos { x: 12, y: 9 })?;
+        state.game = Session::new(world, 2)?;
+        let mut app = App::new(state);
+        app.camera.focus = [31., 16.];
+        app.selected = [enemy].into();
+        assert!(app.center_selection().is_err());
+        assert_eq!(app.camera.focus, [31., 16.]);
+        app.selected = [next, enemy, first].into();
+        app.camera.layer = Layer::Tunnel;
+        assert!(app.center_selection().is_err());
+        assert_eq!(app.camera.focus, [31., 16.]);
+        app.camera.layer = Layer::Surface;
+        app.center_selection()?;
+        assert_eq!(app.camera.focus, [7.5, 8.5]);
+        app.selected = [building].into();
+        app.center_selection()?;
+        assert_eq!(app.camera.focus, [12.5, 9.5]);
+        app.state.as_mut().unwrap().auto = true;
+        app.selected = [next].into();
+        app.center_selection()?;
+        assert_eq!(app.camera.focus, [12.5, 9.5]);
+        Ok(())
     }
 
     #[test]

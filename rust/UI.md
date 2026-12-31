@@ -69,6 +69,10 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [x] **Name a local save and recall groups by mouse.** [Save As](src/display/interface/save.rs)
   accepts keyboard labels and preserves existing files. The [group strip](src/display/interface/groups.rs)
   exposes all ten slots and keeps vacant slots available as shortcuts.
+- [x] **Filter vehicles in view.** [Selection controls](src/display/interface/filters.rs)
+  can center once or select by mobility or armament. Shift adds matches.
+- [x] **Refund by product.** Right-click a paid product with a refund hint.
+  Mixed factories keep courier and vehicle cancellations separate.
 - [x] **Inspect every selected vehicle.** For groups over 24, use Prev and
   Next to reach later members. Shift-click removes just that member.
   [The test](src/display/interface/selection.rs) exercises page boundaries

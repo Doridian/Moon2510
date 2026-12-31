@@ -13,6 +13,7 @@ mod icons;
 mod save;
 mod save_action;
 pub(super) use save::{SaveAction, SaveDialog};
+mod filters;
 mod groups;
 mod leave;
 mod menu;
@@ -198,6 +199,9 @@ enum Action {
     SelectionPage(usize),
 }
 
+fn command_area(c: &Canvas) -> [f32; 4] {
+    [c.w - 476., c.h - 188., 464., 144.]
+}
 fn step_rect(c: &Canvas) -> [f32; 4] {
     [c.w - 82., c.h - 30., 78., 28.]
 }
@@ -317,7 +321,7 @@ impl App {
         frame(c, 35, 0, [x + 464., y, right - x - 464., 168.]);
         frame(c, 35, 0, [right, y, 488., 168.]);
         let unit = self.dock_selection(c, state, [x + 12., y + 12., 440., 144.], cursor);
-        let key = self.dock_commands(c, state, [right + 12., y + 12., 464., 144.], cursor);
+        let key = self.dock_commands(c, state, command_area(c), cursor);
         let left = x + 476.;
         let wide = right - left - 12.;
         let world = self.visible_world(state);
@@ -415,6 +419,7 @@ impl App {
         }
         if self.dock.menu {
             self.menu(c, cursor);
+            self.filter_menu(c, cursor);
         } else if let Some(hint) = self.strip_hint(c, state, mouse, strip_hit) {
             strip_hints::draw(c, mouse, hint);
         } else if self.dock.panel
@@ -445,6 +450,17 @@ impl App {
         which: MouseButton,
     ) -> Result<bool> {
         if self.dock.menu {
+            if which == MouseButton::Left
+                && let Some(key) = self.filter_menu(c, cursor)
+            {
+                let size = super::PhysicalSize::new(
+                    (c.w * c.scale).round() as u32,
+                    (c.h * c.scale).round() as u32,
+                );
+                self.close_menu();
+                self.apply_filter(key, size)?;
+                return Ok(true);
+            }
             let key = self.menu(c, cursor);
             if which == MouseButton::Left && key == Some(KeyCode::KeyO) {
                 self.open_options();
@@ -472,12 +488,19 @@ impl App {
         {
             return Ok(false);
         }
-        if which != MouseButton::Left {
-            return Ok(true);
-        }
         let Some(state) = &self.state else {
             return Ok(true);
         };
+        if which != MouseButton::Left {
+            if which == MouseButton::Right
+                && !strip
+                && !c.no_hud
+                && self.dock_refund(state, command_area(c), cursor)
+            {
+                self.key(KeyCode::KeyX)?;
+            }
+            return Ok(true);
+        }
         let hit = if strip {
             self.strip(c, state, cursor)
         } else {

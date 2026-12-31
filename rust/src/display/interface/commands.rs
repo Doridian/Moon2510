@@ -53,6 +53,8 @@ struct Choice {
     label: Cow<'static, str>,
     pressed: bool,
     blocked: Option<Cow<'static, str>>,
+    // A blocked purchase can still have a valid right-click refund.
+    refund: Option<u32>,
 }
 
 impl Choice {
@@ -73,7 +75,7 @@ impl Choice {
         if self.blocked.is_none() {
             return button(c, rect, cursor, &self.label, self.pressed);
         }
-        // A recessed panel can still be inspected, but never dispatches a key.
+        // A recessed button never dispatches its primary action.
         frame(c, 35, 0, rect);
         let color = if inside(rect, cursor) {
             GOLD
@@ -137,6 +139,7 @@ impl Grid {
             label: label.into(),
             pressed,
             blocked: None,
+            refund: None,
         })
     }
 
@@ -149,6 +152,10 @@ impl Grid {
             dx - GAP,
             dy - GAP,
         ]
+    }
+
+    fn slot(area: [f32; 4], cursor: [f32; 2]) -> Option<usize> {
+        (0..SIDE * SIDE).find(|&i| inside(Self::cell(area, i), cursor))
     }
 
     fn builder(&mut self, app: &App, world: &World, builder: &Unit) {
@@ -304,9 +311,23 @@ impl Grid {
             });
             design.block_if(priced, "Confirm vehicle orders before changing design.");
         } else {
-            self.set(2, KeyX, "X CANCEL ONE", false)
+            let cancel = self
+                .set(2, KeyX, "X CANCEL ONE", false)
                 .block_if(plan.total == 0, "No paid orders in this queue.")
                 .block_if(switching, "Confirm the design change before cancelling.");
+            // X removes the tail, regardless of which product the pointer
+            // is over. Only offer it on the matching line after pending
+            // orders. At an LC factory B and C share an exclusive queue.
+            let active = if courier { KeyC } else { KeyB };
+            if cancel.blocked.is_none()
+                && let Some(product) = self.0.iter_mut().flatten().find(|v| v.key == active)
+            {
+                product.refund = if courier {
+                    world.courier_terms(id).map(|(price, _)| price)
+                } else {
+                    Some(world.vehicle_cost(id))
+                };
+            }
         }
     }
 
@@ -428,6 +449,7 @@ impl App {
         }
         if self.inputs.len() >= ORDERS_PER_MACHINE as usize {
             for choice in grid.0.iter_mut().flatten() {
+                choice.refund = None;
                 let sends_order = matches!(
                     choice.key,
                     KeyB | KeyC
@@ -451,14 +473,40 @@ impl App {
         grid
     }
 
-    pub(super) fn shows_dock_commands(&self, c: &Canvas, state: &Match) -> bool {
-        !c.no_hud
-            && !state.auto
+    fn manual_dock_commands(&self, state: &Match) -> bool {
+        !state.auto
             && state.playback.is_none()
             && state.game.objective() == Objective::None
             && !self.help_open
             && !self.bookmarks.open
             && !self.displayed_finished(state)
+    }
+
+    pub(super) fn shows_dock_commands(&self, c: &Canvas, state: &Match) -> bool {
+        !c.no_hud && self.manual_dock_commands(state)
+    }
+
+    fn command_pointer_active(&self, state: &Match) -> bool {
+        self.dock.panel
+            && !self.dock.menu
+            && self.save_dialog.is_none()
+            && self.options.is_none()
+            && self.dock.leave != super::Leave::Confirm
+            && self.grab.is_none()
+            && !self.panning_map
+            && self.drag_start.is_none()
+            && !state.finished()
+            && self.manual_dock_commands(state)
+    }
+
+    pub(super) fn dock_refund(&self, state: &Match, area: [f32; 4], cursor: [f32; 2]) -> bool {
+        let Some(slot) = Grid::slot(area, cursor) else {
+            return false;
+        };
+        self.command_pointer_active(state)
+            && self.dock_grid(state).0[slot]
+                .as_ref()
+                .is_some_and(|choice| choice.refund.is_some())
     }
 
     pub(super) fn dock_tooltip(
@@ -468,16 +516,7 @@ impl App {
         area: [f32; 4],
         cursor: [f32; 2],
     ) {
-        if self.dock.panel
-            && !self.dock.menu
-            && self.dock.leave != super::Leave::Confirm
-            && self.grab.is_none()
-            && !self.panning_map
-            && self.drag_start.is_none()
-            && super::inside(area, cursor)
-            && !state.finished()
-            && self.shows_dock_commands(c, state)
-        {
+        if !c.no_hud && inside(area, cursor) && self.command_pointer_active(state) {
             tooltip::draw(self, c, state, area, cursor);
         }
     }
@@ -530,6 +569,19 @@ mod tests {
         hit(app, [x + w / 2., y + h / 2.])
     }
 
+    fn refund(app: &App, slot: usize) -> Option<u32> {
+        let state = app.state.as_ref().unwrap();
+        let [x, y, w, h] = Grid::cell(AREA, slot);
+        let hit = app.dock_refund(state, AREA, [x + w / 2., y + h / 2.]);
+        hit.then(|| {
+            app.dock_grid(state).0[slot]
+                .as_ref()
+                .unwrap()
+                .refund
+                .unwrap()
+        })
+    }
+
     fn click(app: &mut App, slot: usize, expected: KeyCode) -> Result<()> {
         let action = key(app, slot);
         assert_eq!(action, Some(expected));
@@ -554,6 +606,81 @@ mod tests {
     }
 
     #[test]
+    fn refund_requires_a_visible_owned_product_and_an_enabled_cancel() -> Result<()> {
+        let mut app = client();
+        let state = app.state.as_ref().unwrap();
+        let world = state.game.world();
+        let unit = world
+            .units()
+            .find(|u| u.player() == state.player && u.is_factory())
+            .unwrap()
+            .id();
+        let price = world.vehicle_cost(unit);
+        let owner = state.player;
+        app.selected = [unit].into();
+        assert_eq!(refund(&app, 0), None);
+        app.key(KeyB)?;
+        assert_eq!(refund(&app, 0), Some(price));
+        for slot in 1..SIDE * SIDE {
+            assert_eq!(refund(&app, slot), None);
+        }
+        let [x, y, w, _] = Grid::cell(AREA, 0);
+        let state = app.state.as_ref().unwrap();
+        assert!(!app.dock_refund(state, AREA, [x + w + GAP * 0.5, y + 1.]));
+        app.state.as_mut().unwrap().player = Player(1);
+        assert_eq!(refund(&app, 0), None);
+        app.state.as_mut().unwrap().player = owner;
+        app.dock.menu = true;
+        assert_eq!(refund(&app, 0), None);
+        app.dock.menu = false;
+        app.dock.panel = false;
+        assert_eq!(refund(&app, 0), None);
+        app.dock.panel = true;
+        app.state.as_mut().unwrap().auto = true;
+        assert_eq!(refund(&app, 0), None);
+        app.state.as_mut().unwrap().auto = false;
+        app.key(KeyX)?;
+        assert_eq!(refund(&app, 0), None);
+        app.key(Backspace)?;
+        assert_eq!(refund(&app, 0), Some(price));
+        assert_eq!(app.inputs, [Command::Produce { unit }]);
+        app.inputs.resize(
+            ORDERS_PER_MACHINE as usize,
+            Command::PauseProduction { paused: true },
+        );
+        blocked(&app, 2, KeyX, "Order limit");
+        assert_eq!(refund(&app, 0), None);
+        Ok(())
+    }
+
+    #[test]
+    fn refund_hint_follows_displayed_launch_but_cancel_rechecks_the_confirmed_queue() -> Result<()>
+    {
+        let mut app = client();
+        let state = app.state.as_ref().unwrap();
+        let world = state.game.world();
+        let unit = world
+            .units()
+            .find(|u| u.player() == state.player && u.is_factory())
+            .unwrap()
+            .id();
+        let price = world.vehicle_cost(unit);
+        let ticks = world.vehicle_ticks(unit);
+        app.selected = [unit].into();
+        app.key(KeyB)?;
+        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        // A launch on the turn boundary remains on screen for a few frames.
+        assert_eq!(refund(&app, 0), Some(price));
+        assert!(app.key(KeyX).is_err());
+        assert!(app.inputs.is_empty());
+        app.show_frame(TICKS_PER_TURN);
+        assert_eq!(refund(&app, 0), None);
+        Ok(())
+    }
+
+    #[test]
     fn paused_purchases_and_refunds_use_the_last_free_queue_slot() -> Result<()> {
         let mut app = client();
         let state = app.state.as_ref().unwrap();
@@ -570,11 +697,13 @@ mod tests {
             click(&mut app, 0, KeyB)?;
         }
         blocked(&app, 0, KeyB, "Queue full");
+        assert_eq!(refund(&app, 0), Some(100));
         assert!(app.key(KeyB).is_err());
         click(&mut app, 3, KeyV)?;
         app.submit()?;
         app.show_frame(TICKS_PER_TURN);
         blocked(&app, 0, KeyB, "Queue full");
+        assert_eq!(refund(&app, 0), Some(100));
         click(&mut app, 2, KeyX)?;
         assert!(pressed(&app, 3));
         click(&mut app, 0, KeyB)?;
@@ -644,8 +773,11 @@ mod tests {
         }])?;
         blocked(&app, 0, KeyB, "Need 75 more");
         blocked(&app, 6, KeyG, "No credits");
+        assert_eq!(refund(&app, 0), Some(75));
         click(&mut app, 4, KeyO)?;
+        assert_eq!(refund(&app, 0), Some(75));
         click(&mut app, 2, KeyX)?;
+        assert_eq!(refund(&app, 0), None);
         blocked(&app, 0, KeyB, "POWER OFF");
         click(&mut app, 4, KeyO)?;
         click(&mut app, 0, KeyB)?;
@@ -809,6 +941,7 @@ mod tests {
                 .unwrap()
                 .id();
             let (price, _) = world.courier_terms(id).unwrap();
+            let ground = world.vehicle_cost(id);
             let short = price.saturating_sub(world.credits(owner));
             state.player = owner;
             state.game = crate::Session::new(world.clone(), 4)?;
@@ -839,16 +972,23 @@ mod tests {
                 click(&mut app, 3, KeyV)?;
                 click(&mut app, 0, KeyB)?;
                 blocked(&app, slot, KeyC, "empty queue");
+                assert_eq!(refund(&app, 0), Some(ground));
+                assert_eq!(refund(&app, slot), None);
                 click(&mut app, 2, KeyX)?;
+                assert_eq!(refund(&app, 0), None);
             }
             click(&mut app, slot, KeyC)?;
             blocked(&app, slot, KeyC, "Courier in production");
+            assert_eq!(refund(&app, slot), Some(price));
             if !airfield {
                 blocked(&app, 0, KeyB, "Courier in production");
                 blocked(&app, 3, KeyV, "cannot repeat");
+                assert_eq!(refund(&app, 0), None);
             }
             click(&mut app, 2, KeyX)?;
+            assert_eq!(refund(&app, slot), None);
             click(&mut app, slot, KeyC)?;
+            assert_eq!(refund(&app, slot), Some(price));
         }
         Ok(())
     }

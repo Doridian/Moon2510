@@ -7,7 +7,7 @@ The [client guide](README.md) covers controls and command lines.
 The [behavior drift log](DRIFT.md) tracks C++ changes, intentional
 differences, open gaps and the scenarios that exercise them.
 
-## Completion estimate, 30 December 2026
+## Completion estimate, 31 December 2026
 
 Estimated completion is **80–82%** for the full port and about **70%**
 for UI equivalence. The overall estimate weighs shared systems,
@@ -78,6 +78,19 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Selection filters and queue refunds at rules 153
+
+Ctrl+A, G, F, M or C selects visible vehicles by role. Ctrl+Home
+centers once. Use Menu for the same actions by mouse. The dock now
+shows a right-click refund for the matching production button. Check
+[filters](src/display/interface/filters.rs) and
+[commands](src/display/interface/commands.rs) before changing routing.
+Nine focused and three installed-data tests passed locally, including
+a landed courier, mixed jobs, camera motion and stale launch previews.
+Strict sound-enabled client Clippy passed. The [previous branch
+checkpoint](https://github.com/Doridian/Moon2510/actions/runs/52900536737)
+passed the native matrix. Items 1 and 2 in the previous handoff are done.
 
 ### Handoff after group paging at rules 153
 

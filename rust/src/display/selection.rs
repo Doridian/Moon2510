@@ -1,5 +1,5 @@
 //! Selection is local. Peers and replays receive ordinary per-unit commands.
-use super::{Advance, App, Canvas, ElementState, MouseButton, PhysicalSize, Result};
+use super::{Advance, App, Canvas, ElementState, KeyCode, MouseButton, PhysicalSize, Result};
 use moon2510::mission::Layer;
 use moon2510::skirmish;
 use moon2510::turns::ORDERS_PER_MACHINE;
@@ -204,6 +204,64 @@ impl App {
         } else {
             None
         }
+    }
+
+    pub(super) fn selection_frame(&self) -> Option<(&World, Player)> {
+        let state = self.state.as_ref()?;
+        if state.auto
+            || state.playback.is_some()
+            || state.game.objective() != crate::Objective::None
+            || self.displayed_finished(state)
+        {
+            return None;
+        }
+        Some((self.visible_world(state), state.player))
+    }
+
+    // GameInterface::select_like (src/selection.cpp). Match the projected
+    // centers used for box selection, including split air/ground stacks.
+    pub(super) fn select_visible(&mut self, key: KeyCode, size: PhysicalSize<u32>) -> Result<()> {
+        let Some((world, player)) = self.selection_frame() else {
+            return Ok(());
+        };
+        let accepts: fn(&Unit) -> bool = match key {
+            KeyCode::KeyA => |_| true,
+            KeyCode::KeyG => |u| !u.is_aircraft(),
+            KeyCode::KeyF => Unit::is_aircraft,
+            KeyCode::KeyM => |u| !crate::terminal::unarmed(u),
+            KeyCode::KeyC => crate::terminal::unarmed,
+            _ => return Ok(()),
+        };
+        let (c, view, _) = self.pointer(size, world);
+        let stacks = view.stacks(world, player);
+        let owned = |u: &Unit| u.player() == player && u.layer() == self.camera.layer && vehicle(u);
+        let mut chosen: BTreeSet<_> = world
+            .units()
+            .filter(|u| owned(u) && accepts(u) && view.on_board(&c, view.placement(u, &stacks).0))
+            .map(Unit::id)
+            .collect();
+        // An empty filter leaves the previous selection and gesture intact.
+        if chosen.is_empty() {
+            return Err("No matching vehicles in view".into());
+        }
+        if self.shift {
+            chosen.extend(
+                self.selected
+                    .iter()
+                    .copied()
+                    .filter(|&id| world.unit(id).is_some_and(owned)),
+            );
+        }
+        self.selected = chosen;
+        self.selection_page = None;
+        self.clicks = Clicks::default();
+        self.drag_start = None;
+        self.grab = None;
+        self.panning_map = false;
+        self.placing = None;
+        self.advance = None;
+        self.orbital = None;
+        Ok(())
     }
 
     pub(super) fn selection_box(&self, c: &Canvas) -> Option<[f32; 4]> {
@@ -423,7 +481,6 @@ mod tests {
     use super::*;
     use crate::display::tests::client;
     use moon2510::{land::Land, session::Session, world::Player};
-    use winit::keyboard::KeyCode;
 
     const SIZE: PhysicalSize<u32> = PhysicalSize::new(2400, 1480);
 
@@ -534,6 +591,119 @@ mod tests {
         app.select_button(SIZE, ElementState::Released).unwrap();
         assert_eq!(app.selected, BTreeSet::from([a, b]));
         (app, [a, b], enemy)
+    }
+
+    #[test]
+    fn visible_filters_use_projected_centers_and_preserve_pending_orders() -> Result<()> {
+        use KeyCode::{Backspace, KeyA, KeyC, KeyF, KeyG, KeyM, KeyW};
+        let (mut app, [a, b], enemy) = squad();
+        app.key(KeyW)?;
+        let before = app.state.as_ref().unwrap().game.save();
+        let orders = app.inputs.clone();
+        assert!(!orders.is_empty());
+        for key in [KeyA, KeyG, KeyM] {
+            app.selected.clear();
+            app.select_visible(key, SIZE)?;
+            // The rectangle also contains a factory and an enemy.
+            assert_eq!(app.selected, BTreeSet::from([a, b]));
+        }
+        app.advance = Some(Advance::Patrol);
+        for key in [KeyC, KeyF] {
+            assert!(app.select_visible(key, SIZE).is_err());
+            assert_eq!(app.selected, BTreeSet::from([a, b]));
+            assert_eq!(app.advance, Some(Advance::Patrol));
+        }
+        // A is two tiles away, just beyond the viewport at this zoom.
+        app.camera.perspective = true;
+        app.camera.yaw = std::f32::consts::PI;
+        app.camera.focus = [5.5, 5.5];
+        app.camera.zoom = 5.;
+        app.select_visible(KeyA, SIZE)?;
+        assert_eq!(app.single(), Some(b));
+        assert!(app.advance.is_none());
+        app.selected = [a, enemy].into();
+        app.shift = true;
+        app.select_visible(KeyG, SIZE)?;
+        assert_eq!(app.selected, BTreeSet::from([a, b]));
+        assert_eq!(app.camera.focus, [5.5, 5.5]);
+        assert_eq!(app.inputs, orders);
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        app.shift = false;
+        app.key(Backspace)?;
+        assert!(app.inputs.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn visible_filters_respect_layer_ownership_and_manual_control() -> Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = Session::new(crate::terminal::tunnel_fixture(), 2)?;
+        let mut app = App::new(state);
+        app.shift = true;
+        for layer in [Layer::Surface, Layer::Tunnel] {
+            app.camera.layer = layer;
+            app.select_visible(KeyCode::KeyA, SIZE)?;
+            let unit = app
+                .state
+                .as_ref()
+                .unwrap()
+                .game
+                .world()
+                .unit(app.single().unwrap())
+                .unwrap();
+            assert_eq!(unit.layer(), layer);
+        }
+        let mut state = client().state.unwrap();
+        state.game = crate::terminal::team_fixture()?;
+        let mut app = App::new(state);
+        app.select_visible(KeyCode::KeyA, SIZE)?;
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(app.selected.len(), 2);
+        assert!(
+            app.selected
+                .iter()
+                .all(|&id| state.game.world().unit(id).unwrap().player() == state.player)
+        );
+
+        let mut state = client().state.unwrap();
+        state.game = skirmish::builders(2, 12)?;
+        let mut app = App::new(state);
+        let builder = app.single().unwrap();
+        app.selected.clear();
+        app.state.as_mut().unwrap().auto = true;
+        app.select_visible(KeyCode::KeyC, SIZE)?;
+        assert!(app.selected.is_empty());
+        app.state.as_mut().unwrap().auto = false;
+        app.select_visible(KeyCode::KeyC, SIZE)?;
+        assert_eq!(app.single(), Some(builder));
+        assert!(app.select_visible(KeyCode::KeyM, SIZE).is_err());
+        assert_eq!(app.single(), Some(builder));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_courier_is_a_visible_aircraft_even_on_the_ground() -> Result<()> {
+        let mut state = client().state.unwrap();
+        let (game, courier) = crate::terminal::empty_courier()?;
+        let unit = game.world().unit(courier).unwrap();
+        assert!(!unit.airborne());
+        let at = unit.pos();
+        state.player = unit.player();
+        state.game = game;
+        let mut app = App::new(state);
+        app.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+        for key in [KeyCode::KeyF, KeyCode::KeyC] {
+            app.selected.clear();
+            app.select_visible(key, SIZE)?;
+            assert!(app.selected.contains(&courier));
+        }
+        for key in [KeyCode::KeyG, KeyCode::KeyM] {
+            app.selected.clear();
+            let _ = app.select_visible(key, SIZE);
+            assert!(!app.selected.contains(&courier));
+        }
+        Ok(())
     }
 
     #[test]
