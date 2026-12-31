@@ -234,6 +234,14 @@ fn paint(v: Varyings) -> vec4f {
     }
     let texel = textureSampleGrad(atlas, filtering, v.uv.xy, dx, dy);
     let lit = v.color.rgb * texel.rgb;
+    if v.uv.z > 3.5 {
+        // Foliage uses cutout cards. Discarding a hole keeps both the
+        // underlying color and its depth intact for later geometry.
+        if texel.a < 0.5 {
+            discard;
+        }
+        return vec4f(lit, 1.0);
+    }
     if v.uv.z > 2.5 {
         if v.color.a < 0.0 {
             discard;

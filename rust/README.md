@@ -182,6 +182,11 @@ draws 50 power while switched on. Press **O** to free that power.
 Supply centers cannot be sold. They have no couriers on these maps
 and do not refill nearby towers automatically.
 
+On public maps with the original artwork, **F10** also toggles trees.
+Zoom in to see them on dry, visible surface tiles. A tree disappears
+while a unit or construction site occupies its tile. Trees never block
+orders or paths. Missing tree images have no effect on a match.
+
 Select one of your fixed defenses to see the rounds left per gun.
 Each firing barrel spends one round. The ED heavy tower has a
 ground-only cannon with 100 rounds and twin guns with 200 rounds
@@ -414,7 +419,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 145 on every peer. Finish older saves and view older
+Use rules 146 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -561,9 +566,10 @@ factories on dry land, using each unit's position and health percentage.
 The first usable ground object on a tile wins. Landed aircraft fill any
 remaining dry tiles in placement order.
 Placed units get hull strength, armor and self-repair from the parameter
-table. Every 16 ticks, damaged vehicles and factories with that ability
+table. Every 16 ticks, damaged vehicles and buildings with that ability
 recover hull points up to full health. Repair pauses while moving,
-taking off or landing and while disabled. A stationary guard can repair
+taking off or landing and while electronically disabled. LC sites
+recover one HP per pulse even without power or with their switch off. A stationary guard can repair
 before firing. On your own units, `REPAIR +3/16T` means the hull
 can restore three HP on each 16-tick pulse. Vehicles
 use their first supported ground weapon, with range, damage and reload time

@@ -8,6 +8,11 @@ impl Unit {
     }
 
     pub(super) fn accepts_repair(&self, rate: u16) -> bool {
+        // Placed solar sites, supply centers and defenses agree across
+        // the installed catalogs. Other grid buildings do not repair.
+        if matches!(self.role, Role::Lc(..)) {
+            return rate == 1;
+        }
         // Promotion increases repair headroom, never the installed rate.
         (1..=self.combat.max_hp).contains(&rate)
             && matches!(
@@ -40,6 +45,8 @@ impl World {
         }
         // Movement can finish on this tick and clear both the order and
         // progress. Record only damaged candidates before resolving it.
+        // CActive::tick_working_building repairs switched-off buildings
+        // on the same clock as powered buildings.
         let waiting: Vec<_> = self
             .units()
             .filter(|u| {
@@ -47,7 +54,6 @@ impl World {
                     && u.hp < u.max_hp()
                     && u.travel_progress == 0
                     && !u.electronics_offline()
-                    && !u.power_off
             })
             .map(|u| (u.id, u.layer, u.pos, u.flight))
             .collect();

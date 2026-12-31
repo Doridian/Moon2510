@@ -149,7 +149,7 @@ impl Spawn {
             kind,
             builder: false,
             hp: object.hp,
-            self_repair: 0,
+            self_repair: params.self_repair(&object.entry)?,
             linked_guns: 1,
             belt,
             combat,

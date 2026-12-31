@@ -41,6 +41,7 @@ pub(super) struct Picture {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum Stage {
     Complete,
+    Foliage,
     Preview,
     Constructing(f32),
 }
@@ -104,6 +105,7 @@ pub(super) struct Placements {
 
 mod builders;
 mod damage;
+mod foliage;
 #[cfg(test)]
 mod preview_test;
 mod sheet;
@@ -182,6 +184,7 @@ impl Foundation {
 pub(super) struct Models {
     pub meshes: Vec<Model>,
     pub opening: BTreeMap<UnitId, u8>,
+    foliage: Vec<(moon2510::world::Pos, u8, usize)>,
     foundations: BTreeMap<UnitId, Foundation>,
     initial: BTreeMap<UnitId, (Player, usize)>,
     last_initial: u32,
@@ -762,7 +765,16 @@ impl Models {
         if objective == Objective::None {
             products.extend(builders::placed_products(&params, game.world(), &roster));
         }
-        let mut models = Self::load_catalog(data, params, roster, products, art)?;
+        let trees = (objective == Objective::None && !mission.is_hidden())
+            .then(|| foliage::placements(&params, mission));
+        let mut models = Self::load_scene(
+            data,
+            params,
+            roster,
+            products,
+            art,
+            trees.unwrap_or_default(),
+        )?;
         models.place_bearings(game.world(), opening);
         Ok(models)
     }
@@ -848,9 +860,21 @@ impl Models {
         products: Vec<(Product, Appearance)>,
         art: &Artwork,
     ) -> Result<Self> {
-        let mut models = Self::catalog(
+        Self::load_scene(data, params, roster, products, art, foliage::Trees::new())
+    }
+
+    fn load_scene(
+        data: &Archive,
+        params: Parameters,
+        roster: Roster,
+        products: Vec<(Product, Appearance)>,
+        art: &Artwork,
+        trees: foliage::Trees,
+    ) -> Result<Self> {
+        let mut models = Self::catalog_with_scenery(
             roster,
             products,
+            |models, remaining| models.add_foliage(data, trees, remaining),
             |design, player| Model::load(data, &params, design, player, None),
             |design, player| Model::load(data, &params, design, player, Some(art)).ok(),
         );
@@ -864,6 +888,16 @@ impl Models {
     fn catalog(
         roster: Roster,
         products: Vec<(Product, Appearance)>,
+        load: impl FnMut(&Appearance, Player) -> Result<Model>,
+        upgrade: impl FnMut(&Appearance, Player) -> Option<Model>,
+    ) -> Self {
+        Self::catalog_with_scenery(roster, products, |_, _| {}, load, upgrade)
+    }
+
+    fn catalog_with_scenery(
+        roster: Roster,
+        products: Vec<(Product, Appearance)>,
+        scenery: impl FnOnce(&mut Self, &mut usize),
         mut load: impl FnMut(&Appearance, Player) -> Result<Model>,
         mut upgrade: impl FnMut(&Appearance, Player) -> Option<Model>,
     ) -> Self {
@@ -929,6 +963,9 @@ impl Models {
             if let Some(index) = resolve(design, owner) {
                 models.products.push((product, index));
             }
+        }
+        if !models.meshes.is_empty() {
+            scenery(&mut models, &mut remaining);
         }
         // Reserve the original catalog first. Large optional textures must
         // never crowd a later unit or a reinforcement out of the budget.

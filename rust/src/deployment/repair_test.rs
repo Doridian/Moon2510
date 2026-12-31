@@ -63,7 +63,7 @@ fn installed_mare_nectaris_repair_survives_flight_and_restore()
         let unit = world.unit(id).unwrap();
         let expected = match design.hull.to_ascii_uppercase().as_str() {
             "LCUFG3" => 3,
-            "LCUMO3" => 1,
+            "LCUMO3" | "LCBPP" | "LCBSB" | "LCBBA" | "LCBAB" => 1,
             "LCUOB1" => {
                 assert!(unit.is_aircraft());
                 planes.push((id, owner, unit.pos()));
@@ -74,7 +74,7 @@ fn installed_mare_nectaris_repair_survives_flight_and_restore()
         assert_eq!(unit.self_repair(), expected, "{}", design.hull);
         rates[usize::from(expected)] += 1;
     }
-    assert_eq!(rates, [32, 8, 0, 3]);
+    assert_eq!(rates, [24, 16, 0, 3]);
     assert_eq!(planes.len(), 2);
     let (unit, owner, _) = planes[0];
     world.issue(
@@ -95,5 +95,93 @@ fn installed_mare_nectaris_repair_survives_flight_and_restore()
     world.step()?;
     restored.step()?;
     assert_eq!(restored.snapshot(), world.snapshot());
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_public_lc_sites_keep_their_repair_rates() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+    let levels = Archive::parse(std::fs::read(dir.join("Levels.wd"))?)?;
+    for version in [
+        "Parameters.wd",
+        "Update001.wd",
+        "update002.wd",
+        "Update21.wd",
+    ] {
+        let params = Archive::parse(std::fs::read(dir.join(version))?)?.parameters()?;
+        for (map, players, towers, infrastructure) in [
+            ("aegeansea", 4, 80, 48),
+            ("marevaporum", 2, 10, 0),
+            // Only owner 4 has a consumer for its LC grid.
+            ("marenectaris", 5, 0, 8),
+        ] {
+            let (mission, land) = levels.mission(map)?;
+            let (world, roster) = Deployment::read(land, &mission, &params, 12)?.deploy(players)?;
+            let mut counts = [0; 2];
+            for (id, _, design) in roster {
+                let unit = world.unit(id).unwrap();
+                let rate = params.self_repair(&design.hull)?;
+                assert_eq!(unit.self_repair(), rate, "{version} {map} {}", design.hull);
+                if let Some(kind) = unit.lc_kind() {
+                    assert_eq!(rate, 1, "{version} {map} {}", design.hull);
+                    counts[usize::from(kind != 0)] += 1;
+                }
+            }
+            assert_eq!(counts, [towers, infrastructure], "{version} {map}");
+        }
+        damaged_lc_sites(&params)?;
+    }
+    Ok(())
+}
+
+fn damaged_lc_sites(params: &Parameters) -> Result<(), Box<dyn std::error::Error>> {
+    // The tower has no generation. Switch the factory and depot off by hand.
+    let bytes = fixture_with_body(
+        false,
+        &[],
+        &[
+            b"8,9,0,64,2,50,0,0,-1 LCBBF",
+            b"8,14,0,64,2,50,0,0,-1 LCBPP",
+            b"8,18,0,64,2,50,0,0,-1 LCBGA",
+            b"8,22,0,64,2,50,0,0,-1 LCBAB",
+            b"20,48,0,0,15,100,0,0,-1 EDUST1 # EDWCA1",
+        ],
+    );
+    let mission = Mission::from_member(&bytes, 0, "Maps\\repair.mis")?;
+    let land = Land::flat(32, 64)?;
+    let mut w = Deployment::read(land.clone(), &mission, params, 12)?.into_world(2)?;
+    let owner = Player(0);
+    let sites: Vec<_> = w
+        .units()
+        .filter(|u| u.player() == owner)
+        .map(|u| u.id())
+        .collect();
+    assert_eq!(sites.len(), 4);
+    for &unit in &sites {
+        let u = w.unit(unit).unwrap();
+        if u.is_factory() || u.is_supply_center() {
+            w.issue(
+                owner,
+                Command::Power {
+                    unit,
+                    enabled: false,
+                },
+            )?;
+            assert!(!w.power_enabled(unit));
+        } else if u.lc_kind() == Some(0) {
+            assert!(!w.powered(unit));
+        }
+    }
+    for tick in 1..=32 {
+        if tick == 16 {
+            w = World::restore(land.clone(), &w.snapshot())?;
+        }
+        w.step()?;
+        for &id in &sites {
+            let u = w.unit(id).unwrap();
+            assert_eq!(u.hp(), u.max_hp() / 2 + tick / 16, "tick {tick} {id:?}");
+        }
+    }
     Ok(())
 }

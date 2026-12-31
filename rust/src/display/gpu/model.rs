@@ -307,6 +307,7 @@ impl Pass {
                         ambient[0] += instance.heat_glow;
                         (1., 1.)
                     }
+                    Stage::Foliage => (4., 1.),
                     Stage::Preview => (2., 0.),
                     Stage::Constructing(fraction) => (3., fraction),
                 };

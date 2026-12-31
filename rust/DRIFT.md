@@ -2,13 +2,29 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 145. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 146. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## LC repairs and scenery at rules 146
+
+Public LC sites now use their installed repair rate. As in the
+[C++ building tick](../src/buildinggone.cpp#L284), an outage or an
+operator turning the site off does not stop hull repair. The existing
+16-tick clock still pauses during electronic disablement. Rust omits
+the influence modifiers to the [C++ repair rate](../src/unitbase.cpp#L884).
+
+The tactical view draws [trees](src/display/models/foliage.rs) from
+public maps as local decoration. Unlike [C++ scenery](../src/scenery.cpp),
+these trees have no occupancy or damage state. They yield to sight,
+terrain, ore, bridges, construction and moving units. The renderer
+uses a hard alpha cutoff and skips shadows for trees. It limits them
+to 4,096 sites and 2 MiB within the model budget. Base unit meshes
+load first, then trees, optional replacements and damage images.
 
 ## Public supply centers at rules 145
 
@@ -156,8 +172,8 @@ rocket can still decide a match.
 Rust allows immediate opening fire. C++ requests deliveries at half
 capacity and on depletion. Its [dispatch logic](../src/building.cpp#L3090)
 requires an available courier. Neither supported defense map starts
-with one. Rust has no courier production for these placements and
-omits the eight Aegean Sea centers and their 50 power demand each.
+with one. Rules 145 added the eight Aegean Sea centers and their 50 power
+demand each. Public courier production remains open.
 Builder towers retain unlimited ammunition. ED campaign deliveries
 and timed self-replenishing weapons have their own rules.
 

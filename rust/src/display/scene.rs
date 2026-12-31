@@ -24,6 +24,7 @@ mod ed7;
 mod fire;
 mod flash;
 mod fog;
+mod foliage;
 mod foundations;
 pub(super) mod gifts;
 mod grid;
@@ -1985,6 +1986,9 @@ impl super::App {
         // Use the final on-screen size. A stack can halve a vehicle's
         // width while a large building can span several map tiles.
         let models = self.model.as_deref().filter(|_| !self.symbols_only);
+        if let Some(models) = models {
+            view.foliage(c, world, player, models);
+        }
         let mut meshes = BTreeMap::new();
         // Draw the silhouette at ground level before the model pass. A
         // second occupant already provides a reference for a stacked plane.

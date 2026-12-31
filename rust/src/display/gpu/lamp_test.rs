@@ -111,3 +111,47 @@ fn offscreen_triangle_unlit_lamp_coverage_depth_and_masks() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn offscreen_triangle_foliage_discards_holes_without_masking_ordinary_hulls() -> Result<()> {
+    let meshes = [
+        face(-0.2, [0, 255, 0, 127], false),
+        face(-0.2, [0, 255, 0, 128], false),
+        face(0.2, [200, 0, 0, 255], false),
+    ];
+    let hull = meshes[0]
+        .instance(
+            [0., 0., 1., -1.],
+            Facing {
+                hull: std::f32::consts::FRAC_PI_2,
+                turret: 0.,
+            },
+        )
+        .with_shadow([0.; 4]);
+    let leaves = models::Instance {
+        stage: models::Stage::Foliage,
+        ..hull
+    };
+    let gpu = wgpu::Instance::default();
+    for format in [TextureFormat::Rgba8Unorm, TextureFormat::Rgba8UnormSrgb] {
+        let adapter = block_on(gpu.request_adapter(&Default::default()))?;
+        let mut renderer = Renderer::with_samples(&adapter, format, None, Some(&meshes), 1)?;
+        let target = renderer.capture_target(64, 64, format)?;
+        let mut render = |index, front| -> Result<[u8; 4]> {
+            let draws = models::Placements {
+                light: Light::phase(128),
+                instances: [(index, vec![front]), (2, vec![hull])].into(),
+                ..Default::default()
+            };
+            renderer.draw(&target, &[], Some(&draws))?;
+            Ok(read_frame(&renderer, &target)?.as_chunks::<4>().0[32 * 64 + 32])
+        };
+        let [r, g, b, a] = render(0, leaves)?;
+        assert!(r > 0 && [g, b, a] == [0, 0, 255]);
+        let opaque = render(0, hull)?;
+        assert!(opaque[1] > 0 && opaque[0] == 0);
+        assert_eq!(opaque, render(1, leaves)?);
+    }
+    Ok(())
+}

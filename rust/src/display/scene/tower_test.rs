@@ -223,7 +223,12 @@ fn installed_supply_centers_only_offer_power_to_the_owner() -> crate::Result<()>
         let mut frame = Canvas::new(800, 500);
         app.frame(&mut frame, state);
         let mut expected = Canvas::new(800, 500);
-        let details = format!("{details}  50 PWR  POWER OFF QUEUED");
+        let repair = if kind.is_none() {
+            "  REPAIR +1/16T"
+        } else {
+            ""
+        };
+        let details = format!("{details}{repair}  50 PWR  POWER OFF QUEUED");
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
         expected.text(24., frame.h - BOTTOM + 19., &details, scale, PAPER);
         assert!(
@@ -363,7 +368,10 @@ fn installed_solar_grid_keeps_harvesting_and_owner_only_battery_details() -> cra
         assert_eq!(resources.contains(&label), viewer == owner);
         let mut c = Canvas::new(1200, 740);
         app.frame(&mut c, state);
-        let details = selected_text(world, Some(battery_id), None);
+        let details = format!(
+            "{}  REPAIR +1/16T",
+            selected_text(world, Some(battery_id), None)
+        );
         assert!(details.contains(&format!("BATTERY  {energy}/{room}")));
         let scale = (600. / (9. * details.len() as f32)).min(1.65);
         let mut expected = Canvas::new(1200, 740);

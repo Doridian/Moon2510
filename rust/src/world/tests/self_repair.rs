@@ -118,6 +118,132 @@ fn placed_factory_repairs_on_the_same_clock() {
 }
 
 #[test]
+fn switching_off_a_profiled_factory_pauses_its_queue_but_not_hull_repair() {
+    let mut w = world();
+    let unit = w.spawn_factory(RED, pos(4, 4)).unwrap();
+    w.set_initial_hp(unit, 50).unwrap();
+    w.set_self_repair(unit, 7).unwrap();
+    let plant = GridSite {
+        kind: GridKind::EdPlant,
+        footprint: GridKind::EdPlant.footprint(64).unwrap(),
+        parent: None,
+    };
+    w.spawn_grid_site(RED, pos(4, 8), plant, Combat::STOCK, 100)
+        .unwrap();
+    w.spawn_profile(BLUE, pos(12, 12), vehicle(), 100).unwrap();
+    let design = PlacedProduct {
+        side: 2,
+        ids: [0x10001, 0x20001],
+        product: Product {
+            combat: vehicle(),
+            price: 100,
+            ticks: 5,
+        },
+        dual: false,
+        repair: 0,
+    };
+    w.set_placed_products([(RED.0, design)].into()).unwrap();
+    w.issue(RED, Command::Produce { unit }).unwrap();
+    w.step().unwrap();
+    w.issue(
+        RED,
+        Command::Power {
+            unit,
+            enabled: false,
+        },
+    )
+    .unwrap();
+    advance(&mut w, 14);
+    let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert!(!w.powered(unit));
+    let hp = w.units[&unit].hp();
+    assert_eq!(w.units[&unit].production(), Some((1, 4)));
+    w.step().unwrap();
+    assert_eq!(w.units[&unit].hp(), hp + 7);
+    assert_eq!(w.units[&unit].production(), Some((1, 4)));
+}
+
+#[test]
+fn tower_interchange_siterepair() {
+    use crate::{
+        interchange::mission_with_orders,
+        session::Session,
+        turns::{Host, MachineId, OrderSource},
+    };
+    let mut w = world();
+    let depot = LcSite {
+        footprint: Footprint::decode(0xccc0).unwrap(),
+        kind: 8,
+        guns: 0,
+        demand: 50,
+        generation: 0,
+        panels: 0,
+        battery_room: 0,
+        loading_ticks: 0,
+        sale_ticks: 0,
+    };
+    let tower = LcSite {
+        footprint: Footprint::SINGLE,
+        kind: 0,
+        guns: 1,
+        demand: 15,
+        ..depot
+    };
+    let defense = Combat {
+        weapon: Some(Weapon {
+            effect: Effect::Traced,
+            burst_hold: Some(0),
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    let center = w
+        .spawn_lc_site(RED, pos(2, 8), depot, Combat::STOCK, 50)
+        .unwrap();
+    let gun = w.spawn_lc_site(RED, pos(4, 4), tower, defense, 99).unwrap();
+    let enemy = w.spawn_profile(BLUE, pos(7, 4), vehicle(), 100).unwrap();
+    for unit in [center, gun] {
+        assert!(w.set_self_repair(unit, 2).is_err());
+        w.set_self_repair(unit, 1).unwrap();
+    }
+    let mut bad = w.clone();
+    bad.units.get_mut(&center).unwrap().self_repair = 2;
+    assert!(World::restore(w.land().clone(), &bad.snapshot()).is_err());
+    let initial = w.clone();
+    let game = Session::new(w, 2).unwrap().with_fog().unwrap();
+    let end = mission_with_orders(game, "siterepair", 10, |game| {
+        let w = game.world();
+        assert!(w.matches_skirmish_placements(&initial));
+        assert_eq!(w.power_enabled(center), w.tick() <= 5);
+        assert!(!w.powered(center) && !w.powered(gun));
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        if w.tick() == 5 {
+            let mut source = OrderSource::new(MachineId(0), game.next_sequences()[0]).unwrap();
+            let order = Command::Power {
+                unit: center,
+                enabled: false,
+            };
+            assert!(host.submit(source.issue(order).unwrap()).unwrap());
+        }
+        // Check both sides of each pulse, including the first after restore.
+        let turn = host.seal().unwrap();
+        let mut probe = game.fork();
+        probe.capture_frames();
+        probe.advance(turn.clone()).unwrap();
+        for i in 0..crate::session::TICKS_PER_TURN {
+            let frame = probe.frame(i);
+            let pulses = (frame.tick() / 16) as u16;
+            assert_eq!(frame.units[&center].hp(), 50 + pulses);
+            assert_eq!(frame.units[&gun].hp(), (99 + pulses).min(100));
+            assert_eq!(frame.units[&enemy].hp(), 100);
+        }
+        turn
+    });
+    assert_eq!(end.world().units[&center].hp(), 52);
+    assert_eq!(end.world().units[&gun].hp(), 100);
+}
+
+#[test]
 fn snapshots_reject_empty_excessive_and_ineligible_repair_rates() {
     let mut w = world();
     let placed = w.spawn_profile(RED, pos(2, 2), vehicle(), 50).unwrap();
