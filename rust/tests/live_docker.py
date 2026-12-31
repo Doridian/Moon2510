@@ -143,7 +143,13 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
                 args.extend(opening.options)
             else:
                 args.extend(["--recover", f"{leg - 1}-{slot}.resume"])
-            args.extend(["--host-slot", str(host), "--turns", str(turns)])
+            args.extend(["--host-slot", str(host)])
+            # A guest on the other OS requests longer. The remaining guests
+            # inherit the host budget, including after switching authority.
+            if slot == host:
+                args.extend(["--turns", str(turns)])
+            elif slot == (host + 1) % 4:
+                args.extend(["--turns", str(turns + 1)])
         manual = slot == 0 and opening.order is not None
         if not manual:
             args.append("--auto")

@@ -53,7 +53,7 @@ fn connect(
         name,
         host,
         files.map_or(Start::New, Start::Recover),
-        limits,
+        limits.map(Some),
         None,
         |_| {},
     )
@@ -71,7 +71,7 @@ fn connect_map<const N: usize>(
     name: &str,
     host: usize,
     start: Start<'_, N>,
-    limits: [u32; N],
+    limits: [Option<u32>; N],
     mission: Option<(&str, &Path)>,
     before_guests: impl FnOnce(&mut std::process::Child),
 ) -> [Output; N] {
@@ -93,13 +93,14 @@ fn connect_map<const N: usize>(
             Start::Recover(paths) => cmd.args(["--recover", paths[slot]]),
         };
         let stem = format!("{name}-{slot}");
+        if let Some(turns) = limits[slot] {
+            cmd.args(["--turns", &turns.to_string()]);
+        }
         cmd.args([
             "--auto",
             "--trace",
             "--host-slot",
             &host.to_string(),
-            "--turns",
-            &limits[slot].to_string(),
             "--autosave",
             &format!("{stem}.resume"),
             "--save",
@@ -131,12 +132,63 @@ fn connect_map<const N: usize>(
 }
 
 #[test]
+fn manual_guests_finish_at_the_hosts_limit_after_load_and_rollback() {
+    use moon2510::{land::Land, session::Session};
+
+    let dir = fresh_dir("turn-limit");
+    let leg = |name: &str, host: usize, start, turns: u32, tick: u64| {
+        let mut limits = [None; 3];
+        limits[host] = Some(turns);
+        limits[(host + 1) % 3] = Some(turns + 10);
+        let peers = connect_map(&dir, name, host, start, limits, None, |_| {});
+        let read = |slot, ext| fs::read(dir.join(format!("{name}-{slot}.{ext}"))).unwrap();
+        for (slot, peer) in peers.iter().enumerate() {
+            check(peer);
+            assert_eq!(peer.stdout, peers[host].stdout);
+            if slot != host {
+                let err = String::from_utf8_lossy(&peer.stderr);
+                assert!(
+                    err.contains(&format!("Using host turn limit {turns}")),
+                    "{err}"
+                );
+                assert!(!err.contains("disconnected"), "{err}");
+            }
+            for ext in ["rec", "save", "resume"] {
+                assert!(read(slot, ext) == read(host, ext), "{name}-{slot}.{ext}");
+            }
+        }
+        let game = Session::restore(Land::arena(), &read(host, "save")).unwrap();
+        assert_eq!(game.world().tick(), tick);
+    };
+    leg("open", 0, Start::New, 3, 15);
+    leg(
+        "load",
+        1,
+        Start::Load(["open-0.save", "open-1.save", "open-2.save"]),
+        1,
+        20,
+    );
+    // Slot zero missed the turn. Count two turns from the common tick 15,
+    // even for the replacement host whose local file was at tick 20.
+    leg(
+        "resume",
+        2,
+        Start::Recover(["open-0.resume", "load-1.resume", "load-2.resume"]),
+        2,
+        25,
+    );
+    leg("zero", 0, Start::Load(["resume-0.save"; 3]), 0, 25);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn broken_trace_keeps_the_match_and_recording_in_sync() {
     let dir = fresh_dir("trace");
-    let [host, guest, other] = connect_map(&dir, "trace", 0, Start::New, [3; 3], None, |host| {
-        // Even the first trace write must fail.
-        drop(host.stdout.take().unwrap());
-    });
+    let [host, guest, other] =
+        connect_map(&dir, "trace", 0, Start::New, [Some(3); 3], None, |host| {
+            // Even the first trace write must fail.
+            drop(host.stdout.take().unwrap());
+        });
     check(&guest);
     check(&other);
     assert_eq!(host.status.code(), Some(1));
@@ -218,7 +270,7 @@ fn failed_autosave_preserves_recording_of_confirmed_turn() {
         "fault",
         1,
         Start::Recover(files),
-        [1; 3],
+        [Some(1); 3],
         None,
         |_| {
             fs::write(&part, b"stale").unwrap();
@@ -368,7 +420,7 @@ fn interchange_flight_handoff() {
     ]);
     let mut trace = Vec::new();
     let mut leg = |name: &str, host, start, turns, tick: Option<u32>| {
-        let peers = connect_map(&dir, name, host, start, [turns; 2], None, |_| {});
+        let peers = connect_map(&dir, name, host, start, [Some(turns); 2], None, |_| {});
         for (slot, p) in peers.iter().enumerate() {
             check(p);
             if let Some(t) = tick {
@@ -1854,7 +1906,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         "before",
         1,
         Start::Load(["start.save"; N]),
-        limits,
+        limits.map(Some),
         Some((flag, &wd)),
         |_| {},
     );
@@ -1869,7 +1921,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         "after",
         0,
         Start::Recover(files.each_ref().map(String::as_str)),
-        [1; N],
+        [Some(1); N],
         Some((flag, &wd)),
         |_| {},
     ) {
@@ -1888,7 +1940,7 @@ fn recover_from_map<const N: usize>(flag: &str, frontier: u32, opening: Opening)
         "finish",
         N - 1,
         Start::Recover(skew.each_ref().map(String::as_str)),
-        [165; N],
+        [Some(165); N],
         Some((flag, &wd)),
         |_| {},
     );

@@ -55,6 +55,15 @@ fn offscreen_triangle_terrain_minification() -> Result<()> {
     }
     tile(&mut vertices, middle, 64.5, 4.5, 45.);
     tile(&mut vertices, middle, 4.5, 64.5, 126.);
+    // The untouched magenta tile supplies opaque blue water, then a
+    // red bed with quarter coverage. Dry surfaces keep full coverage.
+    for color in [[0., 0., 1., 1.], [1., 0., 0., 0.25]] {
+        let start = vertices.len();
+        tile(&mut vertices, [2, 3], 160., 160., 32.);
+        for v in &mut vertices[start..] {
+            v.color = color;
+        }
+    }
 
     let instance = wgpu::Instance::default();
     for (format, samples) in [TextureFormat::Rgba8Unorm, TextureFormat::Rgba8UnormSrgb]
@@ -107,6 +116,15 @@ fn offscreen_triangle_terrain_minification() -> Result<()> {
         // The same centers stay sharp under magnification.
         check(32, 92, 0);
         check(46, 92, 255);
+        let bed = frame.as_chunks::<4>().0[176 * FRAME + 176];
+        let expected = if format.has_srgb_suffix() {
+            [137, 0, 225, 255]
+        } else {
+            [64, 0, 191, 255]
+        };
+        for (value, channel) in bed.into_iter().zip(expected) {
+            assert!(value.abs_diff(channel) <= 2, "{format:?} bed {bed:?}");
+        }
     }
     Ok(())
 }

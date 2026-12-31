@@ -391,14 +391,20 @@ impl Canvas {
         }
     }
 
-    fn textured_cell(&mut self, x: f32, y: f32, size: f32, uv: terrain::Corners, shade: [f32; 4]) {
+    fn textured_cell(
+        &mut self,
+        x: f32,
+        y: f32,
+        size: f32,
+        uv: terrain::Corners,
+        colors: [[f32; 4]; 4],
+    ) {
         let corners = [[x, y], [x + size, y], [x + size, y + size], [x, y + size]];
         for i in [0, 1, 2, 0, 2, 3] {
             let [u, v] = corners[i];
             self.vertices.push(Vertex {
                 pos: [2. * u / self.w - 1., 1. - 2. * v / self.h],
-                // Keep the ground darker than selection, ore and unit colors.
-                color: [0.70 * shade[i], 0.74 * shade[i], 0.78 * shade[i], 1.],
+                color: colors[i],
                 uv: uv[i],
             });
         }
@@ -1036,11 +1042,14 @@ impl View {
                 } else if let Some(deck) = w.land().bridge(x, y) {
                     bridge::draw(c, w, player, deck, [left, top], s);
                 } else if point.water > point.height {
-                    water::draw(c, w, player, at, [left, top], s);
+                    let bed = terrain.and_then(|t| t.known_cell(w, player, at));
+                    water::draw(c, w, player, at, [left, top], s, bed);
                 } else {
                     let shade = relief.corners(at);
                     if let Some(uv) = terrain.and_then(|t| t.known_cell(w, player, at)) {
-                        c.textured_cell(left, top, s, uv, shade);
+                        // Keep the ground darker than selection, ore and unit colors.
+                        let colors = shade.map(|v| [0.70 * v, 0.74 * v, 0.78 * v, 1.]);
+                        c.textured_cell(left, top, s, uv, colors);
                     } else {
                         ground::draw(c, w, player, at, [left, top], s, shade);
                     }

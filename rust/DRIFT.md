@@ -10,6 +10,19 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Rust peer limits and shallow water
+
+Protocol 10 fixes a Rust-only disconnect. Previously a manual guest
+could run past the host's last turn and lose the chance to save.
+The cap now travels with the confirmed opening. A shorter guest
+run still disconnects the remaining players if the match continues.
+This changes the TCP handshake only. Existing rules 133 saves still load.
+
+[C++ terrain](../src/terrain.cpp#L1234) fades the bed as depth increases.
+Rust blends the installed terrain under the crests using known wet
+corners, with zero contribution at 256 height units. The water colors
+and wave animation remain approximations. No simulation data changed.
+
 ## Veteran weapons at rules 133
 
 [C++ loading](../src/weapon.cpp#L315-L320) and [damage](../src/weapon.cpp#L1146-L1151)

@@ -1,5 +1,5 @@
 //! Surface liquid. The surrounding terrain pass applies daylight and fog.
-use super::{Canvas, Player, Pos, Vertex, Visibility, World};
+use super::{Canvas, Player, Pos, Vertex, Visibility, World, terrain};
 use std::f32::consts::TAU;
 
 mod ripples;
@@ -60,6 +60,19 @@ fn emit(c: &mut Canvas, [x, y]: [f32; 2], color: Color, uv: [f32; 2]) {
         color,
         uv,
     });
+}
+
+// terrain.cpp fades the bed over one tile of depth. Average only the wet
+// observations at this corner, so a bank or fog edge cannot brighten it.
+fn bed_color(depths: [Option<u16>; 4]) -> Color {
+    let mut clear = 0u16;
+    let mut wet = 0u16;
+    for d in depths.into_iter().flatten().filter(|&d| d != 0) {
+        clear += 256u16.saturating_sub(d);
+        wet += 1;
+    }
+    let clarity = f32::from(clear) / f32::from(256 * wet.max(1));
+    [0.43, 0.82, 0.96, 0.46 * clarity]
 }
 
 fn vertex(c: &mut Canvas, pos: [f32; 2], color: Color) {
@@ -235,6 +248,7 @@ pub(super) fn draw(
     at: Pos,
     [x, y]: [f32; 2],
     size: f32,
+    bed: Option<terrain::Corners>,
 ) {
     let Some(d @ 1..) = depth(w, player, at, 0, 0) else {
         return;
@@ -243,13 +257,23 @@ pub(super) fn draw(
     let sides = [(0, -1), (1, 0), (0, 1), (-1, 0)].map(|(dx, dy)| depth(w, player, at, dx, dy));
     let diagonals =
         [(-1, -1), (1, -1), (1, 1), (-1, 1)].map(|(dx, dy)| depth(w, player, at, dx, dy));
+    let samples = |i: usize| [Some(d), sides[i], sides[(i + 3) % 4], diagonals[i]];
     let corners = [0, 1, 2, 3].map(|i| {
         let u = if i == 0 || i == 3 { 0. } else { 1. };
         let v = if i < 2 { 0. } else { 1. };
-        let depths = [Some(d), sides[i], sides[(i + 3) % 4], diagonals[i]];
-        let color = shade(depths, f32::from(at.x) + u, f32::from(at.y) + v, lava);
+        let color = shade(samples(i), f32::from(at.x) + u, f32::from(at.y) + v, lava);
         ([u, v], color)
     });
+    // Blend over the opaque wave field but below the crests and foam.
+    // Both zoom levels use the same shared corner weights and atlas LOD.
+    let seabed = |c: &mut Canvas| {
+        if let Some(uv) = bed.filter(|_| !lava) {
+            let colors = [0, 1, 2, 3].map(|i| bed_color(samples(i)));
+            if colors.iter().any(|v| v[3] > 0.) {
+                c.textured_cell(x, y, size, uv, colors);
+            }
+        }
+    };
 
     // Match the C++ 4096-tick loop. Remembered water stays still.
     let visible = w.visible(player, at);
@@ -274,6 +298,7 @@ pub(super) fn draw(
         for i in [0, 1, 2, 0, 2, 3] {
             surface(c, corners[i]);
         }
+        seabed(c);
         return;
     }
     let phase = fraction * TAU;
@@ -303,6 +328,7 @@ pub(super) fn draw(
     }
 
     if !lava {
+        seabed(c);
         // Both tiles must see the same strip of open water around a
         // shared edge. At a bank or fog boundary both ends taper locally.
         let links = [(-1, 3, 0, 3), (1, 1, 1, 2)].map(|(dx, side, north, south)| {
@@ -387,14 +413,155 @@ mod tests {
     }
 
     #[test]
+    fn seabed_fades_with_known_depth_before_the_wave_crests() -> crate::Result<()> {
+        let tint = |depth| bed_color([Some(depth); 4])[3];
+        assert!(tint(5) > tint(128) && tint(128) > tint(255));
+        assert_eq!(tint(256), 0.);
+        assert_eq!(tint(1000), 0.);
+        assert_eq!(bed_color([None, Some(0), Some(128), None])[3], tint(128));
+        let w = lake()?;
+        let uv = [[0.1, 0.1], [0.2, 0.1], [0.2, 0.2], [0.1, 0.2]];
+        for size in [10., 64.] {
+            let paint = |x, bed| {
+                let mut c = Canvas::new(1200, 740);
+                draw(&mut c, &w, Player(0), Pos { x, y: 3 }, [0., 0.], size, bed);
+                c.vertices
+                    .into_iter()
+                    .map(|v| (v.pos, v.color, v.uv))
+                    .collect::<Vec<_>>()
+            };
+            let plain = paint(11, None);
+            let mut textured = paint(11, Some(uv));
+            let start = if size < 16. { 6 } else { 12 };
+            let left: Vec<_> = textured.drain(start..start + 6).collect();
+            assert_eq!(textured, plain);
+            assert_eq!(left[0].2, uv[0]);
+            assert!(left.iter().all(|v| (0.0..0.5).contains(&v.1[3])));
+            let right = paint(12, Some(uv));
+            assert_eq!(left[1].1, right[start].1);
+            assert_eq!(left[2].1, right[start + 5].1);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn hidden_depth_cannot_change_seabed_coverage() -> crate::Result<()> {
+        const AREA: usize = 32 * 16;
+        let player = Player(0);
+        let at = Pos { x: 12, y: 3 };
+        let hidden = Pos { x: 12, y: 4 };
+        let render = |neighbor: u16, fog| -> crate::Result<_> {
+            let mut bytes = vec![0; 32 + AREA * 7 + 4];
+            bytes[0] = 32;
+            bytes[4] = 16;
+            for (tile, d) in [(at, 96u16), (hidden, neighbor)] {
+                let i = 32 + AREA * 5 + 4 + 2 * usize::from(tile.y * 32 + tile.x);
+                bytes[i..i + 2].copy_from_slice(&d.to_le_bytes());
+            }
+            let mut w = World::new(Land::parse(&bytes, None)?, 12);
+            w.spawn(player, Pos { x: 4, y: 3 })?;
+            if fog {
+                w.enable_fog()?;
+            }
+            assert!(w.visible(player, at));
+            assert_eq!(w.visible(player, hidden), !fog);
+            let mut c = Canvas::new(1200, 740);
+            let uv = [[0.2; 2]; 4];
+            draw(&mut c, &w, player, at, [0., 0.], 32., Some(uv));
+            let bed: Vec<_> = c
+                .vertices
+                .iter()
+                .filter(|v| v.uv == uv[0])
+                .map(|v| v.color)
+                .collect();
+            assert_eq!(bed.len(), 6);
+            Ok(bed)
+        };
+        assert_eq!(render(8, true)?, render(700, true)?);
+        assert_ne!(render(8, false)?, render(700, false)?);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_san_francisco_bay_shallows_use_only_known_atlas_tiles() -> crate::Result<()> {
+        use super::super::{Layer, View};
+        let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").ok_or("missing MOON_WD")?);
+        let data = crate::Archive::open(&dir)?;
+        let (mission, land) = data.mission("San Francisco Bay")?;
+        let atlas = terrain::Terrain::load(&data, &land)?;
+        let mut w = World::new(land, 12);
+        let player = Player(0);
+        let at = Pos { x: 102, y: 21 };
+        let start = mission.starts().first().ok_or("missing start")?;
+        w.spawn(
+            player,
+            Pos {
+                x: start.x,
+                y: start.y,
+            },
+        )?;
+        assert!(matches!(depth(&w, player, at, 0, 0), Some(1..=255)));
+        let uv = atlas.known_cell(&w, player, at).unwrap();
+        let view = View {
+            layer: Layer::Surface,
+            x: -64. * f32::from(at.x),
+            y: -64. * f32::from(at.y),
+            size: 64.,
+            minimap: None,
+            offsets: Default::default(),
+            survivors: Default::default(),
+        };
+        let draw_tile = |world: &World, art: Option<&terrain::Terrain>| {
+            let mut c = Canvas {
+                w: 64.,
+                h: 64.,
+                no_hud: true,
+                ..Canvas::new(1200, 740)
+            };
+            view.terrain(&mut c, world, player, art);
+            c.vertices
+                .into_iter()
+                .filter(|v| v.uv[0] >= 0.)
+                .map(|v| v.uv)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            draw_tile(&w, Some(&atlas)),
+            [uv[0], uv[1], uv[2], uv[0], uv[2], uv[3]]
+        );
+        assert!(draw_tile(&w, None).is_empty());
+        w.enable_fog()?;
+        assert!(!w.explored(player, at));
+        assert!(draw_tile(&w, Some(&atlas)).is_empty());
+        Ok(())
+    }
+
+    #[test]
     fn adjacent_tiles_share_colors_and_low_zoom_uses_just_two_triangles() -> crate::Result<()> {
         let mut w = lake()?;
         w.step()?;
         for size in [10., 16., 60.] {
             let mut a = Canvas::new(1200, 740);
             let mut b = Canvas::new(1200, 740);
-            draw(&mut a, &w, Player(0), Pos { x: 11, y: 3 }, [0., 0.], size);
-            draw(&mut b, &w, Player(0), Pos { x: 12, y: 3 }, [size, 0.], size);
+            draw(
+                &mut a,
+                &w,
+                Player(0),
+                Pos { x: 11, y: 3 },
+                [0., 0.],
+                size,
+                None,
+            );
+            draw(
+                &mut b,
+                &w,
+                Player(0),
+                Pos { x: 12, y: 3 },
+                [size, 0.],
+                size,
+                None,
+            );
             if size < 16. {
                 assert_eq!(a.vertices.len(), 6);
             }
@@ -439,7 +606,15 @@ mod tests {
     fn a_narrow_channel_has_no_dark_center_spot() -> crate::Result<()> {
         let w = lake()?;
         let mut c = Canvas::new(1200, 740);
-        draw(&mut c, &w, Player(0), Pos { x: 16, y: 5 }, [0., 0.], 96.);
+        draw(
+            &mut c,
+            &w,
+            Player(0),
+            Pos { x: 16, y: 5 },
+            [0., 0.],
+            96.,
+            None,
+        );
         let fan = c.vertices[..12].as_chunks::<3>().0;
         for ch in 0..3 {
             let mean = fan.iter().map(|tri| tri[0].color[ch]).sum::<f32>() * 0.25;
@@ -540,7 +715,7 @@ mod tests {
                 h: 128.,
                 ..Canvas::new(1200, 740)
             };
-            draw(&mut sea, &w, viewer, wet, [0., 64.], 64.);
+            draw(&mut sea, &w, viewer, wet, [0., 64.], 64., None);
             for v in c.vertices.iter().filter(|v| v.pos[1] == 0.) {
                 assert!(
                     sea.vertices
@@ -570,7 +745,7 @@ mod tests {
         assert_eq!(depth(&w, player, hidden, 0, 0), None);
         assert_eq!(depth(&w, player, dry, 0, -3), None);
         for at in [dry, hidden] {
-            draw(&mut c, &w, player, at, [0., 0.], 32.);
+            draw(&mut c, &w, player, at, [0., 0.], 32., None);
         }
         shore(
             Bank::Water,
@@ -596,7 +771,7 @@ mod tests {
         assert_eq!(depth(&w, owner, at, 0, 1), None);
         let sample = |w: &World, size| {
             let mut c = Canvas::new(1200, 740);
-            draw(&mut c, w, owner, at, [100., 200.], size);
+            draw(&mut c, w, owner, at, [100., 200.], size, None);
             c.vertices
                 .into_iter()
                 .map(|v| (v.pos, v.color, v.uv))

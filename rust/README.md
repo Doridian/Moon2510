@@ -590,7 +590,9 @@ client prints a warning and uses one. Each player can choose independently.
 The window reads tile sets and textures from `Terrains.wd` and `TerrainsEx.wd`
 beside the level archive. Missing artwork falls back to procedural terrain.
 Terrain lighting follows the slopes and time of day. Water and lava show
-depth, and ripples stop when a tile leaves sight. Ore clusters shrink as
+depth, and ripples stop when a tile leaves sight. In shallow water the
+installed seabed texture fades with depth. Unexplored neighbors do not
+affect the pattern. Lava remains opaque. Ore clusters shrink as
 deposits run out. Visible 3D models cast shadows within their footprints.
 Concrete pads leave walkable corners open on both built-in and installed
 maps. At close zoom a tracked vehicle or hauler without a 3D model casts
@@ -2628,8 +2630,12 @@ A slow peer stalls everyone. A timeout never substitutes a pass. Each participan
 compares world and command checksums for every tick before continuing.
 These checks detect disagreement and provide no protection against cheating.
 
-For a planned host handoff, stop all peers at the same turn with `--turns 8`
-and use `--save` with a different local file per participant. Restart with
+For a planned host handoff, set `--turns 8` on the host and use `--save`
+with a different local file per participant. Manual guests can omit
+`--turns`. Protocol 10 sends the host limit after everyone joins, including
+after recovery. The count starts at the agreed checkpoint. A larger guest
+limit stops with the host. A smaller guest limit leaves early and can
+interrupt play for everyone else. Use matching builds throughout. Restart with
 `--load FILE --arena --host-slot 1` on all peers. Omit `--players` and `--seed`.
 Player 1 now runs `host`. The others run `join` with their unchanged `--slot`,
 including slot 0. A disconnect ends the connection. A lost confirmation can

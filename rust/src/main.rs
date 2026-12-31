@@ -332,7 +332,9 @@ fn lobby_map(opts: &options::Options) -> Option<SkirmishMap> {
 }
 
 enum LobbySettings {
-    Manual,
+    Manual {
+        turns: u32,
+    },
     Advertise {
         map: SkirmishMap,
         // A saved game already carries its random stream.
@@ -344,6 +346,19 @@ enum LobbySettings {
         bots: u16,
         alternatives: u16,
     },
+}
+
+impl LobbySettings {
+    fn host(self, lobby: Lobby<'_>) -> Result<Lobby<'_>> {
+        Ok(match self {
+            Self::Manual { turns } => lobby.with_turn_limit(turns)?,
+            Self::Advertise { map, seed, turns } => match seed {
+                Some(seed) => lobby.with_settings(map, seed, turns)?,
+                None => lobby.with_saved_settings(map, turns)?,
+            },
+            Self::Preview { .. } => return Err("cannot host from a guest preview".into()),
+        })
+    }
 }
 
 fn guest_stream(
@@ -442,13 +457,7 @@ fn connect(
     let (peer, game) = match mode {
         Mode::Host(addr) => match start {
             Start::Game(game) => {
-                let mut lobby = Lobby::new(host, &game)?;
-                if let LobbySettings::Advertise { map, seed, turns } = settings {
-                    lobby = match seed {
-                        Some(seed) => lobby.with_settings(map, seed, turns)?,
-                        None => lobby.with_saved_settings(map, turns)?,
-                    };
-                }
+                let lobby = settings.host(Lobby::new(host, &game)?)?;
                 let lobby = start_lobby(addr, host, lobby, bots, false, progress)?;
                 (lobby.start()?, *game)
             }
@@ -456,7 +465,7 @@ fn connect(
                 let lobby = start_lobby(
                     addr,
                     host,
-                    Lobby::recovery(host, *state)?,
+                    settings.host(Lobby::recovery(host, *state)?)?,
                     bots,
                     true,
                     progress,
@@ -1486,7 +1495,7 @@ fn prepare_observed(
             alternatives,
         }
     } else {
-        LobbySettings::Manual
+        LobbySettings::Manual { turns: remaining }
     };
     let connection = connect(
         &opts.mode, settings, &opts.bots, player, host, start, progress,
@@ -1495,6 +1504,17 @@ fn prepare_observed(
     // diagnostic stays on screen until the player dismisses it.
     progress.handoff()?;
     let (mut game, peer, player) = connection?;
+    // Count from the agreed opening, including a negotiated rollback.
+    // An explicit shorter guest run still permits a planned early exit.
+    if matches!(opts.mode, Mode::Join(_))
+        && let Some(limit) = peer.as_ref().and_then(Peer::turn_limit)
+    {
+        let turns = opts.turns.unwrap_or(limit).min(limit);
+        if turns != remaining {
+            let _ = writeln!(io::stderr(), "Using host turn limit {limit}");
+        }
+        remaining = turns;
+    }
     // Check the opening against the local terrain and equipment before
     // fast-forwarding. Skipped turns never reach the HUD or trace.
     if let Some(reader) = &mut playback {

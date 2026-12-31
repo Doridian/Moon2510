@@ -11,8 +11,10 @@
 //! All integers are little-endian. The hello carries magic, protocol, slot,
 //! machine count, expected host, rules and initial state checksum. A guest
 //! joining from a preview uses M25K and appends the advertised u32 turn
-//! limit and u16 bot mask. The host greets it with M25P. A ready byte follows once
-//! all slots are filled. Turn messages have a u32 length then the recording
+//! limit and u16 bot mask. The host greets it with M25P. Once all slots
+//! are filled, the host sends READY and its optional turn limit (tag and
+//! u32). Recovery uses the same limit after its final confirmation.
+//! Turn messages have a u32 length then the recording
 //! format. Guests report one triple per tick. After all reports arrive, host
 //! sends 0xff and its own report for success, or the first diverging slot
 //! and the two conflicting tick records to everyone.
@@ -32,7 +34,7 @@ use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpStream};
 use std::time::Duration;
 
-const PROTOCOL: u16 = 9;
+const PROTOCOL: u16 = 10;
 const HELLO_BYTES: usize = 21;
 const PREVIEW_JOIN: [u8; 4] = *b"M25K";
 const PREVIEW_BYTES: usize = 6;
@@ -72,6 +74,7 @@ enum Links {
 
 pub struct Peer {
     links: Links,
+    turn_limit: Option<u32>,
     // Only assigned by a validated host lobby. Missing guests never
     // silently become bots. A new host must choose its roster explicitly.
     bots: Vec<MachineId>,
@@ -178,12 +181,21 @@ impl Peer {
         if ready != [READY] {
             return Err(invalid("host did not confirm all slots"));
         }
-        Ok(Self::new(Links::Guest(stream), machine, session))
+        let limit = read_limit(&mut stream)?;
+        if let Some((turns, _)) = preview
+            && limit != Some(turns)
+        {
+            return Err(invalid("different turn limit from preview"));
+        }
+        let mut peer = Self::new(Links::Guest(stream), machine, session);
+        peer.turn_limit = limit;
+        Ok(peer)
     }
 
     fn new(links: Links, machine: MachineId, session: &Session) -> Self {
         Self {
             links,
+            turn_limit: None,
             bots: Vec::new(),
             machine,
             count: session.next_sequences().len(),
@@ -191,6 +203,12 @@ impl Peer {
             checkpoint: state_checksum(session),
             last: None,
         }
+    }
+
+    /// Host's budget from the negotiated opening, including after rollback.
+    /// The caller handles stopping. This never enters a checkpoint or turn.
+    pub fn turn_limit(&self) -> Option<u32> {
+        self.turn_limit
     }
 
     fn check_session(&self, session: &Session) -> io::Result<()> {
@@ -294,6 +312,27 @@ impl Peer {
         }
         self.last = Some((std::mem::replace(session, candidate), turn));
         Ok(ticks)
+    }
+}
+
+// Zero turns and u32::MAX are both valid explicit limits. Keep an unbounded
+// library host distinct from either, and use one canonical encoding.
+fn limit_bytes(limit: Option<u32>) -> [u8; 5] {
+    let mut bytes = [0; 5];
+    if let Some(turns) = limit {
+        bytes[0] = 1;
+        bytes[1..].copy_from_slice(&turns.to_le_bytes());
+    }
+    bytes
+}
+
+fn read_limit(stream: &mut impl Read) -> io::Result<Option<u32>> {
+    let mut bytes = [0; 5];
+    stream.read_exact(&mut bytes)?;
+    match bytes {
+        [0, 0, 0, 0, 0] => Ok(None),
+        [1, a, b, c, d] => Ok(Some(u32::from_le_bytes([a, b, c, d]))),
+        _ => Err(invalid("invalid host turn limit")),
     }
 }
 
@@ -684,6 +723,21 @@ mod tests {
     }
 
     #[test]
+    fn host_limits_are_canonical_and_distinguish_zero_from_unbounded() {
+        for limit in [None, Some(0), Some(0x1234_5678), Some(u32::MAX)] {
+            let encoded = limit_bytes(limit);
+            assert_eq!(read_limit(&mut encoded.as_slice()).unwrap(), limit);
+            for n in 0..encoded.len() {
+                assert!(read_limit(&mut &encoded[..n]).is_err());
+            }
+        }
+        assert_eq!(limit_bytes(Some(0x1234_5678)), [1, 0x78, 0x56, 0x34, 0x12]);
+        for bytes in [[0, 1, 0, 0, 0], [2, 0, 0, 0, 0]] {
+            assert!(read_limit(&mut bytes.as_slice()).is_err());
+        }
+    }
+
+    #[test]
     fn preview_join_binds_the_limit_and_bot_slots_and_requires_host_confirmation() {
         let guest = MachineId(0);
         let host = MachineId(1);
@@ -720,12 +774,17 @@ mod tests {
             );
             let mut reply = header(host, host, 16, magic, checksum).to_vec();
             reply.push(ready);
+            if ready == READY {
+                reply.extend(limit_bytes(Some(turns)));
+            }
             server.write_all(&reply).unwrap();
             let result = joining.join().unwrap();
             if let Some(reason) = rejection {
                 assert!(result.err().unwrap().to_string().contains(reason));
             } else {
-                assert_eq!(result.unwrap().machine, guest);
+                let peer = result.unwrap();
+                assert_eq!(peer.machine, guest);
+                assert_eq!(peer.turn_limit(), Some(turns));
             }
         }
     }

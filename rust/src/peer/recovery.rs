@@ -3,7 +3,7 @@
 //! slot. This bounds the skew to one turn. Each guest reconnects on a fresh
 //! TCP stream. Explicitly reserved bots share the host's checkpoint.
 //! Unconfirmed inputs and any rolled-back turn must be submitted again.
-use super::{Guests, Links, Peer, identify, state_checksum};
+use super::{Guests, Links, Peer, identify, limit_bytes, read_limit, state_checksum};
 use crate::land::Land;
 use crate::objective::Objective;
 use crate::replay::MAX_SAVE;
@@ -436,7 +436,11 @@ impl Negotiation {
         }
     }
 
-    pub(super) fn finish(self, mut guests: Guests) -> io::Result<(Peer, Session)> {
+    pub(super) fn finish(
+        self,
+        mut guests: Guests,
+        turn_limit: Option<u32>,
+    ) -> io::Result<(Peer, Session)> {
         let host = self.host;
         let expected = (0..self.count())
             .map(MachineId)
@@ -456,10 +460,15 @@ impl Negotiation {
         for (&slot, stream) in &mut guests {
             expect(stream, confirmation(&offers, host, slot, next, ACK))?;
         }
+        let mut ready = [0; 13];
+        ready[8..].copy_from_slice(&limit_bytes(turn_limit));
         for (&slot, stream) in &mut guests {
-            stream.write_all(&confirmation(&offers, host, slot, next, READY))?;
+            ready[..8].copy_from_slice(&confirmation(&offers, host, slot, next, READY));
+            stream.write_all(&ready)?;
         }
-        self.recovery.select(next, Links::Host(guests), host)
+        let (mut peer, game) = self.recovery.select(next, Links::Host(guests), host)?;
+        peer.turn_limit = turn_limit;
+        Ok((peer, game))
     }
 }
 
@@ -505,7 +514,7 @@ impl Peer {
             negotiation.admit(&mut stream, slot, challenge, remote)?;
             guests.insert(slot, stream);
         }
-        negotiation.finish(guests)
+        negotiation.finish(guests, None)
     }
 
     /// Reconnect using the original machine number, regardless of who hosts.
@@ -539,7 +548,10 @@ impl Peer {
         let next = common(&offers)?;
         stream.write_all(&confirmation(&offers, host, slot, next, ACK))?;
         expect(&mut stream, confirmation(&offers, host, slot, next, READY))?;
-        recovery.select(next, Links::Guest(stream), slot)
+        let limit = read_limit(&mut stream)?;
+        let (mut peer, game) = recovery.select(next, Links::Guest(stream), slot)?;
+        peer.turn_limit = limit;
+        Ok((peer, game))
     }
 }
 
@@ -745,10 +757,12 @@ mod tests {
 
         // Keep each sender's bytes together. The two READY messages in
         // the host file follow guest slot order, independent of admission.
+        let limit = Some(0x0123_4567);
         let mut local = offers.map(Vec::from);
         for slot in guests {
             local[usize::from(slot.0)].extend(confirmation(&offers, host, slot, next, ACK));
             local[1].extend(confirmation(&offers, host, slot, next, READY));
+            local[1].extend(limit_bytes(limit));
         }
         let names = [0, 1, 2].map(|i| format!("recovery-handshake-{i}.bin"));
         let mut cases = vec![local];
@@ -794,7 +808,8 @@ mod tests {
                 links.insert(slot, server);
                 clients.insert(slot, client);
             }
-            let (peer, restored) = negotiation.finish(links)?;
+            let (peer, restored) = negotiation.finish(links, limit)?;
+            assert_eq!(peer.turn_limit(), limit);
             assert_eq!(restored.save(), behind.latest().save());
             assert!(peer.last_turn().is_none());
             for (slot, mut client) in clients {
@@ -804,6 +819,8 @@ mod tests {
                 let ready = take(&mut bytes[1])?;
                 assert_eq!(ready, confirmation(&broadcast, host, slot, next, READY));
                 expect(&mut client, ready)?;
+                assert_eq!(read_limit(&mut bytes[1])?, limit);
+                assert_eq!(read_limit(&mut client)?, limit);
             }
             assert!(bytes.iter().all(|rest| rest.is_empty()));
         }
@@ -853,7 +870,7 @@ mod tests {
         assert_eq!(negotiation.offers, [None, own, Some(other)]);
         negotiation.accept(first, 30, replacement).unwrap();
         assert_eq!(negotiation.offers, [Some(replacement), own, Some(other)]);
-        assert!(negotiation.finish(Guests::new()).is_err());
+        assert!(negotiation.finish(Guests::new(), None).is_err());
     }
 
     #[test]
@@ -883,7 +900,7 @@ mod tests {
         negotiation.accept(guest, 42, remote).unwrap();
         negotiation.remove(guest);
         assert_eq!(negotiation.offers, [own, None, own, own]);
-        assert!(negotiation.finish(Guests::new()).is_err());
+        assert!(negotiation.finish(Guests::new(), None).is_err());
 
         let mut late = Negotiation::new(host, Recovery::new(&match_for(4))).unwrap();
         late.accept(guest, 42, remote).unwrap();
@@ -912,13 +929,16 @@ mod tests {
         // after that guest supplied its valid offer.
         let (server, client) = sockets();
         client.shutdown(std::net::Shutdown::Write).unwrap();
-        let failure = setup().finish(Guests::from([(bot, server)])).err().unwrap();
+        let failure = setup()
+            .finish(Guests::from([(bot, server)]), None)
+            .err()
+            .unwrap();
         assert!(failure.to_string().contains("guest slots"));
 
         let (server, client) = sockets();
         client.shutdown(std::net::Shutdown::Write).unwrap();
         let failure = setup()
-            .finish(Guests::from([(guest, server)]))
+            .finish(Guests::from([(guest, server)]), None)
             .err()
             .unwrap();
         assert_eq!(failure.kind(), io::ErrorKind::UnexpectedEof);
@@ -930,7 +950,9 @@ mod tests {
         client
             .write_all(&confirmation(&expected, host, guest, 0, ACK))
             .unwrap();
-        let (peer, restored) = negotiation.finish(Guests::from([(guest, server)])).unwrap();
+        let (peer, restored) = negotiation
+            .finish(Guests::from([(guest, server)]), None)
+            .unwrap();
         assert_eq!(restored.save(), base.save());
         assert!(peer.last_turn().is_none());
         drop(peer);
@@ -938,6 +960,7 @@ mod tests {
         client.read_exact(received.as_flattened_mut()).unwrap();
         assert_eq!(received, expected);
         expect(&mut client, confirmation(&expected, host, guest, 0, READY)).unwrap();
+        assert_eq!(read_limit(&mut client).unwrap(), None);
     }
 
     #[test]

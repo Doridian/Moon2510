@@ -226,7 +226,8 @@ fn paint(v: Varyings) -> vec4f {
             let fade = max(0.0, 1.0 - dot(p, p));
             return vec4f(v.color.rgb, v.color.a * fade * fade);
         }
-        return vec4f(v.color.rgb * terrain_color(v.uv.xy, v.tile_uv, dx, dy), 1.0);
+        // Dry ground is opaque. Shallow beds blend with the animated water.
+        return vec4f(v.color.rgb * terrain_color(v.uv.xy, v.tile_uv, dx, dy), v.color.a);
     }
     if v.uv.z < 0.75 {
         return v.color;

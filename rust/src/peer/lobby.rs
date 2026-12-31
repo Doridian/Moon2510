@@ -5,7 +5,7 @@ use super::recovery::{self, Negotiation, Offer, Recovery};
 use super::settings::{self, HostSettings, SkirmishMap};
 use super::{
     Guests, HELLO_BYTES, Links, PREVIEW_BYTES, PREVIEW_CHANGED, PREVIEW_JOIN, Peer, READY, TIMEOUT,
-    configure, header, hello, invalid, parse_header, state_checksum,
+    configure, header, hello, invalid, limit_bytes, parse_header, state_checksum,
 };
 use crate::objective::Objective;
 use crate::session::{Session, take, terrain_id};
@@ -27,6 +27,7 @@ pub struct Lobby<'a> {
     opening: Opening<'a>,
     count: u8,
     bots: Vec<MachineId>,
+    turn_limit: Option<u32>,
     settings: Option<HostSettings>,
     guests: Guests,
     pending: Vec<Pending>,
@@ -46,6 +47,7 @@ impl<'a> Lobby<'a> {
             opening: Opening::Fresh(session, state_checksum(session)),
             count: count as u8,
             bots: Vec::new(),
+            turn_limit: None,
             settings: None,
             guests: Guests::new(),
             pending: Vec::new(),
@@ -60,10 +62,21 @@ impl<'a> Lobby<'a> {
             count,
             opening: Opening::Recover(Box::new(offers)),
             bots: Vec::new(),
+            turn_limit: None,
             settings: None,
             guests: Guests::new(),
             pending: Vec::new(),
         })
+    }
+
+    /// Set the budget for a manual or recovery lobby. Advertised matches
+    /// take it directly from the preview settings.
+    pub fn with_turn_limit(mut self, turns: u32) -> io::Result<Self> {
+        if self.turn_limit.is_some() || !self.pending.is_empty() || !self.guests.is_empty() {
+            return Err(invalid("configure the turn limit once before admission"));
+        }
+        self.turn_limit = Some(turns);
+        Ok(self)
     }
 
     /// Allow a guest to preview a new skirmish without joining. The caller
@@ -82,7 +95,7 @@ impl<'a> Lobby<'a> {
     }
 
     fn advertise(mut self, map: SkirmishMap, seed: Option<u64>, turns: u32) -> io::Result<Self> {
-        if self.settings.is_some() || !self.pending.is_empty() || !self.guests.is_empty() {
+        if self.turn_limit.is_some() || !self.pending.is_empty() || !self.guests.is_empty() {
             return Err(invalid("configure skirmish settings once before admission"));
         }
         let Opening::Fresh(game, checksum) = self.opening else {
@@ -107,6 +120,7 @@ impl<'a> Lobby<'a> {
             checksum,
         };
         settings.validate_game(game)?;
+        self.turn_limit = Some(turns);
         self.settings = Some(settings);
         Ok(self)
     }
@@ -351,7 +365,7 @@ impl<'a> Lobby<'a> {
         let Opening::Recover(offers) = self.opening else {
             return Err(invalid("expected recovery lobby"));
         };
-        let (mut peer, session) = offers.finish(self.guests)?;
+        let (mut peer, session) = offers.finish(self.guests, self.turn_limit)?;
         peer.bots = self.bots;
         Ok((peer, session))
     }
@@ -363,10 +377,13 @@ impl<'a> Lobby<'a> {
         if self.open_slots().next().is_some() {
             return Err(invalid("expected one connection per guest"));
         }
+        let mut ready = [READY; 6];
+        ready[1..].copy_from_slice(&limit_bytes(self.turn_limit));
         for stream in self.guests.values_mut() {
-            stream.write_all(&[READY])?;
+            stream.write_all(&ready)?;
         }
         let mut peer = Peer::new(Links::Host(self.guests), self.host, session);
+        peer.turn_limit = self.turn_limit;
         peer.bots = self.bots;
         Ok(peer)
     }
@@ -1051,6 +1068,7 @@ mod tests {
             header(host, host, 3, *b"M25P", checksum)
         );
         assert_eq!(response[HELLO_BYTES], READY);
+        assert_eq!(crate::peer::read_limit(&mut client).unwrap(), Some(turns));
     }
 
     #[test]
@@ -1304,5 +1322,6 @@ mod tests {
         let mut ack = [0];
         client.read_exact(&mut ack).unwrap();
         assert_eq!(ack, [READY]);
+        assert_eq!(crate::peer::read_limit(&mut client).unwrap(), None);
     }
 }

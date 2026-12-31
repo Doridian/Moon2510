@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 133, world snapshot 133, save format 3 and TCP protocol 9 are in use.
+Rules 133, world snapshot 133, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,24 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Manual host limits and shallow water at protocol 10
+
+- [Manual joins](src/peer.rs) and [recovery](src/peer/recovery.rs) carry
+  the optional host turn limit after confirmation. Check zero turns,
+  guests with no limit, shorter runs and rollback from different ticks
+  with `cargo test --locked --test recovery_cli`. A manual Linux guest
+  in [live Docker tests](tests/live_docker.py) now asks for one extra
+  turn. Four peers agreed through two host changes and tick 310 on
+  Mare Nectaris with Mac and Linux ARM64.
+- [Shallow water](src/display/scene/water.rs) shows the local terrain
+  beneath wave crests. Compare San Francisco Bay at `--camera 117 162 4`
+  with a tick zero replay. Installed coverage checks that fog hides
+  the texture. Metal checks also cover atlas filtering and blending.
+- The Mac passed 1,229 headless tests, 615 graphical tests, strict
+  Clippy, 22 Metal checks, nine screenshots, 17 installed client
+  checks and six installed joins. Regenerate the handshake fixture
+  when comparing with older native output.
 
 ### Weapon damage and loading at rules 133
 
