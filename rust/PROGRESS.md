@@ -9,8 +9,8 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 30 December 2026
 
-About **76%** of the full port is playable and tested, with a rough range
-of **65–81%**. This estimate weighs shared systems, campaign coverage and
+About **77%** of the full port is playable and tested, with a rough range
+of **66–82%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 139, world snapshot 139, save format 3 and TCP protocol 10 are in use.
+Rules 140, world snapshot 140, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,27 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Public factory production at rules 140
+
+- [Aegean Sea](src/deployment/production_test.rs) now has 13 factories
+  producing four owners' installed designs. All players get 600 credits
+  so ED can afford one tank. The base archives let LC buy two vehicles,
+  Update 21 one. [Profiles](src/world/placed.rs) survive factory losses.
+- [Save checks](src/world/snapshot/placed.rs) compare payments, launch
+  IDs, build time and outstanding orders. Unknown opening losses can
+  include destroyed factories with prepaid queues. The native
+  `placedfactory` recording restores one launched vehicle and another
+  owner's partially completed order.
+- [Four-player test](tests/production_live.rs) on Mac and Linux ARM64
+  checks the opening through tick 1,210. First handoff at tick 390
+  before either LC launch, second at 690 before the UCS launches.
+  Five vehicles left factories. Four remained at the final checkpoint.
+
+- Local Mac verification covered 1,290 headless tests, 191 installed
+  library checks, strict all-feature Clippy, 621 client tests, 22 Metal
+  readbacks, nine screenshots, 35 installed client checks, six join
+  tests and 455 files for native comparison.
 
 ### Rank, weapon reach and shared vision at rules 139
 

@@ -7,7 +7,9 @@ use crate::mesh::Footprint;
 use crate::mission::{Layer, Mission, Placement, PlacementKind};
 use crate::parameters::Parameters;
 use crate::session::{Session, invalid};
-use crate::world::{AirWeapon, Combat, GridSite, LcSite, Player, Pos, UnitId, World};
+use crate::world::{
+    AirWeapon, Combat, GridSite, LcSite, PlacedProduct, Player, Pos, UnitId, World,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 
@@ -164,6 +166,7 @@ pub struct Deployment {
     world: World,
     slots: Vec<u8>,
     spawns: Vec<Spawn>,
+    products: BTreeMap<u8, io::Result<Option<PlacedProduct>>>,
     slot_one_start: Option<Pos>,
 }
 
@@ -292,6 +295,17 @@ impl Deployment {
         // original player compaction. LC sites take precedence over the
         // additional ED and UCS grid sites. Each group keeps file order.
         spawns.sort_by_key(|s| s.kind == SpawnKind::Factory);
+        let mut products = BTreeMap::new();
+        if campaign.is_none() && !mission.is_hidden() {
+            // The first accepted factory fixes the owner's product, even
+            // after that factory is destroyed. Only selected slots need
+            // their result below, and tutorials discard this table.
+            for factory in spawns.iter().filter(|s| s.kind == SpawnKind::Factory) {
+                products
+                    .entry(factory.owner)
+                    .or_insert_with(|| params.placed_product(&factory.design.hull));
+            }
+        }
         let mut sites = Vec::new();
         let mut grids = Vec::new();
         for object in structures {
@@ -400,6 +414,7 @@ impl Deployment {
             world,
             slots: owners.into_iter().collect(),
             spawns,
+            products,
             slot_one_start: mission
                 .starts()
                 .iter()
@@ -645,6 +660,7 @@ impl Deployment {
     // These tutorials reuse generic placement selection before attaching
     // their scripts. Keep skirmish repair and linked guns out of their opening state.
     fn deploy_tutorial(mut self) -> io::Result<(World, Roster)> {
+        self.products.clear();
         self.spawns.retain(|s| s.kind.tutorial());
         for spawn in &mut self.spawns {
             spawn.self_repair = 0;
@@ -723,12 +739,33 @@ impl Deployment {
             placed(id, &spawn);
             roster.push((id, player, spawn.design));
         }
+        let mut products = BTreeMap::new();
+        let mut stock = false;
+        for (slot, owner) in self.slots.iter().enumerate() {
+            if let Some(result) = self.products.remove(owner) {
+                if let Some(product) = result? {
+                    products.insert(slot as u8, product);
+                } else {
+                    stock = true;
+                }
+            }
+        }
+        if !products.is_empty() {
+            if stock {
+                return Err(invalid("incomplete placed factory catalog"));
+            }
+            self.world
+                .set_placed_products(products)
+                .map_err(|e| invalid(e.to_string()))?;
+        }
         Ok((self.world, roster))
     }
 }
 
 #[cfg(test)]
 mod mount_test;
+#[cfg(test)]
+mod production_test;
 #[cfg(test)]
 mod repair_test;
 #[cfg(test)]
@@ -760,6 +797,82 @@ impl Session {
 mod tests {
     use super::*;
     use crate::{mission::tests::fixture_with_body, parameters::tests::fixture};
+
+    #[test]
+    fn placed_factories_share_the_first_accepted_design_and_reject_partial_catalogs()
+    -> io::Result<()> {
+        // Substitute the opening ED keys in the small builder catalog.
+        let mut bytes = crate::parameters::tests::ed_fixture();
+        let rename = |bytes: &mut Vec<u8>, old: &[u8], new: &[u8]| {
+            let at = bytes.windows(old.len()).position(|s| s == old).unwrap();
+            bytes[at - 4..at].copy_from_slice(&(new.len() as u32).to_le_bytes());
+            bytes.splice(at..at + old.len(), new.iter().copied());
+        };
+        let fixture = fixture_with_body(
+            false,
+            &[],
+            &[
+                b"5,5,0,0,2,100,0,0,-1 factory",
+                b"5,5,0,0,15,100,0,0,-1 other", // occupied UCS factory
+                b"6,5,0,0,15,100,0,0,-1 factory",
+                b"7,5,0,0,15,100,0,0,-1 other", // shares slot 15's ED design
+            ],
+        );
+        let read = |bytes: &[u8], member, slots| {
+            Deployment::read_for(
+                Land::flat(32, 64).unwrap(),
+                &Mission::from_member(&fixture, 0, member)?,
+                &Parameters::parse(bytes)?,
+                1,
+                slots,
+            )
+        };
+        let public = "Maps\\public.mis";
+        let stock = |w: &World| {
+            w.units()
+                .all(|u| w.vehicle_cost(u.id()) == crate::world::VEHICLE_COST)
+        };
+        assert!(stock(&read(&bytes, public, None)?.into_world(2)?));
+        rename(&mut bytes, b"hull", b"EDUST1");
+        assert!(read(&bytes, public, None)?.into_world(2).is_err());
+        rename(&mut bytes, b"gun", b"EDWCA1");
+        let load = || read(&bytes, public, None);
+        let world = load()?.into_world(2)?;
+        assert_eq!(world.units().count(), 3);
+        for unit in world.units() {
+            assert_eq!(
+                (
+                    world.vehicle_cost(unit.id()),
+                    world.vehicle_ticks(unit.id())
+                ),
+                (73, 321)
+            );
+        }
+        assert!(stock(
+            &read(&bytes, "Maps\\!hidden.mis", None)?.into_world(2)?
+        ));
+        assert!(stock(&load()?.deploy_tutorial()?.0));
+        assert!(stock(&read(&bytes, public, Some(&[2, 15]))?.into_world(2)?));
+        let mixed = Mission::parse(
+            &fixture_with_body(
+                false,
+                &[],
+                &[
+                    b"5,5,0,0,2,100,0,0,-1 factory",
+                    b"6,5,0,0,15,100,0,0,-1 other",
+                ],
+            ),
+            None,
+        )?;
+        let deployed = Deployment::read(
+            Land::flat(32, 64).unwrap(),
+            &mixed,
+            &Parameters::parse(&bytes)?,
+            1,
+        )?;
+        assert!(deployed.into_world(2).is_err());
+        Ok(())
+    }
 
     #[test]
     fn ucs_tracks_a_new_vehicle_and_maps_mission_owners() {

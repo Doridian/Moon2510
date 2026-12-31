@@ -1,5 +1,5 @@
-//! Skirmish art follows the owner and unit type. A placement match
-//! retains the opening roster and uses stock vehicles for later launches.
+//! Skirmish art follows the owner and unit type. Placed factory products
+//! are separate from the opening roster, even if their designs coincide.
 mod rig;
 use super::{
     Appearance, Archive, Artwork, Building, ED_BUILDER, Models, Parameters, Player, Product,
@@ -72,15 +72,27 @@ impl StockArt {
     }
 }
 
-// Placement slots are compacted after omitting inactive owners. Use the
-// actual factory in the opening roster, including any since destroyed.
-// The save does not name the producer of a surviving tank. Keep one
-// design per owner, in initial ID order, as for other stock launches.
 pub(super) fn placed_products(
     params: &Parameters,
     world: &World,
     roster: &super::Roster,
 ) -> Vec<(Product, Appearance)> {
+    // The recorded design survives the loss of every factory. Resolve
+    // only those exact IDs, even if a local asset is missing.
+    if world.players().any(|p| world.placed_design(p).is_some()) {
+        return world
+            .players()
+            .filter_map(|owner| {
+                let (hull, gun) = params.ground_names(world.placed_design(owner)?).ok()?;
+                Some((
+                    Product::Skirmish(owner, Kind::Vehicle),
+                    design(hull, Some(gun)),
+                ))
+            })
+            .collect();
+    }
+    // Legacy placements use stock tanks. Take each compacted owner's
+    // first factory in the opening roster, including any since destroyed.
     let mut catalog = Vec::new();
     let mut assigned = [false; 16];
     for (_, owner, factory) in roster {
@@ -253,6 +265,22 @@ mod tests {
     use moon2510::world::Command;
     use moon2510::{land::Land, skirmish, world::Pos};
     use std::sync::Arc;
+
+    impl Model {
+        // Independent reference for the placed factory launch test, with
+        // the same optional replacement art as the board.
+        pub(in crate::display) fn named_vehicle(
+            data: &Archive,
+            params: &Parameters,
+            owner: Player,
+            hull: &str,
+            gun: &str,
+        ) -> Result<Self> {
+            let vehicle = design(hull, Some(gun));
+            Self::load(data, params, &vehicle, owner, Some(&Artwork::discover()))
+                .or_else(|_| Self::load(data, params, &vehicle, owner, None))
+        }
+    }
 
     fn catalog(game: &Session, designs: &[(Kind, Appearance)]) -> Arc<Models> {
         Arc::new(Models::catalog(

@@ -905,10 +905,15 @@ impl App {
     }
 
     fn factory_label(&self, state: &Match) -> Option<&str> {
-        let label = scene::FactoryLabel::current(self.visible_world(state), state.player);
+        let world = self.visible_world(state);
+        let label = scene::FactoryLabel::current(world, state.player);
         match label {
             scene::FactoryLabel::Product(alternate) => Some(self.product_label(alternate)),
-            scene::FactoryLabel::Owner(_) => self.factory_keys.get(&label).map(String::as_str),
+            scene::FactoryLabel::Owner(_) => self
+                .factory_keys
+                .get(&label)
+                .map(String::as_str)
+                .or_else(|| crate::terminal::placed_vehicle(world, state.player)),
         }
     }
 

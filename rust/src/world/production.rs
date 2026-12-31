@@ -194,10 +194,17 @@ impl World {
     }
 
     fn rally_destination(&self, site: &Unit, to: Pos, sight: Option<&World>) -> bool {
+        // A placed factory has one fixed product. An LC hovercraft can
+        // move onto water after leaving the factory's land exit.
+        let domain = self
+            .placed_product(site.player)
+            .map_or(super::Domain::Ground, |p| {
+                p.product.combat.travel.domain(site.layer)
+            });
         self.can_rally(site.id)
             && !site.footprint().contains(site.pos, to)
             && (sight.is_some_and(|shown| shown.unknown_ground(site.player, to))
-                || self.standable(to))
+                || self.traversable(domain, to))
     }
 
     pub(super) fn set_rally(
@@ -229,6 +236,7 @@ impl World {
             || self.ucs7()
             || self.ucs8()
             || self.coalition.is_some()
+            || self.placed_products.is_some()
             || self.recipe_for(player).is_some()
         {
             return Err(Error::WrongUnitType);
@@ -499,6 +507,14 @@ impl World {
                     if kind == Building::Harbor {
                         self.units.get_mut(&vehicle).expect("new ship").air.weapon =
                             super::AirWeapon::Shared;
+                    } else if kind == Building::Factory
+                        && let Some(placed) = self.placed_product(player)
+                    {
+                        let unit = self.units.get_mut(&vehicle).expect("new factory vehicle");
+                        unit.self_repair = placed.repair;
+                        if placed.dual {
+                            unit.air.weapon = super::AirWeapon::Shared;
+                        }
                     } else if !carrier {
                         if self.factory_design.is_some() || self.ucs3() || self.lc1() || self.lc2()
                         {
@@ -561,6 +577,9 @@ impl World {
         }
     }
 }
+
+#[cfg(test)]
+mod placed_test;
 
 #[cfg(test)]
 mod tests {

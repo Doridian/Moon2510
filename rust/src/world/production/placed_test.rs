@@ -1,0 +1,246 @@
+use crate::world::*;
+use std::collections::BTreeMap;
+
+const ED: Player = Player(0);
+const LC: Player = Player(1);
+
+fn product(owner: Player) -> PlacedProduct {
+    let hover = owner == LC;
+    let travel = if hover {
+        Travel::Amphibious {
+            straight: 2,
+            rough: 3,
+            paved: 0,
+            shore: 0,
+            shallow: 3,
+            deep: 4,
+        }
+    } else {
+        Travel::vehicle(3)
+    };
+    PlacedProduct {
+        side: if hover { 3 } else { 2 },
+        ids: if hover {
+            [0x30001, 0x40001]
+        } else {
+            [0x10001, 0x20001]
+        },
+        product: Product {
+            combat: Combat {
+                travel,
+                max_hp: if hover { 120 } else { 200 },
+                weapon: Some(Weapon {
+                    damage: if hover { 12 } else { 35 },
+                    ..Weapon::test_gun()
+                }),
+                ..Combat::STOCK
+            },
+            price: if hover { 359 } else { 211 },
+            ticks: if hover { 7 } else { 4 },
+        },
+        dual: hover,
+        repair: if hover { 3 } else { 0 },
+    }
+}
+
+fn install(w: &mut World) {
+    w.set_placed_products(BTreeMap::from([(ED.0, product(ED)), (LC.0, product(LC))]))
+        .unwrap();
+}
+
+fn restore(w: &World) -> World {
+    let save = w.snapshot();
+    let copy = World::restore(w.land().clone(), &save).unwrap();
+    assert_eq!(copy.snapshot(), save);
+    copy
+}
+
+#[test]
+fn orders_refunds_and_repeat_use_the_factory_owners_product() {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    let first = w.spawn_factory(ED, Pos { x: 3, y: 4 }).unwrap();
+    let second = w.spawn_factory(LC, Pos { x: 12, y: 4 }).unwrap();
+    install(&mut w);
+    assert_eq!(
+        w.spawn_factory(ED, Pos { x: 3, y: 10 }),
+        Err(Error::WrongUnitType)
+    );
+    for (owner, enemy, unit) in [(ED, LC, first), (LC, ED, second)] {
+        let plan = product(owner).product;
+        assert_eq!(w.credits(owner), 600);
+        assert_eq!(w.vehicle_ticks(unit), plan.ticks);
+        assert_eq!(w.vehicle_cost(unit), plan.price);
+        assert_eq!(
+            w.factory_profile(owner, unit).unwrap().hp,
+            plan.combat.max_hp
+        );
+        assert_eq!(w.factory_profile(enemy, unit), None);
+        assert_eq!(
+            w.issue(enemy, Command::Produce { unit }),
+            Err(Error::WrongOwner)
+        );
+        w.issue(
+            owner,
+            Command::RepeatProduction {
+                unit,
+                enabled: true,
+            },
+        )
+        .unwrap();
+    }
+    for _ in 0..2 {
+        w.issue(ED, Command::Produce { unit: first }).unwrap();
+    }
+    w.step().unwrap();
+    assert_eq!(w.credits(ED), 178);
+    assert_eq!(w.credits(LC), 241);
+    assert_eq!(w.unit(second).unwrap().production(), Some((1, 6)));
+    assert_eq!(
+        w.issue(LC, Command::Produce { unit: second }),
+        Err(Error::InsufficientCredits)
+    );
+    w.issue(ED, Command::CancelProduction { unit: first })
+        .unwrap();
+    assert_eq!(w.unit(first).unwrap().production(), Some((1, 3)));
+    assert_eq!(w.credits(ED), 389);
+    assert_eq!(w.potential_credits(ED), 600);
+    assert_eq!(w.potential_credits(LC), 600);
+    let mut resumed = restore(&w);
+    for _ in 1..10 {
+        w.step().unwrap();
+        resumed.step().unwrap();
+        assert_eq!(resumed.snapshot(), w.snapshot());
+        if w.tick() == 4 {
+            let reject = |mutate: fn(&mut Unit)| {
+                let mut early = w.clone();
+                mutate(early.units.values_mut().find(|u| !u.is_factory()).unwrap());
+                assert!(World::restore(w.land().clone(), &early.snapshot()).is_err());
+            };
+            reject(|u| {
+                let Role::Vehicle { reload, .. } = &mut u.role else {
+                    unreachable!()
+                };
+                *reload = 1;
+            });
+            reject(|u| u.hp = 1);
+            reject(|u| u.pos = Pos { x: 14, y: 14 });
+        }
+    }
+    // ED can afford one repeat. LC must wait for more credits.
+    assert_eq!(w.credits(ED), 178);
+    assert_eq!(w.credits(LC), 241);
+    for (owner, factory, count) in [(ED, first, 2), (LC, second, 1)] {
+        assert_eq!(w.unit(factory).unwrap().production(), Some((0, 0)));
+        assert!(w.repeat_production(factory));
+        let vehicles: Vec<_> = w
+            .units()
+            .filter(|u| u.player() == owner && !u.is_factory())
+            .collect();
+        assert_eq!(vehicles.len(), count);
+        let placed = product(owner);
+        for vehicle in vehicles {
+            assert_eq!(vehicle.combat, placed.product.combat);
+            assert_eq!(vehicle.hp(), placed.product.combat.max_hp);
+            assert_eq!(vehicle.shared_anti_air(), placed.dual);
+            assert_eq!(vehicle.self_repair(), placed.repair);
+            assert!(!vehicle.arena_gun());
+            assert_eq!(w.factory_profile(owner, vehicle.id()), None);
+        }
+    }
+    restore(&w);
+}
+
+#[test]
+fn a_factory_can_produce_a_hovercraft_across_a_stock_island_draw() {
+    // A four-tile-wide channel splits a 16x16 map from edge to edge.
+    const AREA: usize = 16 * 16;
+    let mut bytes = vec![0; 32 + 7 * AREA + 4];
+    bytes[0] = 16;
+    bytes[4] = 16;
+    for y in 0..16 {
+        for x in 6..10 {
+            let i = 32 + 5 * AREA + 4 + 2 * (y * 16 + x);
+            bytes[i] = 100;
+        }
+    }
+    let mut w = World::new(Land::parse(&bytes, None).unwrap(), 12);
+    let first = w.spawn_factory(ED, Pos { x: 2, y: 7 }).unwrap();
+    let second = w.spawn_factory(LC, Pos { x: 13, y: 7 }).unwrap();
+    let water = Pos { x: 8, y: 6 };
+    assert!(w.separated_by_water());
+    install(&mut w);
+    assert!(!w.stock_skirmish());
+    assert!(!w.stock_skirmish_art());
+    assert!(!w.finished());
+    let rally = |unit| Command::Rally {
+        unit,
+        to: Some(water),
+    };
+    assert_eq!(w.issue(ED, rally(first)), Err(Error::Blocked));
+    w.issue(LC, rally(second)).unwrap();
+    w.issue(LC, Command::Produce { unit: second }).unwrap();
+    let mut w = restore(&w);
+    assert!(!w.finished());
+    for _ in 0..32 {
+        w.step().unwrap();
+    }
+    let craft = w.unit_at(water).unwrap();
+    assert_eq!(craft.player(), LC);
+    assert_eq!(craft.combat, product(LC).product.combat);
+    assert!(!w.standable(water));
+    assert!(w.can_stand(craft, water));
+    restore(&w);
+}
+
+#[test]
+fn placed_factory_design_interchange() {
+    use crate::session::Session;
+    use crate::turns::{Host, MachineId, OrderSource};
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    let red = w.spawn_factory(ED, Pos { x: 3, y: 4 }).unwrap();
+    let blue = w.spawn_factory(LC, Pos { x: 12, y: 4 }).unwrap();
+    install(&mut w);
+    assert!(w.spawn(ED, Pos { x: 7, y: 5 }).is_err());
+    assert!(w.spawn_factory(ED, Pos { x: 8, y: 5 }).is_err());
+    let initial = w.clone();
+    let session = Session::new(w, 2).unwrap().with_fog().unwrap();
+    let end = crate::interchange::mission_with_orders(session, "placedfactory", 5, |game| {
+        let world = game.world();
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        if world.tick() == 0 {
+            for (owner, unit) in [(ED, red), (LC, blue)] {
+                let mut source = OrderSource::new(
+                    MachineId(owner.0),
+                    game.next_sequences()[usize::from(owner.0)],
+                )
+                .unwrap();
+                assert!(
+                    host.submit(source.issue(Command::Produce { unit }).unwrap())
+                        .unwrap()
+                );
+            }
+        } else {
+            assert!(world.matches_skirmish_placements(&initial));
+            assert_eq!(world.credits(ED), 389);
+            assert_eq!(world.credits(LC), 241);
+            if world.tick() == 5 {
+                assert_eq!(world.unit(blue).unwrap().production(), Some((1, 2)));
+                assert_eq!(world.units().count(), 3);
+            } else {
+                assert_eq!(world.units().count(), 4);
+            }
+        }
+        host.seal().unwrap()
+    });
+    let world = end.world();
+    for owner in [ED, LC] {
+        let launched = world
+            .units()
+            .find(|u| u.player == owner && !u.is_factory())
+            .unwrap();
+        assert!(product(owner).matches(launched));
+        let mut forged = world.clone();
+        forged.units.get_mut(&launched.id).unwrap().self_repair ^= 1;
+        assert!(World::restore(world.land().clone(), &forged.snapshot()).is_err());
+    }
+}

@@ -215,3 +215,80 @@ fn rocket_interchange_launch_range() {
     assert_eq!(end.world().units[&targets[4]].hp(), 73);
     assert_eq!(end.world().units[&targets[5]].hp(), 70);
 }
+
+#[test]
+fn lost_placement_product_still_binds_the_rocket_after_mutual_fire() {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    let site = w.spawn_factory(RED, Pos { x: 4, y: 5 }).unwrap();
+    let enemy = w
+        .spawn_profile(
+            BLUE,
+            Pos { x: 8, y: 5 },
+            Combat {
+                weapon: Some(Weapon {
+                    range: 8.into(),
+                    damage: 500,
+                    ..Weapon::test_gun()
+                }),
+                ..Combat::STOCK
+            },
+            100,
+        )
+        .unwrap();
+    let design = PlacedProduct {
+        side: 2,
+        ids: [1 << 16, 2 << 16],
+        dual: false,
+        repair: 0,
+        product: Product {
+            price: 100,
+            ticks: 4,
+            combat: Combat {
+                travel: Travel::vehicle(2),
+                weapon: Some(Weapon {
+                    effect: Effect::PointRocket(RocketKind::Original),
+                    damage: 36,
+                    range: 8.into(),
+                    delay: 20,
+                    burst_hold: Some(0),
+                    ..Weapon::test_gun()
+                }),
+                ..Combat::STOCK
+            },
+        },
+    };
+    w.set_placed_products([(RED.0, design)].into()).unwrap();
+    w.issue(RED, Command::Produce { unit: site }).unwrap();
+    for _ in 0..4 {
+        w.step().unwrap();
+    }
+    let id = w.units().last().unwrap().id;
+    w.issue(
+        RED,
+        Command::Attack {
+            unit: id,
+            target: enemy,
+        },
+    )
+    .unwrap();
+    w.issue(
+        BLUE,
+        Command::Attack {
+            unit: enemy,
+            target: id,
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    assert!(w.unit(id).is_none());
+    assert_eq!(w.projectiles.len(), 1);
+    let w = resume(&w);
+    reject(&w, |f| f.projectiles[0].owner = BLUE);
+    reject(&w, |f| f.projectiles[0].damage += 1);
+    reject(&w, |f| f.projectiles[0].range = 9.into());
+    reject(&w, |f| f.projectiles[0].guns = 2);
+    reject(&w, |f| {
+        f.projectiles[0].payload = Payload::Rocket(RocketKind::Original, RocketPath::SharedAir, 1)
+    });
+    reject(&w, |f| f.projectiles[0].age = 1);
+}

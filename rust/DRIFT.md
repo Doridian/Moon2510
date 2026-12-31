@@ -2,13 +2,38 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 139. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 140. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Public factory products at rules 140
+
+Aegean Sea is the installed public map with deployed factories.
+Its four players previously launched synthetic vehicles with random
+guns even when the artwork showed real faction designs. The
+[deployment](src/deployment.rs) now uses each owner's first surviving
+placement at setup to choose one unlocked design by name. There is no
+research or design switch on this path. [Snapshots](src/world/snapshot/placed.rs)
+keep catalog IDs, resolved combat, production terms, dual targeting
+and repair rates after factory loss. The art lookup checks the local
+roster before assigning models to later launches.
+
+The [C++ cost calculation](../src/production.cpp#L1025) combines hull
+and weapon terms. Rust uses those values but pays at queue time and
+refunds cancellations in full. The [C++ factory tick](../src/buildingticks.cpp#L569)
+charges progressively and animates doors. Rust waits for an available
+dry exit. After leaving the factory, LC hovercraft can cross water.
+Production is independent of the fixed gun networks. New vehicle
+weapons retain the vehicle ammunition rules.
+
+The 600 starting credits are a Rust balance choice for all players on
+maps with these production profiles. At 500 the ED player could
+not buy either opening design. In the base archives LC can start two
+vehicles. In Update 21 its first purchase leaves 200 credits.
 
 ## Rank bonuses to range and sight at rules 139
 

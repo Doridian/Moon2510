@@ -16,9 +16,10 @@ use super::{
 use crate::land::Land;
 use crate::mesh::Footprint;
 
+mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x8b";
+const VERSION: &[u8; 4] = b"M25\x8c";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -403,6 +404,7 @@ impl World {
             // A raw CampaignDeployment can be saved before its mission
             // takes ownership. Preserve its terrain policy on that path.
             Scenario::Skirmish if self.unbound_script() => 45,
+            Scenario::Skirmish if self.placed_products.is_some() => 46,
             Scenario::Skirmish => 0,
             Scenario::TutorialEd => 1,
             Scenario::Passage => 37,
@@ -449,6 +451,9 @@ impl World {
             Scenario::Ed9 => 32,
             Scenario::Ed10 => 35,
         });
+        if let Some(products) = &self.placed_products {
+            products.write(&mut bytes);
+        }
         if let Some(t) = self.training {
             t.write(&mut bytes);
         }
@@ -1029,6 +1034,10 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         self.scenario = match scenario {
+            [46] if flags == 0 => {
+                self.placed_products = Some(Box::new(super::PlacedProducts::read(input, self)?));
+                Scenario::Skirmish
+            }
             [45] if self.recipe.is_none() => Scenario::Skirmish,
             [0] if self.recipe.is_none() || self.participants == 3 => Scenario::Skirmish,
             [39] if self.participants == 7 && self.recipe.is_none() => {
@@ -1411,6 +1420,7 @@ impl World {
             return Err(Error::InvalidSnapshot);
         }
         self.restore_sites()?;
+        self.validate_placed_products()?;
         self.validate_construction(deaths)?;
         self.validate_shipment()?;
         let count = u32::from_le_bytes(input.take()?) as usize;
@@ -1505,6 +1515,7 @@ impl World {
                 unaccounted -= if per_load { 1 } else { u32::from(unit.cargo()) };
             }
         }
+        let mut paid_after_queues = [0u32; 16];
         for (slot, queued) in pending.into_iter().enumerate() {
             let income = self.income[slot];
             let delivered = if self.timed_ed_economy() && slot == 1 {
@@ -1557,7 +1568,21 @@ impl World {
             if self.conquest() || self.tutorial_ed1() {
                 continue;
             }
-            if let Some(r) = self.recipe_for(player) {
+            if self.placed_products.is_some() {
+                // The opening fixes a single price per owner. Cancellations
+                // refund in full and these factories cannot be sold.
+                if let Some(placed) = self.placed_product(player) {
+                    let price = placed.product.price;
+                    if price == 0 || !spent.is_multiple_of(price) {
+                        return Err(Error::InvalidSnapshot);
+                    }
+                    paid_after_queues[slot] = (spent / price)
+                        .checked_sub(queued)
+                        .ok_or(Error::InvalidSnapshot)?;
+                } else if spent != 0 || queued != 0 || income != 0 || carrying[slot] {
+                    return Err(Error::InvalidSnapshot);
+                }
+            } else if let Some(r) = self.recipe_for(player) {
                 let account = &self.accounts[slot];
                 if !self.ed6()
                     && !self.ed7()
@@ -1629,6 +1654,9 @@ impl World {
                     self.validate_defender_production(spent / price - queued, deaths)?;
                 }
             }
+        }
+        if let Some(products) = &self.placed_products {
+            products.validate_orders(self, paid_after_queues)?;
         }
         // In a builder match only lost carriers could have taken ore
         // with them. Deaths of builders or structures cannot explain it.
@@ -2375,6 +2403,9 @@ mod kills_tests;
 
 #[cfg(test)]
 mod pause_tests;
+
+#[cfg(test)]
+mod placed_tests;
 
 #[cfg(test)]
 mod power_tests;

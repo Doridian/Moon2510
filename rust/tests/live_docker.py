@@ -21,6 +21,9 @@ PORT = 23911
 LEGS = [(0, 8), (3, 8), (2, 46)]
 # A base-archive EDBST takes 500 ticks. Finish after both host changes.
 FACTORY_LEGS = [*LEGS[:2], (2, 86)]
+# Change hosts ten ticks before the LC and UCS products emerge. The
+# final host also launches the slower ED tank at tick 1200.
+TOWER_LEGS = [(0, 78), (3, 60), (2, 104)]
 
 
 @dataclass(frozen=True)
@@ -33,6 +36,7 @@ class Opening:
     tick: int = 0
     # A manual slot 0 sends this one order line, then passes each turn.
     order: Optional[bytes] = None
+    legs: tuple = tuple(LEGS)
 
 
 def terminal_trace(data):
@@ -274,7 +278,7 @@ def installed_start(folder, container, wd, factory, towers, solar):
         load = ("--load", start.name)
         return Opening(terrain=terrain, options=load, guest=(*load, *terrain),
                        tick=int((folder / "factory-start.tick").read_text()),
-                       order=(folder / "factory.order").read_bytes())
+                       order=(folder / "factory.order").read_bytes(), legs=tuple(FACTORY_LEGS))
     if solar:
         solar_checkpoint(folder)
         subprocess.run(["docker", "cp", str(folder / "sunset.save"), f"{container}:/game/sunset.save"],
@@ -283,7 +287,7 @@ def installed_start(folder, container, wd, factory, towers, solar):
                        options=("--load", "sunset.save"), tick=7300)
     if towers:
         return Opening(
-            terrain=("--mission", "Levels.wd", "aegeansea"),
+            terrain=("--mission", "Levels.wd", "aegeansea"), legs=tuple(TOWER_LEGS),
             options=("--placements", "Parameters.wd", "--players", "4", "--fog", "--seed", "12"),
             guest=("--browse", "Levels.wd", "--placements", "Parameters.wd"),
         )
@@ -298,7 +302,7 @@ def installed_start(folder, container, wd, factory, towers, solar):
 def verify(folder, clients, published_address, opening):
     end_tick = opening.tick
     native, linux = clients
-    legs = LEGS if opening.order is None else FACTORY_LEGS
+    legs = opening.legs
     budget = sum(turns for _, turns in legs)
     script = None if opening.order is None else opening.order + b"\n" * budget
     mode = ["demo"] if script is None else ["play", "--slot", "0"]
@@ -390,6 +394,12 @@ if __name__ == "__main__":
                     if (Path(work) / f"{leg}-0.save").read_bytes() != (Path(work) / f"belt-{tick}.save").read_bytes():
                         raise RuntimeError(f"Unexpected ED ammunition checkpoint at tick {tick}")
                 print("The second host spent the last round. The target survived with one HP.")
+            if args.towers:
+                subprocess.run(
+                    ["cargo", "test", "--locked", "--release", "--test", "production_live", "--", "--ignored"],
+                    cwd=ROOT, env={**os.environ, "MOON_TEST_OUTPUT": work}, check=True, timeout=900,
+                )
+                print("LC, UCS and ED vehicles emerged from the inherited production queues.")
             if args.solar:
                 solar_checkpoint(Path(work))
                 print("Three batteries supplied 1,140 power per tick through both host changes.")

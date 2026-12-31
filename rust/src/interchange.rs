@@ -244,6 +244,7 @@ fn check_recordings(rockets_only: bool) {
             (Land::flat(16, 16).unwrap(), "factorychoice"),
             (Land::flat(16, 16).unwrap(), "builderchoice"),
             (Land::flat(16, 16).unwrap(), "factoryexchange"),
+            (Land::flat(16, 16).unwrap(), "placedfactory"),
             (Land::flat(16, 16).unwrap(), "cargo"),
             (Land::flat(32, 32).unwrap(), "transportlesson"),
             (Land::flat(32, 32).unwrap(), "training"),

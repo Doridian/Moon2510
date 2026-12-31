@@ -443,7 +443,7 @@ fn ground([hull, gun]: [u32; 2], product: Product) -> bool {
     hull >> 16 != gun >> 16 && ground_product(product)
 }
 
-fn ground_product(product: Product) -> bool {
+pub(super) fn ground_product(product: Product) -> bool {
     product.price >= 2
         && product.ticks >= 2
         && product.combat.weapon.is_some()

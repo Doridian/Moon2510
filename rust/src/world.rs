@@ -22,8 +22,11 @@ pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
 mod defense_air;
 mod design;
+mod placed;
 #[cfg(test)]
 pub(crate) use design::tests::split_builder_opening;
+pub(crate) use placed::PlacedProduct;
+use placed::PlacedProducts;
 #[cfg(test)]
 mod destruction_tests;
 mod economy;
@@ -931,6 +934,7 @@ pub struct World {
     recipe: Option<Recipe>,
     split: Option<Box<Split>>,
     factory_design: Option<[u32; 2]>,
+    placed_products: Option<Box<PlacedProducts>>,
     factory_aa: bool,
     accounts: [construction::Account; 4],
     ed_sales: BTreeMap<UnitId, economy::Refinery>,
@@ -1008,6 +1012,7 @@ impl World {
             recipe: None,
             split: None,
             factory_design: None,
+            placed_products: None,
             factory_aa: false,
             accounts: [construction::Account::default(); 4],
             ed_sales: BTreeMap::new(),
@@ -1143,6 +1148,7 @@ impl World {
 
     pub(crate) fn starting_credits(&self, slot: usize) -> u32 {
         let base = match (self.scenario, slot) {
+            (Scenario::Skirmish, _) if self.placed_products.is_some() => placed::STARTING_FUNDS,
             (Scenario::Builders, _) => 1_500,
             (Scenario::InstalledBuilders, _) => 20_000,
             (Scenario::UcsDefense, 0) => {
@@ -1363,7 +1369,8 @@ impl World {
 
     pub fn spawn(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
         self.require_spare_id()?;
-        if self.lc()
+        if self.placed_products.is_some()
+            || self.lc()
             || self.tutorial_ed1()
             || self.tutorial_ed2()
             || self.ed_campaign()

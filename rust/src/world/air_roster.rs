@@ -170,6 +170,7 @@ impl World {
     pub(crate) fn matches_skirmish_placements(&self, opening: &World) -> bool {
         if self.tunnels_enabled()
             || self.participants != opening.participants
+            || self.placed_products != opening.placed_products
             || self.last_id < opening.last_id
             || !self.matches_placements(opening, None)
         {
@@ -186,7 +187,10 @@ impl World {
                 return false;
             }
             if u.id.get() > opening.last_id {
-                return u.arena_gun() && producers[usize::from(u.player.0)];
+                return producers[usize::from(u.player.0)]
+                    && self
+                        .placed_product(u.player)
+                        .map_or_else(|| u.arena_gun(), |design| design.matches(u));
             }
             let placed = &opening.units[&u.id];
             u.self_repair == placed.self_repair

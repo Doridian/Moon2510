@@ -6,6 +6,7 @@ use moon2510::{session::Session, turns::Host};
 
 fn assert_same_model(a: &Model, b: &Model) {
     assert!(a.vertices == b.vertices);
+    assert_eq!(a.muzzles, b.muzzles);
     assert_eq!(a.bounds, b.bounds);
     assert_eq!(a.batches.len(), b.batches.len());
     for ((range, texture), (other, image)) in a.batches.iter().zip(&b.batches) {
@@ -133,18 +134,19 @@ fn installed_mare_nectaris_placement_models_survive_replay() -> Result<()> {
 fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
     use moon2510::{
         deployment::Deployment,
-        land::Land,
+        research::{Mode, Queue},
         session::TICKS_PER_TURN,
-        skirmish,
         turns::{MachineId, OrderNo, OrderSource},
         world::Command,
     };
     let dir = std::env::var("MOON_WD")?;
     let data = crate::Archive::open(std::path::Path::new(&dir))?;
     let (mission, land) = data.mission("aegeansea")?;
-    let deployment = Deployment::read(land.clone(), &mission, &data.parameters()?, 12)?;
+    let params = data.parameters()?;
+    let deployment = Deployment::read(land.clone(), &mission, &params, 12)?;
     assert_eq!(deployment.slots(), &[1, 2, 3, 4]);
     let opening = deployment.start(4)?;
+    assert!(!opening.world().stock_skirmish());
     let models = Models::load(&data, &opening, &mission)?;
     let initial: Vec<_> = opening
         .world()
@@ -164,15 +166,22 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
     assert_eq!(solar.count(), 126);
     let last = initial.iter().map(|&(id, _)| id).max().unwrap();
 
-    // Aegean Sea has UCS, ED, LC and UCS factories in slot order.
-    // Compare against independently selected stock tanks, including the
-    // owner textures on the two otherwise identical UCS hulls.
-    let stock = skirmish::start_match(Land::flat(32, 32)?, 4, None, 12)?;
-    let mut starts = mission.starts().to_vec();
-    for (start, side) in starts.iter_mut().zip([1, 2, 3, 1]) {
-        start.race = side;
+    // Resolve the public map's opening designs by name, independently
+    // of the saved IDs. The two UCS walkers have different owners.
+    let mut reference = Vec::new();
+    for (owner, (race, hull, gun)) in opening.world().players().zip([
+        (1, "UCSUSL1", "UCSWTCH1"),
+        (2, "EDUST1", "EDWCA1"),
+        (3, "LCULU1", "LCWCH1"),
+        (1, "UCSUSL1", "UCSWTCH1"),
+    ]) {
+        let design = params.ground_design(&Queue::new(race, Mode::Skirmish)?, hull, gun)?;
+        assert_eq!(opening.world().placed_design(owner), Some(design.ids));
+        let mesh = Model::named_vehicle(&data, &params, owner, hull, gun)?;
+        assert!(mesh.vertices.iter().any(|v| v[10] == 1.), "{gun}");
+        assert_eq!(mesh.muzzles.len(), 1, "{gun}");
+        reference.push((design, mesh));
     }
-    let reference = Models::stock(&data, &stock, &starts)?;
     let mut previous = None;
     for fog in [false, true] {
         let game = Session::restore(land.clone(), &opening.save())?;
@@ -186,6 +195,9 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
                 .find(|u| u.player() == player && u.is_factory())
                 .expect("placed factory")
                 .id();
+            let design = reference[usize::from(player.0)].0;
+            assert_eq!(game.world().vehicle_cost(unit), design.price());
+            assert_eq!(game.world().vehicle_ticks(unit), design.ticks());
             let mut source = OrderSource::new(MachineId(player.0), OrderNo(0))?;
             host.submit(source.issue(Command::Produce { unit })?)?;
             ticks = ticks.max(usize::from(game.world().vehicle_ticks(unit)));
@@ -244,13 +256,11 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
             for viewer in w.players().filter(|&p| w.visible_unit(p, tank)) {
                 assert_eq!(reloaded.visible_index(tank, w, viewer), Some(index));
             }
-            let expected = stock
-                .world()
-                .units()
-                .find(|u| u.player() == owner && !u.is_factory())
-                .expect("stock tank");
-            let expected = reference.resolve(expected, stock.world()).unwrap();
-            assert_same_model(&models.meshes[index], &reference.meshes[expected]);
+            let (design, expected) = &reference[usize::from(owner.0)];
+            assert_eq!(w.placed_design(owner), Some(design.ids));
+            assert_eq!(tank.max_hp(), design.max_hp());
+            assert_eq!(tank.armor(), design.armor());
+            assert_same_model(&models.meshes[index], expected);
             assert_same_model(&models.meshes[index], &reloaded.meshes[index]);
         }
         assert_eq!(indices.len(), 4);

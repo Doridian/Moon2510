@@ -367,6 +367,39 @@ pub(crate) fn rank_status(unit: &Unit, viewer: Player) -> Option<String> {
         .then(|| format!("R{} KILLS {}", unit.rank(), unit.kills()))
 }
 
+// A save need not have a matching local parameter archive. PAR IDs alone
+// cannot reliably name a hull or weapon across releases.
+pub(crate) fn placed_vehicle(world: &World, owner: Player) -> Option<&'static str> {
+    match world.placed_faction(owner)? {
+        1 => Some("UCS VEHICLE"),
+        2 => Some("ED VEHICLE"),
+        3 => Some("LC VEHICLE"),
+        _ => None,
+    }
+}
+
+fn placed_factory_status(world: &World, viewer: Player, id: UnitId) -> Option<String> {
+    let product = placed_vehicle(world, viewer)?;
+    let profile = world.factory_profile(viewer, id)?;
+    let targets = if world.placed_aa(viewer)? {
+        "GROUND + AIR"
+    } else {
+        "GROUND ONLY"
+    };
+    Some(format!(
+        "{product} ({} credits, {} ticks)  {targets}  HP {}  ARMOR {}  RANGE {}  VOLLEY {}  SHOTS {}  DELAY {}T  {}",
+        world.vehicle_cost(id),
+        world.vehicle_ticks(id),
+        profile.hp,
+        profile.armor,
+        profile.range_text(),
+        profile.damage,
+        profile.rounds,
+        profile.delay,
+        profile.effect,
+    ))
+}
+
 pub(crate) fn empty_defense(unit: &Unit, viewer: Player) -> bool {
     unit.player() == viewer && matches!(unit.placed_ammo(), Some((0, _)))
 }
@@ -2430,7 +2463,9 @@ fn draw_on(
             write!(out, "Power switch {state}  ")?;
         }
         if u.player() == player && world.skirmish_producer(u.id()) {
-            if u.is_factory()
+            if let Some(product) = placed_factory_status(world, player, u.id()) {
+                write!(out, "{product}  ")?;
+            } else if u.is_factory()
                 && let Some(alternate) = world.factory_choice(player)
                 && let Some((price, ticks)) = world.factory_choice_terms(alternate)
             {
@@ -2666,7 +2701,10 @@ fn draw_on(
                 writeln!(out, "Airfield {status}, {n} bombers queued, {t} ticks left")?;
             }
             Some(_) if world.tutorial_ed3() => writeln!(out, "Landing zone")?,
-            Some(_) if !details => {
+            Some(_)
+                if !details
+                    || u.player() != player && world.placed_design(u.player()).is_some() =>
+            {
                 let label = if u.is_factory() { "Factory" } else { "Base" };
                 writeln!(out, "{label}")?;
             }

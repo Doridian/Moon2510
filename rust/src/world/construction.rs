@@ -536,6 +536,11 @@ impl World {
 
     pub(super) fn production_plan(&self, id: UnitId) -> Option<Product> {
         let unit = self.unit(id)?;
+        if unit.is_factory()
+            && let Some(placed) = self.placed_product(unit.player)
+        {
+            return Some(placed.product);
+        }
         if unit.is_harbor() {
             return Some(self.fleet.as_ref()?.boat);
         }
@@ -561,9 +566,9 @@ impl World {
 
     pub fn factory_profile(&self, viewer: Player, factory: UnitId) -> Option<FactoryProfile> {
         let unit = self.unit(factory)?;
-        if self.scenario != Scenario::InstalledBuilders
+        if unit.player != viewer
             || !unit.is_factory()
-            || unit.player != viewer
+            || self.scenario != Scenario::InstalledBuilders && self.placed_products.is_none()
         {
             return None;
         }

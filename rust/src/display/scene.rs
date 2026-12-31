@@ -3145,7 +3145,40 @@ pub(super) fn factory_keys(
     use super::models::Models;
     use FactoryLabel::{Owner, Product};
     let world = state.game.world();
-    let race = world.factory_race()?;
+    let Some(race) = world.factory_race() else {
+        let mut placements = world
+            .players()
+            .filter_map(|p| Some((p, world.placed_design(p)?)))
+            .peekable();
+        placements.peek()?;
+        let params = data.parameters().ok()?;
+        // PAR group numbers are local to each release. Check the catalog
+        // against the saved product before displaying its component names.
+        return Some(
+            placements
+                .filter_map(|(owner, ids)| {
+                    let factory = world
+                        .units()
+                        .find(|u| u.player() == owner && u.is_factory())?
+                        .id();
+                    let profile = world.factory_profile(owner, factory)?;
+                    let faction = world.placed_faction(owner)?;
+                    let dual = world.placed_aa(owner)?;
+                    let design = params.installed_ground_designs(ids).ok()?.find(|d| {
+                        d.race == faction
+                            && d.can_attack_air() == dual
+                            && d.factory_profile() == profile
+                            && d.price() == world.vehicle_cost(factory)
+                            && d.ticks() == world.vehicle_ticks(factory)
+                    })?;
+                    Some((
+                        Owner(owner.0),
+                        format!("{} + {}", design.hull, design.weapon),
+                    ))
+                })
+                .collect(),
+        );
+    };
     let params = data.parameters().ok()?;
     let label = |key| {
         let (hull, gun) = match race {
@@ -3192,10 +3225,11 @@ pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option
 
 fn factory_line(world: &World, viewer: Player, id: UnitId, key: &str) -> Option<String> {
     let unit = world.unit(id)?;
-    if viewer != Player(1) && !world.builder_skirmish()
-        || unit.player() != viewer
-        || !unit.is_factory()
-        || world.factory_race().is_none()
+    if unit.player() != viewer || !unit.is_factory() {
+        return None;
+    }
+    if world.placed_design(viewer).is_none()
+        && (world.factory_race().is_none() || !world.builder_skirmish() && viewer != Player(1))
     {
         return None;
     }

@@ -82,10 +82,12 @@ impl Islands {
 }
 
 impl World {
-    /// Only single-tile factories and standard arena vehicles remain.
-    /// Factory profiles do not affect separation by water.
+    /// Only single-tile factories making arena vehicles and standard
+    /// arena vehicles remain. A placed product can cross a channel or
+    /// shoot beyond the stock range even when no vehicles survive.
     pub fn stock_skirmish(&self) -> bool {
         self.generic_skirmish()
+            && self.placed_products.is_none()
             && self.shaft.is_none()
             && self.gates.is_empty()
             && self.units().all(|u| {

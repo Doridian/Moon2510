@@ -124,6 +124,22 @@ The setup list counts owners with usable units. A side without a
 factory gets a start pin on a vehicle. This mode uses skirmish
 victory conditions and excludes scripted objectives.
 
+With `--placements` on Aegean Sea, each player starts with 600
+credits. The first factory for each owner sets the vehicle design
+for all of that player's factories. Select a factory to see the cost
+and build time. Payment happens when you queue the order. Cancelling
+refunds it in full. Production continues across a save or host change.
+
+| Side | Vehicle and gun | Update 21 credits | Ticks | Targets |
+| --- | --- | ---: | ---: | --- |
+| UCS | UCSUSL1 with UCSWTCH1 | 400 | 700 | Ground and air |
+| ED | EDUST1 with EDWCA1 | 600 | 1,200 | Ground |
+| LC | LCULU1 with LCWCH1 | 400 | 500 | Ground and air |
+
+The LC hovercraft repairs one HP every 16 stationary ticks. The
+original archive prices it at 300 credits and takes 400 ticks,
+so peers should use matching installations.
+
 On public maps, `--placements` also loads the ED and UCS small towers
 that belong to participating players. These fixed guns automatically
 defend against ground and air targets. They have no switch or sale
@@ -377,7 +393,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 139 on every peer. Finish older saves and view older
+Use rules 140 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -537,8 +553,9 @@ the ammunition allows it, then armor reduces each penetrating round
 separately. An imported vehicle with no supported weapon can move
 and scout. Eligible ground units can also haul ore. In a mixed group,
 only units with a compatible weapon receive the attack order. The random
-gun belongs to synthetic skirmish units, including generic factory products.
-This deployment skips underground units and other buildings.
+gun belongs to synthetic skirmish units and generic products on maps
+without factory profiles. This deployment skips underground units
+and buildings outside the supported factory, defense and power types.
 
 To see those 3D models when loading or replaying, pass the original
 `--mission "$WD" NAME` again and omit `--placements`. The client uses
@@ -2841,7 +2858,10 @@ at one HP through tick 2,430.
 
 To check a fortified map with all four players, run
 `python3 -I tests/live_docker.py --towers "$WD"`. The peers load their
-own 653 placements on Aegean Sea, including all three power networks. The test uses the same two local archives as Mare Nectaris.
+own 653 placements on Aegean Sea, including all three power networks.
+The base archives let LC buy two hovercraft. Change hosts at ticks
+390 and 690 and check all three factions' products at tick 1,210.
+The test uses the same two local archives as Mare Nectaris.
 
 Run `python3 -I tests/live_docker.py --solar "$WD"` to use the three
 local update archives too. This match starts at tick 7,300 after dark.

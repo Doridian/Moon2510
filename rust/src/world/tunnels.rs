@@ -50,6 +50,7 @@ impl World {
         if self.tick != 0
             || self.scenario != Scenario::Skirmish
             || self.recipe.is_some()
+            || self.placed_products.is_some()
             || gates.is_empty()
             || !self.gates.is_empty()
             || gates.len() > self.land.points().len()

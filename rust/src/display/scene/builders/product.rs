@@ -112,18 +112,25 @@ pub(super) fn draw(app: &App, c: &mut Canvas, world: &World, id: UnitId) {
     c.rect(x + w - 22., y + 5., 14., 14., accent);
     c.text(x + w - 20., y + 7., "i", 1.25, INK);
     if hover {
-        card(c, state.player, app.factory_label(state), &profile);
+        card(
+            c,
+            state.player,
+            app.factory_label(state),
+            &profile,
+            world.placed_aa(state.player).unwrap_or(false),
+        );
     }
 }
 
-fn card(c: &mut Canvas, owner: Player, label: Option<&str>, profile: &FactoryProfile) {
+fn card(c: &mut Canvas, owner: Player, label: Option<&str>, profile: &FactoryProfile, dual: bool) {
     let x = producer_box(c, 0)[0];
     let y = c.board_bottom() - HEIGHT - 6.;
     c.rect(x, y, WIDTH, HEIGHT, INK);
     c.rect(x + 1., y + 1., WIDTH - 2., 30., 0x203342);
     c.rect(x, y, 4., HEIGHT, art::team(owner));
     let title = format!("P{}  {}", owner.0, label.unwrap_or("FACTORY VEHICLE"));
-    let weapon = format!("GROUND / {}", profile.effect);
+    let targets = if dual { "GROUND + AIR" } else { "GROUND" };
+    let weapon = format!("{targets} / {}", profile.effect);
     for (left, width, text, color) in [(16., 324., title, PAPER), (352., 192., weapon, GOLD)] {
         let scale = (width / (9. * text.chars().count() as f32)).min(1.5);
         c.text(x + left, y + 16. - 4. * scale, &text, scale, color);
@@ -350,7 +357,7 @@ mod tests {
         let long = "A".repeat(90);
         for label in [None, Some(long.as_str())] {
             let mut c = Canvas::new(800, 500);
-            card(&mut c, Player(3), label, &profile);
+            card(&mut c, Player(3), label, &profile, false);
             let x = producer_box(&c, 0)[0];
             let y = c.board_bottom() - HEIGHT - 6.;
             assert!(!c.vertices.is_empty());
@@ -361,6 +368,78 @@ mod tests {
                 assert!((y - 0.01..=y + HEIGHT + 0.01).contains(&top));
             }
         }
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_placed_factory_uses_the_viewers_saved_vehicle() -> crate::Result<()> {
+        use crate::display::scene::factory_line;
+        let data = crate::archive(std::env::var("MOON_WD")?)?;
+        let game = crate::terminal::placed_solar_fixture()?;
+        let mut state = client().state.unwrap();
+        state.game = crate::Session::restore(game.world().land().clone(), &game.save())?;
+        let mut app = App::new(state);
+        let labels = factory_keys(&data, app.state.as_ref().unwrap()).unwrap();
+        for (slot, name, fallback, dual) in [
+            (0, "UCSUSL1 + UCSWTCH1", "UCS VEHICLE", true),
+            (1, "EDUST1 + EDWCA1", "ED VEHICLE", false),
+            (2, "LCULU1 + LCWCH1", "LC VEHICLE", true),
+            (3, "UCSUSL1 + UCSWTCH1", "UCS VEHICLE", true),
+        ] {
+            let owner = Player(slot);
+            app.state.as_mut().unwrap().player = owner;
+            let state = app.state.as_ref().unwrap();
+            let w = app.visible_world(state);
+            let factory = w
+                .units()
+                .find(|u| u.is_factory() && u.player() == owner)
+                .unwrap();
+            let other = w
+                .units()
+                .find(|u| u.is_factory() && u.player() != owner)
+                .unwrap();
+            let id = factory.id();
+            let profile = w.factory_profile(owner, id).unwrap();
+            assert_eq!(w.placed_aa(owner), Some(dual));
+            assert!(app.factory_switch(w, factory).is_none());
+            let mut c = Canvas::new(1200, 740);
+            let [x, y, _, _] = producer_box(&c, 0);
+            app.cursor = [x + 10., y + 10.];
+            for local in [false, true] {
+                app.factory_keys = if local {
+                    labels.clone()
+                } else {
+                    Default::default()
+                };
+                let label = app.factory_label(state).unwrap();
+                assert!(
+                    label.eq_ignore_ascii_case(if local { name } else { fallback }),
+                    "{label}"
+                );
+                assert_eq!(
+                    factory_line(w, owner, id, label),
+                    Some(format!(
+                        "{label}   {} CR   {} TICKS",
+                        w.vehicle_cost(id),
+                        w.vehicle_ticks(id)
+                    ))
+                );
+                assert!(factory_line(w, owner, other.id(), label).is_none());
+                c.vertices.clear();
+                draw(&app, &mut c, w, other.id());
+                assert!(c.vertices.is_empty());
+                draw(&app, &mut c, w, id);
+                let mut expected = Canvas::new(1200, 740);
+                card(&mut expected, owner, Some(label), &profile, dual);
+                assert!(c.vertices.windows(expected.vertices.len()).any(|row| {
+                    row.iter()
+                        .zip(&expected.vertices)
+                        .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+                }));
+            }
+        }
+        assert!(app.inputs.is_empty());
+        Ok(())
     }
 
     #[test]
@@ -418,7 +497,7 @@ mod tests {
             assert_eq!(profile.range_half_tiles.div_ceil(2), design.range());
             let mut expected = Canvas::new(800, 500);
             let label = format!("{hull} + {gun}");
-            card(&mut expected, owner, Some(&label), &profile);
+            card(&mut expected, owner, Some(&label), &profile, false);
             for slot in [0, 1] {
                 let mut c = Canvas::new(800, 500);
                 let [x, y, width, height] = producer_box(&c, slot);

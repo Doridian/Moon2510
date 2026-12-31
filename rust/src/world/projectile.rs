@@ -311,6 +311,28 @@ impl Shot {
         Some((recipe.vehicle.combat.weapon?, earliest))
     }
 
+    fn placed_launch(self, w: &World) -> bool {
+        w.placed_products
+            .as_ref()
+            .is_some_and(|p| self.source.get() > p.opening)
+    }
+
+    // A lost post-opening vehicle still has a known primary. No second
+    // launcher, independent flak mount or earlier build can explain it.
+    fn factory_gun(self, w: &World) -> Option<(Weapon, u64)> {
+        if !self.placed_launch(w) {
+            return self.builder_gun(w);
+        }
+        let design = w.placed_product(self.owner)?;
+        if self.guns != 1 || self.payload.separate() || self.payload.anti_air() && !design.dual {
+            return None;
+        }
+        Some((
+            design.product.combat.weapon?,
+            u64::from(design.product.ticks) + 1,
+        ))
+    }
+
     fn valid(self, w: &World, older: u64, minimum_kills: u16) -> bool {
         let on_map = |p: Pos| w.land().point(p.x, p.y).is_some();
         let Some(launch) = w.tick.checked_sub(u64::from(self.age)) else {
@@ -341,12 +363,13 @@ impl Shot {
         }
         // A launch precedes the tick's promotions. No shot still in
         // flight can have earned a kill, even from the other mount.
-        let builder = self.builder_gun(w);
-        if w.scenario == Scenario::InstalledBuilders && builder.is_none() {
+        let factory = self.factory_gun(w);
+        if (w.scenario == Scenario::InstalledBuilders || self.placed_launch(w)) && factory.is_none()
+        {
             return false;
         }
         let source = w.unit(self.source);
-        let first = builder.map_or_else(
+        let first = factory.map_or_else(
             || source.map_or(1, |u| w.first_vehicle_fire_tick(u)),
             |(_, earliest)| earliest,
         );
@@ -356,7 +379,7 @@ impl Shot {
         // Retargeting, loss of vision and even a dead launcher leave
         // the path unchanged. A surviving launcher must match the gun.
         let Some(unit) = source else {
-            return builder.is_none_or(|(gun, _)| {
+            return factory.is_none_or(|(gun, _)| {
                 gun.effect == self.payload.effect()
                     && gun.rounds == self.payload.rounds()
                     && gun.range == self.range
@@ -656,7 +679,7 @@ impl World {
             }
             let gun = source
                 .and_then(|unit| shot.payload.mount(unit))
-                .or_else(|| shot.builder_gun(self).map(|(gun, _)| gun));
+                .or_else(|| shot.factory_gun(self).map(|(gun, _)| gun));
             let mut minimum = 0;
             if let Some((older, debt)) = *previous_launch {
                 let delay = gun.map_or(1, |gun| gun.at_rank(older.rank).delay);

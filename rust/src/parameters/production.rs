@@ -6,7 +6,7 @@ use super::{
     io,
 };
 use crate::research::Queue;
-use crate::world::FactoryProfile;
+use crate::world::{FactoryProfile, PlacedProduct};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug)]
@@ -115,6 +115,37 @@ struct Gun<'a> {
 }
 
 impl Parameters {
+    /// A public placement imports one opening design from the factory's
+    /// faction. Resolve names against this catalog, since even the group
+    /// numbers of the same hull can change between parameter releases.
+    pub(crate) fn placed_product(&self, factory: &str) -> io::Result<Option<PlacedProduct>> {
+        let (side, hull, gun) = match self.factory_side(factory) {
+            Some(1) => (1, "UCSUSL1", "UCSWTCH1"),
+            Some(2) => (2, "EDUST1", "EDWCA1"),
+            Some(3) => (3, "LCULU1", "LCWCH1"),
+            Some(0) => return Ok(None),
+            _ => return Err(invalid("unknown placed factory faction")),
+        };
+        // A small synthetic catalog may omit both components. A partial
+        // pair must still pass the same checks as an installed design.
+        if self.prerequisites(hull).is_none() && self.prerequisites(gun).is_none() {
+            return Ok(None);
+        }
+        let queue = Queue::new(side, crate::research::Mode::Skirmish)
+            .map_err(|e| invalid(e.to_string()))?;
+        let design = self.ground_design(&queue, hull, gun)?;
+        if design.race != side {
+            return Err(invalid("placed factory design belongs to another faction"));
+        }
+        Ok(Some(PlacedProduct {
+            side,
+            ids: design.ids,
+            product: design.product,
+            dual: design.can_attack_air(),
+            repair: self.self_repair(design.hull)?,
+        }))
+    }
+
     fn fit<'a>(&self, hull: Component<'a>, gun: Gun<'a>) -> Option<GroundDesign<'a>> {
         let part = gun.part;
         if !hull.accepts(part) {

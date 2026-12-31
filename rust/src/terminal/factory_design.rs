@@ -50,6 +50,76 @@ fn factory_design_syntax_and_hidden_ids() -> Result<()> {
 
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_factory_terms_and_queue_are_private() -> Result<()> {
+    let game = placed_solar_fixture()?;
+    for (slot, faction, price, ticks, targets) in [
+        (0, "UCS", 400, 700, "GROUND + AIR"),
+        (1, "ED", 600, 1200, "GROUND ONLY"),
+        (2, "LC", 400, 500, "GROUND + AIR"),
+        (3, "UCS", 400, 700, "GROUND + AIR"),
+    ] {
+        let mut w = game.world().clone();
+        let owner = Player(slot);
+        let factory = w
+            .units()
+            .find(|u| u.player() == owner && u.is_factory())
+            .unwrap()
+            .id();
+        let id = factory.get();
+        // The base catalog predates the higher LC production costs in Update 21.
+        let (price, ticks) = if slot == 2 && w.vehicle_cost(factory) == 300 {
+            (300, 400)
+        } else {
+            (price, ticks)
+        };
+        assert_eq!(w.credits(owner), 600);
+        assert!(commands(&w, owner, &format!("design {id} alternate")).is_err());
+        let order = commands(&w, owner, &format!("build {id}")).unwrap();
+        assert_eq!(order, [Command::Produce { unit: factory }]);
+        w.issue(owner, order[0])?;
+        assert_eq!(w.credits(owner), 600 - price);
+        let profile = w.factory_profile(owner, factory).unwrap();
+        for viewer in w.players() {
+            let text = prompt(&w, viewer)?;
+            assert!(!text.contains("design UNIT"));
+            let number = id.to_string();
+            let row = text
+                .split_once("Shield  Unit\n")
+                .unwrap()
+                .1
+                .lines()
+                .find(|line| line.split_whitespace().next() == Some(number.as_str()))
+                .unwrap();
+            if owner == viewer {
+                assert!(
+                    row.contains(&format!(
+                        "{faction} VEHICLE ({price} credits, {ticks} ticks)  {targets}"
+                    )),
+                    "{row}"
+                );
+                assert!(
+                    row.contains(&format!(
+                        "RANGE {}  VOLLEY {}",
+                        profile.range_text(),
+                        profile.damage
+                    )),
+                    "{row}"
+                );
+                assert!(row.contains(&format!("{ticks} ticks left")), "{row}");
+            } else {
+                assert!(placed_factory_status(&w, viewer, factory).is_none());
+                assert!(
+                    row.ends_with("Factory") && !row.contains("VEHICLE") && !row.contains("queued"),
+                    "{row}"
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
 fn installed_factory_design_preview_and_build_use_the_same_terms() -> Result<()> {
     let data = crate::archive(std::env::var("MOON_WD")?)?;
     let params = data.parameters()?;

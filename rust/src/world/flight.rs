@@ -120,6 +120,16 @@ impl World {
     // in Flying, one tick after reaching full height. Scripted aircraft
     // may arrive already cruising.
     pub(super) fn first_vehicle_fire_tick(&self, u: &Unit) -> u64 {
+        // Public factory launches happen after that tick's combat. The
+        // opening roster and per-owner product survive factory losses.
+        if self
+            .placed_products
+            .as_ref()
+            .is_some_and(|p| u.id.get() > p.opening)
+            && let Some(design) = self.placed_product(u.player)
+        {
+            return u64::from(design.product.ticks) + 1;
+        }
         if self.generic_skirmish()
             && let Some(f) = u.flight
         {
