@@ -617,6 +617,36 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_active_commands_keep_their_text_inside_the_frame() -> Result<()> {
+        let data = crate::archive(std::env::var("MOON_WD")?)?;
+        let rect = Grid::cell(AREA, 2);
+        let [left, _, width, _] = rect;
+        for scheme in ["EDsolid", "UCSsolid", "LC"] {
+            let skin = crate::display::interface::Interface::load(&data, scheme)?.into();
+            for (w, h) in [(600, 370), (1280, 800), (2400, 1480)] {
+                let mut c = Canvas::new(w, h);
+                c.attach_interface(&skin);
+                frame(&mut c, 3, 0, rect);
+                let start = c.vertices.len();
+                for text in ["B VEHICLE 400", "J IDLE GUARD", "U PAUSE PROD"] {
+                    c.vertices.clear();
+                    button(&mut c, rect, [f32::NAN; 2], text, false);
+                    assert!(c.vertices.len() > start);
+                    for v in &c.vertices[start..] {
+                        let x = (v.pos[0] + 1.) * 0.5 * c.w;
+                        assert!(
+                            (left + 5. ..=left + width - 5.).contains(&x),
+                            "{scheme} {text} at {x}"
+                        );
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn hit(app: &App, at: [f32; 2]) -> Option<KeyCode> {
         app.dock_commands(
             &mut Canvas::new(1200, 740),

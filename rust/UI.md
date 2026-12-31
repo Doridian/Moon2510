@@ -111,6 +111,9 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [x] **Keep disabled labels inside the frame.** Check Cancel One and
   Show Rally against all three installed schemes at three scales. The
   full button still accepts hover and eligible right-click refunds.
+- [x] **Keep active labels inside the frame.** Check the vehicle, guard
+  and pause buttons with all three schemes at three scales. Narrow
+  buttons keep a smaller margin for their sign.
 - [x] **Refund by product.** Right-click a paid product with a refund hint.
   Mixed factories keep courier and vehicle cancellations separate.
 - [x] **Inspect every selected vehicle.** For groups over 24, use Prev and

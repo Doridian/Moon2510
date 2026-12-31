@@ -183,9 +183,11 @@ pub(super) fn button(
         .and_then(|ui| ui.dialogs.state(3, state)?.font(&ui.dialogs));
     let color = font.map_or(TEXT, |f| f.text_color.swap_bytes() >> 8);
     let [x, y, w, h] = rect;
+    // Keep text off the side rails. Narrow buttons only hold a sign.
+    let inset = (w * 0.08).clamp(2., 7.);
     label(
         c,
-        [x + 2., y + f32::from(pressed), w - 4., h],
+        [x + inset, y + f32::from(pressed), w - 2. * inset, h],
         text,
         if hover { GOLD } else { color },
     );
