@@ -2,13 +2,29 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 134. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 135. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Public skirmish defenses at rules 135
+
+[Deployment](src/deployment.rs) appends small ED and UCS towers to the
+previous roster. Keep the same player slots and the same vehicle and
+factory IDs. Skip occupied tiles, custom attachments, inactive owners
+and hidden missions. The [installed regression](src/deployment/tower_test.rs)
+finds 117 EDBST and 124 UCSBST on Aegean Sea, plus six UCSBST on Mare
+Vaporum. These records have empty parts lists. Use the integral gun
+reference from the matching parameter table and preserve the tower base
+angle when reacquiring sight. No mesh files are needed by the simulation.
+
+This is a partial deployment. The LC player on Aegean Sea is missing
+solar-powered defenses and the other factions lack their heavier guns.
+External ammunition delivery is still abstracted. The towers currently
+fire without exhausting belts.
 
 ## Installed ED small towers at rules 134
 

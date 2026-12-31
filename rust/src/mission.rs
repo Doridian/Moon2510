@@ -235,6 +235,7 @@ enum Liquid {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Mission {
+    hidden: bool,
     land: LandRef,
     width: u16,
     height: u16,
@@ -257,6 +258,17 @@ fn string<'a>(bytes: &mut &'a [u8]) -> Result<&'a [u8]> {
 }
 
 impl Mission {
+    /// Archive members prefixed with ! carry scripted deployments.
+    pub fn is_hidden(&self) -> bool {
+        self.hidden
+    }
+
+    pub(crate) fn from_member(bytes: &[u8], value: u32, path: &str) -> Result<Self> {
+        let mut mission = Self::parse(bytes, Some(value))?;
+        mission.hidden = path.rsplit('\\').next().is_some_and(|s| s.starts_with('!'));
+        Ok(mission)
+    }
+
     /// Read setup data without instantiating objects. Reject terrain changes
     /// until they can be applied.
     pub fn parse(mut bytes: &[u8], value: Option<u32>) -> Result<Self> {
@@ -383,6 +395,7 @@ impl Mission {
             placements,
             bridges: bridges.into_values().collect(),
             skipped_objects,
+            hidden: false,
         })
     }
 

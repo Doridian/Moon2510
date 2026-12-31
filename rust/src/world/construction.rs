@@ -145,11 +145,17 @@ impl Plan {
             && self.footprint == Footprint::SINGLE
             && (1..=i32::MAX as u32).contains(&self.price)
             && self.ticks > 0
-            && self.combat.valid(false)
-            && self.combat.travel == Travel::Instant
-            && self.combat.valid_shared_gun()
+            && self.combat.valid_tower()
+    }
+}
+
+impl Combat {
+    pub(crate) fn valid_tower(self) -> bool {
+        self.valid(false)
+            && self.travel == Travel::Instant
+            && self.valid_shared_gun()
             && matches!(
-                self.combat.weapon,
+                self.weapon,
                 Some(Weapon {
                     effect: Effect::Traced,
                     burst_hold: Some(0),
@@ -1166,7 +1172,7 @@ impl World {
             let Some(r) = recipe else {
                 if unit.is_carrier()
                     || unit.is_builder() && self.shaft_builder() != Some(unit.id)
-                    || unit.building().is_some() && !unit.is_factory()
+                    || unit.building().is_some() && !unit.is_factory() && !self.placed_tower(unit)
                 {
                     return Err(Error::InvalidSnapshot);
                 }

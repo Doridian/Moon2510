@@ -179,3 +179,55 @@ fn tower_sales_overlap_but_neither_can_start_before_its_site_finishes() {
     assert_eq!(w.units().count(), 2);
     assert_eq!(w.accounts[0].sold[Building::Tower as usize], 2);
 }
+
+#[test]
+fn placed_tower_interchange() {
+    let combat = opening().0.tower.unwrap().combat;
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    let a = w
+        .spawn_tower(Player(0), Pos { x: 4, y: 6 }, combat, 100)
+        .unwrap();
+    let b = w
+        .spawn_tower(Player(1), Pos { x: 8, y: 6 }, combat, 45)
+        .unwrap();
+    let initial = w.clone();
+    assert!(w.powered(a));
+    assert!(!w.can_switch_power(a));
+    assert_eq!(w.sale_price(a), None);
+    assert_eq!(w.construction_cost(Building::Tower), None);
+    let end = crate::interchange::mission(
+        Session::new(w, 2).unwrap().with_fog().unwrap(),
+        "sentries",
+        20,
+    );
+    let w = end.world();
+    assert_eq!(w.tick(), 45);
+    assert_eq!(w.winner(), Some(Player(0)));
+    assert_eq!(w.unit(a).unwrap().hp(), 55);
+    assert!(w.unit(b).is_none());
+    assert!(w.matches_skirmish_placements(&initial));
+    assert_eq!(
+        Session::restore(w.land().clone(), &end.save())
+            .unwrap()
+            .save(),
+        end.save()
+    );
+    let mut displaced = w.clone();
+    displaced.units.get_mut(&a).unwrap().pos.x += 1;
+    assert!(!displaced.matches_skirmish_placements(&initial));
+    let mut forged = w.clone();
+    forged.units.get_mut(&a).unwrap().power_off = true;
+    assert!(World::restore(w.land().clone(), &forged.snapshot()).is_err());
+}
+
+#[test]
+fn placed_towers_without_a_lane_do_not_keep_a_match_alive() {
+    let combat = opening().0.tower.unwrap().combat;
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    w.spawn_tower(Player(0), Pos { x: 2, y: 6 }, combat, 100)
+        .unwrap();
+    w.spawn_tower(Player(1), Pos { x: 13, y: 6 }, combat, 100)
+        .unwrap();
+    assert!(w.finished());
+    assert_eq!(w.winner(), None);
+}

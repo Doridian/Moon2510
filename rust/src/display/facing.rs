@@ -2,8 +2,8 @@
 //! save, replay or network packet carries this presentation history.
 use moon2510::mission::Layer;
 use moon2510::world::{
-    Beam, Command, Player, Pos, ProjectileImpact, ProjectileKind, ProjectileSegment, Unit, UnitId,
-    World,
+    Beam, Building, Command, Player, Pos, ProjectileImpact, ProjectileKind, ProjectileSegment,
+    Unit, UnitId, World,
 };
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
@@ -676,12 +676,13 @@ impl Headings {
                 _ => None,
             };
             let pose = self.units.entry(u.id()).or_insert_with(|| {
-                // A unit first seen later may have moved.
+                // A vehicle first seen later may have moved. A fixed tower
+                // can always start at its map bearing after a gap in sight.
                 let hull = if let Some(to) = destination {
                     bearing(pos, to)
-                } else if world.tick() == 0
-                    && layer == Layer::Surface
-                    && u.building().is_none()
+                } else if layer == Layer::Surface
+                    && (u.building() == Some(Building::Tower)
+                        || world.tick() == 0 && u.building().is_none())
                     && let Some(&angle) = models.and_then(|m| m.opening.get(&u.id()))
                 {
                     placed_angle(angle)

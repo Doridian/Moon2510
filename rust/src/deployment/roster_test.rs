@@ -65,7 +65,7 @@ fn changed_terrain_and_immutable_placement_fields_reject_local_art() -> io::Resu
         |d| d.spawns[0].air = AirWeapon::Shared,
         |d| d.spawns[2].self_repair = 1,
         |d| d.spawns[2].at.x += 1,
-        |d| d.spawns[2].factory = false,
+        |d| d.spawns[2].kind = SpawnKind::Vehicle,
         |d| d.spawns.truncate(3),
         |d| d.world = World::new(Land::flat(32, 64).unwrap().with_deposit(6, 8, 1), 0),
     ];

@@ -1412,6 +1412,50 @@ impl World {
         Ok(id)
     }
 
+    pub(crate) fn spawn_tower(
+        &mut self,
+        player: Player,
+        at: Pos,
+        combat: Combat,
+        percent: u8,
+    ) -> Result<UnitId, Error> {
+        if self.tick != 0
+            || !self.generic_skirmish()
+            || self.script_placement
+            || self.recipe.is_some()
+            || self.tunnels_enabled()
+            || !combat.valid_tower()
+            || self.land.bridge(at.x, at.y).is_some()
+        {
+            return Err(Error::InvalidProfile);
+        }
+        if !(1..=100).contains(&percent) {
+            return Err(Error::InvalidInitialHp);
+        }
+        self.require_spare_id()?;
+        let id = self.place(
+            player,
+            at,
+            Role::Building(Building::Tower, Footprint::SINGLE),
+        )?;
+        let floor = self.ambient_temperature(combat.max_temperature);
+        let tower = self.units.get_mut(&id).expect("new tower");
+        tower.equip_initial(combat, percent, floor);
+        tower.air.weapon = AirWeapon::Shared;
+        self.refresh_vision();
+        Ok(id)
+    }
+
+    fn placed_tower(&self, unit: &Unit) -> bool {
+        self.generic_skirmish()
+            && !self.script_placement
+            && self.recipe.is_none()
+            && !self.tunnels_enabled()
+            && matches!(unit.role, Role::Building(Building::Tower, _))
+            && unit.combat.valid_tower()
+            && unit.air.weapon == AirWeapon::Shared
+    }
+
     fn place_vehicle(&mut self, player: Player, at: Pos, carrier: bool) -> Result<UnitId, Error> {
         self.place(
             player,
@@ -1959,6 +2003,15 @@ impl World {
         }
         if self.units().any(|u| u.building().is_none()) {
             return self.generic_skirmish() && self.aviation_stalemate();
+        }
+        // Fixed defenses can finish the battle even with no mobile
+        // units and no credits left for a new factory order.
+        if self.generic_skirmish()
+            && self
+                .units()
+                .any(|u| u.building() == Some(Building::Tower) && self.tower_can_engage(u))
+        {
+            return false;
         }
         // Only immobile bases remain. An obstructed exit can never clear
         // unless some other base can deploy a vehicle first.

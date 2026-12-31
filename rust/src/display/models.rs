@@ -107,6 +107,8 @@ mod damage;
 #[cfg(test)]
 mod preview_test;
 mod sheet;
+#[cfg(test)]
+mod tower_test;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Product {
@@ -161,11 +163,26 @@ impl Product {
     }
 }
 
+struct Foundation {
+    hull: f32,
+    bounds: [f32; 4],
+    tower: bool,
+}
+
+impl Foundation {
+    fn facing(&self, live: Facing) -> Facing {
+        Facing {
+            hull: self.hull,
+            turret: if self.tower { live.turret } else { self.hull },
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Models {
     pub meshes: Vec<Model>,
     pub opening: BTreeMap<UnitId, u8>,
-    factories: BTreeMap<UnitId, (Facing, [f32; 4])>,
+    foundations: BTreeMap<UnitId, Foundation>,
     initial: BTreeMap<UnitId, (Player, usize)>,
     last_initial: u32,
     products: Vec<(Product, usize)>,
@@ -754,9 +771,12 @@ impl Models {
         let mut fitted = BTreeMap::new();
         for (id, angle) in bearings {
             let Some(unit) = world.unit(id) else { continue };
+            let tower = unit.building() == Some(Building::Tower);
             if !unit.is_factory() {
                 self.opening.insert(id, angle);
-                continue;
+                if !tower {
+                    continue;
+                }
             }
             let Some(index) = self.index(unit) else {
                 continue;
@@ -771,7 +791,14 @@ impl Models {
                 Model::fit(&self.meshes[index].vertices, fixed.map(|_| facing)).ok()
             });
             if let Some(bounds) = *bounds {
-                self.factories.insert(id, (facing, bounds));
+                self.foundations.insert(
+                    id,
+                    Foundation {
+                        hull,
+                        bounds,
+                        tower,
+                    },
+                );
             }
         }
     }
@@ -786,13 +813,30 @@ impl Models {
         facing: Facing,
     ) -> Instance {
         let mesh = &self.meshes[index];
-        if let Some(&(placed, bounds)) = self.factories.get(&id) {
+        if let Some(base) = self.foundations.get(&id) {
             Instance {
-                bounds,
-                ..mesh.instance(rect, placed)
+                bounds: base.bounds,
+                ..mesh.instance(rect, base.facing(facing))
             }
         } else {
             mesh.instance(rect, facing)
+        }
+    }
+
+    // Project the muzzle in the same frame as the individual placement.
+    // Its mount rotates with the base, while its barrel follows live fire.
+    pub(super) fn board_muzzle(
+        &self,
+        index: usize,
+        id: UnitId,
+        facing: Facing,
+        number: usize,
+    ) -> Option<[f32; 2]> {
+        let mesh = &self.meshes[index];
+        if let Some(base) = self.foundations.get(&id) {
+            mesh.muzzle_in(base.facing(facing), number, base.bounds)
+        } else {
+            mesh.muzzle(facing, number)
         }
     }
 
@@ -1260,9 +1304,13 @@ impl Model {
     }
 
     pub fn muzzle(&self, f: Facing, number: usize) -> Option<[f32; 2]> {
+        self.muzzle_in(f, number, self.bounds)
+    }
+
+    fn muzzle_in(&self, f: Facing, number: usize, bounds: [f32; 4]) -> Option<[f32; 2]> {
         let &p = self.muzzles.get(number % self.muzzles.len().max(1))?;
         let [x, y, _] = project(p, f);
-        let [cx, cy, _, scale] = self.bounds;
+        let [cx, cy, _, scale] = bounds;
         let offset = [(x - cx) * scale, (y - cy) * scale + 0.09];
         // A bad muzzle in a local mesh must not stretch an overlay across the map.
         offset.iter().all(|x| x.abs() <= 0.5).then_some(offset)
@@ -1515,6 +1563,8 @@ mod tests {
     #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_mounts_add_all_equipment_to_draw_batches() -> Result<()> {
+        use moon2510::parameters::{ED_TOWER, ED_TOWER_GUN, UCS_TOWER, UCS_TOWER_GUN};
+
         let wd = std::path::PathBuf::from(std::env::var("MOON_WD")?);
         let data = Archive::open(&wd)?;
         let params = data.parameters()?;
@@ -1525,6 +1575,8 @@ mod tests {
         for (hull, gun, second) in [
             ("EDUST3", "EDWCA2", None),
             ("UCSU4L1", "UCSWDHP2", Some("UCSBANNER")),
+            (ED_TOWER, ED_TOWER_GUN, None),
+            (UCS_TOWER, UCS_TOWER_GUN, None),
             ("LCBDE", "LCCCH1", Some("LCCCH1")),
         ] {
             let mut appearance = design(hull, Some(gun));

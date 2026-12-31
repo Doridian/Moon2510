@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 130 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52862269426) at `6545bf09` including comparison. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 131 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52863950881) at `25e1b6d9` including comparison. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain and optional live combat sounds. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 134, world snapshot 134, save format 3 and TCP protocol 10 are in use.
+Rules 135, world snapshot 135, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,24 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Preplaced small towers at rules 135
+
+- Public deployments add 247 ED and UCS guns across two maps. They
+  keep their original hull bearing and rotate the turret independently.
+  Capture Aegean Sea with `--camera 155 211 2.25` to inspect a UCS base.
+  Keep hidden campaign maps on their own deployment paths.
+- Four-player Aegean Sea opened with 260 units. The new `--towers`
+  [Docker exercise](tests/live_docker.py) matched on Mac with Linux
+  ARM64 and emulated x86-64 through tick 310 and two host changes.
+  [Sentry tests](src/world/tower_test.rs) also cover a fixed-gun duel
+  without factories or mobile units, including a tick 20 save.
+- Mac passed strict Clippy, 1,241 headless tests plus two new fixed-gun
+  tests, 619 graphical tests, 22 Metal checks, nine screenshot tests,
+  25 installed client checks, six installed joins and 184 installed
+  library checks. The local comparison set contains 431 files.
+- All 423 [protocol 10 files from Windows and Linux](https://github.com/Doridian/Moon2510/actions/runs/52867435615)
+  matched local Apple silicon output at `55c12a56`.
 
 ### Installed builder defenses at rules 134
 

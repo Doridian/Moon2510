@@ -90,11 +90,19 @@ fn structure_shapes<'a>(
     }
 }
 
+/// Stable sort order preserves existing vehicle and factory IDs.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum SpawnKind {
+    Vehicle,
+    Factory,
+    Tower,
+}
+
 struct Spawn {
     owner: u8,
     at: Pos,
     facing: u8,
-    factory: bool,
+    kind: SpawnKind,
     builder: bool,
     hp: u8,
     self_repair: u16,
@@ -132,6 +140,7 @@ impl Deployment {
         };
         let mut spawns = Vec::new();
         let mut aircraft = Vec::new();
+        let mut towers = Vec::new();
         let mut used = BTreeSet::new();
         let active: BTreeSet<_> = match campaign {
             Some(slots) => slots.iter().copied().collect(),
@@ -148,6 +157,10 @@ impl Deployment {
             let rotor = params.aircraft_rotor(&object.entry);
             let factory = match kind {
                 PlacementKind::Building if params.is_factory(&object.entry) => true,
+                PlacementKind::Building if campaign.is_none() && !mission.is_hidden() => {
+                    towers.push(object);
+                    continue;
+                }
                 PlacementKind::Vehicle
                     if params.drives_on_land(&object.entry)
                         || campaign.is_none()
@@ -190,7 +203,11 @@ impl Deployment {
                 owner: object.player,
                 at,
                 facing: object.facing,
-                factory,
+                kind: if factory {
+                    SpawnKind::Factory
+                } else {
+                    SpawnKind::Vehicle
+                },
                 builder: params.is_builder(&object.entry),
                 hp: object.hp,
                 self_repair: if campaign.is_none() {
@@ -223,6 +240,42 @@ impl Deployment {
                 spawns.push(plane);
             }
         }
+        // Towers neither claim an occupied tile nor introduce a new player.
+        // This also keeps the original slot compaction for smaller matches.
+        for object in towers {
+            let at = Pos {
+                x: object.at.x,
+                y: object.at.y,
+            };
+            if !owners.contains(&object.player)
+                || used.contains(&at)
+                || !world.standable(at)
+                || world.land().bridge(at.x, at.y).is_some()
+            {
+                continue;
+            }
+            let Some((combat, gun)) = params.placed_tower(object)? else {
+                continue;
+            };
+            used.insert(at);
+            spawns.push(Spawn {
+                owner: object.player,
+                at,
+                facing: object.facing,
+                kind: SpawnKind::Tower,
+                builder: false,
+                hp: object.hp,
+                self_repair: 0,
+                linked_guns: 1,
+                combat,
+                rotor: None,
+                air: AirWeapon::None, // spawn_tower installs the shared gun.
+                design: Appearance {
+                    hull: object.entry.clone(),
+                    parts: [Some(gun.into()), None, None, None],
+                },
+            });
+        }
         Ok(Self {
             world,
             slots: owners.into_iter().collect(),
@@ -246,7 +299,7 @@ impl Deployment {
     fn ground_scenario(&mut self) {
         self.spawns.retain_mut(|spawn| {
             spawn.air = AirWeapon::None;
-            spawn.rotor.is_none()
+            spawn.rotor.is_none() && spawn.kind != SpawnKind::Tower
         });
         self.slots
             .retain(|slot| self.spawns.iter().any(|spawn| spawn.owner == *slot));
@@ -269,7 +322,7 @@ impl Deployment {
     }
 
     /// Bearings belong to individual placements, even when several units
-    /// share a design. Only fixed factories keep theirs after tick zero.
+    /// share a design. Only fixed structures keep theirs after tick zero.
     pub fn matching_placements(self, game: &Session) -> io::Result<(Roster, BTreeMap<UnitId, u8>)> {
         use crate::session::terrain_id;
 
@@ -283,7 +336,7 @@ impl Deployment {
             .map_err(|_| invalid("invalid placement player count"))?;
         let mut bearings = BTreeMap::new();
         let (opening, roster) = self.deploy_with(players, |id, spawn| {
-            if (spawn.factory || game.world().tick() == 0)
+            if (spawn.kind != SpawnKind::Vehicle || game.world().tick() == 0)
                 && game.world().unit(id).is_some_and(|u| u.pos() == spawn.at)
             {
                 bearings.insert(id, spawn.facing);
@@ -472,6 +525,7 @@ impl Deployment {
     // These tutorials reuse generic placement selection before attaching
     // their scripts. Keep skirmish repair and linked guns out of their opening state.
     fn deploy_tutorial(mut self) -> io::Result<(World, Roster)> {
+        self.spawns.retain(|s| s.kind != SpawnKind::Tower);
         for spawn in &mut self.spawns {
             spawn.self_repair = 0;
             spawn.linked_guns = 1;
@@ -497,7 +551,7 @@ impl Deployment {
         self.slots.truncate(usize::from(players));
         // Keep the existing vehicle-first ID assignment. The world accepts
         // all initial placements before enforcing a terminal result.
-        self.spawns.sort_by_key(|s| s.factory);
+        self.spawns.sort_by_key(|s| s.kind);
         let mut roster = Roster::new();
         for spawn in self.spawns {
             let Some(slot) = self.slots.iter().position(|&owner| owner == spawn.owner) else {
@@ -505,16 +559,22 @@ impl Deployment {
             };
             let player = Player(slot as u8);
             let setup = |e: crate::world::Error| invalid(e.to_string());
-            let id = if spawn.factory {
-                let id = self.world.spawn_factory(player, spawn.at).map_err(setup)?;
-                self.world
-                    .set_initial_profile(id, spawn.combat, spawn.hp)
-                    .map_err(setup)?;
-                id
-            } else {
-                self.world
+            let id = match spawn.kind {
+                SpawnKind::Factory => {
+                    let id = self.world.spawn_factory(player, spawn.at).map_err(setup)?;
+                    self.world
+                        .set_initial_profile(id, spawn.combat, spawn.hp)
+                        .map_err(setup)?;
+                    id
+                }
+                SpawnKind::Vehicle => self
+                    .world
                     .spawn_profile(player, spawn.at, spawn.combat, spawn.hp)
-                    .map_err(setup)?
+                    .map_err(setup)?,
+                SpawnKind::Tower => self
+                    .world
+                    .spawn_tower(player, spawn.at, spawn.combat, spawn.hp)
+                    .map_err(setup)?,
             };
             if spawn.rotor.is_some() || !matches!(spawn.air, AirWeapon::None) {
                 self.world
@@ -544,6 +604,8 @@ mod mount_test;
 mod repair_test;
 #[cfg(test)]
 mod roster_test;
+#[cfg(test)]
+mod tower_test;
 #[cfg(test)]
 mod tutorial_test;
 

@@ -2140,8 +2140,8 @@ impl super::App {
                         && let Some(models) = models
                     {
                         let ordinal = volley.entry(unit.id()).or_insert(0);
-                        muzzle = models.meshes[index]
-                            .muzzle(facing, *ordinal)
+                        muzzle = models
+                            .board_muzzle(index, unit.id(), facing, *ordinal)
                             .map(|[x, y]| [center[0] + x * size, center[1] + y * size]);
                         *ordinal += 1;
                     } else if unit.is_ship() && !crate::terminal::unarmed(unit) {
@@ -3303,6 +3303,8 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         let name = building_name(building);
         if building == Building::PowerPlant {
             name.into()
+        } else if building == Building::Tower && !w.can_switch_power(u.id()) {
+            format!("{name}  AUTO FIRE")
         } else if building == Building::Mine
             && let Some((_, ore @ 1..)) = w.ed_mining_at(u.id())
         {
@@ -3546,6 +3548,36 @@ mod tests {
                 "{viewer:?} expected {text}"
             );
         }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_placed_towers_have_automatic_fire_without_builder_controls() -> crate::Result<()> {
+        let mut state = crate::display::tests::client().state.unwrap();
+        state.game = crate::terminal::placed_towers()?;
+        let tower = state
+            .game
+            .world()
+            .units()
+            .find(|u| u.building() == Some(Building::Tower))
+            .unwrap();
+        state.player = tower.player();
+        let id = tower.id();
+        let mut app = crate::display::App::new(state);
+        app.selected = [id].into();
+        let state = app.state.as_ref().unwrap();
+        let world = app.visible_world(state);
+        assert_eq!(world.units().count(), 194);
+        assert_eq!(build_key(world, KeyCode::KeyK), None);
+        assert!(app.power_switch(state).is_none());
+        assert!(app.sale_control(state).is_none());
+        let details = selected_text(world, Some(id), None);
+        assert!(
+            details.contains("SMALL TOWER  AUTO FIRE") && !details.contains("POWER"),
+            "{details}"
+        );
+        assert!(details.contains("DUAL  AIR"), "{details}");
         Ok(())
     }
 

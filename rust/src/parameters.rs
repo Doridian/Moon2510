@@ -52,6 +52,8 @@ pub const UCS_REFINERY: &str = "UCSBRF";
 pub const UCS_HARVESTER: &str = "UCSUOH1";
 pub const UCS_FACTORY: &str = "UCSBFA";
 pub const UCS_LANDING: &str = "UCSBLZ";
+pub const UCS_TOWER: &str = "UCSBST";
+pub const UCS_TOWER_GUN: &str = "UCSCSCH1";
 pub const ED_LANDING: &str = "EDBLZ";
 pub const ED_TOWER: &str = "EDBST";
 pub const ED_TOWER_GUN: &str = "EDCCH1";
@@ -502,11 +504,16 @@ impl<'a> Reader<'a> {
                 sale_ticks: values[65].unwrap_or_default(),
                 // Building::own_set_up resolves four integral mounts. Retain
                 // the exact small-tower layout without requiring it in campaigns.
-                small_tower: name.eq_ignore_ascii_case(ED_TOWER)
+                small_tower: group == 4
+                    && kind == BUILDING
+                    && purpose == Some(0)
                     && values[32] == Some(0)
                     && values[53] == Some(0)
-                    && matches!(integral, [Some(gun), Some(b""), Some(b""), Some(b"")]
-                        if gun.eq_ignore_ascii_case(ED_TOWER_GUN.as_bytes())),
+                    && tower::loadout(name).is_some_and(|(owner, key)| {
+                        owner == side
+                            && matches!(integral, [Some(gun), Some(b""), Some(b""), Some(b"")]
+                                if gun.eq_ignore_ascii_case(key.as_bytes()))
+                    }),
                 facility: (side == 3 && group == 4 && kind & BUILDING == BUILDING)
                     .then(|| lc::Facility::read(integral, &values))
                     .transpose()?,

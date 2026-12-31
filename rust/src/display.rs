@@ -1333,8 +1333,12 @@ impl App {
                 self.camera.focus = [f32::from(u.pos().x) + 0.5, f32::from(u.pos().y) + 0.5];
                 self.drag_start = None;
             }
-            self.headings
-                .observe(world, state.player, self.camera.layer);
+            self.headings.observe_placed(
+                world,
+                state.player,
+                self.camera.layer,
+                self.model.as_deref(),
+            );
             self.selected.retain(|&id| {
                 world
                     .unit(id)

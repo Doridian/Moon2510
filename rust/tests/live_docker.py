@@ -234,7 +234,7 @@ def repair_start(folder, container, remote):
     return Opening(options=load, guest=load, tick=15)
 
 
-def installed_start(folder, container, wd, factory):
+def installed_start(folder, container, wd, factory, towers):
     # Builder checkpoints revalidate the occupied tiles from mesh headers.
     names = ["Levels.wd", "Parameters.wd"]
     if factory:
@@ -261,6 +261,12 @@ def installed_start(folder, container, wd, factory):
         return Opening(terrain=terrain, options=load, guest=(*load, *terrain),
                        tick=int((folder / "factory-start.tick").read_text()),
                        order=(folder / "factory.order").read_bytes())
+    if towers:
+        return Opening(
+            terrain=("--mission", "Levels.wd", "aegeansea"),
+            options=("--placements", "Parameters.wd", "--players", "4", "--fog", "--seed", "12"),
+            guest=("--browse", "Levels.wd", "--placements", "Parameters.wd"),
+        )
     return Opening(
         terrain=("--mission", "Levels.wd", "marenectaris"),
         options=("--placements", "Parameters.wd", "--teams", "0,1,0,1,1", "--fog", "--seed", "12"),
@@ -324,28 +330,31 @@ if __name__ == "__main__":
                       help="open with three concurrent join --from-host guests")
     mode.add_argument("--mare", type=Path, metavar="WDFILES",
                       help="use local Levels.wd and Parameters.wd for five sides on Mare Nectaris")
+    mode.add_argument("--towers", type=Path, metavar="WDFILES",
+                      help="play four sides on Aegean Sea with all 241 small towers")
     mode.add_argument("--factory", type=Path, metavar="WDFILES",
                       help="automatically join a shared factory save on Mare Nectaris and switch "
                            "designs using local Levels.wd, "
                            "Parameters.wd and Meshes.wd")
     args = parser.parse_args()
-    if args.wsl and (args.mare or args.factory):
+    wd = args.mare or args.factory or args.towers
+    if args.wsl and wd:
         parser.error("--wsl supports only the synthetic arena")
-    if args.mare or args.factory:
+    if wd:
         endpoint = subprocess.check_output(
             ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
             text=True, timeout=15,
         ).strip()
         if not all(url.startswith(("unix://", "npipe://"))
                    for url in (endpoint, os.environ.get("DOCKER_HOST") or endpoint)):
-            parser.error("--mare and --factory require a local Docker socket")
+            parser.error("installed matches require a local Docker socket")
     local = build_local()
     with TemporaryDirectory(prefix="moon-live-") as work:
         guest = wsl_client(args.wsl) if args.wsl else linux_client(args.image)
         with guest as (remote, published_address, container):
-            if args.mare or args.factory:
-                opening = installed_start(Path(work), container, args.mare or args.factory,
-                                          args.factory is not None)
+            if wd:
+                opening = installed_start(Path(work), container, wd,
+                                          args.factory is not None, args.towers is not None)
             elif args.repair:
                 opening = repair_start(Path(work), container, remote)
             else:

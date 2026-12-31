@@ -1893,10 +1893,11 @@ fn commands_on(
                     .unit(unit)
                     .is_some_and(|u| u.player() == player && u.building() == Some(Building::Tower))
             {
-                return Err(format!(
-                    "Command {n}, small towers choose targets automatically. Use power {} on to enable fire",
-                    unit.get()
-                ));
+                let mut message = format!("Command {n}, small towers choose targets automatically");
+                if world.can_switch_power(unit) {
+                    message.push_str(&format!(". Use power {} on to enable fire", unit.get()));
+                }
+                return Err(message);
             }
             if e == moon2510::world::Error::Busy && world.builder_skirmish() {
                 match order {
@@ -2326,7 +2327,12 @@ fn draw_on(
             continue;
         }
         match u.production() {
-            None if u.building() == Some(Building::Tower) => writeln!(out, "Small tower")?,
+            None if u.building() == Some(Building::Tower) => {
+                if !world.can_switch_power(u.id()) {
+                    write!(out, "Auto fire  ")?;
+                }
+                writeln!(out, "Small tower")?;
+            }
             None if world.ed6_arrival(u) == Some(3) => writeln!(out, "Unarmed mission truck")?,
             None if world.lc10_scripted(u.id()) => writeln!(out, "ED ally   scripted orders")?,
             None if world.lc9_tech() == Some(u.id()) => writeln!(out, "Technician")?,
@@ -2565,6 +2571,13 @@ mod factory_design;
 mod fleet;
 #[cfg(test)]
 pub(crate) use fleet::{promoted_tank, repair_fleet, ship_fixture};
+
+#[cfg(test)]
+pub(crate) fn placed_towers() -> crate::Result<crate::Session> {
+    let data = crate::archive(std::env::var("MOON_WD")?)?;
+    let (mission, land) = data.mission("aegeansea")?;
+    Ok(crate::Deployment::read(land, &mission, &data.parameters()?, 12)?.start(2)?)
+}
 
 /// Move a landed aircraft over a friendly dual-purpose tank using ordinary
 /// lockstep turns. The two front ends can inspect the very same stack.
@@ -4661,6 +4674,32 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_placed_tower_has_no_manual_power_or_sale_instructions() -> crate::Result<()> {
+        let game = placed_towers()?;
+        let w = game.world();
+        let tower = w
+            .units()
+            .find(|u| u.building() == Some(Building::Tower))
+            .unwrap();
+        let owner = tower.player();
+        let target = w.units().find(|u| w.hostile(owner, u.player())).unwrap();
+        let manual = format!("attack {} {}", tower.id().get(), target.id().get());
+        let message = commands(w, owner, &manual).unwrap_err();
+        assert!(
+            message.contains("automatically") && !message.contains("power"),
+            "{message}"
+        );
+        let mut out = Vec::new();
+        read_turn(w, owner, &b"\n"[..], &mut out)?;
+        let help = String::from_utf8(out)?;
+        assert!(help.contains("Auto fire  Small tower"));
+        assert!(!help.contains("power UNIT") && !help.contains("sell UNIT"));
+        assert!(!help.contains("tower BUILDER_ID"));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
     fn installed_tower_help_placement_and_private_power_switch() -> crate::Result<()> {
         let data = crate::archive(std::env::var("MOON_WD")?)?;
         let (mission, land) = data.mission("Every Army")?;
@@ -4703,10 +4742,10 @@ mod tests {
         let id = tower.id();
         let enemy = w.units().find(|u| u.player() == Player(1)).unwrap().id();
         let manual = format!("attack {} {}", id.get(), enemy.get());
+        let message = commands(&w, owner, &manual).unwrap_err();
         assert!(
-            commands(&w, owner, &manual)
-                .unwrap_err()
-                .contains("automatically")
+            message.contains("automatically") && message.contains("power"),
+            "{message}"
         );
         for mode in ["off", "on"] {
             let input = format!("power {} {mode}", id.get());

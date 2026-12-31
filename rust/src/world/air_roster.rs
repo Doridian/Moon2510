@@ -176,7 +176,7 @@ impl World {
             return false;
         }
         // Generic deployments issue a contiguous prefix of profiled vehicles
-        // and factories. Only factories can add IDs, even if since destroyed.
+        // and structures. Only factories can add IDs, even if since destroyed.
         let mut producers = [false; 16];
         for factory in opening.units().filter(|u| u.is_factory()) {
             producers[usize::from(factory.player.0)] = true;
@@ -192,6 +192,7 @@ impl World {
             u.self_repair == placed.self_repair
                 && u.linked_guns == placed.linked_guns
                 && (u.is_factory()
+                    || self.placed_tower(u)
                     || matches!(
                         u.role,
                         Role::Vehicle {

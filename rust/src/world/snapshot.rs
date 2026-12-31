@@ -16,7 +16,7 @@ use crate::mesh::Footprint;
 
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x86";
+const VERSION: &[u8; 4] = b"M25\x87";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -1307,6 +1307,7 @@ impl World {
                 || u.construction()
                     .is_some_and(|(k, _, _)| k == Building::Tower))
                 && self.tower.is_none()
+                && !self.placed_tower(u)
                 || (u.is_harbor()
                     || u.construction()
                         .is_some_and(|(k, _, _)| k == Building::Harbor))

@@ -425,7 +425,7 @@ impl Archive {
     /// A v6 mission refers to a name in the Levels directory.
     pub fn mission(&self, name: &str) -> Result<(Mission, Land)> {
         let member = self.find(name, ".mis")?;
-        let mission = Mission::parse(&self.contents(member)?, Some(member.value))?;
+        let mission = Mission::from_member(&self.contents(member)?, member.value, &member.path)?;
         let level = match mission.land_ref() {
             LandRef::Name(stem) => self.find(&format!("Levels\\{stem}.lnd"), ".lnd")?,
             LandRef::Id(id) => self.by_id(*id, ".lnd")?,
