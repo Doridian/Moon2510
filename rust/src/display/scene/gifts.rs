@@ -29,8 +29,14 @@ impl Gift {
         self.available.min(100)
     }
 
-    pub(super) fn draw(&self, c: &mut Canvas, world: &World, player: Player) {
-        let (main, detail) = light::resource_rows(world, player);
+    pub(super) fn draw(
+        &self,
+        c: &mut Canvas,
+        world: &World,
+        player: Player,
+        grid: Option<&crate::terminal::PlacedGrid>,
+    ) {
+        let (main, detail) = light::resource_rows(world, player, grid);
         for (y, text, color) in [
             (5., main.as_str(), art::team(player)),
             (20., detail.trim(), PAPER),
@@ -155,7 +161,7 @@ mod tests {
         let before = state.game.save();
         let gift = panel(&app);
         assert_eq!(gift.to, Player(1));
-        gift.draw(&mut c, state.game.world(), state.player);
+        gift.draw(&mut c, state.game.world(), state.player, None);
         assert!(
             c.vertices
                 .iter()
@@ -222,7 +228,7 @@ mod tests {
         let panel = panel(&app);
         let render = |w: &World| {
             let mut c = Canvas::new(800, 500);
-            panel.draw(&mut c, w, Player(0));
+            panel.draw(&mut c, w, Player(0), None);
             c.vertices
                 .into_iter()
                 .map(|v| (v.pos, v.color))

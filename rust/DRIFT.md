@@ -2,13 +2,39 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 136. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 137. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## ED and UCS power networks at rules 137
+
+The [placed grid](src/world/grid/energy.rs) groups surviving generators
+and relays by owner and faction. It measures anchor distances using
+the longer axis plus half the shorter axis rounded down, as in
+[C++ building power](../src/building.cpp#L1213). Plants pool supply
+through links of ten tiles for ED or sixteen for UCS. A UCS reactor
+needs its original parent anchor and cannot extend coverage itself.
+The ED and UCS consumer radii are ten and eight tiles respectively.
+A tower in overlapping pools draws from the first connected pool
+with room. Rust gives priority by placement ID and rebuilds networks
+after casualties. C++ can retain a different order after reconnection.
+
+[Stock defenses](src/parameters/grid.rs) use one ED cannon or one,
+three or four identical UCS guns per site. Barrels share aim and
+cooldown. Each hit passes through armor separately. Real mesh masks
+are checked against the built-in rotations without making art files a
+simulation dependency. The owner sees grid status. Fixed placements
+have no construction, sale or power controls.
+
+Aegean Sea still omits 33 mixed ED towers and 18 artillery sites.
+There are eight supply centers on the map but no placed couriers.
+Rust omits the centers and their load, and tower belts still have
+unlimited ammunition. These differences can change combat outcomes,
+particularly after a power plant is destroyed.
 
 ## Preplaced LC defenses at rules 136
 
@@ -33,8 +59,8 @@ its mechanical reload and loses aim.
 Update 21 assigns demands of 10, 25 and 15 to LCBNE, LCBGA and LCBDE.
 The original archive has zero demand for LCBNE and LCBDE. That changes
 all ten guns on Mare Vaporum, which has no controllers. Skip standalone
-grid groups whose owners have no supported gun. Artillery, power plants
-for the other factions, heavy platforms and belt resupply remain open.
+grid groups whose owners have no supported gun. ED and UCS networks arrived
+in rules 137. Artillery and belt resupply remain open.
 
 ## Public skirmish defenses at rules 135
 

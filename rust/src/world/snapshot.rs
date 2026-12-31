@@ -8,15 +8,16 @@ use super::{
     AirDefense, AirWeapon, Beam, Effect, Flight, IonSpeed, Layer, RocketKind, Travel, VehicleKind,
 };
 use super::{
-    Building, CARGO_CAPACITY, Combat, Error, MAX_WAYPOINTS, Magazine, Order, Plan, Player, Pos,
-    Product, Recipe, Role, Route, Scenario, Shield, Split, Unit, UnitId, Weapon, World,
+    Building, CARGO_CAPACITY, Combat, Error, GridKind, GridSite, MAX_WAYPOINTS, Magazine, Order,
+    Plan, Player, Pos, Product, Recipe, Role, Route, Scenario, Shield, Split, Unit, UnitId, Weapon,
+    World,
 };
 use crate::land::Land;
 use crate::mesh::Footprint;
 
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x88";
+const VERSION: &[u8; 4] = b"M25\x89";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -43,6 +44,22 @@ const VEHICLE: u8 = 8;
 const AMPHIBIOUS: u8 = 32;
 const SHIP: u8 = 64;
 const ELECTRONICS: u8 = 128;
+
+impl GridKind {
+    pub(crate) fn decode(tag: u8) -> Option<Self> {
+        Some(match tag {
+            0 => Self::EdPlant,
+            1 => Self::EdTower,
+            2 => Self::UcsPlant,
+            3 => Self::UcsReactor,
+            4 => Self::UcsRelay,
+            5 => Self::UcsTower,
+            6 => Self::UcsTriple,
+            7 => Self::UcsQuad,
+            _ => return None,
+        })
+    }
+}
 
 impl World {
     /// Little endian, ascending unit ID. Order tags are local to the snapshot
@@ -186,6 +203,16 @@ impl World {
                     };
                     bytes.extend([tag, *reload, *cargo]);
                     *order
+                }
+                Role::Grid(site, reload) => {
+                    bytes.push(11);
+                    bytes.extend(site.footprint.raw().to_le_bytes());
+                    bytes.extend([site.kind as u8, *reload, u8::from(site.parent.is_some())]);
+                    if let Some(parent) = site.parent {
+                        bytes.extend(parent.x.to_le_bytes());
+                        bytes.extend(parent.y.to_le_bytes());
+                    }
+                    continue;
                 }
                 Role::Lc(site, state) => {
                     bytes.push(8);
@@ -730,7 +757,7 @@ impl World {
                 || bit & world.participants == 0
                 || !unit
                     .combat
-                    .valid_placed(!matches!(unit.role, Role::Vehicle { .. } | Role::Lc(..) | Role::Building(Building::Tower, _)))
+                    .valid_placed(!matches!(unit.role, Role::Vehicle { .. } | Role::Lc(..) | Role::Grid(..) | Role::Building(Building::Tower, _)))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
                 || unit.self_repair != 0 && !unit.accepts_repair(unit.self_repair)
                 || unit.linked_guns != 1 && !unit.accepts_linked_guns(unit.linked_guns)
@@ -2111,6 +2138,21 @@ impl Reader<'_> {
                         site,
                     }
                 }
+                [11] => {
+                    let footprint = Footprint::decode(u32::from_le_bytes(self.take()?))
+                        .map_err(|_| Error::InvalidSnapshot)?;
+                    let [tag, reload] = self.take()?;
+                    let site = GridSite {
+                        footprint,
+                        kind: GridKind::decode(tag).ok_or(Error::InvalidSnapshot)?,
+                        parent: if self.flag()? {
+                            Some(self.pos()?)
+                        } else {
+                            None
+                        },
+                    };
+                    Role::Grid(site, reload)
+                }
                 [8] => {
                     let footprint = Footprint::decode(u32::from_le_bytes(self.take()?))
                         .map_err(|_| Error::InvalidSnapshot)?;
@@ -2283,6 +2325,9 @@ pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
         bytes.push(u8::from(spec.recovers));
     }
 }
+
+#[cfg(test)]
+mod grid_tests;
 
 #[cfg(test)]
 mod kills_tests;

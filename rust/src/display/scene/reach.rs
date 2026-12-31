@@ -10,7 +10,7 @@ impl View {
         if unit.player() != player
             || unit.layer() != self.layer
             || !matches!(unit.building(), None | Some(Building::Tower))
-                && (world.lc() || unit.lc_kind() != Some(0))
+                && (world.lc() || !crate::terminal::fixed_defense(unit))
         {
             return;
         }
@@ -20,7 +20,7 @@ impl View {
             return;
         }
         // The nearest occupied cell fires, which can be several cells
-        // away from the anchor of an LC defense.
+        // away from the anchor of a fixed defense.
         let mut min = unit.pos();
         let mut max = min;
         for p in unit.tiles() {

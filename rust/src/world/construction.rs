@@ -241,7 +241,7 @@ impl Unit {
     pub fn building(&self) -> Option<Building> {
         match self.role {
             Role::Producer(kind, ..) | Role::Building(kind, _) => Some(kind),
-            Role::Outpost { .. } => Some(Building::Base),
+            Role::Outpost { .. } | Role::Grid(..) => Some(Building::Base),
             Role::Lc(site, _) => Some(match site.kind {
                 33 => Building::Factory,
                 2 => Building::PowerPlant,
@@ -667,6 +667,9 @@ impl World {
         if self.lc() {
             return self.lc_power().0.contains(&id);
         }
+        if unit.grid_kind().is_some() {
+            return self.grid_power().contains(&id);
+        }
         if self.generic_skirmish() && unit.lc_kind().is_some() {
             return self.lc_grid_for(unit.player).0.contains(&id);
         }
@@ -1041,7 +1044,7 @@ impl World {
             self.validate_training()?;
         } else if self
             .units()
-            .any(|u| u.is_outpost() && !self.placed_lc_site(u))
+            .any(|u| u.is_outpost() && !self.placed_lc_site(u) && !self.placed_grid_site(u))
         {
             return Err(Error::InvalidSnapshot);
         }
@@ -1192,6 +1195,7 @@ impl World {
                         && !unit.is_factory()
                         && !self.placed_tower(unit)
                         && !self.placed_lc_site(unit)
+                        && !self.placed_grid_site(unit)
                 {
                     return Err(Error::InvalidSnapshot);
                 }

@@ -163,6 +163,14 @@ impl World {
                 return Err(Error::InvalidSnapshot);
             }
         }
+        // A reactor may reference another site's anchor. Check the grid
+        // only once every footprint is safe to iterate.
+        if self
+            .units()
+            .any(|u| u.grid_site().is_some() && !self.placed_grid_site(u))
+        {
+            return Err(Error::InvalidSnapshot);
+        }
         Ok(())
     }
 }

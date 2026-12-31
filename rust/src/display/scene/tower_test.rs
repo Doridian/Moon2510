@@ -111,6 +111,67 @@ fn installed_builder_places_repeated_towers_and_inspects_the_shared_gun() -> cra
 
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_grid_uses_the_owners_power_and_weapon_reach() -> crate::Result<()> {
+    let mut state = client().state.unwrap();
+    state.game = crate::terminal::placed_solar_fixture()?;
+    let power = state.game.world().grid_power();
+    let mut app = App::new(state);
+    for (kind, powered) in [
+        (GridKind::EdTower, true),
+        (GridKind::UcsPlant, true),
+        (GridKind::UcsTriple, false),
+    ] {
+        let site = app
+            .state
+            .as_ref()
+            .unwrap()
+            .game
+            .world()
+            .units()
+            .find(|u| u.grid_kind() == Some(kind) && power.contains(&u.id()) == powered)
+            .unwrap();
+        let id = site.id();
+        let owner = site.player();
+        app.selected = [id].into();
+        app.camera.focus = symbol(site).0;
+        for viewer in [owner, Player(2)] {
+            app.state.as_mut().unwrap().player = viewer;
+            let state = app.state.as_ref().unwrap();
+            let world = app.visible_world(state);
+            let site = world.unit(id).unwrap();
+            assert!(app.power_switch(state).is_none() && app.sale_control(state).is_none());
+            let resources = crate::display::light::resources(world, viewer);
+            assert_eq!(resources.contains("GRID "), viewer == owner, "{resources}");
+            let mut c = Canvas::new(1200, 740);
+            let view = app.board_view(&c, world);
+            view.weapon_reach(&mut c, world, viewer, site);
+            assert_eq!(!c.vertices.is_empty(), viewer == owner && kind.guns() != 0);
+            c.vertices.clear();
+            app.frame(&mut c, state);
+            let mut details = selected_text(world, Some(id), None);
+            assert!(
+                details.contains(crate::terminal::grid_site_name(kind)),
+                "{details}"
+            );
+            details.push_str(if powered { "  POWERED" } else { "  OFFLINE" });
+            let offset = if kind.guns() == 0 { 19. } else { 8. };
+            let scale = (600. / (9. * details.len() as f32)).min(1.65);
+            let mut expected = Canvas::new(1200, 740);
+            expected.text(24., c.h - BOTTOM + offset, &details, scale, PAPER);
+            let present = c.vertices.windows(expected.vertices.len()).any(|vertices| {
+                vertices
+                    .iter()
+                    .zip(&expected.vertices)
+                    .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+            });
+            assert_eq!(present, viewer == owner, "{viewer:?} {details}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
 fn installed_solar_grid_keeps_harvesting_and_owner_only_battery_details() -> crate::Result<()> {
     let mut state = client().state.unwrap();
     state.game = crate::terminal::placed_solar_fixture()?;

@@ -2,8 +2,8 @@
 use moon2510::mission::Layer;
 use moon2510::turns::ORDERS_PER_MACHINE;
 use moon2510::world::{
-    Building, Command, FireObstruction, FlightPhase, MAX_WAYPOINTS, Orbital, Player, Pos, Unit,
-    UnitId, World,
+    Building, Command, FireObstruction, FlightPhase, GridKind, MAX_WAYPOINTS, Orbital, Player, Pos,
+    Unit, UnitId, World,
 };
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
@@ -103,7 +103,11 @@ pub(crate) fn flight_status(unit: &Unit) -> Option<String> {
     Some(format!("{phase} ALT {}/8", unit.altitude()))
 }
 
-pub(crate) fn air_weapons(unit: &Unit) -> Option<String> {
+pub(crate) fn weapon_label(unit: &Unit) -> Option<String> {
+    if let Some(kind) = unit.grid_kind() {
+        let damage = unit.weapon_damage()?;
+        return Some(format!("{}x{damage} DMG R{}", kind.guns(), unit.range()));
+    }
     if let Some(damage) = unit.anti_air_damage() {
         let range = unit.anti_air_range()?;
         let role = if unit.shared_anti_air() {
@@ -368,6 +372,17 @@ pub(crate) fn rank_status(unit: &Unit, viewer: Player) -> Option<String> {
 pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
     if unit.player() != viewer {
         return None;
+    }
+    if let Some(kind) = unit.grid_kind().filter(|k| k.guns() != 0) {
+        let targets = if kind.ed() { "GROUND" } else { "GROUND + AIR" };
+        let mut line = format!("AUTO {targets}   {} PWR", kind.demand());
+        if let ticks @ 1.. = unit.reload_ticks() {
+            line.push_str(&format!("   RELOAD {ticks}T"));
+        }
+        if let ticks @ 1.. = unit.fire_check_ticks() {
+            line.push_str(&format!("   AIM HOLD {ticks}T"));
+        }
+        return Some(line);
     }
     let reload = unit.anti_air_reload()?;
     // The first line already shows the shared magazine. Only a separate
@@ -1029,6 +1044,57 @@ pub(crate) fn lc_site_name(kind: i32) -> &'static str {
         33 => "FACTORY",
         _ => "INSTALLATION",
     }
+}
+
+pub(crate) fn grid_site_name(kind: GridKind) -> &'static str {
+    match kind {
+        GridKind::EdPlant => "ED POWER PLANT",
+        GridKind::EdTower => "ED TOWER",
+        GridKind::UcsPlant => "UCS POWER PLANT",
+        GridKind::UcsReactor => "UCS REACTOR",
+        GridKind::UcsRelay => "UCS RELAY",
+        GridKind::UcsTower => "UCS TOWER",
+        GridKind::UcsTriple => "UCS TRIPLE TOWER",
+        GridKind::UcsQuad => "UCS QUAD TOWER",
+    }
+}
+
+pub(crate) fn fixed_defense(unit: &Unit) -> bool {
+    unit.lc_kind() == Some(0) || unit.grid_kind().is_some_and(|k| k.guns() != 0)
+}
+
+pub(crate) struct PlacedGrid {
+    player: Player,
+    powered: std::collections::BTreeSet<UnitId>,
+    pub(crate) active: u64,
+    pub(crate) guns: u64,
+}
+
+impl PlacedGrid {
+    pub(crate) fn power_for(&self, unit: &Unit) -> Option<bool> {
+        (self.player == unit.player() && unit.grid_kind().is_some())
+            .then(|| self.powered.contains(&unit.id()))
+    }
+}
+
+/// Resolve the grid once for the whole roster. Count barrels belonging
+/// to this player only, even when allies share vision.
+pub(crate) fn placed_grid(world: &World, player: Player) -> Option<PlacedGrid> {
+    let mut grid = None;
+    for u in world.units().filter(|u| u.player() == player) {
+        let Some(kind) = u.grid_kind() else { continue };
+        let stats = grid.get_or_insert_with(|| PlacedGrid {
+            player,
+            powered: world.grid_power(),
+            active: 0,
+            guns: 0,
+        });
+        stats.guns += u64::from(kind.guns());
+        if stats.powered.contains(&u.id()) {
+            stats.active += u64::from(kind.guns());
+        }
+    }
+    grid
 }
 
 /// Placed solar installations have independent grids, even for allies.
@@ -1913,7 +1979,7 @@ fn commands_on(
                 && !world.lc()
                 && preview
                     .unit(unit)
-                    .is_some_and(|u| u.player() == player && u.lc_kind() == Some(0))
+                    .is_some_and(|u| u.player() == player && fixed_defense(u))
             {
                 return Err(format!(
                     "Command {n}, powered defense towers choose targets automatically"
@@ -2132,6 +2198,16 @@ fn draw_on(
         )?;
     }
     team_roster(world, player, out)?;
+    let grid = placed_grid(world, player);
+    if let Some(summary) = &grid
+        && summary.guns > 0
+    {
+        writeln!(
+            out,
+            "Grid guns powered {}/{}    Powered towers fire automatically.",
+            summary.active, summary.guns
+        )?;
+    }
     writeln!(
         out,
         "a/A P0, b/B P1, ...    Uppercase buildings    ~ water  # border  + ore"
@@ -2224,7 +2300,8 @@ fn draw_on(
         }
         // Keep supply missions and shared anti-air magazines owner-only.
         if details
-            && (u.player() == player || !(world.ed7() || world.ed10() || u.shared_anti_air()))
+            && (u.player() == player
+                || !(world.ed7() || world.ed10() || u.shared_anti_air() || u.grid_kind().is_some()))
             && let Some((rounds, capacity)) = u.ammo()
         {
             write!(out, "Ammo {rounds}/{capacity}  ")?;
@@ -2238,7 +2315,7 @@ fn draw_on(
         if u.player() == player && u.ion_weapon() {
             write!(out, "{ION_GUN}  ")?;
         }
-        if let Some(weapon) = air_weapons(u) {
+        if let Some(weapon) = weapon_label(u) {
             write!(out, "{weapon}  ")?;
         }
         if let Some(status) = aa_status(u, player) {
@@ -2349,6 +2426,15 @@ fn draw_on(
                 world.step_ticks(u),
                 world.diagonal_ticks(u)
             )?;
+        }
+        if let Some(kind) = u.grid_kind() {
+            write!(out, "{}", grid_site_name(kind))?;
+            if let Some(powered) = grid.as_ref().and_then(|g| g.power_for(u)) {
+                let status = if powered { "powered" } else { "offline" };
+                write!(out, " {status}")?;
+            }
+            writeln!(out)?;
+            continue;
         }
         if let Some(kind) = u.lc_kind()
             && (!details || !world.lc() && u.player() != player)
@@ -4728,6 +4814,85 @@ mod tests {
                 .unwrap_err()
                 .contains("installed builder")
         );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_placed_grid_distinguishes_power_and_automatic_targets() -> crate::Result<()> {
+        let game = placed_solar_fixture()?;
+        let world = game.world();
+        let power = world.grid_power();
+        let ed = world
+            .units()
+            .find(|u| u.grid_kind() == Some(GridKind::EdTower))
+            .unwrap();
+        let ucs = world
+            .units()
+            .find(|u| u.grid_kind() == Some(GridKind::UcsTriple) && !power.contains(&u.id()))
+            .unwrap();
+        for gun in [ed, ucs] {
+            let target = world
+                .units()
+                .find(|u| world.hostile(gun.player(), u.player()))
+                .unwrap();
+            let attack = format!("attack {} {}", gun.id().get(), target.id().get());
+            assert!(
+                commands(world, gun.player(), &attack)
+                    .unwrap_err()
+                    .contains("automatically")
+            );
+        }
+        for viewer in world.players() {
+            let rows = roster(world, viewer)?;
+            for (gun, barrels, targets, status) in [
+                (ed, 1, "AUTO GROUND   ", "ED TOWER powered"),
+                (ucs, 3, "AUTO GROUND + AIR", "UCS TRIPLE TOWER offline"),
+            ] {
+                let id = gun.id().get().to_string();
+                let row = rows
+                    .lines()
+                    .find(|row| row.split_whitespace().next() == Some(id.as_str()))
+                    .unwrap();
+                assert!(
+                    row.contains(&format!("{barrels}x{} DMG", gun.weapon_damage().unwrap())),
+                    "{row}"
+                );
+                assert_eq!(row.contains(targets), gun.player() == viewer, "{row}");
+                assert_eq!(row.contains(status), gun.player() == viewer, "{row}");
+                assert!(!row.contains("Power switch") && !row.contains("Sale value"));
+            }
+            assert!(rows.contains("ED POWER PLANT") && rows.contains("UCS POWER PLANT"));
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_isolated_grid_counts_each_barrel_for_its_owner() -> crate::Result<()> {
+        let data = crate::archive(std::env::var("MOON_WD")?)?;
+        let (mission, land) = data.mission("marevaporum")?;
+        let placement = crate::Deployment::read(land, &mission, &data.parameters()?, 12)?;
+        let players = u8::try_from(placement.slots().len())?;
+        let game = placement.start(players)?;
+        let world = game.world();
+        assert_eq!(world.units().count(), 46);
+        let mut owners = 0;
+        for viewer in world.players() {
+            let mut out = Vec::new();
+            draw(world, viewer, &mut out)?;
+            let text = String::from_utf8(out)?;
+            let has_grid = world
+                .units()
+                .any(|u| u.player() == viewer && u.grid_kind().is_some());
+            assert_eq!(text.contains("Grid guns powered 0/6"), has_grid);
+            assert_eq!(
+                text.matches("UCS TRIPLE TOWER offline").count(),
+                if has_grid { 2 } else { 0 }
+            );
+            owners += usize::from(has_grid);
+        }
+        assert_eq!(owners, 2);
         Ok(())
     }
 

@@ -164,7 +164,7 @@ impl Unit {
     /// Mechanical countdown. It decrements before the next firing check.
     pub fn reload_ticks(&self) -> u8 {
         match &self.role {
-            Role::Vehicle { reload, .. } => *reload,
+            Role::Vehicle { reload, .. } | Role::Grid(_, reload) => *reload,
             Role::Lc(_, state) => state.reload,
             Role::Building(Building::Tower, _) => self.tower_reload,
             _ => 0,
@@ -394,7 +394,7 @@ impl World {
             {
                 tower_start
             }
-            Role::Lc(..) if self.generic_skirmish() => {
+            Role::Lc(..) | Role::Grid(..) if self.generic_skirmish() => {
                 if !self.hostile(u.player, target.player) || !u.can_attack(target) {
                     return false;
                 }

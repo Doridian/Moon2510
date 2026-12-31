@@ -10,6 +10,9 @@ pub(crate) use ammo::Magazine;
 mod conquest;
 pub(crate) use conquest::ConquestKit;
 mod construction;
+mod grid;
+pub use grid::GridKind;
+pub(crate) use grid::GridSite;
 #[cfg(test)]
 mod tower_test;
 pub use construction::{Building, FactoryProfile, PlantLoad, PowerGrid};
@@ -342,6 +345,7 @@ enum Role {
     },
     Producer(Building, Production, Footprint),
     Lc(LcSite, lc::PlantState),
+    Grid(GridSite, u8),
     Outpost {
         dormant: bool,
         footprint: crate::mesh::Footprint,
@@ -357,9 +361,11 @@ impl Role {
     fn max_hp(&self) -> u16 {
         match self {
             Self::Vehicle { .. } | Self::Builder { .. } => VEHICLE_HP,
-            Self::Lc(..) | Self::Producer(..) | Self::Building(..) | Self::Outpost { .. } => {
-                FACTORY_HP
-            }
+            Self::Grid(..)
+            | Self::Lc(..)
+            | Self::Producer(..)
+            | Self::Building(..)
+            | Self::Outpost { .. } => FACTORY_HP,
         }
     }
 }
@@ -698,9 +704,11 @@ impl Unit {
     fn order(&self) -> Order {
         match self.role {
             Role::Vehicle { order, .. } | Role::Builder { order, .. } => order,
-            Role::Lc(..) | Role::Producer(..) | Role::Building(..) | Role::Outpost { .. } => {
-                Order::Idle
-            }
+            Role::Grid(..)
+            | Role::Lc(..)
+            | Role::Producer(..)
+            | Role::Building(..)
+            | Role::Outpost { .. } => Order::Idle,
         }
     }
 
@@ -1617,9 +1625,12 @@ impl World {
         }
         let floor = self.ambient_temperature(combat.max_temperature);
         let placed = self.units.get_mut(&unit).ok_or(Error::UnknownUnit)?;
-        if !combat.valid(!matches!(placed.role, Role::Vehicle { .. } | Role::Lc(..)))
-            || placed.building().is_some() && combat.travel != Travel::Instant
+        if !combat.valid(!matches!(
+            placed.role,
+            Role::Vehicle { .. } | Role::Lc(..) | Role::Grid(..)
+        )) || placed.building().is_some() && combat.travel != Travel::Instant
             || matches!(placed.role,Role::Lc(site,_) if !site.valid(combat))
+            || matches!(placed.role,Role::Grid(site,_) if !site.valid(combat))
         {
             return Err(Error::InvalidProfile);
         }
@@ -2006,9 +2017,14 @@ impl World {
         }
         // Fixed defenses can finish the battle even with no mobile
         // units and no credits left for a new factory order.
+        let mut grid = None;
         if self.generic_skirmish()
             && self.units().any(|u| {
                 (u.building() == Some(Building::Tower)
+                    || u.grid_kind().is_some_and(|k| k.guns() != 0)
+                        && grid
+                            .get_or_insert_with(|| self.grid_power())
+                            .contains(&u.id)
                     || u.lc_guns() != 0 && self.can_power_lc_tower(u))
                     && self.tower_can_engage(u)
             })
@@ -2220,7 +2236,9 @@ impl World {
         let mut auxiliary_shots = BTreeSet::new();
         let mut checks = BTreeMap::new();
         let powered = if self.generic_skirmish() {
-            Some(self.placed_lc_power())
+            let mut sites = self.placed_lc_power();
+            sites.extend(self.grid_power());
+            Some(sites)
         } else {
             (self.scenario == Scenario::Lc && self.tick >= 94).then(|| self.lc_power().0)
         };
@@ -2242,6 +2260,19 @@ impl World {
                         continue;
                     };
                     (target, unit.pos, 1)
+                }
+                Role::Grid(site, _)
+                    if site.kind.guns() > 0
+                        && powered.as_ref().is_some_and(|p| p.contains(&id)) =>
+                {
+                    let Some(target) = self.advance_target(unit) else {
+                        continue;
+                    };
+                    (
+                        target,
+                        unit.closest_tile(self.units[&target].pos),
+                        site.kind.guns(),
+                    )
                 }
                 Role::Lc(site, _)
                     if site.guns > 0 && powered.as_ref().is_some_and(|p| p.contains(&id)) =>
@@ -2517,7 +2548,9 @@ impl World {
             }
             let delay = unit.fire_delay();
             let reload = match &mut unit.role {
-                Role::Vehicle { reload, .. } | Role::Lc(_, lc::PlantState { reload, .. }) => reload,
+                Role::Vehicle { reload, .. }
+                | Role::Grid(_, reload)
+                | Role::Lc(_, lc::PlantState { reload, .. }) => reload,
                 // Switching off drops aim but does not reset the mechanical timer.
                 Role::Building(Building::Tower, _) => &mut unit.tower_reload,
                 _ => return true,

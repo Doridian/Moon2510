@@ -191,8 +191,10 @@ impl World {
             let placed = &opening.units[&u.id];
             u.self_repair == placed.self_repair
                 && u.linked_guns == placed.linked_guns
+                && u.grid_site() == placed.grid_site()
                 && (u.is_factory()
                     || self.placed_tower(u)
+                    || self.placed_grid_site(u)
                     || self.placed_lc_site(u)
                         && matches!((&u.role,&placed.role),(Role::Lc(a,_),Role::Lc(b,_)) if a==b)
                     || matches!(

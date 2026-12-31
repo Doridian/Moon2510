@@ -819,7 +819,7 @@ impl App {
             && let Some(unit) = self.single()
         {
             let selected = world.unit(unit).ok_or("Selected unit unavailable")?;
-            if selected.lc_kind().is_some() && selected.anti_air_damage().is_some() {
+            if crate::terminal::fixed_defense(selected) {
                 return Err("This defense fires automatically while powered".into());
             }
             let command = if let Some(building) = self.placing {

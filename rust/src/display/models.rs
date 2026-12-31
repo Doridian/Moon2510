@@ -771,7 +771,8 @@ impl Models {
         let mut fitted = BTreeMap::new();
         for (id, angle) in bearings {
             let Some(unit) = world.unit(id) else { continue };
-            let tower = unit.building() == Some(Building::Tower) || unit.lc_kind() == Some(0);
+            let tower =
+                unit.building() == Some(Building::Tower) || crate::terminal::fixed_defense(unit);
             if !unit.is_factory() {
                 self.opening.insert(id, angle);
             }

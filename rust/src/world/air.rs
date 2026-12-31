@@ -164,6 +164,9 @@ impl Unit {
         if w.effect.air_only() && self.air.weapon == AirWeapon::Shared {
             return false;
         }
+        if let Role::Grid(site, _) = self.role {
+            return !site.kind.ed() && site.kind.guns() > 0 && self.air.weapon == AirWeapon::Shared;
+        }
         if let Role::Lc(site, _) = self.role {
             return site.guns > 0
                 && self.air.weapon == AirWeapon::Shared
@@ -197,8 +200,15 @@ impl World {
         let mut aircraft = 0u16;
         let mut guns = 0u16;
         let mut producer = false;
+        let mut grid = None;
         for u in self.units() {
-            if u.electronics_permanent() || u.lc_guns() != 0 && !self.can_power_lc_tower(u) {
+            if u.grid_kind().is_some_and(|k| k.guns() != 0)
+                && !grid
+                    .get_or_insert_with(|| self.grid_power())
+                    .contains(&u.id)
+                || u.electronics_permanent()
+                || u.lc_guns() != 0 && !self.can_power_lc_tower(u)
+            {
                 continue;
             }
             if u.can_attack_ground() && !u.ion_weapon() {

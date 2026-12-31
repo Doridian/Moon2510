@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 131 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52863950881) at `25e1b6d9` including comparison. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 135 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52869456538) at `1d66e73f` including all 431 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain and optional live combat sounds. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 136, world snapshot 136, save format 3 and TCP protocol 10 are in use.
+Rules 137, world snapshot 137, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,30 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### ED and UCS power networks at rules 137
+
+- [Public deployment](src/deployment/tower_test.rs) keeps the first
+  386 IDs on Aegean Sea and appends 189 defenses and 78 grid sites.
+  The four-player opening has 653 units. The UCS triple at (147, 194)
+  and single gun at (148, 196) are out of reach. The other 265 new
+  sites have power. Mare Vaporum adds four unpowered triples for 46 units.
+- [Network tests](src/world/grid/energy.rs) cover overlapping ED
+  coverage, pooled supply, relay loss and attached reactors. The
+  [interchange case](src/world/grid/tests.rs) destroys a relay while
+  the quad gun reloads, restores at tick ten and checks the outage
+  through tick 35. The four hits round independently against armor.
+- [Client checks](src/display/scene/tower_test.rs) exercise ownership,
+  muzzle positions, target classes and the two isolated UCS guns.
+  Use `--camera 151 199 2` with perspective 3 to inspect that network.
+- Mac and Linux ARM64 matched through two host changes on each of
+  two four-player runs. Base archives ran through tick 310. The
+  Update 21 night run spanned ticks 7,300 to 7,610 and drew 353,400
+  power-ticks from the three LC batteries.
+- Mac passed strict Clippy, 1,260 headless tests, 620 graphical tests,
+  22 Metal checks, nine screenshot checks, 31 installed client checks,
+  six installed joins and 188 installed library checks. The local
+  comparison set contains 439 files.
 
 ### LC solar grids in skirmishes at rules 136
 

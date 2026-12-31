@@ -83,13 +83,19 @@ pub(super) fn heat_glow(owner: Player, viewer: Player, temperature: Option<(u16,
     f32::from(heat - 3 * quarter) / f32::from(quarter)
 }
 
+#[cfg(test)]
 pub(super) fn resources(world: &World, player: Player) -> String {
-    let (mut line, detail) = resource_rows(world, player);
+    let grid = crate::terminal::placed_grid(world, player);
+    let (mut line, detail) = resource_rows(world, player, grid.as_ref());
     line.push_str(&detail);
     line
 }
 
-pub(super) fn resource_rows(world: &World, player: Player) -> (String, String) {
+pub(super) fn resource_rows(
+    world: &World,
+    player: Player,
+    grid: Option<&crate::terminal::PlacedGrid>,
+) -> (String, String) {
     let time = if world.night() { "NIGHT" } else { "DAY" };
     let mut main = format!("{time}  P{}  {}CR", player.0, world.credits(player));
     let mut line = String::new();
@@ -116,6 +122,11 @@ pub(super) fn resource_rows(world: &World, player: Player) -> (String, String) {
         } else {
             line.push_str(&format!("  {power} SPARE POWER"));
         }
+    }
+    if let Some(grid) = grid
+        && grid.guns != 0
+    {
+        line.push_str(&format!("  GRID {}/{} GUNS", grid.active, grid.guns));
     }
     (main, line)
 }

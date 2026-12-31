@@ -16,7 +16,7 @@ use super::{
     Canvas,
     facing::{Facing, SIN},
 };
-use moon2510::world::{Building, Player, Unit, World};
+use moon2510::world::{Building, GridKind, Player, Unit, World};
 
 const INK: u32 = 0x09171e;
 pub(super) const SHIELD: u32 = 0x55bbff;
@@ -117,8 +117,13 @@ pub(super) fn vehicle_muzzle(center: [f32; 2], size: f32, facing: Facing) -> [f3
     ]
 }
 
-// Paired gun sockets are fixed to the foundation. Both barrels use the
-// current aim and the same scale for drawing and projectile flashes.
+fn site_guns(unit: &Unit) -> u8 {
+    unit.grid_kind()
+        .map_or_else(|| unit.lc_guns(), GridKind::guns)
+}
+
+// Sockets are fixed to the foundation. Drawing and firing use the same
+// socket order, while all barrels follow the current turret bearing.
 fn tower_socket(
     center: [f32; 2],
     size: f32,
@@ -128,6 +133,26 @@ fn tower_socket(
 ) -> ([f32; 2], f32) {
     if guns < 2 {
         return (center, size);
+    }
+    if guns >= 3 {
+        // The UCS heavy tower has a raised center gun and two wings.
+        // The fort's four slots run in diagonal pairs across the roof.
+        let ([ahead, side], scale) = if guns == 3 {
+            ([[3.5, 0.], [-2.5, 7.], [-2.5, -7.]][ordinal % 3], 0.46)
+        } else {
+            (
+                [[-5., -5.], [5., 5.], [5., -5.], [-5., 5.]][ordinal % 4],
+                0.48,
+            )
+        };
+        let [x, y] = projected_step(size / 32., hull);
+        return (
+            [
+                center[0] + ahead * x - side * y,
+                center[1] + ahead * y + side * x,
+            ],
+            size * scale,
+        );
     }
     let side = if ordinal.is_multiple_of(2) { -1. } else { 1. };
     let d = projected_step(size * 6. / 32., hull + std::f32::consts::FRAC_PI_2);
@@ -141,7 +166,7 @@ pub(super) fn lc_muzzle(
     facing: Facing,
     ordinal: usize,
 ) -> Option<[f32; 2]> {
-    let guns = unit.lc_guns();
+    let guns = site_guns(unit);
     let (socket, size) = tower_socket(center, size, facing.hull, guns, ordinal);
     (guns > 0).then(|| vehicle_muzzle(socket, size, facing))
 }
@@ -421,6 +446,19 @@ impl Sprite<'_> {
                 self.box_at(x, y, 6, 2, 0x6dafe1);
             }
         }
+    }
+
+    fn relay(&mut self, color: u32) {
+        // A narrow pylon with a split crossarm, distinct from generators.
+        self.box_at(5, 22, 22, 7, INK);
+        self.box_at(7, 24, 18, 3, color);
+        self.face([8, 23], [16, 3], [24, 23], INK);
+        self.box_at(3, 8, 26, 7, INK);
+        for x in [5, 21] {
+            self.box_at(x, 10, 6, 3, color);
+            self.box_at(x + 1, 15, 4, 3, 0x92dbff);
+        }
+        self.bolt();
     }
 
     fn battery(&mut self, color: u32) {
@@ -817,6 +855,8 @@ pub(super) struct UnitStyle {
     pub recently_hit: bool,
     pub modeled: bool,
     pub facing: Option<Facing>,
+    // Resolve the owner's fixed network once per displayed board.
+    pub grid_power: Option<bool>,
 }
 
 pub(super) fn unit(
@@ -847,14 +887,18 @@ pub(super) fn unit(
             || unit.is_outpost() && world.supply_depots().contains(&unit.id()));
     if !modeled {
         let color = unit_color(unit);
+        let guns = site_guns(unit);
         match unit.building().filter(|_| size >= 48.) {
-            _ if unit.lc_guns() > 0 => {
+            _ if guns > 0 => {
                 if size < 16. {
                     icon.small_building(color, Building::Tower);
                 } else {
-                    icon.tower(color, facing.unwrap_or_default(), unit.lc_guns());
+                    icon.tower(color, facing.unwrap_or_default(), guns);
                 }
             }
+            _ if unit.grid_kind() == Some(GridKind::UcsRelay) => icon.relay(color),
+            _ if unit.grid_kind() == Some(GridKind::UcsReactor) => icon.generator(color),
+            _ if unit.grid_kind().is_some() => icon.power_plant(color),
             _ if unit.lc_kind() == Some(23) => icon.solar_panel(color),
             _ if unit.lc_kind() == Some(4) => icon.battery(color),
             Some(Building::Base) => icon.command_base(color, world.tick()),
@@ -904,16 +948,16 @@ pub(super) fn unit(
             (size * 0.15).clamp(2., 6.),
         );
     }
-    // Placed solar grids and depot power stay private even in clear vision.
+    // Placed grid power stays private even in clear vision.
     let solar = unit.lc_kind().is_some() && !world.lc();
-    if !details || solar && !own {
+    if !details || (solar || unit.grid_kind().is_some()) && !own {
         return;
     }
     let no_power = unit
         .building()
         .is_some_and(|kind| kind != Building::PowerPlant)
         && (!solar || unit.lc_guns() > 0)
-        && !world.powered(unit.id());
+        && !style.grid_power.unwrap_or_else(|| world.powered(unit.id()));
     // Clear sight can expose an outage, but only the owner sees the
     // switch setting, including whether a plant was turned off.
     if own && world.can_switch_power(unit.id()) && !world.power_enabled(unit.id()) {
@@ -1155,6 +1199,29 @@ mod tests {
         resumed.issue(OWNER, Command::CancelProduction { unit: site })?;
         assert_eq!(signal(&resumed, OWNER), [0.; 4]);
         Ok(())
+    }
+
+    #[test]
+    fn triple_and_quad_guns_have_distinct_sockets_inside_the_footing() {
+        for guns in [3, 4] {
+            for turn in 0..4 {
+                let hull = turn as f32 * FRAC_PI_2;
+                let socket = |i| tower_socket([0.; 2], 32., hull, guns, i);
+                let n = usize::from(guns);
+                for i in 0..n {
+                    let (at, size) = socket(i);
+                    assert_eq!(socket(i + n), (at, size));
+                    for j in 0..i {
+                        assert_ne!(socket(j).0, at);
+                    }
+                    for step in 0..8 {
+                        let turret = step as f32 * FRAC_PI_2 / 2.;
+                        let tip = vehicle_muzzle(at, size, Facing { hull, turret });
+                        assert!(tip.iter().all(|v| v.abs() < 16.));
+                    }
+                }
+            }
+        }
     }
 
     #[test]
@@ -1653,6 +1720,7 @@ mod tests {
                         recently_hit,
                         modeled,
                         facing: None,
+                        grid_power: None,
                     },
                 );
                 assert!(c.vertices.iter().any(|v| v.color == health));

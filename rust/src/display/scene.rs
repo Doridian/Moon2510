@@ -67,7 +67,7 @@ use moon2510::mesh::Footprint;
 use moon2510::mission::Layer;
 use moon2510::objective::Objective;
 use moon2510::world::{
-    Building, Command, MAX_WAYPOINTS, Player, Pos, ProjectileKind, ProjectilePoint,
+    Building, Command, GridKind, MAX_WAYPOINTS, Player, Pos, ProjectileKind, ProjectilePoint,
     ProjectileSegment, Unit, UnitId, World,
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -2018,6 +2018,12 @@ impl super::App {
                 })
             });
         c.placements.split = c.vertices.len();
+        // Share one power calculation across symbols, resources and selection.
+        let grid = if c.no_hud {
+            None
+        } else {
+            crate::terminal::placed_grid(world, player)
+        };
         for unit in world.units().filter(|u| u.layer() == view.layer) {
             let modeled_site =
                 unit.construction().is_some() && self.construction_model(c, &view, state, unit);
@@ -2059,12 +2065,13 @@ impl super::App {
                 player,
                 (at, size),
                 art::UnitStyle {
+                    grid_power: grid.as_ref().and_then(|g| g.power_for(unit)),
                     selected: !c.no_hud && self.selected.contains(&unit.id()),
                     hovered: hovered.is_some_and(|target| target.id() == unit.id()),
                     recently_hit: self.headings.recently_hit(unit.id()),
                     modeled,
                     facing: (matches!(unit.building(), None | Some(Building::Tower))
-                        || unit.lc_kind() == Some(0)
+                        || crate::terminal::fixed_defense(unit)
                             && partial_contact(world, player, unit).is_none())
                     .then(|| self.headings.sample(unit.id(), self.phase)),
                 },
@@ -2151,7 +2158,7 @@ impl super::App {
                             .board_muzzle(index, unit.id(), facing, *ordinal)
                             .map(|[x, y]| [center[0] + x * size, center[1] + y * size]);
                         *ordinal += 1;
-                    } else if unit.lc_kind() == Some(0)
+                    } else if crate::terminal::fixed_defense(unit)
                         && size >= 16.
                         && partial_contact(world, player, unit).is_none()
                     {
@@ -2349,9 +2356,10 @@ impl super::App {
         c.text(45., title - 3., "MOON2510", 2.6, PAPER);
         c.light_icon(world, title);
         if let Some(gift) = self.gift(state) {
-            gift.draw(c, world, player);
+            gift.draw(c, world, player, grid.as_ref());
         } else {
-            let resources = super::light::resources(world, state.player);
+            let (mut resources, detail) = super::light::resource_rows(world, player, grid.as_ref());
+            resources.push_str(&detail);
             let scale = 500. / (9. * resources.len() as f32);
             if let Some(cargo) = shipment(world, player, done) {
                 c.text(275., title - 6., &resources, scale.min(1.38), team);
@@ -2496,6 +2504,9 @@ impl super::App {
         } else {
             let mut details = selected_text(world, selected, action);
             if let Some(unit) = selected.and_then(|id| world.unit(id)) {
+                if let Some(powered) = grid.as_ref().and_then(|g| g.power_for(unit)) {
+                    details.push_str(if powered { "  POWERED" } else { "  OFFLINE" });
+                }
                 for status in [
                     crate::terminal::repair_status(unit, player),
                     crate::terminal::linked_gun_status(unit, player),
@@ -2991,6 +3002,18 @@ impl super::App {
             .is_some_and(|u| matches!(u.building(), Some(Building::Mine | Building::Refinery)))
         {
             "SELECT CARRIER   RMB MINE   POWER MINE AND REFINERY TO TRANSFER".into()
+        } else if let Some(kind) = selected.and_then(Unit::grid_kind) {
+            match kind {
+                GridKind::EdPlant => "FIXED GRID   ED PLANTS POWER NEARBY TOWERS",
+                GridKind::UcsPlant => "FIXED GRID   REACTORS BOOST SUPPLY   RELAYS EXTEND REACH",
+                GridKind::UcsReactor => "FIXED GRID   REACTOR REQUIRES ITS ORIGINAL PLANT",
+                GridKind::UcsRelay => "FIXED GRID   RELAY EXTENDS REACH WHILE CONNECTED",
+                GridKind::EdTower => "AUTO FIRE WHEN POWERED   GROUND ONLY   ALT RANGE",
+                GridKind::UcsTower | GridKind::UcsTriple | GridKind::UcsQuad => {
+                    "AUTO FIRE WHEN POWERED   GROUND + AIR   ALT RANGE"
+                }
+            }
+            .into()
         } else if selected.is_some_and(|u| u.lc_kind() == Some(0)) {
             "AUTO FIRE WHEN POWERED   GROUND + AIR   ALT RANGE".into()
         } else if selected.is_some_and(|u| u.lc_kind().is_some()) {
@@ -3291,6 +3314,8 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     } else if let Some((stored, capacity)) = u.battery() {
         let usage = if u.discharging() { "  DISCHARGING" } else { "" };
         format!("BATTERY  {stored}/{capacity}{usage}")
+    } else if let Some(kind) = u.grid_kind() {
+        crate::terminal::grid_site_name(kind).into()
     } else if let Some(kind) = u.lc_kind() {
         let status = if w.powered(u.id()) {
             "POWERED"
@@ -3454,7 +3479,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
         details.push_str("  ");
         details.push_str(crate::terminal::ION_GUN);
     }
-    if let Some(weapons) = crate::terminal::air_weapons(u) {
+    if let Some(weapons) = crate::terminal::weapon_label(u) {
         details.push_str(&format!("  {weapons}"));
     }
     format!("{details}  {kind}")
@@ -3586,7 +3611,7 @@ mod tests {
         app.selected = [id].into();
         let state = app.state.as_ref().unwrap();
         let world = app.visible_world(state);
-        assert_eq!(world.units().count(), 194);
+        assert_eq!(world.units().count(), 402);
         assert_eq!(build_key(world, KeyCode::KeyK), None);
         assert!(app.power_switch(state).is_none());
         assert!(app.sale_control(state).is_none());

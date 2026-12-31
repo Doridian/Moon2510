@@ -347,7 +347,7 @@ if __name__ == "__main__":
     mode.add_argument("--mare", type=Path, metavar="WDFILES",
                       help="use local Levels.wd and Parameters.wd for five sides on Mare Nectaris")
     mode.add_argument("--towers", type=Path, metavar="WDFILES",
-                      help="play four sides on Aegean Sea with all 241 small towers")
+                      help="play four sides on Aegean Sea with 653 units and all three power networks")
     mode.add_argument("--solar", type=Path, metavar="WDFILES",
                       help="resume Aegean Sea after dark using Update 21, checking battery drain")
     mode.add_argument("--factory", type=Path, metavar="WDFILES",

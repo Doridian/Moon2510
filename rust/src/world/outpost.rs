@@ -10,6 +10,7 @@ impl Role {
             | Role::Building(_, footprint)
             | Role::Producer(_, _, footprint) => *footprint,
             Role::Lc(site, _) => site.footprint,
+            Role::Grid(site, _) => site.footprint,
             _ => Footprint::SINGLE,
         }
     }
@@ -21,7 +22,10 @@ impl Unit {
     }
 
     pub fn is_outpost(&self) -> bool {
-        matches!(self.role, Role::Outpost { .. } | Role::Lc(..))
+        matches!(
+            self.role,
+            Role::Outpost { .. } | Role::Lc(..) | Role::Grid(..)
+        )
     }
 
     pub fn footprint(&self) -> Footprint {

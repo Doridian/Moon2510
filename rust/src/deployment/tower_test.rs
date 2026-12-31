@@ -12,9 +12,10 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
     let dir = std::env::var_os("MOON_WD").unwrap();
     let data = Archive::open(std::path::Path::new(&dir))?;
     let params = data.parameters()?;
-    for (name, original, lc_start, total) in
-        [("aegeansea", 19, 260, 386), ("marevaporum", 26, 32, 42)]
-    {
+    for (name, original, lc_start, grid_start, total) in [
+        ("aegeansea", 19, 260, 386, 653),
+        ("marevaporum", 26, 32, 42, 46),
+    ] {
         let (mission, land) = data.mission(name)?;
         let load = || Deployment::read(land.clone(), &mission, &params, 12);
         let deployment = load()?;
@@ -27,13 +28,32 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
         let (roster, bearings) = load()?.matching_placements(&game)?;
         assert_eq!(roster.len(), total);
         let mut occupied = BTreeSet::new();
+        let mut grid_counts = BTreeMap::new();
+        let powered = game.world().grid_power();
+        let mut offline = BTreeSet::new();
         for (i, (id, owner, design)) in roster.iter().enumerate() {
             let u = game.world().unit(*id).unwrap();
             assert_eq!(id.get() as usize, i + 1);
             assert_eq!(u.player(), *owner);
             assert!(u.tiles().all(|tile| occupied.insert(tile)));
             let tower = (original..lc_start).contains(&i);
-            assert_eq!(u.lc_kind().is_some(), i >= lc_start);
+            assert_eq!(u.lc_kind().is_some(), (lc_start..grid_start).contains(&i));
+            assert_eq!(u.grid_site().is_some(), i >= grid_start);
+            if let Some(site) = u.grid_site() {
+                *grid_counts.entry(owner.0).or_insert(0) += 1;
+                assert_eq!(u.footprint(), site.footprint);
+                let mounts: Vec<_> = design.parts.iter().flatten().collect();
+                assert_eq!(mounts.len(), usize::from(site.kind.guns()));
+                assert!(mounts.windows(2).all(|pair| pair[0] == pair[1]));
+                assert_eq!(u.weapon_damage().is_some(), site.kind.guns() != 0);
+                if name == "marevaporum" {
+                    assert!(design.hull.eq_ignore_ascii_case("UCSBHT"));
+                    assert!(!game.world().powered(*id));
+                } else if !powered.contains(id) {
+                    assert!(!game.world().powered(*id));
+                    offline.insert((owner.0, design.hull.as_str(), u.pos()));
+                }
+            }
             if i < lc_start {
                 assert_eq!(u.building() == Some(Building::Tower), tower);
             }
@@ -52,12 +72,23 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
         let guns = || game.world().units().filter(|u| u.lc_kind() == Some(0));
         assert!(guns().all(|u| u.shared_anti_air() && u.weapon_damage().is_some()));
         if name == "marevaporum" {
+            assert!(powered.is_empty());
+            assert_eq!(grid_counts.values().copied().collect::<Vec<_>>(), [2, 2]);
             assert_eq!(guns().count(), 10);
             assert!(guns().all(|u| !game.world().powered(u.id())));
         } else {
+            assert_eq!(grid_counts, BTreeMap::from([(0, 125), (1, 83), (3, 59)]));
+            assert_eq!(powered.len(), 265);
+            assert_eq!(
+                offline,
+                BTreeSet::from([
+                    (3, "UCSBHT", Pos { x: 147, y: 194 }),
+                    (3, "UCSBBT", Pos { x: 148, y: 196 }),
+                ])
+            );
             assert!(guns().any(|u| game.world().powered(u.id())));
             assert!(
-                roster[lc_start..]
+                roster[lc_start..grid_start]
                     .iter()
                     .all(|(_, owner, _)| *owner == Player(2))
             );
@@ -204,5 +235,79 @@ fn installed_lc_sites_reserve_whole_footprints_and_keep_file_order()
             .iter()
             .all(|s| s.kind.tutorial())
     );
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_grids_keep_owner_and_faction_separate_after_reservations()
+-> Result<(), Box<dyn std::error::Error>> {
+    let dir = std::env::var_os("MOON_WD").unwrap();
+    let params = Archive::open(std::path::Path::new(&dir))?.parameters()?;
+    let bytes = fixture_with_body(
+        false,
+        &[],
+        &[
+            // Slot 2's only UCS gun loses its fourth cell to a later LC
+            // placement, leaving the first two free for the ED plant.
+            b"12,12,0,64,2,100,0,0,-1 UCSBFO",
+            b"12,12,0,64,2,100,0,0,-1 EDBPP",
+            b"18,12,0,64,2,100,0,0,-1 UCSBPP", // another owner's guns cannot use it
+            b"18,30,0,64,15,100,0,0,-1 EDBPP", // only UCS on this slot
+            b"12,30,0,64,15,100,0,0,-1 UCSBPP",
+            b"14,12,0,64,2,100,0,0,-1 EDBPP", // later defense takes cell two
+            b"15,12,0,64,2,50,0,0,-1 EDBBT",
+            b"15,30,0,64,15,100,0,0,-1 UCSBFO",
+            b"16,31,0,64,15,100,0,0,-1 UCSBHT", // occupied by the four-cell defense
+            b"22,12,0,64,4,100,0,0,-1 EDBBT",   // inactive owner
+            b"13,13,0,0,2,100,0,0,-1 LCBNE",
+            b"8,9,0,0,15,100,0,0,-1 UCSBFA",
+            b"7,9,0,0,2,100,0,0,-1 EDUBU1",
+        ],
+    );
+    let read = |name, slots| {
+        Deployment::read_for(
+            Land::flat(32, 64).unwrap(),
+            &Mission::from_member(&bytes, 0, name)?,
+            &params,
+            12,
+            slots,
+        )
+    };
+    let public = "Maps\\grid.mis";
+    let deployment = read(public, None)?;
+    assert_eq!(deployment.slots(), [2, 15]);
+    let (world, roster) = deployment.deploy(2)?;
+    let hulls: Vec<_> = roster.iter().map(|(_, _, art)| art.hull.as_str()).collect();
+    assert_eq!(
+        hulls,
+        [
+            "EDUBU1", "UCSBFA", "LCBNE", "EDBPP", "UCSBPP", "EDBBT", "UCSBFO"
+        ]
+    );
+    for &(id, owner, _) in &roster[3..] {
+        let u = world.unit(id).unwrap();
+        assert_eq!(u.grid_site().unwrap().kind.ed(), owner == Player(0));
+    }
+    assert!(
+        world
+            .unit(roster[3].0)
+            .unwrap()
+            .occupies(Pos { x: 13, y: 12 })
+    );
+    assert!(
+        world
+            .unit(roster[6].0)
+            .unwrap()
+            .occupies(Pos { x: 16, y: 31 })
+    );
+    let ed = world.unit(roster[5].0).unwrap();
+    assert_eq!(ed.hp(), ed.max_hp() / 2);
+    assert_eq!(read("Maps\\!grid.mis", None)?.unit_count(), 2);
+    assert_eq!(read(public, None)?.deploy_tutorial()?.1.len(), 2);
+    // The campaign path also excludes the unarmed ED builder.
+    let campaign = read(public, Some(&[2, 15]))?;
+    assert_eq!(campaign.unit_count(), 1);
+    assert_eq!(campaign.spawns[0].design.hull, "UCSBFA");
     Ok(())
 }

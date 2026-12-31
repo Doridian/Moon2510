@@ -3,10 +3,11 @@
 //! Generic skirmishes compact owners in slot order. Scripted scenarios may
 //! assign specific slots to the human and opponent.
 use crate::land::Land;
+use crate::mesh::Footprint;
 use crate::mission::{Layer, Mission, Placement, PlacementKind};
 use crate::parameters::Parameters;
 use crate::session::{Session, invalid};
-use crate::world::{AirWeapon, Combat, LcSite, Player, Pos, UnitId, World};
+use crate::world::{AirWeapon, Combat, GridSite, LcSite, Player, Pos, UnitId, World};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 
@@ -96,6 +97,7 @@ enum SpawnKind {
     Factory,
     Tower,
     Lc(LcSite),
+    Grid(GridSite),
 }
 
 impl SpawnKind {
@@ -275,9 +277,11 @@ impl Deployment {
             }
         }
         // Preserve the vehicle, factory and ED/UCS tower ID ranges and the
-        // original player compaction. LC sites follow them in file order.
+        // original player compaction. LC sites take precedence over the
+        // additional ED and UCS grid sites. Each group keeps file order.
         spawns.sort_by_key(|s| s.kind == SpawnKind::Factory);
         let mut sites = Vec::new();
+        let mut grids = Vec::new();
         for object in structures {
             let at = Pos {
                 x: object.at.x,
@@ -293,6 +297,8 @@ impl Deployment {
             let Some((combat, gun)) = params.placed_tower(object)? else {
                 if let Some(design) = params.placed_lc(object)? {
                     sites.push((object, at, design));
+                } else if let Some(design) = params.placed_grid(object)? {
+                    grids.push((object, at, design));
                 }
                 continue;
             };
@@ -306,8 +312,7 @@ impl Deployment {
             ));
         }
         let land = world.land();
-        let mut reserve = |at, site: LcSite| {
-            let shape = site.footprint;
+        let mut reserve = |at, shape: Footprint| {
             if !shape.fits(at, land.width(), land.height(), land.border())
                 || shape.tiles(at).any(|p| {
                     used.contains(&p) || !world.standable(p) || land.bridge(p.x, p.y).is_some()
@@ -326,7 +331,7 @@ impl Deployment {
             if design.site.guns == 0 {
                 return true;
             }
-            if !reserve(*at, design.site) {
+            if !reserve(*at, design.site.footprint) {
                 return false;
             }
             defenders.insert(object.player);
@@ -334,7 +339,7 @@ impl Deployment {
         });
         for (object, at, design) in sites {
             if design.site.guns == 0
-                && (!defenders.contains(&object.player) || !reserve(at, design.site))
+                && (!defenders.contains(&object.player) || !reserve(at, design.site.footprint))
             {
                 continue;
             }
@@ -342,6 +347,36 @@ impl Deployment {
                 object,
                 at,
                 SpawnKind::Lc(design.site),
+                design.combat,
+                design.parts,
+            ));
+        }
+        // A mixed slot can own two independent grids. A source or relay
+        // needs a surviving gun of its own faction, even for the same owner.
+        let mut networks = BTreeSet::new();
+        grids.retain(|(object, at, design)| {
+            let site = design.site;
+            if site.kind.guns() == 0 {
+                return true;
+            }
+            if !reserve(*at, site.footprint) {
+                return false;
+            }
+            networks.insert((object.player, site.kind.ed()));
+            true
+        });
+        for (object, at, design) in grids {
+            let site = design.site;
+            if site.kind.guns() == 0
+                && (!networks.contains(&(object.player, site.kind.ed()))
+                    || !reserve(at, site.footprint))
+            {
+                continue;
+            }
+            spawns.push(Spawn::structure(
+                object,
+                at,
+                SpawnKind::Grid(site),
                 design.combat,
                 design.parts,
             ));
@@ -646,6 +681,10 @@ impl Deployment {
                 SpawnKind::Lc(site) => self
                     .world
                     .spawn_lc_site(player, spawn.at, site, spawn.combat, spawn.hp)
+                    .map_err(setup)?,
+                SpawnKind::Grid(site) => self
+                    .world
+                    .spawn_grid_site(player, spawn.at, site, spawn.combat, spawn.hp)
                     .map_err(setup)?,
             };
             if spawn.rotor.is_some() || !matches!(spawn.air, AirWeapon::None) {

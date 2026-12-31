@@ -94,7 +94,53 @@ fn installed_aegeansea_tower_bearings_survive_restore_and_late_sight() -> Result
     }
     assert!(angles.into_iter().eq([0, 64, 128, 192]));
     check_lc_foundations(&mission, world, &opening, &models);
+    check_grid_foundations(world, &opening, &models);
     Ok(())
+}
+
+fn check_grid_foundations(world: &moon2510::world::World, opening: &Models, models: &Models) {
+    use crate::display::art;
+
+    let mut checked = std::collections::BTreeSet::new();
+    let mut headings = Headings::default();
+    for owner in world.players() {
+        headings.observe_placed(world, owner, Layer::Surface, Some(models));
+        for u in world.visible_units(owner).filter(|u| u.player() == owner) {
+            let Some(kind) = u.grid_kind() else { continue };
+            let id = u.id();
+            let guns = usize::from(kind.guns());
+            let index = models.visible_index(u, world, owner).unwrap();
+            let mesh = &models.meshes[index];
+            let hull = placed_angle(opening.opening[&id]);
+            assert_eq!(headings.get(id).hull, hull);
+            // Different live angles exercise the fixed footing and live
+            // bearings of every socket, including the four-cell fort.
+            let live = Facing {
+                hull: hull + 1.,
+                turret: hull + 2.,
+            };
+            let fixed = Facing {
+                hull,
+                turret: if guns > 0 { live.turret } else { hull },
+            };
+            let pose = models.board_instance(index, id, [0.; 4], live);
+            assert_eq!(pose, opening.board_instance(index, id, [0.; 4], live));
+            assert_eq!(pose.angles, mesh.instance([0.; 4], fixed).angles);
+            assert_eq!(mesh.muzzles.len(), guns, "{kind:?}");
+            for i in 0..guns {
+                let tip = |n| models.board_muzzle(index, id, live, n).unwrap();
+                let sprite = |n| art::lc_muzzle(u, [0.; 2], 32., fixed, n).unwrap();
+                for j in 0..i {
+                    assert_ne!(tip(i), tip(j), "{kind:?}");
+                    assert_ne!(sprite(i), sprite(j), "{kind:?}");
+                }
+                assert_eq!(tip(i), tip(i + guns));
+                assert_eq!(sprite(i), sprite(i + guns));
+            }
+            checked.insert(guns);
+        }
+    }
+    assert!(checked.into_iter().eq([0, 1, 3, 4]));
 }
 
 fn check_lc_foundations(
@@ -183,26 +229,38 @@ fn installed_marevaporum_unpowered_lc_tower_only_warns_its_owner() -> Result<()>
     let players = u8::try_from(map.slots().len())?;
     let game = map.start(players)?;
     let w = game.world();
-    let tower = w.units().find(|u| u.lc_guns() > 0).unwrap();
-    assert!(!w.fog_enabled() && !w.powered(tower.id()));
-    let outsider = w.players().find(|&owner| owner != tower.player()).unwrap();
-    for modeled in [true, false] {
-        let draw = |viewer| {
-            let mut c = Canvas::new(1200, 740);
-            art::unit(
-                &mut c,
-                w,
-                tower,
-                viewer,
-                ([600., 370.], 48.),
-                art::UnitStyle {
-                    modeled,
-                    ..Default::default()
-                },
-            );
-            c.vertices.len()
-        };
-        assert!(draw(tower.player()) > draw(outsider));
+    let solar = w.units().find(|u| u.lc_guns() > 0).unwrap();
+    let grid = w.units().find(|u| u.grid_kind().is_some()).unwrap();
+    for tower in [solar, grid] {
+        assert!(!w.fog_enabled() && !w.powered(tower.id()));
+        let outsider = w.players().find(|&owner| owner != tower.player()).unwrap();
+        for modeled in [true, false] {
+            let draw = |viewer, grid_power| {
+                let mut c = Canvas::new(1200, 740);
+                art::unit(
+                    &mut c,
+                    w,
+                    tower,
+                    viewer,
+                    ([600., 370.], 48.),
+                    art::UnitStyle {
+                        modeled,
+                        grid_power,
+                        ..Default::default()
+                    },
+                );
+                c.vertices.len()
+            };
+            assert!(draw(tower.player(), None) > draw(outsider, None));
+            if tower.grid_kind().is_some() {
+                assert_eq!(
+                    draw(tower.player(), Some(false)),
+                    draw(tower.player(), None)
+                );
+                assert!(draw(tower.player(), Some(true)) < draw(tower.player(), None));
+                assert_eq!(draw(outsider, Some(false)), draw(outsider, Some(true)));
+            }
+        }
     }
     Ok(())
 }

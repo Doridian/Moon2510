@@ -122,8 +122,15 @@ On public maps, `--placements` also loads the ED and UCS small towers
 that belong to participating players. These fixed guns automatically
 defend against ground and air targets. They have no switch or sale
 command. Four-player Aegean Sea has 241 of them and Mare Vaporum has
-six. Heavy ED and UCS defenses and long-range artillery are still
-missing, which affects faction balance.
+six.
+
+On Aegean Sea, 68 ED ground defenses and 121 UCS defenses also
+depend on power. The UCS guns can engage aircraft. A relay can carry
+power to distant positions, and destroying it can cut off several
+towers at once. A reactor stays with its original plant. Select your
+own sites to inspect power, barrel count and reload. Two UCS towers
+start outside the network. All four triple guns on Mare Vaporum lack
+a power source. Mixed ED towers and artillery remain absent.
 
 LC defenses use their own solar grid. On four-player Aegean Sea the
 LC player has 80 defensive towers, 39 panels, four controllers and
@@ -358,7 +365,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 136 on every peer. Finish older saves and view older
+Use rules 137 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2817,8 +2824,7 @@ without the update packs.
 
 To check a fortified map with all four players, run
 `python3 -I tests/live_docker.py --towers "$WD"`. The peers load their
-own placements on Aegean Sea, including the small towers and LC
-grid. The test uses the same two local archives as Mare Nectaris.
+own 653 placements on Aegean Sea, including all three power networks. The test uses the same two local archives as Mare Nectaris.
 
 Run `python3 -I tests/live_docker.py --solar "$WD"` to use the three
 local update archives too. This match starts at tick 7,300 after dark.

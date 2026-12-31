@@ -617,10 +617,10 @@ impl Headings {
                     && !stacks.contains(&from)
             })
             .map(|(id, from, to, _)| {
-                // LC defenses fire from the nearest occupied cell. A fully
+                // Defenses fire from the nearest occupied cell. A fully
                 // visible model turns about the center of its foundation.
                 let angle = if let Some(unit) = world.unit(id)
-                    && unit.lc_kind() == Some(0)
+                    && crate::terminal::fixed_defense(unit)
                     && unit.occupies(from)
                     && super::scene::partial_contact(world, viewer, unit).is_none()
                     && !unit.tiles().any(|tile| stacks.contains(&tile))
@@ -643,7 +643,7 @@ impl Headings {
                 && (pose.pos == from
                     || world
                         .unit(id)
-                        .is_some_and(|u| u.lc_kind() == Some(0) && u.occupies(from)))
+                        .is_some_and(|u| crate::terminal::fixed_defense(u) && u.occupies(from)))
                 && tracked(segment)
             {
                 let [x, y] = segment.current.fraction;
@@ -702,6 +702,7 @@ impl Headings {
                 } else if layer == Layer::Surface
                     && (u.building() == Some(Building::Tower)
                         || u.lc_kind().is_some()
+                        || u.grid_kind().is_some()
                         || world.tick() == 0 && u.building().is_none())
                     && let Some(&angle) = models.and_then(|m| m.opening.get(&u.id()))
                 {

@@ -9,6 +9,7 @@ use crate::world::{
 };
 use std::{collections::BTreeMap, io, sync::Arc};
 
+mod grid;
 mod lc;
 mod production;
 pub use production::GroundDesign;
@@ -156,6 +157,7 @@ fn transport_names(side: u32) -> Option<(&'static str, &'static str)> {
 }
 
 struct Object {
+    grid_layout: bool,
     transport: Option<TransportPart>,
     supply: Option<supply::Part>,
     power: Option<BasePower>,
@@ -254,6 +256,7 @@ impl<'a> Reader<'a> {
         let mut mesh = None;
         let mut reference = None;
         let mut integral = [None; 4];
+        let mut plant_link = None;
         let mut transport_link = false;
         for (index, &tag) in kinds.iter().enumerate() {
             if tag != 0 {
@@ -266,6 +269,8 @@ impl<'a> Reader<'a> {
                     mesh = Some(name);
                 } else if index == 24 {
                     reference = Some(name);
+                } else if index == 54 {
+                    plant_link = Some(name);
                 } else if matches!(index, 34 | 36 | 38 | 40) {
                     integral[(index - 34) / 2] = Some(name);
                 }
@@ -545,6 +550,11 @@ impl<'a> Reader<'a> {
             _ => None,
         };
         Ok(Some(Object {
+            // Placed defenses include locked ED designs absent from the
+            // opening construction catalog. Keep their integral layout here.
+            grid_layout: group == 4
+                && kind == BUILDING
+                && grid::stock_layout(name, integral, plant_link, values[32], values[33]),
             transport,
             supply: supply::Part::read(group, kind, &values),
             side,
