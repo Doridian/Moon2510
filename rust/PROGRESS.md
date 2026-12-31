@@ -79,6 +79,20 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Waiting rooms and rotated combat lighting at rules 153
+
+The [waiting room](src/display/browser/waiting/panel.rs) distinguishes
+bots from connected humans using the existing admission settings. The
+host sees how many more guests must join. Guest views avoid claiming
+a live connection count. Three local TCP tests passed on macOS,
+including manual admission with a shared save and a fetched preview.
+
+[Ground flashes](src/display/scene/flash.rs) now project map tiles,
+respect hidden neighbors and preserve the light falloff at HUD edges.
+Sprite muzzles and 3D muzzles each rotate once. Sixteen focused tests
+and strict all-target, all-feature Clippy passed. The new checks use
+CPU geometry. Native GPU review and physical LAN tests remain open.
+
 ### Find a vehicle or building at rules 153
 
 The [roster](src/display/interface/selection/roster.rs) is part of the

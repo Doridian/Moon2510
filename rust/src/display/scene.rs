@@ -1948,18 +1948,12 @@ impl super::App {
             if life <= 0. || count >= 64 {
                 return;
             }
-            let [x, y] = view.center(tile);
-            let reach = radius * view.size;
-            if x + reach < 0.
-                || x - reach > c.w
-                || y + reach < c.board_top()
-                || y - reach > c.board_bottom()
-            {
-                return;
-            }
-            count += 1;
             let alpha = (0.14 + contrast * 0.54) * life * life;
+            let before = c.vertices.len();
             flash::draw(c, view, world, player, tile, [r, g, b, alpha], radius);
+            // A projected tile can cross the viewport by more than one
+            // nominal tile width. Count only lights that reached the board.
+            count += usize::from(c.vertices.len() != before);
         };
         for burst in self.headings.bursts() {
             light(burst.tile, burst.age, 7., 1.5, [1., 0.54, 0.14]);
@@ -2103,6 +2097,14 @@ impl super::App {
             view.foliage(c, world, player, models);
         }
         let mut meshes = BTreeMap::new();
+        // Sprite barrels and flashes use screen bearings. Meshes and their
+        // sockets both apply camera yaw later, while projecting the model.
+        let sprite_facing = |id| {
+            let mut facing = self.headings.sample(id, self.phase);
+            facing.hull += view.yaw();
+            facing.turret += view.yaw();
+            facing
+        };
         // Draw the silhouette at ground level before the model pass. A
         // second occupant already provides a reference for a stacked plane.
         let shared =
@@ -2129,15 +2131,15 @@ impl super::App {
             if let (Some(pad), Some(phase)) = (ground, unit.flight_phase()) {
                 air_wash::draw(c, pad, tile_size, phase, unit.altitude(), world.tick());
             }
-            let facing = || self.headings.sample(unit.id(), self.phase);
             if size >= 16.
                 && let Some(models) = models
                 && partial_contact(world, player, unit).is_none()
                 && let Some(index) = models.visible_index(unit, world, player)
             {
                 let mesh = &models.meshes[index];
+                let facing = self.headings.sample(unit.id(), self.phase);
                 let mut instance =
-                    models.board_instance(index, unit.id(), c.model_rect(at, size), facing());
+                    models.board_instance(index, unit.id(), c.model_rect(at, size), facing);
                 instance.depth_ratio = view.size / tile_size;
                 instance.heat_glow =
                     super::light::heat_glow(unit.player(), player, unit.temperature());
@@ -2160,9 +2162,21 @@ impl super::App {
                     .push(instance);
                 meshes.insert(unit.id(), index);
             } else if let Some(p) = ground {
-                air_shadow::draw(c, p, tile_size, unit.altitude(), facing().hull + view.yaw());
+                air_shadow::draw(
+                    c,
+                    p,
+                    tile_size,
+                    unit.altitude(),
+                    sprite_facing(unit.id()).hull,
+                );
             } else if solo_mobile && !unit.is_aircraft() {
-                ground_shadow::draw(c, at, size, facing().hull + view.yaw(), unit.is_carrier());
+                ground_shadow::draw(
+                    c,
+                    at,
+                    size,
+                    sprite_facing(unit.id()).hull,
+                    unit.is_carrier(),
+                );
             }
         }
         // Paint selection beneath the mesh but above all tactical shadows.
@@ -2271,12 +2285,7 @@ impl super::App {
                     facing: (matches!(unit.building(), None | Some(Building::Tower))
                         || crate::terminal::fixed_defense(unit)
                             && partial_contact(world, player, unit).is_none())
-                    .then(|| {
-                        let mut facing = self.headings.sample(unit.id(), self.phase);
-                        facing.hull += view.yaw();
-                        facing.turret += view.yaw();
-                        facing
-                    }),
+                    .then(|| sprite_facing(unit.id())),
                 },
             );
             if size >= 16.
@@ -2366,7 +2375,6 @@ impl super::App {
                     && let (center, size) = view.placement(unit, &stacks)
                     && view.symbol_visible(c, (center, size))
                 {
-                    let facing = self.headings.sample(unit.id(), self.phase);
                     if let Some(&index) = meshes.get(&unit.id())
                         && let Some(models) = models
                     {
@@ -2375,16 +2383,22 @@ impl super::App {
                             (center, size),
                             index,
                             unit.id(),
-                            facing,
+                            self.headings.sample(unit.id(), self.phase),
                             next_muzzle(unit.id()),
                         );
                     } else if crate::terminal::fixed_defense(unit)
                         && size >= 16.
                         && partial_contact(world, player, unit).is_none()
                     {
-                        muzzle = art::lc_muzzle(unit, center, size, facing, next_muzzle(unit.id()));
+                        muzzle = art::lc_muzzle(
+                            unit,
+                            center,
+                            size,
+                            sprite_facing(unit.id()),
+                            next_muzzle(unit.id()),
+                        );
                     } else if unit.is_ship() && !crate::terminal::unarmed(unit) {
-                        muzzle = art::ship_muzzle(center, size, facing);
+                        muzzle = art::ship_muzzle(center, size, sprite_facing(unit.id()));
                     } else if unit.can_attack_ground()
                         && (unit.building().is_none()
                             || unit.building() == Some(Building::Tower) && size >= 16.)
@@ -2393,7 +2407,7 @@ impl super::App {
                         && !unit.is_carrier()
                         && !unit.is_builder()
                     {
-                        muzzle = Some(art::vehicle_muzzle(center, size, facing));
+                        muzzle = Some(art::vehicle_muzzle(center, size, sprite_facing(unit.id())));
                     }
                 }
                 art::shot(

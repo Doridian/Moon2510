@@ -267,13 +267,16 @@ fn isolated_guest_can_fetch_a_playable_roster_before_joining() -> Result<()> {
     assert!(menu.opts.teams.is_none() && menu.opts.fog);
     assert!(menu.waiting.is_none());
     assert_eq!(host.status().open.as_deref(), Some(&[1][..]));
+    assert_eq!(host.status().bots, Some(0b1100));
     let opening = menu.preview_save();
     press(&mut menu, Enter);
     let mut guest = menu.into_waiting().expect("guest admission");
-    let guest = until(|| guest.advance().unwrap()).state;
+    let joined = until(|| guest.advance().unwrap()).state;
+    assert_eq!(guest.status().bots, Some(0b1100));
+    assert!(guest.status().open.is_none());
     let host = until(|| host.advance().unwrap()).state;
-    assert_eq!((host.player, guest.player), (Player(0), Player(1)));
-    assert!(guest.game.save() == opening);
+    assert_eq!((host.player, joined.player), (Player(0), Player(1)));
+    assert!(joined.game.save() == opening);
     assert!(host.game.save() == opening);
     std::fs::remove_file(path)?;
     Ok(())

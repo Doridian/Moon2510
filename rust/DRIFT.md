@@ -10,6 +10,18 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Waiting rooms and combat lighting at rules 153
+
+The [C++ lobby](../src/setupnetwork.cpp#L991) distinguishes computer
+assignments and human readiness. Rust still starts automatically after
+admission. Only the host displays current arrivals. A fetched guest
+can identify bot slots. A manual join leaves unknown roles unclaimed.
+
+Rust projects short-lived lights onto visible terrain, including
+at rotated fog boundaries. The sprite barrel follows the same rotation
+as its flash. The [C++ weapon](../src/weapon.cpp#L2034) uses its own
+muzzle position. These changes affect presentation only.
+
 ## Browsing owned units at rules 153
 
 The [C++ panel tabs](../src/gamekeys.cpp#L1103) have Rust counterparts

@@ -14,15 +14,17 @@ pub(super) fn draw(
     if !(radius > 0. && radius <= 1.5) {
         return;
     }
-    let [cx, cy] = view.center(tile);
-    let extent = radius * view.size;
-    let half = extent.min(view.size * 0.5);
-    let edges =
-        |center: f32, lo, hi| [-extent, -half, half, extent].map(|d| (center + d).clamp(lo, hi));
-    let xs = edges(cx, 0., c.w);
-    let ys = edges(cy, c.board_top(), c.board_bottom());
-    if xs[0] >= xs[3] || ys[0] >= ys[3] {
-        return;
+    // Visibility is defined along map axes, even when east points down.
+    let cx = f32::from(tile.x) + 0.5;
+    let cy = f32::from(tile.y) + 0.5;
+    let half = radius.min(0.5);
+    let edges = [-radius, -half, half, radius];
+    let (mut xs, mut ys) = (edges, edges);
+    if view.projection.is_none() {
+        let [left, top] = view.map_at([0., c.board_top()]);
+        let [right, bottom] = view.map_at([c.w, c.board_bottom()]);
+        xs = edges.map(|dx| dx.clamp(left - cx, right - cx));
+        ys = edges.map(|dy| dy.clamp(top - cy, bottom - cy));
     }
 
     let land = world.land();
@@ -42,7 +44,7 @@ pub(super) fn draw(
     // Gate entire rows and columns by their cardinal neighbor. Even a
     // visible diagonal must not receive light through a hidden corner.
     let columns = [visible(-1, 0), true, visible(1, 0)];
-    let scale = 0.5 / extent;
+    let scale = 0.5 / radius;
     for (j, dy) in [-1, 0, 1].into_iter().enumerate() {
         let (top, bottom) = (ys[j], ys[j + 1]);
         if top >= bottom || dy != 0 && !visible(0, dy) {
@@ -54,18 +56,105 @@ pub(super) fn draw(
                 continue;
             }
             let corners = [[left, top], [right, top], [right, bottom], [left, bottom]];
-            for index in [0, 1, 2, 0, 2, 3] {
-                let [x, y] = corners[index];
-                c.vertices.push(Vertex {
-                    depth_ratio: 1.,
-                    pos: [2. * x / c.w - 1., 1. - 2. * y / c.h],
-                    color,
+            let project = |[dx, dy]: [f32; 2]| {
+                let (pos, size) = view.project_at([cx + dx, cy + dy]);
+                Sample {
+                    pos,
+                    depth: view.size / size,
                     uv: [
-                        (0.5 + (x - cx) * scale).clamp(0., 1.),
-                        (-2.5 + (y - cy) * scale).clamp(-3., -2.),
+                        (0.5 + dx * scale).clamp(0., 1.),
+                        (-2.5 + dy * scale).clamp(-3., -2.),
                     ],
-                });
+                }
+            };
+            let corners = corners.map(project);
+            if view.projection.is_some() {
+                // Follow the terrain fan over ridges. A partly visible tile
+                // can cross the HUD even when its center is off screen.
+                let center = project([(left + right) * 0.5, (top + bottom) * 0.5]);
+                for i in 0..4 {
+                    triangle(c, [corners[i], corners[(i + 1) % 4], center], color);
+                }
+            } else {
+                for i in [0, 1, 2, 0, 2, 3] {
+                    corners[i].emit(c, color);
+                }
             }
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Sample {
+    pos: [f32; 2],
+    depth: f32,
+    uv: [f32; 2],
+}
+
+impl Sample {
+    fn emit(self, c: &mut Canvas, color: [f32; 4]) {
+        c.vertices.push(Vertex {
+            depth_ratio: self.depth,
+            pos: [2. * self.pos[0] / c.w - 1., 1. - 2. * self.pos[1] / c.h],
+            color,
+            uv: self.uv,
+        });
+    }
+
+    // Match the GPU's perspective interpolation at a clipped HUD edge.
+    fn at_y(self, b: Self, y: f32) -> Self {
+        let t = (y - self.pos[1]) / (b.pos[1] - self.pos[1]);
+        let a_weight = (1. - t) / self.depth;
+        let b_weight = t / b.depth;
+        let depth = (a_weight + b_weight).recip();
+        Self {
+            pos: [self.pos[0] + (b.pos[0] - self.pos[0]) * t, y],
+            depth,
+            uv: std::array::from_fn(|i| {
+                self.uv[i] + (b.uv[i] - self.uv[i]) * (b_weight * depth).clamp(0., 1.)
+            }),
+        }
+    }
+}
+
+fn triangle(c: &mut Canvas, points: [Sample; 3], color: [f32; 4]) {
+    let (top, bottom) = (c.board_top(), c.board_bottom());
+    // Hardware clips the left and right edges. Only the vertical
+    // boundaries can have interface panels inside the viewport.
+    if points.iter().all(|p| p.pos[0] < 0.)
+        || points.iter().all(|p| p.pos[0] > c.w)
+        || points.iter().all(|p| p.pos[1] < top)
+        || points.iter().all(|p| p.pos[1] > bottom)
+    {
+        return;
+    }
+    if points.iter().all(|p| (top..=bottom).contains(&p.pos[1])) {
+        for p in points {
+            p.emit(c, color);
+        }
+        return;
+    }
+    let mut polygon = points.to_vec();
+    for (y, above) in [(top, false), (bottom, true)] {
+        let Some(mut a) = polygon.last().copied() else {
+            return;
+        };
+        let inside = |p: Sample| if above { p.pos[1] <= y } else { p.pos[1] >= y };
+        let mut clipped = Vec::with_capacity(polygon.len() + 1);
+        for b in polygon {
+            if inside(a) != inside(b) {
+                clipped.push(a.at_y(b, y));
+            }
+            if inside(b) {
+                clipped.push(b);
+            }
+            a = b;
+        }
+        polygon = clipped;
+    }
+    for i in 2..polygon.len() {
+        for j in [0, i - 1, i] {
+            polygon[j].emit(c, color);
         }
     }
 }
@@ -180,6 +269,77 @@ mod tests {
         assert!(w.explored(VIEWER, at) && !w.visible(VIEWER, at));
         assert!(w.visible(VIEWER, p(19, 13)));
         assert!(render(&w, &view(), at, 1.5).vertices.is_empty());
+    }
+
+    #[test]
+    fn rotated_light_follows_the_map_and_stops_at_the_fog_edge() {
+        let mut w = World::new(Land::flat(48, 48).unwrap(), 12);
+        w.spawn(VIEWER, p(12, 12)).unwrap();
+        w.enable_fog().unwrap();
+        let edge = (13..48).find(|&x| !w.visible(VIEWER, p(x, 13))).unwrap();
+        let at = p(edge - 1, 13);
+        let edge = f32::from(edge);
+        for degrees in [0_f32, 45., 90., 180., 270.] {
+            let mut c = Canvas::new(1200, 740);
+            let mut v = view();
+            v.projection = Some(super::super::projection::Projection::new(
+                &c,
+                &w,
+                VIEWER,
+                [edge - 0.5, 13.5],
+                v.size,
+                degrees.to_radians(),
+            ));
+            draw(&mut c, &v, &w, VIEWER, at, LIGHT, 1.5);
+            assert!(!c.vertices.is_empty());
+            let mut reaches_edge = false;
+            for vert in &c.vertices {
+                let [u, t] = vert.uv;
+                let at = [edge - 0.5 + 3. * (u - 0.5), 13.5 + 3. * (t + 2.5)];
+                assert!(at[0] <= edge + 0.001);
+                reaches_edge |= (at[0] - edge).abs() < 0.001;
+                let ([x, y], size) = v.project_at(at);
+                assert!(((vert.pos[0] + 1.) * c.w * 0.5 - x).abs() < 0.001);
+                assert!(((1. - vert.pos[1]) * c.h * 0.5 - y).abs() < 0.001);
+                assert!((vert.depth_ratio - v.size / size).abs() < 0.0001);
+            }
+            assert!(reaches_edge);
+        }
+    }
+
+    #[test]
+    fn perspective_hud_clipping_keeps_the_original_light_coordinates() {
+        let mut w = World::new(Land::flat(64, 64).unwrap(), 12);
+        w.spawn(VIEWER, p(32, 32)).unwrap();
+        let mut c = Canvas::new(1200, 740);
+        let mut v = view();
+        v.size = 72.;
+        v.projection = Some(super::super::projection::Projection::new(
+            &c,
+            &w,
+            VIEWER,
+            [32., 32.],
+            v.size,
+            0.7,
+        ));
+        let [x, y] = v.map_at([600., c.board_bottom()]);
+        let tile = p(x as u16, y as u16);
+        draw(&mut c, &v, &w, VIEWER, tile, LIGHT, 1.5);
+        let mut clipped = false;
+        for vert in &c.vertices {
+            let [u, t] = vert.uv;
+            let at = [
+                f32::from(tile.x) + 0.5 + 3. * (u - 0.5),
+                f32::from(tile.y) + 0.5 + 3. * (t + 2.5),
+            ];
+            let ([x, y], size) = v.project_at(at);
+            assert!(y <= c.board_bottom() + 0.001);
+            clipped |= (y - c.board_bottom()).abs() < 0.001;
+            assert!(((vert.pos[0] + 1.) * c.w * 0.5 - x).abs() < 0.001);
+            assert!(((1. - vert.pos[1]) * c.h * 0.5 - y).abs() < 0.001);
+            assert!((vert.depth_ratio - v.size / size).abs() < 0.0001);
+        }
+        assert!(clipped);
     }
 
     #[test]

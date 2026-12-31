@@ -11,6 +11,9 @@ pub(crate) struct NetworkStatus {
     pub local: u8,
     pub host: u8,
     pub teams: Vec<Option<u8>>,
+    // Hosts know their assignments, and guests can pin them with Fetch.
+    // A manual join has no information about the other remote seats.
+    pub bots: Option<u16>,
     pub tick: u64,
     pub open: Option<Vec<u8>>,
     pub message: String,

@@ -52,6 +52,8 @@ checks. Matching every screen, interaction and layout is still in progress.
   covers a changed seat. Two hidden desktop windows completed a fetch,
   join, turn and return on both macOS and Linux using `menu --check-network`.
   Verify join and retry on separate machines, including Windows.
+- [x] **Separate bots from guest arrivals.** Verify host counts and
+  fetched roles alongside a manual join with unknown guest roles.
 - [x] **Copy a waiting host's invite.** Test the listener address with
   scaled clicks and Ctrl+C or Command+C. Unbound, wildcard, full
   and failed hosts have no Copy action.

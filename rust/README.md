@@ -2936,8 +2936,10 @@ Each participant can independently add `--window` with a graphics build.
 Remove `--auto` on any machine for human control.
 
 The window opens a waiting room before the first turn. The host sees
-the bound address and open guest slots for new and loaded games. Guests
-see their own slot and the configured teams. During recovery the host
+the bound address, open slots and the number of human guests still
+needed. Bot slots appear separately. Guests see their own slot and
+teams. After Fetch they can also distinguish bots from guest slots.
+Manual joins mark unconfirmed assignments as Unknown. During recovery the host
 shows how many connections have arrived. The match starts automatically
 once the peers agree. Press Escape or click Cancel to leave while waiting.
 

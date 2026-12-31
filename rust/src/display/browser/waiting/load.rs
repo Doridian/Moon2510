@@ -76,11 +76,13 @@ fn sparse_shared_save_opens_a_manual_graphical_lobby() -> Result<()> {
         (status.open.as_deref() == Some(&[2])).then(|| status.address.clone())
     });
     let mut guest = wait("join", &address, "--slot", "2")?;
-    let guest = until(|| guest.advance().unwrap()).state;
+    assert_eq!(host.status().bots, Some(0b010));
+    let joined = until(|| guest.advance().unwrap()).state;
+    assert_eq!(guest.status().bots, None);
     let host = until(|| host.advance().unwrap()).state;
-    assert_eq!((host.player, guest.player), (Player(0), Player(2)));
+    assert_eq!((host.player, joined.player), (Player(0), Player(2)));
     assert_eq!(host.game.save(), save);
-    assert_eq!(guest.game.save(), save);
+    assert_eq!(joined.game.save(), save);
     Ok(())
 }
 

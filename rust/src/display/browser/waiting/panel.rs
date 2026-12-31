@@ -99,10 +99,41 @@ fn role(status: &NetworkStatus, slot: u8, open: Option<&[u8]>) -> (&'static str,
     if slot == status.host {
         return ("HOST", CYAN);
     }
+    let Some(bots) = status.bots else {
+        return ("UNKNOWN", MUTED);
+    };
+    if bots & (1 << slot) != 0 {
+        return ("BOT", PAPER);
+    }
     match open {
         Some(ids) if ids.contains(&slot) => ("OPEN", MUTED),
         Some(_) => ("JOINED", art::ALLY),
         None => ("GUEST", MUTED),
+    }
+}
+
+fn start_hint(status: &NetworkStatus, failed: bool) -> Option<String> {
+    if failed || status.teams.is_empty() {
+        return None;
+    }
+    // A fetched roster can go stale. Only the listener sees live arrivals.
+    if !status.hosting {
+        return Some("Starts automatically when all guests join.".into());
+    }
+    Some(match status.open.as_ref()?.len() {
+        0 => "All guests joined. Starting automatically.".into(),
+        1 => "Starts automatically when 1 more guest joins.".into(),
+        n => format!("Starts automatically when {n} more guests join."),
+    })
+}
+
+fn summary(count: usize, open: Option<&[u8]>, bots: Option<u16>) -> String {
+    if let (Some(ids), Some(mask)) = (open, bots) {
+        let guests = count.saturating_sub(1 + mask.count_ones() as usize);
+        let joined = guests.saturating_sub(ids.len());
+        format!("GUESTS JOINED  {joined}/{guests}")
+    } else {
+        format!("{count} TOTAL")
     }
 }
 
@@ -128,10 +159,7 @@ fn roster(c: &mut Canvas, status: &NetworkStatus, [x, y]: [f32; 2], failed: bool
         return;
     }
     let open = status.open.as_deref().filter(|_| status.hosting && !failed);
-    let summary = match open {
-        Some(ids) => format!("{} OPEN / {count} TOTAL", ids.len()),
-        None => format!("{count} TOTAL"),
-    };
+    let summary = summary(count, open, status.bots);
     if c.interface.is_some() {
         interface::label(c, [x + 349., y + 11., 315., 36.], &summary, PAPER);
     } else {
@@ -252,7 +280,9 @@ pub(super) fn draw(
     } else {
         c.text(x + 60., y + 312., heading, 1.75, color);
     }
-    for (i, row) in lines(message, 29, 10).iter().enumerate() {
+    let hint = start_hint(status, error.is_some());
+    let rows = if hint.is_some() { 7 } else { 10 };
+    for (i, row) in lines(message, 29, rows).iter().enumerate() {
         if c.interface.is_some() {
             interface::label(
                 c,
@@ -262,6 +292,16 @@ pub(super) fn draw(
             );
         } else {
             c.text(x + 60., y + 350. + 25. * i as f32, row, 1.42, PAPER);
+        }
+    }
+    if let Some(hint) = hint {
+        for (i, row) in lines(&hint, 29, 2).iter().enumerate() {
+            let top = y + 544. + 25. * i as f32;
+            if c.interface.is_some() {
+                interface::label(c, [x + 55., top, 382., 24.], row, GOLD);
+            } else {
+                c.text(x + 60., top + 6., row, 1.42, GOLD);
+            }
         }
     }
     roster(c, status, [x + 476., y + 112.], error.is_some());
@@ -306,10 +346,51 @@ mod tests {
             local: 13,
             host: 13,
             teams: (0..16).map(Some).collect(),
+            bots: Some(0),
             tick: u64::MAX,
             open: Some(vec![0, 15]),
             message: "Waiting for players".into(),
         }
+    }
+
+    #[test]
+    fn host_counts_only_real_guest_seats_and_guests_never_infer_arrivals() {
+        let mut s = status();
+        s.bots = Some((1 << 2) | (1 << 15));
+        s.open = Some(vec![0, 1]);
+        let totals = |s: &NetworkStatus| summary(s.teams.len(), s.open.as_deref(), s.bots);
+        assert_eq!(totals(&s), "GUESTS JOINED  11/13");
+        assert_eq!(role(&s, 15, s.open.as_deref()).0, "BOT");
+        assert_eq!(role(&s, 2, s.open.as_deref()).0, "BOT");
+        assert_eq!(role(&s, 3, s.open.as_deref()).0, "JOINED");
+        assert_eq!(
+            start_hint(&s, false).as_deref(),
+            Some("Starts automatically when 2 more guests join.")
+        );
+        s.open = Some(vec![0]);
+        assert_eq!(totals(&s), "GUESTS JOINED  12/13");
+        assert_eq!(
+            start_hint(&s, false).as_deref(),
+            Some("Starts automatically when 1 more guest joins.")
+        );
+        s.open = Some(vec![]);
+        assert_eq!(totals(&s), "GUESTS JOINED  13/13");
+        assert!(start_hint(&s, true).is_none());
+
+        s.hosting = false;
+        s.local = 1;
+        s.open = None;
+        assert_eq!(role(&s, 15, None).0, "BOT");
+        assert_eq!(role(&s, 3, None).0, "GUEST");
+        assert_eq!(
+            start_hint(&s, false).as_deref(),
+            Some("Starts automatically when all guests join.")
+        );
+        s.bots = None;
+        assert_eq!(role(&s, 15, None).0, "UNKNOWN");
+        assert_eq!(role(&s, 3, None).0, "UNKNOWN");
+        assert_eq!(role(&s, 13, None).0, "HOST");
+        assert_eq!(role(&s, 1, None).0, "YOU");
     }
 
     #[test]

@@ -3,6 +3,75 @@ use crate::display::{App, MouseButton, PhysicalSize, TICKS_PER_TURN, tests::clie
 use moon2510::skirmish;
 
 #[test]
+fn sprite_and_mesh_muzzle_flashes_follow_the_camera_exactly_once() -> crate::Result<()> {
+    use crate::display::{facing::Facing, models::Models};
+    use std::f32::consts::{FRAC_PI_2, PI};
+
+    let mut world = World::new(moon2510::land::Land::flat(32, 32)?, 12);
+    let unit = world.spawn(Player(0), Pos { x: 14, y: 16 })?;
+    let target = world.spawn(Player(1), Pos { x: 16, y: 16 })?;
+    let mut models = Models::default();
+    models.add_skirmish_models(&world);
+    let mut state = client().state.unwrap();
+    state.game = crate::Session::new(world, 2)?.with_fog()?;
+    let mut app = App::new(state);
+    app.model = Some(std::sync::Arc::new(models));
+    app.queue(&[Command::Attack { unit, target }])?;
+    app.submit()?;
+    let state = app.state.as_ref().unwrap();
+    let world = app.visible_world(state);
+    let shooter = world.unit(unit).unwrap();
+    let victim = world.unit(target).unwrap();
+    assert!(
+        world
+            .visual_shots_with_source(Layer::Surface)
+            .any(|(id, ..)| id == unit)
+    );
+    let local = app.headings.sample(unit, app.phase);
+    let models = app.model.as_ref().unwrap();
+    let index = models.visible_index(shooter, world, state.player).unwrap();
+    for (perspective, yaw) in [(false, PI), (true, FRAC_PI_2), (true, PI)] {
+        app.camera.perspective = perspective;
+        app.camera.yaw = yaw;
+        for symbols in [true, false] {
+            app.symbols_only = symbols;
+            let mut c = Canvas::new(1200, 740);
+            c.no_hud = true;
+            app.frame(&mut c, state);
+            let view = app.board_view(&c, world);
+            let (center, size) = view.unit_symbol(shooter);
+            let (end, other) = view.unit_symbol(victim);
+            let tip = if symbols {
+                let angle = if perspective { yaw } else { 0. };
+                let screen = Facing {
+                    hull: local.hull + angle,
+                    turret: local.turret + angle,
+                };
+                art::vehicle_muzzle(center, size, screen)
+            } else {
+                assert!(c.placements.instances.contains_key(&index));
+                models
+                    .projected_muzzle(&c, (center, size), index, unit, local, 0)
+                    .unwrap()
+            };
+            let mut expected = Canvas::new(1200, 740);
+            art::shot(&mut expected, center, end, size.min(other), Some(tip), None);
+            assert!(
+                c.vertices[c.placements.split..]
+                    .windows(expected.vertices.len())
+                    .any(|row| {
+                        row.iter()
+                            .zip(&expected.vertices)
+                            .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+                    }),
+                "perspective={perspective}, yaw={yaw}, symbols={symbols}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn heavy_volley_selects_the_center_flanks_or_all_three_per_source() {
     let [center, flanks, all, other] = [1, 2, 3, 4].map(|n| UnitId::new(n).unwrap());
     // Interleave several batteries with a conventional two-gun tower.

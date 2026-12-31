@@ -287,6 +287,8 @@ fn start_lobby<'a>(
     let bound = listener.local_addr()?;
     progress.update(|s| {
         s.address = bound.to_string();
+        // with_bots validated each slot before opening the listener.
+        s.bots = Some(bots.iter().fold(0u16, |mask, &slot| mask | (1 << slot)));
         s.message = if recovering {
             "Waiting for recovery peers"
         } else {
@@ -443,6 +445,10 @@ fn connect(
         s.hosting = matches!(mode, Mode::Host(_));
         s.local = player.0;
         s.host = host.0;
+        s.bots = match &settings {
+            LobbySettings::Preview { bots, .. } => Some(*bots),
+            _ => None,
+        };
         s.tick = local_tick;
         s.teams = (0..count)
             .map(|n| start.game().world().team(Player(n as u8)))
