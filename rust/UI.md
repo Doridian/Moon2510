@@ -55,6 +55,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   covers a changed seat. Two hidden desktop windows completed a fetch,
   join, turn and return on both macOS and Linux using `menu --check-network`.
   Verify join and retry on separate machines, including Windows.
+- [x] **Recover from a seat conflict.** Race guests for one seat.
+  Check that Escape expires the old list, a cancelled query leaves
+  it expired and Refresh offers the new slot without claiming it.
 - [x] **Use both IP families.** Check address entry, copied host
   invites and the last guest seat over both loopback families.
   Compare opening and first-turn saves to an independent local game.

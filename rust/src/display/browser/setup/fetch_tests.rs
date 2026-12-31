@@ -483,6 +483,87 @@ fn cancelled_or_disconnected_fetch_keeps_the_builder_preview_and_endpoint() -> R
 }
 
 #[test]
+fn losing_a_seat_allows_a_fresh_preview_without_an_automatic_join() -> Result<()> {
+    use KeyCode::*;
+    let mut host = Waiting::new(parse(
+        "host".into(),
+        "127.0.0.1:0 --window --arena --players 3 --seed 123 --fog --turns 42"
+            .split_whitespace()
+            .map(String::from),
+    )?);
+    let address = until(|| {
+        assert!(host.advance().unwrap().is_none());
+        let s = host.status();
+        (s.open.as_deref() == Some(&[1, 2])).then_some(s.address)
+    });
+    let fetch = || -> Result<Setup> {
+        let mut menu = guest_form(&address)?;
+        press(&mut menu, KeyF);
+        until(|| (!menu.poll_fetch()).then_some(()));
+        assert!(menu.error.is_none(), "{:?}", menu.error);
+        assert_eq!(
+            menu.network.as_ref().unwrap().options(&menu.opts)?.slot,
+            Some(1)
+        );
+        Ok(menu)
+    };
+    // Several guests preview the same seat before the first accepts it.
+    let mut first = fetch()?;
+    let mut retry = fetch()?;
+    let mut back = fetch()?;
+    let opening = retry.preview_save();
+    press(&mut first, Enter);
+    let mut first = first.into_waiting().unwrap();
+    assert!(first.advance()?.is_none());
+    until(|| (host.status().open.as_deref() == Some(&[2])).then_some(()));
+    let refresh = Some(Action::Edit(Input::Fetch));
+    for menu in [&mut back, &mut retry] {
+        press(menu, Enter);
+        assert_eq!(menu.key(KeyF), None);
+        let waiting = menu.waiting.as_mut().unwrap();
+        until(|| {
+            assert!(waiting.poll_connection().is_none());
+            waiting.failure().map(|_| ())
+        });
+        assert_eq!(menu.key(KeyF), refresh);
+        assert_eq!(menu.key(Enter), None);
+        for (w, h) in [(600, 370), (2400, 1480), (1800, 740)] {
+            let c = super::Canvas::new(w, h);
+            let at = [(c.w - 1200.) * 0.5 + 440., (c.h - 740.) * 0.5 + 668.].map(|x| x * c.scale);
+            assert_eq!(menu.click(&c, at), refresh);
+        }
+    }
+    press(&mut back, Escape);
+    assert_eq!(back.key(Enter), None);
+    assert_eq!(back.key(KeyF), refresh);
+    assert!(back.waiting.is_none() && back.fetch.is_none());
+    press(&mut back, KeyF);
+    press(&mut back, Escape);
+    assert_eq!(back.key(Enter), None);
+    assert_eq!(back.preview_save(), opening);
+
+    press(&mut retry, KeyF);
+    assert!(retry.waiting.is_none() && retry.fetch.is_some());
+    until(|| (!retry.poll_fetch()).then_some(()));
+    assert!(retry.error.is_none(), "{:?}", retry.error);
+    assert_eq!(
+        retry.network.as_ref().unwrap().options(&retry.opts)?.slot,
+        Some(2)
+    );
+    assert_eq!(retry.preview_save(), opening);
+    assert_eq!(host.status().open.as_deref(), Some(&[2][..]));
+    press(&mut retry, Enter);
+    let mut last = retry.into_waiting().unwrap();
+    assert!(last.advance()?.is_none());
+    let peers = [&mut host, &mut first, &mut last].map(|side| until(|| side.advance().unwrap()));
+    for (slot, peer) in peers.iter().enumerate() {
+        assert_eq!(peer.state.player.0 as usize, slot);
+        assert_eq!(peer.state.game.save(), opening);
+    }
+    Ok(())
+}
+
+#[test]
 fn returned_local_preview_restarts_from_the_same_opening_and_seat() -> Result<()> {
     let mut menu = Setup::new(parse(
         "skirmish".into(),

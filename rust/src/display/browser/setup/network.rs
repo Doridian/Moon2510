@@ -549,7 +549,7 @@ impl Network {
         } else if cfg.needs_refresh() {
             REFRESH
         } else if cfg.roster.is_some() {
-            "Click an open seat. Enter requests it. If taken, press Esc, then F to refresh."
+            "Click an open seat. Enter requests it. If taken, press F to refresh."
         } else if cfg.can_fetch() && opts.load.is_some() {
             "Press F to verify the loaded save against the host and show open guest slots."
         } else if cfg.can_fetch() {

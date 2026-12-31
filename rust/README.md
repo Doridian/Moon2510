@@ -107,8 +107,10 @@ Ctrl+C/V or Command+C/V also work. Fetch with **F** or connect with
 **Enter**. Use an address the guest can reach. A wildcard bind address
 cannot be copied, and loopback only works on the same machine.
 After a fetch, choose a seat marked **Open**. This list reflects the
-last reply. If another guest gets there first, use Escape to return to
-the form and F to refresh before choosing again.
+last reply. If another guest gets there first, press **F** or click
+**Refresh seats** on the error screen. Review the updated seat and
+press Enter to request it. Escape returns to the form. After a failed
+join the old list expires even if the refresh is cancelled.
 
 In a network game launched from the main menu, Escape requests a return
 to setup. During a pending turn, Escape again cancels the request. After

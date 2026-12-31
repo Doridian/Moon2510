@@ -15,6 +15,8 @@ impl Network {
             self.caret = None;
             Some(super::REFRESH)
         } else if self.config.can_fetch() {
+            self.focus = super::ROLE;
+            self.caret = None;
             Some("Press F to check the host's current seats before joining again.")
         } else {
             None

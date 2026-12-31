@@ -150,6 +150,14 @@ impl Setup {
         ))
     }
 
+    fn refresh_failed_guest(&self) -> bool {
+        self.waiting.as_ref().is_some_and(|w| w.failure().is_some())
+            && self
+                .network
+                .as_ref()
+                .is_some_and(|form| form.query_address().is_ok())
+    }
+
     pub(super) fn returned(&mut self) {
         // Keep the picker's frozen opening and form. A completed Waiting
         // has already handed off its game and cannot admit another one.
@@ -607,6 +615,9 @@ impl Picker for Setup {
             return (key == KeyCode::Escape).then_some(Action::Cancel);
         }
         if let Some(waiting) = &self.waiting {
+            if key == KeyCode::KeyF && self.refresh_failed_guest() {
+                return Some(Action::Edit(network::Input::Fetch));
+            }
             return waiting.key(key).map(|()| Action::Cancel);
         }
         if let Some(network) = &self.network {
@@ -678,6 +689,9 @@ impl Picker for Setup {
         if let Some(waiting) = &self.waiting {
             if waiting.copy_hit(c, [x, y]) {
                 return Some(Action::Edit(network::Input::Copy));
+            }
+            if self.refresh_failed_guest() && waiting.refresh_hit(c, [x, y]) {
+                return Some(Action::Edit(network::Input::Fetch));
             }
             return waiting.click(c, [x, y]).map(|()| Action::Cancel);
         }
@@ -823,7 +837,14 @@ impl Picker for Setup {
                 self.network = None;
                 Ok(None)
             }
-            Action::Edit(network::Input::Fetch) => self.fetch_settings().map(|()| None),
+            Action::Edit(network::Input::Fetch) => {
+                if self.refresh_failed_guest() {
+                    // Invalidate the stale seat list even if the new query
+                    // fails or the player cancels it before a reply arrives.
+                    self.returned();
+                }
+                self.fetch_settings().map(|()| None)
+            }
             Action::Edit(network::Input::Start) => {
                 let opts = self.network.as_ref()?.options(&self.opts);
                 opts.and_then(|options| {
@@ -834,6 +855,10 @@ impl Picker for Setup {
             Action::Edit(input) => {
                 self.network.as_mut()?.apply(input);
                 Ok(None)
+            }
+            Action::Cancel if self.refresh_failed_guest() => {
+                self.returned();
+                return None;
             }
             Action::Cancel => {
                 // Dropping the monitor closes pending admissions. Retain the
@@ -880,11 +905,7 @@ impl Picker for Setup {
 
     fn draw(&self, c: &mut Canvas) {
         if let Some(waiting) = &self.waiting {
-            let can_fetch = self
-                .network
-                .as_ref()
-                .is_some_and(|network| network.key(KeyCode::KeyF) == Some(network::Input::Fetch));
-            return waiting.draw_in_setup(c, can_fetch, self.error.as_deref());
+            return waiting.draw_in_setup(c, self.refresh_failed_guest(), self.error.as_deref());
         }
         if let Some(network) = &self.network {
             return network.draw(

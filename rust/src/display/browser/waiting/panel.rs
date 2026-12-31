@@ -10,19 +10,18 @@ const CANCEL: [f32; 4] = [40., 637., 254., 64.];
 // Six full IPv6 groups, a dotted IPv4 tail, brackets and a five-digit port.
 const ENDPOINT_CHARS: usize = 53;
 
-fn copy_bounds(c: &Canvas) -> [f32; 4] {
+fn action_bounds(c: &Canvas) -> [f32; 4] {
     let [x, y] = origin(c);
     [x + 318., y + 637., 254., 64.]
 }
 
-pub(super) fn copy_hit(c: &Canvas, cursor: [f32; 2]) -> bool {
-    let [x, y, w, h] = copy_bounds(c);
+pub(super) fn action_hit(c: &Canvas, cursor: [f32; 2]) -> bool {
+    let [x, y, w, h] = action_bounds(c);
     (x..x + w).contains(&(cursor[0] / c.scale)) && (y..y + h).contains(&(cursor[1] / c.scale))
 }
 
-pub(super) fn copy_invite(c: &mut Canvas, notice: Option<&str>) {
-    let rect = copy_bounds(c);
-    let label = "COPY INVITE";
+pub(super) fn action(c: &mut Canvas, label: &str, notice: Option<&str>) {
+    let rect = action_bounds(c);
     if c.interface.is_some() {
         interface::button(c, rect, [f32::NAN; 2], label, false);
     } else {
@@ -314,12 +313,11 @@ pub(super) fn draw(
         (Some(_), None) => "ESC  EXIT",
         (Some(_), Some(refresh)) => {
             if refresh {
-                let tip = "Back in setup, press F to refresh seats before retrying.";
-                if c.interface.is_some() {
-                    interface::label(c, [x + 308., y + t, 846., h], tip, GOLD);
-                } else {
-                    c.text(x + 324., y + t + 23., tip, 1.5, GOLD);
-                }
+                action(
+                    c,
+                    "F  REFRESH SEATS",
+                    Some("Check your slot before joining again."),
+                );
             }
             "ESC  SETUP"
         }

@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Guest admission at rules 153
+
+After a failed join from a fetched preview, Rust discards the old seat
+list. F on the failure screen requests fresh settings. The player still
+confirms the new slot before joining. A cancellation during an active
+join returns to the original form. Manual recovery has no Fetch button.
+
 ## Shortcut guide at rules 153
 
 Rust lists its own bindings in the F1 overlay. Tab changes the page

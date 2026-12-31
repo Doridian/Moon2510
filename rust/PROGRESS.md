@@ -84,6 +84,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Refresh after losing a seat at rules 153
+
+F and Refresh Seats request a new list from a failed guest lobby.
+Escape expires the previous roster and returns to setup. A new
+[loopback test](src/display/browser/setup/fetch_tests.rs) previews
+P1 from three guests before joining. The host accepts one and rejects
+two duplicate requests. Cancelling refresh leaves the list expired.
+The other guest sees P2 and confirms separately. All three admitted
+clients have identical opening saves. The focused network run passed
+17 tests including IPv4, IPv6 and repeated joins.
+
 ### Graphical IPv6 at rules 153
 
 The skirmish form accepts IPv4 and unscoped IPv6. The running host

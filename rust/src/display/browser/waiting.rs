@@ -40,13 +40,17 @@ impl Waiting {
     }
 
     pub(super) fn copy_hit(&self, c: &Canvas, cursor: [f32; 2]) -> bool {
-        self.invite().is_some() && panel::copy_hit(c, cursor)
+        self.invite().is_some() && panel::action_hit(c, cursor)
+    }
+
+    pub(super) fn refresh_hit(&self, c: &Canvas, cursor: [f32; 2]) -> bool {
+        self.error.is_some() && !self.shown.hosting && panel::action_hit(c, cursor)
     }
 
     pub(super) fn draw_in_setup(&self, c: &mut Canvas, can_fetch: bool, notice: Option<&str>) {
         panel::draw(c, &self.shown, self.error.as_deref(), Some(can_fetch));
         if self.invite().is_some() {
-            panel::copy_invite(c, notice);
+            panel::action(c, "COPY INVITE", notice);
         }
     }
 
@@ -126,6 +130,21 @@ impl Waiting {
         }
         Ok(None)
     }
+
+    // Record a failed admission on the same screen until the player
+    // chooses how to proceed. The completed job must never be restarted.
+    pub(super) fn poll_connection(&mut self) -> Option<Prepared> {
+        if self.error.is_some() {
+            return None;
+        }
+        match self.advance() {
+            Ok(ready) => ready,
+            Err(e) => {
+                self.error = Some(e.to_string());
+                None
+            }
+        }
+    }
 }
 
 impl Picker for Waiting {
@@ -157,15 +176,10 @@ impl Picker for Waiting {
             events.set_control_flow(ControlFlow::Wait);
             return None;
         }
-        match self.advance() {
-            Ok(Some(ready)) => return Some(ready),
-            Ok(None) => {}
-            Err(e) => {
-                self.error = Some(e.to_string());
-                window.request_redraw();
-            }
+        if let Some(ready) = self.poll_connection() {
+            return Some(ready);
         }
-        if self.refresh_status() {
+        if self.refresh_status() || self.error.is_some() {
             window.request_redraw();
         }
         events.set_control_flow(ControlFlow::WaitUntil(
