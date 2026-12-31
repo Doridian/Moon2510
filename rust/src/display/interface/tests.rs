@@ -265,3 +265,64 @@ fn installed_skirmish_dock_draw_and_pick() -> Result<()> {
     }
     Ok(())
 }
+
+/// Draw a queued purchase and a mixed group with every scheme. Set
+/// MOON_MENU_OUTPUT to a directory to look at the pictures.
+#[test]
+#[ignore = "installed assets and an offscreen GPU"]
+fn installed_queue_and_group_panels_draw_in_every_scheme() -> Result<()> {
+    let dir = std::env::var("MOON_WD")?;
+    let data = crate::archive(dir.clone())?;
+    let args = [
+        "--window",
+        "--mission",
+        &dir,
+        "aegeansea",
+        "--placements",
+        &dir,
+        "--players",
+        "4",
+        "--seed",
+        "12",
+        "--yaw",
+        "330",
+    ];
+    let mut app = with_assets(prepare(options::parse(
+        "play".into(),
+        args.into_iter().map(String::from),
+    )?)?);
+    let before = app.state.as_ref().unwrap().game.save();
+    let factory = app.selected.clone();
+    app.key(KeyCode::KeyB)?;
+    assert_eq!(app.inputs.len(), 1);
+    let state = app.state.as_ref().unwrap();
+    let vehicles: std::collections::BTreeSet<_> = state
+        .game
+        .world()
+        .units()
+        .filter(|u| {
+            u.player() == state.player && u.building().is_none() && u.layer() == app.camera.layer
+        })
+        .map(|u| u.id())
+        .take(30)
+        .collect();
+    assert!(vehicles.len() > 1);
+    for scheme in ["EDsolid", "UCSsolid", "LC"] {
+        app.interface = Some(Arc::new(Interface::load(&data, scheme)?));
+        for (name, selected) in [("queue", &factory), ("group", &vehicles)] {
+            app.selected = selected.clone();
+            let mut c = gpu::board_canvas();
+            app.frame(&mut c, app.state.as_ref().unwrap());
+            assert!(c.placements.interface.is_some());
+            let png = gpu::board_png(&app, &c)?;
+            if let Some(dir) = std::env::var_os("MOON_MENU_OUTPUT") {
+                crate::recovery_file::write_new(
+                    &std::path::Path::new(&dir).join(format!("{scheme}-{name}.png")),
+                    &png,
+                )?;
+            }
+        }
+    }
+    assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+    Ok(())
+}
