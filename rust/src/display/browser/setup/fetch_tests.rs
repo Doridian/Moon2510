@@ -731,6 +731,15 @@ fn recovery_setup_round_trip(behind: Option<Player>) -> Result<()> {
                 world.credits(Player(3)) + 100,
                 opening_credits + world.income(Player(3))
             );
+            if let Some(dir) = std::env::var_os("MOON_TEST_OUTPUT") {
+                let file = match behind {
+                    None => "handoff.save",
+                    Some(Player(0)) => "handoff-host-behind.save",
+                    Some(Player(3)) => "handoff-guest-behind.save",
+                    _ => unreachable!(),
+                };
+                std::fs::write(std::path::PathBuf::from(dir).join(file), hosted.game.save())?;
+            }
             break;
         }
 

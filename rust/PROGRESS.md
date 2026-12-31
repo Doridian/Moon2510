@@ -30,7 +30,7 @@ See [current work](#current-work) for the rules version and recent checks.
 Run `campaigns "$WD"` to inspect the registered maps. Each main campaign
 has ten numbered missions plus separate bases.
 
-The [complete native run at `f6abc4e6`](https://github.com/Doridian/Moon2510/actions/runs/52996930302)
+The [complete native run at `f536af50`](https://github.com/Doridian/Moon2510/actions/runs/53000292761)
 passed on Windows MSVC, Linux and Apple silicon. Graphics, Windows
 live loopback and the native comparison also passed. Changes after
 that run are recorded below. The C++ baseline remains `22fd7c3b`.
@@ -100,6 +100,18 @@ work, independent of the percentage of tests passing.
    options and results. Review the perspective renderer with the same
    map, camera and selection in each client. Keep visuals local and
    preserve the same simulation outputs with graphics disabled.
+
+### Native host change comparison at rules 153
+
+[CI](../.github/workflows/rust.yml) runs the three graphical recovery
+tests with the same output directory as the disconnect export. It checks
+that tick 15 saves match for equal checkpoints, a new host one turn behind
+and a guest one turn behind. The existing full directory comparison also
+checks those saves across Windows MSVC, Linux and Apple silicon. This
+exercise uses two clients on one machine per build. It cannot verify
+physical connectivity between different computers. The 11 tests passed
+locally with one and three test threads. Both produced identical files.
+The remote comparison at `f536af50` predates these additional files.
 
 ### Recovery seat hints at rules 153
 

@@ -194,10 +194,13 @@ jobs:
         run: |
           MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 native_presented_ticks -- --ignored
           test -s verified/presented.txt
-      - name: Export a graphical recovery file after a lost peer
+      - name: Compare graphical host changes with and without rollback
         run: |
-          MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 display::rescue_test
+          MOON_TEST_OUTPUT=verified cargo test --locked --features graphics --bin moon2510 -- display::rescue_test setup::fetch_tests::recovery_setup_
           test -s verified/rescue.resume
+          test -s verified/handoff.save
+          cmp verified/handoff.save verified/handoff-host-behind.save
+          cmp verified/handoff.save verified/handoff-guest-behind.save
       - name: Resume with skirmish rockets in flight
         run: MOON_TEST_OUTPUT=verified cargo test --locked --lib rocket_interchange
       - name: Resume a guided rocket chasing a maneuvering aircraft
