@@ -68,17 +68,10 @@ fn folded_output(path: &Path) -> impl Iterator<Item = OsString> {
     })
 }
 
-/// Diagnose local output problems before any peer waits for this machine.
+/// Diagnose output problems before anyone plays. A name that is taken or a
+/// missing directory found at the end would cost the whole game.
 /// No files are reserved here. All writes still require create_new.
 pub(super) fn preflight(opts: &crate::options::Options) -> crate::Result<()> {
-    // Setup chooses host or join later. Check its output paths now.
-    if opts.screenshot.is_none()
-        && opts.frames.is_none()
-        && !opts.setup
-        && !matches!(opts.mode, crate::Mode::Host(_) | crate::Mode::Join(_))
-    {
-        return Ok(());
-    }
     let temp = opts.autosave.as_deref().map(part_path);
     let mut outputs: Vec<(&str, PathBuf)> = Vec::new();
     for (flag, path) in [
@@ -90,10 +83,7 @@ pub(super) fn preflight(opts: &crate::options::Options) -> crate::Result<()> {
             "--effects",
             opts.effects.as_ref().map(|(_, path)| Path::new(path)),
         ),
-        (
-            "--save-journal",
-            opts.effects.as_ref().and(opts.save_journal.as_deref()),
-        ),
+        ("--save-journal", opts.save_journal.as_deref()),
         ("--record", opts.record.as_deref().map(Path::new)),
         ("--save", opts.save.as_deref().map(Path::new)),
         ("--autosave", opts.autosave.as_deref()),
@@ -269,6 +259,50 @@ mod tests {
         Ok(())
     }
 
+    // These used to fail only after the mission had been won.
+    #[test]
+    fn local_play_refuses_an_unusable_output_before_it_starts() -> crate::Result<()> {
+        let dir = std::env::temp_dir().join(format!("moon-local-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let taken = dir.join("taken");
+        write_new(&taken, b"keep")?;
+        let fresh = dir.join("fresh");
+        let data = dir.display().to_string();
+        let campaign = |save: &Path, journal: &Path| {
+            let args = [
+                "--campaign",
+                &data,
+                "campaignUCS_LS",
+                "--save",
+                &save.display().to_string(),
+                "--save-journal",
+                &journal.display().to_string(),
+            ]
+            .map(str::to_owned);
+            preflight(&crate::options::parse("play".into(), args.into_iter())?)
+        };
+        for path in [&taken, &dir.join("missing/file")] {
+            for flag in ["--save", "--record"] {
+                let error = check("play", &[(flag, path)]).unwrap_err().to_string();
+                assert!(error.contains(flag), "{error}");
+            }
+            for (save, journal, flag) in [
+                (path.as_path(), fresh.as_path(), "--save"),
+                (fresh.as_path(), path.as_path(), "--save-journal"),
+            ] {
+                let error = campaign(save, journal).unwrap_err().to_string();
+                assert!(error.contains(&format!("{flag} ")), "{error}");
+            }
+        }
+        assert!(campaign(&fresh, &fresh).is_err());
+        campaign(&fresh, &dir.join("journal"))?;
+        assert_eq!(fs::read(&taken)?, b"keep");
+        assert!(!fresh.exists());
+        fs::remove_file(taken)?;
+        fs::remove_dir(dir)?;
+        Ok(())
+    }
+
     #[test]
     fn network_preflight_checks_all_names_without_reserving_them() -> crate::Result<()> {
         let dir = std::env::temp_dir().join(format!("moon-outputs-{}", std::process::id()));
@@ -301,7 +335,7 @@ mod tests {
     }
 
     #[test]
-    fn network_preflight_catches_output_aliases_and_leaves_local_play_alone() -> crate::Result<()> {
+    fn preflight_catches_output_aliases() -> crate::Result<()> {
         let dir = std::env::temp_dir().join(format!("moon-aliases-{}", std::process::id()));
         fs::create_dir(&dir)?;
         let child = dir.join("child");
@@ -326,7 +360,7 @@ mod tests {
                 );
             }
         }
-        check("play", &[("--record", &file), ("--save", &alias)])?;
+        assert!(check("play", &[("--record", &file), ("--save", &alias)]).is_err());
         #[cfg(any(windows, target_os = "macos"))]
         assert!(
             check(

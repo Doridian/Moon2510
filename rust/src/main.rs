@@ -1068,12 +1068,17 @@ fn run() -> Result<()> {
 }
 
 fn finish_match(state: Match, journal: Option<(PathBuf, String, PathBuf)>) -> Result<()> {
+    // Try every output before reporting the first failure. A full disk or
+    // a broken recording must not take the save or the victory with it.
+    let mut failed: Result<()> = Ok(());
     if let Some(writer) = state.recording {
-        writer.finish()?;
+        failed = failed.and(writer.finish().map(drop).map_err(Into::into));
     }
     let game = state.game;
     if let Some(path) = state.save {
-        File::create_new(path)?.write_all(&game.save())?;
+        let written = recovery_file::write_new(Path::new(&path), &game.save())
+            .map_err(|e| format!("cannot save {path}: {e}").into());
+        failed = failed.and(written);
     }
     let world = game.world();
     let result = game.objective_text().unwrap_or_else(|| {
@@ -1098,8 +1103,9 @@ fn finish_match(state: Match, journal: Option<(PathBuf, String, PathBuf)>) -> Re
         let _ = terminal::results(io::stderr().lock(), world);
     }
     if let Some((dir, name, path)) = journal {
-        state.history.save_victory(&dir, &name, &game, &path)?;
+        failed = failed.and(state.history.save_victory(&dir, &name, &game, &path));
     }
+    failed?;
     if let Trace::Failed(error) = state.trace {
         return Err(format!("cannot write trace: {error}").into());
     }

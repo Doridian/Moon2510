@@ -3,7 +3,6 @@
 use crate::{Archive, Result, Session, Surface, read_file};
 use moon2510::eco::{Script, campaign::CampaignRuntime};
 use moon2510::{replay::MAX_SAVE, session::checksum, world::World};
-use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -629,10 +628,7 @@ impl Journal {
 
     fn write(&self, path: &Path) -> Result<()> {
         let bytes = self.encode()?;
-        let mut file = File::create_new(path)?;
-        file.write_all(&bytes)?;
-        file.sync_all()?;
-        Ok(())
+        Ok(crate::recovery_file::write_new(path, &bytes)?)
     }
 }
 
