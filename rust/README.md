@@ -47,8 +47,12 @@ cargo run --locked --release --features sound -- menu "$WD"
 
 Use **S** for local play, **M** for multiplayer, **R** to resume,
 **I** for missions, **O** for settings and **Q** for the quit prompt.
-F11 toggles fullscreen. Settings choose placements or builders, interface
-style, initial camera rotation and, with sound support, effects.
+F11 toggles fullscreen. Settings choose initial rules, interface style,
+camera heading and view, models or symbols, map and panel visibility,
+command hints, pointer style and, with sound support, effects. Use Left
+or Right to change the focused row. F5 saves to the named profile.
+Until saved, changes apply to this window only. Existing profiles keep
+their original preferences and gain the new defaults on load.
 
 In the local player dialog, type a name or choose one with Up and Down.
 Enter continues without writing a profile. **Save & play** or **F5**
@@ -80,7 +84,9 @@ last reply. If another guest gets there first, use Escape to return to
 the form and F to refresh before choosing again.
 
 **Resume** lists Rust skirmish saves (`.save`), recovery files (`.resume`)
-and recordings (`.rec`) in the working directory. F8 quicksave filenames
+and recordings (`.rec`) in the working directory. Tab cycles filters and
+S sorts by time, name or size. Enter opens the selected file. Filtering
+and sorting read only directory metadata. F8 quicksave filenames
 can suggest the player slot. Check the controller before launching.
 Resume uses the checked checkpoint or replay data from the selected file.
 Network recovery opens the connection form. Direct command lines still
@@ -132,8 +138,12 @@ to indicate movement, attack and unavailable targets. It does not
 guarantee a route through unexplored terrain.
 
 Press **/** to switch between these controls and the diagnostic HUD.
-Recordings, bot views, campaigns and games without a compatible interface
-keep the diagnostic HUD. See [the UI checklist](UI.md) for remaining work.
+Through the main menu, **Watch bots** and **Replay** use a read-only
+panel. A replay offers viewer, tick and turn controls. H hides its HUD.
+A finished local game stays in the window until you leave. Only verified
+final outcomes show results. Direct recordings, direct bot launches,
+campaigns and games without a compatible interface keep the diagnostic
+HUD. See [the UI checklist](UI.md) for remaining work.
 
 ### Veteran vehicles
 

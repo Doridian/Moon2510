@@ -79,6 +79,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Settings, resume and replay controls at rules 153
+
+The menu has six new local presentation options. Version 2 profiles
+read version 1 and migrate on save. Resume supports filters and sorting.
+The watch panel offers camera controls and recording review. Home games
+wait at completion, and a hidden HUD cannot receive a Step click.
+Local checks passed with 747 graphical client tests, 50 installed and
+GPU tests, 10 screenshot tests and strict Clippy. The [menu test](src/display/browser/home/tests.rs)
+checks settings targets at three sizes and switches the replay viewer
+without changing the confirmed game.
+
 ### Order feedback and multiplayer seats at rules 153
 
 The dock now draws the map and panel toggle icons, paid and pending

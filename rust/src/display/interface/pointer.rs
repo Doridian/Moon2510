@@ -23,7 +23,12 @@ impl Pointer {
         window: &Window,
         c: &Canvas,
     ) {
-        let Some(cursors) = c.interface.as_ref().and_then(|ui| ui.cursors.as_ref()) else {
+        let Some(cursors) = c
+            .interface
+            .as_ref()
+            .filter(|_| !c.dock.is_some_and(|dock| dock.system_cursor))
+            .and_then(|ui| ui.cursors.as_ref())
+        else {
             if self.active.take().is_some() {
                 window.set_cursor(CursorIcon::Default);
             }

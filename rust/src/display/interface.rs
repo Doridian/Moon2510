@@ -25,6 +25,7 @@ mod selection;
 mod skin;
 #[cfg(test)]
 mod tests;
+mod watch;
 
 use super::{App, Canvas, KeyCode, Match, MouseButton, Result, Speed, UnitId, facing, light};
 pub(super) use atlas::Sheet;
@@ -49,6 +50,10 @@ pub(super) fn load(data: &crate::Archive, state: &Match) -> Option<Arc<Interface
     if state.auto || state.playback.is_some() || state.game.objective() != crate::Objective::None {
         return None;
     }
+    skirmish(data, state)
+}
+
+pub(super) fn skirmish(data: &crate::Archive, state: &Match) -> Option<Arc<Interface>> {
     let world = state.game.world();
     let scheme = match world.placed_faction(state.player) {
         Some(1) => "UCSsolid",
@@ -72,6 +77,8 @@ pub(super) struct Dock {
     pub panel: bool,
     pub menu: bool,
     pub diagnostic: bool,
+    pub no_tips: bool,
+    pub system_cursor: bool,
     resume: bool,
 }
 
@@ -83,6 +90,8 @@ impl Default for Dock {
             panel: true,
             menu: false,
             diagnostic: false,
+            no_tips: false,
+            system_cursor: false,
             resume: false,
         }
     }
@@ -193,6 +202,7 @@ impl App {
 
     pub(super) fn dock_step(&self, c: &Canvas, cursor: [f32; 2]) -> bool {
         !self.dock.menu
+            && !self.replay_clean()
             && !self.help_open
             && !self.bookmarks.open
             && self.grab.is_none()
@@ -249,7 +259,17 @@ impl App {
                 hit = Some(Action::Key(KeyCode::Enter));
             }
             // Dispatch Space in the window's fallible turn handler, like the keyboard.
-            button(c, step_rect(c), cursor, "STEP", false);
+            button(
+                c,
+                step_rect(c),
+                cursor,
+                if self.review_back > 0 {
+                    "LATEST"
+                } else {
+                    "STEP"
+                },
+                false,
+            );
         }
         hit
     }
@@ -263,6 +283,9 @@ impl App {
     ) -> Option<Action> {
         if !self.dock.panel {
             return None;
+        }
+        if state.auto || state.playback.is_some() {
+            return self.watch_panel(c, state, cursor).map(Action::Key);
         }
         let x = if self.dock.map { 168. } else { 0. };
         let y = c.h - 200.;
@@ -369,7 +392,13 @@ impl App {
         }
         if self.dock.menu {
             self.menu(c, cursor);
-        } else if self.dock.panel && self.dock.leave != Leave::Confirm && !self.viewing_results() {
+        } else if self.dock.panel
+            && !self.dock.no_tips
+            && !state.auto
+            && state.playback.is_none()
+            && self.dock.leave != Leave::Confirm
+            && !self.viewing_results()
+        {
             self.dock_tooltip(c, state, [c.w - 476., c.h - 188., 464., 144.], cursor);
         }
     }

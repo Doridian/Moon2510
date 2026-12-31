@@ -5,6 +5,7 @@ mod page;
 mod player;
 mod profiles;
 mod resume;
+mod settings;
 #[cfg(test)]
 mod tests;
 
@@ -24,7 +25,7 @@ enum Input {
     Setup(setup::Action),
     Mission(Action),
     Focus(bool),
-    Set(usize),
+    Set(usize, bool),
     Back,
     Quit,
 }
@@ -44,52 +45,18 @@ struct Preferences {
     style: usize,
     yaw: u16,
     sound: bool,
+    overhead: bool,
+    symbols: bool,
+    hide_map: bool,
+    hide_panel: bool,
+    no_tips: bool,
+    system_cursor: bool,
 }
 
 const STYLES: [&str; 4] = ["Automatic", "EDsolid", "UCSsolid", "LC"];
 impl Preferences {
     fn scheme(&self) -> &'static str {
         STYLES[self.style.max(1)]
-    }
-    fn rows(&self) -> Vec<String> {
-        let mode = if self.builders {
-            "Builders"
-        } else {
-            "Map placements"
-        };
-        let mut rows = vec![
-            format!("Skirmish start     {mode}"),
-            format!("Interface     {}", STYLES[self.style]),
-            format!("Camera     {} degrees", self.yaw),
-        ];
-        if cfg!(feature = "sound") {
-            rows.push(format!(
-                "Sound effects     {}",
-                if self.sound { "On" } else { "Off" }
-            ));
-        }
-        rows.push("Back".into());
-        rows
-    }
-    fn rect(c: &Canvas, i: usize) -> [f32; 4] {
-        [
-            c.w * 0.5 - 222.,
-            c.h * 0.5 - 128. + i as f32 * 58.,
-            444.,
-            50.,
-        ]
-    }
-    fn draw(&self, c: &mut Canvas, focus: usize) {
-        frame(c, 0, 0, [c.w * 0.5 - 250., c.h * 0.5 - 202., 500., 384.]);
-        interface::heading(
-            c,
-            [c.w * 0.5 - 220., c.h * 0.5 - 186., 440., 42.],
-            "Settings",
-            0xffd066,
-        );
-        for (i, title) in self.rows().iter().enumerate() {
-            button(c, Self::rect(c, i), [f32::NAN; 2], title, i == focus);
-        }
     }
 }
 
@@ -184,20 +151,6 @@ impl Home {
         self.theme(0);
     }
 
-    fn settings(&mut self, i: usize) {
-        self.screen = Screen::Settings(i);
-        match i {
-            0 => self.prefs.builders = !self.prefs.builders,
-            1 => {
-                self.prefs.style = (self.prefs.style + 1) % STYLES.len();
-                self.theme(0);
-            }
-            2 => self.prefs.yaw = (self.prefs.yaw + 30) % 360,
-            3 if cfg!(feature = "sound") => self.prefs.sound = !self.prefs.sound,
-            _ => self.back(),
-        }
-    }
-
     fn prepared(&self, mut ready: Prepared) -> Prepared {
         if self.prefs.yaw != 0 {
             ready.yaw = Some(self.prefs.yaw);
@@ -233,6 +186,13 @@ impl Picker for Home {
     }
 
     fn configure(&self, app: &mut App) {
+        self.prefs.apply_display(app);
+        if let Some(state) = app.state.as_ref()
+            && state.game.objective() == crate::Objective::None
+            && (state.auto || state.playback.is_some())
+        {
+            app.interface = interface::skirmish(&self.library, state);
+        }
         if app.state.as_ref().is_some_and(|s| {
             s.peer.is_none() && s.recording.is_none() && s.save.is_none() && s.recovery.is_none()
         }) {
@@ -279,7 +239,7 @@ impl Picker for Home {
         if let Screen::Player(player) = &self.screen {
             player.draw(c, self.entries(), &self.prefs);
         } else if let Screen::Settings(index) = self.screen {
-            self.prefs.draw(c, index);
+            self.draw_settings(c, index);
         } else {
             self.page.draw(c);
         }
@@ -301,7 +261,13 @@ impl Picker for Home {
                 KeyCode::Escape => Some(Input::Back),
                 KeyCode::ArrowDown | KeyCode::Tab => Some(Input::Focus(true)),
                 KeyCode::ArrowUp => Some(Input::Focus(false)),
-                KeyCode::Enter | KeyCode::Space => Some(Input::Set(*index)),
+                KeyCode::Enter | KeyCode::Space => Some(Input::Set(*index, true)),
+                KeyCode::ArrowLeft | KeyCode::ArrowRight if self.is_setting_action(*index) => None,
+                KeyCode::ArrowRight => Some(Input::Set(*index, true)),
+                KeyCode::ArrowLeft => Some(Input::Set(*index, false)),
+                KeyCode::F5 if !self.name.is_empty() => {
+                    Some(Input::Set(self.settings_count() - 2, true))
+                }
                 _ => None,
             },
         }
@@ -317,12 +283,12 @@ impl Picker for Home {
             Screen::Files(files) => files.click(c, logical).map(Input::Files),
             Screen::Setup(setup) => setup.click(c, point).map(Input::Setup),
             Screen::Mission(menu) => menu.click(c, point).map(Input::Mission),
-            Screen::Settings(_) => (0..self.prefs.rows().len())
+            Screen::Settings(_) => (0..self.settings_count())
                 .find(|&i| {
                     let [x, y, w, h] = Preferences::rect(c, i);
                     (x..x + w).contains(&logical[0]) && (y..y + h).contains(&logical[1])
                 })
-                .map(Input::Set),
+                .map(|i| Input::Set(i, true)),
         }
     }
 
@@ -405,12 +371,12 @@ impl Picker for Home {
                 }
             }
             Input::Focus(next) => {
+                let count = self.settings_count();
                 if let Screen::Settings(i) = &mut self.screen {
-                    let count = self.prefs.rows().len();
                     *i = (*i + if next { 1 } else { count - 1 }) % count;
                 }
             }
-            Input::Set(i) => self.settings(i),
+            Input::Set(i, forward) => self.settings(i, forward),
             Input::Quit => {}
         }
         None

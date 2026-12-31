@@ -9,7 +9,7 @@ use moon2510::{
 use std::fs::{self, File};
 use std::io::BufReader;
 
-fn replay(case: &str, test: impl FnOnce(App, &[Vec<u8>]) -> Result<()>) -> Result<()> {
+pub(super) fn replay(case: &str, test: impl FnOnce(App, &[Vec<u8>]) -> Result<()>) -> Result<()> {
     let land = Land::flat(48, 16)?;
     let mut world = World::new(land.clone(), 12);
     let mut host = Host::new(3)?;

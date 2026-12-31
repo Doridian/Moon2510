@@ -1,6 +1,7 @@
 //! Local menu preferences only. Names are labels, never file paths.
-//! Version 1 stores a count, then each name length, flags, style, yaw
+//! Both versions store a count, then each name length, flags, style, yaw
 //! in 30-degree steps and ASCII name. A little-endian CRC covers it all.
+//! Version 2 uses the six previously reserved flag bits for display choices.
 use super::Preferences;
 use crate::{Result, recovery_file::write_new};
 use std::{
@@ -10,7 +11,8 @@ use std::{
 };
 
 const FILE: &str = "moon2510.profile";
-const MAGIC: &[u8] = b"Moon2510Profile\x01";
+const V1: &[u8] = b"Moon2510Profile\x01";
+const MAGIC: &[u8] = b"Moon2510Profile\x02";
 const LIMIT: usize = 8;
 const NAME: usize = 24;
 const MAX_BYTES: usize = MAGIC.len() + 1 + LIMIT * (4 + NAME) + 4;
@@ -19,6 +21,8 @@ type Entry = (String, Preferences);
 pub(super) struct Profiles {
     path: PathBuf,
     entries: Vec<Entry>,
+    // Keep the original bytes for conflict detection, including the version.
+    source: Option<Vec<u8>>,
 }
 
 fn valid_name(name: &str) -> bool {
@@ -39,7 +43,14 @@ fn encode(entries: &[Entry]) -> Vec<u8> {
     let mut bytes = MAGIC.to_vec();
     bytes.push(entries.len() as u8);
     for (name, p) in entries {
-        let flags = u8::from(p.builders) | (u8::from(p.sound) << 1);
+        let flags = u8::from(p.builders)
+            | (u8::from(p.sound) << 1)
+            | (u8::from(p.overhead) << 2)
+            | (u8::from(p.symbols) << 3)
+            | (u8::from(p.hide_map) << 4)
+            | (u8::from(p.hide_panel) << 5)
+            | (u8::from(p.no_tips) << 6)
+            | (u8::from(p.system_cursor) << 7);
         bytes.extend([name.len() as u8, flags, p.style as u8, (p.yaw / 30) as u8]);
         bytes.extend(name.as_bytes());
     }
@@ -49,7 +60,12 @@ fn encode(entries: &[Entry]) -> Vec<u8> {
 
 fn decode(bytes: &[u8]) -> Option<Vec<Entry>> {
     let (data, crc) = bytes.split_last_chunk::<4>()?;
-    let (&count, mut rest) = data.strip_prefix(MAGIC)?.split_first()?;
+    let (legacy, records) = if let Some(records) = data.strip_prefix(V1) {
+        (true, records)
+    } else {
+        (false, data.strip_prefix(MAGIC)?)
+    };
+    let (&count, mut rest) = records.split_first()?;
     if !(1..=LIMIT).contains(&usize::from(count)) || checksum(data) != *crc {
         return None;
     }
@@ -62,7 +78,7 @@ fn decode(bytes: &[u8]) -> Option<Vec<Entry>> {
             || entries
                 .iter()
                 .any(|(other, _)| other.eq_ignore_ascii_case(name))
-            || flags & !3 != 0
+            || (legacy && flags & !3 != 0)
             || style >= 4
             || yaw >= 12
         {
@@ -75,6 +91,12 @@ fn decode(bytes: &[u8]) -> Option<Vec<Entry>> {
                 style: usize::from(style),
                 yaw: u16::from(yaw) * 30,
                 sound: flags & 2 != 0,
+                overhead: flags & 4 != 0,
+                symbols: flags & 8 != 0,
+                hide_map: flags & 16 != 0,
+                hide_panel: flags & 32 != 0,
+                no_tips: flags & 64 != 0,
+                system_cursor: flags & 128 != 0,
             },
         ));
         rest = next;
@@ -104,11 +126,16 @@ fn read(path: &Path) -> Result<Option<Vec<u8>>> {
 impl Profiles {
     pub(super) fn open(dir: &Path) -> Result<Self> {
         let path = dir.join(FILE);
-        let entries = match read(&path)? {
+        let source = read(&path)?;
+        let entries = match source.as_deref() {
             None => Vec::new(),
-            Some(bytes) => decode(&bytes).ok_or("Invalid or unsupported moon2510.profile file")?,
+            Some(bytes) => decode(bytes).ok_or("Invalid or unsupported moon2510.profile file")?,
         };
-        Ok(Self { path, entries })
+        Ok(Self {
+            path,
+            entries,
+            source,
+        })
     }
 
     pub(super) fn entries(&self) -> &[(String, Preferences)] {
@@ -130,13 +157,14 @@ impl Profiles {
         }
         next.insert(0, (name.to_owned(), prefs.clone()));
         let bytes = encode(&next);
-        if self.entries.is_empty() {
+        if self.source.is_none() {
             // A first save must never replace a file that appeared after open.
             write_new(&self.path, &bytes)?;
         } else {
             self.replace(&bytes)?;
         }
         self.entries = next;
+        self.source = Some(bytes);
         Ok(())
     }
 
@@ -146,7 +174,7 @@ impl Profiles {
         let part = self.path.with_extension("profile.part");
         write_new(&part, bytes)?;
         let result = read(&self.path).and_then(|previous| {
-            if previous != Some(encode(&self.entries)) {
+            if previous != self.source {
                 return Err("Profiles changed on disk. Reopen the menu to reload them.".into());
             }
             fs::rename(&part, &self.path)?;
@@ -181,6 +209,76 @@ mod tests {
     }
 
     #[test]
+    fn legacy_profiles_upgrade_only_on_save_and_detect_competing_upgrades() -> Result<()> {
+        let dir = Temp::new("upgrade")?;
+        let path = dir.0.join(FILE);
+        let mut original = b"Moon2510Profile\x01".to_vec();
+        original.push(2);
+        original.extend([1, 3, 2, 11, b'A']);
+        original.extend([1, 0, 0, 0, b'B']);
+        original.extend(checksum(&original));
+        fs::write(&path, &original)?;
+        let mut profiles = Profiles::open(&dir.0)?;
+        let mut stale = Profiles::open(&dir.0)?;
+        let first = Preferences {
+            builders: true,
+            sound: true,
+            style: 2,
+            yaw: 330,
+            ..Default::default()
+        };
+        assert_eq!(
+            profiles.entries(),
+            &[
+                ("A".to_owned(), first.clone()),
+                ("B".to_owned(), Preferences::default())
+            ]
+        );
+        assert_eq!(fs::read(&path)?, original);
+        // Even when every preference is identical, the file version changed.
+        profiles.save("A", &first)?;
+        let upgraded = fs::read(&path)?;
+        assert!(upgraded.starts_with(b"Moon2510Profile\x02"));
+        assert!(stale.save("C", &first).is_err());
+        assert_eq!(fs::read(&path)?, upgraded);
+        let second = Preferences {
+            system_cursor: true,
+            ..Default::default()
+        };
+        profiles.save("B", &second)?;
+        assert_eq!(
+            Profiles::open(&dir.0)?.entries(),
+            &[("B".to_owned(), second), ("A".to_owned(), first)]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn display_flags_are_independent_and_reserved_in_version_one() {
+        for flags in 0..=u8::MAX {
+            let prefs = Preferences {
+                builders: flags & 1 != 0,
+                sound: flags & 2 != 0,
+                overhead: flags & 4 != 0,
+                symbols: flags & 8 != 0,
+                hide_map: flags & 16 != 0,
+                hide_panel: flags & 32 != 0,
+                no_tips: flags & 64 != 0,
+                system_cursor: flags & 128 != 0,
+                ..Default::default()
+            };
+            let entries = vec![("P".into(), prefs)];
+            let bytes = encode(&entries);
+            assert_eq!(bytes[MAGIC.len() + 2], flags);
+            assert_eq!(decode(&bytes), Some(entries));
+            let mut legacy = V1.to_vec();
+            legacy.extend([1, 1, flags, 0, 0, b'P']);
+            legacy.extend(checksum(&legacy));
+            assert_eq!(decode(&legacy).is_some(), flags < 4);
+        }
+    }
+
+    #[test]
     fn profiles_reopen_in_selection_order_and_update_at_capacity() -> Result<()> {
         let dir = Temp::new("selection")?;
         let mut profiles = Profiles::open(&dir.0)?;
@@ -193,6 +291,7 @@ mod tests {
                 style: i % 4,
                 yaw: i as u16 * 30,
                 sound: i & 2 != 0,
+                ..Default::default()
             };
             profiles.save(&format!(" {name} "), &prefs)?;
             assert_eq!(profiles.entries()[0], (name, prefs));
@@ -204,6 +303,7 @@ mod tests {
             style: 3,
             yaw: 330,
             sound: true,
+            ..Default::default()
         };
         let name = "PILOT 000000000000000000";
         profiles.save(name, &prefs)?;
@@ -267,14 +367,7 @@ mod tests {
         }
         // Even correctly checksummed records must have canonical fields.
         let n = MAGIC.len();
-        for (index, value) in [
-            (n - 1, 2),
-            (n, 9),
-            (n + 1, 0),
-            (n + 2, 4),
-            (n + 3, 4),
-            (n + 4, 12),
-        ] {
+        for (index, value) in [(n - 1, 3), (n, 9), (n + 1, 0), (n + 3, 4), (n + 4, 12)] {
             let mut bad = bytes[..bytes.len() - 4].to_vec();
             bad[index] = value;
             bad.extend(checksum(&bad));

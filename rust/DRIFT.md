@@ -10,6 +10,20 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Display preferences and recordings at rules 153
+
+Rust reads its own bounded profile format. The display choices control
+the initial local camera, models, map, panel, command tips and pointer.
+Fullscreen is a live F11 toggle. The C++ video mode, filtering, texture
+detail and audio mixers do not have matching settings pages yet.
+
+Resume lists the three Rust file types together, with filters, file
+sizes and sorting. It deliberately reads no match or replay data until
+Open. The observer panel steps through verified Rust frames only.
+Switching viewers resets selection and recomputes fogged poses. Bot
+viewing keeps the original player. The menu can keep a completed game
+open and reports final standings only on a verified result.
+
 ## Order controls, roster and artwork at rules 153
 
 C++ uses [text commands](../src/selectedtext.cpp#L716) and dedicated

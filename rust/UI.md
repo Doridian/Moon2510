@@ -56,6 +56,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   blocked purchases with explanations and production progress. Tests
   cover board boundaries at five sizes. Check portrait interaction,
   fog, secondary controls and usability on native desktops.
+- [x] **Cover replay navigation.** The [observer panel](src/display/interface/watch.rs)
+  supports the viewer, camera, turn and tick controls through the game menu.
+  Profiles remember display choices. Resume can filter and sort files.
 - [ ] **Secondary pages.** Compare [save and replay browsing](../src/savedialog.cpp),
   [display options](../port/runtime/optionpages.cpp) and
   [results](../src/statistics.cpp) against the existing Rust screens. Keep saved

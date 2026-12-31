@@ -1,4 +1,4 @@
-//! Browse local file names and modification times. Decoding starts only
+//! Browse local names, sizes and modification times. Decoding starts only
 //! when the user explicitly opens the selected save or recording.
 use super::page::inside;
 use crate::display::{
@@ -7,16 +7,21 @@ use crate::display::{
     scene::{GOLD, MUTED, PAPER},
 };
 use std::{
-    cmp::Reverse,
+    cmp::Ordering,
     fs,
     path::{Path, PathBuf},
+    time::SystemTime,
 };
 
 const ROWS: usize = 8;
 type Control = ([f32; 4], &'static str, Option<Input>);
 
 pub(super) struct Files {
-    entries: Vec<PathBuf>,
+    entries: Vec<Entry>,
+    // Indices into the original directory scan in display order.
+    order: Vec<usize>,
+    filter: Filter,
+    sort: Sort,
     selected: usize,
     unavailable: bool,
 }
@@ -24,16 +29,86 @@ pub(super) struct Files {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Input {
     Select(usize),
+    Filter(Filter),
+    Sort,
     Open,
     Back,
 }
 
-fn kind(path: &Path) -> Option<&'static str> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Filter {
+    All,
+    Saves,
+    Replays,
+    Recovery,
+}
+
+impl Filter {
+    fn next(self) -> Self {
+        match self {
+            Self::All => Self::Saves,
+            Self::Saves => Self::Replays,
+            Self::Replays => Self::Recovery,
+            Self::Recovery => Self::All,
+        }
+    }
+}
+
+struct Entry {
+    path: PathBuf,
+    kind: Filter,
+    modified: Option<SystemTime>,
+    bytes: u64,
+}
+
+#[derive(Clone, Copy)]
+enum Sort {
+    Newest,
+    Name,
+    Largest,
+}
+
+impl Sort {
+    fn next(self) -> Self {
+        match self {
+            Self::Newest => Self::Name,
+            Self::Name => Self::Largest,
+            Self::Largest => Self::Newest,
+        }
+    }
+
+    fn compare(self, a: &Entry, b: &Entry) -> Ordering {
+        // Like FilesDialog::sort_saves in src/savedialog.cpp, compare the
+        // actual filenames. Rust has no rotating numbered autosave slots.
+        match self {
+            Self::Newest => b.modified.cmp(&a.modified),
+            Self::Name => Ordering::Equal,
+            Self::Largest => b.bytes.cmp(&a.bytes),
+        }
+        .then_with(|| a.path.cmp(&b.path))
+    }
+}
+
+fn kind(path: &Path) -> Option<Filter> {
     let ext = path.extension()?.to_str()?;
-    [("rec", "Replay"), ("save", "Save"), ("resume", "Resume")]
-        .into_iter()
-        .find(|(suffix, _)| ext.eq_ignore_ascii_case(suffix))
-        .map(|(_, name)| name)
+    [
+        ("rec", Filter::Replays),
+        ("save", Filter::Saves),
+        ("resume", Filter::Recovery),
+    ]
+    .into_iter()
+    .find(|(suffix, _)| ext.eq_ignore_ascii_case(suffix))
+    .map(|(_, name)| name)
+}
+
+fn size(bytes: u64) -> String {
+    if bytes < 1024 {
+        return format!("{bytes} B");
+    }
+    let power = bytes.ilog2() / 10;
+    let unit = ["KiB", "MiB", "GiB", "TiB", "PiB", "EiB"][power as usize - 1];
+    let value = bytes as f64 / (1_u64 << (power * 10)) as f64;
+    format!("{value:.1} {unit}")
 }
 
 fn origin(c: &Canvas) -> [f32; 2] {
@@ -61,39 +136,71 @@ fn compact(text: &str, limit: usize) -> String {
 
 impl Files {
     pub(super) fn open(dir: &Path) -> crate::Result<Self> {
+        if !fs::symlink_metadata(dir)?.is_dir() {
+            return Err("Expected a local folder".into());
+        }
         let mut files = Vec::new();
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
             // DirEntry::metadata does not follow symlinks. A file may
             // disappear between listing the directory and inspecting it.
-            if kind(&path).is_some()
+            if let Some(kind) = kind(&path)
                 && let Ok(meta) = entry.metadata()
                 && meta.is_file()
             {
-                files.push((Reverse(meta.modified().ok()), path));
+                files.push(Entry {
+                    path,
+                    kind,
+                    modified: meta.modified().ok(),
+                    bytes: meta.len(),
+                });
             }
         }
-        // Names break ties on filesystems with coarse timestamps.
-        files.sort_unstable();
-        Ok(Self {
-            entries: files.into_iter().map(|(_, path)| path).collect(),
+        Ok(Self::new(files))
+    }
+
+    fn new(entries: Vec<Entry>) -> Self {
+        let mut files = Self {
+            entries,
+            order: Vec::new(),
+            filter: Filter::All,
+            sort: Sort::Newest,
             selected: 0,
             unavailable: false,
-        })
+        };
+        files.reorder();
+        files
+    }
+
+    fn reorder(&mut self) {
+        let keep = self.order.get(self.selected).copied();
+        self.order.clear();
+        self.order
+            .extend(self.entries.iter().enumerate().filter_map(|(i, entry)| {
+                (self.filter == Filter::All || self.filter == entry.kind).then_some(i)
+            }));
+        self.order
+            .sort_unstable_by(|&a, &b| self.sort.compare(&self.entries[a], &self.entries[b]));
+        self.selected = keep
+            .and_then(|id| self.order.iter().position(|&i| i == id))
+            .unwrap_or(0);
     }
 
     fn visible(&self) -> std::ops::Range<usize> {
         let start = self.selected / ROWS * ROWS;
-        start..(start + ROWS).min(self.entries.len())
+        start..(start + ROWS).min(self.order.len())
     }
 
     pub(super) fn key(&self, key: KeyCode) -> Option<Input> {
         use KeyCode::*;
-        if key == Escape {
-            return Some(Input::Back);
+        match key {
+            Escape => return Some(Input::Back),
+            Tab => return Some(Input::Filter(self.filter.next())),
+            KeyS => return Some(Input::Sort),
+            _ => {}
         }
-        let last = self.entries.len().checked_sub(1)?;
+        let last = self.order.len().checked_sub(1)?;
         let i = self.selected;
         let index = match key {
             Enter | NumpadEnter | Space => return Some(Input::Open),
@@ -119,7 +226,35 @@ impl Files {
         ]
     }
 
+    fn tabs(&self, c: &Canvas) -> [([f32; 4], &'static str, Input); 5] {
+        let [x, y] = origin(c);
+        let rect = |left, width| [x + left, y + 48., width, 34.];
+        let sort = match self.sort {
+            Sort::Newest => "Sort   Newest first",
+            Sort::Name => "Sort   Name A-Z",
+            Sort::Largest => "Sort   Largest first",
+        };
+        [
+            (rect(24., 78.), "All", Input::Filter(Filter::All)),
+            (rect(108., 106.), "Saves", Input::Filter(Filter::Saves)),
+            (rect(220., 112.), "Replays", Input::Filter(Filter::Replays)),
+            (
+                rect(338., 126.),
+                "Recovery",
+                Input::Filter(Filter::Recovery),
+            ),
+            (rect(476., 220.), sort, Input::Sort),
+        ]
+    }
+
     pub(super) fn click(&self, c: &Canvas, logical: [f32; 2]) -> Option<Input> {
+        if let Some((_, _, input)) = self
+            .tabs(c)
+            .into_iter()
+            .find(|(rect, _, _)| inside(*rect, logical))
+        {
+            return Some(input);
+        }
         if let Some(i) = self.visible().find(|&i| inside(row(c, i), logical)) {
             return Some(Input::Select(i));
         }
@@ -132,9 +267,17 @@ impl Files {
     pub(super) fn apply(&mut self, input: Input) -> Option<PathBuf> {
         self.unavailable = false;
         match input {
-            Input::Select(i) if i < self.entries.len() => self.selected = i,
+            Input::Select(i) if i < self.order.len() => self.selected = i,
+            Input::Filter(filter) => {
+                self.filter = filter;
+                self.reorder();
+            }
+            Input::Sort => {
+                self.sort = self.sort.next();
+                self.reorder();
+            }
             Input::Open => {
-                let path = self.entries.get(self.selected)?;
+                let path = &self.entries[*self.order.get(self.selected)?].path;
                 if fs::symlink_metadata(path).is_ok_and(|m| m.is_file()) {
                     return Some(path.clone());
                 }
@@ -150,26 +293,34 @@ impl Files {
         frame(c, 0, 0, [x, y, 720., 560.]);
         let line = |dy| [x + 24., y + dy, 672., 34.];
         heading(c, line(14.), "Saved games and replays", GOLD);
-        label(c, line(46.), "Current folder     /     Newest first", PAPER);
         let cursor = [f32::NAN; 2];
-        if self.entries.is_empty() {
-            label(
-                c,
-                line(240.),
-                "No .save, .resume or .rec files found",
-                PAPER,
-            );
+        for (rect, title, input) in self.tabs(c) {
+            button(c, rect, cursor, title, input == Input::Filter(self.filter));
+        }
+        if self.order.is_empty() {
+            let message = match self.filter {
+                Filter::All => "No .save, .resume or .rec files found",
+                Filter::Saves => "No saved games (.save) found",
+                Filter::Replays => "No replays (.rec) found",
+                Filter::Recovery => "No recovery files (.resume) found",
+            };
+            label(c, line(240.), message, PAPER);
         }
         for i in self.visible() {
-            let path = &self.entries[i];
-            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            let entry = &self.entries[self.order[i]];
+            let name = entry.path.file_name().unwrap_or_default().to_string_lossy();
             let rect = row(c, i);
             let [left, top, _, h] = rect;
             let hover = button(c, rect, cursor, "", i == self.selected);
             label(
                 c,
                 [left + 8., top, 92., h],
-                kind(path).unwrap_or_default(),
+                match entry.kind {
+                    Filter::Saves => "Save",
+                    Filter::Replays => "Replay",
+                    Filter::Recovery => "Resume",
+                    Filter::All => "File",
+                },
                 MUTED,
             );
             let color = if hover || i == self.selected {
@@ -177,7 +328,8 @@ impl Files {
             } else {
                 PAPER
             };
-            label(c, [left + 104., top, 554., h], &compact(&name, 48), color);
+            label(c, [left + 104., top, 438., h], &compact(&name, 40), color);
+            label(c, [left + 546., top, 116., h], &size(entry.bytes), MUTED);
         }
         if let Some(message) = error {
             label(c, line(448.), &compact(message, 72), 0xffab83);
@@ -188,10 +340,15 @@ impl Files {
                 "File unavailable. Reopen Resume to refresh the list.",
                 0xffab83,
             );
-        } else if !self.entries.is_empty() {
-            let page = self.selected / ROWS + 1;
-            let count = self.entries.len().div_ceil(ROWS);
-            label(c, line(448.), &format!("Page {page} of {count}"), PAPER);
+        } else {
+            let pages = self.order.len().div_ceil(ROWS);
+            let status = if pages == 0 {
+                "No matches".to_owned()
+            } else {
+                format!("Page {} of {pages}", self.selected / ROWS + 1)
+            };
+            let hint = format!("Current folder    /    {status}    /    Tab  Filter    S  Sort");
+            label(c, line(448.), &hint, PAPER);
         }
         for (rect, text, input) in self.controls(c) {
             if input.is_some() {
@@ -233,13 +390,24 @@ mod tests {
 
         for (name, time) in [("old.save", 0), ("z.resume", 20), ("b.REC", 20)] {
             let file = fs::File::create(dir.join(name))?;
+            if name == "z.resume" {
+                file.set_len(1536)?;
+            }
             file.set_modified(UNIX_EPOCH + Duration::from_secs(1_700_000_000 + time))?;
         }
         #[cfg(unix)]
-        std::os::unix::fs::symlink(dir.join("old.save"), dir.join("pointer.save"))?;
+        {
+            std::os::unix::fs::symlink(dir.join("old.save"), dir.join("pointer.save"))?;
+            std::os::unix::fs::symlink(dir.join("sub.save"), dir.join("folder"))?;
+            assert!(Files::open(&dir.join("folder")).is_err());
+        }
         let mut files = Files::open(&dir)?;
         assert_eq!(
-            files.entries,
+            files
+                .order
+                .iter()
+                .map(|&i| files.entries[i].path.clone())
+                .collect::<Vec<_>>(),
             ["b.REC", "z.resume", "old.save"].map(|name| dir.join(name))
         );
         assert_eq!(
@@ -248,6 +416,13 @@ mod tests {
         );
         let select = files.click(&c, center(row(&c, 1))).expect("row");
         assert_eq!(files.apply(select), None);
+        assert_eq!(files.apply(Input::Filter(Filter::Recovery)), None);
+        assert_eq!(files.visible(), 0..1);
+        assert_eq!(files.entries[files.order[0]].bytes, 1536);
+        assert_eq!(files.apply(Input::Filter(Filter::All)), None);
+        assert_eq!(files.selected, 1);
+        assert_eq!(files.apply(Input::Sort), None);
+        assert_eq!(files.selected, 2);
         let launch = files
             .click(&c, center(files.controls(&c)[3].0))
             .expect("open button");
@@ -262,14 +437,83 @@ mod tests {
     }
 
     #[test]
+    fn sizes_use_binary_units_even_for_large_recordings() {
+        assert_eq!(size(0), "0 B");
+        assert_eq!(size(1023), "1023 B");
+        assert_eq!(size(1536), "1.5 KiB");
+        assert_eq!(size(1 << 20), "1.0 MiB");
+        assert_eq!(size(u64::MAX), "16.0 EiB");
+    }
+
+    #[test]
+    fn filter_and_sort_work_on_the_scan_without_opening_a_file() {
+        let mut files = Files::new(
+            [
+                ("two.save", 1, 300),
+                ("first.SAVE", 2, 10),
+                ("a.rec", 0, 300),
+            ]
+            .into_iter()
+            .map(|(name, seconds, bytes)| Entry {
+                path: name.into(),
+                kind: kind(Path::new(name)).unwrap(),
+                modified: Some(UNIX_EPOCH + Duration::from_secs(seconds)),
+                bytes,
+            })
+            .collect(),
+        );
+        let mut c = Canvas::new(1366, 768);
+        assert_eq!(files.order, [1, 0, 2]);
+        let sort = files.click(&c, center(files.tabs(&c)[4].0)).unwrap();
+        assert_eq!(files.key(KeyS), Some(sort));
+        for order in [[2, 1, 0], [2, 0, 1], [1, 0, 2]] {
+            assert_eq!(files.apply(sort), None);
+            assert_eq!(files.order, order);
+            assert_eq!(files.order[files.selected], 1);
+        }
+        for (tab, expected) in [
+            (1, &[1, 0][..]),
+            (2, &[2][..]),
+            (3, &[][..]),
+            (0, &[1, 0, 2][..]),
+        ] {
+            let action = files.click(&c, center(files.tabs(&c)[tab].0)).unwrap();
+            assert_eq!(files.key(Tab), Some(action));
+            assert_eq!(files.apply(action), None);
+            assert_eq!(files.order, expected);
+            assert_eq!(files.selected, 0);
+            assert_eq!(
+                files.key(Enter),
+                (!expected.is_empty()).then_some(Input::Open)
+            );
+            if expected.is_empty() {
+                assert_eq!(files.apply(Input::Open), None);
+                assert_eq!(files.click(&c, center(row(&c, 0))), None);
+                assert_eq!(files.key(PageDown), None);
+            }
+            files.draw(&mut c, None);
+            assert!(!files.unavailable);
+            assert!(
+                c.vertices
+                    .iter()
+                    .all(|v| v.pos.iter().all(|p| p.abs() <= 1.))
+            );
+            c.vertices.clear();
+        }
+    }
+
+    #[test]
     fn last_page_only_selects_visible_rows() {
-        let mut files = Files {
-            entries: (0..ROWS + 2)
-                .map(|n| PathBuf::from(format!("{n}.rec")))
+        let mut files = Files::new(
+            (0..ROWS + 2)
+                .map(|n| Entry {
+                    path: PathBuf::from(format!("{n}.rec")),
+                    kind: Filter::Replays,
+                    modified: None,
+                    bytes: 0,
+                })
                 .collect(),
-            selected: 0,
-            unavailable: false,
-        };
+        );
         let mut c = Canvas::new(960, 720);
         let next = files
             .click(&c, center(files.controls(&c)[1].0))

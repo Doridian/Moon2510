@@ -336,13 +336,19 @@ impl App {
             || state.remaining == 0 && self.visible_world(state).tick() == state.game.world().tick()
     }
 
+    fn can_return_to_menu(&self, state: &Match) -> bool {
+        self.dock.leave != interface::Leave::Disabled && state.peer.is_none()
+    }
+
     // The session may already know the outcome while the window is
-    // presenting an earlier fogged frame. Wait for the final boundary.
+    // presenting an earlier fogged frame. In a home replay wait for EOF
+    // as well, and never show the final balances during review.
     fn results(&self) -> Option<Vec<moon2510::world::SkirmishResult>> {
         let state = self.state.as_ref()?;
         if self.frame_index != TICKS_PER_TURN
             || self.bookmarks.open
-            || state.playback.is_some()
+            || self.review_back != 0
+            || state.playback.is_some() && (state.remaining != 0 || !self.can_return_to_menu(state))
             || state.game.objective() != crate::Objective::None
         {
             return None;
@@ -1612,6 +1618,12 @@ impl App {
             }
         }
         if self.presentation_finished() {
+            // EOF can change the HUD without adding a new frame.
+            redraw |= self.running
+                && self
+                    .state
+                    .as_ref()
+                    .is_some_and(|s| self.can_return_to_menu(s));
             self.running = false;
         }
         if redraw && let Some(window) = &self.window {
@@ -1677,15 +1689,27 @@ impl App {
         {
             window.request_redraw();
         }
+        match self.next_poll(deadline) {
+            Some(flow) => events.set_control_flow(flow),
+            None => events.exit(),
+        }
+        Ok(())
+    }
+
+    // Home games keep their final frame until the player leaves. Standalone
+    // and network sessions still exit on reaching the requested limit.
+    fn next_poll(&self, deadline: Instant) -> Option<ControlFlow> {
         if self.frame_index == TICKS_PER_TURN
             && self.review_back == 0
             && !self.bookmarks.open
-            && self.state.as_ref().is_some_and(|s| s.remaining == 0)
+            && self
+                .state
+                .as_ref()
+                .is_some_and(|s| s.remaining == 0 && !self.can_return_to_menu(s))
         {
-            events.exit();
-            return Ok(());
+            return None;
         }
-        events.set_control_flow(if self.exchange.is_some() {
+        Some(if self.exchange.is_some() {
             ControlFlow::WaitUntil(presentation_time() + Duration::from_millis(10))
         } else if !self.inspecting_tick && (self.running || self.frame_index < TICKS_PER_TURN) {
             // Batch high-speed ticks instead of waking the renderer 1,280
@@ -1699,8 +1723,7 @@ impl App {
             ControlFlow::WaitUntil(presentation_time() + Duration::from_millis(40))
         } else {
             ControlFlow::Wait
-        });
-        Ok(())
+        })
     }
 
     fn make_window(events: &ActiveEventLoop) -> Result<Arc<Window>> {
@@ -3526,6 +3549,92 @@ mod tests {
                 "frame {frame}"
             );
         }
+    }
+
+    #[test]
+    fn home_bot_limit_waits_for_escape_after_the_last_frame() -> Result<()> {
+        use interface::Leave;
+        let mut state = client().state.unwrap();
+        state.auto = true;
+        state.remaining = 1;
+        let mut app = App::new(state);
+        app.dock.leave = Leave::Playing;
+        app.present(app.next)?;
+        assert!(matches!(
+            app.next_poll(app.next),
+            Some(ControlFlow::WaitUntil(_))
+        ));
+        for _ in 0..TICKS_PER_TURN {
+            app.present(app.next)?;
+        }
+        assert!(!app.running && app.presentation_finished());
+        assert!(matches!(app.next_poll(app.next), Some(ControlFlow::Wait)));
+        // A limit alone must never show the opposing side's finances.
+        app.key(KeyCode::F4)?;
+        assert!(!app.viewing_results());
+        app.ask_leave();
+        assert_eq!(app.dock.leave, Leave::Confirm);
+        assert!(matches!(app.next_poll(app.next), Some(ControlFlow::Wait)));
+        app.leave_key(KeyCode::Escape);
+        assert!(!app.running);
+        app.dock.leave = Leave::Disabled;
+        assert!(app.next_poll(app.next).is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn home_replay_waits_at_eof_without_revealing_unfinished_results() -> Result<()> {
+        watch_test::replay("home-end", |mut app, saves| {
+            app.dock.leave = interface::Leave::Playing;
+            app.set_speed(Speed::Turbo);
+            app.present(app.next + Duration::from_secs(1))?;
+            assert!(app.presentation_finished() && !app.running);
+            assert!(matches!(app.next_poll(app.next), Some(ControlFlow::Wait)));
+            app.key(KeyCode::F4)?;
+            assert!(!app.viewing_results());
+            app.ask_leave();
+            app.leave_key(KeyCode::Enter);
+            assert_eq!(app.dock.leave, interface::Leave::Accepted);
+            assert_eq!(&app.state.unwrap().game.save(), saves.last().unwrap());
+            Ok(())
+        })
+    }
+
+    #[test]
+    fn home_replay_displays_final_standings_only_after_verifying_eof() -> Result<()> {
+        use moon2510::replay::{Recorder, Replay};
+        use std::fs::{self, File};
+        use std::io::BufReader;
+
+        let mut state = client().state.unwrap();
+        state.game = skirmish::start(Land::arena(), None, 12)?.with_fog()?;
+        state.auto = true;
+        while !state.finished() {
+            state.advance(Vec::new())?;
+        }
+        assert!(state.game.finished());
+        // The final checkpoint is already decided before the terminator
+        // is read. Reaching it must still take a playback step.
+        let path = std::env::temp_dir().join(format!("moon-home-end-{}.rec", std::process::id()));
+        drop(Recorder::start(File::create_new(&path)?, &state.game)?.finish()?);
+        let (game, replay) = Replay::open(Land::arena(), BufReader::new(File::open(&path)?))?;
+        state.game = game;
+        state.playback = Some(replay);
+        state.remaining = u32::MAX;
+        let mut app = App::new(state);
+        app.dock.leave = interface::Leave::Playing;
+        assert!(!app.viewing_results());
+        app.present(app.next)?;
+        fs::remove_file(path)?;
+        assert!(app.viewing_results());
+        app.key(KeyCode::F4)?;
+        assert!(!app.viewing_results());
+        app.key(KeyCode::F4)?;
+        assert!(app.viewing_results());
+        app.dock.leave = interface::Leave::Disabled;
+        assert!(!app.viewing_results());
+        assert!(app.next_poll(app.next).is_none());
+        Ok(())
     }
 
     #[test]

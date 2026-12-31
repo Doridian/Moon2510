@@ -169,3 +169,55 @@ fn installed_main_menu_sixteen_builders_keep_their_preview_on_return() -> Result
     assert!(setup.preview_save() == opening);
     Ok(())
 }
+
+#[test]
+#[ignore = "set MOON_WD to the installed WDFiles directory"]
+fn installed_main_menu_replay_controls_and_profile_hitboxes() -> Result<()> {
+    use KeyCode::*;
+    let mut home = super::Home::new(std::env::var("MOON_WD")?)?;
+    home.name = "Sample".into();
+    home.prefs = Preferences::default();
+    press(&mut home, KeyO);
+    let last = home.settings_count() - 1;
+    for (w, h) in [(1024, 768), (1920, 1080), (2560, 1080)] {
+        let c = Canvas::new(w, h);
+        for i in 0..=last {
+            let [x, y, w, h] = Preferences::rect(&c, i);
+            let center = [(x + w / 2.) * c.scale, (y + h / 2.) * c.scale];
+            assert!(matches!(home.click(&c,center),Some(Input::Set(j,true)) if i==j));
+        }
+    }
+    press(&mut home, ArrowUp);
+    assert!(home.key(ArrowLeft).is_none());
+    press(&mut home, ArrowUp);
+    assert!(home.key(ArrowRight).is_none());
+    assert!(matches!(home.key(KeyCode::F5), Some(Input::Set(i,true)) if i==last - 1));
+    render(&home, "profile-settings")?;
+    press(&mut home, Escape);
+    crate::display::watch_test::replay("menu", |mut app, saves| {
+        home.configure(&mut app);
+        assert!(app.interface.is_some());
+        app.submit()?;
+        let mut c = gpu::board_canvas();
+        app.frame(&mut c, app.state.as_ref().unwrap());
+        assert!(c.dock.is_some() && c.placements.portrait.is_none());
+        if let Some(dir) = std::env::var_os("MOON_MENU_OUTPUT") {
+            let png = gpu::board_png(&app, &c)?;
+            crate::recovery_file::write_new(&std::path::Path::new(&dir).join("replay.png"), &png)?;
+        }
+        let size = crate::display::PhysicalSize::new(1200, 740);
+        app.cursor = [1155., 725.];
+        assert!(app.step_pressed(size));
+        app.key(KeyH)?;
+        assert!(app.replay_clean());
+        assert!(!app.step_pressed(size));
+        app.key(KeyH)?;
+        assert!(app.step_pressed(size));
+        app.cursor = [420., 630.];
+        app.click(size, crate::display::MouseButton::Left)?;
+        assert_eq!(app.state.as_ref().unwrap().player, crate::Player(1));
+        assert_eq!(app.state.as_ref().unwrap().game.save(), saves[0]);
+        assert!(app.inputs.is_empty());
+        Ok(())
+    })
+}
