@@ -132,6 +132,10 @@ that failed first. The first two changed the rules.
 - A lost sound device is replaced, and a covered menu repaints when it is
   shown again. Neither was tried on hardware.
 
+The [native comparison at `77b7c518`](https://github.com/Doridian/Moon2510/actions/runs/53038342356)
+passed on Windows MSVC, Linux and Apple silicon, with graphics and
+Windows live loopback.
+
 Still open from the same review:
 
 - Ion vehicles hold on attack-move for targets they cannot affect, such as

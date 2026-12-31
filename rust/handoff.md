@@ -1,6 +1,6 @@
 # Rust port handoff
 
-Updated 31 December 2026 for [`rust-port` at `ab46b601`](https://github.com/Doridian/Moon2510/tree/ab46b601/rust).
+Updated 31 December 2026 for [`rust-port` at `77b7c518`](https://github.com/Doridian/Moon2510/tree/77b7c518/rust).
 The last reviewed C++ revision on `main` is `22fd7c3b`.
 
 **Start with the installed Windows UI and a real cross-platform LAN match.**
@@ -31,11 +31,9 @@ Hold the next player-facing demo until the UI is ready.
 
 ### 1. Verify multiplayer on separate machines
 
-The [CI run for this checkpoint](https://github.com/Doridian/Moon2510/actions/runs/53009163506)
-is the first thing to check. Confirm all three native jobs and the final
-artifact comparison. Linux, Vulkan and Windows–Linux shared loopback had
-passed when this file was written. The new cases include a host switch
-with unequal checkpoints and a fogged replay through team elimination.
+The [CI run for this checkpoint](https://github.com/Doridian/Moon2510/actions/runs/53038342356)
+passed all three native jobs, graphics, Windows live loopback and the
+artifact comparison at rules 154. Repeat it after every rules change.
 
 - [ ] Use native Windows MSVC and a Mac or Linux machine on a LAN. Start
   with two humans and two host-controlled bots. Fetch the host settings,
