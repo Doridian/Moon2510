@@ -12,6 +12,7 @@ mod facing;
 mod gpu;
 mod groups;
 mod haul;
+mod held;
 mod idle;
 mod interface;
 mod light;
@@ -248,6 +249,7 @@ struct App {
     results_page: scene::results::Page,
     state: Option<Match>,
     exchange: Option<JoinHandle<ExchangeResult>>,
+    held: held::Input,
     exchange_recording: Option<crate::Recording>,
     rescue: Option<rescue::Rescue>,
     next: Instant,
@@ -356,6 +358,7 @@ impl App {
             speed: Speed::Normal,
             state: Some(state),
             exchange: None,
+            held: held::Input::default(),
             exchange_recording: None,
             rescue: None,
             next: presentation_time() + Duration::from_millis(500),
@@ -1561,7 +1564,6 @@ impl App {
     }
 
     fn after_turn(&mut self) {
-        self.selection_page = None;
         self.results_hidden = false;
         self.results_page = scene::results::Page::default();
         self.show_frame(0);
@@ -1769,6 +1771,7 @@ impl App {
                 return Err(message.into());
             };
             self.running = false;
+            self.held.clear();
             self.save_after_exchange = false;
             self.error = Some(message.into());
             self.rescue = Some(rescue);
@@ -2011,10 +2014,6 @@ impl ApplicationHandler for App {
             window.request_redraw();
             return;
         }
-        let size = window.inner_size();
-        if !self.accept_pointer(&event, size) {
-            return;
-        }
         // Fullscreen belongs to the window. Save As, Options and the
         // leave prompt must keep their state when the surface resizes.
         let shortcut = match &event {
@@ -2027,6 +2026,13 @@ impl ApplicationHandler for App {
         };
         if shortcut == Some(KeyCode::F11) {
             toggle_fullscreen(&window);
+            return;
+        }
+        if self.hold_input(&event, shortcut) {
+            return;
+        }
+        let size = window.inner_size();
+        if !self.accept_pointer(&event, size) {
             return;
         }
         if self.options_event(&event, size) || self.save_event(&event, size) {
@@ -2082,9 +2088,9 @@ impl ApplicationHandler for App {
                 }
                 Ok(())
             }
-            #[cfg(feature = "sound")]
-            WindowEvent::Occluded(hidden) => {
-                self.sound_gate.occluded(hidden);
+            WindowEvent::Occluded(_hidden) => {
+                #[cfg(feature = "sound")]
+                self.sound_gate.occluded(_hidden);
                 Ok(())
             }
             WindowEvent::RedrawRequested => {
@@ -2250,10 +2256,19 @@ impl ApplicationHandler for App {
 
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
         // Some backends still dispatch this callback after a close request.
-        if !events.exiting()
-            && let Err(e) = self.poll(events)
-        {
+        if events.exiting() {
+            return;
+        }
+        if let Err(e) = self.poll(events) {
             self.fail(events, e);
+            return;
+        }
+        // A replayed key can start the next exchange, which holds the rest.
+        while let Some(event) = self.release_input() {
+            let Some(id) = self.window.as_ref().map(|w| w.id()) else {
+                return;
+            };
+            self.window_event(events, id, event);
         }
     }
 }

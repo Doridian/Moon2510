@@ -12,6 +12,10 @@ const FILTERS: [(KeyCode, &str); 6] = [
     (KeyCode::Home, "Ctrl+Home   Center selection"),
 ];
 
+fn letter(key: KeyCode) -> bool {
+    (KeyCode::KeyA..=KeyCode::KeyZ).contains(&key)
+}
+
 impl App {
     pub(in crate::display) fn keyboard_action(
         &mut self,
@@ -57,6 +61,10 @@ impl App {
             }
             return self.apply_filter(key, size);
         }
+        // Someone reaching for Ctrl+S to save must not stop the army.
+        if self.assign_group && letter(key) {
+            return Ok(());
+        }
         self.key(key)
     }
 
@@ -100,6 +108,21 @@ impl App {
 mod tests {
     use super::*;
     use crate::display::{MouseButton, tests::client};
+    #[test]
+    fn modified_letters_never_reach_the_army() -> Result<()> {
+        use KeyCode::*;
+        let mut app = client();
+        app.assign_group = true;
+        for key in [KeyS, KeyW, KeyB, KeyV, KeyX, KeyY] {
+            app.keyboard_action(key, PhysicalSize::new(1200, 740))?;
+            assert!(app.inputs.is_empty(), "{key:?}");
+        }
+        app.assign_group = false;
+        app.keyboard_action(KeyS, PhysicalSize::new(1200, 740))?;
+        assert!(!app.inputs.is_empty());
+        Ok(())
+    }
+
     #[test]
     fn alt_digits_are_camera_views_and_never_control_groups() -> Result<()> {
         let mut app = client();

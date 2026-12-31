@@ -620,13 +620,17 @@ mod tests {
         let mut c = Canvas::new(1200, 740);
         let next = [590., 562.];
         let previous = [200., 562.];
-        let before = app.state.as_ref().unwrap().game.save();
         let original = app.selected.clone();
         for (button, index) in [(next, 24), (previous, 0), (next, 24)] {
             assert!(app.dock_click(&mut c, button, crate::display::MouseButton::Left)?);
             assert_eq!(hit(&app, [120., 133.]), Some(ids[index]));
             assert_eq!(app.selected, original);
         }
+        app.submit()?;
+        assert_eq!(hit(&app, [120., 133.]), Some(ids[24]));
+        app.show_frame(crate::display::TICKS_PER_TURN);
+        assert_eq!(hit(&app, [120., 133.]), Some(ids[24]));
+        let before = app.state.as_ref().unwrap().game.save();
         assert_eq!(hit(&app, [195., 133.]), None);
         app.shift = true;
         assert!(app.dock_click(&mut c, [200., 590.], crate::display::MouseButton::Left)?);

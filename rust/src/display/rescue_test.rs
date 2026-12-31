@@ -417,3 +417,70 @@ fn home_disconnect_during_exchange_keeps_recovery_until_dismissal() -> Result<()
     app.dock.leave = Leave::Accepted;
     app.finish_menu_return()
 }
+
+// The worker owns the match during an exchange. A click or a selection box
+// given then belongs to the confirmed turn and must neither vanish nor move.
+#[test]
+fn input_during_an_exchange_waits_for_the_confirmed_turn() -> Result<()> {
+    let moved = |x: f64, y: f64| WindowEvent::CursorMoved {
+        device_id: DeviceId::dummy(),
+        position: (x, y).into(),
+    };
+    let mouse = |button, state| WindowEvent::MouseInput {
+        device_id: DeviceId::dummy(),
+        button,
+        state,
+    };
+    let press = mouse(MouseButton::Left, ElementState::Pressed);
+    let release = mouse(MouseButton::Left, ElementState::Released);
+    let order = mouse(MouseButton::Right, ElementState::Pressed);
+
+    let (mut app, mut guest, mut remote) = connected()?;
+    assert!(!app.hold_input(&press, None));
+    app.submit()?;
+    assert!(app.state.is_none());
+    let cursor = app.cursor;
+    for event in [
+        moved(1., 1.),
+        moved(10., 20.),
+        press.clone(),
+        moved(300., 200.),
+        release.clone(),
+        order.clone(),
+        WindowEvent::Focused(false),
+    ] {
+        assert!(app.hold_input(&event, None), "{event:?}");
+    }
+    assert_eq!(app.cursor, cursor);
+    // These never needed the match, and closing the window can't wait.
+    assert!(!app.hold_input(&WindowEvent::CloseRequested, None));
+    assert!(!app.hold_input(&WindowEvent::RedrawRequested, None));
+    assert_eq!(app.release_input(), None);
+
+    guest.advance(&mut remote, &[])?;
+    wait_for_worker(&app);
+    app.finish_exchange()?;
+    // Two moves in a row are one. Everything else keeps its place.
+    for expected in [
+        moved(10., 20.),
+        press.clone(),
+        moved(300., 200.),
+        release,
+        order,
+        WindowEvent::Focused(false),
+    ] {
+        assert_eq!(app.release_input(), Some(expected));
+    }
+    assert_eq!(app.release_input(), None);
+
+    // A stopped match has no turn left to give it to.
+    app.submit()?;
+    assert!(app.hold_input(&press, None));
+    drop(guest);
+    wait_for_worker(&app);
+    app.finish_exchange()?;
+    assert!(app.rescue.is_some());
+    assert!(!app.hold_input(&press, None));
+    assert_eq!(app.release_input(), None);
+    Ok(())
+}
