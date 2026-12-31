@@ -519,6 +519,56 @@ fn patrol_revisits_hidden_cells_without_reading_enemy_positions() {
     assert_eq!(patrol, orders(*to));
 }
 
+// An even number of rows once tied each row to a single edge, which left
+// two corners of a square map out of every sweep.
+#[test]
+fn patrol_sweeps_both_ends_of_every_row() {
+    let mut w = World::new(Land::flat(64, 64).unwrap(), 5);
+    let scout = w.spawn(US, pos(32, 32)).unwrap();
+    w.spawn(THEM, pos(2, 6)).unwrap();
+    let mut ends = std::collections::BTreeSet::new();
+    for _ in 0..=64 * 12 * 8 / 100 {
+        for order in super::patrol::orders(&w, US, &[scout]) {
+            let Command::Move { to, .. } = order else {
+                panic!("a patrol only moves")
+            };
+            ends.insert((to.x, to.y));
+        }
+        for _ in 0..100 {
+            w.step().unwrap();
+        }
+    }
+    let rows = [8, 24, 40, 56];
+    assert!(
+        ends.into_iter()
+            .eq([0, 63].into_iter().flat_map(|x| rows.map(|y| (x, y))))
+    );
+}
+
+// The far bank can't be reached or seen, so the map never counts as
+// explored. The tank still has to go on looking on its own side.
+#[test]
+fn unreachable_ground_does_not_end_the_search() {
+    let mut w = channel(20);
+    let tank = w.spawn(US, pos(29, 26)).unwrap();
+    // An aircraft can still cross, so this isn't a draw.
+    let pilot = spawn(&mut w, pos(27, 28), Travel::vehicle(1));
+    w.configure_aviation(pilot, Some(false), crate::world::AirWeapon::None)
+        .unwrap();
+    w.spawn(THEM, pos(4, 3)).unwrap();
+    w.enable_fog().unwrap();
+    w.show_ed_area(pos(28, 8), 14);
+    w.show_ed_area(pos(28, 22), 14);
+    assert!(!w.explored(US, pos(2, 16)));
+    assert!(w.scout(w.unit(tank).unwrap(), None, &[]).is_none());
+    assert!(!w.finished());
+    assert!(
+        bot(&w, US)
+            .iter()
+            .any(|c| matches!(c, Command::Move { unit, .. } if *unit == tank))
+    );
+}
+
 #[test]
 fn patrol_respects_islands_and_dry_aircraft_destinations() {
     use crate::world::AirWeapon;

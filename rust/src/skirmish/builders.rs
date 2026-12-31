@@ -94,6 +94,37 @@ mod tests {
     use crate::world::Command;
 
     #[test]
+    fn builder_bots_keep_searching_an_explored_map() {
+        let game = builders(2, 12).unwrap().with_fog().unwrap();
+        let mut w = game.world().clone();
+        let player = Player(1);
+        let tank = loop {
+            assert!(w.tick() < 5000, "the bot never built a tank");
+            for order in bot(&w, player) {
+                w.issue(player, order).unwrap();
+            }
+            for _ in 0..crate::session::TICKS_PER_TURN {
+                w.step().unwrap();
+            }
+            if let Some(u) = w.units().find(|u| {
+                u.player() == player && u.building().is_none() && u.weapon_damage().is_some()
+            }) {
+                break u.id();
+            }
+        };
+        w.show_player_area(Pos { x: 32, y: 32 }, 64);
+        w.issue(player, Command::Stop { unit: tank }).unwrap();
+        while !w.tick().is_multiple_of(100) {
+            w.step().unwrap();
+        }
+        assert!(
+            bot(&w, player)
+                .iter()
+                .any(|c| matches!(c, Command::Move { unit, .. } if *unit == tank))
+        );
+    }
+
+    #[test]
     fn takeover_stops_own_sales_before_production_and_power_restoration() {
         let mut w = builders(2, 12).unwrap().world().clone();
         let player = Player(0);

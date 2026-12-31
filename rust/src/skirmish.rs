@@ -502,7 +502,7 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     } else {
         Default::default()
     };
-    let patrolling = check_routes && world.fog_enabled() && patrol::explored(world, player);
+    let patrolling = check_fire && world.fog_enabled() && patrol::explored(world, player);
     let mut scouts = Vec::new();
     let mut regions = std::collections::BTreeMap::new();
     for actor in world.units().filter(|unit| unit.player() == player) {
@@ -691,6 +691,9 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
                     continue;
                 } else if relief.is_some_and(|home| actor.pos().distance(home) > 8) {
                     returning.push(unit);
+                } else if check_fire && !matches!(actor.command(), Some(Command::Attack { .. })) {
+                    // Whatever is still unexplored lies out of reach.
+                    scouts.push(unit);
                 }
             }
             // A hovercraft can leave the waters a ship can fire across.

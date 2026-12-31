@@ -26,9 +26,10 @@ pub(super) fn orders(world: &World, player: Player, scouts: &[UnitId]) -> Vec<Co
     let height = land.height() - 2 * b;
     let leg = world.tick() / (u64::from(width) * 12);
     let rows = height.div_ceil(16);
-    let row = (leg % u64::from(rows)) as u16;
+    // Two legs per row, one for each end. Start a row where the last ended.
+    let row = (leg / 2 % u64::from(rows)) as u16;
     let goal = Pos {
-        x: if leg.is_multiple_of(2) {
+        x: if matches!(leg % 4, 0 | 3) {
             b
         } else {
             b + width - 1
