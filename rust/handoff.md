@@ -42,6 +42,10 @@ artifact comparison at rules 154. Repeat it after every rules change.
   **R** and use **H** on both machines when offered. Check the new endpoint,
   player slots and bots. Confirm on the host first. Repeat with each peer
   one turn behind. Only the player who lost a turn should see a warning.
+- [ ] Play with real latency and give orders while a turn is pending. Cut
+  one guest's network in the lobby and see that its seat opens again.
+  The [rules 154 notes](PROGRESS.md#bug-hunt-at-rules-154) list what these
+  fixes have not been tried on, and the bugs still open.
 - [ ] Reissue a rolled-back credit gift and verify exactly one debit.
   Compare confirmed saves and tick traces with an uninterrupted control.
   Record the builds, map, seed, slots, agreed tick and outcome.
@@ -61,6 +65,11 @@ Equal-tick disagreements must stop the match.
   Compare setup and waiting-room transitions, command buttons, mixed
   production queues and refunds, save and replay browsing, display options
   and final standings. Keep hidden information private during replay review.
+- [ ] **Mixed queues.** Look at couriers beside vehicles and right-click
+  refunds in the installed panel. A single queued vehicle and a selected
+  group are drawn with all three schemes by
+  [an installed test](src/display/interface/tests.rs). Set
+  `MOON_MENU_OUTPUT` to a directory to save its pictures.
 - [ ] **Renderer and audio.** Compare the same map, camera and selection in
   both clients. Start on Aegean Sea with four players, seed 12 and yaw 330.
   Inspect camera movement, lighting, water, effects, clipping, fog and
