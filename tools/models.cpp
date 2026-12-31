@@ -127,11 +127,65 @@ static int make_small(const char *from, render::Larger *picture, const char *to)
     return write(to, file.data(), file.size() * 4) ? 0 : fail(to, "it can't be written");
 }
 
-// models MOST FROM.png TO.png; models small FROM.png TO
+// Double an opaque insignia. The new texel centres fall a quarter of a
+// texel either side of the old ones. Catmull-Rom weights at 1/4 and 3/4.
+static int double_opaque(const char *from, const render::Larger &picture, const char *to)
+{
+    int w = picture.width, h = picture.height;
+    if (w > 2048 || h > 2048)
+        return fail(from, "too large to double");
+    for (auto p : picture.pixels)
+        if (p >> 24 != 255)
+            return fail(from, "expected an opaque image");
+    const int weights[2][4] = {{-3, 29, 111, -9}, {-9, 111, 29, -3}};
+    std::vector<uint32_t> result(4 * w * h, 0xff000000u);
+    for (int y = 0; y < 2 * h; ++y)
+        for (int x = 0; x < 2 * w; ++x) {
+            int sums[3] = {};
+            for (int j = 0; j < 4; ++j)
+                for (int i = 0; i < 4; ++i) {
+                    int u = x / 2 + (x & 1) + i - 2, v = y / 2 + (y & 1) + j - 2;
+                    u = u < 0 ? 0 : u >= w ? w - 1 : u;
+                    v = v < 0 ? 0 : v >= h ? h - 1 : v;
+                    uint32_t pixel = picture.pixels[v * w + u];
+                    int weight = weights[x & 1][i] * weights[y & 1][j];
+                    for (int c = 0; c < 3; ++c)
+                        sums[c] += weight * int((pixel >> (8 * c)) & 255);
+                }
+            for (int c = 0; c < 3; ++c) {
+                int value = (sums[c] + 8192) / 16384;
+                result[y * 2 * w + x] |= uint32_t(value < 0 ? 0 : value > 255 ? 255 : value) << (8 * c);
+            }
+        }
+    auto file = write_png(result.data(), 2 * w, 2 * h);
+    return write(to, file.data(), file.size()) ? 0 : fail(to, "it can't be written");
+}
+
+// Bake a decal onto dark cloth before generating mipmaps. The game uses
+// an opaque texture on each independently animated panel of the flag.
+static int flag_cloth(const char *from, render::Larger *picture, const char *to)
+{
+    if (picture->width != picture->height || picture->width < 256 || (picture->width & (picture->width - 1)))
+        return fail(from, "expected a square flag insignia");
+    for (auto &pixel : picture->pixels) {
+        const unsigned alpha = pixel >> 24;
+        uint32_t colour = 0xff000000;
+        for (int shift = 0; shift < 24; shift += 8) {
+            const unsigned ink = (pixel >> shift) & 255, cloth = (0x21131b >> shift) & 255;
+            colour |= ((ink * alpha + cloth * (255 - alpha) + 127) / 255) << shift;
+        }
+        pixel = colour;
+    }
+    render::make_levels(picture, 256, 1);
+    auto file = write_png(&picture->pixels[picture->pixels.size() - 256 * 256], 256, 256);
+    return write(to, file.data(), file.size()) ? 0 : fail(to, "it can't be written");
+}
+
+// models MOST|small|double-opaque|flag-cloth FROM.png TO
 int main(int count, char **arguments)
 {
     if (count != 4)
-        return fail("models", "MOST|small FROM TO");
+        return fail("models", "MOST|small|double-opaque|flag-cloth FROM TO");
     const char *how = arguments[1], *from = arguments[2], *to = arguments[3];
     std::vector<uint8_t> data;
     platform::Pixels pixels;
@@ -139,5 +193,9 @@ int main(int count, char **arguments)
     if (!read(from, &data) || !platform::read_png(data.data(), data.size(), &pixels, &why))
         return fail(from, why.empty() ? "it can't be read" : why);
     render::Larger picture = {pixels.width, pixels.height, 1, std::move(pixels.pixels)};
+    if (!strcmp(how, "double-opaque"))
+        return double_opaque(from, picture, to);
+    if (!strcmp(how, "flag-cloth"))
+        return flag_cloth(from, &picture, to);
     return !strcmp(how, "small") ? make_small(from, &picture, to) : shrink(from, data, &picture, atoi(how), to);
 }

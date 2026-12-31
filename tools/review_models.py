@@ -24,7 +24,7 @@ import wd  # noqa: E402
 GAME = "game:"
 # A texture's flags, from its first image's (src/meshflags.h, Texture::find_flags)
 CLEAR, UNLIT, BY_QUARTERS, MOVES = 0x70, 0x400, 0x200, 0x100
-STATES = 4                              # images of a texture that shows damage
+STATES = 4                              # damage steps on the page
 
 
 def texture_name(node: msh.Node) -> str:
@@ -92,6 +92,9 @@ class Models:
         return self.stamps[name][1] or None
 
     def texture(self, name: str, texture: str) -> tex.Texture | None:
+        # Match the client preview for player banners generated at runtime.
+        if texture == "banner":
+            texture = "sidecolor"
         beside = self.beside(name).get(texture + ".tex")
         data = beside.read_bytes() if beside else self.game.read(f"textures\\{texture}.tex")
         return tex.parse(data, texture) if data else None
@@ -133,7 +136,7 @@ class Models:
             if texture not in textures:
                 found = self.texture(name, texture)
                 flags = found.images[0].flags if found else 0
-                textures[texture] = {"images": len(found.images) if found else 0, "states": bool(found and found.counts[1] == STATES),
+                textures[texture] = {"images": len(found.images) if found else 0, "states": found.counts[1] if found else 1,
                                      "players": bool(found and found.counts[2] == 16), "clear": bool(flags & CLEAR),
                                      "unlit": bool(flags & UNLIT), "quarters": bool(flags & BY_QUARTERS), "moves": bool(flags & MOVES)}
         footprint = int(mesh.field("footprint")[0])
@@ -141,22 +144,28 @@ class Models:
         return json.dumps({"frames": [mesh.frame_count(a) for a in range(4)], "nodes": nodes, "textures": textures, "cells": cells}).encode()
 
 
-def lying_in(folder: Path, name: str, ending: str) -> Path | None:
-    """The newest file of that name in a folder or anywhere below it, whatever its letters' case."""
-    found = [p for p in folder.rglob("*") if p.suffix.lower() == ending and p.stem.lower() == name.lower()]
-    return max(found, key=lambda p: p.stat().st_mtime) if found else None
+def model_files(folder: Path) -> dict[str, Path]:
+    """Index a folder once, keeping the newest file for each name."""
+    files: dict[str, Path] = {}
+    for path in folder.rglob("*"):
+        key = path.name.lower()
+        if path.suffix.lower() in (".msh", ".tex", ".png") and path.is_file() and (
+                key not in files or path.stat().st_mtime_ns > files[key].stat().st_mtime_ns):
+            files[key] = path
+    return files
 
 
-def keep_model(name: str, folder: Path, to: Path) -> Path | None:
-    """A new model's mesh and what it needs of the folder's textures, copied to a directory of their own below to, so that
-    what was looked at stays as it was. The mesh's path there; None if the folder has no such mesh."""
-    mesh = lying_in(folder, name, ".msh")
+def keep_model(name: str, folder: Path | dict[str, Path], to: Path) -> Path | None:
+    """Keep the mesh and its textures together so the reviewed version survives edits."""
+    index = model_files(folder) if isinstance(folder, Path) else folder
+    mesh = index.get(name.lower() + ".msh")
     if mesh is None:
         return None
     files = [mesh]
     for texture in sorted({texture_name(node) for node in msh.parse(mesh.read_bytes(), str(mesh)).nodes}):
-        flat = lying_in(folder, texture, ".tex")
-        sharp = [p for n in range(STATES) if (p := lying_in(folder, f"{texture}_{n:03}", ".png"))] or [lying_in(folder, texture, ".png")]
+        flat = index.get(texture + ".tex")
+        count = 16 if texture in ("sidecolor", "sidecolorb") else STATES
+        sharp = [p for n in range(count) if (p := index.get(f"{texture}_{n:03}.png"))] or [index.get(texture + ".png")]
         files += [p for p in (flat, *sharp) if p]
     seen = hashlib.sha256()
     for path in files:
