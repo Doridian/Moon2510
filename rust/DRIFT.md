@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Post-match report at rules 153
+
+Rust draws final standings and comparisons for the counters already
+in the confirmed state. Forces counts survivors and paid orders.
+Economy shows income, net gifts, net spending and remaining credits.
+The C++ [statistics pages](../src/statisticspages.cpp) have different
+categories. Rust does not infer destroyed units from survivors or
+reconstruct history from the last frame.
+
 ## Match options at rules 153
 
 Rust has a subset of the C++ [options](../port/runtime/optionpages.cpp).

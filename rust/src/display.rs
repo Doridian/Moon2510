@@ -230,6 +230,7 @@ struct App {
     save_after_exchange: bool,
     frame_export: Option<capture::Export>,
     results_hidden: bool,
+    results_page: scene::results::Page,
     state: Option<Match>,
     exchange: Option<JoinHandle<ExchangeResult>>,
     exchange_recording: Option<crate::Recording>,
@@ -329,6 +330,7 @@ impl App {
             save_after_exchange: false,
             frame_export: None,
             results_hidden: false,
+            results_page: scene::results::Page::default(),
             running: state.auto,
             speed: Speed::Normal,
             state: Some(state),
@@ -364,6 +366,9 @@ impl App {
     fn results(&self) -> Option<Vec<moon2510::world::SkirmishResult>> {
         let state = self.state.as_ref()?;
         if self.frame_index != TICKS_PER_TURN
+            || self.dock.menu
+            || self.help_open
+            || self.options.is_some()
             || self.bookmarks.open
             || self.review_back != 0
             || state.playback.is_some() && (state.remaining != 0 || !self.can_return_to_menu(state))
@@ -619,10 +624,16 @@ impl App {
             self.help_open = false;
             return Ok(());
         }
-        if self.viewing_results() {
+        if !self.results_hidden
+            && let Some(rows) = self.results()
+        {
             self.drag_start = None;
             if button == MouseButton::Left {
-                self.results_hidden = true;
+                if let Some(page) = scene::results::hit(&c, cursor, rows.len()) {
+                    self.results_page = page;
+                } else {
+                    self.results_hidden = true;
+                }
             }
             return Ok(());
         }
@@ -1123,6 +1134,12 @@ impl App {
             return Ok(());
         }
         if self.viewing_results() {
+            self.results_page = match key {
+                KeyCode::Tab => self.results_page.next(self.shift),
+                KeyCode::ArrowLeft => self.results_page.next(true),
+                KeyCode::ArrowRight => self.results_page.next(false),
+                _ => return Ok(()),
+            };
             return Ok(());
         }
         if matches!(
@@ -1476,6 +1493,7 @@ impl App {
 
     fn after_turn(&mut self) {
         self.results_hidden = false;
+        self.results_page = scene::results::Page::default();
         self.show_frame(0);
         self.next = presentation_time() + self.frame_time();
         if let Some(window) = &self.window {
@@ -2046,6 +2064,7 @@ impl ApplicationHandler for App {
                     && !self.bookmarks.open
                     && !self.help_open
                     && !self.dock.menu
+                    && !self.viewing_results()
                 {
                     if let Err(error) = self.step_once() {
                         self.fail(events, error);
@@ -3774,6 +3793,20 @@ mod tests {
             canvas.vertices.len()
         };
         let shown = draw(&app);
+        use scene::results::Page;
+        assert_eq!(app.results_page, Page::Table);
+        app.key(KeyCode::Tab)?;
+        assert_eq!(app.results_page, Page::Forces);
+        assert!(draw(&app) > 0);
+        app.key(KeyCode::ArrowRight)?;
+        assert_eq!(app.results_page, Page::Economy);
+        assert!(draw(&app) > 0);
+        app.shift = true;
+        app.key(KeyCode::Tab)?;
+        app.shift = false;
+        assert_eq!(app.results_page, Page::Forces);
+        app.key(KeyCode::ArrowLeft)?;
+        assert_eq!(app.results_page, Page::Table);
         let selected = app.selected.clone();
         let size = PhysicalSize::new(1200, 740);
         app.cursor = [600., 370.];

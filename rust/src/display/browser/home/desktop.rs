@@ -42,6 +42,9 @@ fn require_frame(gpu: &mut gpu::Gpu, canvas: &Canvas) -> Result<()> {
 
 fn page(browser: &mut Browser<Home>) -> Result<()> {
     let (window, renderer) = browser.view.as_mut().ok_or("missing menu surface")?;
+    if window.is_visible() == Some(true) {
+        return Err("menu check opened a visible window".into());
+    }
     let size = window.inner_size();
     let mut c = Canvas::new(size.width, size.height);
     renderer.set_menu_model(browser.menu.model())?;
@@ -49,8 +52,137 @@ fn page(browser: &mut Browser<Home>) -> Result<()> {
     require_frame(renderer, &c)
 }
 
+fn local_files() -> Result<BTreeSet<std::path::PathBuf>> {
+    let mut files = BTreeSet::new();
+    for entry in std::fs::read_dir(".")? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|ext| {
+            ["save", "resume", "rec", "profile", "part"]
+                .iter()
+                .any(|&kind| ext.eq_ignore_ascii_case(kind))
+        }) {
+            files.insert(path);
+        }
+    }
+    Ok(files)
+}
+
+fn match_frame(
+    events: &ActiveEventLoop,
+    app: &mut App,
+    window: &Window,
+    opening: &[u8],
+) -> Result<()> {
+    let state = app.state.as_ref().ok_or("missing game state")?;
+    if app.running || !app.inputs.is_empty() || state.game.save() != opening {
+        return Err("menu input changed the paused match".into());
+    }
+    if window.is_visible() == Some(true) {
+        return Err("match check opened a visible window".into());
+    }
+    #[cfg(feature = "sound")]
+    if app.sound.is_some() {
+        return Err("match check started audio".into());
+    }
+    let size = window.inner_size();
+    let mut c = Canvas::new(size.width, size.height);
+    app.frame(&mut c, state);
+    if c.dock.is_none() || c.placements.instances.values().all(Vec::is_empty) {
+        return Err("missing 3D scene or dock".into());
+    }
+    app.pointer_style.update(events, window, &c);
+    require_frame(app.gpu.as_mut().ok_or("missing game surface")?, &c)
+}
+
+fn match_menu(
+    events: &ActiveEventLoop,
+    app: &mut App,
+    window: &Window,
+    opening: &[u8],
+) -> Result<()> {
+    match_frame(events, app, window, opening)?;
+    let size = window.inner_size();
+    let c = Canvas::new(size.width, size.height);
+    let click = |app: &mut App, [x, y]: [f32; 2]| {
+        let device_id = winit::event::DeviceId::dummy();
+        app.window_event(
+            events,
+            window.id(),
+            WindowEvent::CursorMoved {
+                device_id,
+                position: (f64::from(x * c.scale), f64::from(y * c.scale)).into(),
+            },
+        );
+        for state in [ElementState::Pressed, ElementState::Released] {
+            app.window_event(
+                events,
+                window.id(),
+                WindowEvent::MouseInput {
+                    device_id,
+                    state,
+                    button: MouseButton::Left,
+                },
+            );
+        }
+        match_frame(events, app, window, opening)
+    };
+    // Optional rows shift the commands. Check the real hit area before
+    // dispatching a press so the check can never select Quick Save.
+    let choose = |app: &mut App, key| -> Result<()> {
+        if !app.dock.menu {
+            return Err("expected an open match menu".into());
+        }
+        let mut probe = Canvas::new(size.width, size.height);
+        for i in 0..16 {
+            let point = [130., c.h - 59. - i as f32 * 34.];
+            if app.menu(&mut probe, point) == Some(key) {
+                return click(app, point);
+            }
+        }
+        Err(format!("missing match menu command {key:?}").into())
+    };
+    let menu = [32., c.h - 16.];
+    click(app, menu)?;
+    choose(app, KeyCode::KeyO)?;
+    if app.options.is_none() || app.dock.menu {
+        return Err("could not open match options".into());
+    }
+    let rows = if cfg!(feature = "sound") { 9. } else { 8. };
+    let option = |index: f32| {
+        [
+            c.w * 0.5 - 120.,
+            c.h * 0.5 + 33. + (index - rows * 0.5) * 46.,
+        ]
+    };
+    let map = app.dock.map;
+    click(app, option(2.))?;
+    if app.dock.map == map {
+        return Err("minimap toggle did not change".into());
+    }
+    click(app, option(2.))?;
+    click(app, option(rows - 1.))?;
+    if app.options.is_some() || app.dock.map != map {
+        return Err("could not restore options and return to menu".into());
+    }
+    choose(app, KeyCode::F7)?;
+    if app.save_dialog.is_none() || app.dock.menu {
+        return Err("missing named save dialog".into());
+    }
+    click(app, [c.w * 0.5 - 208., c.h * 0.5 + 129.])?;
+    if app.save_dialog.is_some() || app.dock.menu || app.notice.is_some() {
+        return Err("could not cancel named save".into());
+    }
+    click(app, menu)?;
+    choose(app, KeyCode::End)?;
+    if app.dock.leave != interface::Leave::Confirm {
+        return Err("missing leave confirmation".into());
+    }
+    click(app, [c.w * 0.5 + 108., c.h * 0.5 + 43.])
+}
+
 fn round_trip(events: &ActiveEventLoop, dir: String) -> Result<()> {
     use KeyCode::{Enter, Escape, KeyS};
+    let files = local_files()?;
     let mut menu = Home::new(dir)?;
     // Do not depend on the last player's profile, start audio, or save.
     menu.name = "Window check".into();
@@ -89,21 +221,15 @@ fn round_trip(events: &ActiveEventLoop, dir: String) -> Result<()> {
     if ready.state.game.save() != opening {
         return Err("setup and match differ".into());
     }
+    if ready.sound.is_some() || ready.state.save.is_some() || ready.state.recording.is_some() {
+        return Err("unexpected audio or output requested for window check".into());
+    }
     browser.launch(ready)?;
     let app = browser.app.as_mut().ok_or("missing skirmish")?;
     if app.window.as_ref().map(|w| w.id()) != Some(window.id()) {
         return Err("window changed during launch".into());
     }
-    let size = window.inner_size();
-    let mut c = Canvas::new(size.width, size.height);
-    app.frame(&mut c, app.state.as_ref().ok_or("missing game state")?);
-    if c.dock.is_none() || c.placements.instances.values().all(Vec::is_empty) {
-        return Err("missing 3D scene or dock".into());
-    }
-    app.pointer_style.update(events, &window, &c);
-    require_frame(app.gpu.as_mut().ok_or("missing game surface")?, &c)?;
-    app.ask_leave();
-    app.leave_key(Enter);
+    match_menu(events, app, &window, &opening)?;
     browser.return_to_menu()?;
     let Screen::Setup(setup) = &browser.menu.screen else {
         return Err("lost setup after match".into());
@@ -118,8 +244,11 @@ fn round_trip(events: &ActiveEventLoop, dir: String) -> Result<()> {
         return Err("could not return to home".into());
     }
     page(&mut browser)?;
+    if local_files()? != files {
+        return Err("window check changed local save or profile files".into());
+    }
     eprintln!(
-        "Native window presented home, player, setup, 3D match, setup and home. Opening preserved."
+        "Native window presented home, player, setup, 3D match, options, save cancel, leave, setup and home. Opening preserved."
     );
     Ok(())
 }

@@ -21,7 +21,7 @@ differ visibly from C++. The estimate includes the remaining visual work.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 151 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52885960426) at `160b7bcc` including all 491 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 153 passed the [native Apple silicon, Linux and Windows comparison](https://github.com/Doridian/Moon2510/actions/runs/52893513534) at `9a60ca3d`. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain and optional live combat sounds. | Complete menus, more production choices, rendering and audio. |
@@ -78,6 +78,16 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Final standings and native mouse checks at rules 153
+
+The [post-match report](src/display/scene/results.rs) compares surviving
+forces and the economy on two new pages. Check the installed report
+test for all three schemes and 16 slots. The 781 macOS client tests
+and 56 targeted installed and GPU checks passed. The hidden window
+test on macOS and Linux now clicks through the dock, Options, Save As
+and Leave and verifies an unchanged opening. Physical input and the
+installed desktop on Windows remain open.
 
 ### Match options at rules 153
 

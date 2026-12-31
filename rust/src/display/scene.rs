@@ -45,7 +45,7 @@ mod ore;
 mod projection;
 mod reach;
 mod relief;
-mod results;
+pub(super) mod results;
 mod route_preview;
 mod salvo;
 mod shield;
@@ -1858,7 +1858,14 @@ impl super::App {
         if !self.results_hidden
             && let Some(rows) = self.results()
         {
-            results::draw(c, state.game.world(), state.player, &rows);
+            results::draw(
+                c,
+                state.game.world(),
+                state.player,
+                &rows,
+                self.results_page,
+                self.cursor.map(|v| v / c.scale),
+            );
         }
         if self.dock.leave == super::interface::Leave::Confirm {
             self.leave_dialog(c, self.cursor.map(|p| p / c.scale));

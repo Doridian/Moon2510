@@ -66,7 +66,7 @@ impl App {
         self.menu_rows().any(|(action, _)| key == action)
     }
 
-    pub(super) fn menu(&self, c: &mut Canvas, cursor: [f32; 2]) -> Option<KeyCode> {
+    pub(in crate::display) fn menu(&self, c: &mut Canvas, cursor: [f32; 2]) -> Option<KeyCode> {
         let rows = self.menu_rows();
         let bottom = c.h - 32.;
         let height = 2. * INSET + ROW * (1 + rows.clone().count()) as f32;

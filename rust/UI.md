@@ -68,6 +68,9 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [x] **Change view and audio in play.** [Options](src/display/interface/options.rs)
   returns to the match menu and keeps the previous pause state. Verify
   the same shortcuts in the game and inside the menu.
+- [x] **Compare final standings.** The [report](src/display/scene/results.rs)
+  has Standings, Forces and Economy tabs. Verify all three with the
+  16-player fixture, signed gifts and finished replay checks.
 - [ ] **Secondary pages.** Compare [save and replay browsing](../src/savedialog.cpp),
   [display options](../port/runtime/optionpages.cpp) and
   [results](../src/statistics.cpp) against the existing Rust screens. Keep saved

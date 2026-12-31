@@ -48,7 +48,8 @@ cargo run --locked --release --features sound -- menu "$WD"
 To check native window support without opening a visible game, use
 `menu --check "$WD"` on a desktop with a GPU or software Vulkan.
 This presents the menu, setup and a local 3D match on one hidden
-window and checks the opening after returning. It needs window system
+window. Simulated clicks change and restore the minimap, cancel Save As
+and confirm leaving the match. Every step checks the opening state. It needs window system
 access and installed game data. It leaves profiles and saves untouched.
 
 Use **S** for local play, **M** for multiplayer, **R** to resume,
@@ -2427,9 +2428,12 @@ and cooldown. An independent anti-air launcher reloads separately.
 ## Skirmish results
 
 After a win or draw, the window shows each player's surviving vehicles,
-buildings, queued vehicles and credits. Click to view the battlefield.
-**F4** toggles the report. The window still closes automatically at the
-turn limit or end of a replay. Completed matches also print results to
+buildings, queued vehicles and credits. Select **Forces** or **Economy**
+to compare bars and exact counts. Tab, Shift+Tab and the left and right
+arrows cycle pages. Click outside the tabs to view the battlefield.
+**F4** toggles the report. A replay launched from Home waits for the
+verified end before showing results. A direct replay still closes
+automatically at the end. Completed matches also print results to
 standard error so `--trace` stays machine-readable.
 
 Ore is the income you earned. Net gifts are credits received minus

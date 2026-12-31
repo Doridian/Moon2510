@@ -37,6 +37,9 @@ impl App {
     }
 
     pub(in crate::display) fn step_pressed(&self, size: crate::display::PhysicalSize<u32>) -> bool {
+        if self.viewing_results() {
+            return false;
+        }
         let mut c = Canvas::new(size.width, size.height);
         self.configure_dock(&mut c);
         if c.dock.is_some() {
