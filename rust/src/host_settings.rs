@@ -138,7 +138,13 @@ fn apply_saved(opts: &mut Options, info: &HostSettings) -> Result<()> {
     match (&opts.map, info.map) {
         (Map::Flat, SkirmishMap::Arena) => opts.map = Map::Arena,
         (Map::Flat, SkirmishMap::Basin) => opts.builders = true,
-        (Map::Flat, SkirmishMap::Flat) | (Map::Loose(_), SkirmishMap::Loose) => {}
+        (Map::Flat, SkirmishMap::Flat) => {}
+        // A checkpoint supplies the starts and units. The two sides can
+        // resolve its terrain from different containers. Restore and verify
+        // still compare the terrain ID and the complete saved opening.
+        (Map::Loose(_), SkirmishMap::Loose | SkirmishMap::Mission)
+        | (Map::Mission(..) | Map::Browse(_), SkirmishMap::Loose)
+            if !opts.builders => {}
         (Map::Mission(..) | Map::Browse(_), _) => check_variant(opts, info)?,
         _ => return Err("Select the host map locally for the shared save.".into()),
     }

@@ -17,7 +17,7 @@ pub fn decoy_only() -> Vec<u8> {
     pack("LocalLand", &[DECOY])
 }
 
-fn land() -> Vec<u8> {
+pub fn land() -> Vec<u8> {
     const N: usize = 32 * 16;
     let mut data = b"LD\0\x03".to_vec();
     for word in [32u32, 16, 0, 0, 0] {

@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Shared-save terrain sources at rules 153
+
+Rust's command-line guest now follows the multiplayer form when the
+same saved standard skirmish uses a mission on one computer and a
+loose landscape on the other. The host shares no path. Terrain and
+the complete starting state still have to agree. Fresh settings,
+construction and placed-unit checks are unchanged.
+
 ## Production overview at rules 153
 
 Rust groups production sites on a third tab in the match menu. It

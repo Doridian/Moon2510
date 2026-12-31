@@ -2944,7 +2944,10 @@ design changes.
 
 The guest infers Arena, Flat or Basin.
 For installed maps include `--mission` or `--browse`, plus `--builders`
-for a construction game. For a loose map include `--land`. Omit
+for a construction game. For a loose map include `--land`. When
+resuming a standard skirmish, one computer can use a mission archive
+and another the matching loose terrain. The saved state and terrain
+must both agree. This does not change fresh-game requirements. Omit
 `--placements` because the save already contains the roster. Use
 `--slot N` to keep your previous side. A different checkpoint at the
 same tick fails before admission. Use `--recover` separately when the

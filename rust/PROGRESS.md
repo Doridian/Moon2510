@@ -79,6 +79,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Shared saves with different terrain sources at rules 153
+
+The [CLI guest](src/host_settings.rs) now accepts a loose terrain file
+when resuming a standard installed mission and vice versa. Both
+[map admission tests](tests/find_map.rs) passed on loopback. The new
+case checks three pairings, including browsing a local catalogue with
+different start markers. Wrong terrain and a different save at the same
+tick are rejected before admission. Each valid pair compares 15 ticks,
+a save, a recording and a recovery file. Native cross-OS testing remains
+separate. No protocol change.
+
 ### Production roster at rules 153
 
 The [in-game list](src/display/interface/selection/roster.rs) has a

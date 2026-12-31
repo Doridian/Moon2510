@@ -42,8 +42,8 @@ impl Drop for Match {
 }
 
 impl Match {
-    fn new() -> Self {
-        let dir = std::env::temp_dir().join(format!("moon-find-map-{}", std::process::id()));
+    fn new(case: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("moon-find-map-{case}-{}", std::process::id()));
         fs::create_dir(&dir).unwrap();
         let game = Self { dir, polls: 3000 };
         for (folder, mut bytes) in [
@@ -74,7 +74,10 @@ impl Match {
             .stderr(output("log"))
             .args(args)
             .args(["--trace", "--save", &format!("{name}.save")]);
-        if matches!(args[0], "host" | "demo") && !args.contains(&"--recover") {
+        if matches!(args[0], "host" | "demo")
+            && !args.contains(&"--recover")
+            && !args.contains(&"--load")
+        {
             cmd.args([
                 "--mission",
                 "host",
@@ -245,8 +248,109 @@ fn opening(data: &Archive, name: &str) -> Session {
 }
 
 #[test]
+fn saved_join_from_host_matches_installed_and_loose_terrain() {
+    let installed = ["--mission", "host", "HostField"];
+    let loose = ["--land", "local map.lnd"];
+    for (case, host_map, guest_map, wrong_map, terrain_error) in [
+        (
+            "installed-host",
+            installed.as_slice(),
+            loose.as_slice(),
+            ["--land", "flat.lnd"].as_slice(),
+            "save belongs to a different map",
+        ),
+        (
+            "loose-host",
+            loose.as_slice(),
+            // This catalogue has the correct terrain and different starts.
+            ["--browse", "wrong"].as_slice(),
+            ["--browse", "flat"].as_slice(),
+            "No skirmish map with terrain",
+        ),
+        (
+            "pinned-guest",
+            loose.as_slice(),
+            ["--mission", "guest", "ADecoy"].as_slice(),
+            ["--mission", "flat", "HostField"].as_slice(),
+            "save belongs to a different map",
+        ),
+    ] {
+        let mut game = Match::new(case);
+        let mut land = maps::land();
+        fs::write(game.dir.join("flat.lnd"), &land).unwrap();
+        land[24] += 1; // Same raised corner as the installed fixture.
+        fs::write(game.dir.join("local map.lnd"), land).unwrap();
+
+        // Both saves have identical terrain, teams, fog, seed and tick.
+        // The decoy's different starts must still fail the full state check.
+        let data = Archive::open(&game.dir.join("guest")).unwrap();
+        let checkpoint = |member| {
+            let mut session = opening(&data, member);
+            let turn = moon2510::turns::Host::new(2).unwrap().seal().unwrap();
+            session.advance(turn).unwrap();
+            session.save()
+        };
+        let saved = checkpoint("ZLocal");
+        fs::write(game.dir.join("host-input.save"), &saved).unwrap();
+        fs::write(game.dir.join("guest-input.save"), &saved).unwrap();
+        fs::write(game.dir.join("decoy.save"), checkpoint("ADecoy")).unwrap();
+        let mut args = vec![
+            "host",
+            "127.0.0.1:0",
+            "--load",
+            "host-input.save",
+            "--turns",
+            "3",
+        ];
+        args.extend_from_slice(host_map);
+        let (host, addr) = game.listen("host", &args, 0);
+        let join = |game: &Match, name, file: &str, map: &[&str]| {
+            let mut args = vec!["join", &addr, "--from-host", "--load", file];
+            args.extend_from_slice(map);
+            game.launch(name, &args)
+        };
+        for (name, file, map, error) in [
+            ("terrain", "guest-input.save", wrong_map, terrain_error),
+            ("state", "decoy.save", guest_map, "Starting state differs"),
+        ] {
+            let rejected = join(&game, name, file, map);
+            game.finish(rejected, 1);
+            let log = game.log(name);
+            assert!(log.contains(error), "{log}");
+            assert!(game.read(name, "trace").is_empty());
+            for ext in ["save", "rec", "resume"] {
+                assert!(!game.dir.join(format!("{name}.{ext}")).exists());
+            }
+            assert!(!game.log("host").contains("Accepted slot"));
+        }
+        let guest = join(&game, "guest", "guest-input.save", guest_map);
+        game.finish(guest, 0);
+        game.finish(host, 0);
+        for ext in ["trace", "save", "rec", "resume"] {
+            assert_eq!(
+                game.read("host", ext),
+                game.read("guest", ext),
+                "{case} {ext}"
+            );
+        }
+        assert_eq!(
+            game.read("guest", "trace")
+                .split_inclusive(|&b| b == b'\n')
+                .count(),
+            3 * TICKS_PER_TURN
+        );
+        let (initial, _) = Replay::open(
+            data.mission("ZLocal").unwrap().1,
+            game.read("guest", "rec").as_slice(),
+        )
+        .unwrap();
+        assert_eq!(initial.save(), saved);
+    }
+}
+
+#[test]
 fn interchange_find_map_skips_a_matching_terrain_with_different_starts() {
-    let mut game = Match::new();
+    let mut game = Match::new("fresh");
     let (host, addr) = game.listen(
         "host",
         &["host", "127.0.0.1:0", "--host-slot", "1", "--turns", "7"],
