@@ -2306,10 +2306,16 @@ fn with_assets(mut ready: crate::Prepared) -> App {
     let effects_dir = dir
         .clone()
         .or_else(|| ready.wd_dir.as_ref()?.to_str().map(String::from));
-    let app = load_assets(ready, App::new);
+    let rollback = ready.rolled_back_from.map(|from| {
+        let tick = ready.state.game.world().tick();
+        format!("Tick {from} rolled back to {tick}. Reissue orders.")
+    });
+    let mut app = load_assets(ready, App::new);
+    if rollback.is_some() {
+        app.notice = rollback;
+    }
     #[cfg(feature = "sound")]
     let app = {
-        let mut app = app;
         app.sound_dir = effects_dir;
         if let Some(dir) = dir {
             match effects::Live::open(std::path::Path::new(&dir)) {

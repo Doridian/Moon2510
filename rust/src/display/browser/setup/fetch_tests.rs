@@ -565,6 +565,20 @@ fn losing_a_seat_allows_a_fresh_preview_without_an_automatic_join() -> Result<()
 
 #[test]
 fn recovery_setup_preserves_both_controllers_and_rejoins_the_exported_turn() -> Result<()> {
+    recovery_setup_round_trip(None)
+}
+
+#[test]
+fn recovery_setup_warns_the_new_host_when_the_guest_is_one_turn_behind() -> Result<()> {
+    recovery_setup_round_trip(Some(Player(3)))
+}
+
+#[test]
+fn recovery_setup_warns_the_guest_when_the_new_host_is_one_turn_behind() -> Result<()> {
+    recovery_setup_round_trip(Some(Player(0)))
+}
+
+fn recovery_setup_round_trip(behind: Option<Player>) -> Result<()> {
     use crate::display::{
         Canvas, ElementState, MouseButton, WindowEvent, rescue::Rescue, rescue_panel,
     };
@@ -595,6 +609,7 @@ fn recovery_setup_preserves_both_controllers_and_rejoins_the_exported_turn() -> 
     drop(listener);
     let mut checkpoint = host.preview_save();
     let mut uninterrupted = crate::Session::restore(Land::arena(), &checkpoint)?;
+    let opening_credits = uninterrupted.world().credits(Player(3));
     for (recovering, swap) in [(false, false), (true, false), (true, true)] {
         if swap {
             for menu in [&mut host, &mut guest] {
@@ -605,9 +620,10 @@ fn recovery_setup_preserves_both_controllers_and_rejoins_the_exported_turn() -> 
                         .map(|x| x * c.scale);
                     assert_eq!(menu.click(&c, point), menu.key(KeyH));
                 }
+                let before = menu.preview_save();
                 press(menu, KeyH);
                 assert!(menu.waiting.is_none() && menu.fetch.is_none());
-                assert_eq!(menu.preview_save(), checkpoint);
+                assert_eq!(menu.preview_save(), before);
             }
             std::mem::swap(&mut host, &mut guest);
         }
@@ -641,8 +657,17 @@ fn recovery_setup_preserves_both_controllers_and_rejoins_the_exported_turn() -> 
         assert!(matches!(guest_options.mode,Mode::Join(addr) if addr==address.to_string()));
         assert_eq!(guest_options.recover.is_some(), recovering);
         press(&mut guest, Enter);
-        let next =
-            |menu: &mut Setup| until(|| menu.waiting.as_mut().unwrap().advance().unwrap()).state;
+        let next = |menu: &mut Setup| {
+            let ready = until(|| menu.waiting.as_mut().unwrap().advance().unwrap());
+            let mut app = crate::display::with_assets(ready);
+            let state = app.state.take().unwrap();
+            let rolled_back = swap && behind.is_some_and(|p| p != state.player);
+            assert_eq!(
+                app.notice.as_deref(),
+                rolled_back.then_some("Tick 10 rolled back to 5. Reissue orders.")
+            );
+            state
+        };
         let mut joined = next(&mut guest);
         let mut hosted = next(&mut host);
         assert_eq!(
@@ -651,27 +676,74 @@ fn recovery_setup_preserves_both_controllers_and_rejoins_the_exported_turn() -> 
         );
         assert_eq!(joined.game.save(), checkpoint);
         assert_eq!(hosted.game.save(), checkpoint);
-        let worker = std::thread::spawn(move || {
-            joined.advance(Vec::new()).unwrap();
-            joined
-        });
-        hosted.advance(Vec::new())?;
-        let joined = worker.join().unwrap();
-        // P3 is still the human after the swap. P0 plays automatically
-        // and the host always supplies P1 and P2.
-        uninterrupted.advance(crate::local_turn(&uninterrupted, Player(3), Vec::new())?)?;
-        checkpoint = uninterrupted.save();
-        assert_eq!(joined.game.save(), checkpoint);
-        assert_eq!(hosted.game.save(), checkpoint);
+        // One player can lose the last confirmation. Freeze that player's
+        // export before the others advance, then negotiate again after H.
+        let mut earlier = if recovering
+            && !swap
+            && let Some(player) = behind
+        {
+            let state = if hosted.player == player {
+                &hosted
+            } else {
+                &joined
+            };
+            Rescue::capture(state, "confirmation lost")?
+        } else {
+            None
+        };
+        let base = checkpoint.clone();
+        // Reissue a non-idempotent order after rollback. The reference
+        // advances once through tick 10 even when the peers play it twice.
+        let turns = if swap && behind.is_some() { 2 } else { 1 };
+        for _ in 0..turns {
+            let commands = if hosted.game.world().tick() == 5 {
+                vec![crate::Command::Give {
+                    to: Player(1),
+                    amount: 100,
+                }]
+            } else {
+                Vec::new()
+            };
+            let (host_orders, guest_orders) = if swap {
+                (Vec::new(), commands.clone())
+            } else {
+                (commands.clone(), Vec::new())
+            };
+            let worker = std::thread::spawn(move || {
+                joined.advance(guest_orders).unwrap();
+                joined
+            });
+            hosted.advance(host_orders)?;
+            joined = worker.join().unwrap();
+            // P3 is still the human after the swap. P0 plays automatically
+            // and the host always supplies P1 and P2.
+            if uninterrupted.world().tick() < hosted.game.world().tick() {
+                uninterrupted.advance(crate::local_turn(&uninterrupted, Player(3), commands)?)?;
+            }
+            checkpoint = uninterrupted.save();
+            assert_eq!(joined.game.save(), checkpoint);
+            assert_eq!(hosted.game.save(), checkpoint);
+        }
         if swap {
-            assert_eq!(uninterrupted.world().tick(), 15);
+            let world = uninterrupted.world();
+            assert_eq!(world.tick(), 15);
+            assert_eq!(
+                world.credits(Player(3)) + 100,
+                opening_credits + world.income(Player(3))
+            );
             break;
         }
 
-        let dir = std::env::temp_dir().join(format!("moon-reopen-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("moon-reopen-{}-{behind:?}", std::process::id()));
         std::fs::create_dir(&dir)?;
         for (menu, state) in [(&mut host, hosted), (&mut guest, joined)] {
-            let mut rescue = Rescue::capture(&state, "link closed")?.unwrap();
+            let stale = recovering && behind == Some(state.player);
+            let mut rescue = if stale {
+                earlier.take().unwrap()
+            } else {
+                Rescue::capture(&state, "link closed")?.unwrap()
+            };
             assert!(!rescue.request_setup());
             rescue.save_in(&dir);
             assert!(rescue.take_export().is_none());
@@ -702,13 +774,20 @@ fn recovery_setup_preserves_both_controllers_and_rejoins_the_exported_turn() -> 
             assert_eq!(std::fs::read(&path)?, export.bytes);
             std::fs::remove_file(path)?;
             menu.reopen_recovery(export);
-            assert!(menu.recovery.is_some(), "{:?}", menu.error);
+            assert!(menu.error.is_none(), "{:?}", menu.error);
+            assert!(menu.recovery.is_some());
             assert!(menu.waiting.is_none() && menu.fetch.is_none());
-            assert_eq!(menu.preview_save(), checkpoint);
+            assert_eq!(
+                &menu.preview_save(),
+                if stale { &base } else { &checkpoint }
+            );
             assert_eq!(menu.key(KeyF), None);
             assert_eq!(menu.key(Enter), Some(Action::Edit(Input::Start)));
         }
         std::fs::remove_dir(dir)?;
+        if recovering && behind.is_some() {
+            checkpoint = base;
+        }
         let settings = host.network.as_ref().unwrap().options(&host.opts)?;
         assert_eq!(settings.bots, [1, 2]);
         assert_eq!(settings.host_slot, Some(3));

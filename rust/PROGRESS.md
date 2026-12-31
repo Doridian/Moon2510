@@ -84,6 +84,19 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Recovery with unequal checkpoints at rules 153
+
+The graphical client reports a rollback on the affected machine. The
+setup form shows how to use H immediately after an export. A successful
+export previously hid this hint behind a status message.
+
+The [recovery tests](src/display/browser/setup/fetch_tests.rs) swap
+hosts with either P0 or P3 one turn behind. The two peers agree on
+tick 5, replay a 100-credit gift and match the uninterrupted game
+through tick 15 with one debit. Equal checkpoints produce no warning.
+All 69 focused tests, the installed network controls check, formatting
+and strict Clippy passed locally. These tests use loopback TCP.
+
 ### Two-peer host change at rules 153
 
 H switches host and guest for an identified pair without changing

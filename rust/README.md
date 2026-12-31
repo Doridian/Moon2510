@@ -3096,8 +3096,9 @@ shortcut requires exactly two known network seats. With more peers,
 or after editing slots or bots, configure the host and slots manually.
 
 For direct launches, press Escape and restart with `--recover`.
-A failed order batch is discarded. Check the agreed tick and reissue
-any orders that rolled back.
+A failed order batch is discarded. If your local checkpoint is one turn
+ahead, the HUD shows the old and agreed ticks when play resumes. Reissue
+orders from that turn. A peer already on the agreed tick gets no warning.
 
 A recovery guest keeps its original machine number. If the host reports
 a bot reservation or duplicate seat, check the slot and the host’s bot

@@ -177,9 +177,6 @@ impl Setup {
                     .network
                     .take()
                     .map(|network| network.into_recovery(&next.opts));
-                next.error = Some(
-                    "Check host, slots and address. Press Enter when everyone is ready.".into(),
-                );
                 *self = next;
             }
             Err(error) => {

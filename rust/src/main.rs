@@ -1133,6 +1133,8 @@ fn play(opts: options::Options) -> Result<Option<Match>> {
 struct Prepared {
     state: Match,
     #[cfg(feature = "graphics")]
+    rolled_back_from: Option<u64>,
+    #[cfg(feature = "graphics")]
     yaw: Option<u16>,
     #[cfg(feature = "graphics")]
     sound: Option<String>,
@@ -1529,6 +1531,8 @@ fn prepare_observed(
     } else {
         LobbySettings::Manual { turns: remaining }
     };
+    #[cfg(feature = "graphics")]
+    let recovery_tick = matches!(&start, Start::Recover(_)).then(|| start.game().world().tick());
     let connection = connect(
         &opts.mode, settings, &opts.bots, player, host, start, progress,
     );
@@ -1580,6 +1584,8 @@ fn prepare_observed(
         let _ = writeln!(io::stderr(), "Joined slot {}", player.0);
     }
     Ok(Prepared {
+        #[cfg(feature = "graphics")]
+        rolled_back_from: recovery_tick.filter(|&tick| tick > state.game.world().tick()),
         state,
         #[cfg(feature = "graphics")]
         yaw: opts.yaw,

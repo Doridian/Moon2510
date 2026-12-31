@@ -574,6 +574,8 @@ impl Network {
                 .is_ok_and(|a| a.ip().to_canonical().is_loopback())
         {
             "Loopback is local only. To host on a LAN, enter this computer's LAN IP address."
+        } else if recovery {
+            "Check the host, slots and address on each computer. Press Enter on the host first."
         } else if cfg.hosting {
             "Give each guest a different slot. Share your reachable IP address and port."
         } else if cfg.needs_refresh() {
