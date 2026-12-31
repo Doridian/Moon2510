@@ -327,6 +327,9 @@ impl World {
         if u16::from(slots) & !self.participants != 0 {
             return Err(invalid("factory slot is outside the match"));
         }
+        if slots != 0 && self.participants & !0xf != 0 {
+            return Err(invalid("split factory designs require 2 to 4 players"));
+        }
         let original = self
             .recipe
             .ok_or_else(|| invalid("missing builder recipe"))?;
@@ -402,6 +405,7 @@ impl World {
             let original = split.original;
             let selected = self.recipe.ok_or(Error::InvalidSnapshot)?;
             if self.scenario != Scenario::InstalledBuilders
+                || self.participants & !0xf != 0
                 || self.factory_design.is_none()
                 || slots == 0
                 || slots == self.participants
@@ -558,6 +562,44 @@ pub(super) mod tests {
                 .with_builder_design(&locked, ids)
                 .is_err()
         );
+        Ok(())
+    }
+
+    #[test]
+    fn wide_builders_accept_only_a_shared_factory_design() -> io::Result<()> {
+        let params = builder_params(false);
+        let queue = Queue::new(2, Mode::Skirmish).unwrap();
+        let ids = params.ground_design(&queue, "hull", "gun")?.ids;
+        for count in [5, 8, 16] {
+            let mut w = World::new(Land::flat(32, 16).unwrap(), 12);
+            for slot in 0..count {
+                w.spawn(
+                    Player(slot),
+                    Pos {
+                        x: 2 + u16::from(slot),
+                        y: 4,
+                    },
+                )
+                .unwrap();
+            }
+            let recipe = params.ed_recipe()?;
+            w.set_installed_builders(recipe).unwrap();
+            let before = w.snapshot();
+            for slots in [1, 15, u8::MAX] {
+                assert!(w.select_builder_design(&params, ids, slots).is_err());
+                assert_eq!(before, w.snapshot());
+            }
+            w.select_builder_design(&params, ids, 0)?;
+            let mut copy = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+            assert!(copy.matches_factory_economy(&params)?);
+            assert!(
+                copy.players()
+                    .all(|p| copy.factory_design_for(p) == Some(ids))
+            );
+            copy.split = Some(Box::new(Split::new(1, recipe)));
+            assert!(copy.validate_factory_design().is_err());
+            assert!(World::restore(copy.land().clone(), &copy.snapshot()).is_err());
+        }
         Ok(())
     }
 

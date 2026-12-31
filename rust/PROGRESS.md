@@ -9,15 +9,19 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 30 December 2026
 
-About **79%** of the full port is playable and tested, with a rough range
-of **68–84%**. This estimate weighs shared systems, campaign coverage and
+About **80%** of the full port is playable and tested, with a rough range
+of **69–85%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
 
+Rendering remains a major gap. The wgpu client draws 3D models on a
+top-down tactical map. Matching the original 3D terrain, camera and
+lighting still needs substantial work.
+
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 145 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52879917647) at `f396e6e0` including all 467 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 150 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52884546864) at `bf8697a2` including all 487 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain and optional live combat sounds. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +66,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 151, world snapshot 151, save format 3 and TCP protocol 10 are in use.
+Rules 152, world snapshot 152, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +78,24 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Sixteen builders at rules 152
+
+- [Installed map checks](tests/builder_saves.rs) found room for 16
+  builders on 32 of 36 public maps. On Mare Nectaris, all 16 players
+  earned income by tick 2,500 under fog. Saves restored byte for byte
+  at ticks 400, 1,100 and 2,500. Basin still supports up to four.
+- [Live tests](tests/live_docker.py) passed two host changes each.
+  With `--wide`, four peers and 12 bots on Mare Nectaris matched
+  through tick 1,100 on Mac with both ARM64 and emulated x86-64 Linux.
+  With `--roster`, 16 simultaneous Arena clients on Mac and ARM64 Linux
+  agreed through victory at tick 205.
+- Passed strict Clippy, 213 installed library tests, seven installed
+  joins, 66 installed GUI checks, 23 Metal readbacks and nine screenshot
+  tests. Generated 499 local comparison files. The latest full native
+  comparison above covers rules 150.
+- More than three possible mining routes on one team can delay a draw.
+  Larger builder matches share one opening design at this revision.
 
 ### Starting island warning at rules 151
 

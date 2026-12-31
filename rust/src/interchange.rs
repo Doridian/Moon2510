@@ -13,6 +13,12 @@ mod deck;
 mod slope;
 pub(crate) mod timing;
 
+pub(crate) fn wide_land() -> Land {
+    (0..16).fold(Land::flat(64, 64).unwrap(), |land, i| {
+        land.with_deposit(6 + 17 * (i % 4), 6 + 17 * (i / 4), 50)
+    })
+}
+
 pub(crate) fn footprint_land() -> Land {
     Land::flat(32, 64)
         .unwrap()
@@ -237,6 +243,7 @@ fn check_recordings(rockets_only: bool) {
             (Land::flat(16, 16).unwrap(), "promotion"),
             (Land::flat(16, 16).unwrap(), "rankedreach"),
             (Land::flat(16, 16).unwrap(), "veteran"),
+            (wide_land(), "widebuilders"),
             (footprint_land(), "footprint"),
             (Land::arena(), "rough"),
             (cliffs::level(180, 3), "cliffs"),

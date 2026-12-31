@@ -2,13 +2,28 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 151. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 152. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Sixteen builders at rules 152
+
+[Installed construction games](src/skirmish/builders/installed.rs) can
+start up to 16 ED builders on one connected region near ore. They use
+mission markers as preferences and perimeter positions for extra slots.
+Mare Nectaris has five markers and fits all 16. This replaces the
+mission roster and scripts. Basin retains its four-player limit.
+At this revision, games above four players share a factory design.
+
+The [draw check](src/world/construction/funding.rs) tries every funding
+order for up to three potential mining routes on a team. For more routes
+it checks that a first route is affordable and counts each deposit once,
+but estimates later costs optimistically. A team that cannot actually
+afford the whole sequence can keep the game running after combat stops.
 
 ## Separated placement bases at rules 151
 

@@ -14,8 +14,8 @@ pub fn installed_builders(
     players: u8,
     seed: u64,
 ) -> io::Result<Session> {
-    if !(2..=4).contains(&players) {
-        return Err(invalid("builder skirmishes need 2 to 4 players"));
+    if !(2..=16).contains(&players) {
+        return Err(invalid("installed builder skirmishes need 2 to 16 players"));
     }
     mission.validate_land(&land)?;
     let recipe = params.ed_recipe()?;
@@ -165,6 +165,8 @@ fn choose_in(world: &World, preferred: &[Pos], radius: u16) -> Option<Vec<Pos>> 
 
 #[cfg(test)]
 mod design_tests;
+#[cfg(test)]
+mod wide;
 
 #[cfg(test)]
 mod tests {

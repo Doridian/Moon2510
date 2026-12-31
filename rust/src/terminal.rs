@@ -1559,6 +1559,15 @@ fn read_at(
         }
         writeln!(out)?;
         if world.builder_skirmish()
+            && world.players().count() > 4
+            && let Some((cost, ticks)) = world.factory_terms_for(player)
+        {
+            writeln!(
+                out,
+                "All players share one factory design ({cost} credits, {ticks} powered ticks)."
+            )?;
+        }
+        if world.builder_skirmish()
             && world
                 .units()
                 .any(|u| u.player() == player && world.construction_refund(u.id()).is_some())
@@ -2440,6 +2449,11 @@ fn commands_on(
             if e == moon2510::world::Error::WrongUnitType
                 && matches!(order, Command::FactoryDesign { .. })
             {
+                if world.builder_skirmish() && world.players().count() > 4 {
+                    return Err(format!(
+                        "Command {n}, builder matches with more than 4 players use one shared factory design"
+                    ));
+                }
                 return Err(format!(
                     "Command {n}, use your completed factory in a builder skirmish configured with --factory-slots"
                 ));

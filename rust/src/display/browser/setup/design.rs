@@ -177,6 +177,9 @@ impl Setup {
                 c.rect(x + l, y + t, w, h, bg);
                 c.text(x + l + 12., y + t + 11., &format!("P{slot}"), 1.8, fg);
             }
+        } else if !self.designs.is_empty() && self.opts.players.is_some_and(|n| n > 4) {
+            c.text(x + 920., y + 22., "SHARED DESIGN", 1.6, CYAN);
+            c.text(x + 920., y + 51., "Split slots for 2-4", 1.36, MUTED);
         }
         if !self.designs.is_empty() {
             let [l, t, w, h] = OPEN;
@@ -239,6 +242,13 @@ mod tests {
         opts.factory_slots = 0b11;
         super::super::resize(&mut opts, 2);
         assert_eq!(opts.factory_slots, 0);
+        opts.factory_slots = 1;
+        super::super::resize(&mut opts, 5);
+        assert_eq!(opts.factory_slots, 0);
+        assert!(opts.factory_design.is_some());
+        super::super::resize(&mut opts, 16);
+        assert_eq!(opts.factory_slots, 0);
+        assert!(opts.factory_design.is_some());
         Ok(())
     }
 

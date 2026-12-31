@@ -66,6 +66,66 @@ fn installed_aegean_separation_warning_keeps_the_first_order() -> Result<()> {
 }
 
 #[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_sixteen_builders_show_team_and_shared_design_for_slot_fifteen() -> Result<()> {
+    let data = crate::archive(std::env::var("MOON_WD")?)?;
+    let params = data.parameters()?;
+    let (mission, land) = data.mission("marenectaris")?;
+    let start = skirmish::installed_builders(land, &mission, &params, 16, 12)?;
+    let owner = Player(15);
+    let default = start.world().factory_terms_for(owner).unwrap();
+    let queue = Queue::new(2, Mode::Skirmish)?;
+    let design = params
+        .ground_designs(&queue)?
+        .find(|d| (d.price(), d.ticks()) != default)
+        .unwrap();
+    let teams = std::array::from_fn::<_, 16, _>(|slot| (slot % 2) as u8);
+    let game = start
+        .with_builder_design(&params, design.ids)?
+        .with_teams(&teams)?
+        .with_fog()?;
+    let w = game.world();
+    let unit = w
+        .units()
+        .find(|u| u.player() == owner && u.is_builder())
+        .unwrap()
+        .id();
+    let text = prompt(w, owner)?;
+    assert!(
+        text.contains("P15 T1 YOU")
+            && text.contains("P13 T1 ALLY")
+            && text.contains("P14 T0 ENEMY")
+    );
+    assert!(text.contains(&format!(
+        "All players share one factory design ({} credits, {} powered ticks)",
+        design.price(),
+        design.ticks()
+    )));
+    assert!(!text.contains("design UNIT"));
+    let at = build_sites(w, unit, Building::PowerPlant)[0];
+    let line = format!("plant {} {} {}", unit.get(), at.x, at.y);
+    assert_eq!(
+        commands(w, owner, &line).unwrap(),
+        [Command::Construct {
+            unit,
+            building: Building::PowerPlant,
+            at
+        }]
+    );
+    assert!(
+        commands(w, Player(13), &line)
+            .unwrap_err()
+            .contains("unknown player unit")
+    );
+    let error = commands(w, owner, &format!("design {} alternate", unit.get())).unwrap_err();
+    assert!(
+        error.contains("one shared factory design") && !error.contains("--factory-slots"),
+        "{error}"
+    );
+    Ok(())
+}
+
+#[test]
 fn vehicle_ammunition_keeps_ground_and_shared_guns_distinct() {
     assert_eq!(
         vehicle_ammo_status(false, (0, 60), 1, 1, 2, 1),

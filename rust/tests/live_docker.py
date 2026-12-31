@@ -1,4 +1,4 @@
-"""Four live peers on this host and Linux under Docker Desktop or WSL 1."""
+"""Four or sixteen live peers on this host and Linux under Docker Desktop or WSL 1."""
 
 import argparse
 from contextlib import contextmanager
@@ -41,6 +41,7 @@ class Opening:
     # Manual slot 0 sends one line per turn, then passes any remaining turns.
     orders: tuple = ()
     legs: tuple = tuple(LEGS)
+    slots: tuple = (0, 1, 2, 3)
 
     def script(self, leg):
         first = sum(turns for _, turns in self.legs[:leg])
@@ -126,11 +127,11 @@ def wsl_client(distro):
         subprocess.run([*wsl, "/", "--exec", "rm", "-r", work], check=True, timeout=30)
 
 
-def wait_for_host(process, log):
+def wait_for_host(process, log, guests):
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         text = log.read_text(errors="replace")
-        match = re.search(r"Waiting for 3 peer\(s\) on [0-9.]+:(\d+)\s", text)
+        match = re.search(rf"Waiting for {guests} peer\(s\) on [0-9.]+:(\d+)\s", text)
         if match:
             return int(match[1])
         if process.poll() is not None:
@@ -164,7 +165,7 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
             # inherit the host budget, including after switching authority.
             if slot == host:
                 args.extend(["--turns", str(turns)])
-            elif slot == (host + 1) % 4:
+            elif slot == opening.slots[(opening.slots.index(host) + 1) % len(opening.slots)]:
                 args.extend(["--turns", str(turns + 1)])
         manual = slot == 0 and bool(opening.orders)
         if not manual:
@@ -184,8 +185,8 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
 
     try:
         bind = f"0.0.0.0:{PORT}" if host % 2 and published else "127.0.0.1:0"
-        port = wait_for_host(*launch(host, bind))
-        for slot in reversed(range(4)):
+        port = wait_for_host(*launch(host, bind), len(opening.slots) - 1)
+        for slot in reversed(opening.slots):
             if slot == host:
                 continue
             if not published or slot % 2 == host % 2:
@@ -212,7 +213,7 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
                 seats.extend(int(s) for s in re.findall(
                     r"(?m)^Joined slot (\d+)$", log.read_text(errors="replace")
                 ))
-            if sorted(seats) != sorted(set(range(4)) - {host}):
+            if sorted(seats) != sorted(set(opening.slots) - {host}):
                 raise RuntimeError(f"Unexpected automatic assignments {seats}")
             print(f"Simultaneous guests took slots {seats}", flush=True)
     finally:
@@ -282,10 +283,10 @@ def production_checkpoint(folder, test):
     )
 
 
-def installed_start(folder, container, wd, factory, towers, solar, courier):
+def installed_start(folder, container, wd, factory, towers, solar, courier, wide):
     # Builder checkpoints revalidate the occupied tiles from mesh headers.
     names = ["Levels.wd", "Parameters.wd"]
-    if factory:
+    if factory or wide:
         names.append("Meshes.wd")
     if solar:
         names.extend(["Update001.wd", "update002.wd", "Update21.wd"])
@@ -330,6 +331,14 @@ def installed_start(folder, container, wd, factory, towers, solar, courier):
         return Opening(terrain=("--mission", "Levels.wd", "aegeansea"),
                        options=("--load", start.name), tick=5,
                        legs=COURIER_LEGS, orders=tuple(orders))
+    if wide:
+        return Opening(
+            terrain=("--mission", ".", "marenectaris", "--builders"),
+            options=("--players", "16", "--fog", "--seed", "2510"),
+            host=("--bots", ",".join(map(str, range(3, 15)))),
+            guest=("--browse", ".", "--builders"),
+            slots=(0, 1, 2, 15), legs=((0, 80), (15, 80), (2, 60)),
+        )
     if towers:
         return Opening(
             terrain=("--mission", "Levels.wd", "aegeansea"), legs=tuple(TOWER_LEGS),
@@ -360,7 +369,7 @@ def verify(folder, clients, published_address, opening):
         play_leg(folder, clients, published_address, leg, host, turns, opening)
         for ext in ("trace", "rec", "save", "resume"):
             expected = (folder / f"{leg}-0.{ext}").read_bytes()
-            for slot in (1, 2, 3):
+            for slot in opening.slots[1:]:
                 name = f"{leg}-{slot}.{ext}"
                 if slot % 2 and ext != "trace":
                     # Both launchers stream stdout directly. Read binary artifacts
@@ -401,6 +410,8 @@ if __name__ == "__main__":
                       help="hand off the final volley from four linked launchers in flight")
     mode.add_argument("--guard", action="store_true",
                       help="toggle idle guard across two host changes on a generated fogged arena")
+    mode.add_argument("--roster", action="store_true",
+                      help="play a generated arena with sixteen simultaneous clients")
     mode.add_argument("--auto-join", action="store_true",
                       help="open with three concurrent join --from-host guests")
     mode.add_argument("--mare", type=Path, metavar="WDFILES",
@@ -412,12 +423,14 @@ if __name__ == "__main__":
                            "using Levels.wd and Parameters.wd")
     mode.add_argument("--solar", type=Path, metavar="WDFILES",
                       help="resume Aegean Sea after dark using Update 21, checking battery drain")
+    mode.add_argument("--wide", type=Path, metavar="WDFILES",
+                      help="run 16 builders with 12 bots and hand control to Linux slot 15")
     mode.add_argument("--factory", type=Path, metavar="WDFILES",
                       help="automatically join a shared factory save on Mare Nectaris and switch "
                            "designs using local Levels.wd, "
                            "Parameters.wd and Meshes.wd")
     args = parser.parse_args()
-    wd = args.mare or args.factory or args.towers or args.solar or args.courier
+    wd = args.mare or args.factory or args.towers or args.solar or args.courier or args.wide
     if args.wsl and wd:
         parser.error("--wsl supports only the synthetic arena")
     if wd:
@@ -435,7 +448,13 @@ if __name__ == "__main__":
             if wd:
                 opening = installed_start(Path(work), container, wd,
                                           args.factory is not None, args.towers is not None,
-                                          args.solar is not None, args.courier is not None)
+                                          args.solar is not None, args.courier is not None,
+                                          args.wide is not None)
+            elif args.roster:
+                opening = Opening(
+                    options=("--players", "16", "--fog", "--seed", "2510"),
+                    guest=(), slots=tuple(range(16)), legs=((0, 8), (15, 8), (14, 46)),
+                )
             elif args.repair or args.belt or args.linked or args.guard:
                 opening = checkpoint_start(Path(work), container, remote, args)
             else:
@@ -478,4 +497,4 @@ if __name__ == "__main__":
                 if (Path(work) / "whole.save").read_bytes() != complete:
                     raise RuntimeError("Final tower and factory state differs from scripted orders")
                 print("Slot 0 switched designs, paid for the alternate tank and completed its tower.")
-    print(f"Four peers, {len(opening.legs) - 1} host changes, all replays, checkpoints and traces matched.")
+    print(f"{len(opening.slots)} peers, {len(opening.legs) - 1} host changes, all replays, checkpoints and traces matched.")

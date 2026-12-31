@@ -238,14 +238,16 @@ each. The twins engage ground and air targets. Either group can keep
 firing when the other runs dry. An empty tower stays silent. Towers placed by a
 builder still have unlimited ammunition.
 
-For a construction game with two to four players, add `--builders` to
+For a construction game with 2 to 16 players, add `--builders` to
 `--browse` or `--mission`. Each player starts with a builder and 20,000
 credits. The browser skips maps where it cannot place the selected
 number of builders on connected dry ground near ore. Start markers
-are preferences. Check the preview to see where you will begin.
+are preferences. Mare Nectaris has five markers but fits 16 builders.
+Check the preview to see where you will begin.
 
 ```sh
 cargo run --locked --release --features graphics -- skirmish --builders --browse "$WD" --teams 0,1,0,1
+cargo run --locked --release --features graphics -- skirmish --builders --browse "$WD" --players 16 --fog
 ```
 
 For installed construction maps, point the browser at the full
@@ -290,8 +292,9 @@ table works even when models are missing. Escape leaves the preview
 unchanged. The match starts separately.
 
 Press **D** or click **Factory** to cycle through the same choices.
-By default the choice applies to everyone. To change individual players, click **P0–P3** or
-press the corresponding number keys. Gold buttons mark players using
+By default the choice applies to everyone. With up to four players,
+click **P0–P3** or press the corresponding number keys to change
+individual players. Gold buttons mark players using
 the alternate design. Other players keep the default. The preview shows
 both prices and build times. Clearing the last gold button restores
 the default for everyone. The built-in Basin keeps its fixed vehicle.
@@ -306,7 +309,8 @@ cargo run --locked --release -- demo --builders --mission "$WD" 'Every Army' \
 ```
 
 Assignments follow player numbers, including bots, regardless of team
-or host. Omit `--factory-slots` to apply the choice to everyone. Use
+or host. Omit `--factory-slots` to apply the choice to everyone. Matches
+with 5 to 16 players require a shared design. Use
 matching settings on every peer or fetch them from the host. On load,
 recovery or replay, use the original map with `--builders` and omit
 both factory options. The checkpoint carries the assignments.
@@ -462,7 +466,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 151 on every peer. Finish older saves and view older
+Use rules 152 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2574,10 +2578,14 @@ target/release/moon2510 demo --arena --teams 0,1,0,1 --seed 12 --fog --trace
 
 Use team IDs from 0 to 15 and at least two different IDs. The list sets
 the player count. If you also specify `--players`, the count must match.
-Builder skirmishes still allow at most four players. Leave out `--teams`
-for a free-for-all. Every peer needs the same list on a fresh launch.
-Omit it when loading, recovering or replaying. Those files already
-contain the team assignments.
+Installed builder maps can fit up to 16 players. Basin allows four.
+Leave out `--teams` for a free-for-all. Every peer needs the same list
+on a fresh launch. Omit it when loading, recovering or replaying.
+Those files already contain the team assignments.
+
+In builder games, a team with more than three possible mining routes
+may see a delayed draw. The game estimates how much the team could
+raise even if it cannot afford every step in that order.
 
 Teammates share sight and exploration on both layers. Each player
 controls their own units, production and credits. The terminal marks
@@ -2912,6 +2920,13 @@ Both systems replay every leg. The combined trace and final save must
 match one uninterrupted local run. The test needs Docker Desktop's
 `host.docker.internal` connection back to a loopback listener.
 It removes the container and scratch files on exit.
+
+Run `python3 -I tests/live_docker.py --roster` for 16 simultaneous
+Arena clients. For an installed match with four clients and 12 bots,
+run `python3 -I tests/live_docker.py --wide "$WD"`. It copies
+`Levels.wd`, `Parameters.wd` and `Meshes.wd` to the temporary container.
+The Mare Nectaris host moves from slot 0 to 15 at tick 400 and to
+slot 2 at tick 800. The comparison runs through tick 1,100.
 
 On native x64 Windows, the same harness can pair the MSVC client with
 a static Linux build on WSL 1. Use an existing WSL 1 distribution with

@@ -246,7 +246,9 @@ pub(crate) fn catalog(
             };
             roster.slots().len().min(16) as u8
         } else if builders {
-            4
+            // Installed builders use perimeter preferences after the last
+            // marker. Preparing the opening checks the actual building sites.
+            16
         } else {
             mission.starts().len().min(16) as u8
         };

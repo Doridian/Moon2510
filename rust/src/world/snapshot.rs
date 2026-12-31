@@ -19,7 +19,7 @@ use crate::mesh::Footprint;
 mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x97";
+const VERSION: &[u8; 4] = b"M25\x98";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -1363,12 +1363,16 @@ impl World {
                 self.reinforcements = Some(profiles);
                 Scenario::UcsDefense
             }
-            [tag @ (3 | 4)] if matches!(self.participants, 3 | 7 | 15) && self.recipe.is_some() => {
-                if tag == 3 {
+            [tag @ (3 | 4)] if self.recipe.is_some() => {
+                let scenario = if tag == 3 {
                     Scenario::Builders
                 } else {
                     Scenario::InstalledBuilders
+                };
+                if !scenario.accepts_builders(self.participants) {
+                    return Err(Error::InvalidSnapshot);
                 }
+                scenario
             }
             _ => return Err(Error::InvalidSnapshot),
         };

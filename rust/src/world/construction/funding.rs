@@ -287,8 +287,13 @@ impl World {
         if budget >= needed {
             return true;
         }
-        // At most three allies including the recipient. Reserve the whole
-        // set before starting to avoid spending a later miner's sale twice.
+        // Larger alliances can have many possible orders of investment.
+        // Keep the original exhaustive check for up to three miners.
+        if routes.len() > 3 {
+            return self.alliance_can_fund(&routes, budget, needed);
+        }
+        // Reserve the whole set before starting to avoid spending a
+        // later miner's sale twice.
         (1..1u16 << routes.len()).any(|selected| {
             let mut available = budget;
             for (i, (proceeds, route)) in routes.iter().enumerate() {
@@ -298,6 +303,29 @@ impl World {
             }
             self.can_fund(&routes, selected, 0, available, needed, Some(0))
         })
+    }
+
+    // A draw requires that even optimistic funding falls short. Relax
+    // the order of investment and repair costs for large alliances, but
+    // require an affordable first route and count each deposit only once.
+    fn alliance_can_fund(&self, routes: &[(u64, RouteBudget)], budget: u64, needed: u64) -> bool {
+        let mut initial = budget;
+        let mut limit = budget;
+        for &(proceeds, ref route) in routes {
+            // Budget already includes each owner's liquidation proceeds.
+            // A miner substitutes spare sales, then releases the equipment
+            // and cargo. A plant move may also release reserved funds.
+            let extra = route.spare.saturating_sub(proceeds);
+            initial += extra;
+            let reserved = route.repairs.plant.map_or(0, |(_, amount)| amount);
+            let income = route.spare + route.base + route.release + reserved;
+            let cost = proceeds + route.before + route.after;
+            limit += extra.max(income.saturating_sub(cost));
+        }
+        routes.iter().any(|&(proceeds, ref route)| {
+            let available = initial - proceeds.saturating_sub(route.spare);
+            route.plans(available).next().is_some()
+        }) && (limit >= needed || limit + self.possible_ore(None) >= needed)
     }
 
     fn can_fund(

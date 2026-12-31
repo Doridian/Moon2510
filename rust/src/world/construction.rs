@@ -271,6 +271,21 @@ impl Unit {
 mod funding;
 #[cfg(test)]
 mod switch_test;
+#[cfg(test)]
+mod wide_test;
+
+impl Scenario {
+    pub(super) fn accepts_builders(self, participants: u16) -> bool {
+        match self {
+            Self::Builders => matches!(participants, 3 | 7 | 15),
+            // Count low bits directly so a full lobby never shifts by 16.
+            Self::InstalledBuilders => {
+                participants >= 3 && participants.trailing_ones() == participants.count_ones()
+            }
+            _ => false,
+        }
+    }
+}
 
 impl World {
     pub(crate) fn set_tower(&mut self, plan: Option<Plan>) -> Result<(), Error> {
@@ -299,7 +314,7 @@ impl World {
             || self.scenario != Scenario::Skirmish
             || self.recipe.is_some()
             || !recipe.valid()
-            || !matches!(self.participants, 3 | 7 | 15)
+            || !scenario.accepts_builders(self.participants)
             || self.units.len() != self.participants.count_ones() as usize
             || self.units().any(|u| {
                 u.combat != Combat::STOCK

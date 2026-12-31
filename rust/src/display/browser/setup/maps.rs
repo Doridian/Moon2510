@@ -189,7 +189,14 @@ impl<T> List<T> {
 }
 
 impl List<Choice> {
-    pub(super) fn draw(&self, c: &mut Canvas, [x, y]: [f32; 2], players: u8, error: Option<&str>) {
+    pub(super) fn draw(
+        &self,
+        c: &mut Canvas,
+        [x, y]: [f32; 2],
+        players: u8,
+        builders: bool,
+        error: Option<&str>,
+    ) {
         c.text(x + 40., y + 30., "SKIRMISH MAPS", 3.4, PAPER);
         let total = self.entries.len();
         let info = format!(
@@ -208,7 +215,7 @@ impl List<Choice> {
             (60., "NO."),
             (162., "MAP"),
             (945., "SETUP"),
-            (1055., "SLOTS"),
+            (1055., if builders { "UP TO" } else { "SLOTS" }),
         ] {
             c.text(x + left, y + 84., label, 1.45, MUTED);
         }
@@ -252,7 +259,11 @@ impl List<Choice> {
             c,
             [x, y],
             "ENTER  USE MAP",
-            "UP/DOWN SELECT   HOME/END FIRST/LAST   CLICK A MAP TO PREVIEW IT IN SETUP",
+            if builders {
+                "UP/DOWN SELECT   ENTER CHECKS FOR ENOUGH CONNECTED BUILDING SITES NEAR ORE"
+            } else {
+                "UP/DOWN SELECT   HOME/END FIRST/LAST   CLICK A MAP TO PREVIEW IT IN SETUP"
+            },
             error,
         );
     }

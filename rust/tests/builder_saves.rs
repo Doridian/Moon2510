@@ -133,3 +133,71 @@ fn installed_builder_openings() {
     eprintln!("Installed builder openings for 2, 3 and 4 players: {counts:?}");
     assert!(counts.iter().all(|&n| n > 0));
 }
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles, run in release mode"]
+fn installed_sixteen_builder_maps() {
+    let dir = std::env::var_os("MOON_WD").expect("set MOON_WD");
+    let data = moon2510::archive::Archive::open(std::path::Path::new(&dir)).unwrap();
+    let params = data.parameters().unwrap();
+    let mut tested = 0;
+    let mut available = 0;
+    for name in data.missions() {
+        let (mission, land) = data.mission(name).unwrap();
+        if mission.is_hidden() {
+            continue;
+        }
+        tested += 1;
+        let game = match skirmish::installed_builders(land.clone(), &mission, &params, 16, 2510) {
+            Ok(game) => game,
+            Err(e) if e.kind() == std::io::ErrorKind::Unsupported => {
+                eprintln!("Fewer than 16 sites on {name}");
+                continue;
+            }
+            Err(e) => panic!("{name}: {e}"),
+        };
+        let mut game = game.with_fog().unwrap();
+        let start = game.save();
+        assert_eq!(
+            Session::restore(land.clone(), &start).unwrap().save(),
+            start
+        );
+        assert_eq!(game.world().units().filter(|u| u.is_builder()).count(), 16);
+        advance(&mut game);
+        let saved = game.save();
+        assert_eq!(
+            Session::restore(land.clone(), &saved).unwrap().save(),
+            saved
+        );
+        available += 1;
+    }
+    assert!(available > 0);
+    eprintln!("16 builders on {available} of {tested} public missions");
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles, run in release mode"]
+fn installed_sixteen_builder_economies_deliver_ore_after_restore() {
+    let dir = std::env::var_os("MOON_WD").expect("set MOON_WD");
+    let data = moon2510::archive::Archive::open(std::path::Path::new(&dir)).unwrap();
+    let params = data.parameters().unwrap();
+    let (mission, land) = data.mission("marenectaris").unwrap();
+    let mut game = skirmish::installed_builders(land.clone(), &mission, &params, 16, 2510)
+        .unwrap()
+        .with_fog()
+        .unwrap();
+    for tick in [400, 1100, 2500] {
+        while game.world().tick() < tick {
+            assert!(!game.finished());
+            advance(&mut game);
+        }
+        let save = game.save();
+        game = Session::restore(land.clone(), &save).unwrap();
+        assert_eq!(game.save(), save);
+    }
+    let w = game.world();
+    let incomes: Vec<_> = w.players().map(|p| w.income(p)).collect();
+    eprintln!("Mare Nectaris after 2500 ticks {incomes:?}");
+    assert_eq!(incomes.len(), 16);
+    assert!(incomes.iter().all(|&n| n > 0));
+}

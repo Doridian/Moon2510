@@ -189,10 +189,11 @@ impl Lobby {
         std::thread::sleep(Duration::from_millis(10));
     }
 
-    fn address(&mut self, host: &mut Client) -> String {
+    fn address(&mut self, host: &mut Client, host_slot: &str, guest_slot: &str) -> String {
+        let seats = format!("Host slot {host_slot}. Open guest slots {guest_slot}");
         loop {
             let log = self.log(host.name);
-            if log.contains("Host slot 1. Open guest slots 0") {
+            if log.lines().any(|s| s == seats) {
                 let addr = log
                     .lines()
                     .find_map(|line| line.strip_prefix("Waiting for 1 peer(s) on "))
@@ -240,6 +241,81 @@ fn installed_builder_join_checks_terrain_and_design() -> Result<(), Box<dyn std:
 #[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
 fn installed_builder_join_browses_for_terrain() -> Result<(), Box<dyn std::error::Error>> {
     exercise(Join::BrowseBuilder)
+}
+
+#[test]
+#[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
+fn installed_builder_join_browses_for_sixteen_players() -> Result<(), Box<dyn std::error::Error>> {
+    let wd = fs::canonicalize(std::env::var_os("MOON_WD").ok_or("missing MOON_WD")?)?;
+    let data = Archive::open(&wd)?;
+    let name = "marenectaris";
+    let (mission, land) = data.mission(name)?;
+    // Sixteen builders fit on one connected region despite only five markers.
+    assert_eq!(mission.starts().len(), 5);
+    let params = data.parameters()?;
+    let mut reference =
+        installed_builders(land.clone(), &mission, &params, 16, SEED)?.with_fog()?;
+    let dir = std::env::temp_dir().join(format!("moon-join-wide-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    let mut lobby = Lobby {
+        wd,
+        dir,
+        polls: 6000,
+    };
+    let bots = (1..15).map(|n| n.to_string()).collect::<Vec<_>>().join(",");
+    let seed = SEED.to_string();
+    let turns = TURNS.to_string();
+    // The only open slot is bit 15. After the first three turns, swap
+    // hosts and have each peer load its own copy of the same checkpoint.
+    for (host, guest, host_slot, open) in
+        [("host", "guest", "0", "15"), ("next", "back", "15", "0")]
+    {
+        let mut flags = vec!["host", "127.0.0.1:0", "--host-slot", host_slot];
+        flags.extend(["--bots", &bots, "--turns", &turns]);
+        let fresh = reference.world().tick() == 0;
+        if fresh {
+            flags.extend(["--players", "16", "--fog", "--seed", &seed]);
+        } else {
+            flags.extend(["--load", "guest.save"]);
+        }
+        let mut server = lobby.launch(host, Some(name), Units::Builders, &flags);
+        let address = lobby.address(&mut server, host_slot, open);
+        let mut join = vec!["join", address.as_str(), "--from-host"];
+        if !fresh {
+            join.extend(["--load", "host.save"]);
+        }
+        let client = lobby.launch(guest, None, Units::Builders, &join);
+        lobby.finish(client, 0);
+        lobby.finish(server, 0);
+        for (peer, event) in [(guest, "Joined"), (host, "Accepted")] {
+            let message = format!("{event} slot {open}");
+            let log = lobby.log(peer);
+            assert!(log.lines().any(|s| s == message), "{log}");
+        }
+        let read = |peer, ext| fs::read(lobby.dir.join(format!("{peer}.{ext}")));
+        for ext in ["save", "rec", "resume", "trace"] {
+            let bytes = read(host, ext)?;
+            assert!(!bytes.is_empty());
+            assert_eq!(bytes, read(guest, ext)?);
+        }
+        let tape = read(host, "rec")?;
+        let (mut game, mut replay) = Replay::open(land.clone(), tape.as_slice())?;
+        assert_eq!(game.save(), reference.save());
+        for _ in 0..TURNS {
+            assert!(replay.advance(&mut game)?.is_some());
+        }
+        assert!(replay.advance(&mut game)?.is_none());
+        let save = read(host, "save")?;
+        assert_eq!(game.save(), save);
+        reference = Session::restore(land.clone(), &save)?;
+        assert_eq!(reference.next_sequences().len(), 16);
+        assert!(reference.world().matches_factory_economy(&params)?);
+    }
+    assert_eq!(
+        reference.world().tick(),
+        (2 * TURNS * TICKS_PER_TURN) as u64
+    );
+    Ok(())
 }
 
 #[test]
@@ -350,7 +426,7 @@ fn exercise(case: Join) -> Result<(), Box<dyn std::error::Error>> {
         flags.extend(["--factory-design", design.hull, design.weapon]);
     }
     let mut host = lobby.launch("host", Some(name), units, &flags);
-    let address = lobby.address(&mut host);
+    let address = lobby.address(&mut host, "1", "0");
     let join = ["join", address.as_str(), "--from-host"];
     let (wrong_units, diagnostic) = match case {
         Join::PinnedBuilder => (Units::Builders, "Terrain differs"),

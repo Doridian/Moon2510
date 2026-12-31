@@ -326,7 +326,9 @@ impl Setup {
                 }
             }
             1 => {
-                let max = if opts.builders {
+                // Only the built-in Basin has four fixed construction sites.
+                // Installed maps test the requested roster in the preview.
+                let max = if opts.builders && !self.external() {
                     4
                 } else {
                     self.catalog.capacity()
@@ -367,7 +369,22 @@ impl Setup {
         let game = if selection.is_some() {
             self.catalog.preview(&mut opts, selection)?
         } else {
-            Self::preview(&opts)?
+            match Self::preview(&opts) {
+                Err(error)
+                    if index == 1
+                        && opts.builders
+                        && self.external()
+                        && error
+                            .downcast_ref::<std::io::Error>()
+                            .is_some_and(|e| e.kind() == std::io::ErrorKind::Unsupported) =>
+                {
+                    let n = opts.players.unwrap_or(2);
+                    return Err(
+                        format!("No room for {n} builders. Try fewer or another map.").into(),
+                    );
+                }
+                result => result?,
+            }
         };
         self.terrain = terrain_id(game.world().land());
         self.opts = opts;
@@ -663,6 +680,7 @@ impl Picker for Setup {
                 c,
                 [x, y],
                 self.opts.players.unwrap_or(2),
+                self.opts.builders,
                 self.error.as_deref(),
             );
         }
@@ -768,7 +786,11 @@ impl Picker for Setup {
             );
         } else {
             let note = if self.opts.builders && self.external() {
-                format!("Terrain {:016x}    2 to 4 builders", self.terrain)
+                format!(
+                    "Terrain {:016x}    Up to {} if sites fit",
+                    self.terrain,
+                    self.catalog.capacity()
+                )
             } else if self.opts.placements.is_some() {
                 format!(
                     "Terrain {:016x}    {} usable slots",

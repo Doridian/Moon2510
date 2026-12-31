@@ -99,6 +99,52 @@ fn installed_builder_maps_cycle_between_playable_sites_and_launch_the_preview() 
 
 #[test]
 #[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
+fn installed_builder_sixteen_seats_share_one_design_and_launch_the_preview() -> Result<()> {
+    let dir = std::env::var("MOON_WD")?;
+    let mut menu = Setup::new(options("skirmish", &["--mission", &dir, "marenectaris"])?)?;
+    menu.cycle_design()?;
+    menu.toggle_design(0)?;
+    assert_eq!(menu.opts.factory_slots, 0b10);
+    let custom = menu.game.world().factory_design().unwrap();
+    // Left from two wraps to the installed limit. A split assignment
+    // cannot follow this roster, but the selected product still can.
+    menu.change(1, false)?;
+    assert_eq!(menu.opts.players, Some(16));
+    assert_eq!(menu.opts.factory_slots, 0);
+    assert_eq!(menu.key(KeyCode::Digit0), None);
+    assert_eq!(menu.key(KeyCode::KeyD), Some(Action::Design));
+    let mut canvas = Canvas::new(1200, 740);
+    menu.draw(&mut canvas);
+    assert!(
+        canvas
+            .vertices
+            .iter()
+            .all(|v| v.pos.iter().all(|p| p.abs() <= 1.001))
+    );
+    assert_eq!(menu.click(&canvas, [945., 54.]), None);
+    assert_eq!(
+        menu.click(&canvas, [1060., 594.]),
+        Some(Action::Team(teams::Edit::Player(15)))
+    );
+    let world = menu.game.world();
+    assert_eq!(world.units().filter(|u| u.is_builder()).count(), 16);
+    assert_eq!(world.factory_slots(), 0);
+    for slot in 0..16 {
+        assert_eq!(world.factory_design_for(Player(slot)), Some(custom));
+        assert_eq!(world.team(Player(slot)), Some(slot % 2));
+    }
+    let opening = menu.game.save();
+    let launched = menu.apply(Action::Start).expect("launch 16 builders");
+    assert!(launched.state.game.save() == opening);
+    menu.change(1, true)?;
+    assert_eq!(menu.opts.players, Some(2));
+    assert_eq!(menu.opts.factory_slots, 0);
+    assert_eq!(menu.key(KeyCode::Digit0), Some(Action::FactorySlot(0)));
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
 fn installed_builder_products_confirm_or_discard_a_slot_assignment() -> Result<()> {
     use KeyCode::{ArrowDown, Enter, Escape, Home, KeyL};
     use moon2510::research::{Mode as ResearchMode, Queue};

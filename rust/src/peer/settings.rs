@@ -65,7 +65,7 @@ impl HostSettings {
         let count = self.count;
         if !(2..=16).contains(&count)
             || self.host >= count
-            || matches!(self.map, SkirmishMap::Basin | SkirmishMap::Builders) && count > 4
+            || self.map == SkirmishMap::Basin && count > 4
         {
             return Err(invalid("invalid host or player count in preview"));
         }
@@ -442,6 +442,56 @@ mod tests {
     }
 
     #[test]
+    fn installed_builder_previews_keep_all_sixteen_seats_across_a_save() {
+        use crate::{
+            parameters::{Parameters, tests::ed_fixture},
+            turns::Host,
+            world::{Pos, World},
+        };
+        let params = Parameters::parse(&ed_fixture()).unwrap();
+        let mut world = World::new(Land::flat(32, 16).unwrap(), 12);
+        for slot in 0..16 {
+            let x = 2 + u16::from(slot);
+            world.spawn(Player(slot), Pos { x, y: 5 }).unwrap();
+        }
+        world
+            .set_installed_builders(params.ed_recipe().unwrap())
+            .unwrap();
+        let teams: Vec<_> = (0..16).rev().collect();
+        let mut game = Session::new(world, 16).unwrap().with_teams(&teams).unwrap();
+        let mut info = HostSettings {
+            seed: 12,
+            count: 16,
+            host: 15,
+            bots: 0x4000,
+            open: 0x3fff,
+            teams: Some(teams),
+            fog: false,
+            design: None,
+            terrain: terrain_id(game.world().land()),
+            checksum: state_checksum(&game),
+            ..sample()
+        };
+        for saved in [false, true] {
+            if saved {
+                game.advance(Host::new(16).unwrap().seal().unwrap())
+                    .unwrap();
+                game = Session::restore(game.world().land().clone(), &game.save()).unwrap();
+                info.saved_tick = Some(game.world().tick());
+                info.seed = 0;
+                info.checksum = state_checksum(&game);
+            }
+            let expected = greeting(&hello(&info)).unwrap();
+            let mut bytes = encode(&info);
+            let decoded = decode(&bytes, expected).unwrap();
+            assert_eq!(decoded, info);
+            assert!(decoded.matches(&game));
+            bytes[6] = SkirmishMap::Basin as u8;
+            assert!(decode(&bytes, expected).is_err());
+        }
+    }
+
+    #[test]
     fn saved_previews_reuse_the_seed_field_only_for_valid_turn_boundaries() {
         let mut s = HostSettings {
             seed: 0,
@@ -483,7 +533,7 @@ mod tests {
 
     #[test]
     fn factory_slot_nibble_accepts_only_canonical_builder_assignments() {
-        for count in 2..=4 {
+        for count in 2..=16 {
             let base = HostSettings {
                 count,
                 host: 0,
@@ -494,14 +544,16 @@ mod tests {
             };
             let expected = greeting(&hello(&base)).unwrap();
             let uniform = encode(&base);
+            // All slots is another encoding of uniform production. Above
+            // four players there is no split assignment at all.
+            let max_mask = if count <= 4 { (1u8 << count) - 2 } else { 0 };
             for mask in 0u8..16 {
                 let mut bytes = uniform;
                 bytes[7] |= mask << 4;
                 let mut settings = base.clone();
                 settings.factory_slots = mask;
                 let decoded = decode(&bytes, expected);
-                let participants = (1u8 << count) - 1;
-                if mask & !participants != 0 || mask == participants {
+                if mask > max_mask {
                     assert!(decoded.is_err(), "{count} players, mask {mask}");
                     assert_eq!(encode(&settings), [0; REPLY_BYTES]);
                 } else {

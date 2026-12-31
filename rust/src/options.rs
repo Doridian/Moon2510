@@ -88,7 +88,9 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 Host or skirmish setup only. Use distinct IDs from 0 to 15.
                                 Include bots in the total for --players.
   --arena                       Synthetic map with water and deposits
-  --builders                    Start with builders for 2 to 4 players
+  --builders                    Start with builders on Basin (2 to 4 players).
+                                Installed maps support 2 to 16 where space allows.
+                                Use --mission WDFILES NAME or skirmish --browse WDFILES.
   --fog                         Limit visibility to friendly sight on a new map
   --browse WDFILES              Choose a map in skirmish or play/demo --window
                                 With --load, --recover, replay or join --from-host,
@@ -106,9 +108,10 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 skirmish --builders --browse WDFILES.
                                 Also available with --campaign for ED1-2, ED4-10,
                                 UCS2-10, LC1-2 or LC7-10.
-  --factory-slots 0,2           Apply --factory-design only to these builder skirmish
-                                slots (0 to 3). Others keep the default vehicle.
-                                Omit to give the design to all players.
+  --factory-slots 0,2           In a 2 to 4 player installed builder match, apply
+                                --factory-design only to these slots (0 to 3).
+                                Others keep the default vehicle. Omit --factory-slots
+                                for one shared design, including in larger matches.
   --tutorial WDFILES                    ED construction, scouting and combat
   --tutorial-ed1 WDFILES                ED bridge, tunnels and airlift lesson
   --tutorial-ed2 WDFILES                ED recycle and capture lesson
@@ -914,6 +917,9 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                     .into(),
             );
         }
+        if opts.players.is_some_and(|n| n > 4) {
+            return Err("--factory-slots supports at most 4 players. Use --factory-design alone for a shared vehicle".into());
+        }
         if opts
             .players
             .is_some_and(|n| n < 4 && opts.factory_slots >> n != 0)
@@ -976,8 +982,14 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                 .into(),
         );
     }
-    if opts.builders && opts.players.is_some_and(|n| !(2..=4).contains(&n)) {
-        return Err("builder skirmishes need 2 to 4 players".into());
+    if opts.players.is_some_and(|n| !(2..=16).contains(&n)) {
+        return Err("expected 2 to 16 players".into());
+    }
+    if opts.builders
+        && !matches!(opts.map, Map::Mission(..) | Map::Browse(_))
+        && opts.players.is_some_and(|n| n > 4)
+    {
+        return Err("Basin and campaign builder matches allow 2 to 4 players. For larger matches use --builders with --mission or skirmish --browse".into());
     }
     if opts.sound.is_some() && !cfg!(feature = "sound") {
         return Err("--sound needs a build with --features sound (includes graphics)".into());
@@ -1010,9 +1022,6 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             || opts.placements.is_some())
     {
         return Err("use --builders alone, with --mission or with --campaign".into());
-    }
-    if opts.players.is_some_and(|n| !(2..=16).contains(&n)) {
-        return Err("expected 2 to 16 players".into());
     }
     if opts.players.is_some() && (opts.load.is_some() || matches!(opts.mode, Mode::Replay(_))) {
         return Err("a replay or checkpoint specifies the player count".into());
@@ -1713,8 +1722,9 @@ mod tests {
             "--builders --recover old --mission data map --players 2",
             "--builders --players 5",
             "--builders --browse data --players 1",
-            "--mission data map --builders --players 5",
-            "--builders --browse data --teams 0,1,0,1,0",
+            "--mission data map --builders --players 17",
+            "--builders --browse data --players 17",
+            "--builders --browse data --teams 0,1,0,1,0 --factory-design a b --factory-slots 0",
         ] {
             let error = parse(
                 "skirmish".into(),
@@ -1743,6 +1753,18 @@ mod tests {
         assert_eq!(browse.players, Some(4));
         assert_eq!(browse.teams, Some(vec![0, 1, 0, 1]));
         assert_eq!(browse.autosave, Some("next".into()));
+        let wide = setup("--builders --browse data --teams 0,1,0,1,0 --factory-design a b");
+        assert_eq!(wide.players, Some(5));
+        assert_eq!(wide.factory_design, Some(["a".into(), "b".into()]));
+        assert_eq!(wide.factory_slots, 0);
+        assert_eq!(
+            setup("--builders --browse data --players 16").players,
+            Some(16)
+        );
+        assert_eq!(
+            setup("--mission data map --builders --players 5").players,
+            Some(5)
+        );
         let pinned = setup("--mission data map --builders --players 2");
         assert!(pinned.setup && pinned.builders);
         assert_eq!(pinned.players, Some(2));
@@ -2582,6 +2604,48 @@ mod tests {
             let selected = parse(mode, words.chain(slots)).unwrap();
             assert_eq!(selected.factory_design, opts.factory_design);
             assert_eq!(selected.factory_slots, 0b10);
+        }
+    }
+
+    #[test]
+    fn installed_builders_allow_wide_rosters_with_one_shared_factory_design() {
+        let check = |args: &str| {
+            let mut words = args.split_whitespace().map(str::to_owned);
+            parse(words.next().unwrap(), words)
+        };
+        for players in 2..=16 {
+            let mission = format!("demo --builders --mission data map --players {players}");
+            assert_eq!(check(&mission).unwrap().players, Some(players));
+            let basin = format!("demo --builders --players {players}");
+            assert_eq!(check(&basin).is_ok(), players <= 4);
+        }
+        for (launch, players) in [
+            ("play --players 5", 5),
+            ("demo --teams 0,1,0,1,0,1,0,1", 8),
+            ("host addr --players 16 --bots 1,15", 16),
+            ("join addr --players 16 --slot 15", 16),
+        ] {
+            let args = format!("{launch} --builders --mission data map --factory-design a b");
+            let opts = check(&args).unwrap();
+            assert_eq!(opts.players, Some(players));
+            assert_eq!(opts.factory_design, Some(["a".into(), "b".into()]));
+            assert_eq!(opts.factory_slots, 0);
+            let e = check(&format!("{args} --factory-slots 0,3"))
+                .err()
+                .unwrap()
+                .to_string();
+            assert!(
+                e.contains("--factory-slots supports at most 4 players"),
+                "{args}: {e}"
+            );
+        }
+        for args in [
+            "demo --builders --players 5 --campaign data name",
+            "demo --builders --mission data map --players 1",
+            "demo --builders --mission data map --players 17",
+            "host addr --builders --teams 0,1,0,1,0",
+        ] {
+            assert!(check(args).is_err(), "{args}");
         }
     }
 

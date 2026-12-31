@@ -292,6 +292,40 @@ mod tests {
     use std::fs;
 
     #[test]
+    fn full_builder_roster_filters_catalog_and_cycles_only_eligible_terrain() -> Result<()> {
+        let mut opts = crate::options::parse(
+            "skirmish".into(),
+            "--builders --mission wd first --players 16"
+                .split_whitespace()
+                .map(String::from),
+        )?;
+        let catalog = Catalog::with_maps(
+            [("first", 16), ("small", 4), ("second", 16)]
+                .into_iter()
+                .map(|(name, capacity)| Entry {
+                    name: name.into(),
+                    capacity,
+                    terrain: 1,
+                })
+                .collect(),
+            0,
+        );
+        assert_eq!(catalog.capacity(), 16);
+        assert_eq!(
+            catalog
+                .choices(16)
+                .iter()
+                .map(|c| c.index)
+                .collect::<Vec<_>>(),
+            [0, 2]
+        );
+        assert!(catalog.can_cycle(16));
+        assert_eq!(catalog.next(&mut opts, true, 0), Some(2));
+        assert_eq!(map_label(&opts), "second / Builders");
+        Ok(())
+    }
+
+    #[test]
     fn choices_keep_archive_order_indices_and_full_ascii_stems() {
         assert!(Catalog::default().choices(2).is_empty());
         let mut catalog = Catalog::with_maps(
