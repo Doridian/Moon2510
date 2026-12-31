@@ -53,8 +53,40 @@ fn escape_hint(from_home: bool) -> &'static str {
     }
 }
 
+fn setup_rect(c: &Canvas) -> [f32; 4] {
+    [c.w * 0.5 + 80., (c.h - HEIGHT) * 0.5 + 503., 320., 46.]
+}
+
+fn physical_bounds(c: &Canvas, [x, y, w, h]: [f32; 4]) -> [f32; 4] {
+    [x, y, x + w, y + h].map(|v| v * c.scale)
+}
+
+// Only active on the saved Home screen. A second press on Export must
+// never open setup when the confirmation replaces that button.
+pub(super) fn setup_bounds(c: &Canvas) -> [f32; 4] {
+    physical_bounds(c, setup_rect(c))
+}
+
+fn action_button(c: &mut Canvas, rect: [f32; 4], cursor: [f32; 2], action: &str) {
+    if c.interface.is_some() {
+        button(c, rect, cursor, action, false);
+    } else {
+        let [l, t, w, h] = rect;
+        c.rect(l, t, w, h, GOLD);
+        // The flat fallback has a bright face. Use dark ink without a shadow.
+        let scale = 1.65;
+        c.text(
+            l + (w - 9. * scale * action.len() as f32) * 0.5,
+            t + 16.,
+            action,
+            scale,
+            INK,
+        );
+    }
+}
+
 // Reserve the full diagnostic and feedback areas even for one line.
-// The only button is Export. Return its bounds in physical pixels.
+// Return only Export's bounds in physical pixels.
 pub(super) fn draw(
     c: &mut Canvas,
     player: u8,
@@ -122,22 +154,8 @@ pub(super) fn draw(
         } else {
             "F7  EXPORT RECOVERY"
         };
-        let [l, t, w, h] = export;
-        if c.interface.is_some() {
-            button(c, export, cursor, action, false);
-        } else {
-            c.rect(l, t, w, h, GOLD);
-            // The flat fallback has a bright face. Use dark ink without a shadow.
-            let scale = 1.65;
-            c.text(
-                l + (w - 9. * scale * action.len() as f32) * 0.5,
-                t + 16.,
-                action,
-                scale,
-                INK,
-            );
-        }
-        Some([l, t, l + w, t + h].map(|v| v * c.scale))
+        action_button(c, export, cursor, action);
+        Some(physical_bounds(c, export))
     };
     if saved && status.is_some_and(|s| !s.is_empty()) {
         label(
@@ -170,23 +188,76 @@ pub(super) fn draw(
         "Each player needs their own .resume file and the same map.",
         PAPER,
     );
-    let reconnect = if c.from_home {
+    let can_review = saved && c.from_home;
+    let reconnect = if can_review {
+        "R opens a preview before connecting. Play may roll back one turn."
+    } else if c.from_home {
         "Use Resume or --recover FILE. Play may roll back one turn."
     } else {
         "Use --recover FILE. Play may roll back one turn."
     };
     label(c, row(456., 24.), reconnect, PAPER);
 
-    // Esc is a keyboard hint only. Keep it apart from the clickable export.
+    // Esc returns without carrying the recovery file into setup.
     let hint = escape_hint(c.from_home);
     let color = if c.from_home { CYAN } else { CORAL };
-    label(c, row(510., 32.), hint, color);
+    if can_review {
+        label(c, [x + 26., y + 510., 508., 32.], hint, color);
+        action_button(c, setup_rect(c), cursor, "R  RECOVERY SETUP");
+    } else {
+        label(c, row(510., 32.), hint, color);
+    }
     hitbox
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Check the shortcut and face actually drawn, in both the fallback
+    // and installed interface. Compare in clip space after scaling.
+    fn has_setup_button(c: &Canvas, w: u32, h: u32, cursor: [f32; 2]) -> bool {
+        let mut sample = Canvas::new(w, h);
+        if let Some(ui) = &c.interface {
+            sample.attach_interface(ui);
+        }
+        action_button(&mut sample, setup_rect(c), cursor, "R  RECOVERY SETUP");
+        c.vertices.windows(sample.vertices.len()).any(|slice| {
+            slice
+                .iter()
+                .zip(&sample.vertices)
+                .all(|(a, b)| a.pos == b.pos && a.color == b.color && a.uv == b.uv)
+        })
+    }
+
+    #[test]
+    fn recovery_setup_needs_a_home_export_and_has_a_separate_scaled_target() {
+        for (w, h) in [(800, 500), (900, 1440), (2560, 1080)] {
+            let mut plain = Canvas::new(w, h);
+            let export = draw(&mut plain, 0, 0, "", None, false, [0.; 2]).unwrap();
+            let [left, top, right, bottom] = setup_bounds(&plain);
+            assert!(left > 0. && right > left && right < w as f32);
+            assert!(top > export[3] && bottom > top && bottom < h as f32);
+            let cursor = [(left + right) * 0.5, (top + bottom) * 0.5].map(|v| v / plain.scale);
+            let [x, y, width, height] = setup_rect(&plain);
+            assert!((x..x + width).contains(&cursor[0]));
+            assert!((y..y + height).contains(&cursor[1]));
+            for from_home in [false, true] {
+                for saved in [false, true] {
+                    let mut c = Canvas::new(w, h);
+                    c.from_home = from_home;
+                    let status = if saved {
+                        "Saved match.resume"
+                    } else {
+                        "Export failed"
+                    };
+                    let target = draw(&mut c, 1, 10, "Disconnected", Some(status), saved, cursor);
+                    assert_eq!(target, (!saved).then_some(export));
+                    assert_eq!(has_setup_button(&c, w, h, cursor), saved && from_home);
+                }
+            }
+        }
+    }
 
     #[test]
     fn diagnostics_fit_the_font_and_elide_long_paths() {
@@ -295,8 +366,11 @@ mod tests {
             c.from_home = true;
             c.attach_interface(&ui);
             let status = saved.then_some("Saved moon-p0-t5.resume");
-            let hitbox = draw(&mut c, 0, 5, "Disconnected", status, saved, [600., 360.]);
+            let [left, top, right, bottom] = setup_bounds(&c);
+            let cursor = [(left + right) * 0.5, (top + bottom) * 0.5].map(|v| v / c.scale);
+            let hitbox = draw(&mut c, 0, 5, "Disconnected", status, saved, cursor);
             assert_eq!(hitbox, if saved { None } else { target });
+            assert_eq!(has_setup_button(&c, 800, 500, cursor), saved);
             assert!(c.vertices.iter().any(|v| v.uv[1] >= 2.));
             assert!(
                 c.vertices

@@ -21,7 +21,7 @@ pub(super) struct Config {
     pub(super) auto: bool,
     pub(super) roster: Option<Roster>,
     pub(super) local_bots: bool,
-    recovery: bool,
+    pub(super) recovery: bool,
     peer_slots: Vec<u8>,
 }
 

@@ -30,7 +30,7 @@ See [current work](#current-work) for the rules version and recent checks.
 Run `campaigns "$WD"` to inspect the registered maps. Each main campaign
 has ten numbered missions plus separate bases.
 
-The [complete native run at `56799ed2`](https://github.com/Doridian/Moon2510/actions/runs/52995181197)
+The [complete native run at `f6abc4e6`](https://github.com/Doridian/Moon2510/actions/runs/52996930302)
 passed on Windows MSVC, Linux and Apple silicon. Graphics, Windows
 live loopback and the native comparison also passed. Changes after
 that run are recorded below. The C++ baseline remains `22fd7c3b`.
@@ -83,6 +83,20 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Recovery in the same window at rules 153
+
+After exporting with F7 from a stopped Home game, R opens recovery
+setup. Enter remains a separate confirmation. The host keeps its bot
+assignments. The guest discards the old seat list and keeps its player,
+endpoint and control mode. Escape still returns to the original setup.
+
+The new loopback test removes both exports before reopening setup.
+P3 hosts again with two bots. P0 joins at tick 5 and both saves match
+after the next turn. All 29 focused networking and disconnect tests,
+14 configuration and recovery panel tests, the installed skin check
+and strict Clippy passed. Check a physical disconnect and host switch
+on separate machines before declaring LAN coverage complete.
 
 ### HUD profiles at rules 153
 

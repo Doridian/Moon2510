@@ -118,9 +118,10 @@ In a network game launched from the main menu, Escape requests a return
 to setup. During a pending turn, Escape again cancels the request. After
 the turn confirms, Enter disconnects and Escape keeps playing. A fetched
 guest must refresh before a rematch. If a turn fails, export recovery
-with F7 before dismissing the failure screen. Reopen the exported file
-through Resume to recover the confirmed match. Returning to setup alone
-keeps the previous opening.
+with F7. Press **R** or click **Recovery setup** to review the same map,
+address, controller and seat assignments. Enter starts the connection.
+Escape on the failure screen keeps the previous opening. You can also
+reopen the exported file through Resume.
 
 **Resume** lists Rust skirmish saves (`.save`), recovery files (`.resume`)
 and recordings (`.rec`) in the working directory. Tab cycles filters and
@@ -582,6 +583,7 @@ display effects and stay out of saves and tick checksums.
 | F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
 | F7 or Save As | Pause a local skirmish and name the confirmed turn. Enter saves, Escape cancels. |
 | F7 or click Export | Export a recovery file after a network skirmish stops unexpectedly |
+| R after a successful export from Home | Open network setup with the exported checkpoint. Review the slots before pressing Enter. |
 | F8 | Write the confirmed skirmish turn to a new save file |
 | F10 | Switch between 3D models and tactical symbols during play or replay |
 | F12 | Save a PNG of the current match window |
@@ -3081,8 +3083,12 @@ reply cannot extend that file. Closing with an unconfirmed turn still
 returns an error and skips the final save.
 Use `--autosave` for protection if the entire process closes.
 
-Press Escape and restart with `--recover`. A failed order batch is
-discarded. Check the agreed tick and reissue any orders that rolled back.
+From a Home match, press **R** after export. Recovery setup uses the
+exact bytes exported on this machine, even if the file later changes.
+Check the address, host, bots and local slot on each computer. Press
+Enter on the host first. For direct launches, press Escape and restart
+with `--recover`. A failed order batch is discarded. Check the agreed
+tick and reissue any orders that rolled back.
 
 A recovery guest keeps its original machine number. If the host reports
 a bot reservation or duplicate seat, check the slot and the host’s bot

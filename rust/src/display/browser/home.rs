@@ -223,6 +223,14 @@ impl Picker for Home {
             app.interface = Some(Arc::new(ui));
         }
     }
+    fn reopen_recovery(&mut self, export: crate::display::rescue::Export) {
+        if let Screen::Setup(setup) = &mut self.screen {
+            setup.reopen_recovery(export);
+        } else {
+            self.back();
+        }
+    }
+
     fn returned(&mut self) {
         // Keep the accepted map, controllers and seed available for a rematch.
         // The picker still owns the frozen opening, never the played world.

@@ -55,6 +55,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   covers a changed seat. Two hidden desktop windows completed a fetch,
   join, turn and return on both macOS and Linux using `menu --check-network`.
   Verify join and retry on separate machines, including Windows.
+- [x] **Reopen a stopped match.** Use R and the Recovery Setup button
+  after exporting. Verify that both peers review the original slots
+  and resume the agreed checkpoint only after confirming.
 - [x] **Recover from a seat conflict.** Race guests for one seat.
   Check that Escape expires the old list, a cancelled query leaves
   it expired and Refresh offers the new slot without claiming it.

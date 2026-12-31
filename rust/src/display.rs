@@ -2005,6 +2005,9 @@ impl ApplicationHandler for App {
         if let Some(rescue) = &mut self.rescue
             && rescue.pointer(&event, std::path::Path::new("."))
         {
+            if rescue.reopening && self.dock.leave != interface::Leave::Disabled {
+                self.dock.leave = interface::Leave::Accepted;
+            }
             window.request_redraw();
             return;
         }
@@ -2102,6 +2105,12 @@ impl ApplicationHandler for App {
                             self.dock.leave = interface::Leave::Accepted;
                         }
                         KeyCode::Escape => events.exit(),
+                        KeyCode::KeyR
+                            if self.dock.leave != interface::Leave::Disabled
+                                && rescue.request_setup() =>
+                        {
+                            self.dock.leave = interface::Leave::Accepted;
+                        }
                         KeyCode::F7 => {
                             rescue.save_in(std::path::Path::new("."));
                             window.request_redraw();

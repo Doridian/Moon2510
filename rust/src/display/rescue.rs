@@ -5,6 +5,13 @@ use super::{Canvas, ElementState, MouseButton, WindowEvent, quicksave, rescue_pa
 use crate::{Match, Objective, Result};
 use std::path::Path;
 
+// Hand the exact successful export back to Home. Never re-open a file
+// that may have been replaced after the player read the confirmation.
+pub(super) struct Export {
+    pub name: String,
+    pub bytes: Vec<u8>,
+}
+
 pub(super) struct Rescue {
     player: u8,
     tick: u64,
@@ -12,7 +19,9 @@ pub(super) struct Rescue {
     bytes: Vec<u8>,
     error: String,
     status: Option<String>,
-    saved: bool,
+    saved: Option<String>,
+    setup: Option<[f32; 4]>,
+    pub(super) reopening: bool,
     cursor: Option<[f32; 2]>,
     button: Option<[f32; 4]>,
 }
@@ -32,7 +41,9 @@ impl Rescue {
             bytes: peer.encode_recovery(&state.game)?,
             error: error.to_owned(),
             status: None,
-            saved: false,
+            saved: None,
+            setup: None,
+            reopening: false,
             cursor: None,
             button: None,
         }))
@@ -45,6 +56,7 @@ impl Rescue {
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
                 self.cursor = None;
                 self.button = None;
+                self.setup = None;
             }
             WindowEvent::Focused(_) | WindowEvent::CursorLeft { .. } => self.cursor = None,
             WindowEvent::CursorMoved { position, .. } => {
@@ -55,10 +67,17 @@ impl Rescue {
                 state: ElementState::Pressed,
                 ..
             } => {
-                if let (Some([x, y]), Some([left, top, right, bottom])) = (self.cursor, self.button)
-                    && (left..right).contains(&x)
-                    && (top..bottom).contains(&y)
-                {
+                let Some([x, y]) = self.cursor else {
+                    return false;
+                };
+                let hit = |[left, top, right, bottom]: [f32; 4]| {
+                    (left..right).contains(&x) && (top..bottom).contains(&y)
+                };
+                if self.setup.is_some_and(hit) {
+                    self.reopening = true;
+                    return true;
+                }
+                if self.button.is_some_and(hit) {
                     self.save_in(directory);
                     return true;
                 }
@@ -68,8 +87,23 @@ impl Rescue {
         false
     }
 
+    pub(super) fn request_setup(&mut self) -> bool {
+        self.reopening = self.saved.is_some();
+        self.reopening
+    }
+
+    pub(super) fn take_export(&mut self) -> Option<Export> {
+        if !self.reopening {
+            return None;
+        }
+        Some(Export {
+            name: self.saved.take()?,
+            bytes: std::mem::take(&mut self.bytes),
+        })
+    }
+
     pub(super) fn save_in(&mut self, directory: &Path) {
-        if self.saved {
+        if self.saved.is_some() {
             return;
         }
         self.status = Some(
@@ -82,7 +116,7 @@ impl Rescue {
                 &self.bytes,
             ) {
                 Ok(name) => {
-                    self.saved = true;
+                    self.saved = Some(name.clone());
                     self.button = None;
                     format!("Saved {name}")
                 }
@@ -102,8 +136,10 @@ impl Rescue {
             self.tick,
             &self.error,
             self.status.as_deref(),
-            self.saved,
+            self.saved.is_some(),
             cursor,
         );
+        self.setup =
+            (self.saved.is_some() && canvas.from_home).then(|| rescue_panel::setup_bounds(canvas));
     }
 }

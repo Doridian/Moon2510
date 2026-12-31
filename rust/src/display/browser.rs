@@ -922,6 +922,9 @@ trait Picker {
         None
     }
     fn returned(&mut self) {}
+    fn reopen_recovery(&mut self, _export: super::rescue::Export) {
+        self.returned();
+    }
     fn model(&self) -> Option<&Arc<models::Models>> {
         None
     }
@@ -1034,11 +1037,19 @@ impl<P: Picker> Browser<P> {
         self.cursor_size = app.cursor_size;
         // Release the finished peer and surface before reopening setup.
         // A reported disconnect has already closed both sockets.
+        let exported = app
+            .rescue
+            .as_mut()
+            .and_then(super::rescue::Rescue::take_export);
         app.finish_menu_return()?;
         window.set_title("Moon2510");
         window.set_cursor(winit::window::CursorIcon::Default);
         self.modifier = false;
-        self.menu.returned();
+        if let Some(export) = exported {
+            self.menu.reopen_recovery(export);
+        } else {
+            self.menu.returned();
+        }
         let gpu = gpu::Gpu::new(window.clone(), None, None)?;
         window.request_redraw();
         self.view = Some((window, gpu));

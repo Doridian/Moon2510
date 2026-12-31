@@ -170,6 +170,41 @@ impl Setup {
             .map(str::to_owned);
     }
 
+    pub(super) fn reopen_recovery(&mut self, export: crate::display::rescue::Export) {
+        match self.recovery_preview(export) {
+            Ok(mut next) => {
+                next.network = self.network.take().map(Network::into_recovery);
+                next.error = Some(
+                    "Check host, slots and address. Press Enter when everyone is ready.".into(),
+                );
+                *self = next;
+            }
+            Err(error) => {
+                self.returned();
+                self.error = Some(format!("Cannot open recovery setup: {error}"));
+            }
+        }
+    }
+
+    fn recovery_preview(&self, export: crate::display::rescue::Export) -> Result<Self> {
+        let previous = self
+            .network
+            .as_ref()
+            .ok_or("Missing network form")?
+            .options(&self.opts)?;
+        // Keep the map and controller preferences. Do not inherit an old
+        // load file, output filenames, bot preview or pending commands.
+        let mut opts = crate::options::parse("skirmish".into(), std::iter::empty())?;
+        opts.map = self.opts.map.clone();
+        opts.builders = self.opts.builders;
+        opts.bots = previous.bots;
+        opts.turns = previous.turns;
+        opts.yaw = previous.yaw;
+        opts.recover = Some(export.name.into());
+        let game = Recovery::decode(self.game.world().land().clone(), &export.bytes)?.into_latest();
+        Self::from_checkpoint(opts, game, Some(export.bytes.into()))
+    }
+
     pub(super) fn new(mut opts: Options) -> Result<Self> {
         let input = checkpoint::Input::for_match(&mut opts, &crate::Progress::default())?;
         if let Some(input) = input {

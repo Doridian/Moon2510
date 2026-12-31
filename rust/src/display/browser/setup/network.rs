@@ -200,6 +200,17 @@ impl Network {
         }
     }
 
+    // Keep the user's endpoint, controller and slots for review. A
+    // recovery admission cannot reuse a fresh-game preview or fetch.
+    pub(super) fn into_recovery(mut self) -> Self {
+        self.config.recovery = true;
+        self.config.roster = None;
+        self.focus = ROLE;
+        self.caret = None;
+        self.draft = None;
+        self
+    }
+
     pub(super) fn options(&self, opts: &Options) -> Result<Options> {
         self.config.options(opts)
     }

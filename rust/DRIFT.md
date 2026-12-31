@@ -289,9 +289,11 @@ on the client, including while play is paused.
 Rust allows a home-menu network game to return to the same form.
 An active exchange must finish before a disconnect is confirmed. Rust
 preserves the previous setup and expires the last guest seat offer.
-A dropped connection still requires explicit export and reopening of a
-recovery file to continue from a confirmed turn. The direct network
-commands retain their previous exit behavior. No wire change.
+Recovery needs an explicit export. After a Home match, R on the
+confirmation screen keeps the exported bytes and opens setup with
+the previous endpoint and slots. This drops the old seat preview and
+any unconfirmed orders. Direct launches retain their previous exit
+behavior. There is no change to the network protocol.
 
 ## Display preferences and recordings at rules 153
 

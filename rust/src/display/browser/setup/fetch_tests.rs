@@ -564,6 +564,130 @@ fn losing_a_seat_allows_a_fresh_preview_without_an_automatic_join() -> Result<()
 }
 
 #[test]
+fn recovery_setup_preserves_both_controllers_and_rejoins_the_exported_turn() -> Result<()> {
+    use crate::display::{
+        Canvas, ElementState, MouseButton, WindowEvent, rescue::Rescue, rescue_panel,
+    };
+    use KeyCode::*;
+    use winit::event::DeviceId;
+    let mut host = Setup::new(parse(
+        "skirmish".into(),
+        "--arena --teams 3,4,3,4 --seed 123 --bots 1,2 --turns 42 --fog"
+            .split_whitespace()
+            .map(String::from),
+    )?)?;
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let address = listener.local_addr()?;
+    let mut guest = guest_form(&address.to_string())?;
+    for key in [KeyN, Tab, Tab] {
+        press(&mut host, key);
+    }
+    for digit in address.port().to_string().chars() {
+        host.apply(Action::Edit(Input::Insert(digit)));
+    }
+    // P3 hosts. P0 uses automatic control and fetches the original preview.
+    for key in [Tab, ArrowRight] {
+        press(&mut host, key);
+    }
+    for key in [Tab, Tab, Tab, ArrowRight] {
+        press(&mut guest, key);
+    }
+    drop(listener);
+    let mut checkpoint = host.preview_save();
+    for recovering in [false, true] {
+        press(&mut host, Enter);
+        let waiting = host.waiting.as_mut().unwrap();
+        until(|| {
+            assert!(waiting.advance().unwrap().is_none());
+            (waiting.status().open.as_deref() == Some(&[0])).then_some(())
+        });
+        if !recovering {
+            press(&mut guest, KeyF);
+            until(|| (!guest.poll_fetch()).then_some(()));
+            assert!(guest.error.is_none(), "{:?}", guest.error);
+        }
+        let guest_options = guest.network.as_ref().unwrap().options(&guest.opts)?;
+        assert!(guest_options.auto && guest_options.bots.is_empty());
+        assert_eq!(
+            (
+                guest_options.slot,
+                guest_options.host_slot,
+                guest_options.turns
+            ),
+            (Some(0), Some(3), Some(42))
+        );
+        assert!(matches!(guest_options.mode,Mode::Join(addr) if addr==address.to_string()));
+        assert_eq!(guest_options.recover.is_some(), recovering);
+        press(&mut guest, Enter);
+        let next =
+            |menu: &mut Setup| until(|| menu.waiting.as_mut().unwrap().advance().unwrap()).state;
+        let mut joined = next(&mut guest);
+        let mut hosted = next(&mut host);
+        assert_eq!((joined.player, hosted.player), (Player(0), Player(3)));
+        assert_eq!(joined.game.save(), checkpoint);
+        assert_eq!(hosted.game.save(), checkpoint);
+        let worker = std::thread::spawn(move || {
+            joined.advance(Vec::new()).unwrap();
+            joined
+        });
+        hosted.advance(Vec::new())?;
+        let joined = worker.join().unwrap();
+        checkpoint = hosted.game.save();
+        assert_eq!(joined.game.save(), checkpoint);
+        if recovering {
+            break;
+        }
+
+        let dir = std::env::temp_dir().join(format!("moon-reopen-{}", std::process::id()));
+        std::fs::create_dir(&dir)?;
+        for (menu, state) in [(&mut host, hosted), (&mut guest, joined)] {
+            let mut rescue = Rescue::capture(&state, "link closed")?.unwrap();
+            assert!(!rescue.request_setup());
+            rescue.save_in(&dir);
+            assert!(rescue.take_export().is_none());
+            if state.player == Player(3) {
+                assert!(rescue.request_setup());
+            } else {
+                let mut c = Canvas::new(900, 520);
+                c.from_home = true;
+                rescue.draw(&mut c);
+                let [x, y, r, b] = rescue_panel::setup_bounds(&c);
+                let device_id = DeviceId::dummy();
+                let position = ((x + r) * 0.5, (y + b) * 0.5).into();
+                let moved = WindowEvent::CursorMoved {
+                    device_id,
+                    position,
+                };
+                let click = WindowEvent::MouseInput {
+                    device_id,
+                    button: MouseButton::Left,
+                    state: ElementState::Pressed,
+                };
+                assert!(!rescue.pointer(&moved, &dir));
+                assert!(rescue.pointer(&click, &dir));
+            }
+            let export = rescue.take_export().unwrap();
+            assert!(rescue.take_export().is_none());
+            let path = dir.join(&export.name);
+            assert_eq!(std::fs::read(&path)?, export.bytes);
+            std::fs::remove_file(path)?;
+            menu.reopen_recovery(export);
+            assert!(menu.recovery.is_some(), "{:?}", menu.error);
+            assert!(menu.waiting.is_none() && menu.fetch.is_none());
+            assert_eq!(menu.preview_save(), checkpoint);
+            assert_eq!(menu.key(KeyF), None);
+            assert_eq!(menu.key(Enter), Some(Action::Edit(Input::Start)));
+        }
+        std::fs::remove_dir(dir)?;
+        let settings = host.network.as_ref().unwrap().options(&host.opts)?;
+        assert_eq!(settings.bots, [1, 2]);
+        assert_eq!(settings.host_slot, Some(3));
+        assert!(matches!(settings.mode,Mode::Host(addr) if addr==address.to_string()));
+    }
+    Ok(())
+}
+
+#[test]
 fn returned_local_preview_restarts_from_the_same_opening_and_seat() -> Result<()> {
     let mut menu = Setup::new(parse(
         "skirmish".into(),
