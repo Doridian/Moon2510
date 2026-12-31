@@ -375,8 +375,9 @@ mod tests {
                     );
                     c.vertices.clear();
                 };
-                for more in [false, true] {
-                    crate::display::scene::help::draw(&mut c, true, more, [f32::NAN; 2]);
+                for (network, more) in [(false, false), (false, true), (true, false)] {
+                    c.from_home = true;
+                    crate::display::scene::help::draw(&mut c, true, network, more, [f32::NAN; 2]);
                     assert!(c.vertices[..6].iter().all(|v| v.color[3] == 0.74));
                     check(&mut c);
                 }

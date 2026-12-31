@@ -113,6 +113,40 @@ const TOWER_CARDS: [Card; 6] = {
     cards
 };
 
+fn basics(tower: bool, network: bool, from_home: bool) -> [Card; 6] {
+    let mut cards = if tower { TOWER_CARDS } else { CARDS };
+    if network {
+        let recovery = if from_home {
+            [
+                ("R AFTER F7", "Recovery setup"),
+                ("H ON BOTH", "Swap if offered"),
+                ("ENTER", "Host first"),
+            ]
+        } else {
+            [
+                ("ESC ON LOSS", "Exit match"),
+                ("RESTART", "--recover FILE"),
+                ("MAP", "Match original"),
+            ]
+        };
+        cards[5] = Card {
+            title: "NETWORK & RECOVERY",
+            accent: CYAN,
+            rows: [
+                ("SPACE", "Send one turn"),
+                ("ENTER", "Auto turns"),
+                ("BACKSPACE", "Cancel or undo"),
+                ("F8", "Quicksave"),
+                ("F7 ON LOSS", "Export recovery"),
+                recovery[0],
+                recovery[1],
+                recovery[2],
+            ],
+        };
+    }
+    cards
+}
+
 const MORE: [Card; 6] = [
     Card {
         title: "VEHICLES IN VIEW",
@@ -371,8 +405,11 @@ pub(in crate::display) fn page_hit(c: &Canvas, more: bool, cursor: [f32; 2]) -> 
     interface::inside(page_button(c, more), cursor)
 }
 
-pub(super) fn draw(c: &mut Canvas, tower: bool, more: bool, cursor: [f32; 2]) {
-    let subtitle = if more && c.interface.is_some() {
+pub(super) fn draw(c: &mut Canvas, tower: bool, network: bool, more: bool, cursor: [f32; 2]) {
+    let cards = basics(tower, network, c.from_home);
+    let subtitle = if network && !more {
+        "Help does not pause network play. If the link fails, export on each computer."
+    } else if more && c.interface.is_some() {
         "The bottom row covers the installed interface. Camera slots remember position, zoom and rotation on each layer."
     } else if more {
         "Save position, zoom and rotation per layer. Filters select your vehicles in view."
@@ -395,10 +432,8 @@ pub(super) fn draw(c: &mut Canvas, tower: bool, more: bool, cursor: [f32; 2]) {
             &MORE[..3]
         } else if more {
             &MORE
-        } else if tower {
-            &TOWER_CARDS
         } else {
-            &CARDS
+            &cards
         },
     );
     interface::button(
@@ -497,10 +532,35 @@ mod tests {
     }
 
     #[test]
+    fn network_help_only_offers_available_recovery_controls() {
+        for tower in [false, true] {
+            let local = basics(tower, false, true);
+            let home = basics(tower, true, true);
+            let direct = basics(tower, true, false);
+            assert_eq!(local[3].rows, home[3].rows);
+            assert_eq!(local[3].rows, direct[3].rows);
+            for card in [&direct[5], &home[5]] {
+                assert!(
+                    !card
+                        .rows
+                        .iter()
+                        .any(|(key, _)| matches!(*key, "TAB" | "F6" | "F7 / F8"))
+                );
+                assert!(card.rows.contains(&("F7 ON LOSS", "Export recovery")));
+            }
+            assert!(home[5].rows.contains(&("R AFTER F7", "Recovery setup")));
+            assert!(direct[5].rows.contains(&("RESTART", "--recover FILE")));
+            assert!(local[5].rows.contains(&("F6", "Local bookmarks")));
+        }
+    }
+
+    #[test]
     fn labels_fit_without_shrinking_the_type() {
         for group in CARDS
             .iter()
             .chain(&TOWER_CARDS)
+            .chain(&basics(false, true, true))
+            .chain(&basics(true, true, false))
             .chain(&MORE)
             .chain(&REPLAY_CARDS)
         {
@@ -520,9 +580,13 @@ mod tests {
 
     #[test]
     fn overlay_fits_scaled_wide_and_tall_views_and_preserves_the_frame() {
-        check_bounds(|c| draw(c, false, false, [f32::NAN; 2]), HEIGHT);
-        check_bounds(|c| draw(c, true, false, [f32::NAN; 2]), HEIGHT);
-        check_bounds(|c| draw(c, true, true, [f32::NAN; 2]), SINGLE_ROW_HEIGHT);
+        check_bounds(|c| draw(c, false, false, false, [f32::NAN; 2]), HEIGHT);
+        check_bounds(|c| draw(c, true, false, false, [f32::NAN; 2]), HEIGHT);
+        check_bounds(|c| draw(c, true, true, false, [f32::NAN; 2]), HEIGHT);
+        check_bounds(
+            |c| draw(c, true, false, true, [f32::NAN; 2]),
+            SINGLE_ROW_HEIGHT,
+        );
         check_bounds(draw_replay, SINGLE_ROW_HEIGHT);
     }
 

@@ -1849,9 +1849,11 @@ impl super::App {
                 help::draw_replay(c);
             } else {
                 let world = self.visible_world(state);
+                c.from_home = self.dock.leave != super::interface::Leave::Disabled;
                 help::draw(
                     c,
                     world.construction_cost(Building::Tower).is_some(),
+                    state.peer.is_some(),
                     self.help_more,
                     self.cursor.map(|p| p / c.scale),
                 );

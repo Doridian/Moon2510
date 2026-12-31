@@ -585,7 +585,7 @@ display effects and stay out of saves and tick checksums.
 | F2 in skirmishes | Follow one selected vehicle. Press again to release it or pan to take control. |
 | F3 in skirmishes | Center on the most recent visible shot marked by a coral pulse on the minimap. |
 | Shift+F3 | Step back through the last three distinct combat alerts still in sight. |
-| F1 in manual skirmishes | Open the shortcut guide. Use Tab or click More Controls to change pages. Close with F1, Escape or a click outside the page button. Local games pause and stay paused. Network turns continue. |
+| F1 in manual skirmishes | Open the shortcut guide. Use Tab or click More Controls to change pages. Close with F1, Escape or a click outside the page button. Local games pause and stay paused. Network turns continue. The network guide shows F8 for a quicksave and F7 to export after disconnecting. |
 | F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
 | F7 or Save As | Pause a local skirmish and name the confirmed turn. Enter saves, Escape cancels. |
 | F7 or click Export | Export a recovery file after a network skirmish stops unexpectedly |

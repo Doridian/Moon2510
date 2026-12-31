@@ -101,6 +101,13 @@ work, independent of the percentage of tests passing.
    map, camera and selection in each client. Keep visuals local and
    preserve the same simulation outputs with graphics disabled.
 
+### Network shortcuts at rules 153
+
+The F1 overlay previously offered local bookmarks, speed changes and
+Save As during live network play. It now explains quicksave, recovery
+export and the difference between Home and direct reconnects. Opening
+help still lets network turns progress.
+
 ### Fullscreen input at rules 153
 
 The match window handles a fresh physical F11 press before Save As,

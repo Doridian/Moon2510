@@ -135,6 +135,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   banner at minimum size. In-game changes stay local to the match.
 - [x] **Use the layer and views icons.** Switch layers with a crossing
   queued, open Views, then dismiss it. Check the pause state and orders.
+- [x] **Show network help.** Verify the F1 basics page replaces
+  bookmarks, local speeds and Save As with disconnect recovery.
+  Home users get R and H. Direct launches get the restart instructions.
 - [x] **Page through F1.** Test Tab and the page button at different
   scales, with orders pending. Check all three installed skins and
   the shorter fallback page. Try the Views shortcuts in the menu.

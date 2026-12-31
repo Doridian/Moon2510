@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Network reference at rules 153
+
+Rust F1 lists local speeds and bookmarks only for local skirmishes.
+During network play it lists recovery controls. Opening the guide
+leaves the match running. The [C++ normal speed command](../src/orders.cpp#L586)
+can request a multiplayer speed change. Rust still fixes network speed.
+
 ## Recovery host change at rules 153
 
 The Rust recovery form can switch the host between two known network
