@@ -71,6 +71,75 @@ fn sprite_and_mesh_muzzle_flashes_follow_the_camera_exactly_once() -> crate::Res
     Ok(())
 }
 
+// The barrel, the tracer and the tiles have to agree on one direction. A
+// target due east hides a mistake in the foreshortening, a diagonal doesn't.
+#[test]
+fn diagonal_barrels_point_at_their_target_on_both_boards() -> crate::Result<()> {
+    use crate::display::models::Models;
+    use std::f32::consts::FRAC_PI_4;
+
+    for (dx, dy) in [(2, -2), (2, 2), (-2, 2), (-2, -2), (1, -2), (2, -1)] {
+        let at = |dx: i32, dy: i32| Pos {
+            x: (16 + dx) as u16,
+            y: (16 + dy) as u16,
+        };
+        let mut world = World::new(moon2510::land::Land::flat(32, 32)?, 12);
+        let unit = world.spawn(Player(0), at(0, 0))?;
+        let target = world.spawn(Player(1), at(dx, dy))?;
+        let mut models = Models::default();
+        models.add_skirmish_models(&world);
+        let mut state = client().state.unwrap();
+        state.game = crate::Session::new(world, 2)?.with_fog()?;
+        let mut app = App::new(state);
+        app.model = Some(std::sync::Arc::new(models));
+        app.queue(&[Command::Attack { unit, target }])?;
+        app.submit()?;
+        let state = app.state.as_ref().unwrap();
+        let world = app.visible_world(state);
+        let (shooter, victim) = (world.unit(unit).unwrap(), world.unit(target).unwrap());
+        app.camera.focus = [16.5, 16.5];
+        let models = app.model.as_ref().unwrap();
+        let index = models.visible_index(shooter, world, state.player).unwrap();
+        for (perspective, yaw) in [(false, 0.), (true, 0.), (true, FRAC_PI_4), (true, -2.)] {
+            app.camera.perspective = perspective;
+            app.camera.yaw = yaw;
+            app.symbols_only = false;
+            let mut c = Canvas::new(1200, 740);
+            c.no_hud = true;
+            app.frame(&mut c, state);
+            let view = app.board_view(&c, world);
+            let ([x, y], size) = view.unit_symbol(shooter);
+            let ([ex, ey], _) = view.unit_symbol(victim);
+            let facing = view.facing(app.headings.sample(unit, app.phase));
+            let mut turned = facing;
+            turned.turret += view.yaw();
+            let [mx, my] = art::vehicle_muzzle([x, y], size, turned);
+            let [instance] = c.placements.instances[&index].as_slice() else {
+                panic!("expected only the shooter's mesh")
+            };
+            let (sin, cos) = turned.turret.sin_cos();
+            let drawn = instance.angles.as_chunks::<2>().0;
+            assert!(
+                drawn
+                    .iter()
+                    .any(|[s, c]| (s - sin).abs() < 0.001 && (c - cos).abs() < 0.001),
+                "mesh {dx},{dy} perspective={perspective} yaw={yaw}: {drawn:?}"
+            );
+            {
+                let (a, b) = ((my - y).atan2(mx - x), (ey - y).atan2(ex - x));
+                let off = (a - b + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
+                    - std::f32::consts::PI;
+                assert!(
+                    off.to_degrees().abs() < 3.,
+                    "symbol {dx},{dy} perspective={perspective} yaw={yaw}: {} degrees off",
+                    off.to_degrees()
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn heavy_volley_selects_the_center_flanks_or_all_three_per_source() {
     let [center, flanks, all, other] = [1, 2, 3, 4].map(|n| UnitId::new(n).unwrap());

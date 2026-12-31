@@ -66,6 +66,23 @@ pub(super) struct Facing {
     pub turret: f32,
 }
 
+impl Facing {
+    /// Angles are measured on the map. The overhead board draws square tiles
+    /// under a pitched model, so undo the foreshortening of the model there
+    /// to point a diagonal barrel at the right tile.
+    pub fn overhead(self) -> Self {
+        let square = |angle: f32| {
+            let (east, north) = angle.sin_cos();
+            // Whole turns don't matter to a pose, only its direction does.
+            (east * SIN).atan2(north)
+        };
+        Self {
+            hull: square(self.hull),
+            turret: square(self.turret),
+        }
+    }
+}
+
 impl Default for Facing {
     fn default() -> Self {
         Self {
@@ -235,9 +252,7 @@ pub(super) struct Headings {
 fn bearing(from: Pos, to: Pos) -> f32 {
     let dx = f32::from(to.x) - f32::from(from.x);
     let dy = f32::from(to.y) - f32::from(from.y);
-    // Undo the camera's foreshortening so a diagonal barrel points at
-    // the correct map tile on the flat tactical grid.
-    (dx * SIN).atan2(-dy)
+    dx.atan2(-dy)
 }
 
 fn angle_delta(from: f32, to: f32) -> f32 {
@@ -643,7 +658,7 @@ impl Headings {
                     && !unit.tiles().any(|tile| stacks.contains(&tile))
                 {
                     let ([x, y], _) = super::scene::symbol(unit);
-                    ((f32::from(to.x) + 0.5 - x) * SIN).atan2(y - f32::from(to.y) - 0.5)
+                    (f32::from(to.x) + 0.5 - x).atan2(y - f32::from(to.y) - 0.5)
                 } else {
                     bearing(from, to)
                 };
@@ -670,7 +685,7 @@ impl Headings {
                 let to = segment.current.tile;
                 let dx = delta(from.x, to.x, x);
                 let dy = delta(from.y, to.y, y);
-                departures.insert(id, (dx * SIN).atan2(-dy));
+                departures.insert(id, dx.atan2(-dy));
             }
         }
         self.units.retain(|&id, _| {
@@ -1387,7 +1402,8 @@ mod tests {
             assert!(poses.moving());
             assert_eq!(poses.sample(unit, 0.), Facing::default());
             let halfway = poses.sample(unit, 0.5);
-            assert!((halfway.hull - REST - TAU / 64.).abs() < 0.00001);
+            // Northeast is half a turn from the resting pose, either way round.
+            assert!((angle_delta(REST, halfway.hull).abs() - TAU / 64.).abs() < 0.00001);
             assert!((halfway.turret - halfway.hull).abs() < 0.00001);
             assert_eq!(poses.offset(unit, 0.), [-1., 1.]);
             assert_eq!(poses.offset(unit, 0.25), [-0.75, 0.75]);

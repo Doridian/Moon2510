@@ -439,7 +439,8 @@ fn a_visible_tank_tracer_starts_at_the_rotated_barrel() -> Result<()> {
                     app.frame(&mut canvas, state);
                     let view = app.board_view(&canvas, w);
                     let (center, size) = view.unit_symbol(w.unit(unit).unwrap());
-                    let [x, y] = art::vehicle_muzzle(center, size, app.headings.get(unit));
+                    let facing = view.facing(app.headings.get(unit));
+                    let [x, y] = art::vehicle_muzzle(center, size, facing);
                     assert!(x > center[0] && y < center[1]);
                     // The first and fifth vertices straddle the start of a line.
                     let mut color = Canvas::new(1280, 768);

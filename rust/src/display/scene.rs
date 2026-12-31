@@ -2126,7 +2126,7 @@ impl super::App {
         // Sprite barrels and flashes use screen bearings. Meshes and their
         // sockets both apply camera yaw later, while projecting the model.
         let sprite_facing = |id| {
-            let mut facing = self.headings.sample(id, self.phase);
+            let mut facing = view.facing(self.headings.sample(id, self.phase));
             facing.hull += view.yaw();
             facing.turret += view.yaw();
             facing
@@ -2168,7 +2168,7 @@ impl super::App {
                 && let Some(index) = models.visible_index(unit, world, player)
             {
                 let mesh = &models.meshes[index];
-                let facing = self.headings.sample(unit.id(), self.phase);
+                let facing = view.facing(self.headings.sample(unit.id(), self.phase));
                 let mut instance =
                     models.board_instance(index, unit.id(), c.model_rect(at, size), facing);
                 instance.depth_ratio = view.size / tile_size;
@@ -2414,7 +2414,7 @@ impl super::App {
                             (center, size),
                             index,
                             unit.id(),
-                            self.headings.sample(unit.id(), self.phase),
+                            view.facing(self.headings.sample(unit.id(), self.phase)),
                             next_muzzle(unit.id()),
                         );
                     } else if crate::terminal::fixed_defense(unit)

@@ -1,6 +1,7 @@
 //! Local presentation only. The map turns clockwise about the focus before
 //! the camera pitch used by the model shader. A tile is one unit on each axis.
 use super::{Camera, Canvas, Layer, Player, View, World, heightfield::Heightfield};
+use crate::display::facing::Facing;
 
 const SIN: f32 = 0.70016196;
 const COS: f32 = 0.7139841;
@@ -213,6 +214,16 @@ impl Camera {
 impl View {
     pub(in crate::display) fn yaw(&self) -> f32 {
         self.projection.as_ref().map_or(0., |p| p.yaw)
+    }
+
+    /// A pose measured on the map, as this board has to draw it. The camera's
+    /// turn is added later.
+    pub(in crate::display) fn facing(&self, facing: Facing) -> Facing {
+        if self.projection.is_some() {
+            facing
+        } else {
+            facing.overhead()
+        }
     }
 
     pub(super) fn camera_delta(&self, delta: [f32; 2]) -> [f32; 2] {
