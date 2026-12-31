@@ -146,13 +146,14 @@ defend against ground and air targets. They have no switch or sale
 command. Four-player Aegean Sea has 241 of them and Mare Vaporum has
 six.
 
-On Aegean Sea, 68 ED ground defenses and 121 UCS defenses also
-depend on power. The UCS guns can engage aircraft. A relay can carry
+On Aegean Sea, 101 ED and 121 UCS defenses also depend on power.
+All 121 UCS sites and the 33 ED heavy towers have guns that can
+engage aircraft. A relay can carry
 power to distant positions, and destroying it can cut off several
 towers at once. A reactor stays with its original plant. Select your
-own sites to inspect power, barrel count and reload. Two UCS towers
-start outside the network. All four triple guns on Mare Vaporum lack
-a power source. Mixed ED towers and artillery remain absent.
+own sites to inspect power, barrel count and reload. Four ED heavy towers, one other ED gun and two UCS towers start
+without power. All four triple guns on Mare Vaporum lack a power
+source. Artillery remains absent.
 
 LC defenses use their own solar grid. On four-player Aegean Sea the
 LC player has 80 defensive towers, 39 panels, four controllers and
@@ -165,8 +166,10 @@ remain offline. In the base archives the same guns need no power.
 All peers must use the same archive versions.
 
 Select one of your fixed defenses to see the rounds left per gun.
-Each shot spends one round from each barrel. Ground and air targets
-draw on the same ammunition. On these maps no couriers are present
+Each firing barrel spends one round. The ED heavy tower has a
+ground-only cannon with 100 rounds and twin guns with 200 rounds
+each. The twins engage ground and air targets. Either group can keep
+firing when the other runs dry. On these maps no couriers are present
 to deliver more, so an empty tower stays silent. Towers placed by a
 builder still have unlimited ammunition.
 
@@ -393,7 +396,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 140 on every peer. Finish older saves and view older
+Use rules 141 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2861,7 +2864,7 @@ at one HP through tick 2,430.
 
 To check a fortified map with all four players, run
 `python3 -I tests/live_docker.py --towers "$WD"`. The peers load their
-own 653 placements on Aegean Sea, including all three power networks.
+own 686 placements on Aegean Sea, including all three power networks.
 The base archives let LC buy two hovercraft. Change hosts at ticks
 390 and 690 and check all three factions' products at tick 1,210.
 The test uses the same two local archives as Mare Nectaris.

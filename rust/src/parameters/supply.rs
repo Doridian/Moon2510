@@ -113,8 +113,8 @@ impl EdSupply<'_> {
 }
 
 impl Parameters {
-    // Public defenses have identical integral mounts. Each mount consumes
-    // one externally supplied round per volley, even on a multi-gun site.
+    // Each firing mount consumes one externally supplied round per volley.
+    // Mixed defenses can have different capacities for each type of mount.
     pub(crate) fn placed_belt(&self, gun: &str) -> io::Result<u8> {
         let bad = || invalid(format!("invalid external magazine for {gun}"));
         let mount = self.object(gun).ok_or_else(bad)?;

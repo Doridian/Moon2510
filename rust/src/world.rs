@@ -564,6 +564,7 @@ pub struct Unit {
     kills: u16,
     tower_reload: u8,
     belt: Option<Belt>,
+    flank_rounds: u8,
     linked_guns: u8,
     self_repair: u16,
     power_off: bool,
@@ -1579,6 +1580,7 @@ impl World {
                 kills: 0,
                 tower_reload: 0,
                 belt: None,
+                flank_rounds: 0,
                 linked_guns: 1,
                 self_repair: 0,
                 power_off: false,
@@ -2240,6 +2242,7 @@ impl World {
         }
         let mut hits = Vec::new();
         let mut shooters = BTreeSet::new();
+        let mut flanks_only = BTreeSet::new();
         self.tick_quake(&mut hits, &mut shooters);
         self.advance_projectiles(&mut hits);
         if let Some(m) = &mut self.golan {
@@ -2393,7 +2396,20 @@ impl World {
             } else {
                 guns
             };
-            for _ in 0..guns {
+            // Resolve each tube against armor separately. Remember which
+            // mounts fired before the casualty pass removes their targets.
+            let heavy = unit.grid_kind() == Some(GridKind::EdHeavy);
+            if heavy && (enemy.airborne() || unit.belt.is_some_and(|b| b.remaining == 0)) {
+                flanks_only.insert(id);
+            }
+            for slot in 0..guns {
+                let damage = match slot {
+                    0 if heavy && flanks_only.contains(&id) => continue,
+                    0 => damage,
+                    _ if heavy && unit.flank_rounds == 0 => continue,
+                    _ if heavy => grid::FLANK_DAMAGE,
+                    _ => damage,
+                };
                 if let Some(m) = self.golan.as_mut().filter(|m| m.hits_hq(id, target)) {
                     m.strike(damage);
                 } else if let Some(gun) = weapon.filter(|w| {
@@ -2557,7 +2573,7 @@ impl World {
                 }
             }
             if fired {
-                unit.spend_ammo();
+                unit.spend_ammo(!flanks_only.contains(id));
             }
             let delay = unit.fire_delay();
             let reload = match &mut unit.role {

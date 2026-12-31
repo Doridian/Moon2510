@@ -136,7 +136,7 @@ fn tower_socket(
         return (center, size);
     }
     if guns >= 3 {
-        // The UCS heavy tower has a raised center gun and two wings.
+        // ED and UCS heavy towers have a raised center gun and two wings.
         // The fort's four slots run in diagonal pairs across the roof.
         let ([ahead, side], scale) = if guns == 3 {
             ([[3.5, 0.], [-2.5, 7.], [-2.5, -7.]][ordinal % 3], 0.46)
@@ -941,7 +941,13 @@ pub(super) fn unit(
             icon.shield(charge, max, modeled);
         }
         if style.show_ammo(viewer, unit.player(), size) {
-            icon.magazines(unit.ammo(), unit.anti_air_ammo(), unit.shared_anti_air());
+            if let Some(belt) = unit.placed_ammo() {
+                // The ED heavy tower's flanks share ground and air duty,
+                // but their belts are independent of the center gun.
+                icon.magazines(Some(belt), unit.flank_ammo(), false);
+            } else {
+                icon.magazines(unit.ammo(), unit.anti_air_ammo(), unit.shared_anti_air());
+            }
         }
     } else if modeled {
         icon.owner_chip(unit_color(unit));

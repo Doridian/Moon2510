@@ -14,13 +14,14 @@ fn installed_placed_ammo_is_per_barrel_even_without_power() -> Result<(), Box<dy
     // LCCSR1 loses ten rounds in Update 21. Mare Vaporum has no LC
     // controller, but the original LC defenses draw zero power there.
     for (archive, rockets, aegean, mare) in [
-        ("Parameters.wd", 100, 127_200, (6_400, 4_000)),
-        ("Update21.wd", 90, 126_400, (6_360, 1_200)),
+        ("Parameters.wd", 100, 143_700, (6_400, 4_000)),
+        ("Update21.wd", 90, 142_900, (6_360, 1_200)),
     ] {
         let params = Archive::parse(std::fs::read(wd.join(archive))?)?.parameters()?;
         for (name, expected) in [
-            // Two offline UCS towers on Aegean Sea carry four barrels.
-            ("aegeansea", (510, 710, aegean, aegean - 800)),
+            // Offline stock includes four UCS barrels, one ED cannon
+            // and four ED heavy towers with all three barrels loaded.
+            ("aegeansea", (543, 809, aegean, aegean - 2_900)),
             ("marevaporum", (20, 34, mare.0, mare.1)),
         ] {
             let (mission, land) = levels.mission(name)?;
@@ -30,9 +31,12 @@ fn installed_placed_ammo_is_per_barrel_even_without_power() -> Result<(), Box<dy
             let (mut sites, mut mounts, mut total, mut powered) = (0, 0, 0, 0);
             for (id, _, design) in roster {
                 let u = world.unit(id).unwrap();
+                let heavy = design.hull.eq_ignore_ascii_case("EDBHT");
+                assert_eq!(u.flank_ammo(), heavy.then_some((200, 200)));
                 let (barrels, capacity) = match design.hull.to_ascii_uppercase().as_str() {
                     "EDBST" | "UCSBST" | "UCSBBT" => (1, 200),
                     "EDBBT" | "EDBPB" => (1, 100),
+                    "EDBHT" => (3, 100),
                     "UCSBHT" => (3, 200),
                     "UCSBFO" => (4, 200),
                     "LCBNE" => (1, rockets),
@@ -55,7 +59,8 @@ fn installed_placed_ammo_is_per_barrel_even_without_power() -> Result<(), Box<dy
                     Some((capacity, capacity)),
                     "{archive} {name} {design:?}"
                 );
-                let rounds = u32::from(guns) * u32::from(capacity);
+                let secondary = u.flank_ammo().map_or(capacity, |(left, _)| left);
+                let rounds = u32::from(capacity) + u32::from(guns - 1) * u32::from(secondary);
                 sites += 1;
                 mounts += u32::from(guns);
                 total += rounds;
@@ -81,7 +86,7 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
     let data = Archive::open(std::path::Path::new(&dir))?;
     let params = data.parameters()?;
     for (name, original, lc_start, grid_start, total) in [
-        ("aegeansea", 19, 260, 386, 653),
+        ("aegeansea", 19, 260, 386, 686),
         ("marevaporum", 26, 32, 42, 46),
     ] {
         let (mission, land) = data.mission(name)?;
@@ -112,7 +117,18 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
                 assert_eq!(u.footprint(), site.footprint);
                 let mounts: Vec<_> = design.parts.iter().flatten().collect();
                 assert_eq!(mounts.len(), usize::from(site.kind.guns()));
-                assert!(mounts.windows(2).all(|pair| pair[0] == pair[1]));
+                if site.kind == GridKind::EdHeavy {
+                    assert_eq!(*owner, Player(1));
+                    assert_eq!(design.hull, "EDBHT");
+                    assert_eq!(
+                        design.parts.each_ref().map(Option::as_deref),
+                        [Some("EDCCA1"), Some("EDCCH1"), Some("EDCCH1"), None]
+                    );
+                    assert_eq!(site.kind.demand(), 20);
+                    assert!(u.shared_anti_air());
+                } else {
+                    assert!(mounts.windows(2).all(|pair| pair[0] == pair[1]));
+                }
                 assert_eq!(u.weapon_damage().is_some(), site.kind.guns() != 0);
                 if name == "marevaporum" {
                     assert!(design.hull.eq_ignore_ascii_case("UCSBHT"));
@@ -145,11 +161,24 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
             assert_eq!(guns().count(), 10);
             assert!(guns().all(|u| !game.world().powered(u.id())));
         } else {
-            assert_eq!(grid_counts, BTreeMap::from([(0, 125), (1, 83), (3, 59)]));
-            assert_eq!(powered.len(), 265);
+            assert_eq!(grid_counts, BTreeMap::from([(0, 125), (1, 116), (3, 59)]));
+            assert_eq!(powered.len(), 293);
+            let heavy = || {
+                game.world()
+                    .units()
+                    .filter(|u| u.grid_kind() == Some(GridKind::EdHeavy))
+            };
+            assert_eq!(heavy().count(), 33);
+            assert_eq!(heavy().filter(|u| powered.contains(&u.id())).count(), 29);
+            assert_eq!(roster[grid_start].2.hull, "EDBHT");
             assert_eq!(
                 offline,
                 BTreeSet::from([
+                    (1, "EDBHT", Pos { x: 154, y: 29 }),
+                    (1, "EDBPB", Pos { x: 149, y: 32 }),
+                    (1, "EDBHT", Pos { x: 160, y: 34 }),
+                    (1, "EDBHT", Pos { x: 132, y: 44 }),
+                    (1, "EDBHT", Pos { x: 166, y: 47 }),
                     (3, "UCSBHT", Pos { x: 147, y: 194 }),
                     (3, "UCSBBT", Pos { x: 148, y: 196 }),
                 ])
@@ -324,6 +353,9 @@ fn installed_grids_keep_owner_and_faction_separate_after_reservations()
             b"18,30,0,64,15,100,0,0,-1 EDBPP", // only UCS on this slot
             b"12,30,0,64,15,100,0,0,-1 UCSBPP",
             b"14,12,0,64,2,100,0,0,-1 EDBPP", // later defense takes cell two
+            b"22,12,0,64,2,100,0,0,-1 EDBPP", // likewise for a heavy tower
+            b"15,12,0,64,2,100,0,0,-1 EDBHT", // preexisting cannon wins below
+            b"23,12,0,64,2,100,0,0,-1 EDBHT", // keeps its file order
             b"15,12,0,64,2,50,0,0,-1 EDBBT",
             b"15,30,0,64,15,100,0,0,-1 UCSBFO",
             b"16,31,0,64,15,100,0,0,-1 UCSBHT", // occupied by the four-cell defense
@@ -350,7 +382,7 @@ fn installed_grids_keep_owner_and_faction_separate_after_reservations()
     assert_eq!(
         hulls,
         [
-            "EDUBU1", "UCSBFA", "LCBNE", "EDBPP", "UCSBPP", "EDBBT", "UCSBFO"
+            "EDUBU1", "UCSBFA", "LCBNE", "EDBPP", "UCSBPP", "EDBHT", "EDBBT", "UCSBFO"
         ]
     );
     for &(id, owner, _) in &roster[3..] {
@@ -365,11 +397,12 @@ fn installed_grids_keep_owner_and_faction_separate_after_reservations()
     );
     assert!(
         world
-            .unit(roster[6].0)
+            .unit(roster[7].0)
             .unwrap()
             .occupies(Pos { x: 16, y: 31 })
     );
-    let ed = world.unit(roster[5].0).unwrap();
+    assert_eq!(world.unit(roster[5].0).unwrap().pos(), Pos { x: 23, y: 12 });
+    let ed = world.unit(roster[6].0).unwrap();
     assert_eq!(ed.hp(), ed.max_hp() / 2);
     assert_eq!(read("Maps\\!grid.mis", None)?.unit_count(), 2);
     assert_eq!(read(public, None)?.deploy_tutorial()?.1.len(), 2);

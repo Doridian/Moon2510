@@ -3,6 +3,16 @@ use crate::display::{App, MouseButton, PhysicalSize, TICKS_PER_TURN, tests::clie
 use moon2510::skirmish;
 
 #[test]
+fn heavy_volley_selects_the_center_flanks_or_all_three_per_source() {
+    let [center, flanks, all, other] = [1, 2, 3, 4].map(|n| UnitId::new(n).unwrap());
+    // Interleave several batteries with a conventional two-gun tower.
+    // Only the ED heavy tower's two-shot volley skips the center mount.
+    let shots = [all, flanks, other, center, all, other, flanks, all];
+    let next = muzzle_slots(shots.into_iter().filter(|&id| id != other));
+    assert_eq!(shots.map(next), [0, 1, 0, 0, 1, 1, 2, 2]);
+}
+
+#[test]
 fn tower_shortcut_has_its_own_slot_only_for_equipped_builders() -> crate::Result<()> {
     let game = skirmish::builders(2, 12)?;
     let world = game.world();
@@ -126,6 +136,9 @@ fn installed_placed_defense_ammo_follows_the_selected_viewer() -> crate::Result<
             .find(|u| u.grid_kind() == Some(GridKind::EdTower)),
         world
             .units()
+            .find(|u| u.grid_kind() == Some(GridKind::EdHeavy)),
+        world
+            .units()
             .find(|u| u.grid_kind() == Some(GridKind::UcsTriple)),
     ]
     .map(|u| u.unwrap().id());
@@ -139,6 +152,10 @@ fn installed_placed_defense_ammo_follows_the_selected_viewer() -> crate::Result<
             let status = crate::terminal::aa_status(site, site.player()).unwrap();
             let (rounds, capacity) = site.placed_ammo().unwrap();
             assert!(status.contains(&format!("AMMO/GUN {rounds}/{capacity}")));
+            if site.grid_kind() == Some(GridKind::EdHeavy) {
+                let (left, max) = site.flank_ammo().unwrap();
+                assert!(status.contains(&format!("{left}/{max} DUAL")), "{status}");
+            }
             let mut c = Canvas::new(1200, 740);
             app.frame(&mut c, state);
             let mut expected = Canvas::new(1200, 740);
@@ -165,6 +182,8 @@ fn installed_placed_grid_uses_the_owners_power_and_weapon_reach() -> crate::Resu
     let mut app = App::new(state);
     for (kind, powered) in [
         (GridKind::EdTower, true),
+        (GridKind::EdHeavy, true),
+        (GridKind::EdHeavy, false),
         (GridKind::UcsPlant, true),
         (GridKind::UcsTriple, false),
     ] {
@@ -200,6 +219,9 @@ fn installed_placed_grid_uses_the_owners_power_and_weapon_reach() -> crate::Resu
                 details.contains(crate::terminal::grid_site_name(kind)),
                 "{details}"
             );
+            if kind == GridKind::EdHeavy {
+                assert!(details.contains("30 GND 2x15 DUAL"), "{details}");
+            }
             details.push_str(if powered { "  POWERED" } else { "  OFFLINE" });
             let offset = if kind.guns() == 0 { 19. } else { 8. };
             let scale = (600. / (9. * details.len() as f32)).min(1.65);

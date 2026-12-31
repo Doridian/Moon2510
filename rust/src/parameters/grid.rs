@@ -1,6 +1,7 @@
-//! Stock ED and UCS power networks and their identical integral guns.
+//! Stock ED and UCS power networks and their integral guns.
 use super::{
-    AIR, Combat, Footprint, GROUND, Parameters, Stats, UCS_TOWER_GUN, WEAPON, invalid, io,
+    AIR, Combat, ED_TOWER_GUN, Footprint, GROUND, Object, Parameters, Stats, UCS_TOWER_GUN, WEAPON,
+    invalid, io,
 };
 use crate::mission::{Layer, Placement};
 use crate::world::{GridKind, GridSite, Pos};
@@ -31,6 +32,7 @@ fn stock(key: &str) -> Option<(GridKind, u32)> {
         "edbpp" => (EdPlant, 0),
         "edbbt" => (EdTower, 1),
         "edbpb" => (EdTower, 2),
+        "edbht" => (EdHeavy, 1),
         "ucsbpp" => (UcsPlant, 0),
         "ucsbpr" => (UcsReactor, 0),
         "ucsbet" => (UcsRelay, 0),
@@ -41,8 +43,12 @@ fn stock(key: &str) -> Option<(GridKind, u32)> {
     })
 }
 
-fn gun(kind: GridKind) -> &'static str {
-    if kind.ed() { "EDCCA1" } else { UCS_TOWER_GUN }
+fn gun(kind: GridKind, slot: usize) -> &'static str {
+    match kind {
+        GridKind::EdHeavy if slot > 0 => ED_TOWER_GUN,
+        GridKind::EdTower | GridKind::EdHeavy => "EDCCA1",
+        _ => UCS_TOWER_GUN,
+    }
 }
 
 pub(super) fn stock_layout(
@@ -65,7 +71,7 @@ pub(super) fn stock_layout(
         && link.is_some_and(|s| s.eq_ignore_ascii_case(reactor.as_bytes()))
         && slots.iter().enumerate().all(|(i, slot)| {
             let part = if i < usize::from(kind.guns()) {
-                gun(kind)
+                gun(kind, i)
             } else {
                 ""
             };
@@ -74,6 +80,34 @@ pub(super) fn stock_layout(
 }
 
 impl Parameters {
+    // The world stores the primary cannon and derives the two chain guns.
+    // Both types must use the same firing clock and spend one external round.
+    fn heavy_mount(&self, key: &str, mount: &Object) -> io::Result<()> {
+        let (round, hit, sight) = if key == "EDCCA1" {
+            ("MIS_SC1", 30, 3)
+        } else {
+            ("MIS_CH1", 15, 2)
+        };
+        self.placed_belt(key)?;
+        if mount.sight != sight
+            || mount.fit_mask != 48
+            || !mount
+                .mesh
+                .as_deref()
+                .is_some_and(|s| s.eq_ignore_ascii_case(key))
+            || !matches!(&mount.stats, Stats::Mount {
+                ammo, kind: 4, distance: 8, damage: 0, loading: 20, mode: 0, ..
+            } if ammo.eq_ignore_ascii_case(round))
+            || !matches!(self.object(round).map(|o| &o.stats), Some(Stats::Shot {
+                kind: Some(4), subkind: Some(0), speed: Some(32), harms_area: Some(0),
+                radius: Some(1), distance: 0, damage, burst: 0, harm: 2,
+            }) if *damage == hit)
+        {
+            return Err(invalid(format!("invalid EDBHT weapon profile for {key}")));
+        }
+        Ok(())
+    }
+
     pub(crate) fn placed_grid(&self, object: &Placement) -> io::Result<Option<GridDesign>> {
         let name = &object.entry;
         let Some((kind, _)) = stock(&name.to_ascii_lowercase()) else {
@@ -133,8 +167,8 @@ impl Parameters {
         };
         let mut combat = self.placed_combat(object)?;
         let mut parts = [const { None }; 4];
-        if kind.guns() != 0 {
-            let key = gun(kind);
+        for (slot, part) in parts[..usize::from(kind.guns())].iter_mut().enumerate() {
+            let key = gun(kind, slot);
             let mount = self
                 .object(key)
                 .filter(|m| {
@@ -143,14 +177,22 @@ impl Parameters {
                         && super::production::masks_match(hull.fit_mask, m.fit_mask)
                 })
                 .ok_or_else(|| invalid(format!("missing or incompatible {key} on {name}")))?;
-            let domains = if kind.ed() { GROUND } else { GROUND | AIR };
+            let domains = if key == "EDCCA1" {
+                GROUND
+            } else {
+                GROUND | AIR
+            };
             if !matches!(&mount.stats, Stats::Mount { targets, .. } if *targets == domains) {
                 return Err(invalid(format!("invalid target domains for {key}")));
             }
-            // Each barrel spends its own volley against armor and shields.
-            combat.weapon = self.weapon(&mount.stats, GROUND)?;
+            if kind == GridKind::EdHeavy {
+                self.heavy_mount(key, mount)?;
+            }
+            if slot == 0 {
+                combat.weapon = self.weapon(&mount.stats, GROUND)?;
+            }
             combat.sight = combat.sight.max(mount.sight);
-            parts[..usize::from(kind.guns())].fill(Some(key.into()));
+            *part = Some(key.into());
         }
         if !site.valid(combat) {
             return Err(invalid(format!("invalid combat profile for {name}")));
@@ -203,6 +245,58 @@ mod tests {
     }
 
     #[test]
+    fn heavy_requires_the_cannon_first_and_both_chain_guns() {
+        let check = |slots| stock_layout("edbht", slots, Some(b""), Some(1), Some(2));
+        let cannon = Some(b"EDCCA1".as_slice());
+        let chain = Some(b"edcch1".as_slice());
+        let empty = Some(b"".as_slice());
+        assert!(check([cannon, chain, chain, empty]));
+        assert!(!check([chain, cannon, chain, empty]));
+        assert!(!check([cannon, chain, empty, empty]));
+        assert!(!check([cannon, chain, chain, chain]));
+        assert!(!check([cannon, cannon, cannon, empty]));
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_heavy_rejects_incompatible_integral_weapons() -> io::Result<()> {
+        use crate::parameters::supply::Part;
+
+        let wd = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let data = Archive::open(&wd)?;
+        let (mission, _) = data.mission("aegeansea")?;
+        let heavy = mission
+            .placements()
+            .iter()
+            .find(|p| p.entry.eq_ignore_ascii_case("EDBHT"))
+            .unwrap();
+        assert!(data.parameters()?.placed_grid(heavy)?.is_some());
+        let rejects = |key: &str, change: fn(&mut Object)| -> io::Result<()> {
+            let mut params = data.parameters()?;
+            change(params.entries.get_mut(key).unwrap().as_mut().unwrap());
+            assert!(params.placed_grid(heavy).is_err(), "{key}");
+            Ok(())
+        };
+        rejects("edcca1", |m| m.supply = Some(Part::Magazine(200)))?;
+        rejects("edcch1", |m| m.supply = Some(Part::Magazine(100)))?;
+        rejects("edcch1", |m| {
+            if let Stats::Mount { loading, .. } = &mut m.stats {
+                *loading += 1;
+            }
+        })?;
+        rejects("edcch1", |m| {
+            if let Stats::Mount { targets, .. } = &mut m.stats {
+                *targets = GROUND;
+            }
+        })?;
+        rejects("mis_ch1", |m| {
+            if let Stats::Shot { damage, .. } = &mut m.stats {
+                *damage = 30;
+            }
+        })
+    }
+
+    #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_grid_sites_match_stock_models_and_each_parameter_version() -> io::Result<()> {
         let wd = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
@@ -216,7 +310,14 @@ mod tests {
                 }
             }
         }
-        assert_eq!(placements.len(), 277);
+        assert_eq!(placements.len(), 310);
+        assert_eq!(
+            placements
+                .iter()
+                .filter(|(_, p)| p.entry.eq_ignore_ascii_case("EDBHT"))
+                .count(),
+            33
+        );
         for version in [
             "Parameters.wd",
             "Update001.wd",
@@ -247,6 +348,23 @@ mod tests {
                     assert_eq!(mount.damage, if kind.ed() { 30 } else { 15 }, "{at}");
                     assert_eq!((mount.delay, mount.range.tiles()), (20, 8), "{at}");
                 }
+                if kind == GridKind::EdHeavy {
+                    assert_eq!(design.site.footprint, Footprint::SINGLE, "{at}");
+                    assert_eq!(kind.demand(), 20, "{at}");
+                    assert_eq!(
+                        design.parts.each_ref().map(Option::as_deref),
+                        [Some("EDCCA1"), Some("EDCCH1"), Some("EDCCH1"), None],
+                        "{at}"
+                    );
+                    let c = design.combat;
+                    assert_eq!((c.armor, c.sight), (75, 4), "{at}");
+                    let hull = if version == "Update21.wd" {
+                        (1800, 10000)
+                    } else {
+                        (1350, 15000)
+                    };
+                    assert_eq!((c.max_hp, c.max_temperature), hull, "{at}");
+                }
                 if checked.insert(object.entry.to_ascii_lowercase()) {
                     let mesh = data.mesh(params.mesh_name(&object.entry).unwrap())?;
                     for facing in [0, 64, 128, 192] {
@@ -258,7 +376,7 @@ mod tests {
                     }
                 }
             }
-            assert_eq!(checked.len(), 9, "{version}");
+            assert_eq!(checked.len(), 10, "{version}");
             let mut reactor = placements
                 .iter()
                 .find(|(_, p)| p.entry.eq_ignore_ascii_case("UCSBPR"))

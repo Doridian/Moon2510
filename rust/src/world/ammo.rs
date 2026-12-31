@@ -41,8 +41,11 @@ impl Unit {
         self.combat.magazine().is_none_or(|m| self.rounds >= m.cost)
     }
 
-    pub(super) fn spend_ammo(&mut self) {
-        if let Some(belt) = &mut self.belt {
+    pub(super) fn spend_ammo(&mut self, primary: bool) {
+        if self.flank_rounds > 0 {
+            self.flank_rounds -= 1;
+        }
+        if primary && let Some(belt) = &mut self.belt {
             belt.remaining -= 1;
         }
         if let Some(m) = self.combat.magazine() {

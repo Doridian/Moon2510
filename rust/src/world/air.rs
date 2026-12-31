@@ -84,7 +84,12 @@ impl Unit {
     fn anti_air(&self) -> Option<Weapon> {
         match self.air.weapon {
             AirWeapon::None => None,
-            AirWeapon::Shared => self.combat.weapon,
+            AirWeapon::Shared => self.combat.weapon.map(|mut gun| {
+                if self.grid_kind() == Some(GridKind::EdHeavy) {
+                    gun.damage = grid::FLANK_DAMAGE;
+                }
+                gun
+            }),
             AirWeapon::Separate(w) => Some(w),
         }
     }
@@ -168,7 +173,7 @@ impl Unit {
             return false;
         }
         if let Role::Grid(site, _) = self.role {
-            return !site.kind.ed() && site.kind.guns() > 0 && self.air.weapon == AirWeapon::Shared;
+            return self.air.weapon == site.kind.air();
         }
         if let Role::Lc(site, _) = self.role {
             return site.guns > 0

@@ -502,7 +502,7 @@ mod tests {
         let mut combat = u.combat;
         combat.weapon.as_mut().unwrap().magazine = Some(AUTONOMOUS);
         u.equip(combat, 0);
-        u.spend_ammo();
+        u.spend_ammo(true);
         let s = w.supply.as_mut().unwrap();
         s.debit(u, false);
         s.debit(u, true);

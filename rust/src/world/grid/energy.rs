@@ -93,6 +93,7 @@ impl World {
                     network.sources.push((unit.id, unit.pos, site.kind));
                 }
                 GridKind::EdTower
+                | GridKind::EdHeavy
                 | GridKind::UcsTower
                 | GridKind::UcsTriple
                 | GridKind::UcsQuad => {

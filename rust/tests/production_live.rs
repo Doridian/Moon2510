@@ -23,7 +23,7 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
         assert_eq!(bytes, game.save());
         let opening = Deployment::read(land.clone(), &mission, &params, 12)?;
         let first = opening.unit_count() as u32;
-        assert_eq!(first, 653);
+        assert_eq!(first, 686);
         opening.matching_roster(&game)?;
         let world = game.world();
         assert_eq!(world.tick(), tick);

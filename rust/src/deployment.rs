@@ -8,7 +8,7 @@ use crate::mission::{Layer, Mission, Placement, PlacementKind};
 use crate::parameters::Parameters;
 use crate::session::{Session, invalid};
 use crate::world::{
-    AirWeapon, Combat, GridSite, LcSite, PlacedProduct, Player, Pos, UnitId, World,
+    AirWeapon, Combat, GridKind, GridSite, LcSite, PlacedProduct, Player, Pos, UnitId, World,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
@@ -382,17 +382,22 @@ impl Deployment {
         // A mixed slot can own two independent grids. A source or relay
         // needs a surviving gun of its own faction, even for the same owner.
         let mut networks = BTreeSet::new();
-        grids.retain(|(object, at, design)| {
-            let site = design.site;
-            if site.kind.guns() == 0 {
-                return true;
-            }
-            if !reserve(*at, site.footprint) {
-                return false;
-            }
-            networks.insert((object.player, site.kind.ed()));
-            true
-        });
+        // Heavy towers cannot displace an existing gun but still take
+        // precedence over infrastructure. Keep mission order for IDs and
+        // therefore power priority, independent of the reservation pass.
+        for heavy in [false, true] {
+            grids.retain(|(object, at, design)| {
+                let site = design.site;
+                if site.kind.guns() == 0 || (site.kind == GridKind::EdHeavy) != heavy {
+                    return true;
+                }
+                if !reserve(*at, site.footprint) {
+                    return false;
+                }
+                networks.insert((object.player, site.kind.ed()));
+                true
+            });
+        }
         for (object, at, design) in grids {
             let site = design.site;
             if site.kind.guns() == 0

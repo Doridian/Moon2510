@@ -77,6 +77,67 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_ed_heavy_tower_shows_both_belts_only_to_its_owner() -> crate::Result<()> {
+        use crate::display::art::unit;
+        use moon2510::world::GridKind;
+
+        let data = crate::archive(std::env::var("MOON_WD")?)?;
+        let (mission, land) = data.mission("aegeansea")?;
+        let game = crate::Deployment::read(land, &mission, &data.parameters()?, 12)?
+            .start(4)?
+            .with_teams(&[0, 0, 1, 2])?;
+        let world = game.world();
+        let power = world.grid_power();
+        let owner = Player(1);
+        assert!(crate::terminal::teammate(world, owner, Player(0)));
+        assert!(world.hostile(owner, Player(2)));
+        for kind in [GridKind::EdHeavy, GridKind::EdTower] {
+            let tower = world
+                .units()
+                .find(|u| u.player() == owner && u.grid_kind() == Some(kind))
+                .unwrap();
+            let heavy = kind == GridKind::EdHeavy;
+            if heavy {
+                assert_eq!(tower.anti_air_damage(), Some(15));
+                assert_eq!(tower.flank_ammo(), Some((200, 200)));
+                assert!(tower.shared_anti_air());
+                assert_eq!(
+                    crate::terminal::weapon_label(tower).as_deref(),
+                    Some("30 GND 2x15 DUAL R8")
+                );
+            }
+            for viewer in [owner, Player(0), Player(2)] {
+                for modeled in [true, false] {
+                    for no_hud in [true, false] {
+                        let mut c = Canvas::new(1200, 740);
+                        c.no_hud = no_hud;
+                        unit(
+                            &mut c,
+                            world,
+                            tower,
+                            viewer,
+                            ([600., 370.], 48.),
+                            UnitStyle {
+                                modeled,
+                                selected: true,
+                                grid_power: (viewer == owner).then(|| power.contains(&tower.id())),
+                                ..UnitStyle::default()
+                            },
+                        );
+                        let show = viewer == owner && !no_hud;
+                        for (color, visible) in [(PRIMARY, show), (AIR, show && heavy)] {
+                            let rgb = swatch(color);
+                            assert_eq!(c.vertices.iter().any(|v| v.color == rgb), visible);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn shared_and_empty_magazines_have_one_track_and_unequipped_units_have_none() {
         let draw = |primary, aa, shared| {
             let mut c = Canvas::new(1200, 740);

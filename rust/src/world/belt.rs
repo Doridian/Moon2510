@@ -1,11 +1,12 @@
-//! External ammunition on fixed skirmish defenses. All barrels in one
-//! emplacement have identical stores and always fire together. Keep the
-//! count per barrel so a shared anti-air shot uses the same belt as a
-//! ground shot. The two supported maps have no placed delivery aircraft.
+//! External ammunition on fixed skirmish defenses. Barrels of the
+//! same type always fire together. EDBHT also carries two dual-purpose
+//! guns that can fire independently of the ground-only cannon.
 use super::*;
 
 #[cfg(test)]
 mod tests;
+
+const FLANK_CAPACITY: u8 = 200;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) struct Belt {
@@ -33,8 +34,14 @@ impl Unit {
             .map(|b| (u16::from(b.remaining), u16::from(b.capacity)))
     }
 
+    /// Per-gun rounds and capacity for the two synchronized EDBHT chain guns.
+    pub fn flank_ammo(&self) -> Option<(u16, u16)> {
+        (self.grid_kind() == Some(GridKind::EdHeavy))
+            .then_some((self.flank_rounds.into(), FLANK_CAPACITY.into()))
+    }
+
     pub(super) fn belt_empty(&self) -> bool {
-        self.belt.is_some_and(|b| b.remaining == 0)
+        self.flank_rounds == 0 && self.belt.is_some_and(|b| b.remaining == 0)
     }
 
     fn default_belt(&self) -> Option<u8> {
@@ -55,6 +62,9 @@ impl Unit {
 
     pub(super) fn load_placed_belt(&mut self) {
         self.belt = self.default_belt().map(Belt::full);
+        if self.grid_kind() == Some(GridKind::EdHeavy) {
+            self.flank_rounds = FLANK_CAPACITY;
+        }
     }
 
     fn accepts_belt(&self, capacity: u8) -> bool {
@@ -90,7 +100,19 @@ impl World {
         if !placed || !u.accepts_belt(belt.capacity) || belt.remaining > belt.capacity {
             return false;
         }
-        let spent = belt.spent();
+        // Before the flanks run dry, every shot also spends a chain-gun
+        // round. Aircraft alone can account for any excess flank use.
+        let spent = if let Some((left, capacity)) = u.flank_ammo() {
+            let Some(used) = capacity.checked_sub(left) else {
+                return false;
+            };
+            if u64::from(used) < belt.spent() {
+                return false;
+            }
+            u64::from(used)
+        } else {
+            belt.spent()
+        };
         let reload = u.reload_ticks();
         if spent == 0 {
             return reload == 0;

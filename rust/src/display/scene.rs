@@ -730,6 +730,25 @@ pub(super) fn partial_contact(world: &World, player: Player, unit: &Unit) -> Opt
     unit.tiles().find(|&at| known(at))
 }
 
+// EDBHT slot 0 is the raised cannon. The chain guns in slots 1 and 2
+// always fire together, including against ground targets once the cannon
+// runs dry. Only a two-shot volley skips slot 0.
+fn muzzle_slots(heavy_shots: impl Iterator<Item = UnitId>) -> impl FnMut(UnitId) -> usize {
+    let mut slots = BTreeMap::new();
+    for source in heavy_shots {
+        *slots.entry(source).or_default() += 1;
+    }
+    for count in slots.values_mut() {
+        *count = usize::from(*count == 2);
+    }
+    move |source| {
+        let next = slots.entry(source).or_default();
+        let slot = *next;
+        *next += 1;
+        slot
+    }
+}
+
 impl View {
     // Both the drag rectangle and the renderer must use the *visible*
     // occupants. A unit hidden by fog cannot shrink a friendly symbol.
@@ -2135,7 +2154,17 @@ impl super::App {
                 damage::afterglow(c, center, view.size, f32::from(age) + self.phase, beam);
             }
         }
-        let mut volley = BTreeMap::new();
+        // Derive the mount from witnessed shots, never the enemy's ammo
+        // or the target's current altitude. Both model and icon use it.
+        let heavy = world
+            .visual_shots_with_source(view.layer)
+            .filter_map(|(id, from, to, _)| {
+                (super::facing::seen(world, player, view.layer, from)
+                    && super::facing::seen(world, player, view.layer, to)
+                    && world.unit(id)?.grid_kind() == Some(GridKind::EdHeavy))
+                .then_some(id)
+            });
+        let mut next_muzzle = muzzle_slots(heavy);
         for (source, target, from, to, beam) in world.visual_shots_with_targets(view.layer) {
             if let Some((start, end, scale)) =
                 view.shot_endpoints(world, player, &stacks, (source, from), (target, to))
@@ -2153,18 +2182,14 @@ impl super::App {
                     if let Some(&index) = meshes.get(&unit.id())
                         && let Some(models) = models
                     {
-                        let ordinal = volley.entry(unit.id()).or_insert(0);
                         muzzle = models
-                            .board_muzzle(index, unit.id(), facing, *ordinal)
+                            .board_muzzle(index, unit.id(), facing, next_muzzle(unit.id()))
                             .map(|[x, y]| [center[0] + x * size, center[1] + y * size]);
-                        *ordinal += 1;
                     } else if crate::terminal::fixed_defense(unit)
                         && size >= 16.
                         && partial_contact(world, player, unit).is_none()
                     {
-                        let ordinal = volley.entry(unit.id()).or_insert(0);
-                        muzzle = art::lc_muzzle(unit, center, size, facing, *ordinal);
-                        *ordinal += 1;
+                        muzzle = art::lc_muzzle(unit, center, size, facing, next_muzzle(unit.id()));
                     } else if unit.is_ship() && !crate::terminal::unarmed(unit) {
                         muzzle = art::ship_muzzle(center, size, facing);
                     } else if unit.can_attack_ground()
@@ -3017,6 +3042,9 @@ impl super::App {
                 GridKind::UcsReactor => "FIXED GRID   REACTOR REQUIRES ITS ORIGINAL PLANT",
                 GridKind::UcsRelay => "FIXED GRID   RELAY EXTENDS REACH WHILE CONNECTED",
                 GridKind::EdTower => "AUTO FIRE WHEN POWERED   GROUND ONLY   ALT RANGE",
+                GridKind::EdHeavy => {
+                    "AUTO WHEN POWERED   CENTER GROUND ONLY   FLANKS GROUND + AIR   ALT RANGE"
+                }
                 GridKind::UcsTower | GridKind::UcsTriple | GridKind::UcsQuad => {
                     "AUTO FIRE WHEN POWERED   GROUND + AIR   ALT RANGE"
                 }
@@ -3653,7 +3681,7 @@ mod tests {
         app.selected = [id].into();
         let state = app.state.as_ref().unwrap();
         let world = app.visible_world(state);
-        assert_eq!(world.units().count(), 402);
+        assert_eq!(world.units().count(), 435);
         assert_eq!(build_key(world, KeyCode::KeyK), None);
         assert!(app.power_switch(state).is_none());
         assert!(app.sale_control(state).is_none());

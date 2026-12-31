@@ -19,7 +19,7 @@ use crate::mesh::Footprint;
 mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x8c";
+const VERSION: &[u8; 4] = b"M25\x8d";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -58,6 +58,7 @@ impl GridKind {
             5 => Self::UcsTower,
             6 => Self::UcsTriple,
             7 => Self::UcsQuad,
+            8 => Self::EdHeavy,
             _ => return None,
         })
     }
@@ -228,6 +229,9 @@ impl World {
                         bytes.extend(parent.y.to_le_bytes());
                     }
                     unit.write_belt(&mut bytes);
+                    if site.kind == GridKind::EdHeavy {
+                        bytes.push(unit.flank_rounds);
+                    }
                     continue;
                 }
                 Role::Lc(site, state) => {
@@ -2090,6 +2094,7 @@ impl Reader<'_> {
         };
         let mut tower_reload = 0;
         let mut belt = None;
+        let mut flank_rounds = 0;
         Ok(Unit {
             kills,
             linked_guns,
@@ -2214,6 +2219,9 @@ impl Reader<'_> {
                         },
                     };
                     belt = self.belt(combat)?;
+                    if site.kind == GridKind::EdHeavy {
+                        [flank_rounds] = self.take()?;
+                    }
                     Role::Grid(site, reload)
                 }
                 [8] => {
@@ -2278,6 +2286,7 @@ impl Reader<'_> {
             },
             tower_reload,
             belt,
+            flank_rounds,
         })
     }
 }

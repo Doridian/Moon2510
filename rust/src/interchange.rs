@@ -217,6 +217,7 @@ fn check_recordings(rockets_only: bool) {
             (Land::flat(16, 16).unwrap(), "solar"),
             (Land::flat(32, 32).unwrap(), "grid"),
             (Land::flat(16, 16).unwrap(), "belt"),
+            (Land::flat(16, 16).unwrap(), "heavy"),
             (Land::flat(32, 16).unwrap(), "obstacle"),
             (Land::flat(16, 16).unwrap(), "beamcancel"),
             (Land::flat(16, 16).unwrap(), "beamcover"),

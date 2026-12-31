@@ -106,6 +106,10 @@ pub(crate) fn flight_status(unit: &Unit) -> Option<String> {
 pub(crate) fn weapon_label(unit: &Unit) -> Option<String> {
     if let Some(kind) = unit.grid_kind() {
         let damage = unit.weapon_damage()?;
+        if kind == GridKind::EdHeavy {
+            let flank = unit.anti_air_damage()?;
+            return Some(format!("{damage} GND 2x{flank} DUAL R{}", unit.range()));
+        }
         return Some(format!("{}x{damage} DMG R{}", kind.guns(), unit.range()));
     }
     if let Some(damage) = unit.anti_air_damage() {
@@ -401,29 +405,46 @@ fn placed_factory_status(world: &World, viewer: Player, id: UnitId) -> Option<St
 }
 
 pub(crate) fn empty_defense(unit: &Unit, viewer: Player) -> bool {
-    unit.player() == viewer && matches!(unit.placed_ammo(), Some((0, _)))
+    unit.player() == viewer
+        && matches!(unit.placed_ammo(), Some((0, _)))
+        && unit.flank_ammo().is_none_or(|(rounds, _)| rounds == 0)
 }
 
-// Public skirmish emplacements fire all barrels together. Each count
-// describes one gun and stays separate from self-refilling magazines.
+// Counts are per barrel. The ED heavy tower's twin chain guns can fire
+// without the center cannon, including when the target is airborne.
 fn placed_gun_status(
     grid: Option<GridKind>,
     (rounds, capacity): (u16, u16),
+    flank: Option<(u16, u16)>,
     reload: u8,
     hold: u8,
 ) -> String {
-    let mut line = if grid.is_some_and(GridKind::ed) {
-        "AUTO GROUND".to_owned()
+    let mut line = if let Some((left, size)) = flank {
+        let power = GridKind::EdHeavy.demand();
+        let dry = if rounds == 0 && left > 0 { " DRY" } else { "" };
+        let status = if left > 0 {
+            ""
+        } else if rounds > 0 {
+            " NO AA"
+        } else {
+            " EMPTY"
+        };
+        format!("AUTO {power} PWR AMMO/GUN {rounds}/{capacity} GND{dry} {left}/{size} DUAL{status}")
     } else {
-        "AUTO GROUND + AIR".to_owned()
+        let mut line = if grid.is_some_and(GridKind::ed) {
+            "AUTO GROUND".to_owned()
+        } else {
+            "AUTO GROUND + AIR".to_owned()
+        };
+        if let Some(kind) = grid {
+            line.push_str(&format!("   {} PWR", kind.demand()));
+        }
+        line.push_str(&format!("  AMMO/GUN {rounds}/{capacity}"));
+        if rounds == 0 {
+            line.push_str(" EMPTY");
+        }
+        line
     };
-    if let Some(kind) = grid {
-        line.push_str(&format!("   {} PWR", kind.demand()));
-    }
-    line.push_str(&format!("  AMMO/GUN {rounds}/{capacity}"));
-    if rounds == 0 {
-        line.push_str(" EMPTY");
-    }
     if reload > 0 {
         line.push_str(&format!(" R{reload}T"));
     }
@@ -443,6 +464,7 @@ pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
         return Some(placed_gun_status(
             unit.grid_kind(),
             ammo,
+            unit.flank_ammo(),
             unit.reload_ticks(),
             unit.fire_check_ticks(),
         ));
@@ -1113,6 +1135,7 @@ pub(crate) fn grid_site_name(kind: GridKind) -> &'static str {
     match kind {
         GridKind::EdPlant => "ED POWER PLANT",
         GridKind::EdTower => "ED TOWER",
+        GridKind::EdHeavy => "ED HEAVY TOWER",
         GridKind::UcsPlant => "UCS POWER PLANT",
         GridKind::UcsReactor => "UCS REACTOR",
         GridKind::UcsRelay => "UCS RELAY",
@@ -2214,6 +2237,7 @@ fn draw_on(
     let gates: std::collections::BTreeSet<_> = world.gates().collect();
     let mut cells = BTreeMap::new();
     let mut aircraft = false;
+    let mut heavy_tower = false;
     let mut width = map.width().to_string().len() + 1;
     let known = |unit: &Unit, at| structure_visible(world, player, unit.player(), layer, at);
     for unit in world.visible_units_on(player, layer) {
@@ -2229,7 +2253,11 @@ fn draw_on(
         } else {
             ""
         };
-        let label = format!("{ally}{letter}{}", unit.id().get());
+        let mut label = format!("{ally}{letter}{}", unit.id().get());
+        if unit.grid_kind() == Some(GridKind::EdHeavy) {
+            label.push('!');
+            heavy_tower = true;
+        }
         for at in unit.tiles().filter(|&at| known(unit, at)) {
             // Keep both visible IDs, always ground first, regardless of
             // which was spawned first.
@@ -2282,6 +2310,12 @@ fn draw_on(
         out,
         "a/A P0, b/B P1, ...    Uppercase buildings    ~ water  # border  + ore"
     )?;
+    if heavy_tower {
+        writeln!(
+            out,
+            "! ED heavy tower   Center cannon hits ground. Twin guns hit ground and air."
+        )?;
+    }
     if aircraft {
         writeln!(
             out,
@@ -4895,16 +4929,37 @@ mod tests {
     #[test]
     fn placed_gun_counts_fit_the_status_row_even_when_empty() {
         assert_eq!(
-            placed_gun_status(None, (1, 40), 0, 0),
+            placed_gun_status(None, (1, 40), None, 0, 0),
             "AUTO GROUND + AIR  AMMO/GUN 1/40"
         );
         assert_eq!(
-            placed_gun_status(Some(GridKind::EdTower), (0, 90), 3, 1),
+            placed_gun_status(Some(GridKind::EdTower), (0, 90), None, 3, 1),
             "AUTO GROUND   20 PWR  AMMO/GUN 0/90 EMPTY R3T AIM1T"
         );
         for rounds in [0, u16::MAX] {
-            let line = placed_gun_status(Some(GridKind::UcsQuad), (rounds, u16::MAX), 255, 255);
+            let line =
+                placed_gun_status(Some(GridKind::UcsQuad), (rounds, u16::MAX), None, 255, 255);
             assert_eq!(line.contains("EMPTY"), rounds == 0);
+            assert!(line.len() * 9 <= 600, "{line}");
+        }
+    }
+
+    #[test]
+    fn heavy_tower_keeps_partial_and_total_depletion_distinct() {
+        for (center, flank, text) in [
+            (100, 200, "100/100 GND 200/200 DUAL"),
+            (0, 100, "0/100 GND DRY 100/200 DUAL"),
+            (100, 0, "100/100 GND 0/200 DUAL NO AA"),
+            (0, 0, "0/100 GND 0/200 DUAL EMPTY"),
+        ] {
+            let line = placed_gun_status(
+                Some(GridKind::EdHeavy),
+                (center, 100),
+                Some((flank, 200)),
+                255,
+                255,
+            );
+            assert_eq!(line, format!("AUTO 20 PWR AMMO/GUN {text} R255T AIM255T"));
             assert!(line.len() * 9 <= 600, "{line}");
         }
     }
@@ -4935,11 +4990,64 @@ mod tests {
                     own,
                     "{row}"
                 );
+                if let Some((left, max)) = unit.flank_ammo() {
+                    assert_eq!(row.contains(&format!("{left}/{max} DUAL")), own, "{row}");
+                }
                 assert_eq!(aa_status(unit, viewer).is_some(), own);
                 shown += usize::from(own);
             }
             assert!(shown > 0);
             assert_eq!(rows.matches("AMMO/GUN").count(), shown);
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_ed_heavy_towers_show_mixed_guns_and_private_power() -> crate::Result<()> {
+        let game = placed_solar_fixture()?;
+        let world = game.world();
+        let owner = Player(1);
+        let power = world.grid_power();
+        let towers: Vec<_> = world
+            .units()
+            .filter(|u| u.grid_kind() == Some(GridKind::EdHeavy))
+            .collect();
+        assert_eq!(world.units().count(), 686);
+        assert_eq!(towers.len(), 33);
+        assert!(towers.iter().all(|u| u.player() == owner));
+        assert_eq!(
+            towers.iter().filter(|u| power.contains(&u.id())).count(),
+            29
+        );
+        let tower = towers[0];
+        for viewer in [owner, Player(0)] {
+            let mut out = Vec::new();
+            draw_on(world, viewer, Layer::Surface, Some(tower.pos()), &mut out)?;
+            let view = String::from_utf8(out)?;
+            let (map, units) = view.split_once("Shield  Unit\n").unwrap();
+            assert!(map.contains(&format!("B{}!", tower.id().get())));
+            assert!(map.contains("! ED heavy tower"));
+            assert_eq!(map.contains("Grid guns powered 154/167"), viewer == owner);
+            let rows: Vec<_> = units
+                .lines()
+                .filter(|line| line.contains("ED HEAVY TOWER"))
+                .collect();
+            assert_eq!(rows.len(), 33);
+            for row in rows {
+                assert!(row.contains("30 GND 2x15 DUAL R8"), "{row}");
+                assert!(!row.contains("3x30"), "{row}");
+                assert_eq!(
+                    row.contains("AUTO 20 PWR AMMO/GUN 100/100 GND 200/200 DUAL"),
+                    viewer == owner,
+                    "{row}"
+                );
+                assert_eq!(
+                    row.ends_with("powered") || row.ends_with("offline"),
+                    viewer == owner,
+                    "{row}"
+                );
+            }
         }
         Ok(())
     }
@@ -4952,13 +5060,17 @@ mod tests {
         let power = world.grid_power();
         let ed = world
             .units()
-            .find(|u| u.grid_kind() == Some(GridKind::EdTower))
+            .find(|u| u.grid_kind() == Some(GridKind::EdTower) && power.contains(&u.id()))
             .unwrap();
         let ucs = world
             .units()
             .find(|u| u.grid_kind() == Some(GridKind::UcsTriple) && !power.contains(&u.id()))
             .unwrap();
-        for gun in [ed, ucs] {
+        let heavy = world
+            .units()
+            .find(|u| u.grid_kind() == Some(GridKind::EdHeavy))
+            .unwrap();
+        for gun in [ed, ucs, heavy] {
             let target = world
                 .units()
                 .find(|u| world.hostile(gun.player(), u.player()))

@@ -5,6 +5,8 @@ mod energy;
 
 use super::*;
 
+pub(super) const FLANK_DAMAGE: u16 = 15;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u8)]
 pub enum GridKind {
@@ -16,17 +18,18 @@ pub enum GridKind {
     UcsTower = 5,
     UcsTriple = 6,
     UcsQuad = 7,
+    EdHeavy = 8,
 }
 
 impl GridKind {
     pub fn ed(self) -> bool {
-        matches!(self, Self::EdPlant | Self::EdTower)
+        matches!(self, Self::EdPlant | Self::EdTower | Self::EdHeavy)
     }
 
     pub fn guns(self) -> u8 {
         match self {
             Self::EdTower | Self::UcsTower => 1,
-            Self::UcsTriple => 3,
+            Self::UcsTriple | Self::EdHeavy => 3,
             Self::UcsQuad => 4,
             _ => 0,
         }
@@ -34,14 +37,14 @@ impl GridKind {
 
     pub fn demand(self) -> u16 {
         match self {
-            Self::EdTower | Self::UcsTower | Self::UcsTriple => 20,
+            Self::EdTower | Self::UcsTower | Self::UcsTriple | Self::EdHeavy => 20,
             Self::UcsQuad => 50,
             _ => 0,
         }
     }
 
-    fn air(self) -> AirWeapon {
-        if self.guns() > 0 && !self.ed() {
+    pub(super) fn air(self) -> AirWeapon {
+        if self.guns() > 0 && self != Self::EdTower {
             AirWeapon::Shared
         } else {
             AirWeapon::None
@@ -69,6 +72,10 @@ impl GridSite {
                 combat.valid(true)
             } else {
                 combat.valid_tower()
+                    && (self.kind != GridKind::EdHeavy
+                        || combat.weapon.is_some_and(|w| {
+                            w.damage == 30 && w.range == 8.into() && w.delay == 20
+                        }))
             }
     }
 
@@ -159,5 +166,7 @@ impl World {
     }
 }
 
+#[cfg(test)]
+mod heavy_test;
 #[cfg(test)]
 mod tests;

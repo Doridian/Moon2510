@@ -2,13 +2,28 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 140. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 141. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## ED heavy towers at rules 141
+
+The [three installed mounts](src/parameters/grid.rs) share reach and
+reload timing. Rust aims them together. The cannon does 30 damage
+against ground targets. Each chain gun does 15 against ground or air.
+The [two ammunition counts](src/world/belt.rs) persist separately.
+[Replay tests](src/world/grid/heavy_test.rs) exercise liftoff mid-reload,
+both depletion orders and switching back to a ground target.
+Independent aim, turret rotation and deliveries are still missing.
+
+Aegean Sea now includes 33 EDBHT in mission order among the grid
+sites. Four lack power and one previously powered EDBPB at (149, 32)
+loses its allocation. The earlier count of 18 omitted artillery sites
+missed one player. There are 24, six per player.
 
 ## Aircraft and disabled vehicles at rules 140
 
@@ -105,7 +120,7 @@ are checked against the built-in rotations without making art files a
 simulation dependency. The owner sees grid status. Fixed placements
 have no construction, sale or power controls.
 
-Aegean Sea still omits 33 mixed ED towers and 18 artillery sites.
+Rules 137 omitted the mixed ED towers and all artillery.
 There are eight supply centers on the map but no placed couriers.
 At rules 137 Rust omitted the centers and their load and gave towers
 unlimited ammunition. These differences can change combat outcomes,

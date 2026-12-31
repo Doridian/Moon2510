@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 140, world snapshot 140, save format 3 and TCP protocol 10 are in use.
+Rules 141, world snapshot 141, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,25 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Mixed ED towers at rules 141
+
+- [Four-player Aegean Sea](src/deployment/tower_test.rs) opens with
+  686 units. There are 543 armed sites with 809 barrels. They start
+  with 143,700 rounds in the base game and 142,900 in Update 21.
+- [Heavy-tower replay](src/world/grid/heavy_test.rs) saves after a
+  grounded target starts taking off. Against 75 armor the first volley
+  does 13 damage and the airborne volley does six. Separate tests
+  exhaust both belts in opposite orders and reject invalid saves.
+- [Muzzle selection](src/display/scene/tower_test.rs) distinguishes
+  the center cannon from the two flanks. Only the owner sees the two
+  ammunition bars and whether the site has power.
+
+- Local checks passed on 1,296 headless tests, 192 installed library
+  tests, strict Clippy, 627 client tests, 22 Metal readbacks, nine
+  screenshots, 37 installed client tests and six joins. The local matrix
+  produced 459 files. Mac and Linux ARM64 agreed at ticks 390, 690
+  and 1,210 across two host changes with all 686 opening placements.
 
 ### Aircraft shadows and vehicle status at rules 140
 
@@ -106,6 +125,9 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   tests and 455 files for native comparison.
 
 ### Rank, weapon reach and shared vision at rules 139
+
+- Both x86-64 artifacts from [Windows and Linux](https://github.com/Doridian/Moon2510/actions/runs/52874114927)
+  at `fc127d9c` matched all 451 local Apple silicon files byte for byte.
 
 - The [fourth kill](src/world/promotion_tests.rs) adds one tile,
   the 60th adds a second. Keep pre-promotion reloads and the
