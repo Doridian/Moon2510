@@ -75,6 +75,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Linked rocket rendering at rules 151
+
+- [The renderer](src/display/scene/salvo.rs) draws up to eight rockets
+  from one tracked segment. It keeps a single marker at low zoom, on
+  first sight or if the extra streaks would leave the visible tiles.
+  No new save or wire fields. Checked actual Metal frames at ticks
+  1,196, 1,198 and 1,199 of the linked handoff.
+- Passed 1,348 headless tests, strict Clippy, 645 client tests, 23 Metal
+  readbacks, nine screenshots and five installed client checks.
+
 ### Starting vehicle ammunition at rules 151
 
 - [The archive tests](src/deployment/tower_test/vehicles.rs) cover

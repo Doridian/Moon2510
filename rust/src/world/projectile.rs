@@ -61,6 +61,9 @@ pub struct ProjectileSegment {
     pub previous: ProjectilePoint,
     pub current: ProjectilePoint,
     pub kind: ProjectileKind,
+    /// Number of rockets sharing this visible path. This says nothing
+    /// about the launcher's remaining ammunition or its current location.
+    pub rockets: u8,
 }
 
 // The target slot determines what the projectile can hit. Only a
@@ -213,6 +216,11 @@ impl Shot {
             previous: self.point(self.age.saturating_sub(1))?,
             current: self.point(self.age)?,
             kind: self.payload.kind(),
+            rockets: match self.payload {
+                Payload::Rocket(_, _, rounds) => self.guns * rounds,
+                Payload::Guided => 1,
+                _ => 0,
+            },
         })
     }
 

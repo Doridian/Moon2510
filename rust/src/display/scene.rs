@@ -45,6 +45,7 @@ mod reach;
 mod relief;
 mod results;
 mod route_preview;
+mod salvo;
 mod shield;
 mod sites;
 #[cfg(test)]
@@ -998,6 +999,7 @@ impl View {
             previous,
             current,
             kind,
+            ..
         } = shot;
         if self.layer != layer || !world.visible_on(player, layer, current.tile) {
             return;
@@ -1028,6 +1030,9 @@ impl View {
             ProjectileKind::Rocket => (0x9e6548, 0xff931f, 0xfff4d8),
         };
         if let Some(tail) = tail {
+            if salvo::draw(c, self, shot, tail, head) {
+                return;
+            }
             c.line(tail, head, r, streak);
             c.line(tail, head, r * 0.45, core);
         }
@@ -4198,6 +4203,7 @@ mod tests {
                     fraction: [fraction, 32768],
                 },
                 kind: ProjectileKind::Rocket,
+                rockets: 1,
             };
             view.projectile_trail(&mut c, &w, player, projectile, phase);
             c.vertices
@@ -4242,6 +4248,7 @@ mod tests {
                     previous: at(from),
                     current: at(to),
                     kind,
+                    rockets: u8::from(kind == ProjectileKind::Rocket),
                 },
                 1.,
             );

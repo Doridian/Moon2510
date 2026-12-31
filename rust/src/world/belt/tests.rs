@@ -462,6 +462,7 @@ fn linked_tower_interchange_two_rockets_per_mount() {
         // the second salvo leaves before the first reaches the target.
         if w.tick() == 25 {
             assert_eq!(w.projectile_trails().count(), 2);
+            assert!(w.projectile_segments().all(|shot| shot.rockets == 8));
             assert_eq!(restored(w).units[&unit].placed_ammo(), Some((106, 110)));
         }
         host.seal().unwrap()

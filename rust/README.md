@@ -613,6 +613,8 @@ use their first supported ground weapon, with range, damage and reload time
 resolved from the mount and ammunition. When two to four identical
 beam guns or point rocket launchers fill separate slots, they fire
 together. Your unit details show the count, for example `4 LINKED GUNS`.
+A tracked rocket volley splits into individual streaks when you zoom
+in. The first sighting or a fog boundary can show a single marker.
 Damage and ammunition are per gun. Shields absorb damage first when
 the ammunition allows it, then armor reduces each penetrating round
 separately. An imported vehicle with no supported weapon can move
