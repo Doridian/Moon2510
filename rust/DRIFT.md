@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Roster navigation at rules 153
+
+[C++ panel commands](../src/gamekeys.cpp#L1105) cycle pages and scroll
+the panel. Rust uses Tab, Shift+Tab and Page Up or Down inside the
+match menu. Wheel input over the roster changes at most one page per
+event. The speed keys keep their usual meaning outside the menu.
+
 ## Hull and shield bars at rules 153
 
 C++ tracks [separate hull and shield switches](../src/pages.h#L273).

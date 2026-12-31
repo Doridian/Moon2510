@@ -189,6 +189,10 @@ impl App {
         phase: TouchPhase,
         scale_factor: f64,
     ) {
+        if self.dock.menu {
+            self.scroll_roster(size, delta, phase);
+            return;
+        }
         if phase == TouchPhase::Cancelled {
             return;
         }

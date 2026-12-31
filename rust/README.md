@@ -174,7 +174,9 @@ orders and production. Click a group member to select it or Shift-click to
 remove it. For more than 24 members, use **Next** or **Prev** above
 the group. Orders apply to the whole selection across pages.
 The buttons on the right change with the selection. **Menu**
-opens the available save, help and camera actions. Opening it pauses a
+opens the available save, help and camera actions. Tab cycles Vehicles,
+Buildings, Production and Views. Shift+Tab cycles back. Use Page Up or
+Page Down to change pages or scroll over the list. Opening Menu pauses a
 running offline match. Escape closes the menu and restores play.
 
 Choose **Options** or press **O** while the menu is open. Use the arrow

@@ -30,6 +30,11 @@ See [current work](#current-work) for the rules version and recent checks.
 Run `campaigns "$WD"` to inspect the registered maps. Each main campaign
 has ten numbered missions plus separate bases.
 
+The [complete native run at `fb31c257`](https://github.com/Doridian/Moon2510/actions/runs/52993483263)
+passed on Windows MSVC, Linux and Apple silicon. Graphics, Windows
+live loopback and the native comparison also passed. Changes after
+that run are recorded below. The C++ baseline remains `22fd7c3b`.
+
 ## Earlier checkpoints
 
 | Checkpoint | Result | Remaining limits |
@@ -78,6 +83,14 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Roster tabs and scrolling at rules 153
+
+Use Tab or Shift+Tab in the skirmish menu, then Page Up or Down
+or a wheel over the list. The map picker and roster share fractional
+wheel handling. Tests cover both display scales, a cancelled swipe,
+clamping, reverse tab order, selection and pending commands. Thirty-five
+focused tests passed on macOS.
 
 ### Match health and shield options at rules 153
 

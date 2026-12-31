@@ -6,6 +6,7 @@ mod capture;
 mod edge;
 mod effects;
 mod export;
+mod wheel;
 pub(super) use browser::{browse, check_menu, home_menu};
 mod facing;
 mod gpu;
@@ -186,6 +187,7 @@ enum Grab {
 struct App {
     pointer_style: interface::Pointer,
     dock: interface::Dock,
+    roster_wheel: wheel::Wheel,
     save_dialog: Option<interface::SaveDialog>,
     options: Option<usize>,
     interface: Option<Arc<interface::Interface>>,
@@ -293,6 +295,7 @@ impl App {
             gpu: None,
             pointer_style: interface::Pointer::default(),
             dock: interface::Dock::default(),
+            roster_wheel: wheel::Wheel::default(),
             save_dialog: None,
             options: None,
             interface: None,
@@ -1095,6 +1098,9 @@ impl App {
             return Ok(());
         }
         if self.dock.menu {
+            if self.roster_key(key) {
+                return Ok(());
+            }
             if key == KeyCode::KeyN && self.selection_frame().is_some() {
                 self.close_menu();
                 return self.next_vehicle();

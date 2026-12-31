@@ -6,8 +6,8 @@ pub(crate) use home::{check_menu, home_menu};
 mod research;
 mod setup;
 mod waiting;
-mod wheel;
 use super::scene::{GOLD, INK, MUTED, PAPER, minimap};
+use super::wheel;
 use super::*;
 use crate::{
     Archive, Land, Map, Mode, Surface,

@@ -471,6 +471,7 @@ impl App {
     }
 
     pub(super) fn close_menu(&mut self) {
+        self.roster_wheel = Default::default();
         self.dock.menu = false;
         if std::mem::take(&mut self.dock.resume) && !self.presentation_finished() {
             self.running = true;

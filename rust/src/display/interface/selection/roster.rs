@@ -8,6 +8,13 @@ const ROWS: usize = 10;
 const LEFT: f32 = 576.;
 const WIDTH: f32 = 600.;
 const ROW: f32 = 36.;
+const HEIGHT: f32 = 20. + (ROWS + 3) as f32 * ROW;
+const TABS: [(Tab, &str); 4] = [
+    (Tab::Vehicles, "VEHICLES"),
+    (Tab::Buildings, "BUILDINGS"),
+    (Tab::Production, "PRODUCTION"),
+    (Tab::Views, "VIEWS"),
+];
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -52,6 +59,66 @@ impl App {
             })
     }
 
+    fn page_roster(&mut self, earlier: bool) {
+        let Page { tab, index } = self.dock.roster;
+        if tab == Tab::Views {
+            return;
+        }
+        let last = self.roster_units(tab).count().saturating_sub(1) / ROWS;
+        let current = index.min(last);
+        self.dock.roster.index = if earlier {
+            current.saturating_sub(1)
+        } else {
+            (current + 1).min(last)
+        };
+    }
+
+    pub(in crate::display) fn roster_key(&mut self, key: crate::display::KeyCode) -> bool {
+        use crate::display::KeyCode::*;
+        if self.selection_frame().is_none() {
+            return false;
+        }
+        match key {
+            Tab => {
+                let n = TABS.len();
+                let current = TABS
+                    .iter()
+                    .position(|&(t, _)| t == self.dock.roster.tab)
+                    .unwrap_or(0);
+                let next = (current + if self.shift { n - 1 } else { 1 }) % n;
+                self.dock.roster = Page {
+                    tab: TABS[next].0,
+                    index: 0,
+                };
+            }
+            PageUp | PageDown => self.page_roster(key == PageUp),
+            _ => return false,
+        }
+        self.roster_wheel = Default::default();
+        true
+    }
+
+    pub(in crate::display) fn scroll_roster(
+        &mut self,
+        size: crate::display::PhysicalSize<u32>,
+        delta: winit::event::MouseScrollDelta,
+        phase: winit::event::TouchPhase,
+    ) {
+        let c = Canvas::new(size.width, size.height);
+        let cursor = self.cursor.map(|p| p / c.scale);
+        let area = [LEFT, c.h - 32. - HEIGHT, WIDTH, HEIGHT];
+        if self.selection_frame().is_none()
+            || !inside(area, cursor)
+            || self.dock.roster.tab == Tab::Views
+        {
+            self.roster_wheel = Default::default();
+            return;
+        }
+        if let Some(rows) = self.roster_wheel.rows(delta, phase, c.scale) {
+            self.page_roster(rows < 0);
+        }
+    }
+
     pub(in crate::display) fn next_vehicle(&mut self) -> Result<()> {
         if self.selection_frame().is_none() {
             return Ok(());
@@ -87,7 +154,10 @@ impl App {
 
     pub(in crate::display::interface) fn roster_action(&mut self, action: Browse) -> Result<()> {
         match action {
-            Browse::Page(page) => self.dock.roster = page,
+            Browse::Page(page) => {
+                self.roster_wheel = Default::default();
+                self.dock.roster = page;
+            }
             Browse::Select(id) => {
                 self.roster_select(id)?;
                 self.close_menu();
@@ -117,7 +187,7 @@ impl App {
         };
         let last = count.saturating_sub(1) / ROWS;
         let index = index.min(last);
-        let h = 20. + (ROWS + 3) as f32 * ROW;
+        let h = HEIGHT;
         let top = c.h - 32. - h;
         let area = [LEFT, top, WIDTH, h];
         let row = |i: usize| top + 10. + ROW * i as f32;
@@ -125,15 +195,7 @@ impl App {
         let w = WIDTH - 20.;
         let mut hit = inside(area, cursor).then_some(Browse::Stay);
         frame(c, 0, 0, area);
-        for (i, (choice, text)) in [
-            (Tab::Vehicles, "VEHICLES"),
-            (Tab::Buildings, "BUILDINGS"),
-            (Tab::Production, "PRODUCTION"),
-            (Tab::Views, "VIEWS"),
-        ]
-        .into_iter()
-        .enumerate()
-        {
+        for (i, (choice, text)) in TABS.into_iter().enumerate() {
             if button(
                 c,
                 [x + 142. * i as f32, row(0), 138., 32.],
@@ -344,6 +406,54 @@ mod tests {
             assert_eq!(app.state.as_ref().unwrap().game.save(), before);
             app.key(KeyCode::Backspace)?;
             assert!(app.inputs.is_empty());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn menu_navigation_cycles_tabs_and_pages_without_changing_zoom_or_speed() -> Result<()> {
+        use crate::display::PhysicalSize;
+        use winit::{
+            dpi::PhysicalPosition,
+            event::{MouseScrollDelta::*, TouchPhase::*},
+        };
+        for scale in [1., 2.] {
+            let (mut app, _, _, _) = army()?;
+            let selected = app.selected.clone();
+            let inputs = app.inputs.clone();
+            let size = PhysicalSize::new((1200. * scale) as u32, (740. * scale) as u32);
+            let zoom = app.camera.zoom;
+            let speed = app.speed;
+            app.dock.menu = true;
+            app.cursor = [800. * scale, 350. * scale];
+            app.wheel_zoom(size, LineDelta(0., -4.), Moved, f64::from(scale));
+            assert_eq!(app.dock.roster.index, 1);
+            let half = PixelDelta(PhysicalPosition::new(0., -20. * f64::from(scale)));
+            app.wheel_zoom(size, half, Started, f64::from(scale));
+            app.wheel_zoom(size, half, Cancelled, f64::from(scale));
+            app.wheel_zoom(size, half, Moved, f64::from(scale));
+            assert_eq!(app.dock.roster.index, 1);
+            app.wheel_zoom(size, half, Ended, f64::from(scale));
+            assert_eq!(app.dock.roster.index, 2);
+            app.key(KeyCode::PageDown)?;
+            assert_eq!(app.dock.roster.index, 2);
+            app.key(KeyCode::PageUp)?;
+            assert_eq!(app.dock.roster.index, 1);
+            app.cursor = [100. * scale, 350. * scale];
+            app.wheel_zoom(size, LineDelta(0., 1.), Moved, f64::from(scale));
+            assert_eq!(app.dock.roster.index, 1);
+            for tab in [Tab::Buildings, Tab::Production, Tab::Views, Tab::Vehicles] {
+                app.key(KeyCode::Tab)?;
+                assert_eq!(app.dock.roster, Page { tab, index: 0 });
+            }
+            app.shift = true;
+            app.key(KeyCode::Tab)?;
+            assert_eq!(app.dock.roster.tab, Tab::Views);
+            assert_eq!(app.speed, speed);
+            assert_eq!(app.camera.zoom, zoom);
+            assert_eq!(app.selected, selected);
+            assert_eq!(app.inputs, inputs);
+            assert!(app.dock.menu);
         }
         Ok(())
     }
