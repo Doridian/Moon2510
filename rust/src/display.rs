@@ -150,6 +150,7 @@ struct Canvas {
     from_home: bool,
     menu_cursor: Option<[f32; 2]>,
     dock: Option<interface::Dock>,
+    group_strip: bool,
     interface: Option<Arc<interface::Interface>>,
     no_hud: bool,
     w: f32,
@@ -178,6 +179,7 @@ struct Gesture {
 struct App {
     pointer_style: interface::Pointer,
     dock: interface::Dock,
+    save_dialog: Option<interface::SaveDialog>,
     interface: Option<Arc<interface::Interface>>,
     window: Option<Arc<Window>>,
     gpu: Option<gpu::Gpu>,
@@ -276,6 +278,7 @@ impl App {
             gpu: None,
             pointer_style: interface::Pointer::default(),
             dock: interface::Dock::default(),
+            save_dialog: None,
             interface: None,
             terrain: None,
             model: None,
@@ -1091,6 +1094,9 @@ impl App {
         if self.bookmarks.open || matches!(key, KeyCode::F5 | KeyCode::F6 | KeyCode::F9) {
             return self.bookmark_key(key);
         }
+        if key == KeyCode::F7 {
+            return self.open_save_dialog();
+        }
         if key == KeyCode::F8 {
             if self.exchange.is_some() {
                 self.save_after_exchange = true;
@@ -1904,6 +1910,10 @@ impl ApplicationHandler for App {
         }
         let size = window.inner_size();
         if !self.accept_pointer(&event, size) {
+            return;
+        }
+        if self.save_event(&event, size) {
+            window.request_redraw();
             return;
         }
         if self.dock.leave == interface::Leave::Confirm {

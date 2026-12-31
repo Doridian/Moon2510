@@ -66,6 +66,7 @@ impl App {
         if self.help_open
             || self.bookmarks.open
             || self.dock.menu
+            || self.save_dialog.is_some()
             || self.dock.leave == super::Leave::Confirm
             || self.viewing_results()
             || !self.map_order_available(state)

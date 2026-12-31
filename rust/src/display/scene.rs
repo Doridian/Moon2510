@@ -421,6 +421,7 @@ impl Canvas {
             menu_cursor: None,
             cursor_kind: super::interface::Kind::Pointer,
             dock: None,
+            group_strip: false,
             interface: None,
             vertices: Vec::new(),
             placements: Default::default(),
@@ -998,6 +999,7 @@ impl View {
             && (c.board_top()..c.board_bottom()).contains(&y)
             && !self.over_minimap([x, y])
             && !c.over_compass([x, y])
+            && !c.over_group_strip([x, y])
     }
 
     // Use the actual projected footprint for both the mesh and its
@@ -1843,6 +1845,10 @@ impl super::App {
                 let world = self.visible_world(state);
                 help::draw(c, world.construction_cost(Building::Tower).is_some());
             }
+            return;
+        }
+        if let Some(dialog) = &self.save_dialog {
+            dialog.draw(c, self.cursor.map(|v| v / c.scale));
             return;
         }
         if !self.results_hidden

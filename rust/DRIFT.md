@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Local saves and control groups at rules 153
+
+Rust creates new saves in the working directory. The C++ [save dialog](../src/savedialog.cpp)
+has a different file browser. Rust labels are short ASCII names and the
+player and tick remain in the filename. Repeated labels never replace
+an earlier file. Recovery export retains F7 on a disconnected peer.
+Group buttons are contextual and the assignments stay local to the client.
+
 ## Portrait interaction and scrolling at rules 153
 
 The [C++ portrait](../src/selectedpage.cpp#L445) switches between a

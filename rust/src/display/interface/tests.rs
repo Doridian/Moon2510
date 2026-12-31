@@ -42,6 +42,32 @@ fn installed_skirmish_dock_draw_and_pick() -> Result<()> {
     if let Some(path) = std::env::var_os("MOON_UI_OUTPUT") {
         crate::recovery_file::write_new(std::path::Path::new(&path), &png)?;
     }
+    app.key(KeyCode::F7)?;
+    let field = app.save_dialog.as_mut().ok_or("missing Save As dialog")?;
+    assert!(field.key(KeyCode::KeyA, Some("Aegean Harbor")).is_none());
+    let mut saving = gpu::board_canvas();
+    app.frame(&mut saving, app.state.as_ref().unwrap());
+    app.cursor = [1155., 725.];
+    assert!(!app.step_pressed(PhysicalSize::new(1200, 740)));
+    if let Some(dir) = std::env::var_os("MOON_MENU_OUTPUT") {
+        crate::recovery_file::write_new(
+            &std::path::Path::new(&dir).join("save-as.png"),
+            &gpu::board_png(&app, &saving)?,
+        )?;
+    }
+    let size = PhysicalSize::new(1200, 740);
+    app.cursor = [392., 499.];
+    use winit::event::{DeviceId, ElementState, WindowEvent};
+    assert!(app.save_event(
+        &WindowEvent::MouseInput {
+            device_id: DeviceId::dummy(),
+            state: ElementState::Pressed,
+            button: MouseButton::Left
+        },
+        size
+    ));
+    assert!(app.save_dialog.is_none());
+    assert_eq!(app.state.as_ref().unwrap().game.save(), before);
     for size in [
         PhysicalSize::new(1200, 740),
         PhysicalSize::new(1920, 1080),

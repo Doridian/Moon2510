@@ -26,7 +26,7 @@ pub(super) fn draw(app: &App, c: &mut Canvas, state: &Match, area: [f32; 4], cur
     // inside the command column, away from the minimap on the left.
     let [x, top, width, _] = area;
     let w = width.min(c.w - x);
-    let y = top - 108.;
+    let y = top - if c.group_strip { 150. } else { 108. };
     if x < 0. || y < 0. || w < 40. {
         return;
     }

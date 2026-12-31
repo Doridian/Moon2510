@@ -79,6 +79,15 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Named skirmish saves and control groups at rules 153
+
+F7 opens Save As in a live local skirmish. The [writer](src/display/quicksave.rs)
+and [Resume](src/display/browser/home/resume.rs) share label validation.
+Check the reserved-name and occupied-name tests before changing either.
+The group strip uses the keyboard dispatch path and consumes its own clicks.
+macOS passed 771 sound-enabled client tests, 56 targeted installed and GPU
+checks, 10 screenshot tests and strict all-feature Clippy.
+
 ### Native window check, portrait details and scrolling at rules 153
 
 Run `menu --check "$WD"` in the installed desktop environment. The

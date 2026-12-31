@@ -100,8 +100,10 @@ keeps the previous opening.
 **Resume** lists Rust skirmish saves (`.save`), recovery files (`.resume`)
 and recordings (`.rec`) in the working directory. Tab cycles filters and
 S sorts by time, name or size. Enter opens the selected file. Filtering
-and sorting read only directory metadata. F8 quicksave filenames
-can suggest the player slot. Check the controller before launching.
+and sorting read only directory metadata. F8 quicksaves and named saves
+can suggest the player slot. For Save As, use up to 32 ASCII letters,
+digits, spaces, hyphens or underscores. Repeated saves keep separate
+files such as `Ridge--p2-t48.save` and `Ridge--p2-t48-1.save`. Check the controller before launching.
 Resume uses the checked checkpoint or replay data from the selected file.
 Network recovery opens the connection form. Direct command lines still
 work independently of the menu.
@@ -503,6 +505,7 @@ display effects and stay out of saves and tick checksums.
 | F3 in skirmishes | Center on the most recent visible shot marked by a coral pulse on the minimap. |
 | F1 in manual skirmishes | Open the shortcut guide. Close with F1, Escape or a click. Local games pause and stay paused. Network turns continue. |
 | F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
+| F7 or Save As | Pause a local skirmish and name the confirmed turn. Enter saves, Escape cancels. |
 | F7 or click Export | Export a recovery file after a network skirmish stops unexpectedly |
 | F8 | Write the confirmed skirmish turn to a new save file |
 | F10 | Switch between 3D models and tactical symbols during play or replay |
@@ -516,6 +519,11 @@ display effects and stay out of saves and tick checksums.
 | +/- | Zoom around the camera focus |
 | Hold Alt or Option | Show weapon range and inspect explored skirmish terrain |
 | Escape | Close the window |
+
+Hold Ctrl or Command with the selection panel visible to show all ten
+group buttons. Click to assign the selection, or clear a group with no
+selection. The strip stays visible while a group has a surviving member.
+Click to recall, or Shift-click to add vehicles.
 
 A group holds either mobile units or one building. If members split
 between the surface and tunnels, recall selects the layer of the first

@@ -13,7 +13,7 @@ use std::borrow::Cow;
 
 const SIDE: usize = 4;
 const GAP: f32 = 4.;
-const SHORTCUTS: [(KeyCode, &str); 10] = [
+pub(super) const SHORTCUTS: [(KeyCode, &str); 10] = [
     (KeyCode::Digit0, "0 SHIP"),
     (KeyCode::Digit1, "1 BUILDER"),
     (KeyCode::Digit2, "2 BASE"),
@@ -25,6 +25,22 @@ const SHORTCUTS: [(KeyCode, &str); 10] = [
     (KeyCode::Digit8, "8 AA"),
     (KeyCode::Digit9, "9 AIRCRAFT"),
 ];
+
+pub(super) fn present_shortcuts(state: &Match, world: &World) -> [bool; 10] {
+    let mut present = [false; 10];
+    for u in world.units().filter(|u| u.player() == state.player) {
+        if world.builder_skirmish() {
+            present[1] |= u.is_builder();
+            present[2] |= !u.is_outpost() && u.building() == Some(Building::Base);
+            present[3] |= u.is_factory();
+            present[4] |= u.is_carrier();
+        }
+        present[0] |= u.is_ship();
+        present[8] |= u.anti_air_damage().is_some();
+        present[9] |= u.is_aircraft();
+    }
+    present
+}
 
 fn saved_group(app: &App, state: &Match, world: &World, digit: usize) -> bool {
     app.groups[digit]
@@ -289,18 +305,7 @@ impl Grid {
     }
 
     fn shortcuts(&mut self, app: &App, state: &Match, world: &World) {
-        let mut present = [false; 10];
-        for u in world.units().filter(|u| u.player() == state.player) {
-            if world.builder_skirmish() {
-                present[1] |= u.is_builder();
-                present[2] |= !u.is_outpost() && u.building() == Some(Building::Base);
-                present[3] |= u.is_factory();
-                present[4] |= u.is_carrier();
-            }
-            present[0] |= u.is_ship();
-            present[8] |= u.anti_air_damage().is_some();
-            present[9] |= u.is_aircraft();
-        }
+        let present = present_shortcuts(state, world);
         let mut slot = 12;
         let order = if world.builder_skirmish() {
             [1, 2, 3, 4, 8, 9, 0, 5, 6, 7]
@@ -440,7 +445,7 @@ impl App {
         grid
     }
 
-    fn shows_dock_commands(&self, c: &Canvas, state: &Match) -> bool {
+    pub(super) fn shows_dock_commands(&self, c: &Canvas, state: &Match) -> bool {
         !c.no_hud
             && !state.auto
             && state.playback.is_none()

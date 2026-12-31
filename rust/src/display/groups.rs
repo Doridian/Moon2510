@@ -3,7 +3,7 @@
 //! empty selection clears it. Shift and a digit adds the recalled units.
 use super::{App, BTreeSet, KeyCode, UnitId};
 
-const DIGITS: [KeyCode; 10] = [
+pub(super) const DIGITS: [KeyCode; 10] = [
     KeyCode::Digit0,
     KeyCode::Digit1,
     KeyCode::Digit2,

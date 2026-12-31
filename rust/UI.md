@@ -62,6 +62,9 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [x] **Cover replay navigation.** The [observer panel](src/display/interface/watch.rs)
   supports the viewer, camera, turn and tick controls through the game menu.
   Profiles remember display choices. Resume can filter and sort files.
+- [x] **Name a local save and recall groups by mouse.** [Save As](src/display/interface/save.rs)
+  accepts keyboard labels and preserves existing files. The [group strip](src/display/interface/groups.rs)
+  exposes all ten slots and keeps vacant slots available as shortcuts.
 - [ ] **Secondary pages.** Compare [save and replay browsing](../src/savedialog.cpp),
   [display options](../port/runtime/optionpages.cpp) and
   [results](../src/statistics.cpp) against the existing Rust screens. Keep saved

@@ -102,7 +102,7 @@ const CARDS: [Card; 6] = [
             ("SHIFT+TAB", "Local speed 64x"),
             ("F6", "Local bookmarks"),
             ("F5 / F9", "Save / load mark"),
-            ("F8", "Save to file"),
+            ("F7 / F8", "Save As / Quick"),
         ],
     },
 ];

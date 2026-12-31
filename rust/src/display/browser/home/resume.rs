@@ -4,6 +4,7 @@ use super::setup::Setup;
 use crate::{
     Land, Map, Mode, Objective, Player, Prepared, Progress, Recovery, Result, Session, Start,
     checkpoint::{self, Input},
+    display::quicksave::{NAMES_PER_TICK, valid_label},
     options, terrain_id,
 };
 use moon2510::replay::Replay;
@@ -29,15 +30,23 @@ fn terrain(dir: &str, id: u64) -> Result<(Map, Land)> {
     Ok((map, land))
 }
 
-// F8 does not store the local controller in the synchronized game. Only
-// trust the exported filename as a hint when its tick and suffix match.
+// The local controller is absent from the synchronized game. Trust only
+// matching exported names. A label can itself contain "--p" or "moon-p".
 fn quick_slot(path: &Path, tick: u64) -> Option<u8> {
     let stem = path.file_stem()?.to_str()?.to_ascii_lowercase();
-    let (player, time) = stem.strip_prefix("moon-p")?.split_once("-t")?;
+    let suffix = if let Some((label, suffix)) = stem.rsplit_once("--p") {
+        if !valid_label(label) {
+            return None;
+        }
+        suffix
+    } else {
+        stem.strip_prefix("moon-p")?
+    };
+    let (player, time) = suffix.split_once("-t")?;
     let slot = player.parse::<u8>().ok()?;
     let time = if let Some((time, index)) = time.split_once('-') {
         let n = index.parse::<u8>().ok()?;
-        if !(1..100).contains(&n) || index != n.to_string() {
+        if !(1..NAMES_PER_TICK).contains(&n) || index != n.to_string() {
             return None;
         }
         time
@@ -182,6 +191,56 @@ mod tests {
         assert_eq!(quick_slot(&save, 0), None);
         assert_eq!(quick_slot(Path::new("moon-p1-t5-100.save"), 5), None);
         Ok(())
+    }
+
+    #[test]
+    fn named_checkpoint_preserves_slot_fifteen_and_confirmed_turn() -> Result<()> {
+        let folder = Folder::new("named")?;
+        let dir = folder.0.to_str().unwrap();
+        let mut state = crate::display::tests::client().state.unwrap();
+        state.game = skirmish::start_match(Land::arena(), 16, None, 12)?;
+        state.player = Player(15);
+        let mut app = crate::display::App::new(state);
+        app.submit()?;
+        let expected = app.state.as_ref().unwrap().game.save();
+        // The label itself contains both possible slot markers.
+        let label = "moon-p1-t3--p2-t4";
+        app.save_named_in(&folder.0, label)?;
+        app.save_named_in(&folder.0, label)?;
+        let path = folder.0.join(format!("{label}--p15-t5-1.save"));
+        let Launch::Setup(mut setup) = open(dir, &path)? else {
+            panic!("expected setup")
+        };
+        assert_eq!(setup.preview_save(), expected);
+        let ready = setup.apply(Action::Start).ok_or("no local launch")?;
+        assert_eq!(ready.state.player, Player(15));
+        assert_eq!(ready.state.game.save(), expected);
+        assert!(ready.state.peer.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn named_slot_hint_requires_a_canonical_label_tick_and_suffix() {
+        assert_eq!(
+            quick_slot(Path::new("Stage 1--P15-T5-99.SAVE"), 5),
+            Some(15)
+        );
+        assert_eq!(quick_slot(Path::new("Test--p0-t0.save"), 0), Some(0));
+        for stem in [
+            "--p1-t5",
+            " Name--p1-t5",
+            "Name --p1-t5",
+            "Name.--p1-t5",
+            "Name--p01-t5",
+            "Name--p1-t05",
+            "Name--p1-t6",
+            "Name--p1-t5-0",
+            "Name--p1-t5-01",
+            "Name--p1-t5-100",
+            &format!("{}--p1-t5", "a".repeat(33)),
+        ] {
+            assert_eq!(quick_slot(Path::new(&format!("{stem}.save")), 5), None);
+        }
     }
 
     #[test]

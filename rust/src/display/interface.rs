@@ -10,6 +10,10 @@ pub(super) use pointer::Pointer;
 mod dialogs;
 mod font;
 mod icons;
+mod save;
+mod save_action;
+pub(super) use save::{SaveAction, SaveDialog};
+mod groups;
 mod leave;
 mod menu;
 
@@ -202,11 +206,13 @@ impl App {
         if let Some(ui) = &self.interface {
             c.attach_interface(ui);
             c.dock = Some(self.dock);
+            c.group_strip = self.group_strip_visible(c);
         }
     }
 
     pub(super) fn dock_step(&self, c: &Canvas, cursor: [f32; 2]) -> bool {
         !self.dock.menu
+            && self.save_dialog.is_none()
             && !self.replay_clean()
             && !self.help_open
             && !self.bookmarks.open
@@ -353,12 +359,13 @@ impl App {
         cursor: [f32; 2],
         grid: Option<&crate::terminal::PlacedGrid>,
     ) {
-        let mouse = if self.dock.menu {
+        let mouse = if self.dock.menu || self.save_dialog.is_some() {
             [f32::NAN; 2]
         } else {
             cursor
         };
         self.panels(c, state, mouse, grid);
+        self.draw_group_strip(c, state, mouse);
         self.strip(c, state, mouse);
         let world = self.visible_world(state);
         let (bank, power) = light::resource_rows(world, state.player, grid);
@@ -397,6 +404,7 @@ impl App {
         if self.dock.menu {
             self.menu(c, cursor);
         } else if self.dock.panel
+            && self.save_dialog.is_none()
             && !self.dock.no_tips
             && !state.auto
             && state.playback.is_none()
@@ -434,6 +442,9 @@ impl App {
                     self.key(key)?;
                 }
             }
+            return Ok(true);
+        }
+        if self.group_strip_click(c, cursor, which)? {
             return Ok(true);
         }
         let strip = cursor[1] >= c.h - 32.;

@@ -5,7 +5,16 @@ use crate::{Objective, Result, recovery_file::write_new};
 use moon2510::replay::MAX_SAVE;
 use std::{io::ErrorKind, path::Path};
 
-const NAMES_PER_TICK: u8 = 100;
+pub(super) const NAMES_PER_TICK: u8 = 100;
+
+// The resume picker recognizes exactly the labels this writer emits.
+pub(super) fn valid_label(label: &str) -> bool {
+    (1..=32).contains(&label.len())
+        && label.trim_matches(' ') == label
+        && label
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b' ' | b'-' | b'_'))
+}
 
 impl App {
     pub(super) fn quicksave(&mut self) -> Result<()> {
@@ -13,12 +22,32 @@ impl App {
     }
 
     fn quicksave_in(&mut self, directory: &Path) -> Result<()> {
+        self.checkpoint_in(directory, None)
+    }
+
+    pub(super) fn save_named_in(&mut self, directory: &Path, label: &str) -> Result<()> {
+        let label = label.trim_matches(' ');
+        if !valid_label(label) {
+            return Err("Use 1-32 letters A-Z, digits, spaces, hyphens or underscores".into());
+        }
+        self.checkpoint_in(directory, Some(label))
+    }
+
+    fn checkpoint_in(&mut self, directory: &Path, label: Option<&str>) -> Result<()> {
         let state = self.state.as_ref().ok_or("Waiting for turn confirmation")?;
+        if label.is_some() && (state.peer.is_some() || self.exchange.is_some()) {
+            return Err("Named saves are available in local skirmishes only".into());
+        }
         if state.playback.is_some() {
             return Err("Cannot save during replay".into());
         }
         if state.game.objective() != Objective::None {
-            return Err("F8 saves skirmishes only".into());
+            return Err(if label.is_some() {
+                "Named saves are available in local skirmishes only"
+            } else {
+                "F8 saves skirmishes only"
+            }
+            .into());
         }
         if state.finished() {
             return Err("Match has ended".into());
@@ -31,12 +60,12 @@ impl App {
         if bytes.len() > MAX_SAVE {
             return Err("Checkpoint exceeds the save size limit".into());
         }
-        let name = export_in(
+        let name = write_export(
             directory,
             state.save.as_deref(),
             state.player.0,
             state.game.world().tick(),
-            false,
+            label.map_or(Export::Quicksave, Export::Named),
             &bytes,
         )?;
         self.notice = Some(format!("Saved {name}"));
@@ -44,8 +73,9 @@ impl App {
     }
 }
 
-enum Export {
+enum Export<'a> {
     Quicksave,
+    Named(&'a str),
     Recovery,
     Screenshot,
 }
@@ -81,11 +111,15 @@ fn write_export(
     reserved: Option<&str>,
     slot: u8,
     tick: u64,
-    export: Export,
+    export: Export<'_>,
     bytes: &[u8],
 ) -> Result<String> {
-    let stem = format!("moon-p{slot}-t{tick}");
+    let stem = match export {
+        Export::Named(label) => format!("{label}--p{slot}-t{tick}"),
+        _ => format!("moon-p{slot}-t{tick}"),
+    };
     let (extension, kind) = match export {
+        Export::Named(_) => ("save", "checkpoint"),
         Export::Quicksave => ("save", "quicksave"),
         Export::Recovery => ("resume", "recovery"),
         Export::Screenshot => ("png", "screenshot"),
@@ -200,6 +234,41 @@ mod tests {
     }
 
     #[test]
+    fn named_saves_validate_labels_and_skip_reserved_or_occupied_names() -> Result<()> {
+        in_dir("labels", |dir| {
+            let mut app = client();
+            for label in [
+                "",
+                "  ",
+                "../A",
+                "A\\B",
+                "a.b",
+                "C:",
+                "A\t",
+                "船",
+                &"a".repeat(33),
+            ] {
+                assert!(app.save_named_in(dir, label).is_err());
+            }
+            assert!(fs::read_dir(dir)?.next().is_none());
+            app.state.as_mut().unwrap().save = Some("./TEST 1-A_B--P0-T0.SAVE".to_owned());
+            let before = app.state.as_ref().unwrap().game.save();
+            write_new(&dir.join("Test 1-a_b--p0-t0-1.save"), b"keep")?;
+            for suffix in [2, 3] {
+                app.save_named_in(dir, "  Test 1-a_b  ")?;
+                let name = format!("Test 1-a_b--p0-t0-{suffix}.save");
+                assert_eq!(app.notice, Some(format!("Saved {name}")));
+                assert_eq!(fs::read(dir.join(name))?, before);
+            }
+            assert!(!dir.join("Test 1-a_b--p0-t0.save").exists());
+            assert_eq!(fs::read(dir.join("Test 1-a_b--p0-t0-1.save"))?, b"keep");
+            app.save_named_in(dir, &"a".repeat(32))?;
+            assert_eq!(fs::read_dir(dir)?.count(), 4);
+            Ok(())
+        })
+    }
+
+    #[test]
     fn saves_the_confirmed_tick_while_presenting_and_recording() -> Result<()> {
         in_dir("record", |dir| {
             let mut state = client().state.unwrap();
@@ -252,6 +321,7 @@ mod tests {
             state.playback = Some(replay);
             state.auto = true;
             assert!(app.quicksave_in(dir).is_err());
+            assert!(app.save_named_in(dir, "Replay").is_err());
             assert_eq!(fs::read_dir(dir)?.count(), 4);
             Ok(())
         })
@@ -267,6 +337,7 @@ mod tests {
             app.queue(&[command])?;
             let before = app.state.as_ref().unwrap().game.save();
             assert!(app.quicksave_in(dir).is_err());
+            assert!(app.save_named_in(dir, "Orders").is_err());
             assert_eq!(app.inputs, [command]);
             assert_eq!(app.undo.len(), 1);
             assert_eq!(app.undo[0].range, 0..1);
@@ -275,8 +346,10 @@ mod tests {
             let mut app = client();
             app.state.as_mut().unwrap().remaining = 0;
             assert!(app.quicksave_in(dir).is_err());
+            assert!(app.save_named_in(dir, "Ended").is_err());
             app.state = None;
             assert!(app.quicksave_in(dir).is_err());
+            assert!(app.save_named_in(dir, "Waiting").is_err());
 
             let mut world = World::new(Land::flat(16, 16)?, 12);
             world.spawn(Player(0), Pos { x: 2, y: 2 })?;
@@ -284,6 +357,7 @@ mod tests {
             let mut app = client();
             app.state.as_mut().unwrap().game = Session::new(world, 2)?.with_ed_tutorial(&[1, 2])?;
             assert!(app.quicksave_in(dir).is_err());
+            assert!(app.save_named_in(dir, "Tutorial").is_err());
             assert!(fs::read_dir(dir)?.next().is_none());
             Ok(())
         })
