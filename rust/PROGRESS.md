@@ -75,6 +75,20 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Public bot income at rules 151
+
+- [The planner](src/skirmish/ore.rs) keeps loaded workers on their
+  routes. The [orehaul recording](src/world/public_supply/tests/ore.rs)
+  restores the last 100 ore in transit on tick 15 and pays for a
+  700-credit vehicle by tick 30. Installed checks covered all four
+  players under fog in both parameter versions and a hidden deposit.
+- [The live test](tests/production_live.rs) checks balances against
+  deliveries, production and surviving launches. Aegean Sea now has
+  710 surviving units at tick 1,210. Mac and Linux ARM64 matched
+  through both production handoffs and all four courier handoffs.
+- Mac generated 495 comparison files. Passed 1,349 headless tests,
+  strict Clippy and 645 client tests.
+
 ### Linked rocket rendering at rules 151
 
 - [The renderer](src/display/scene/salvo.rs) draws up to eight rockets

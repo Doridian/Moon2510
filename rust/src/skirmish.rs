@@ -61,6 +61,7 @@ pub use lc7::lc7_orders;
 pub use lc8::lc8_orders;
 pub use lc9::lc9_orders;
 pub use lc10::lc10_orders;
+mod ore;
 mod patrol;
 mod relief;
 mod resume;
@@ -496,6 +497,11 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     } else {
         Default::default()
     };
+    let workers = if check_routes {
+        ore::workers(world, player, &mut commands)
+    } else {
+        Default::default()
+    };
     let patrolling = check_routes && world.fog_enabled() && patrol::explored(world, player);
     let mut scouts = Vec::new();
     let mut regions = std::collections::BTreeMap::new();
@@ -510,7 +516,7 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
         }
         let unit = actor.id();
         // A scout order interrupts a flight or resets a partly paid refill.
-        if world.placed_courier(unit) || deliveries.contains(&unit) {
+        if world.placed_courier(unit) || deliveries.contains(&unit) || workers.contains(&unit) {
             continue;
         }
         if actor.is_builder() {

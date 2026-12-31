@@ -16,11 +16,12 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
     let (mission, land) = data.mission("aegeansea")?;
     let params = data.parameters()?;
     let mut rounds = BTreeMap::new();
-    for (leg, tick, expected) in [
-        (0, 390, [0, 0, 0, 0]),
-        (1, 690, [0, 0, 2, 0]),
-        // Both LC vehicles launch outside their bays under host 3 and survive host 2.
-        (2, 1210, [1, 1, 2, 1]),
+    for (leg, tick, expected, income) in [
+        (0, 390, [0, 0, 0, 0], [100, 100, 255, 100]),
+        (1, 690, [0, 0, 2, 0], [200, 200, 1375, 200]),
+        // The first two LC hovercraft survive. Hauling the island's
+        // entire 2,040 ore pays for six more, one still in production.
+        (2, 1210, [1, 1, 7, 1], [355, 355, 2040, 255]),
     ] {
         let bytes = fs::read(folder.join(format!("{leg}-0.save")))?;
         let game = Session::restore(land.clone(), &bytes)?;
@@ -82,9 +83,12 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
         assert_eq!(centers, [2; 4], "tick {tick}");
         assert_eq!(survivors, expected, "tick {tick}");
         assert_eq!(world.last_issued(), first + survivors.iter().sum::<u32>());
-        for (slot, paid) in [1, 1, 2, 1].into_iter().enumerate() {
-            assert_eq!(orders[slot] + survivors[slot], paid);
+        for (slot, cost) in [400, 600, 300, 400].into_iter().enumerate() {
             let player = Player(slot as u8);
+            let budget = 600 + income[slot];
+            assert_eq!(world.income(player), income[slot]);
+            assert_eq!(orders[slot] + survivors[slot], budget / cost);
+            assert_eq!(world.credits(player), budget % cost);
             assert!(world.placed_design(player).is_some());
             assert_eq!(world.placed_capacity(player), Some(CAPACITY[slot]));
             assert_eq!(world.placed_aa(player), Some(slot != 1));
@@ -151,7 +155,16 @@ fn courier_handoff() -> Result<(), Box<dyn std::error::Error>> {
         assert_eq!(w.tick(), tick);
         for (slot, (&id, left)) in sites.iter().zip(remaining).enumerate() {
             assert_eq!(w.placed_capacity(Player(slot as u8)), Some(CAPACITY[slot]));
-            assert_eq!(w.credits(Player(slot as u8)), 200);
+            let owner = Player(slot as u8);
+            // The human flies a courier. ED starts earning after tick
+            // 300. LC uses its first delivery to buy a hovercraft.
+            let (income, extra) = match slot {
+                0 => (0, 0),
+                1 => (if tick >= 320 { 100 } else { 0 }, 0),
+                _ => (if tick >= 420 { 255 } else { 100 }, 300),
+            };
+            assert_eq!(w.income(owner), income);
+            assert_eq!(w.credits(owner), 200 + income - extra);
             assert_eq!(w.power_enabled(id), slot != 0 || tick >= 320);
             assert_eq!(w.powered(id), w.power_enabled(id));
             assert_eq!(w.courier_queued(id), left != 0);

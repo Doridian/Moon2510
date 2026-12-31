@@ -575,7 +575,10 @@ Each unit of ore earns one credit on delivery to a friendly factory.
 Changing orders keeps the cargo. To resume delivery, order the vehicle to
 harvest again, even if it carried off the last load. Destroyed vehicles lose
 their cargo. Arena bots can order production, scout, attack and fund
-a teammate's launch. They do not order harvesting.
+a teammate's launch. With public factory profiles, bots preserve active
+harvest orders and can send one unarmed ground vehicle to collect ore.
+The worker needs a deposit in sight and a known path back to a ground
+factory. Unarmed couriers and ships cannot serve as workers.
 
 ## Use installed levels
 
@@ -2949,8 +2952,11 @@ separate run of the same orders.
 To check a fortified map with all four players, run
 `python3 -I tests/live_docker.py --towers "$WD"`. The peers load their
 own 700 placements on Aegean Sea, including all three power networks.
-The base archives let LC buy two hovercraft. Change hosts at ticks
+The opening credits pay for two LC hovercraft. Change hosts at ticks
 390 and 690 and check all three factions' products at tick 1,210.
+The test checks all four incomes against their orders and remaining
+balances. LC delivers 2,040 ore, launches seven hovercraft and pays
+for another.
 The test uses the same two local archives as Mare Nectaris.
 
 Run `python3 -I tests/live_docker.py --courier "$WD"` to verify ED

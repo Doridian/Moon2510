@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Public bot harvesting at rules 151
+
+A host bot on a public map with factory profiles can now assign one
+unarmed ground worker to a visible deposit. The planner checks both
+legs through explored terrain and preserves existing harvest orders.
+It uses the ordinary player command. It does not build mines or run
+a faction-specific refinery network. This is the existing skirmish
+rule of one credit per unit delivered to a ground factory. The host
+records the order, so replay clients do not repeat the planning step.
+
 ## Starting vehicle ammunition at rules 151
 
 The [C++ weapon](../src/weapon.cpp#L1658-L1676) spends the configured

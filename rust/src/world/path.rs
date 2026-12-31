@@ -172,6 +172,27 @@ impl World {
         }
     }
 
+    /// Both legs must be reachable through explored ground. Paths
+    /// are reversible, so a worker that can reach both the deposit and
+    /// a factory perimeter can also carry the load back from the deposit.
+    pub(crate) fn ore_route(&self, worker: &Unit, docks: &[Pos]) -> Option<Pos> {
+        let player = worker.player();
+        if self.unknown_ground(player, worker.pos) {
+            return None;
+        }
+        let ore = |at| self.visible(player, at) && self.resources(at) > 0 && self.standable(at);
+        let dock = |at: Pos| docks.iter().any(|&p| at.distance(p) <= 1);
+        let mut blocked = self.obstacle_cells(player, Layer::Surface, false, |_| false, Some(self));
+        self.block_unknown_surface(player, &mut blocked);
+        if !dock(worker.pos) {
+            self.travel_search(worker, &blocked, dock)?;
+        }
+        if ore(worker.pos) {
+            return Some(worker.pos);
+        }
+        self.travel_search(worker, &blocked, ore).map(|(_, at)| at)
+    }
+
     /// Find a route using only occupancy the player can see. Prefer the
     /// mission marker, then the closest reachable unexplored square.
     pub(crate) fn scout(&self, unit: &Unit, marker: Option<Pos>, claimed: &[Pos]) -> Option<Pos> {
