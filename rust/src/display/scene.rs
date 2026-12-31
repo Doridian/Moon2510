@@ -35,7 +35,7 @@ mod grid;
 mod ground;
 mod ground_shadow;
 mod heightfield;
-mod help;
+pub(super) mod help;
 mod hover;
 mod lc;
 mod map_orders;
@@ -1862,7 +1862,12 @@ impl super::App {
                 help::draw_replay(c);
             } else {
                 let world = self.visible_world(state);
-                help::draw(c, world.construction_cost(Building::Tower).is_some());
+                help::draw(
+                    c,
+                    world.construction_cost(Building::Tower).is_some(),
+                    self.help_more,
+                    self.cursor.map(|p| p / c.scale),
+                );
             }
             return;
         }

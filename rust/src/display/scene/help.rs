@@ -4,7 +4,7 @@ use crate::display::interface;
 
 const WIDTH: f32 = 1152.;
 const HEIGHT: f32 = 690.;
-const REPLAY_HEIGHT: f32 = 403.;
+const SINGLE_ROW_HEIGHT: f32 = 403.;
 const CARD_WIDTH: f32 = 364.;
 const CARD_HEIGHT: f32 = 273.;
 const LABEL: f32 = 150.;
@@ -113,6 +113,93 @@ const TOWER_CARDS: [Card; 6] = {
     cards
 };
 
+const MORE: [Card; 6] = [
+    Card {
+        title: "VEHICLES IN VIEW",
+        accent: CYAN,
+        rows: [
+            ("CTRL+A", "All vehicles"),
+            ("CTRL+G", "Ground"),
+            ("CTRL+F", "Aircraft"),
+            ("CTRL+M", "Armed"),
+            ("CTRL+C", "Unarmed"),
+            ("HOLD SHIFT", "Add matches"),
+            ("N / SHIFT+N", "Next / previous"),
+            ("CTRL+HOME", "Center selection"),
+        ],
+    },
+    Card {
+        title: "CAMERA POSITIONS",
+        accent: 0xc7afff,
+        rows: [
+            ("CTRL+ALT+#", "Save view 0-9"),
+            ("ALT+#", "Recall view 0-9"),
+            ("SHIFT+MID", "Drag to rotate"),
+            ("BACKSLASH", "North up"),
+            ("SHIFT+F3", "Earlier combat"),
+            ("R ON SITE", "Show rally"),
+            ("R ON HAUL", "Show source"),
+            ("SHIFT+R", "Show delivery"),
+        ],
+    },
+    Card {
+        title: "DISPLAY",
+        accent: MINT,
+        rows: [
+            ("CTRL+O", "Order markers"),
+            ("L", "Surface / tunnel"),
+            ("F4", "Results"),
+            ("F10", "Models / symbols"),
+            ("F11", "Fullscreen"),
+            ("F12", "PNG screenshot"),
+            ("WHEEL", "Zoom at pointer"),
+            ("PINCH", "Zoom at pointer"),
+        ],
+    },
+    Card {
+        title: "MATCH MENU",
+        accent: GOLD,
+        rows: [
+            ("TAB", "Next tab"),
+            ("SHIFT+TAB", "Previous tab"),
+            ("PGUP / PGDN", "Change page"),
+            ("WHEEL", "Page over list"),
+            ("CLICK ROW", "Find unit"),
+            ("O", "Options"),
+            ("END", "Leave prompt"),
+            ("ESC", "Back to game"),
+        ],
+    },
+    Card {
+        title: "SELECTION PANEL",
+        accent: CYAN,
+        rows: [
+            ("CLICK UNIT", "Select one"),
+            ("SHIFT+LMB", "Remove member"),
+            ("PREV / NEXT", "Page members"),
+            ("HOLD CTRL", "Show all groups"),
+            ("CTRL+LMB", "Assign group"),
+            ("LMB GROUP", "Recall group"),
+            ("SHIFT+LMB", "Add group"),
+            ("SLASH", "Diagnostic HUD"),
+        ],
+    },
+    Card {
+        title: "PRODUCTION PANEL",
+        accent: MINT,
+        rows: [
+            ("PRODUCTION", "Find queues"),
+            ("HOVER COST", "Check purchase"),
+            ("RMB ON B", "Refund unit"),
+            ("RMB ON C", "Refund courier"),
+            ("HOVER ALT", "Compare design"),
+            ("HOVER CASH", "Planned balance"),
+            ("SHIFT+G", "Gift amount"),
+            ("G", "Give credits"),
+        ],
+    },
+];
+
 const REPLAY_CARDS: [Card; 3] = [
     Card {
         title: "PLAYBACK & REVIEW",
@@ -204,7 +291,7 @@ fn panel(c: &mut Canvas, height: f32, title: &str, subtitle: &str, cards: &[Card
     let y = (c.h - height) * 0.5;
     if c.interface.is_some() {
         interface::frame(c, 0, 0, [x, y, WIDTH, height]);
-        let head = [x + 18., y + 10., WIDTH - 346., 36.];
+        let head = [x + 18., y + 10., WIDTH - 590., 36.];
         interface::frame(c, 23, 0, head);
         interface::heading(c, head, title, GOLD);
         interface::button(
@@ -246,12 +333,12 @@ fn rotation_help(c: &mut Canvas, x: f32, top: f32) {
 pub(super) fn draw_replay(c: &mut Canvas) {
     let [x, y] = panel(
         c,
-        REPLAY_HEIGHT,
+        SINGLE_ROW_HEIGHT,
         "REPLAY CONTROLS",
         "20 ticks per second   /   5 ticks per turn   /   Up to 8 earlier turns",
         &REPLAY_CARDS,
     );
-    let top = y + REPLAY_HEIGHT - 24.;
+    let top = y + SINGLE_ROW_HEIGHT - 24.;
     c.text(x + 20., top, "IN REVIEW", TEXT_SIZE, GOLD);
     c.text(
         x + 150.,
@@ -263,18 +350,67 @@ pub(super) fn draw_replay(c: &mut Canvas) {
     rotation_help(c, x, top);
 }
 
-pub(super) fn draw(c: &mut Canvas, tower: bool) {
-    let subtitle = if c.interface.is_some() {
+fn height(c: &Canvas, more: bool) -> f32 {
+    if more && c.interface.is_none() {
+        SINGLE_ROW_HEIGHT
+    } else {
+        HEIGHT
+    }
+}
+
+fn page_button(c: &Canvas, more: bool) -> [f32; 4] {
+    [
+        (c.w + WIDTH) * 0.5 - 558.,
+        (c.h - height(c, more)) * 0.5 + 10.,
+        232.,
+        36.,
+    ]
+}
+
+pub(in crate::display) fn page_hit(c: &Canvas, more: bool, cursor: [f32; 2]) -> bool {
+    interface::inside(page_button(c, more), cursor)
+}
+
+pub(super) fn draw(c: &mut Canvas, tower: bool, more: bool, cursor: [f32; 2]) {
+    let subtitle = if more && c.interface.is_some() {
+        "The bottom row covers the installed interface. Camera slots remember position, zoom and rotation on each layer."
+    } else if more {
+        "Save position, zoom and rotation per layer. Filters select your vehicles in view."
+    } else if c.interface.is_some() {
         "MENU lists units. N / Shift+N cycles vehicles. Ctrl+Home centers. Backslash resets north. Slash toggles HUD. F4 shows results."
     } else {
         "Groups override 8 AA, 9 aircraft, 0 ships. F10 models/symbols, F11 fullscreen, F12 PNG."
     };
+    let compact = more && c.interface.is_none();
     let [x, y] = panel(
         c,
-        HEIGHT,
-        "SKIRMISH SHORTCUTS",
+        height(c, more),
+        if more {
+            "MORE SHORTCUTS"
+        } else {
+            "SKIRMISH SHORTCUTS"
+        },
         subtitle,
-        if tower { &TOWER_CARDS } else { &CARDS },
+        if compact {
+            &MORE[..3]
+        } else if more {
+            &MORE
+        } else if tower {
+            &TOWER_CARDS
+        } else {
+            &CARDS
+        },
+    );
+    interface::button(
+        c,
+        page_button(c, more),
+        cursor,
+        if more {
+            "TAB   BASICS"
+        } else {
+            "TAB   MORE CONTROLS"
+        },
+        false,
     );
     if c.interface.is_some() {
         for (i, (first, second)) in [
@@ -300,6 +436,7 @@ pub(super) fn draw(c: &mut Canvas, tower: bool) {
         }
         return;
     }
+    let y = y + height(c, more) - HEIGHT;
     c.text(x + 20., y + 655., "J", TEXT_SIZE, MINT);
     c.text(
         x + 68.,
@@ -327,8 +464,46 @@ mod tests {
     use super::*;
 
     #[test]
+    fn both_pages_consume_tab_and_scaled_clicks_without_submitting() -> crate::Result<()> {
+        use crate::display::{ElementState, KeyCode, PhysicalSize, tests::client};
+        for size in [
+            PhysicalSize::new(600, 370),
+            PhysicalSize::new(2560, 1080),
+            PhysicalSize::new(900, 1400),
+        ] {
+            let mut app = client();
+            let c = Canvas::new(size.width, size.height);
+            app.key(KeyCode::KeyW)?;
+            let before = app.state.as_ref().unwrap().game.save();
+            let orders = app.inputs.clone();
+            app.key(KeyCode::F1)?;
+            for more in [false, true] {
+                let [x, y, w, h] = page_button(&c, more);
+                app.cursor = [x + w * 0.5, y + h * 0.5].map(|p| p * c.scale);
+                app.select_button(size, ElementState::Pressed)?;
+                app.select_button(size, ElementState::Released)?;
+                assert!(app.help_open && app.help_more != more);
+            }
+            app.keyboard_action(KeyCode::Tab, size)?;
+            assert!(app.help_open && app.help_more && !app.running);
+            app.key(KeyCode::Enter)?;
+            app.key(KeyCode::Escape)?;
+            app.key(KeyCode::F1)?;
+            assert!(app.help_open && !app.help_more && !app.running);
+            assert_eq!(orders, app.inputs);
+            assert_eq!(before, app.state.as_ref().unwrap().game.save());
+        }
+        Ok(())
+    }
+
+    #[test]
     fn labels_fit_without_shrinking_the_type() {
-        for group in CARDS.iter().chain(&TOWER_CARDS).chain(&REPLAY_CARDS) {
+        for group in CARDS
+            .iter()
+            .chain(&TOWER_CARDS)
+            .chain(&MORE)
+            .chain(&REPLAY_CARDS)
+        {
             assert!(15. + 9. * 1.65 * group.title.len() as f32 <= CARD_WIDTH - 12.);
             for (key, label) in group.rows {
                 assert!(
@@ -345,9 +520,10 @@ mod tests {
 
     #[test]
     fn overlay_fits_scaled_wide_and_tall_views_and_preserves_the_frame() {
-        check_bounds(|c| draw(c, false), HEIGHT);
-        check_bounds(|c| draw(c, true), HEIGHT);
-        check_bounds(draw_replay, REPLAY_HEIGHT);
+        check_bounds(|c| draw(c, false, false, [f32::NAN; 2]), HEIGHT);
+        check_bounds(|c| draw(c, true, false, [f32::NAN; 2]), HEIGHT);
+        check_bounds(|c| draw(c, true, true, [f32::NAN; 2]), SINGLE_ROW_HEIGHT);
+        check_bounds(draw_replay, SINGLE_ROW_HEIGHT);
     }
 
     fn check_bounds(render: fn(&mut Canvas), panel_height: f32) {

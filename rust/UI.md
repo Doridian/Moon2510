@@ -103,6 +103,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   refund. Test a remote plant shutdown and restart before advancing.
 - [x] **Explain the bottom bar.** [Hover hints](src/display/interface/strip_hints.rs)
   follow the current map, panel, speed and replay controls.
+- [x] **Page through F1.** Test Tab and the page button at different
+  scales, with orders pending. Check all three installed skins and
+  the shorter fallback page. Try the Views shortcuts in the menu.
 - [x] **Inspect a harvest route.** Try R and Shift+R with a queued
   order, undo it and check both actions again. Disable the chosen
   refinery and verify that the loaded carrier's line follows power.

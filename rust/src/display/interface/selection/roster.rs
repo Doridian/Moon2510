@@ -74,12 +74,23 @@ impl App {
     }
 
     pub(in crate::display) fn roster_key(&mut self, key: crate::display::KeyCode) -> bool {
-        use crate::display::KeyCode::*;
+        use crate::display::KeyCode;
         if self.selection_frame().is_none() {
             return false;
         }
+        // The menu captures digits before the battlefield shortcuts. Only
+        // its Views page offers Alt+1 through Alt+0, in that order.
+        if self.dock.roster.tab == Tab::Views
+            && self.show_range
+            && let Some(digit) = crate::display::groups::DIGITS
+                .iter()
+                .position(|&k| k == key)
+        {
+            self.roster_view((digit + 9) % 10, self.assign_group);
+            return true;
+        }
         match key {
-            Tab => {
+            KeyCode::Tab => {
                 let n = TABS.len();
                 let current = TABS
                     .iter()
@@ -91,7 +102,7 @@ impl App {
                     index: 0,
                 };
             }
-            PageUp | PageDown => self.page_roster(key == PageUp),
+            KeyCode::PageUp | KeyCode::PageDown => self.page_roster(key == KeyCode::PageUp),
             _ => return false,
         }
         self.roster_wheel = Default::default();
@@ -152,6 +163,13 @@ impl App {
         self.center_selection()
     }
 
+    fn roster_view(&mut self, slot: usize, save: bool) {
+        self.camera_view(slot, save);
+        if !save && self.saved_views().get(slot).is_some_and(Option::is_some) {
+            self.close_menu();
+        }
+    }
+
     pub(in crate::display::interface) fn roster_action(&mut self, action: Browse) -> Result<()> {
         match action {
             Browse::Page(page) => {
@@ -162,12 +180,7 @@ impl App {
                 self.roster_select(id)?;
                 self.close_menu();
             }
-            Browse::View { slot, save } => {
-                self.camera_view(slot, save);
-                if !save {
-                    self.close_menu();
-                }
-            }
+            Browse::View { slot, save } => self.roster_view(slot, save),
             Browse::Stay => {}
         }
         Ok(())
@@ -455,6 +468,69 @@ mod tests {
             assert_eq!(app.inputs, inputs);
             assert!(app.dock.menu);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn views_tab_shortcuts_keep_orders_and_groups_and_close_only_on_recall() -> Result<()> {
+        let (mut app, units, _, _) = army()?;
+        let size = crate::display::PhysicalSize::new(1200, 740);
+        app.groups[1] = [units[1]].into();
+        app.groups[0] = [units[2]].into();
+        let groups = app.groups.clone();
+        let selected = app.selected.clone();
+        let inputs = app.inputs.clone();
+        let before = app.state.as_ref().unwrap().game.save();
+        app.dock.menu = true;
+        app.shift = true;
+        app.keyboard_action(KeyCode::Tab, size)?;
+        app.shift = false;
+        assert_eq!(app.dock.roster.tab, Tab::Views);
+        app.show_range = true;
+        for (key, slot) in [(KeyCode::Digit1, 0), (KeyCode::Digit0, 9)] {
+            app.dock.menu = true;
+            let focus = [10. + slot as f32, 9.];
+            app.camera.focus = focus;
+            app.keyboard_action(key, size)?;
+            assert!(app.dock.menu && app.saved_views()[slot].is_none());
+            assert_eq!(app.camera.focus, focus);
+            app.assign_group = true;
+            app.keyboard_action(key, size)?;
+            assert_eq!(app.saved_views()[slot].unwrap().focus, focus);
+            assert!(app.dock.menu);
+            app.camera.focus = [26., 12.];
+            app.assign_group = false;
+            app.keyboard_action(key, size)?;
+            assert!(!app.dock.menu);
+            assert_eq!(app.camera.focus, focus);
+        }
+        assert_eq!(app.groups, groups);
+        assert_eq!(app.inputs, inputs);
+        assert_eq!(app.selected, selected);
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn view_chords_stay_in_the_manual_views_tab_while_the_menu_is_open() -> Result<()> {
+        let (mut app, _, _, _) = army()?;
+        let size = crate::display::PhysicalSize::new(1200, 740);
+        app.dock.menu = true;
+        app.assign_group = true;
+        app.show_range = true;
+        app.keyboard_action(KeyCode::Digit1, size)?;
+        assert!(app.saved_views()[0].is_none());
+        app.dock.roster.tab = Tab::Views;
+        app.show_range = false;
+        app.keyboard_action(KeyCode::Digit1, size)?;
+        assert!(app.saved_views()[0].is_none());
+        app.show_range = true;
+        app.state.as_mut().unwrap().auto = true;
+        app.keyboard_action(KeyCode::Digit1, size)?;
+        assert!(app.saved_views()[0].is_none());
+        assert!(app.groups[1].is_empty() && app.dock.menu);
         Ok(())
     }
 

@@ -117,7 +117,7 @@ impl Dock {
     }
 }
 
-fn inside([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
+pub(super) fn inside([x, y, w, h]: [f32; 4], [u, v]: [f32; 2]) -> bool {
     (x..x + w).contains(&u) && (y..y + h).contains(&v)
 }
 

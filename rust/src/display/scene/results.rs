@@ -375,9 +375,11 @@ mod tests {
                     );
                     c.vertices.clear();
                 };
-                crate::display::scene::help::draw(&mut c, true);
-                assert!(c.vertices[..6].iter().all(|v| v.color[3] == 0.74));
-                check(&mut c);
+                for more in [false, true] {
+                    crate::display::scene::help::draw(&mut c, true, more, [f32::NAN; 2]);
+                    assert!(c.vertices[..6].iter().all(|v| v.color[3] == 0.74));
+                    check(&mut c);
+                }
                 for page in [Page::Table, Page::Forces, Page::Economy] {
                     draw(&mut c, &world, Player(15), &rows, page, [f32::NAN; 2]);
                     check(&mut c);

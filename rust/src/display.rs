@@ -225,6 +225,7 @@ struct App {
     shift: bool,
     show_range: bool,
     help_open: bool,
+    help_more: bool,
     inspecting_tick: bool,
     review_back: usize,
     drag_start: Option<[f32; 2]>,
@@ -330,6 +331,7 @@ impl App {
             shift: false,
             show_range: false,
             help_open: false,
+            help_more: false,
             inspecting_tick: false,
             review_back: 0,
             drag_start: None,
@@ -643,7 +645,14 @@ impl App {
         self.configure_dock(&mut c);
         let cursor = self.cursor.map(|p| p / c.scale);
         if self.help_open {
-            self.help_open = false;
+            if button == MouseButton::Left
+                && !self.watching()
+                && scene::help::page_hit(&c, self.help_more, cursor)
+            {
+                self.help_more = !self.help_more;
+            } else {
+                self.help_open = false;
+            }
             return Ok(());
         }
         if !self.results_hidden
@@ -1095,6 +1104,8 @@ impl App {
         if self.help_open {
             if matches!(key, KeyCode::Escape | KeyCode::F1) {
                 self.help_open = false;
+            } else if key == KeyCode::Tab && !self.watching() {
+                self.help_more = !self.help_more;
             }
             return Ok(());
         }
@@ -1140,6 +1151,7 @@ impl App {
             && (self.watching() || (!state.auto && !state.finished() && state.playback.is_none()))
         {
             self.help_open = true;
+            self.help_more = false;
             self.drag_start = None;
             self.panning_map = false;
             // A help panel must never block another player's turn.
@@ -2174,11 +2186,9 @@ impl ApplicationHandler for App {
             }
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
+                button,
                 ..
-            } if self.help_open => {
-                self.help_open = false;
-                Ok(())
-            }
+            } if self.help_open => self.click(size, button),
             WindowEvent::MouseInput {
                 button: MouseButton::Middle,
                 state,

@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Shortcut guide at rules 153
+
+Rust lists its own bindings in the F1 overlay. Tab changes the page
+while the guide is open. A local match stays paused after closing it.
+Network turns can still arrive. Saving a camera slot in Menu → Views
+leaves the menu open. Recalling an occupied slot closes it.
+
 ## Transport camera at rules 153
 
 [C++ transport controls](../src/gamekeys.cpp#L549) look through the

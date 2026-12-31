@@ -217,7 +217,7 @@ impl App {
         let Some(state) = &self.state else { return };
         let world = self.visible_world(state);
         let (c, before, cursor) = self.pointer(size, world);
-        if before.over_minimap(cursor) || c.dock.is_some() && !before.on_board(&c, cursor) {
+        if !before.on_board(&c, cursor) {
             return;
         }
         let zoom = self.camera.scaled(1.14f32.powf(dy));
@@ -629,6 +629,60 @@ mod tests {
         assert_eq!(app.inputs, inputs);
         assert_eq!(app.state.as_ref().unwrap().game.save(), saved);
         Ok(())
+    }
+
+    #[test]
+    fn wheel_and_pinch_skip_fallback_hud_but_focus_keys_still_zoom() -> crate::Result<()> {
+        let size = PhysicalSize::new(2400, 1480);
+        for perspective in [false, true] {
+            let mut app = open();
+            app.camera.perspective = perspective;
+            let focus = app.camera.focus;
+            for y in [40., 1440.] {
+                app.cursor = [1200., y];
+                app.wheel_zoom(
+                    size,
+                    MouseScrollDelta::LineDelta(0., 1.),
+                    TouchPhase::Moved,
+                    2.,
+                );
+                assert_eq!(app.camera.zoom, 1.);
+                app.scroll(size, -0.5);
+                assert_eq!(app.camera.zoom, 1.);
+                app.key(KeyCode::Equal)?;
+                assert_eq!(app.camera.zoom, 1.25);
+                app.key(KeyCode::Minus)?;
+                assert_eq!(app.camera.zoom, 1.);
+                assert_eq!(app.camera.focus, focus);
+            }
+            app.cursor = [1200., 740.];
+            let before = coords(&app, size);
+            app.scroll(size, 1.);
+            assert!(app.camera.zoom > 1.);
+            close(coords(&app, size), before);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn hiding_replay_hud_releases_both_bars_for_pointer_zoom() -> crate::Result<()> {
+        crate::display::watch_test::replay("hud-zoom", |mut app, _| {
+            let size = PhysicalSize::new(1200, 740);
+            app.camera.perspective = true;
+            app.camera.focus = [24., 8.];
+            for y in [20., 720.] {
+                app.cursor = [600., y];
+                let zoom = app.camera.zoom;
+                app.scroll(size, 1.);
+                assert_eq!(app.camera.zoom, zoom);
+                app.key(KeyCode::KeyH)?;
+                assert!(app.replay_clean());
+                app.scroll(size, 1.);
+                assert!(app.camera.zoom > zoom);
+                app.key(KeyCode::KeyH)?;
+            }
+            Ok(())
+        })
     }
 
     #[test]

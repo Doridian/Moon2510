@@ -570,7 +570,7 @@ display effects and stay out of saves and tick checksums.
 | F2 in skirmishes | Follow one selected vehicle. Press again to release it or pan to take control. |
 | F3 in skirmishes | Center on the most recent visible shot marked by a coral pulse on the minimap. |
 | Shift+F3 | Step back through the last three distinct combat alerts still in sight. |
-| F1 in manual skirmishes | Open the shortcut guide. Close with F1, Escape or a click. Local games pause and stay paused. Network turns continue. |
+| F1 in manual skirmishes | Open the shortcut guide. Use Tab or click More Controls to change pages. Close with F1, Escape or a click outside the page button. Local games pause and stay paused. Network turns continue. |
 | F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
 | F7 or Save As | Pause a local skirmish and name the confirmed turn. Enter saves, Escape cancels. |
 | F7 or click Export | Export a recovery file after a network skirmish stops unexpectedly |
@@ -581,7 +581,7 @@ display effects and stay out of saves and tick checksums.
 | Home | Recenter on your side or follow the mission vehicle in a demo |
 | Menu → Views | Save, replace or visit ten camera positions per layer in a manual skirmish. These stay local to this window. |
 | Ctrl + Alt + 1–9 or 0 | Save position, zoom and orientation. Command + Option also works on macOS. |
-| Alt + 1–9 or 0 | Recall a view on the current layer. Control groups are unchanged. |
+| Alt + 1–9 or 0 | Recall a view on the current layer. Save and recall also work in Menu → Views. Control groups are unchanged. |
 | `[` or `]` | Recall view 1 or 2. Hold Ctrl or Command to save. In replays, switch players. |
 | Arrow keys or middle drag | Pan the board |
 | Shift + middle drag | Rotate the surface in perspective view |

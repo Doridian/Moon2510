@@ -84,6 +84,15 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Skirmish controls at rules 153
+
+F1 then Tab shows vehicle filters, camera slots and transport controls.
+Installed interfaces also show the three menu and panel cards. The
+Views tab accepts the same shortcuts as the map. Wheel and pinch
+events over the fallback HUD no longer zoom the board. All 34 focused
+tests, the installed help and results check on EDsolid, UCSsolid and
+LC, and strict Clippy passed. Replay has its own single page.
+
 ### Harvest routes at rules 153
 
 R and Shift+R inspect a single collector's source and delivery site.

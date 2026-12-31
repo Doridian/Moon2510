@@ -259,6 +259,8 @@ fn clean_replay_disables_hidden_controls_but_keeps_camera_and_review_keys() -> R
         assert!(app.running);
         app.key(KeyCode::F1)?;
         assert!(app.help_open && !frame(&app).no_hud);
+        app.key(KeyCode::Tab)?;
+        assert!(app.help_open && !app.help_more);
         assert!(app.inspecting_tick && !app.running);
         app.present(app.next + Duration::from_secs(2))?;
         assert_eq!(app.visible_world(app.state.as_ref().unwrap()).tick(), 2);
