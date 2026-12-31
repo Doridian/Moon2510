@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Choosing a team gift at rules 153
+
+The [C++ gift dialog](../src/allies.cpp#L737) offers four amounts.
+Rust keeps its 100-credit default and adds the larger choices on
+Shift+G. G sends up to the current preset, accounting for purchases
+and refunds already planned. Presets are local interface state.
+
 ## Shared-save terrain sources at rules 153
 
 Rust's command-line guest now follows the multiplayer form when the

@@ -88,7 +88,7 @@ const CARDS: [Card; 6] = [
             ("V / X", "Auto / cancel"),
             ("U", "Pause all queues"),
             ("RMB", "Set rally point"),
-            ("T / G", "Pick ally / give"),
+            ("T/G/SHIFT+G", "Ally/give/amount"),
         ],
     },
     Card {

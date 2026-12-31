@@ -441,13 +441,13 @@ impl App {
         if let Some(gift) = self.gift(state) {
             // Keep the recipient next to the actual transfer amount even
             // when there is just one ally and cycling is unnecessary.
-            grid.set(
-                6,
-                KeyG,
-                format!("G TO P{} +{}", gift.to.0, gift.amount()),
-                false,
-            )
-            .block_if(gift.amount() == 0, "No credits available to send.");
+            let label = if self.shift {
+                format!("G SET {}", gift.next_amount())
+            } else {
+                format!("G TO P{} +{}", gift.to.0, gift.amount())
+            };
+            grid.set(6, KeyG, label, false)
+                .block_if(gift.amount() == 0, "No credits available to send.");
             if gift.next != gift.to {
                 grid.set(7, KeyT, format!("T TO P{} >", gift.to.0), false);
             }
@@ -476,19 +476,10 @@ impl App {
                 choice.refund = None;
                 let sends_order = matches!(
                     choice.key,
-                    KeyB | KeyC
-                        | KeyD
-                        | KeyG
-                        | KeyJ
-                        | KeyO
-                        | KeyS
-                        | KeyU
-                        | KeyV
-                        | KeyW
-                        | KeyX
-                        | KeyY
-                ) || (scene::build_key(world, choice.key).is_some()
-                    && !(choice.key == KeyR && self.selected_rally().is_some()));
+                    KeyB | KeyC | KeyD | KeyJ | KeyO | KeyS | KeyU | KeyV | KeyW | KeyX | KeyY
+                ) || (choice.key == KeyG && !self.shift)
+                    || (scene::build_key(world, choice.key).is_some()
+                        && !(choice.key == KeyR && self.selected_rally().is_some()));
                 choice.block_if(
                     sends_order,
                     "Order limit reached. Undo or advance the turn.",
@@ -1074,6 +1065,26 @@ mod tests {
         );
         app.key(Backspace)?;
         assert!(app.inputs.is_empty());
+        let tip = |app: &App| {
+            let state = app.state.as_ref().unwrap();
+            let grid = app.dock_grid(state);
+            tooltip::explain(app, state, grid.0[6].as_ref().unwrap()).unwrap()
+        };
+        assert!(tip(&app)[1].contains("Shift+G"));
+        app.shift = true;
+        assert!(tip(&app)[0].contains("Set the gift to 500"));
+        click(&mut app, 6, KeyG)?;
+        assert!(app.inputs.is_empty() && app.undo.is_empty());
+        app.shift = false;
+        assert!(tip(&app)[0].contains("Send 500 credits to teammate P3"));
+        click(&mut app, 6, KeyG)?;
+        assert_eq!(
+            app.inputs,
+            [Command::Give {
+                to: Player(3),
+                amount: 500
+            }]
+        );
         Ok(())
     }
 

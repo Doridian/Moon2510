@@ -79,6 +79,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Variable team gifts at rules 153
+
+The [team gift controls](src/display/scene/gifts.rs) share the same
+available balance as the dock and top bar. Cycling the amount never
+sends an order. Tests cover both click targets, several recipients,
+the affordability limit and undo, with Ctrl+G still selecting ground
+vehicles. No simulation or network format change.
+
 ### Shared saves with different terrain sources at rules 153
 
 The [CLI guest](src/host_settings.rs) now accepts a loose terrain file

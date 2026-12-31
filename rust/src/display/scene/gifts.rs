@@ -8,6 +8,16 @@ use moon2510::world::{Command, Player, World};
 
 const RECIPIENT: [f32; 4] = [535., 3., 110., 29.];
 const GIVE: [f32; 4] = [650., 3., 132., 29.];
+pub(in crate::display) const DEFAULT_AMOUNT: u32 = 100;
+
+// Keep the small skirmish gift as the first option, then cycle the four
+// GiftDialog amounts from src/allies.cpp while the wallet can afford them.
+fn next_preset(current: u32, available: u32) -> u32 {
+    [500, 1000, 2000, 5000]
+        .into_iter()
+        .find(|&n| n > current && n <= available)
+        .unwrap_or(DEFAULT_AMOUNT)
+}
 
 pub(in crate::display) fn button([x, y]: [f32; 2]) -> Option<KeyCode> {
     [(RECIPIENT, KeyCode::KeyT), (GIVE, KeyCode::KeyG)]
@@ -22,11 +32,17 @@ pub(in crate::display) struct Gift {
     pub(in crate::display) next: Player,
     available: u32,
     queued: u32,
+    preset: u32,
+    cycling: bool,
 }
 
 impl Gift {
     pub(in crate::display) fn amount(&self) -> u32 {
-        self.available.min(100)
+        self.available.min(self.preset)
+    }
+
+    pub(in crate::display) fn next_amount(&self) -> u32 {
+        self.available.min(next_preset(self.preset, self.available))
     }
 
     pub(super) fn draw(
@@ -54,10 +70,18 @@ impl Gift {
         } else {
             format!("T TO P{} >", self.to.0)
         };
-        let send = if self.available == 0 {
-            "NO CREDITS".into()
+        let (action, hint) = if self.available == 0 {
+            ("NO CREDITS".into(), "0CR FREE".into())
+        } else if self.cycling {
+            (
+                format!("G SET {}CR", self.next_amount()),
+                format!("{}CR NOW", self.amount()),
+            )
         } else {
-            format!("G GIVE {}CR", self.amount())
+            (
+                format!("G GIVE {}CR", self.amount()),
+                format!("{} FREE  SHIFT+G", self.available),
+            )
         };
         for ([x, y, w, h], label, detail, color) in [
             (
@@ -68,8 +92,8 @@ impl Gift {
             ),
             (
                 GIVE,
-                send,
-                format!("{}CR FREE", self.available),
+                action,
+                hint,
                 if self.available == 0 { MUTED } else { GOLD },
             ),
         ] {
@@ -109,6 +133,8 @@ impl App {
             next,
             available: self.available(w, state.player),
             queued,
+            preset: self.gift_preset,
+            cycling: self.shift,
         })
     }
 
@@ -124,6 +150,13 @@ impl App {
         match key {
             KeyCode::KeyT => self.gift_to = Some(gift.next),
             KeyCode::KeyG if gift.available == 0 => return Err("No unallocated credits".into()),
+            KeyCode::KeyG if gift.cycling => {
+                self.gift_preset = next_preset(gift.preset, gift.available);
+                self.notice = Some(format!(
+                    "GIFT SET TO {} CR   RELEASE SHIFT AND PRESS G TO SEND",
+                    gift.next_amount()
+                ));
+            }
             KeyCode::KeyG => self.queue(&[Command::Give {
                 to: gift.to,
                 amount: gift.amount(),
@@ -150,6 +183,68 @@ mod tests {
 
     fn panel(app: &App) -> Gift {
         app.gift(app.state.as_ref().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn gift_presets_wrap_at_the_wallet_and_the_original_maximum() {
+        let mut amount = DEFAULT_AMOUNT;
+        for expected in [500, 1000, 2000, 5000, 100] {
+            amount = next_preset(amount, u32::MAX);
+            assert_eq!(amount, expected);
+        }
+        assert_eq!(next_preset(100, 500), 500);
+        assert_eq!(next_preset(100, 499), 100);
+        assert_eq!(next_preset(1000, 1380), 100);
+    }
+
+    #[test]
+    fn shift_cycles_without_spending_and_gifts_clamp_after_a_purchase() -> Result<()> {
+        let mut app = builders()?;
+        let size = PhysicalSize::new(1200, 740);
+        let before = app.state.as_ref().unwrap().game.save();
+        let unit = app.single().unwrap();
+        let building = Building::Base;
+        app.choose_building(building)?;
+        let at = app.sites(app.state.as_ref().unwrap())[0];
+        let build = Command::Construct { unit, at, building };
+        app.queue(&[build])?;
+        app.placing = None;
+        app.shift = true;
+        app.keyboard_action(KeyCode::KeyG, size)?;
+        assert_eq!(panel(&app).amount(), 500);
+        let [x, y, w, h] = GIVE;
+        app.cursor = [x + w / 2., y + h / 2.];
+        app.click(size, MouseButton::Left)?;
+        assert_eq!(panel(&app).amount(), 1000);
+        assert_eq!(panel(&app).next_amount(), 100);
+        assert_eq!(app.inputs, [build]);
+        assert_eq!(app.undo.len(), 1);
+        app.shift = false;
+        app.key(KeyCode::KeyT)?;
+        app.key(KeyCode::KeyG)?;
+        assert_eq!(panel(&app).amount(), 380);
+        app.key(KeyCode::KeyG)?;
+        assert_eq!(
+            app.inputs,
+            [
+                build,
+                Command::Give {
+                    to: Player(3),
+                    amount: 1000
+                },
+                Command::Give {
+                    to: Player(3),
+                    amount: 380
+                },
+            ]
+        );
+        assert_eq!(panel(&app).available, 0);
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(panel(&app).amount(), 380);
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(panel(&app).amount(), 1000);
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        Ok(())
     }
 
     #[test]
@@ -254,6 +349,13 @@ mod tests {
         state.game = crate::terminal::team_fixture()?;
         let mut app = App::new(state);
         assert_eq!(panel(&app).next, Player(1));
+        app.assign_group = true;
+        app.shift = true;
+        app.keyboard_action(KeyCode::KeyG, PhysicalSize::new(1200, 740))?;
+        assert_eq!(panel(&app).amount(), DEFAULT_AMOUNT);
+        assert!(app.inputs.is_empty());
+        app.assign_group = false;
+        app.shift = false;
         app.key(KeyCode::KeyG)?;
         assert_eq!(panel(&app).available, 400);
         app.state.as_mut().unwrap().auto = true;

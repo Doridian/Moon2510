@@ -173,11 +173,17 @@ fn describe(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
         KeyG => {
             let gift = app.gift(state)?;
             let amount = gift.amount();
+            if app.shift {
+                return Some(lines(
+                    format!("Set the gift to {} credits.", gift.next_amount()),
+                    format!("Current amount is {amount}. This sends no credits."),
+                ));
+            }
             let available = app.available(world, state.player);
             lines(
                 format!("Send {amount} credits to teammate P{}.", gift.to.0),
                 format!(
-                    "You will have {} credits left.",
+                    "{} credits left. Shift+G changes the amount.",
                     available.saturating_sub(amount)
                 ),
             )
@@ -186,7 +192,10 @@ fn describe(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
             let gift = app.gift(state)?;
             lines(
                 format!("Change recipient from P{} to P{}.", gift.to.0, gift.next.0),
-                "G sends up to 100 credits to the selected ally.",
+                format!(
+                    "G sends {} credits. Shift+G changes the amount.",
+                    gift.amount()
+                ),
             )
         }
         KeyO => {

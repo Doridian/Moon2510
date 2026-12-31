@@ -2822,7 +2822,11 @@ A lower slot can fund a higher slot's purchase on the same turn. An
 earlier failed purchase will not retry after a later gift.
 
 In the tactical view, click the recipient or press **T** to cycle allies.
-Click **GIVE** or press **G** to queue up to 100 credits at a time.
+Click **GIVE** or press **G** to queue a gift. The default is 100 credits.
+Use **Shift+G** or Shift-click the button to cycle through affordable
+amounts of 100, 500, 1,000, 2,000 and 5,000 credits. Cycling spends
+nothing. Release Shift to send with G. The gift is capped at the
+credits left after your earlier orders.
 **Backspace** undoes the last pending order. The header shows the total
 queued for that ally and how much of your current balance is still free.
 
