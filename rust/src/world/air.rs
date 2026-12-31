@@ -95,7 +95,7 @@ impl Unit {
     /// visibility and the presence of a target.
     pub fn anti_air_reaches(&self, at: Pos) -> bool {
         self.anti_air()
-            .is_some_and(|w| w.range.includes(self.pos, at))
+            .is_some_and(|w| w.range.includes(self.closest_tile(at), at))
     }
 
     pub fn anti_air_range(&self) -> Option<u16> {
@@ -198,7 +198,7 @@ impl World {
         let mut guns = 0u16;
         let mut producer = false;
         for u in self.units() {
-            if u.electronics_permanent() {
+            if u.electronics_permanent() || u.lc_guns() != 0 && !self.can_power_lc_tower(u) {
                 continue;
             }
             if u.can_attack_ground() && !u.ion_weapon() {

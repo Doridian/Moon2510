@@ -616,15 +616,34 @@ impl Headings {
                     && seen(world, viewer, layer, to)
                     && !stacks.contains(&from)
             })
-            .map(|(id, from, to, _)| (id, bearing(from, to)))
+            .map(|(id, from, to, _)| {
+                // LC defenses fire from the nearest occupied cell. A fully
+                // visible model turns about the center of its foundation.
+                let angle = if let Some(unit) = world.unit(id)
+                    && unit.lc_kind() == Some(0)
+                    && unit.occupies(from)
+                    && super::scene::partial_contact(world, viewer, unit).is_none()
+                    && !unit.tiles().any(|tile| stacks.contains(&tile))
+                {
+                    let ([x, y], _) = super::scene::symbol(unit);
+                    ((f32::from(to.x) + 0.5 - x) * SIN).atan2(y - f32::from(to.y) - 0.5)
+                } else {
+                    bearing(from, to)
+                };
+                (id, angle)
+            })
             .collect();
         // A visible rocket can be much slower than one tile per tick.
         // Take its direction from actual motion, without reading an
         // opponent's order or turning another unit stacked at the origin.
         let mut departures = BTreeMap::new();
         for (id, segment) in world.visible_departures(viewer, layer) {
+            let from = segment.previous.tile;
             if let Some(pose) = self.units.get(&id)
-                && pose.pos == segment.previous.tile
+                && (pose.pos == from
+                    || world
+                        .unit(id)
+                        .is_some_and(|u| u.lc_kind() == Some(0) && u.occupies(from)))
                 && tracked(segment)
             {
                 let [x, y] = segment.current.fraction;
@@ -632,8 +651,8 @@ impl Headings {
                     f32::from(b) - f32::from(a) + f32::from(f) / 65536. - 0.5
                 };
                 let to = segment.current.tile;
-                let dx = delta(pose.pos.x, to.x, x);
-                let dy = delta(pose.pos.y, to.y, y);
+                let dx = delta(from.x, to.x, x);
+                let dy = delta(from.y, to.y, y);
                 departures.insert(id, (dx * SIN).atan2(-dy));
             }
         }
@@ -682,6 +701,7 @@ impl Headings {
                     bearing(pos, to)
                 } else if layer == Layer::Surface
                     && (u.building() == Some(Building::Tower)
+                        || u.lc_kind().is_some()
                         || world.tick() == 0 && u.building().is_none())
                     && let Some(&angle) = models.and_then(|m| m.opening.get(&u.id()))
                 {

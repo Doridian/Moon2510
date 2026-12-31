@@ -222,7 +222,8 @@ impl World {
             if target.building().is_none() {
                 return true;
             }
-            if !tower.reaches_target_from(tower.pos, target)
+            let from = tower.closest_tile(target.pos);
+            if !tower.reaches_target_from(from, target)
                 // Daylight or a friendly scout could reveal a fixed target.
                 || !self.visible_unit(tower.player, target)
                     && !self.night()
@@ -230,9 +231,12 @@ impl World {
             {
                 return false;
             }
+            if !self.traces_surface(tower, target) {
+                return true;
+            }
             // A friendly obstruction can move or be sold. Continue
             // tracing through it so a ridge behind it still blocks.
-            match self.contact_if(tower, tower.pos, target.closest_tile(tower.pos), |hit| {
+            match self.contact_if(tower, from, target.closest_tile(from), |hit| {
                 self.hostile(tower.player, hit.player)
                     || hit.building().is_some() && self.sale_price(hit.id).is_none()
             }) {
@@ -272,7 +276,7 @@ impl World {
             target.layer == unit.layer
                 && self.hostile(unit.player, target.player)
                 && unit.can_attack(target)
-                && unit.reaches_target_from(unit.pos, target)
+                && unit.reaches_target_from(unit.closest_tile(target.pos), target)
                 && self.visible_unit(unit.player, target)
                 && self.visible_cover(unit, target).is_none()
         };
@@ -286,8 +290,9 @@ impl World {
         self.units()
             .filter(|target| in_range(target))
             .min_by_key(|target| {
-                let at = target.closest_tile(unit.pos);
-                (WeaponRange::half_distance(unit.pos, at), target.id)
+                let from = unit.closest_tile(target.pos);
+                let at = target.closest_tile(from);
+                (WeaponRange::half_distance(from, at), target.id)
             })
             .map(Unit::id)
     }
@@ -388,6 +393,12 @@ impl World {
                 if self.hostile(u.player, target.player) && u.can_attack(target) =>
             {
                 tower_start
+            }
+            Role::Lc(..) if self.generic_skirmish() => {
+                if !self.hostile(u.player, target.player) || !u.can_attack(target) {
+                    return false;
+                }
+                1
             }
             Role::Lc(..) => 94,
             _ => return false,

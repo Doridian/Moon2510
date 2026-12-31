@@ -72,11 +72,12 @@ impl World {
         if !self.traces_surface(unit, enemy) || !enemy.tiles().all(|at| self.visible(viewer, at)) {
             return None;
         }
-        let end = enemy.closest_tile(unit.pos);
-        if !self.visible_lane(viewer, unit.pos, end) {
+        let from = unit.closest_tile(enemy.pos);
+        let end = enemy.closest_tile(from);
+        if !self.visible_lane(viewer, from, end) {
             return None;
         }
-        match self.first_contact(unit, unit.pos, end)? {
+        match self.first_contact(unit, from, end)? {
             Contact::Unit(hit, at) => {
                 (!self.hostile(viewer, hit.player)).then_some(FireObstruction::Friendly(at))
             }

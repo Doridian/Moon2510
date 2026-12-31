@@ -667,6 +667,9 @@ impl World {
         if self.lc() {
             return self.lc_power().0.contains(&id);
         }
+        if self.generic_skirmish() && unit.lc_kind().is_some() {
+            return self.lc_grid_for(unit.player).0.contains(&id);
+        }
         if unit.building() == Some(Building::Tower) {
             return !unit.power_off;
         }
@@ -699,6 +702,13 @@ impl World {
         }
         if self.lc() {
             return (player == Player(1)).then(|| self.lc_power().1);
+        }
+        if self.generic_skirmish()
+            && self
+                .units()
+                .any(|u| u.player == player && u.lc_kind().is_some())
+        {
+            return Some(self.lc_grid_for(player).1);
         }
         self.has_account(player)
             .then(|| self.power_grid(player, |_, _, _| {}))
@@ -979,7 +989,10 @@ impl World {
         if self.lc() {
             return self.validate_lc(deaths);
         }
-        if self.units().any(|u| u.lc_kind().is_some()) {
+        if self
+            .units()
+            .any(|u| u.lc_kind().is_some() && !self.placed_lc_site(u))
+        {
             return Err(Error::InvalidSnapshot);
         }
         if let Some(kit) = self.kit {
@@ -1026,7 +1039,10 @@ impl World {
             }
         } else if self.tutorial_ucs() {
             self.validate_training()?;
-        } else if self.units().any(Unit::is_outpost) {
+        } else if self
+            .units()
+            .any(|u| u.is_outpost() && !self.placed_lc_site(u))
+        {
             return Err(Error::InvalidSnapshot);
         }
         let mut lost = 0u64;
@@ -1172,7 +1188,10 @@ impl World {
             let Some(r) = recipe else {
                 if unit.is_carrier()
                     || unit.is_builder() && self.shaft_builder() != Some(unit.id)
-                    || unit.building().is_some() && !unit.is_factory() && !self.placed_tower(unit)
+                    || unit.building().is_some()
+                        && !unit.is_factory()
+                        && !self.placed_tower(unit)
+                        && !self.placed_lc_site(unit)
                 {
                     return Err(Error::InvalidSnapshot);
                 }

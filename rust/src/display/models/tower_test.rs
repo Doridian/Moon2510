@@ -93,5 +93,116 @@ fn installed_aegeansea_tower_bearings_survive_restore_and_late_sight() -> Result
         }
     }
     assert!(angles.into_iter().eq([0, 64, 128, 192]));
+    check_lc_foundations(&mission, world, &opening, &models);
+    Ok(())
+}
+
+fn check_lc_foundations(
+    mission: &Mission,
+    world: &moon2510::world::World,
+    opening: &Models,
+    models: &Models,
+) {
+    use crate::display::{art, scene};
+
+    let owner = Player(2);
+    let mut headings = Headings::default();
+    headings.observe_placed(world, owner, Layer::Surface, Some(models));
+    let mut checked = std::collections::BTreeSet::new();
+    for u in world.units().filter(|u| u.lc_kind().is_some()) {
+        let at = u.pos();
+        let placed = mission
+            .placements()
+            .iter()
+            .find(|p| {
+                p.entry
+                    .get(..3)
+                    .is_some_and(|s| s.eq_ignore_ascii_case("LCB"))
+                    && (p.at.x, p.at.y) == (at.x, at.y)
+            })
+            .unwrap();
+        let hull = placed_angle(placed.facing);
+        let key = placed.entry.to_ascii_uppercase();
+        let guns = match key.as_str() {
+            "LCBNE" => 1,
+            "LCBGA" | "LCBDE" => 2,
+            _ => 0,
+        };
+        assert_eq!(u.lc_guns(), guns);
+        let cells = if matches!(key.as_str(), "LCBSB" | "LCBNE") {
+            1
+        } else {
+            2
+        };
+        assert_eq!(u.tiles().count(), cells);
+        let (center, _) = scene::symbol(u);
+        let x: u32 = u.tiles().map(|p| u32::from(p.x)).sum();
+        let y: u32 = u.tiles().map(|p| u32::from(p.y)).sum();
+        assert_eq!(center, [x, y].map(|v| v as f32 / cells as f32 + 0.5));
+        let id = u.id();
+        let index = models.visible_index(u, world, owner).unwrap();
+        let mesh = &models.meshes[index];
+        assert_eq!(mesh.muzzles.len(), usize::from(guns), "{key}");
+        assert_eq!(headings.get(id).hull, hull);
+        // Supply a misleading live hull angle. Only the weapon may turn.
+        let live = Facing {
+            hull: hull + 1.,
+            turret: hull + 2.,
+        };
+        let fixed = Facing {
+            hull,
+            turret: if guns > 0 { live.turret } else { hull },
+        };
+        let instance = models.board_instance(index, id, [0.; 4], live);
+        assert_eq!(instance.angles, mesh.instance([0.; 4], fixed).angles);
+        assert_eq!(instance, opening.board_instance(index, id, [0.; 4], live));
+        let muzzle = |n| models.board_muzzle(index, id, live, n);
+        assert_eq!(muzzle(0).is_some(), guns > 0);
+        if guns == 2 {
+            assert_ne!(muzzle(0).unwrap(), muzzle(1).unwrap());
+            let sprite = |n| art::lc_muzzle(u, center, 32., fixed, n).unwrap();
+            assert_ne!(sprite(0), sprite(1));
+        }
+        checked.insert(key);
+    }
+    assert!(
+        checked
+            .into_iter()
+            .eq(["LCBBA", "LCBDE", "LCBGA", "LCBNE", "LCBPP", "LCBSB"])
+    );
+}
+
+#[test]
+#[ignore = "set MOON_WD to the installed WDFiles directory"]
+fn installed_marevaporum_unpowered_lc_tower_only_warns_its_owner() -> Result<()> {
+    use crate::display::{Canvas, art};
+    let wd = std::env::var("MOON_WD")?;
+    let data = Archive::open(std::path::Path::new(&wd))?;
+    let (mission, land) = data.mission("marevaporum")?;
+    let map = Deployment::read(land, &mission, &data.parameters()?, 12)?;
+    let players = u8::try_from(map.slots().len())?;
+    let game = map.start(players)?;
+    let w = game.world();
+    let tower = w.units().find(|u| u.lc_guns() > 0).unwrap();
+    assert!(!w.fog_enabled() && !w.powered(tower.id()));
+    let outsider = w.players().find(|&owner| owner != tower.player()).unwrap();
+    for modeled in [true, false] {
+        let draw = |viewer| {
+            let mut c = Canvas::new(1200, 740);
+            art::unit(
+                &mut c,
+                w,
+                tower,
+                viewer,
+                ([600., 370.], 48.),
+                art::UnitStyle {
+                    modeled,
+                    ..Default::default()
+                },
+            );
+            c.vertices.len()
+        };
+        assert!(draw(tower.player()) > draw(outsider));
+    }
     Ok(())
 }

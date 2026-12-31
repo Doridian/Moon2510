@@ -57,7 +57,7 @@ impl Unit {
     /// Geometric ground weapon reach from the current tile. Uses the same
     /// half-tile tolerance as firing, even for scaled gun ranges.
     pub fn ground_reaches(&self, at: Pos) -> bool {
-        self.can_attack_ground() && self.reaches_from(self.pos, at)
+        self.can_attack_ground() && self.reaches_from(self.closest_tile(at), at)
     }
 
     pub(super) fn reaches_from(&self, from: Pos, target: Pos) -> bool {

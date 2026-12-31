@@ -122,8 +122,18 @@ On public maps, `--placements` also loads the ED and UCS small towers
 that belong to participating players. These fixed guns automatically
 defend against ground and air targets. They have no switch or sale
 command. Four-player Aegean Sea has 241 of them and Mare Vaporum has
-six. The LC power grid and larger defenses are still missing, which
-affects faction balance.
+six. Heavy ED and UCS defenses and long-range artillery are still
+missing, which affects faction balance.
+
+LC defenses use their own solar grid. On four-player Aegean Sea the
+LC player has 80 defensive towers, 39 panels, four controllers and
+three batteries. Panels charge the batteries in daylight. Guns draw
+on stored power after sunset. The HUD shows your own solar output,
+spare power and charge. Allies share sight but keep independent grids.
+
+On Mare Vaporum the ten LC towers have no grid. In Update 21 they
+remain offline. In the base archives the same guns need no power.
+All peers must use the same archive versions.
 
 For a construction game with two to four players, add `--builders` to
 `--browse` or `--mission`. Each player starts with a builder and 20,000
@@ -348,7 +358,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 135 on every peer. Finish older saves and view older
+Use rules 136 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2807,8 +2817,13 @@ without the update packs.
 
 To check a fortified map with all four players, run
 `python3 -I tests/live_docker.py --towers "$WD"`. The peers load their
-own placements on Aegean Sea, including the optional small towers.
-The test uses the same two local archives as Mare Nectaris.
+own placements on Aegean Sea, including the small towers and LC
+grid. The test uses the same two local archives as Mare Nectaris.
+
+Run `python3 -I tests/live_docker.py --solar "$WD"` to use the three
+local update archives too. This match starts at tick 7,300 after dark.
+The test checks the final battery charge against the power drawn by
+all 80 guns, including through two host changes.
 
 For an installed builder match, run
 `python3 -I tests/live_docker.py --factory "$WD"`. It also copies

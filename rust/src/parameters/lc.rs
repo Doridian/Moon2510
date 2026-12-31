@@ -3,7 +3,10 @@
 use super::{Parameters, Product, ShieldLevel, WEAPON, invalid, io};
 use crate::mesh::Footprint;
 use crate::mission::Placement;
-use crate::world::{Combat, LcSite, OrbitPlan, Orbital};
+use crate::world::{Combat, Effect, LcSite, OrbitPlan, Orbital};
+
+#[cfg(test)]
+mod placement_test;
 
 pub const LC7_DEFENDER: &str = "LCULU3";
 pub const LC7_GUN: &str = "LCWSR3";
@@ -80,7 +83,74 @@ pub(crate) struct FacilityDesign {
     pub parts: [Option<String>; 4],
 }
 
+// The generic placement loader needs only Parameters.wd. These are the
+// canonical occupied cells and anchors of the installed models by heading.
+// The twin turret stands across the tile axis of the power buildings.
+const TWIN: [u32; 4] = [0x3000_000c, 0x8800, 0xc000_3000, 0xf000_0011];
+const POWER: [u32; 4] = [0x3000_0088, 0xc000, 0xc000_1100, 0xf000_0003];
+
 impl Parameters {
+    /// Public skirmishes support the stock LC grid and its integral
+    /// defenses. Leave custom loadouts and artillery to other rules.
+    pub(crate) fn placed_lc(&self, object: &Placement) -> io::Result<Option<FacilityDesign>> {
+        let name = &object.entry;
+        let heading = usize::from(object.facing >> 6);
+        let single = Footprint::SINGLE.raw();
+        let (kind, shape, keys): (_, _, &[&str]) = match name.to_ascii_uppercase().as_str() {
+            "LCBNE" => (0, single, &["LCCSR1"]),
+            "LCBGA" => (0, TWIN[heading], &["LCCSR1", "LCCSR1"]),
+            "LCBDE" => (0, TWIN[heading], &["LCCCH1", "LCCCH1"]),
+            "LCBPP" => (2, POWER[heading], &[]),
+            "LCBBA" => (4, POWER[heading], &[]),
+            "LCBSB" => (23, single, &["LCCSB"]),
+            _ => return Ok(None),
+        };
+        if !object.parts.is_empty() || object.shield != -1 || object.electronics != 0 {
+            return Ok(None);
+        }
+        if self.kind(name) != Some(super::BUILDING)
+            || !self
+                .mesh_name(name)
+                .is_some_and(|mesh| mesh.eq_ignore_ascii_case(name))
+        {
+            return Err(invalid("invalid LC placement model"));
+        }
+        let design = self.facility_design(name, object.shield, Footprint::decode(shape)?)?;
+        let site = design.site;
+        let mounts_match =
+            design
+                .parts
+                .iter()
+                .enumerate()
+                .all(|(slot, part)| match (keys.get(slot), part) {
+                    (Some(expected), Some(actual)) => actual.eq_ignore_ascii_case(expected),
+                    (None, None) => true,
+                    _ => false,
+                });
+        let power = self.base_power(name)?;
+        if site.kind != kind
+            || !mounts_match
+            || !site.valid_placed(design.combat)
+            || (kind != 0 && site.demand != 0)
+            || (kind == 2 && !matches!((power.reach, power.source_reach), (80, 80) | (500, 500)))
+        {
+            return Err(invalid("invalid LC placement purpose, mounts or power"));
+        }
+        if kind == 0 {
+            let shared = matches!(self.object(keys[0]).map(|o| &o.stats),
+                Some(super::Stats::Mount { targets, .. }) if *targets == (super::GROUND | super::AIR));
+            let effect = design.combat.weapon.map(|gun| gun.effect);
+            let correct_gun = matches!(
+                (keys[0], effect),
+                ("LCCSR1", Some(Effect::PointRocket(_))) | ("LCCCH1", Some(Effect::Traced))
+            );
+            if !shared || !correct_gun || usize::from(site.guns) != keys.len() {
+                return Err(invalid("expected shared LC tower guns"));
+            }
+        }
+        Ok(Some(design))
+    }
+
     /// The second LC ground chassis carries more armor than the scout.
     /// Its light rocket launcher is compatible without research.
     pub(crate) fn lc_defender(&self) -> io::Result<Product> {

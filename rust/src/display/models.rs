@@ -771,12 +771,12 @@ impl Models {
         let mut fitted = BTreeMap::new();
         for (id, angle) in bearings {
             let Some(unit) = world.unit(id) else { continue };
-            let tower = unit.building() == Some(Building::Tower);
+            let tower = unit.building() == Some(Building::Tower) || unit.lc_kind() == Some(0);
             if !unit.is_factory() {
                 self.opening.insert(id, angle);
-                if !tower {
-                    continue;
-                }
+            }
+            if unit.building().is_none() {
+                continue;
             }
             let Some(index) = self.index(unit) else {
                 continue;

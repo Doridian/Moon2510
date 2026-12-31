@@ -860,7 +860,7 @@ impl App {
                         && !world.ed10()
                         && (world.tutorial_ucs() && selected.is_carrier()
                             || !world.tutorial_ucs()
-                                && world.spare_power(state.player).is_none()
+                                && !scene::construction_grid(world, state.player)
                                 && !world.ucs5()
                                 && !world.ucs6()
                                 && !world.ucs7()

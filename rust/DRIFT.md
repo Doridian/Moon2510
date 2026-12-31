@@ -2,13 +2,39 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 135. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 136. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Preplaced LC defenses at rules 136
+
+[LC placements](src/parameters/lc.rs) support the single rocket tower,
+twin rocket tower, twin gun, solar controller, panel and battery.
+Use the rotated mask even with no mesh archive. The installed test
+compares all orientations with the original mesh headers. Controllers
+and batteries occupy two tiles, as do the two twin defenses. Projectiles
+start at the firing footprint cell nearest the target anchor. A paired
+rocket volley shares one path and resolves two separate hits. A blackout
+cannot recall a projectile.
+
+[C++ placement](../src/objectfiles.cpp#L1067) starts batteries full.
+The [Rust solar grid](src/world/lc/energy.rs) pools controller slots
+per owner, connects panels by ascending unit ID and assumes clear skies.
+The C++ map stores individual panel links. Pooling can change which
+panels stay active after losing a controller. All supported Aegean Sea
+consumers are within range of every original controller. No generation
+or stored energy crosses a team boundary. An unpowered tower keeps
+its mechanical reload and loses aim.
+
+Update 21 assigns demands of 10, 25 and 15 to LCBNE, LCBGA and LCBDE.
+The original archive has zero demand for LCBNE and LCBDE. That changes
+all ten guns on Mare Vaporum, which has no controllers. Skip standalone
+grid groups whose owners have no supported gun. Artillery, power plants
+for the other factions, heavy platforms and belt resupply remain open.
 
 ## Public skirmish defenses at rules 135
 
@@ -21,8 +47,8 @@ Vaporum. These records have empty parts lists. Use the integral gun
 reference from the matching parameter table and preserve the tower base
 angle when reacquiring sight. No mesh files are needed by the simulation.
 
-This is a partial deployment. The LC player on Aegean Sea is missing
-solar-powered defenses and the other factions lack their heavier guns.
+At rules 135 the LC player on Aegean Sea was missing
+solar-powered defenses and the other factions lacked their heavier guns.
 External ammunition delivery is still abstracted. The towers currently
 fire without exhausting belts.
 

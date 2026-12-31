@@ -234,11 +234,21 @@ def repair_start(folder, container, remote):
     return Opening(options=load, guest=load, tick=15)
 
 
-def installed_start(folder, container, wd, factory, towers):
+def solar_checkpoint(folder):
+    subprocess.run(
+        ["cargo", "test", "--locked", "--release", "--test", "solar_live", "--", "--ignored"],
+        cwd=ROOT, env={**os.environ, "MOON_TEST_OUTPUT": str(folder)},
+        check=True, timeout=900,
+    )
+
+
+def installed_start(folder, container, wd, factory, towers, solar):
     # Builder checkpoints revalidate the occupied tiles from mesh headers.
     names = ["Levels.wd", "Parameters.wd"]
     if factory:
         names.append("Meshes.wd")
+    if solar:
+        names.extend(["Update001.wd", "update002.wd", "Update21.wd"])
     for name in names:
         shutil.copyfile(wd / name, folder / name)
         subprocess.run(["docker", "cp", str(folder / name), f"{container}:/game/{name}"],
@@ -261,6 +271,12 @@ def installed_start(folder, container, wd, factory, towers):
         return Opening(terrain=terrain, options=load, guest=(*load, *terrain),
                        tick=int((folder / "factory-start.tick").read_text()),
                        order=(folder / "factory.order").read_bytes())
+    if solar:
+        solar_checkpoint(folder)
+        subprocess.run(["docker", "cp", str(folder / "sunset.save"), f"{container}:/game/sunset.save"],
+                       check=True, timeout=30)
+        return Opening(terrain=("--mission", ".", "aegeansea"),
+                       options=("--load", "sunset.save"), tick=7300)
     if towers:
         return Opening(
             terrain=("--mission", "Levels.wd", "aegeansea"),
@@ -332,12 +348,14 @@ if __name__ == "__main__":
                       help="use local Levels.wd and Parameters.wd for five sides on Mare Nectaris")
     mode.add_argument("--towers", type=Path, metavar="WDFILES",
                       help="play four sides on Aegean Sea with all 241 small towers")
+    mode.add_argument("--solar", type=Path, metavar="WDFILES",
+                      help="resume Aegean Sea after dark using Update 21, checking battery drain")
     mode.add_argument("--factory", type=Path, metavar="WDFILES",
                       help="automatically join a shared factory save on Mare Nectaris and switch "
                            "designs using local Levels.wd, "
                            "Parameters.wd and Meshes.wd")
     args = parser.parse_args()
-    wd = args.mare or args.factory or args.towers
+    wd = args.mare or args.factory or args.towers or args.solar
     if args.wsl and wd:
         parser.error("--wsl supports only the synthetic arena")
     if wd:
@@ -354,12 +372,16 @@ if __name__ == "__main__":
         with guest as (remote, published_address, container):
             if wd:
                 opening = installed_start(Path(work), container, wd,
-                                          args.factory is not None, args.towers is not None)
+                                          args.factory is not None, args.towers is not None,
+                                          args.solar is not None)
             elif args.repair:
                 opening = repair_start(Path(work), container, remote)
             else:
                 opening = Opening(guest=() if args.auto_join else None)
             verify(Path(work), ([local], remote), published_address, opening)
+            if args.solar:
+                solar_checkpoint(Path(work))
+                print("Three batteries supplied 1,140 power per tick through both host changes.")
             if args.factory:
                 expected = (Path(work) / "factory-paid.save").read_bytes()
                 if (Path(work) / "0-0.save").read_bytes() != expected:

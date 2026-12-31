@@ -10,6 +10,7 @@ impl View {
         if unit.player() != player
             || unit.layer() != self.layer
             || !matches!(unit.building(), None | Some(Building::Tower))
+                && (world.lc() || unit.lc_kind() != Some(0))
         {
             return;
         }
@@ -18,21 +19,30 @@ impl View {
         if !ground && !air {
             return;
         }
-        let origin = unit.pos();
+        // The nearest occupied cell fires, which can be several cells
+        // away from the anchor of an LC defense.
+        let mut min = unit.pos();
+        let mut max = min;
+        for p in unit.tiles() {
+            min.x = min.x.min(p.x);
+            min.y = min.y.min(p.y);
+            max.x = max.x.max(p.x);
+            max.y = max.y.max(p.y);
+        }
         let r = unit.range().max(unit.anti_air_range().unwrap_or(0));
         let land = world.land();
         let s = self.size;
-        let left = origin.x.saturating_sub(r).max((-self.x / s).floor() as u16);
-        let top = origin
+        let left = min.x.saturating_sub(r).max((-self.x / s).floor() as u16);
+        let top = min
             .y
             .saturating_sub(r)
             .max(((TOP - self.y) / s).floor() as u16);
-        let right = origin
+        let right = max
             .x
             .saturating_add(r)
             .min(land.width() - 1)
             .min(((c.w - self.x) / s).floor() as u16);
-        let bottom = origin
+        let bottom = max
             .y
             .saturating_add(r)
             .min(land.height() - 1)

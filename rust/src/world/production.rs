@@ -556,6 +556,8 @@ impl World {
         // Power queries for mines, towers, queues and UI are read-only.
         if self.scenario == super::Scenario::Lc {
             self.tick_lc_storage();
+        } else if self.generic_skirmish() {
+            self.tick_placed_storage();
         }
     }
 }

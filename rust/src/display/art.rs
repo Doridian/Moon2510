@@ -117,6 +117,35 @@ pub(super) fn vehicle_muzzle(center: [f32; 2], size: f32, facing: Facing) -> [f3
     ]
 }
 
+// Paired gun sockets are fixed to the foundation. Both barrels use the
+// current aim and the same scale for drawing and projectile flashes.
+fn tower_socket(
+    center: [f32; 2],
+    size: f32,
+    hull: f32,
+    guns: u8,
+    ordinal: usize,
+) -> ([f32; 2], f32) {
+    if guns < 2 {
+        return (center, size);
+    }
+    let side = if ordinal.is_multiple_of(2) { -1. } else { 1. };
+    let d = projected_step(size * 6. / 32., hull + std::f32::consts::FRAC_PI_2);
+    (std::array::from_fn(|i| center[i] + side * d[i]), size * 0.6)
+}
+
+pub(super) fn lc_muzzle(
+    unit: &Unit,
+    center: [f32; 2],
+    size: f32,
+    facing: Facing,
+    ordinal: usize,
+) -> Option<[f32; 2]> {
+    let guns = unit.lc_guns();
+    let (socket, size) = tower_socket(center, size, facing.hull, guns, ordinal);
+    (guns > 0).then(|| vehicle_muzzle(socket, size, facing))
+}
+
 // An oriented 32 × 32 grid for hulls and independently rotating turrets.
 // Only these parts turn. The parent sprite still paints upright status bars.
 struct OrientedPart<'a> {
@@ -202,10 +231,7 @@ impl Sprite<'_> {
             self.carrier(color, facing.hull, loaded);
         } else if let Some(building) = unit.building() {
             if size < 16.0 {
-                self.box_at(2, 3, 28, 26, INK);
-                self.box_at(5, 6, 22, 20, color);
-                self.box_at(9, 6, 14, 20, INK);
-                self.symbol(building);
+                self.small_building(color, building);
                 return;
             }
             match building {
@@ -234,7 +260,7 @@ impl Sprite<'_> {
                 Building::Base => self.base(color),
                 Building::Mine => self.mine(color),
                 Building::Refinery => self.refinery(color),
-                Building::Tower => self.tower(color, facing.turret),
+                Building::Tower => self.tower(color, facing, 1),
             }
         } else {
             self.vehicle(color, VehicleArmament::of(unit), facing, loaded);
@@ -361,7 +387,7 @@ impl Sprite<'_> {
         }
     }
 
-    fn tower(&mut self, color: u32, bearing: f32) {
+    fn tower(&mut self, color: u32, facing: Facing, guns: u8) {
         // A square emplacement with four painted corner braces. Only the
         // gun turns, leaving the owner visible from every bearing.
         self.box_at(4, 4, 24, 25, INK);
@@ -377,8 +403,34 @@ impl Sprite<'_> {
             }
         }
         let center = self.at([16, 16]);
-        let mut turret = OrientedPart::new(self.canvas, center, self.scale, bearing);
-        turret.gun(color, self.scale >= 0.625);
+        for i in 0..usize::from(guns) {
+            let (socket, size) = tower_socket(center, self.scale * 32., facing.hull, guns, i);
+            let mut turret = OrientedPart::new(self.canvas, socket, size / 32., facing.turret);
+            turret.gun(color, size >= 20.);
+        }
+    }
+
+    fn solar_panel(&mut self, color: u32) {
+        self.box_at(11, 21, 10, 8, INK);
+        self.box_at(13, 23, 6, 4, color);
+        self.box_at(2, 5, 28, 19, INK);
+        self.box_at(4, 7, 24, 15, color);
+        for x in [5, 13, 21] {
+            for y in [8, 15] {
+                self.box_at(x, y, 6, 6, 0x235483);
+                self.box_at(x, y, 6, 2, 0x6dafe1);
+            }
+        }
+    }
+
+    fn battery(&mut self, color: u32) {
+        self.box_at(11, 3, 10, 5, INK);
+        self.box_at(5, 6, 22, 23, INK);
+        self.box_at(7, 8, 18, 19, color);
+        for y in [10, 16, 22] {
+            self.box_at(9, y, 14, 3, 0x16303f);
+            self.box_at(10, y, 12, 2, 0xffcd71);
+        }
     }
 
     fn builder(&mut self, color: u32, bearing: f32) {
@@ -609,6 +661,13 @@ impl Sprite<'_> {
         }
     }
 
+    fn small_building(&mut self, color: u32, building: Building) {
+        self.box_at(2, 3, 28, 26, INK);
+        self.box_at(5, 6, 22, 20, color);
+        self.box_at(9, 6, 14, 20, INK);
+        self.symbol(building);
+    }
+
     // Shared blueprint marks on construction sites and at distant zoom.
     fn symbol(&mut self, building: Building) {
         let blue = 0x8edaff;
@@ -789,6 +848,15 @@ pub(super) fn unit(
     if !modeled {
         let color = unit_color(unit);
         match unit.building().filter(|_| size >= 48.) {
+            _ if unit.lc_guns() > 0 => {
+                if size < 16. {
+                    icon.small_building(color, Building::Tower);
+                } else {
+                    icon.tower(color, facing.unwrap_or_default(), unit.lc_guns());
+                }
+            }
+            _ if unit.lc_kind() == Some(23) => icon.solar_panel(color),
+            _ if unit.lc_kind() == Some(4) => icon.battery(color),
             Some(Building::Base) => icon.command_base(color, world.tick()),
             Some(Building::Mine) => icon.headframe(color),
             Some(Building::PowerPlant) => icon.generator(color),
@@ -836,13 +904,15 @@ pub(super) fn unit(
             (size * 0.15).clamp(2., 6.),
         );
     }
-    // Depot power remains private even in clear-vision games.
-    if !details {
+    // Placed solar grids and depot power stay private even in clear vision.
+    let solar = unit.lc_kind().is_some() && !world.lc();
+    if !details || solar && !own {
         return;
     }
     let no_power = unit
         .building()
         .is_some_and(|kind| kind != Building::PowerPlant)
+        && (!solar || unit.lc_guns() > 0)
         && !world.powered(unit.id());
     // Clear sight can expose an outage, but only the owner sees the
     // switch setting, including whether a plant was turned off.
@@ -1097,7 +1167,14 @@ mod tests {
                     origin: [600. - size / 2., 370. - size / 2.],
                     scale: size / 32.,
                 }
-                .tower(team(OWNER), bearing);
+                .tower(
+                    team(OWNER),
+                    Facing {
+                        hull: 0.,
+                        turret: bearing,
+                    },
+                    1,
+                );
                 c.vertices
                     .into_iter()
                     .map(|v| [v.pos[0] * 600. * 32. / size, -v.pos[1] * 370. * 32. / size])

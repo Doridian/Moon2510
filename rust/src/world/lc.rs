@@ -1,6 +1,8 @@
 //! LC scenario. Sites are fixed at deployment. A controller connects a
 //! limited number of solar panels to one storage grid, drawn in ID order.
 mod energy;
+#[cfg(test)]
+mod placed_test;
 
 use super::production::Production;
 use super::*;
@@ -40,6 +42,28 @@ pub(super) struct LcKit {
 }
 
 impl LcSite {
+    pub(crate) fn valid_placed(self, combat: Combat) -> bool {
+        self.valid(combat)
+            && match self.kind {
+                0 => {
+                    self.guns > 0
+                        && combat.valid_shared_gun()
+                        && matches!(
+                            combat.weapon,
+                            Some(Weapon {
+                                effect: Effect::Traced | Effect::PointRocket(_),
+                                rounds: 1,
+                                magazine: None,
+                                burst_hold: Some(0),
+                                ..
+                            })
+                        )
+                }
+                2 | 4 | 23 => self.guns == 0,
+                _ => false,
+            }
+    }
+
     pub(super) fn valid(self, c: Combat) -> bool {
         c.valid(self.guns == 0)
             && c.travel == Travel::Instant
@@ -60,6 +84,13 @@ impl LcSite {
 }
 
 impl Unit {
+    pub fn lc_guns(&self) -> u8 {
+        match self.role {
+            Role::Lc(site, _) => site.guns,
+            _ => 0,
+        }
+    }
+
     pub fn lc_kind(&self) -> Option<i32> {
         if let Role::Lc(site, _) = self.role {
             Some(site.kind)
@@ -127,6 +158,80 @@ impl World {
     }
     pub fn research_centers(&self) -> u32 {
         self.units().filter(|u| u.lc_kind() == Some(12)).count() as u32
+    }
+
+    pub(crate) fn spawn_lc_site(
+        &mut self,
+        player: Player,
+        at: Pos,
+        site: LcSite,
+        combat: Combat,
+        percent: u8,
+    ) -> Result<UnitId, Error> {
+        if self.tick != 0
+            || !self.generic_skirmish()
+            || self.script_placement
+            || self.recipe.is_some()
+            || self.tunnels_enabled()
+            || !site.valid_placed(combat)
+            || !site.footprint.fits(
+                at,
+                self.land.width(),
+                self.land.height(),
+                self.land.border(),
+            )
+            || site
+                .footprint
+                .tiles(at)
+                .any(|p| !self.standable(p) || self.land.bridge(p.x, p.y).is_some())
+        {
+            return Err(Error::InvalidProfile);
+        }
+        if !(1..=100).contains(&percent) {
+            return Err(Error::InvalidInitialHp);
+        }
+        self.require_spare_id()?;
+        let state = PlantState {
+            energy: site.capacity(),
+            ..PlantState::default()
+        };
+        let id = self.place(player, at, Role::Lc(site, state))?;
+        let floor = self.ambient_temperature(combat.max_temperature);
+        let unit = self.units.get_mut(&id).expect("new LC site");
+        unit.equip_initial(combat, percent, floor);
+        if site.guns != 0 {
+            unit.air.weapon = AirWeapon::Shared;
+        }
+        self.refresh_vision();
+        Ok(id)
+    }
+
+    pub(super) fn placed_lc_site(&self, unit: &Unit) -> bool {
+        let Role::Lc(site, state) = &unit.role else {
+            return false;
+        };
+        self.generic_skirmish()
+            && !self.script_placement
+            && self.recipe.is_none()
+            && !self.tunnels_enabled()
+            && site.valid_placed(unit.combat)
+            && (if site.guns != 0 {
+                unit.air.weapon == AirWeapon::Shared
+            } else {
+                unit.air.weapon == AirWeapon::None
+            })
+            && state.valid_energy(*site, self.tick)
+            && state.queue.queued == 0
+            && state.queue.remaining == 0
+            && state.mining == 0
+            && state.selling == 0
+            && (state.reload == 0
+                || site.guns != 0
+                    && state.reload <= unit.fire_delay()
+                    && self.tick > u64::from(unit.fire_delay() - state.reload))
+            && unit
+                .tiles()
+                .all(|p| self.standable(p) && self.land.bridge(p.x, p.y).is_none())
     }
 
     pub(crate) fn lc_structure(

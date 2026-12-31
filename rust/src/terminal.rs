@@ -1031,6 +1031,26 @@ pub(crate) fn lc_site_name(kind: i32) -> &'static str {
     }
 }
 
+/// Placed solar installations have independent grids, even for allies.
+/// A controller or defense alone still has a grid without any storage.
+pub(crate) fn placed_solar(world: &World, player: Player) -> Option<(u64, u64)> {
+    if world.lc() {
+        return None;
+    }
+    let mut total = None;
+    for u in world
+        .units()
+        .filter(|u| u.player() == player && u.lc_kind().is_some())
+    {
+        let (energy, capacity) = total.get_or_insert((0, 0));
+        if let Some((stored, room)) = u.battery() {
+            *energy += u64::from(stored);
+            *capacity += u64::from(room);
+        }
+    }
+    total
+}
+
 /// Both interfaces report the local shipment from the presented world only.
 /// Other players may see a landing pad, but cannot inspect its manifest.
 pub(crate) fn pad_status(world: &World, viewer: Player, done: bool) -> Option<String> {
@@ -1254,6 +1274,17 @@ fn read_at(
                 world.construction_cost(Building::Base).unwrap_or_default()
             )?;
         }
+    } else if let Some((stored, capacity)) = placed_solar(world, player) {
+        let spare = world.spare_power(player).unwrap_or_default();
+        writeln!(
+            out,
+            "Solar {}%    Spare power {spare}    Storage {stored}/{capacity}",
+            world.solar_percent()
+        )?;
+        writeln!(
+            out,
+            "Fixed solar sites run automatically. Powered defense towers engage ground and air targets."
+        )?;
     } else if let Some(spare) = world.spare_power(player) {
         writeln!(
             out,
@@ -1878,6 +1909,16 @@ fn commands_on(
             }
         }
         if let Err(e) = preview.push(order) {
+            if let Command::Attack { unit, .. } = order
+                && !world.lc()
+                && preview
+                    .unit(unit)
+                    .is_some_and(|u| u.player() == player && u.lc_kind() == Some(0))
+            {
+                return Err(format!(
+                    "Command {n}, powered defense towers choose targets automatically"
+                ));
+            }
             if let Command::Construct {
                 building: Building::Tower,
                 ..
@@ -2310,7 +2351,7 @@ fn draw_on(
             )?;
         }
         if let Some(kind) = u.lc_kind()
-            && !details
+            && (!details || !world.lc() && u.player() != player)
         {
             writeln!(out, "{}", lc_site_name(kind))?;
             continue;
@@ -2318,6 +2359,13 @@ fn draw_on(
         if let Some(kind) = u.lc_kind()
             && u.production().is_none()
         {
+            if !world.lc()
+                && let Some((stored, capacity)) = u.battery()
+            {
+                let usage = if u.discharging() { " discharging" } else { "" };
+                writeln!(out, "BATTERY {stored}/{capacity}{usage}")?;
+                continue;
+            }
             let state = if world.powered(u.id()) {
                 "powered"
             } else {
@@ -2577,6 +2625,17 @@ pub(crate) fn placed_towers() -> crate::Result<crate::Session> {
     let data = crate::archive(std::env::var("MOON_WD")?)?;
     let (mission, land) = data.mission("aegeansea")?;
     Ok(crate::Deployment::read(land, &mission, &data.parameters()?, 12)?.start(2)?)
+}
+
+#[cfg(test)]
+pub(crate) fn placed_solar_fixture() -> crate::Result<crate::Session> {
+    let data = crate::archive(std::env::var("MOON_WD")?)?;
+    let (mission, land) = data.mission("aegeansea")?;
+    Ok(
+        crate::Deployment::read(land, &mission, &data.parameters()?, 12)?
+            .start(4)?
+            .with_teams(&[1, 2, 1, 3])?,
+    )
 }
 
 /// Move a landed aircraft over a friendly dual-purpose tank using ordinary
@@ -4669,6 +4728,51 @@ mod tests {
                 .unwrap_err()
                 .contains("installed builder")
         );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_placed_solar_reports_storage_only_to_the_owner() -> crate::Result<()> {
+        let game = placed_solar_fixture()?;
+        let world = game.world();
+        let owner = Player(2);
+        let tower = world.units().find(|u| u.lc_kind() == Some(0)).unwrap();
+        assert_eq!(tower.player(), owner);
+        let target = world
+            .units()
+            .find(|u| world.hostile(owner, u.player()))
+            .unwrap();
+        let attack = format!("attack {} {}", tower.id().get(), target.id().get());
+        assert!(
+            commands(world, owner, &attack)
+                .unwrap_err()
+                .contains("automatically")
+        );
+        let (stored, capacity) = placed_solar(world, owner).unwrap();
+        assert!(capacity > 0);
+        let battery = world.units().find_map(Unit::battery).unwrap();
+        for player in world.players() {
+            let mut out = Vec::new();
+            read_turn(world, player, &b"\n"[..], &mut out)?;
+            let text = String::from_utf8(out)?;
+            assert!(!text.contains("Place next to the builder"));
+            assert!(!text.contains("power UNIT") && !text.contains("sell UNIT"));
+            assert!(text.contains("DEFENSE TOWER") && text.contains("SOLAR CONTROLLER"));
+            assert!(text.contains("SOLAR PANEL") && text.contains("BATTERY"));
+            assert_eq!(
+                text.contains(&format!("Storage {stored}/{capacity}")),
+                player == owner
+            );
+            assert_eq!(
+                text.contains(&format!("BATTERY {}/{}", battery.0, battery.1)),
+                player == owner
+            );
+            assert_eq!(
+                text.contains("DEFENSE TOWER powered") || text.contains("DEFENSE TOWER offline"),
+                player == owner
+            );
+        }
         Ok(())
     }
 

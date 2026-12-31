@@ -108,3 +108,68 @@ fn installed_builder_places_repeated_towers_and_inspects_the_shared_gun() -> cra
     assert!(state.game.world().powered(towers[0]));
     Ok(())
 }
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_solar_grid_keeps_harvesting_and_owner_only_battery_details() -> crate::Result<()> {
+    let mut state = client().state.unwrap();
+    state.game = crate::terminal::placed_solar_fixture()?;
+    let owner = Player(2);
+    state.player = owner;
+    let mut app = App::new(state);
+    let state = app.state.as_ref().unwrap();
+    let world = app.visible_world(state);
+    assert!(!world.lc() && !construction_grid(world, owner));
+    let (stored, capacity) = crate::terminal::placed_solar(world, owner).unwrap();
+    let label = format!("BAT {}%", stored * 100 / capacity);
+    let battery = world.units().find(|u| u.battery().is_some()).unwrap();
+    let battery_id = battery.id();
+    let (energy, room) = battery.battery().unwrap();
+    for kind in [0, 2, 4, 23] {
+        let site = world.units().find(|u| u.lc_kind() == Some(kind)).unwrap();
+        let id = site.id();
+        assert_eq!(site.player(), owner);
+        app.selected = [id].into();
+        assert!(app.power_switch(state).is_none());
+        assert!(app.sale_control(state).is_none());
+        let details = selected_text(world, Some(id), None);
+        assert!(
+            details.contains(crate::terminal::lc_site_name(kind)),
+            "{details}"
+        );
+        if kind == 0 {
+            assert!(details.contains("DUAL  AIR"), "{details}");
+            let mut c = Canvas::new(1200, 740);
+            app.camera.focus = symbol(site).0;
+            let view = app.board_view(&c, world);
+            view.weapon_reach(&mut c, world, owner, site);
+            assert!(!c.vertices.is_empty());
+        }
+    }
+    // Retaining a selection while changing replay viewers must never
+    // reveal the battery's charge, even to an ally with shared sight.
+    app.selected = [battery_id].into();
+    for viewer in [owner, Player(0), Player(1)] {
+        app.state.as_mut().unwrap().player = viewer;
+        let state = app.state.as_ref().unwrap();
+        let world = app.visible_world(state);
+        let resources = crate::display::light::resources(world, viewer);
+        assert_eq!(resources.contains("SUN "), viewer == owner);
+        assert_eq!(resources.contains(&label), viewer == owner);
+        let mut c = Canvas::new(1200, 740);
+        app.frame(&mut c, state);
+        let details = selected_text(world, Some(battery_id), None);
+        assert!(details.contains(&format!("BATTERY  {energy}/{room}")));
+        let scale = (600. / (9. * details.len() as f32)).min(1.65);
+        let mut expected = Canvas::new(1200, 740);
+        expected.text(24., c.h - BOTTOM + 19., &details, scale, PAPER);
+        let present = c.vertices.windows(expected.vertices.len()).any(|vertices| {
+            vertices
+                .iter()
+                .zip(&expected.vertices)
+                .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+        });
+        assert_eq!(present, viewer == owner);
+    }
+    Ok(())
+}

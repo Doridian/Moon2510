@@ -3,10 +3,10 @@
 //! Generic skirmishes compact owners in slot order. Scripted scenarios may
 //! assign specific slots to the human and opponent.
 use crate::land::Land;
-use crate::mission::{Layer, Mission, PlacementKind};
+use crate::mission::{Layer, Mission, Placement, PlacementKind};
 use crate::parameters::Parameters;
 use crate::session::{Session, invalid};
-use crate::world::{AirWeapon, Combat, Player, Pos, UnitId, World};
+use crate::world::{AirWeapon, Combat, LcSite, Player, Pos, UnitId, World};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 
@@ -90,12 +90,18 @@ fn structure_shapes<'a>(
     }
 }
 
-/// Stable sort order preserves existing vehicle and factory IDs.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum SpawnKind {
     Vehicle,
     Factory,
     Tower,
+    Lc(LcSite),
+}
+
+impl SpawnKind {
+    fn tutorial(self) -> bool {
+        matches!(self, Self::Vehicle | Self::Factory)
+    }
 }
 
 struct Spawn {
@@ -111,6 +117,34 @@ struct Spawn {
     rotor: Option<bool>,
     air: AirWeapon,
     design: Appearance,
+}
+
+impl Spawn {
+    fn structure(
+        object: &Placement,
+        at: Pos,
+        kind: SpawnKind,
+        combat: Combat,
+        parts: [Option<String>; 4],
+    ) -> Self {
+        Self {
+            owner: object.player,
+            at,
+            facing: object.facing,
+            kind,
+            builder: false,
+            hp: object.hp,
+            self_repair: 0,
+            linked_guns: 1,
+            combat,
+            rotor: None,
+            air: AirWeapon::None, // The world installs shared AA on armed sites.
+            design: Appearance {
+                hull: object.entry.clone(),
+                parts,
+            },
+        }
+    }
 }
 
 pub struct Deployment {
@@ -140,7 +174,7 @@ impl Deployment {
         };
         let mut spawns = Vec::new();
         let mut aircraft = Vec::new();
-        let mut towers = Vec::new();
+        let mut structures = Vec::new();
         let mut used = BTreeSet::new();
         let active: BTreeSet<_> = match campaign {
             Some(slots) => slots.iter().copied().collect(),
@@ -158,7 +192,7 @@ impl Deployment {
             let factory = match kind {
                 PlacementKind::Building if params.is_factory(&object.entry) => true,
                 PlacementKind::Building if campaign.is_none() && !mission.is_hidden() => {
-                    towers.push(object);
+                    structures.push(object);
                     continue;
                 }
                 PlacementKind::Vehicle
@@ -240,9 +274,11 @@ impl Deployment {
                 spawns.push(plane);
             }
         }
-        // Towers neither claim an occupied tile nor introduce a new player.
-        // This also keeps the original slot compaction for smaller matches.
-        for object in towers {
+        // Preserve the vehicle, factory and ED/UCS tower ID ranges and the
+        // original player compaction. LC sites follow them in file order.
+        spawns.sort_by_key(|s| s.kind == SpawnKind::Factory);
+        let mut sites = Vec::new();
+        for object in structures {
             let at = Pos {
                 x: object.at.x,
                 y: object.at.y,
@@ -255,26 +291,60 @@ impl Deployment {
                 continue;
             }
             let Some((combat, gun)) = params.placed_tower(object)? else {
+                if let Some(design) = params.placed_lc(object)? {
+                    sites.push((object, at, design));
+                }
                 continue;
             };
             used.insert(at);
-            spawns.push(Spawn {
-                owner: object.player,
+            spawns.push(Spawn::structure(
+                object,
                 at,
-                facing: object.facing,
-                kind: SpawnKind::Tower,
-                builder: false,
-                hp: object.hp,
-                self_repair: 0,
-                linked_guns: 1,
+                SpawnKind::Tower,
                 combat,
-                rotor: None,
-                air: AirWeapon::None, // spawn_tower installs the shared gun.
-                design: Appearance {
-                    hull: object.entry.clone(),
-                    parts: [Some(gun.into()), None, None, None],
-                },
-            });
+                [Some(gun.into()), None, None, None],
+            ));
+        }
+        let land = world.land();
+        let mut reserve = |at, site: LcSite| {
+            let shape = site.footprint;
+            if !shape.fits(at, land.width(), land.height(), land.border())
+                || shape.tiles(at).any(|p| {
+                    used.contains(&p) || !world.standable(p) || land.bridge(p.x, p.y).is_some()
+                })
+            {
+                return false;
+            }
+            used.extend(shape.tiles(at));
+            true
+        };
+        // Reserve whole defenses first, including unpowered ones. The
+        // public skirmish grid only supplies LC guns, so omit infrastructure
+        // when its owner has no supported defense on the board.
+        let mut defenders = BTreeSet::new();
+        sites.retain(|(object, at, design)| {
+            if design.site.guns == 0 {
+                return true;
+            }
+            if !reserve(*at, design.site) {
+                return false;
+            }
+            defenders.insert(object.player);
+            true
+        });
+        for (object, at, design) in sites {
+            if design.site.guns == 0
+                && (!defenders.contains(&object.player) || !reserve(at, design.site))
+            {
+                continue;
+            }
+            spawns.push(Spawn::structure(
+                object,
+                at,
+                SpawnKind::Lc(design.site),
+                design.combat,
+                design.parts,
+            ));
         }
         Ok(Self {
             world,
@@ -299,7 +369,7 @@ impl Deployment {
     fn ground_scenario(&mut self) {
         self.spawns.retain_mut(|spawn| {
             spawn.air = AirWeapon::None;
-            spawn.rotor.is_none() && spawn.kind != SpawnKind::Tower
+            spawn.rotor.is_none() && spawn.kind.tutorial()
         });
         self.slots
             .retain(|slot| self.spawns.iter().any(|spawn| spawn.owner == *slot));
@@ -525,7 +595,7 @@ impl Deployment {
     // These tutorials reuse generic placement selection before attaching
     // their scripts. Keep skirmish repair and linked guns out of their opening state.
     fn deploy_tutorial(mut self) -> io::Result<(World, Roster)> {
-        self.spawns.retain(|s| s.kind != SpawnKind::Tower);
+        self.spawns.retain(|s| s.kind.tutorial());
         for spawn in &mut self.spawns {
             spawn.self_repair = 0;
             spawn.linked_guns = 1;
@@ -549,9 +619,7 @@ impl Deployment {
             )));
         }
         self.slots.truncate(usize::from(players));
-        // Keep the existing vehicle-first ID assignment. The world accepts
-        // all initial placements before enforcing a terminal result.
-        self.spawns.sort_by_key(|s| s.kind);
+        // The world accepts all initial placements before enforcing a terminal result.
         let mut roster = Roster::new();
         for spawn in self.spawns {
             let Some(slot) = self.slots.iter().position(|&owner| owner == spawn.owner) else {
@@ -574,6 +642,10 @@ impl Deployment {
                 SpawnKind::Tower => self
                     .world
                     .spawn_tower(player, spawn.at, spawn.combat, spawn.hp)
+                    .map_err(setup)?,
+                SpawnKind::Lc(site) => self
+                    .world
+                    .spawn_lc_site(player, spawn.at, site, spawn.combat, spawn.hp)
                     .map_err(setup)?,
             };
             if spawn.rotor.is_some() || !matches!(spawn.air, AirWeapon::None) {

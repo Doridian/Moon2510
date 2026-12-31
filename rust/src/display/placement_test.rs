@@ -151,6 +151,9 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
         .units()
         .map(|u| (u.id(), models.resolve(u, opening.world())))
         .collect();
+    assert_eq!(initial.len(), 386);
+    let solar = opening.world().units().filter(|u| u.lc_kind().is_some());
+    assert_eq!(solar.count(), 126);
     let last = initial.iter().map(|&(id, _)| id).max().unwrap();
 
     // Aegean Sea has UCS, ED, LC and UCS factories in slot order.
@@ -209,6 +212,14 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
         for &(id, index) in &initial {
             let u = w.unit(id).expect("opening roster");
             assert_eq!(reloaded.resolve(u, w), index);
+            if u.lc_kind().is_some() {
+                let i = index.expect("placed LC installation mesh");
+                assert_eq!(reloaded.visible_index(u, w, u.player()), Some(i));
+                assert_eq!(
+                    models.board_instance(i, id, [0.; 4], Default::default()),
+                    reloaded.board_instance(i, id, [0.; 4], Default::default()),
+                );
+            }
         }
         let mut indices = Vec::new();
         for owner in w.players() {

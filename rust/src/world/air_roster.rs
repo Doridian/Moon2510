@@ -193,6 +193,8 @@ impl World {
                 && u.linked_guns == placed.linked_guns
                 && (u.is_factory()
                     || self.placed_tower(u)
+                    || self.placed_lc_site(u)
+                        && matches!((&u.role,&placed.role),(Role::Lc(a,_),Role::Lc(b,_)) if a==b)
                     || matches!(
                         u.role,
                         Role::Vehicle {

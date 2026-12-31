@@ -103,9 +103,13 @@ pub(super) fn resource_rows(world: &World, player: Player) -> (String, String) {
     if let Some(power) = world.spare_power(player) {
         // spare_power is private to the grid owner. Keep storage behind
         // the same check, even when enemy buildings are in sight.
-        if world.lc() {
+        let battery = if world.lc() {
+            Some(world.lc_energy())
+        } else {
+            crate::terminal::placed_solar(world, player)
+        };
+        if let Some((energy, capacity)) = battery {
             line.push_str(&format!("  +{power} PWR  SUN {}%", world.solar_percent()));
-            let (energy, capacity) = world.lc_energy();
             if let Some(percent) = (energy * 100).checked_div(capacity) {
                 line.push_str(&format!("  BAT {percent}%"));
             }

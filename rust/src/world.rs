@@ -2007,9 +2007,11 @@ impl World {
         // Fixed defenses can finish the battle even with no mobile
         // units and no credits left for a new factory order.
         if self.generic_skirmish()
-            && self
-                .units()
-                .any(|u| u.building() == Some(Building::Tower) && self.tower_can_engage(u))
+            && self.units().any(|u| {
+                (u.building() == Some(Building::Tower)
+                    || u.lc_guns() != 0 && self.can_power_lc_tower(u))
+                    && self.tower_can_engage(u)
+            })
         {
             return false;
         }
@@ -2217,7 +2219,11 @@ impl World {
         self.lc4_bomb(&mut hits, &mut shooters);
         let mut auxiliary_shots = BTreeSet::new();
         let mut checks = BTreeMap::new();
-        let powered = (self.scenario == Scenario::Lc && self.tick >= 94).then(|| self.lc_power().0);
+        let powered = if self.generic_skirmish() {
+            Some(self.placed_lc_power())
+        } else {
+            (self.scenario == Scenario::Lc && self.tick >= 94).then(|| self.lc_power().0)
+        };
         for (&id, unit) in &self.units {
             if unit.electronics_offline() {
                 continue;
@@ -2240,10 +2246,28 @@ impl World {
                 Role::Lc(site, _)
                     if site.guns > 0 && powered.as_ref().is_some_and(|p| p.contains(&id)) =>
                 {
-                    let Some((target, from)) = self.lc_target(unit) else {
-                        continue;
-                    };
-                    (target, from, site.guns)
+                    if self.generic_skirmish() {
+                        let Some(target) = self.advance_target(unit) else {
+                            continue;
+                        };
+                        let from = unit.closest_tile(self.units[&target].pos);
+                        // A shared rocket path retains the number of launchers.
+                        let guns = if unit
+                            .combat
+                            .weapon
+                            .is_some_and(|gun| gun.effect.projectile(true))
+                        {
+                            1
+                        } else {
+                            site.guns
+                        };
+                        (target, from, guns)
+                    } else {
+                        let Some((target, from)) = self.lc_target(unit) else {
+                            continue;
+                        };
+                        (target, from, site.guns)
+                    }
                 }
                 _ => continue,
             };

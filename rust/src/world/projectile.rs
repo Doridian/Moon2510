@@ -170,7 +170,7 @@ impl Payload {
 
     fn guns(self, unit: &Unit) -> u8 {
         if self.primary_rocket() {
-            unit.linked_guns()
+            unit.lc_guns().max(unit.linked_guns())
         } else {
             1
         }
@@ -376,7 +376,9 @@ impl Shot {
             && self.rank <= unit.rank()
             && w.tick >= first + older + u64::from(unit.kills())
             && u32::from(reload) + u32::from(self.age) >= u32::from(gun.at_rank(self.rank).delay)
-            && (self.age != 0
+            // Vehicles may move after firing. A surviving fixed gun
+            // must still occupy the original launch tile on every tick.
+            && (self.age != 0 && unit.lc_guns() == 0
                 || unit.layer == self.layer
                     && (!unit.is_aircraft() || unit.in_flight())
                     && unit.occupies(self.from))

@@ -135,6 +135,11 @@ pub(super) fn already_built(world: &World, player: Player, building: Building) -
             .any(|u| u.player() == player && !u.is_outpost() && u.building() == Some(building))
 }
 
+// Solar sites on skirmish maps do not change how vehicles collect ore.
+pub(super) fn construction_grid(world: &World, player: Player) -> bool {
+    world.spare_power(player).is_some() && crate::terminal::placed_solar(world, player).is_none()
+}
+
 const BUTTON_HEIGHT: f32 = 42.;
 
 fn speed_buttons(height: f32) -> impl Iterator<Item = (Speed, f32, f32)> {
@@ -596,7 +601,7 @@ pub(super) struct View {
     survivors: BTreeMap<UnitId, Pos>,
 }
 
-fn symbol(unit: &Unit) -> ([f32; 2], f32) {
+pub(super) fn symbol(unit: &Unit) -> ([f32; 2], f32) {
     foundation_symbol(unit.pos(), unit.footprint())
 }
 
@@ -2058,8 +2063,10 @@ impl super::App {
                     hovered: hovered.is_some_and(|target| target.id() == unit.id()),
                     recently_hit: self.headings.recently_hit(unit.id()),
                     modeled,
-                    facing: matches!(unit.building(), None | Some(Building::Tower))
-                        .then(|| self.headings.sample(unit.id(), self.phase)),
+                    facing: (matches!(unit.building(), None | Some(Building::Tower))
+                        || unit.lc_kind() == Some(0)
+                            && partial_contact(world, player, unit).is_none())
+                    .then(|| self.headings.sample(unit.id(), self.phase)),
                 },
             );
             if size >= 16.
@@ -2143,6 +2150,13 @@ impl super::App {
                         muzzle = models
                             .board_muzzle(index, unit.id(), facing, *ordinal)
                             .map(|[x, y]| [center[0] + x * size, center[1] + y * size]);
+                        *ordinal += 1;
+                    } else if unit.lc_kind() == Some(0)
+                        && size >= 16.
+                        && partial_contact(world, player, unit).is_none()
+                    {
+                        let ordinal = volley.entry(unit.id()).or_insert(0);
+                        muzzle = art::lc_muzzle(unit, center, size, facing, *ordinal);
                         *ordinal += 1;
                     } else if unit.is_ship() && !crate::terminal::unarmed(unit) {
                         muzzle = art::ship_muzzle(center, size, facing);
@@ -2977,19 +2991,23 @@ impl super::App {
             .is_some_and(|u| matches!(u.building(), Some(Building::Mine | Building::Refinery)))
         {
             "SELECT CARRIER   RMB MINE   POWER MINE AND REFINERY TO TRANSFER".into()
+        } else if selected.is_some_and(|u| u.lc_kind() == Some(0)) {
+            "AUTO FIRE WHEN POWERED   GROUND + AIR   ALT RANGE".into()
+        } else if selected.is_some_and(|u| u.lc_kind().is_some()) {
+            "FIXED SOLAR GRID   CONTROLLERS LINK PANELS AND BATTERIES".into()
         } else if selected.is_some_and(|u| u.building() == Some(Building::Tower)) {
             "AUTO FIRE   SHARED GROUND + AIR GUN   ALT RANGE".into()
         } else if selected.is_some_and(|u| u.building().is_some()) {
             "LMB SELECT   DRAG VEHICLES   ARROWS PAN   +/- ZOOM".into()
         } else if selected.is_some_and(crate::terminal::unarmed) {
-            if selected.is_some_and(Unit::is_ship) || world.spare_power(player).is_some() {
+            if selected.is_some_and(Unit::is_ship) || construction_grid(world, player) {
                 "RMB MOVE   S STOP".into()
             } else {
                 "RMB MOVE/HARVEST   S STOP".into()
             }
         } else if selected.is_some_and(Unit::is_ship) {
             "RMB MOVE ON WATER OR ATTACK   S STOP   ARROWS PAN   +/- ZOOM".into()
-        } else if world.spare_power(player).is_some() {
+        } else if construction_grid(world, player) {
             "LMB CLICK/DRAG   SHIFT TOGGLE   RMB MOVE/ATTACK   S STOP   ARROWS PAN   +/- ZOOM"
                 .into()
         } else {
@@ -3413,7 +3431,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             }
         } else if u.shield().is_some() && u.cargo() == 0 {
             task
-        } else if w.lc2() || w.lc_outposts() || w.ed3() || w.spare_power(u.player()).is_some() {
+        } else if w.lc2() || w.lc_outposts() || w.ed3() || construction_grid(w, u.player()) {
             format!("VEHICLE  {task}")
         } else {
             format!("CARGO {}/{}  {task}", u.cargo(), w.cargo_capacity())
