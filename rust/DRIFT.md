@@ -215,7 +215,7 @@ Keyboard arrows still wrap in the map list. Rust uses its own text for
 ## Host invites and input corrections at rules 153
 
 The [C++ lobby](../port/net/pages.cpp) offers a session invite. Rust
-copies an IPv4 endpoint for manual TCP admission. In the waiting room
+copies an IPv4 or IPv6 endpoint for manual TCP admission. In the waiting room
 the address comes from the bound socket and copying never refreshes
 the roster or starts a guest. Clipboard failures leave admission running.
 
@@ -308,7 +308,7 @@ assigned by the map or recipe. It cannot change faction or move spawn
 points. The spectator choice runs bots locally. Selecting a controller
 leaves map state, teams, designs and peer protocol unchanged.
 
-The network form shares a numeric IPv4 endpoint. It does not import
+The network form shares a numeric IPv4 or IPv6 endpoint. It does not import
 C++ invites or determine an external address. Pasting clears fetched
 settings and never initiates a connection. A wildcard can be used to
 listen but cannot identify the host to a guest.
@@ -2356,14 +2356,19 @@ and [the three-player handoff](tests/abort.rs).
 
 ## Network setup
 
-The Rust skirmish form opens a direct TCP host or guest on an IPv4
-endpoint. A guest can request fresh skirmish settings over a separate
-connection. The optional M25I v1 request uses 21 bytes. Its 66-byte
-reply includes numerical settings, open and bot masks, terrain ID and
-starting checksum. It sends no paths or assets. The guest reconstructs
-the session locally. Ordinary admission still verifies the opening and
-claims the slot. A preview never reserves it. Recovery, loaded games,
-placements and scripts have no preview. There is no server discovery.
+The Rust skirmish form accepts numeric IPv4 or IPv6 endpoints.
+It treats A through F as address input while the address has focus.
+Copy and paste require a port and brackets around IPv6. Scope IDs
+cannot travel between machines. There is no server discovery.
+
+A guest can [preview settings](src/peer/settings.rs) over a separate
+connection. The M25I v2 request uses 21 bytes. Its 68-byte reply
+includes numerical settings, open and bot masks, terrain ID, checksum
+and design assignments. It sends no paths or assets. The guest
+reconstructs the session locally or checks a shared save already
+loaded in the window. Admission verifies the opening and claims the
+slot. A preview never reserves it. Recovery and scripted games still
+require manual setup.
 
 With `--browse`, the guest checks the normal local skirmish list.
 It prefers an exact match on the currently selected map, then uses

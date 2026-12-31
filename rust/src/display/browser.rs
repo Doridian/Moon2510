@@ -16,6 +16,20 @@ use crate::{
 };
 use moon2510::eco::campaign::Entry;
 
+// The form and active listener must agree on which endpoints travel in
+// an invite. A local interface index cannot be reused on another host.
+fn shareable(endpoint: std::net::SocketAddr) -> bool {
+    if endpoint.port() == 0
+        || matches!(endpoint, std::net::SocketAddr::V6(v6) if v6.scope_id() != 0)
+    {
+        return false;
+    }
+    let ip = endpoint.ip().to_canonical();
+    !ip.is_unspecified()
+        && !ip.is_multicast()
+        && !matches!(ip, std::net::IpAddr::V4(v4) if v4.is_broadcast())
+}
+
 struct Briefing {
     name: &'static str,
     goal: [&'static str; 2],

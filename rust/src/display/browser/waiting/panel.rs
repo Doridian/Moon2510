@@ -7,6 +7,8 @@ use crate::display::interface;
 use moon2510::world::Player;
 
 const CANCEL: [f32; 4] = [40., 637., 254., 64.];
+// Six full IPv6 groups, a dotted IPv4 tail, brackets and a five-digit port.
+const ENDPOINT_CHARS: usize = 53;
 
 fn copy_bounds(c: &Canvas) -> [f32; 4] {
     let [x, y] = origin(c);
@@ -225,7 +227,7 @@ pub(super) fn draw(
         c.text(x + 40., y + 78., mode, 1.5, CYAN);
         c.text(x + 476., y + 30., address_label, 1.5, CYAN);
     }
-    for (i, row) in lines(&status.address, 50, 2).iter().enumerate() {
+    for (i, row) in lines(&status.address, ENDPOINT_CHARS, 2).iter().enumerate() {
         if c.interface.is_some() {
             interface::label(
                 c,
@@ -234,7 +236,8 @@ pub(super) fn draw(
                 PAPER,
             );
         } else {
-            c.text(x + 476., y + 54. + 22. * i as f32, row, 1.5, PAPER);
+            let scale = (684. / (9. * row.len() as f32)).min(1.5);
+            c.text(x + 476., y + 54. + 22. * i as f32, row, scale, PAPER);
         }
     }
     pane(c, [x + 40., y + 112., 412., 158.]);
@@ -419,6 +422,29 @@ mod tests {
         assert_eq!(role(&unknown, 8, None).0, "YOU");
         assert_eq!(role(&unknown, 13, None).0, "HOST");
         assert!(render(&host, None) == render(&unknown, None));
+    }
+
+    #[test]
+    fn long_ipv6_address_and_port_fit_on_one_line() {
+        let mut s = status();
+        s.address = "[2001:0db8:ffff:ffff:ffff:ffff:192.168.100.200]:65535".into();
+        assert_eq!(lines(&s.address, ENDPOINT_CHARS, 2), [s.address.as_str()]);
+        for (width, height) in [(800, 500), (2400, 1480), (1920, 900)] {
+            let mut c = Canvas::new(width, height);
+            draw(&mut c, &s, None, Some(false));
+            let [x, y] = origin(&c);
+            let endpoint = c.vertices.iter().filter_map(|v| {
+                let left = (1. + v.pos[0]) * c.w * 0.5 - x;
+                let top = (1. - v.pos[1]) * c.h * 0.5 - y;
+                (left >= 475. && (50. ..96.).contains(&top)).then_some((left, top))
+            });
+            let mut right = 0_f32;
+            for (left, top) in endpoint {
+                assert!(top < 75.);
+                right = right.max(left);
+            }
+            assert!((1140. ..=1160.).contains(&right));
+        }
     }
 
     #[test]

@@ -49,12 +49,15 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [ ] **Multiplayer.** The [C++ port](../port/net/pages.cpp) has copyable
   invites. Rust's [network form](src/display/browser/setup/network.rs)
   takes an address and can fetch host settings. [Copy and paste](src/display/browser/setup/network/invite.rs)
-  handle numeric IPv4 addresses and ports. The [guest list](src/display/browser/setup/network/roster.rs)
+  handle numeric IPv4 and IPv6 endpoints. The [guest list](src/display/browser/setup/network/roster.rs)
   shows open and occupied seats. F refreshes the list after a conflict.
   Returning to setup clears the old connection. A loopback rematch
   covers a changed seat. Two hidden desktop windows completed a fetch,
   join, turn and return on both macOS and Linux using `menu --check-network`.
   Verify join and retry on separate machines, including Windows.
+- [x] **Use both IP families.** Check address entry, copied host
+  invites and the last guest seat over both loopback families.
+  Compare opening and first-turn saves to an independent local game.
 - [x] **Join a smaller game.** Start with local P3, fetch a two-seat
   host, check the free seat and join. A still-valid local preference
   must survive fetching a different host.

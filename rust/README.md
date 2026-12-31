@@ -99,7 +99,7 @@ Reset custom factory choices first. **P** shows the local roster with
 starts, factions, teams and factory choices. Select a seat or press **W**
 to watch bots. Enter applies, Escape discards. Network seats are separate.
 
-In network setup **Copy** shares the configured host IPv4 address and
+In network setup **Copy** shares the configured host IPv4 or IPv6 address and
 port. A host waiting in setup can also use **Copy invite** while a guest
 slot is open. This uses the address of the running listener.
 **Paste** fills the guest form and clears the previous host preview.
@@ -2856,7 +2856,7 @@ encryption. Use the same Rust build on all machines.
    With `--mission` or `--land`, select the matching map yourself.
 2. Press **N** or click **Network**. Choose **Host** on one machine and
    **Join** on the others. Use `127.0.0.1` on one machine. For LAN play
-   enter the host's local IPv4 address and port on all machines.
+   enter the host's reachable IPv4 or IPv6 address and port on all machines.
 3. Set up the match and press Enter on the host. On each guest press
    **F** or click **Use host settings**. Check the map, teams, fog, seed,
    turn limit and available slots. You can also set up each copy manually.
@@ -2881,14 +2881,21 @@ the checkpoint already open in the window before suggesting any seats.
 For recovery bundles and scripted games, agree on settings and slots
 manually.
 
-Click a field or use Tab. Typing replaces the selected address or port.
-Left and Right move within the text. Backspace removes a digit or dot
-and Delete clears the whole field. The host waits for all slots.
+Click a field or use Tab. Type a numeric address without brackets,
+then enter the port separately. In the address field, the semicolon
+key inserts a colon and A through F are hexadecimal digits. Tab to
+Port before using F to fetch or B to edit bots. Left and Right move
+the caret. Backspace removes one character and Delete clears the field.
+
+Paste a complete invite such as `192.0.2.1:2510` or `[2001:db8::1]:2510`.
+IPv6 invites need brackets. Scope identifiers such as `%en0` are local
+to one machine and cannot be shared through the form. The host waits
+for all slots.
 For rotating checkpoints, start the setup screen with
 `skirmish --autosave p0.resume`. Enter then opens Network. Pick a
 fresh filename on each machine. For [installed skirmish maps](#installed-skirmish-maps)
 compare the terrain ID as well as the settings. Each peer needs a local
-copy of the map. Paths may differ. Use direct launches for IPv6.
+copy of the map. Paths may differ.
 
 ### Inspect or join from the terminal
 

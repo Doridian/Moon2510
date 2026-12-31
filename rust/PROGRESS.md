@@ -84,6 +84,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Graphical IPv6 at rules 153
+
+The skirmish form accepts IPv4 and unscoped IPv6. The running host
+offers its bound endpoint while guest seats are open. Clipboard and
+manual entry share validation. Hexadecimal characters edit the address
+while it has focus. Tab moves to Port and restores B and F shortcuts.
+No changes to the network protocol or simulation.
+
+The local IPv6 loopback case bound `[::1]`, pasted the actual invite,
+fetched the four-seat lobby and joined P0 with a P3 host and two bots.
+Opening and first-turn saves matched the independent simulation.
+The same IPv4 scenario passed. The focused network and waiting-room
+checks, installed interface check and strict Clippy passed. A real LAN
+with separate Windows hardware still needs verification.
+
 ### Harvest markers at rules 153
 
 The minimap and main view now share each loaded harvester's return

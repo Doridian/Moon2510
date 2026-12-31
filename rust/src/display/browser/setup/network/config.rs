@@ -1,7 +1,8 @@
 //! Convert a skirmish preview into the same options as a direct host or join.
 use crate::Result;
+use crate::display::browser::shareable;
 use crate::options::{Mode, Options};
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, SocketAddr};
 
 // Remote seats are a snapshot for this endpoint, never local bot orders.
 pub(super) struct Roster {
@@ -143,17 +144,21 @@ impl Config {
 
     pub(super) fn parse_endpoint(address: &str, port: &str, hosting: bool) -> Result<SocketAddr> {
         let address = address
-            .parse::<Ipv4Addr>()
-            .map_err(|_| "Enter an IPv4 address")?;
-        if !hosting && address.is_unspecified() {
-            return Err("Enter the host's IPv4 address".into());
-        }
+            .parse::<IpAddr>()
+            .map_err(|_| "Enter a numeric IPv4 or IPv6 address without brackets or a scope.")?;
         let port = port
             .parse::<u16>()
             .ok()
             .filter(|&number| number != 0 && port.bytes().all(|b| b.is_ascii_digit()))
             .ok_or("Port must be 1 to 65535")?;
-        Ok(SocketAddr::new(address.into(), port))
+        let endpoint = SocketAddr::new(address, port);
+        // Only native wildcards can bind all local interfaces. A mapped
+        // IPv4 wildcard is never a usable host or guest address.
+        if shareable(endpoint) || hosting && address.is_unspecified() {
+            Ok(endpoint)
+        } else {
+            Err("Choose a unicast IPv4 or IPv6 address.".into())
+        }
     }
 
     pub(super) fn options(&self, opts: &Options) -> Result<Options> {
@@ -399,7 +404,7 @@ mod tests {
     fn only_hosts_can_use_an_unspecified_address() -> Result<()> {
         let setup = cli("skirmish --players 2");
         let mut config = Config::new(&setup);
-        for invalid in ["", "localhost", "::1", "1.2.3", "256.0.0.1", "1.2.3.4:5"] {
+        for invalid in ["", "localhost", "[::1]", "1.2.3", "256.0.0.1", "1.2.3.4:5"] {
             config.address = invalid.into();
             assert!(config.options(&setup).is_err());
         }
@@ -416,5 +421,49 @@ mod tests {
             assert!(config.options(&setup).is_err());
         }
         Ok(())
+    }
+
+    #[test]
+    fn manual_ipv6_is_bare_in_the_form_and_bracketed_in_host_and_guest_options() -> Result<()> {
+        let setup = cli("skirmish --players 2");
+        let mut config = Config::new(&setup);
+        config.address = "::".into();
+        config.port = "02510".into();
+        assert!(matches!(config.options(&setup)?.mode, Mode::Host(a) if a == "[::]:2510"));
+        config.port = "0".into();
+        assert!(config.options(&setup).is_err());
+        config.port = "02510".into();
+        config.address = "2001:DB8::1".into();
+        assert!(matches!(config.options(&setup)?.mode, Mode::Host(a) if a == "[2001:db8::1]:2510"));
+        config.toggle_role();
+        assert!(matches!(config.options(&setup)?.mode, Mode::Join(a) if a == "[2001:db8::1]:2510"));
+        config.address = "::1".into();
+        assert!(matches!(config.options(&setup)?.mode, Mode::Join(a) if a == "[::1]:2510"));
+        config.address = "::".into();
+        assert!(config.options(&setup).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn manual_endpoints_reject_scopes_and_non_unicast_destinations_for_both_roles() {
+        for address in [
+            "[::1]:2510",
+            "fe80::1%0",
+            "fe80::1%en0",
+            "2001:db8:::2",
+            "224.0.0.1",
+            "255.255.255.255",
+            "ff02::1",
+            "::ffff:0.0.0.0",
+            "::ffff:e000:1",
+            "::ffff:255.255.255.255",
+        ] {
+            for hosting in [true, false] {
+                assert!(
+                    Config::parse_endpoint(address, "2510", hosting).is_err(),
+                    "{address}"
+                );
+            }
+        }
     }
 }

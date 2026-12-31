@@ -2,8 +2,9 @@
 //! the clipboard or opens a connection after a separate Fetch or Start.
 use super::{
     ACTIVE, Canvas, Config, FIELD_LIMIT, GOLD, GUEST, Input, KeyCode, Network, Options, PAPER,
-    Result, heading, interface,
+    PORT_LIMIT, Result, heading, interface,
 };
+use crate::display::browser::shareable;
 
 impl Network {
     // The caller checks the platform's command modifier. Ordinary C/V
@@ -24,8 +25,8 @@ impl Network {
             return Err("Choose Host to copy an invite.".into());
         }
         let endpoint = self.config.endpoint()?;
-        if endpoint.ip().is_unspecified() {
-            return Err("Bind to a specific IPv4 address to copy an invite.".into());
+        if !shareable(endpoint) {
+            return Err("Bind to a specific IPv4 or IPv6 address to copy an invite.".into());
         }
         Ok(endpoint.to_string())
     }
@@ -34,11 +35,16 @@ impl Network {
         if self.clipboard(KeyCode::KeyV).is_none() {
             return Err("Close the bot editor and clear local bots to paste an invite.".into());
         }
-        let (address, port) = text
-            .trim()
-            .split_once(':')
-            .filter(|(address, port)| address.len() <= FIELD_LIMIT && port.len() <= FIELD_LIMIT)
-            .ok_or("Paste one IPv4 address and port, e.g. 192.0.2.1:2510.")?;
+        // Parse the port separately so padded decimal ports follow the
+        // manual form's rules. Only IPv6 literals take brackets.
+        let text = text.trim();
+        let (address, port) = if let Some(v6) = text.strip_prefix('[') {
+            v6.split_once("]:").filter(|(ip, _)| ip.contains(':'))
+        } else {
+            text.split_once(':').filter(|(_, port)| !port.contains(':'))
+        }
+        .filter(|(address, port)| address.len() <= FIELD_LIMIT && port.len() <= PORT_LIMIT)
+        .ok_or("Paste one address and port, e.g. 192.0.2.1:2510 or [::1]:2510.")?;
         let endpoint = Config::parse_endpoint(address, port, false)?;
         // Commit only after both fields pass the same checks as manual
         // guest entry. Even a repeated invite must expire the old roster.
@@ -192,6 +198,35 @@ mod tests {
     }
 
     #[test]
+    fn ipv6_invites_round_trip_without_brackets_in_the_address_field() -> Result<()> {
+        let opts = setup()?;
+        let mut host = Network::new(&opts);
+        host.config.address = "::".into();
+        assert!(matches!(host.options(&opts)?.mode, Mode::Host(_)));
+        assert!(host.invite().is_err());
+        for (address, canonical) in [
+            ("::1", "::1"),
+            ("2001:0DB8:0:0:0:0:0:1", "2001:db8::1"),
+            ("::ffff:192.0.2.42", "::ffff:192.0.2.42"),
+            (
+                "2001:db8:abcd:1234:5678:9abc:def0:1234",
+                "2001:db8:abcd:1234:5678:9abc:def0:1234",
+            ),
+        ] {
+            host.config.address = address.into();
+            let invite = host.invite()?;
+            assert_eq!(invite, format!("[{canonical}]:2510"));
+            let mut guest = Network::new(&opts);
+            guest.paste(&format!("  [{address}]:02510\n"))?;
+            assert_eq!(guest.config.address, canonical);
+            assert_eq!(guest.config.port, "2510");
+            assert_eq!(guest.query_address()?.to_string(), invite);
+            assert!(matches!(guest.options(&opts)?.mode, Mode::Join(a) if a == invite));
+        }
+        Ok(())
+    }
+
+    #[test]
     fn malformed_invites_never_partially_edit_or_expire_the_existing_preview() -> Result<()> {
         let opts = setup()?;
         let mut form = Network::new(&opts);
@@ -207,7 +242,28 @@ mod tests {
             "localhost:2510",
             "1.2.3:2510",
             "0.0.0.0:2510",
-            "[::1]:2510",
+            "224.0.0.1:2510",
+            "255.255.255.255:2510",
+            "[192.0.2.1]:2510",
+            "[::]:2510",
+            "[::ffff:0.0.0.0]:2510",
+            "[::ffff:e000:1]:2510",
+            "[::ffff:255.255.255.255]:2510",
+            "[ff02::1]:2510",
+            "[fe80::1%0]:2510",
+            "[fe80::1%en0]:2510",
+            "::1:2510",
+            "2001:db8::1:2510",
+            "[::1]",
+            "[::1:2510",
+            "::1]:2510",
+            "[::1] :2510",
+            "[::1]:",
+            "[::1]:0",
+            "[::1]:+5",
+            "[::1]:65536",
+            "[::1]:00000000000000000001",
+            "[::1]:2510:2",
             "https://192.0.2.1:5",
             "192.0.2.1",
             "192.0.2.1:0",
@@ -226,7 +282,7 @@ mod tests {
             assert_eq!(guest.turns, Some(175));
             assert!(matches!(guest.settings, Source::Preview { bots: 8 }));
         }
-        for text in ["192.0.2.1:1", "198.51.100.7:2510"] {
+        for text in ["192.0.2.1:1", "198.51.100.7:2510", "[::1]:2510"] {
             form.config.adopt(4, 1, 1 << 3, 1 << 2, 175);
             form.paste(text)?;
             let guest = form.options(&opts)?;

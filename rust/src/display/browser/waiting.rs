@@ -30,9 +30,13 @@ impl Waiting {
         if self.error.is_some() || !self.shown.hosting || self.shown.open.as_ref()?.is_empty() {
             return None;
         }
-        let endpoint = self.shown.address.parse::<std::net::SocketAddrV4>().ok()?;
-        (!endpoint.ip().is_unspecified() && endpoint.port() != 0)
-            .then_some(self.shown.address.as_str())
+        let address = self.shown.address.as_str();
+        // Parsing drops an explicit %0 zone. Never copy a host-local scope.
+        if address.contains('%') {
+            return None;
+        }
+        let endpoint = address.parse::<std::net::SocketAddr>().ok()?;
+        super::shareable(endpoint).then_some(address)
     }
 
     pub(super) fn copy_hit(&self, c: &Canvas, cursor: [f32; 2]) -> bool {
@@ -317,6 +321,52 @@ mod tests {
         host.shown.address = address;
         host.shown.open = Some(vec![]);
         assert_eq!(host.invite(), None);
+    }
+
+    #[test]
+    fn waiting_copy_accepts_only_shareable_numeric_listener_addresses() {
+        let options = crate::options::parse(
+            "host".into(),
+            ["127.0.0.1:0", "--window", "--arena"]
+                .into_iter()
+                .map(String::from),
+        )
+        .unwrap();
+        let mut host = Waiting::new(options);
+        host.shown.open = Some(vec![1]);
+        let canvas = Canvas::new(2400, 1480);
+        let copy = [720., 1320.];
+        for address in [
+            "127.0.0.1:2510",
+            "[::1]:2510",
+            "[2001:db8:abcd:1234:5678:fedc:ba98:7654]:65535",
+            "[2001:0db8:ffff:ffff:ffff:ffff:192.168.100.200]:65535",
+        ] {
+            host.shown.address = address.into();
+            assert_eq!(host.invite(), Some(address));
+            assert!(host.copy_hit(&canvas, copy), "{address}");
+        }
+        for address in [
+            "0.0.0.0:2510",
+            "224.0.0.1:2510",
+            "255.255.255.255:2510",
+            "[::]:2510",
+            "[::ffff:0.0.0.0]:2510",
+            "[::ffff:e000:1]:2510",
+            "[::ffff:255.255.255.255]:2510",
+            "[ff02::1]:2510",
+            "[fe80::1%2]:2510",
+            "[::1%0]:2510",
+            "[::1]:0",
+            "[::1]:65536",
+            "::1:2510",
+            "[::1]",
+            "localhost:2510",
+        ] {
+            host.shown.address = address.into();
+            assert_eq!(host.invite(), None, "{address}");
+            assert!(!host.copy_hit(&canvas, copy), "{address}");
+        }
     }
 
     #[test]

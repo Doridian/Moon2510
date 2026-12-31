@@ -340,8 +340,51 @@ fn fetching_smaller_roster_drops_only_an_absent_local_seat() -> Result<()> {
 
 #[test]
 fn fetching_an_arena_from_builder_setup_leaves_the_last_slot_open_until_enter() -> Result<()> {
+    arena_fetch_and_join("127.0.0.1:0", guest_form)
+}
+
+#[test]
+fn ipv6_invite_fetches_the_arena_and_joins_the_last_seat() -> Result<()> {
+    use std::io::ErrorKind;
+    // Probe only the local stack. Once the bind succeeds, any error from the
+    // actual lobby, invitation, preview or turn exchange must fail this test.
+    let bind = "[::1]:0";
+    if let Err(error) = TcpListener::bind(bind) {
+        // Address family unsupported may have no portable ErrorKind.
+        let family_unavailable = match std::env::consts::OS {
+            "linux" | "android" => Some(97),
+            "macos" | "ios" | "freebsd" | "openbsd" | "netbsd" | "dragonfly" => Some(47),
+            "windows" => Some(10047),
+            _ => None,
+        };
+        if matches!(
+            error.kind(),
+            ErrorKind::AddrNotAvailable | ErrorKind::Unsupported
+        ) || family_unavailable.is_some_and(|code| error.raw_os_error() == Some(code))
+        {
+            return Ok(());
+        }
+        return Err(error.into());
+    }
+    arena_fetch_and_join(bind, |invite| {
+        let endpoint = invite.parse::<std::net::SocketAddrV6>()?;
+        assert!(endpoint.ip().is_loopback());
+        assert_ne!(endpoint.port(), 0);
+        let mut menu = Setup::new(parse("skirmish".into(), ["--builders".into()].into_iter())?)?;
+        press(&mut menu, KeyCode::KeyN);
+        let form = menu.network.as_mut().unwrap();
+        form.paste(invite)?;
+        assert_eq!(form.query_address()?, std::net::SocketAddr::V6(endpoint));
+        assert_eq!(menu.key(KeyCode::KeyF), Some(Action::Edit(Input::Fetch)));
+        Ok(menu)
+    })
+}
+
+fn arena_fetch_and_join(bind: &str, guest: impl FnOnce(&str) -> Result<Setup>) -> Result<()> {
     use KeyCode::*;
-    let args = "127.0.0.1:0 --window --arena --seed 123 --teams 3,4,3,4 --bots 1,2 --host-slot 3 --turns 42 --fog";
+    let args = format!(
+        "{bind} --window --arena --seed 123 --teams 3,4,3,4 --bots 1,2 --host-slot 3 --turns 42 --fog"
+    );
     let mut host = Waiting::new(parse(
         "host".into(),
         args.split_whitespace().map(String::from),
@@ -351,7 +394,10 @@ fn fetching_an_arena_from_builder_setup_leaves_the_last_slot_open_until_enter() 
         let status = host.status();
         (status.open.as_deref() == Some(&[0])).then_some(status.address)
     });
-    let mut menu = guest_form(&address)?;
+    host.refresh_status();
+    let invite = host.invite().expect("bound listener with an open slot");
+    assert_eq!(invite, address);
+    let mut menu = guest(invite)?;
     press(&mut menu, KeyF);
     until(|| (!menu.poll_fetch()).then_some(()));
     assert!(menu.error.is_none(), "{:?}", menu.error);

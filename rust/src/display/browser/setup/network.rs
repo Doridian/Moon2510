@@ -33,8 +33,10 @@ const PORT: usize = 2;
 const HOST: usize = 3;
 const GUEST: usize = 4;
 const CONTROL: usize = 5;
-const FIELD_LIMIT: usize = 19;
-const STEP: f32 = 15.;
+// Even the longest IPv6 spelling with dotted tail (45 bytes) has
+// room for one invalid trailing character before reaching the cap.
+const FIELD_LIMIT: usize = 46;
+const PORT_LIMIT: usize = 19;
 const LEFT: f32 = 257.;
 const REFRESH: &str = "Press F to refresh seats, then check your slot before joining again.";
 
@@ -111,7 +113,59 @@ pub(super) struct Network {
     caret: Option<usize>,
 }
 
-fn character(key: KeyCode) -> Option<char> {
+// Keep long addresses legible at the normal window size. Draw the
+// selection and caret with the same split as the two lines of text.
+fn endpoint_text(c: &mut Canvas, [x, y]: [f32; 2], value: &str, focus: bool, caret: Option<usize>) {
+    const SPLIT: usize = FIELD_LIMIT / 2;
+    let wrap = value.len() > SPLIT;
+    let step = if value.len() > PORT_LIMIT { 12.5 } else { 15. };
+    let selected = focus && caret.is_none() && !value.is_empty();
+    let (first, second) = value.split_at(value.len().min(SPLIT));
+    for (row, line) in [first, second].into_iter().enumerate() {
+        if row == 1 && line.is_empty() {
+            break;
+        }
+        let top = y + if !wrap {
+            24.
+        } else if row == 0 {
+            15.
+        } else {
+            32.
+        };
+        let left = x + LEFT;
+        let height = if wrap { 16. } else { 22. };
+        if selected {
+            c.rect(
+                left - 3.,
+                top - 3.,
+                line.len() as f32 * step + 4.,
+                height,
+                GOLD,
+            );
+        } else if focus {
+            let at = caret.unwrap_or(0);
+            let next_line = !second.is_empty() && at >= SPLIT;
+            if row == usize::from(next_line) {
+                c.rect(
+                    left + (at - row * SPLIT) as f32 * step - 2.,
+                    top - 3.,
+                    2.,
+                    height,
+                    GOLD,
+                );
+            }
+        }
+        c.text(
+            left,
+            top,
+            line,
+            step / 9.,
+            if selected { INK } else { PAPER },
+        );
+    }
+}
+
+fn character(key: KeyCode, address: bool) -> Option<char> {
     use KeyCode::*;
     Some(match key {
         Digit0 | Numpad0 => '0',
@@ -124,7 +178,14 @@ fn character(key: KeyCode) -> Option<char> {
         Digit7 | Numpad7 => '7',
         Digit8 | Numpad8 => '8',
         Digit9 | Numpad9 => '9',
-        Period | NumpadDecimal | NumpadComma => '.',
+        Period | NumpadDecimal | NumpadComma if address => '.',
+        Semicolon if address => ':',
+        KeyA if address => 'a',
+        KeyB if address => 'b',
+        KeyC if address => 'c',
+        KeyD if address => 'd',
+        KeyE if address => 'e',
+        KeyF if address => 'f',
         _ => return None,
     })
 }
@@ -171,6 +232,11 @@ impl Network {
             return draft.key(key).map(Input::Bots);
         }
         let edit = matches!(self.focus, ADDRESS | PORT);
+        // B and F are hexadecimal digits here. Tab returns them to
+        // their shortcuts and the corresponding buttons remain live.
+        if edit && let Some(ch) = character(key, self.focus == ADDRESS) {
+            return Some(Input::Insert(ch));
+        }
         Some(match key {
             KeyCode::KeyF if self.config.can_fetch() => Input::Fetch,
             KeyCode::KeyB if self.config.hosting => Input::Bots(bots::Edit::Open),
@@ -190,9 +256,6 @@ impl Network {
             KeyCode::Space if !edit => Input::Change(self.focus, true),
             KeyCode::Delete if edit => Input::Clear(self.focus),
             KeyCode::Backspace | KeyCode::NumpadBackspace if edit => Input::Backspace,
-            _ if edit => {
-                Input::Insert(character(key).filter(|&ch| ch != '.' || self.focus == ADDRESS)?)
-            }
             _ => return None,
         })
     }
@@ -312,7 +375,12 @@ impl Network {
                 }
                 // Allow overlong values to fail validation instead of silently
                 // accepting the first five digits of an invalid port.
-                if text.len() >= FIELD_LIMIT {
+                let limit = if self.focus == ADDRESS {
+                    FIELD_LIMIT
+                } else {
+                    PORT_LIMIT
+                };
+                if text.len() >= limit {
                     return;
                 }
                 let at = at.min(text.len());
@@ -352,11 +420,7 @@ impl Network {
         let fields = [
             ("Role", if cfg.hosting { "Host" } else { "Join" }),
             (
-                if cfg.hosting {
-                    "Bind IPv4"
-                } else {
-                    "Host IPv4"
-                },
+                if cfg.hosting { "Bind IP" } else { "Host IP" },
                 cfg.address.as_str(),
             ),
             ("Port", cfg.port.as_str()),
@@ -406,31 +470,7 @@ impl Network {
                 } else {
                     c.rect(x + 235., top + 7., 330., 48., INK);
                 }
-                let selected = focus && self.caret.is_none() && !value.is_empty();
-                if selected {
-                    c.rect(
-                        x + LEFT - 3.,
-                        top + 18.,
-                        value.len() as f32 * STEP + 4.,
-                        25.,
-                        GOLD,
-                    );
-                } else if focus {
-                    c.rect(
-                        x + LEFT + self.caret.unwrap_or(0) as f32 * STEP - 2.,
-                        top + 18.,
-                        2.,
-                        25.,
-                        GOLD,
-                    );
-                }
-                c.text(
-                    x + LEFT,
-                    top + 24.,
-                    value,
-                    STEP / 9.,
-                    if selected { INK } else { PAPER },
-                );
+                endpoint_text(c, [x, top], value, focus, self.caret);
                 if c.interface.is_some() {
                     interface::button(
                         c,
@@ -496,10 +536,16 @@ impl Network {
         );
         let help = if !cfg.hosting && !opts.bots.is_empty() {
             "Choose Host and clear bots with B, R, Enter before joining."
-        } else if cfg.hosting && cfg.address.starts_with("127.") {
-            "Loopback is local only. To host on a LAN, enter this computer's LAN IPv4 address."
+        } else if self.focus == ADDRESS {
+            "Type IPv4 or IPv6 without brackets. Use the semicolon key for a colon. Tab moves to Port."
+        } else if cfg.hosting
+            && cfg
+                .endpoint()
+                .is_ok_and(|a| a.ip().to_canonical().is_loopback())
+        {
+            "Loopback is local only. To host on a LAN, enter this computer's LAN IP address."
         } else if cfg.hosting {
-            "Give each guest a different slot. Share your reachable IPv4 address and port."
+            "Give each guest a different slot. Share your reachable IP address and port."
         } else if cfg.needs_refresh() {
             REFRESH
         } else if cfg.roster.is_some() {
@@ -507,9 +553,9 @@ impl Network {
         } else if cfg.can_fetch() && opts.load.is_some() {
             "Press F to verify the loaded save against the host and show open guest slots."
         } else if cfg.can_fetch() {
-            "Enter the host's IPv4 address and port. Press F to load settings before joining."
+            "Enter the host's IP address and port. Press F to load settings before joining."
         } else {
-            "Enter the host's IPv4 address and port. Choose a unique player slot."
+            "Enter the host's IP address and port. Choose a unique player slot."
         };
         let info = if cfg.roster.is_some() {
             "Play with trusted peers only. Seats can change after the last fetch."
@@ -535,7 +581,11 @@ impl Network {
         }
         if cfg.hosting || cfg.can_fetch() {
             let [l, t, w, h] = super::NETWORK;
-            let label = if cfg.hosting {
+            let label = if self.focus == ADDRESS && cfg.hosting {
+                "TAB THEN B  EDIT BOTS"
+            } else if self.focus == ADDRESS {
+                "TAB THEN F  FETCH"
+            } else if cfg.hosting {
                 "B  EDIT BOTS"
             } else if cfg.roster.is_some() {
                 "F  REFRESH SEATS"
@@ -555,7 +605,7 @@ impl Network {
             interface::frame(c, 35, 0, [x + l, y + t, w, h]);
             let line = |dy| [x + l, y + t + dy, w, 24.];
             interface::label(c, line(6.), "UP/DOWN SELECT   < > CHANGE", PAPER);
-            interface::label(c, line(32.), "TYPE DIGITS AND DOT   DEL CLEAR", MUTED);
+            interface::label(c, line(32.), "IPv4 OR IPv6   DEL CLEAR", MUTED);
             return;
         }
         c.text(
@@ -565,13 +615,7 @@ impl Network {
             1.45,
             MUTED,
         );
-        c.text(
-            x + 280.,
-            y + 676.,
-            "TYPE DIGITS AND DOT   DEL CLEAR",
-            1.45,
-            MUTED,
-        );
+        c.text(x + 280., y + 676., "IPv4 OR IPv6   DEL CLEAR", 1.45, MUTED);
     }
 }
 
@@ -910,6 +954,58 @@ mod tests {
         form.apply(Input::Change(ROLE, true));
         assert!(form.config.roster.is_none());
         Ok(())
+    }
+
+    #[test]
+    fn hexadecimal_address_input_cannot_open_bots_or_fetch_a_partial_address() -> Result<()> {
+        use KeyCode::*;
+        let opts = setup();
+        for host in [true, false] {
+            let mut form = Network::new(&opts);
+            if !host {
+                press(&mut form, &[ArrowRight]);
+            }
+            press(
+                &mut form,
+                &[
+                    Tab, KeyF, KeyD, Digit0, Digit1, Semicolon, KeyA, KeyB, KeyC, KeyD, Semicolon,
+                    Semicolon, KeyE, KeyF,
+                ],
+            );
+            assert_eq!(form.config.address, "fd01:abcd::ef");
+            assert!(form.draft.is_none());
+            assert_eq!(form.config.endpoint()?.to_string(), "[fd01:abcd::ef]:2510");
+            press(&mut form, &[Tab]);
+            assert_eq!(form.key(Semicolon), None);
+            if host {
+                assert_eq!(form.key(KeyB), Some(Input::Bots(bots::Edit::Open)));
+                assert_eq!(form.invite()?, "[fd01:abcd::ef]:2510");
+            } else {
+                assert_eq!(form.key(KeyF), Some(Input::Fetch));
+                assert_eq!(form.query_address()?.to_string(), "[fd01:abcd::ef]:2510");
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn long_address_selection_and_caret_stay_inside_the_field() {
+        let full = "ffff:ffff:ffff:ffff:ffff:ffff:255.255.255.2550";
+        assert_eq!(full.len(), FIELD_LIMIT);
+        for len in [0, 15, 19, 20, 23, 24, 39, FIELD_LIMIT] {
+            for caret in (0..=len).map(Some).chain([None]) {
+                let mut c = Canvas::new(1200, 740);
+                endpoint_text(&mut c, [0., 100.], &full[..len], true, caret);
+                for v in c.vertices {
+                    let x = (1. + v.pos[0]) * c.w * 0.5;
+                    let y = (1. - v.pos[1]) * c.h * 0.5;
+                    assert!(
+                        (244. ..556.).contains(&x) && (110. ..152.).contains(&y),
+                        "{len} {caret:?} {x} {y}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
