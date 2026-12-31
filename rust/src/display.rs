@@ -10,6 +10,7 @@ mod facing;
 mod gpu;
 mod groups;
 mod idle;
+mod interface;
 mod light;
 mod models;
 #[cfg(test)]
@@ -144,6 +145,8 @@ struct Vertex {
     uv: [f32; 2],
 }
 struct Canvas {
+    dock: Option<interface::Dock>,
+    interface: Option<Arc<interface::Interface>>,
     no_hud: bool,
     w: f32,
     h: f32,
@@ -169,6 +172,8 @@ struct Gesture {
 }
 
 struct App {
+    dock: interface::Dock,
+    interface: Option<Arc<interface::Interface>>,
     window: Option<Arc<Window>>,
     gpu: Option<gpu::Gpu>,
     terrain: Option<Arc<terrain::Terrain>>,
@@ -261,6 +266,8 @@ impl App {
         Self {
             window: None,
             gpu: None,
+            dock: interface::Dock::default(),
+            interface: None,
             terrain: None,
             model: None,
             symbols_only: false,
@@ -564,6 +571,7 @@ impl App {
     fn pointer(&self, size: PhysicalSize<u32>, world: &World) -> (Canvas, scene::View, [f32; 2]) {
         let mut c = Canvas::new(size.width, size.height);
         c.no_hud = self.replay_clean();
+        self.configure_dock(&mut c);
         let cursor = self.cursor.map(|p| p / c.scale);
         let view = self.board_view(&c, world);
         (c, view, cursor)
@@ -575,7 +583,8 @@ impl App {
         if self.replay_clean() {
             return Ok(());
         }
-        let c = Canvas::new(size.width, size.height);
+        let mut c = Canvas::new(size.width, size.height);
+        self.configure_dock(&mut c);
         let cursor = self.cursor.map(|p| p / c.scale);
         if self.help_open {
             self.help_open = false;
@@ -591,7 +600,11 @@ impl App {
         if self.bookmark_click(&c, cursor, button)? {
             return Ok(());
         }
-        if button == MouseButton::Left
+        if c.dock.is_some() && self.dock_click(&mut c, cursor, button)? {
+            return Ok(());
+        }
+        if c.dock.is_none()
+            && button == MouseButton::Left
             && let Some(key) = scene::gifts::button(cursor)
             && self.gift_key(key)?
         {
@@ -602,68 +615,70 @@ impl App {
         };
         let world = self.visible_world(state);
         let view = self.board_view(&c, world);
-        if button == MouseButton::Left
-            && let Some(key) = self
-                .turn_bar_hit(&c, cursor)
-                .or_else(|| self.watch_hit(&c, cursor))
-                .or_else(|| self.command_bar_hit(&c, state, cursor))
-        {
-            return self.key(key);
-        }
-        if button == MouseButton::Left
-            && !state.auto
-            && state.playback.is_none()
-            && !state.finished()
-            && let Some(key) = scene::skirmish_switch_hit(world, state.player, cursor)
-        {
-            return self.key(key);
-        }
-        if button == MouseButton::Left
-            && state.peer.is_none()
-            && !state.finished()
-            && let Some(speed) = scene::speed_button(&c, cursor)
-        {
-            self.set_speed(speed);
-            return Ok(());
-        }
-        if button == MouseButton::Left
-            && !state.finished()
-            && self.orbital_menu(state)
-            && let Some(key) = scene::orbit::button(&c, cursor)
-        {
-            return self.key(key);
-        }
-        if button == MouseButton::Left
-            && world.tutorial_ed3()
-            && state.player == crate::Player(1)
-            && !state.auto
-            && !state.finished()
-            && scene::dispatch_hit(&c, cursor, world)
-        {
-            return self.key(KeyCode::KeyB);
-        }
-        if button == MouseButton::Left
-            && (world.builder_skirmish()
-                || self
+        if c.dock.is_none() {
+            if button == MouseButton::Left
+                && let Some(key) = self
+                    .turn_bar_hit(&c, cursor)
+                    .or_else(|| self.watch_hit(&c, cursor))
+                    .or_else(|| self.command_bar_hit(&c, state, cursor))
+            {
+                return self.key(key);
+            }
+            if button == MouseButton::Left
+                && !state.auto
+                && state.playback.is_none()
+                && !state.finished()
+                && let Some(key) = scene::skirmish_switch_hit(world, state.player, cursor)
+            {
+                return self.key(key);
+            }
+            if button == MouseButton::Left
+                && state.peer.is_none()
+                && !state.finished()
+                && let Some(speed) = scene::speed_button(&c, cursor)
+            {
+                self.set_speed(speed);
+                return Ok(());
+            }
+            if button == MouseButton::Left
+                && !state.finished()
+                && self.orbital_menu(state)
+                && let Some(key) = scene::orbit::button(&c, cursor)
+            {
+                return self.key(key);
+            }
+            if button == MouseButton::Left
+                && world.tutorial_ed3()
+                && state.player == crate::Player(1)
+                && !state.auto
+                && !state.finished()
+                && scene::dispatch_hit(&c, cursor, world)
+            {
+                return self.key(KeyCode::KeyB);
+            }
+            if button == MouseButton::Left
+                && (world.builder_skirmish()
+                    || self.single().is_some_and(|id| {
+                        world.skirmish_producer(id) || world.can_switch_power(id)
+                    })
+                    || world.tutorial_ucs() && state.player == crate::Player(1)
+                    || self.mission_guide(state).is_some())
+                && let Some(key) = self.builder_hud_hit(&c, state, cursor)
+            {
+                // HUD labels name the original shortcuts even when the
+                // corresponding number key recalls a custom control group.
+                return self.command_key(key);
+            }
+            if button == MouseButton::Left
+                && self
                     .single()
-                    .is_some_and(|id| world.skirmish_producer(id) || world.can_switch_power(id))
-                || world.tutorial_ucs() && state.player == crate::Player(1)
-                || self.mission_guide(state).is_some())
-            && let Some(key) = self.builder_hud_hit(&c, state, cursor)
-        {
-            // HUD labels name the original shortcuts even when the
-            // corresponding number key recalls a custom control group.
-            return self.command_key(key);
-        }
-        if button == MouseButton::Left
-            && self
-                .single()
-                .and_then(|id| world.unit(id))
-                .is_some_and(|u| u.is_builder())
-            && let Some(building) = scene::build_button(world, &c, cursor)
-            && world.construction_cost(building).is_some()
-        {
-            return self.choose_building(building);
+                    .and_then(|id| world.unit(id))
+                    .is_some_and(|u| u.is_builder())
+                && let Some(building) = scene::build_button(world, &c, cursor)
+                && world.construction_cost(building).is_some()
+            {
+                return self.choose_building(building);
+            }
         }
         let minimap = view.minimap_focus(cursor);
         let pos = if let Some(focus) = minimap {
@@ -1011,6 +1026,25 @@ impl App {
             if matches!(key, KeyCode::Escape | KeyCode::F1) {
                 self.help_open = false;
             }
+            return Ok(());
+        }
+        if self.dock.menu {
+            if !self.menu_key(key) {
+                return Ok(());
+            }
+            self.close_menu();
+            if key == KeyCode::Escape {
+                return Ok(());
+            }
+        }
+        if key == KeyCode::Slash
+            && self.interface.is_some()
+            && !self.bookmarks.open
+            && !self.viewing_results()
+        {
+            self.dock.diagnostic = !self.dock.diagnostic;
+            self.drag_start = None;
+            self.panning_map = false;
             return Ok(());
         }
         if key == KeyCode::F1
@@ -1809,6 +1843,7 @@ impl ApplicationHandler for App {
                 }
                 if key == KeyCode::Escape
                     && !self.help_open
+                    && !self.dock.menu
                     && !self.bookmarks.open
                     && self.advance.is_none()
                 {
@@ -1817,7 +1852,11 @@ impl ApplicationHandler for App {
                 }
                 // Invalid input can be corrected. A failed turn can include
                 // a desync or a recording I/O error and must stop the match.
-                if key == KeyCode::Space && !self.bookmarks.open && !self.help_open {
+                if key == KeyCode::Space
+                    && !self.bookmarks.open
+                    && !self.help_open
+                    && !self.dock.menu
+                {
                     if let Err(error) = self.step_once() {
                         self.fail(events, error);
                         return;
@@ -2054,8 +2093,10 @@ fn load_assets(ready: crate::Prepared, create: fn(Match) -> App) -> App {
         .as_ref()
         .and_then(|data| scene::factory_keys(data, &state))
         .unwrap_or_default();
+    let interface = data.as_ref().and_then(|data| interface::load(data, &state));
     drop(data);
     let mut app = create(state);
+    app.interface = interface;
     app.factory_keys = factory_keys;
     app.camera.perspective = ready.yaw.is_some() || terrain.is_some() && model.is_some();
     app.camera.yaw = f32::from(ready.yaw.unwrap_or(0)).to_radians();

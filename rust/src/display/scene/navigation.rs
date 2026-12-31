@@ -109,6 +109,7 @@ impl App {
 
     pub(in crate::display) fn scroll(&mut self, size: PhysicalSize<u32>, dy: f32) {
         if self.bookmarks.open
+            || self.dock.menu
             || self.help_open
             || self.viewing_results()
             || self.grab.is_some()
@@ -121,7 +122,7 @@ impl App {
         let Some(state) = &self.state else { return };
         let world = self.visible_world(state);
         let (c, before, cursor) = self.pointer(size, world);
-        if before.over_minimap(cursor) {
+        if before.over_minimap(cursor) || c.dock.is_some() && !before.on_board(&c, cursor) {
             return;
         }
         let zoom = self.camera.scaled(1.14f32.powf(dy));
@@ -153,6 +154,7 @@ impl App {
         self.grab = None;
         if !pressed
             || self.bookmarks.open
+            || self.dock.menu
             || self.help_open
             || self.viewing_results()
             || self.drag_start.is_some()

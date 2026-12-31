@@ -417,6 +417,8 @@ impl Canvas {
             h: h / scale,
             scale,
             no_hud: false,
+            dock: None,
+            interface: None,
             vertices: Vec::new(),
             placements: Default::default(),
         }
@@ -425,11 +427,21 @@ impl Canvas {
     // The offline battlefield view renders into the whole target. Terrain,
     // unit culling and effect clipping must agree on the same extents.
     fn board_top(&self) -> f32 {
-        if self.no_hud { 0. } else { TOP }
+        if self.no_hud || self.dock.is_some() {
+            0.
+        } else {
+            TOP
+        }
     }
 
     fn board_bottom(&self) -> f32 {
-        if self.no_hud { self.h } else { self.h - BOTTOM }
+        if self.no_hud {
+            self.h
+        } else if let Some(dock) = self.dock {
+            self.h - dock.height()
+        } else {
+            self.h - BOTTOM
+        }
     }
 
     pub(super) fn model_rect(&self, [x, y]: [f32; 2], size: f32) -> [f32; 4] {
@@ -632,8 +644,12 @@ impl Camera {
         } else {
             (width / cols).min(height / rows).clamp(22., 64.) * self.zoom
         };
-        let minimap = (!c.no_hud && (size * cols > width + 0.01 || size * rows > height + 0.01))
-            .then(|| Minimap::new(c, w.land()));
+        let minimap = (!c.no_hud
+            && c.dock.map_or(
+                size * cols > width + 0.01 || size * rows > height + 0.01,
+                |dock| dock.map,
+            ))
+        .then(|| Minimap::new(c, w.land()));
         // Allow scrolling far enough to uncover even the north-east tile.
         let offset = |space: f32, extent: f32, focus: f32, reserve: f32| {
             let extra = space - extent * size;
@@ -1553,6 +1569,17 @@ fn visible_orders(
     orders
 }
 
+pub(super) fn dock_order(
+    world: &World,
+    player: Player,
+    id: UnitId,
+    inputs: &[Command],
+) -> Option<Command> {
+    visible_orders(world, player, [id], inputs)
+        .get(&id)
+        .map(|m| m.order)
+}
+
 impl super::App {
     fn pending_power(&self, unit: UnitId) -> Option<bool> {
         self.inputs.iter().rev().find_map(|cmd| match *cmd {
@@ -1788,6 +1815,7 @@ impl super::App {
 
     pub(super) fn frame(&self, c: &mut Canvas, state: &crate::Match) {
         c.no_hud |= self.replay_clean();
+        self.configure_dock(c);
         self.match_frame(c, state);
         let yaw = c.placements.yaw;
         if yaw != 0. {
@@ -1798,7 +1826,9 @@ impl super::App {
         if c.no_hud {
             return;
         }
-        self.draw_bookmarks(c, state);
+        if c.dock.is_none() || self.bookmarks.open {
+            self.draw_bookmarks(c, state);
+        }
         if self.help_open {
             if self.watching() {
                 help::draw_replay(c);
@@ -2129,6 +2159,7 @@ impl super::App {
         }
         let cursor = self.cursor.map(|v| v / c.scale);
         let hovering = !c.no_hud
+            && !self.dock.menu
             && self.grab.is_none()
             && self.drag_start.is_none()
             && !self.panning_map
@@ -2423,6 +2454,9 @@ impl super::App {
             }
         }
         if let Some(map) = &view.minimap {
+            if c.dock.is_some() {
+                super::interface::frame(c, 35, 0, [0., c.h - 200., 168., 168.]);
+            }
             map.draw(c, world, player, &view, &stacks, &self.selected);
             if state.game.objective() == crate::Objective::None {
                 map.orders(c, world, player, view.layer, &orders);
@@ -2450,6 +2484,10 @@ impl super::App {
             if let Some(unit) = command.filter(|u| u.layer() == view.layer) {
                 c.waypoint_ring(map.center(unit.pos()), 7.);
             }
+        }
+        if c.dock.is_some() {
+            self.draw_dock(c, state, cursor, grid.as_ref());
+            return;
         }
         c.rect(0., 0., c.w, TOP, INK);
         c.rect(0., TOP - 2., c.w, 2., 0x304653);
@@ -3327,7 +3365,7 @@ impl super::App {
     }
 }
 
-fn building_name(building: Building) -> &'static str {
+pub(super) fn building_name(building: Building) -> &'static str {
     match building {
         Building::PowerPlant => "POWER PLANT",
         Building::Factory => "FACTORY",

@@ -15,6 +15,8 @@ mod flash_test;
 #[cfg(test)]
 mod heat_test;
 #[cfg(test)]
+mod interface_test;
+#[cfg(test)]
 mod lamp_test;
 mod mip;
 mod model;
@@ -24,7 +26,7 @@ mod msaa_test;
 #[cfg(test)]
 mod preview_test;
 
-use super::{Canvas, Vertex, models, terrain};
+use super::{Canvas, Vertex, interface::Sheet, models, terrain};
 use pollster::block_on;
 use std::sync::{Arc, OnceLock};
 use wgpu::{CurrentSurfaceTexture as Frame, TextureFormat};
@@ -42,6 +44,8 @@ const BOARD_VERTICES: wgpu::VertexBufferLayout<'static> = wgpu::VertexBufferLayo
 const SHADER: &str = r#"
 @group(0) @binding(0) var atlas: texture_2d<f32>;
 @group(0) @binding(1) var filtering: sampler;
+@group(1) @binding(0) var sheet: texture_2d<f32>;
+@group(1) @binding(1) var clamped: sampler;
 
 struct Varyings {
     @builtin(position) position: vec4f,
@@ -248,11 +252,10 @@ fn terrain_color(uv: vec2f, tile_uv: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
     return mix(base, tile_sample(uv, tile, grid, lo + 1u), fract(lod));
 }
 
-fn paint(v: Varyings) -> vec4f {
+fn board(v: Varyings) -> vec4f {
     let dx = dpdx(v.uv.xy);
     let dy = dpdy(v.uv.xy);
-    // Ground starts at -2. Plain UI triangles carry -1 and model
-    // vertices use a positive tag even for wrapping negative UVs.
+    // Ground starts at -2. Plain UI triangles carry -1.
     if v.uv.z < -1.5 {
         if v.uv.y < -1.5 {
             let pos = -v.uv.xy - vec2f(2.0);
@@ -265,17 +268,24 @@ fn paint(v: Varyings) -> vec4f {
     if v.uv.z < 0.0 {
         return v.color;
     }
-    if v.uv.z == 0.0 {
-        // Flash quads use terrain's nonnegative U and a negative V tag.
-        // Test the flat value even for partial coverage on MSAA edges.
-        if v.tile_uv.y < -1.5 {
-            let p = (v.uv.xy - vec2f(0.5, -2.5)) * 2.0;
-            let fade = max(0.0, 1.0 - dot(p, p));
-            return vec4f(v.color.rgb, v.color.a * fade * fade);
-        }
-        // Dry ground is opaque. Shallow beds blend with the animated water.
-        return vec4f(v.color.rgb * terrain_color(v.uv.xy, v.tile_uv, dx, dy), v.color.a);
+    // Nonnegative U selects textures or flashes. Test the flat V tag
+    // so partial coverage on MSAA edges cannot change texture sources.
+    if v.tile_uv.y >= 2.0 {
+        let uv = v.uv.xy - vec2f(0.0, 2.0);
+        return v.color * textureSampleLevel(sheet, clamped, uv, 0.0);
     }
+    if v.tile_uv.y < -1.5 {
+        let p = (v.uv.xy - vec2f(0.5, -2.5)) * 2.0;
+        let fade = max(0.0, 1.0 - dot(p, p));
+        return vec4f(v.color.rgb, v.color.a * fade * fade);
+    }
+    // Dry ground is opaque. Shallow beds blend with the animated water.
+    return vec4f(v.color.rgb * terrain_color(v.uv.xy, v.tile_uv, dx, dy), v.color.a);
+}
+
+fn paint(v: Varyings) -> vec4f {
+    let dx = dpdx(v.uv.xy);
+    let dy = dpdy(v.uv.xy);
     if v.uv.z < 0.75 {
         return v.color;
     }
@@ -326,6 +336,14 @@ fn linearize(color: vec4f) -> vec4f {
 
 @fragment fn linear_color(v: Varyings) -> @location(0) vec4f {
     return linearize(paint(v));
+}
+
+@fragment fn board_encoded(v: Varyings) -> @location(0) vec4f {
+    return board(v);
+}
+
+@fragment fn board_linear(v: Varyings) -> @location(0) vec4f {
+    return linearize(board(v));
 }
 
 // Only completed, unlit light cards use these fragments. The authored
@@ -474,12 +492,19 @@ impl Gpu {
     }
 }
 
+enum TextureKind {
+    Terrain,
+    Model,
+    Interface,
+}
+
 struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
     shader: wgpu::ShaderModule,
     pipeline: wgpu::RenderPipeline,
     atlas: wgpu::BindGroup,
+    interface: (Option<Arc<Sheet>>, wgpu::BindGroup),
     model: Option<model::Pass>,
     samples: u32,
     multisampled: Option<wgpu::Texture>,
@@ -541,7 +566,11 @@ impl Renderer {
             },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
-                entry_point: Some(if srgb { "linear_color" } else { "encoded" }),
+                entry_point: Some(if srgb {
+                    "board_linear"
+                } else {
+                    "board_encoded"
+                }),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
                     format,
@@ -571,13 +600,29 @@ impl Renderer {
             Some(data) => ([terrain::WIDTH as u32, terrain::HEIGHT as u32], data),
             None => ([1, 1], &[255; 4][..]),
         };
-        let atlas = Self::upload(&device, &queue, &pipeline, size, pixels, false);
+        let atlas = Self::upload(
+            &device,
+            &queue,
+            &pipeline,
+            size,
+            pixels,
+            TextureKind::Terrain,
+        );
+        let transparent = Self::upload(
+            &device,
+            &queue,
+            &pipeline,
+            [1, 1],
+            &[0; 4],
+            TextureKind::Interface,
+        );
         let mut renderer = Self {
             device,
             queue,
             shader,
             pipeline,
             atlas,
+            interface: (None, transparent),
             model: None,
             samples,
             multisampled: None,
@@ -610,13 +655,42 @@ impl Renderer {
         self.check()
     }
 
+    fn set_interface(&mut self, sheet: Option<&Arc<Sheet>>) {
+        // A missing or unsupported optional sheet leaves text and solid
+        // controls intact. Never draw sprites from a previous menu.
+        let sheet = sheet.filter(|s| {
+            let [w, h] = s.size;
+            w.min(h) > 0
+                && w.max(h) <= self.device.limits().max_texture_dimension_2d
+                && u64::from(w) * u64::from(h) * 4 == s.pixels.len() as u64
+        });
+        match (&self.interface.0, sheet) {
+            (None, None) => return,
+            (Some(old), Some(next)) if Arc::ptr_eq(old, next) => return,
+            _ => {}
+        }
+        let (size, pixels) = match sheet {
+            Some(s) => (s.size, s.pixels.as_slice()),
+            None => ([1, 1], &[0; 4][..]),
+        };
+        let group = Self::upload(
+            &self.device,
+            &self.queue,
+            &self.pipeline,
+            size,
+            pixels,
+            TextureKind::Interface,
+        );
+        self.interface = (sheet.cloned(), group);
+    }
+
     fn upload(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         pipeline: &wgpu::RenderPipeline,
         [width, height]: [u32; 2],
         pixels: &[u8],
-        model: bool,
+        kind: TextureKind,
     ) -> wgpu::BindGroup {
         let size = wgpu::Extent3d {
             width,
@@ -626,10 +700,10 @@ impl Renderer {
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("local texture"),
             size,
-            mip_level_count: if model {
-                width.max(height).ilog2() + 1
-            } else {
-                mip::atlas_levels([width, height])
+            mip_level_count: match kind {
+                TextureKind::Model => width.max(height).ilog2() + 1,
+                TextureKind::Terrain => mip::atlas_levels([width, height]),
+                TextureKind::Interface => 1,
             },
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
@@ -639,9 +713,13 @@ impl Renderer {
             view_formats: &[],
         });
         mip::upload(queue, &texture, pixels);
+        let (group, address) = match kind {
+            TextureKind::Interface => (1, wgpu::AddressMode::ClampToEdge),
+            _ => (0, wgpu::AddressMode::Repeat),
+        };
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            address_mode_u: wgpu::AddressMode::Repeat,
-            address_mode_v: wgpu::AddressMode::Repeat,
+            address_mode_u: address,
+            address_mode_v: address,
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
             mipmap_filter: wgpu::MipmapFilterMode::Linear,
@@ -649,7 +727,7 @@ impl Renderer {
         });
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("texture"),
-            layout: &pipeline.get_bind_group_layout(0),
+            layout: &pipeline.get_bind_group_layout(group),
             entries: &[
                 wgpu::BindGroupEntry {
                     binding: 0,
@@ -733,6 +811,7 @@ impl Renderer {
         if count > 0 {
             self.queue.write_buffer(&self.vertices, 0, &self.packed);
         }
+        self.set_interface(placement.and_then(|p| p.interface.as_ref()));
         let output = target.create_view(&Default::default());
         let msaa = self.color_buffer(target);
         let view = msaa.as_ref().unwrap_or(&output);
@@ -757,6 +836,7 @@ impl Renderer {
             });
             pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &self.atlas, &[]);
+            pass.set_bind_group(1, &self.interface.1, &[]);
             pass.set_vertex_buffer(0, self.vertices.slice(..));
             pass.draw(range, 0..1);
         };

@@ -41,7 +41,7 @@ pub(in crate::display) struct Bookmarks {
     message: Option<String>,
 }
 
-pub(super) fn enabled(state: &Match) -> bool {
+pub(in crate::display) fn enabled(state: &Match) -> bool {
     state.peer.is_none()
         && state.recovery.is_none()
         && state.recording.is_none()
@@ -209,7 +209,8 @@ impl App {
         button: MouseButton,
     ) -> Result<bool> {
         if !self.bookmarks.open {
-            if button == MouseButton::Left
+            if c.dock.is_none()
+                && button == MouseButton::Left
                 && let Some(state) = &self.state
                 && enabled(state)
                 && contains(launcher(state), cursor)

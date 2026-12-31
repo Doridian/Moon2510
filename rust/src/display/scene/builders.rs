@@ -109,12 +109,12 @@ fn construction_cancel_box(c: &Canvas) -> [f32; 4] {
 }
 
 #[derive(Default)]
-struct QueuePlan {
-    total: usize,
+pub(in crate::display) struct QueuePlan {
+    pub(in crate::display) total: usize,
     pending: usize,
     cancelled: usize,
     lost_head: bool,
-    repeat: Option<bool>,
+    pub(in crate::display) repeat: Option<bool>,
 }
 
 fn cancel_button(c: &mut Canvas, price: u32, enabled: bool, repeat: bool) {
@@ -657,7 +657,7 @@ impl App {
 
     // X switches off repeat only when it empties the queue. Apply gestures
     // in order so a later purchase doesn't quietly switch it on again.
-    fn queue_preview(&self, id: UnitId, queued: usize) -> QueuePlan {
+    pub(in crate::display) fn queue_preview(&self, id: UnitId, queued: usize) -> QueuePlan {
         let mut plan = QueuePlan {
             total: queued,
             ..QueuePlan::default()
@@ -688,7 +688,7 @@ impl App {
 
     // The confirmed timer stays on the first status line. Show the work
     // still paid for after these commands, before another tick or auto-buy.
-    pub(super) fn planned_queue_line(
+    pub(in crate::display) fn planned_queue_line(
         &self,
         world: &World,
         viewer: Player,

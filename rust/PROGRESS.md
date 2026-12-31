@@ -79,6 +79,27 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Installed skirmish controls at rules 153
+
+See the [interface checklist](UI.md) for the next milestones. The native
+[16-builder comparison](https://github.com/Doridian/Moon2510/actions/runs/52888401438)
+passed on Windows, macOS and Linux at rules 152. This interface change
+keeps rules 153 and TCP 11 unchanged.
+
+Manual installed skirmishes now read faction frames from the WD overlay,
+including Update21. A bounded texture sheet supplies the minimap surround,
+compass, menu, bottom strip, selection and command panels. The same panel
+layout handles drawing and clicks. The map and panel can collapse separately.
+The diagnostic view remains available on Slash. Group buttons show at most
+24 members. The other screens and bitmap labels still need work.
+
+Run the regular tests and strict Clippy. With MOON_WD set, run the ignored
+library test installed_interface_overlay and the graphics tests filtered by
+display::interface and offscreen_triangle_interface. The installed dock test
+renders a manual Aegean Sea start on the GPU and checks geometry, pause,
+navigation and saved state at three window sizes. Set MOON_UI_OUTPUT to a
+new PNG path for visual review.
+
 ### Rotating the camera at rules 153
 
 - `--yaw DEG` and live camera keys rotate the view, the sun relative

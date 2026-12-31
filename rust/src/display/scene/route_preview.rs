@@ -20,12 +20,16 @@ impl View {
         let radius = (self.size * 0.24).clamp(3., 10.);
         // Keep the whole glyph clear of the HUD, including diagonal tips.
         let (top, bottom, width) = (c.board_top(), c.board_bottom(), c.w);
+        let dock_top = c.dock.map(|_| c.h - 200.);
         let fits = |[x, y]: [f32; 2], r: f32| {
             x > r
                 && x < width - r
                 && y > top + r
                 && y < bottom - r
                 && self.minimap.as_ref().is_none_or(|m| {
+                    if let Some(map_top) = dock_top {
+                        return x - r >= 168. || y + r < map_top;
+                    }
                     let [left, base] = m.lower_left();
                     x + r < left || y - r > base
                 })

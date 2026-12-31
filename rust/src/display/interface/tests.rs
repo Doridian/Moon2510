@@ -1,0 +1,96 @@
+use super::*;
+use crate::display::{PhysicalSize, gpu, with_assets};
+use crate::{options, prepare};
+
+#[test]
+#[ignore = "installed assets and an offscreen GPU"]
+fn installed_skirmish_dock_draw_and_pick() -> Result<()> {
+    let dir = std::env::var("MOON_WD")?;
+    let args = [
+        "--window",
+        "--mission",
+        &dir,
+        "aegeansea",
+        "--placements",
+        &dir,
+        "--players",
+        "4",
+        "--seed",
+        "12",
+        "--yaw",
+        "330",
+    ];
+    let mut app = with_assets(prepare(options::parse(
+        "play".into(),
+        args.into_iter().map(String::from),
+    )?)?);
+    assert!(app.interface.is_some());
+    let mut c = gpu::board_canvas();
+    let state = app.state.as_ref().unwrap();
+    let before = state.game.save();
+    app.frame(&mut c, state);
+    assert!(c.placements.interface.is_some());
+    assert!(c.vertices.iter().any(|v| v.uv[1] >= 2.));
+    let png = gpu::board_png(&app, &c)?;
+    if let Some(path) = std::env::var_os("MOON_UI_OUTPUT") {
+        crate::recovery_file::write_new(std::path::Path::new(&path), &png)?;
+    }
+    for size in [
+        PhysicalSize::new(1200, 740),
+        PhysicalSize::new(1920, 1080),
+        PhysicalSize::new(960, 780),
+    ] {
+        let canvas = Canvas::new(size.width, size.height);
+        let cursor = |x: f32, bottom: f32| [x * canvas.scale, (canvas.h - bottom) * canvas.scale];
+        let click = |app: &mut App, x, y| {
+            app.cursor = cursor(x, y);
+            app.click(size, MouseButton::Left)
+        };
+        app.cursor = cursor(canvas.w - 45., 15.);
+        assert!(app.step_pressed(size));
+        click(&mut app, canvas.w - 120., 15.)?;
+        assert!(app.running);
+        click(&mut app, 32., 15.)?;
+        assert!(app.dock.menu && !app.running);
+        app.cursor = cursor(canvas.w - 45., 15.);
+        assert!(!app.step_pressed(size));
+        app.key(KeyCode::Space)?;
+        assert!(app.dock.menu);
+        app.key(KeyCode::Escape)?;
+        assert!(!app.dock.menu && app.running);
+        click(&mut app, canvas.w - 120., 15.)?;
+        assert!(!app.running);
+        let selected = app.selected.clone();
+        click(&mut app, 84., 116.)?;
+        assert_eq!(app.selected, selected);
+        let state = app.state.as_ref().unwrap();
+        let land = state.game.world().land();
+        assert!((app.camera.focus[0] - f32::from(land.width()) / 2.).abs() < 0.01);
+        assert!((app.camera.focus[1] - f32::from(land.height()) / 2.).abs() < 0.01);
+        click(&mut app, 200., 15.)?;
+        assert!(!app.dock.panel);
+        let on_board = |app: &App, x, y| {
+            let (c, v, _) = app.pointer(size, app.state.as_ref().unwrap().game.world());
+            v.on_board(&c, [x, canvas.h - y])
+        };
+        assert!(on_board(&app, 300., 110.));
+        assert!(!on_board(&app, 84., 110.));
+        click(&mut app, 118., 15.)?;
+        assert!(on_board(&app, 84., 110.));
+        click(&mut app, 200., 15.)?;
+        assert!(!on_board(&app, 300., 110.));
+        click(&mut app, 118., 15.)?;
+        assert!(app.dock.panel && app.dock.map);
+        app.key(KeyCode::Slash)?;
+        assert!(
+            app.pointer(size, app.state.as_ref().unwrap().game.world())
+                .0
+                .dock
+                .is_none()
+        );
+        app.key(KeyCode::Slash)?;
+        assert!(app.inputs.is_empty());
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+    }
+    Ok(())
+}

@@ -3,9 +3,9 @@
 use super::{Player, Result};
 use crate::display::terrain::Reader;
 
-pub(super) struct Image<'a> {
-    pub(super) size: [u32; 2],
-    pub(super) pixels: &'a [u8],
+pub(in crate::display) struct Image<'a> {
+    pub(in crate::display) size: [u32; 2],
+    pub(in crate::display) pixels: &'a [u8],
 }
 
 pub(super) struct Sheet<'a> {
@@ -14,7 +14,7 @@ pub(super) struct Sheet<'a> {
     pub(super) lamp: bool,
 }
 
-fn image<'a>(r: &mut Reader<'a>, flags: u32) -> Result<Image<'a>> {
+pub(in crate::display) fn image<'a>(r: &mut Reader<'a>, flags: u32) -> Result<Image<'a>> {
     if flags & 2 == 0 || r.word()? != 0x8888 {
         return Err("expected RGBA unit texture".into());
     }

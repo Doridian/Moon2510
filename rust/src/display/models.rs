@@ -160,6 +160,7 @@ impl Instance {
 
 #[derive(Default)]
 pub(super) struct Placements {
+    pub interface: Option<std::sync::Arc<crate::display::interface::Sheet>>,
     pub light: super::light::Light,
     /// Board center Y in NDC, focal length and viewport height in pixels.
     pub perspective: Option<[f32; 3]>,
@@ -178,7 +179,7 @@ mod damage;
 mod foliage;
 #[cfg(test)]
 mod preview_test;
-mod sheet;
+pub(super) mod sheet;
 #[cfg(test)]
 mod tower_test;
 

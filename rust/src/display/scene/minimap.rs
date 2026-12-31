@@ -1,13 +1,14 @@
 //! A second projection of the same visible tick as the board.
 use super::{
-    ATTACK_MOVE, BOTTOM, Canvas, Command, GOLD, INK, MOVE, MUTED, OrderMarker, PAPER, PATROL,
-    Player, TOP, UNSEEN, Unit, UnitId, View, Visibility, World, art, structure_visible,
+    ATTACK_MOVE, Canvas, Command, GOLD, INK, MOVE, MUTED, OrderMarker, PAPER, PATROL, Player, TOP,
+    UNSEEN, Unit, UnitId, View, Visibility, World, art, structure_visible,
 };
 use moon2510::{land::Land, mission::Layer, world::Pos};
 use std::collections::{BTreeMap, BTreeSet};
 
 const PAD: f32 = 6.;
 const EXTENT: f32 = 168.;
+const DOCK_PAD: f32 = 8.;
 const DECK: u32 = 0xe1c993;
 const ORE: u32 = 0xffb53f;
 const CLIFF: u32 = 0xb2a58e;
@@ -22,6 +23,7 @@ pub(super) struct Minimap {
     w: f32,
     h: f32,
     scale: f32,
+    dock_top: Option<f32>,
 }
 
 #[cfg(test)]
@@ -133,6 +135,7 @@ pub(in crate::display) fn preview(c: &mut Canvas, land: &Land, [x, y]: [f32; 2],
         w,
         h,
         scale,
+        dock_top: None,
     };
     map.draw_ground(c, land, Layer::Surface, |x, y| ground_color(land, x, y));
     map.decks(c, land, |_| Visibility::Visible);
@@ -140,24 +143,44 @@ pub(in crate::display) fn preview(c: &mut Canvas, land: &Land, [x, y]: [f32; 2],
 
 impl Minimap {
     pub(super) fn new(c: &Canvas, land: &Land) -> Self {
-        let scale = EXTENT / f32::from(land.width().max(land.height()));
+        let dock_top = c.dock.filter(|dock| dock.map).map(|_| c.h - 200.);
+        let extent = if dock_top.is_some() {
+            EXTENT - 2. * DOCK_PAD
+        } else {
+            EXTENT
+        };
+        let scale = extent / f32::from(land.width().max(land.height()));
         let w = f32::from(land.width()) * scale;
         let h = f32::from(land.height()) * scale;
+        let (x, y) = match dock_top {
+            Some(top) => ((EXTENT - w) * 0.5, top + (EXTENT - h) * 0.5),
+            None => (c.w - 20. - PAD - w, TOP + 12. + PAD),
+        };
         Self {
-            x: c.w - 20. - PAD - w,
-            y: TOP + 12. + PAD,
+            x,
+            y,
             w,
             h,
             scale,
+            dock_top,
         }
     }
 
     pub(super) fn frame_width(&self) -> f32 {
-        self.w + 2. * PAD
+        // Only the floating map needs extra camera travel at the right edge.
+        if self.dock_top.is_some() {
+            0.
+        } else {
+            self.w + 2. * PAD
+        }
     }
 
     pub(super) fn lower_left(&self) -> [f32; 2] {
-        [self.x - PAD, self.y + self.h + PAD]
+        if let Some(top) = self.dock_top {
+            [0., top + EXTENT]
+        } else {
+            [self.x - PAD, self.y + self.h + PAD]
+        }
     }
 
     pub(super) fn center(&self, p: Pos) -> [f32; 2] {
@@ -168,6 +191,11 @@ impl Minimap {
     }
 
     pub(super) fn contains(&self, [x, y]: [f32; 2]) -> bool {
+        // The whole frame blocks board input. Only the terrain inside can
+        // provide a focus, order target or hover reticle.
+        if let Some(top) = self.dock_top {
+            return (0. ..EXTENT).contains(&x) && (top..top + EXTENT).contains(&y);
+        }
         (self.x - PAD..self.x + self.w + PAD).contains(&x)
             && (self.y - PAD..self.y + self.h + PAD).contains(&y)
     }
@@ -367,7 +395,7 @@ impl Minimap {
         let ratio = self.scale / view.size;
         let x = |u: f32| self.x + ((u - view.x) * ratio).clamp(0., self.w);
         let y = |v: f32| self.y + ((v - view.y) * ratio).clamp(0., self.h);
-        [x(0.), y(TOP), x(c.w), y(c.h - BOTTOM)]
+        [x(0.), y(c.board_top()), x(c.w), y(c.board_bottom())]
     }
 
     // Clip the whole camera footprint. Clamping each corner individually
@@ -623,14 +651,16 @@ impl Minimap {
         stacks: &BTreeSet<Pos>,
         selected: &BTreeSet<UnitId>,
     ) {
-        for (pad, color) in [(PAD, MUTED), (PAD - 1.5, INK)] {
-            c.rect(
-                self.x - pad,
-                self.y - pad,
-                self.w + 2. * pad,
-                self.h + 2. * pad,
-                color,
-            );
+        if self.dock_top.is_none() {
+            for (pad, color) in [(PAD, MUTED), (PAD - 1.5, INK)] {
+                c.rect(
+                    self.x - pad,
+                    self.y - pad,
+                    self.w + 2. * pad,
+                    self.h + 2. * pad,
+                    color,
+                );
+            }
         }
         self.terrain(c, world, player, view.layer);
         for gate in world.gates() {
@@ -730,6 +760,75 @@ mod tests {
                 ]
             })
             .collect()
+    }
+
+    #[test]
+    fn dock_centers_the_terrain_and_blocks_input_in_the_margins() -> crate::Result<()> {
+        for (width, height) in [(32, 16), (16, 32), (256, 256)] {
+            let land = Land::flat(width, height)?;
+            let mut c = Canvas::new(1200, 900);
+            c.dock.get_or_insert_default().map = true;
+            let map = Minimap::new(&c, &land);
+            assert_eq!(map.frame_width(), 0.);
+            assert_eq!(map.lower_left(), [0., 868.]);
+            assert_eq!(map.w.max(map.h), 152.);
+            assert_eq!(
+                map.focus([84., 784.]),
+                Some([f32::from(width) / 2., f32::from(height) / 2.])
+            );
+            for cursor in [
+                [0., 700.],
+                [167.99, 867.99],
+                [map.x - 1., 784.],
+                [map.x + map.w, 784.],
+                [84., map.y - 1.],
+                [84., map.y + map.h],
+            ] {
+                assert!(map.contains(cursor));
+                assert_eq!(map.focus(cursor), None);
+                map.reticle(&mut c, cursor, &land);
+                assert!(c.vertices.is_empty());
+            }
+            for cursor in [[168., 784.], [84., 868.], [84., 699.99]] {
+                assert!(!map.contains(cursor));
+            }
+            let last = Pos {
+                x: width - 1,
+                y: height - 1,
+            };
+            assert_eq!(
+                map.focus(map.center(last)),
+                Some([f32::from(width) - 0.5, f32::from(height) - 0.5])
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn dock_keeps_terrain_units_and_orders_without_a_second_frame() -> crate::Result<()> {
+        let mut c = Canvas::new(1200, 740);
+        c.dock.get_or_insert_default().map = true;
+        let mut w = World::new(Land::arena(), 1);
+        let p = Player(0);
+        let unit = w.spawn(p, Pos { x: 0, y: 8 })?;
+        let view = Camera::new(&w, p).view(&c, &w);
+        let map = Minimap::new(&c, w.land());
+        assert_eq!([map.x, map.y, map.w, map.h], [8., 586., 152., 76.]);
+        map.draw(&mut c, &w, p, &view, &view.stacks(&w, p), &BTreeSet::new());
+        assert!(squares(&c, MUTED).is_empty());
+        assert!(!squares(&c, 0x23618c).is_empty());
+        assert!(!squares(&c, art::team(p)).is_empty());
+        c.vertices.clear();
+        let to = Pos { x: 31, y: 8 };
+        let orders = visible_orders(&w, p, None, &[Command::Move { unit, to }]);
+        map.orders(&mut c, &w, p, Layer::Surface, &orders);
+        let mut expected = Canvas::new(1200, 740);
+        destination(&mut expected, map.center(to), MOVE, true);
+        assert_eq!(c.vertices.len(), expected.vertices.len());
+        for (a, b) in c.vertices.iter().zip(&expected.vertices) {
+            assert_eq!((a.pos, a.color), (b.pos, b.color));
+        }
+        Ok(())
     }
 
     #[test]
@@ -1297,6 +1396,7 @@ mod tests {
             w: 100.,
             h: 100.,
             scale: 2.,
+            dock_top: None,
         };
         let points = map.frustum([[-10., 0.], [60., 0.], [30., 60.], [20., 60.]]);
         assert_eq!(points.len(), 6);
@@ -1426,7 +1526,7 @@ mod tests {
                     let y = (1. - v.pos[1]) * c.h * 0.5;
                     (map.x - PAD - 0.001..=map.x + map.w + PAD + 0.001).contains(&x)
                         && (map.y - PAD - 0.001..=map.y + map.h + PAD + 0.001).contains(&y)
-                        && (TOP..c.h - BOTTOM).contains(&y)
+                        && (c.board_top()..c.board_bottom()).contains(&y)
                 }));
             }
         }

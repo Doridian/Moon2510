@@ -1,5 +1,7 @@
 //! Waypoints are annotations on the visible world, independent of planned orders.
-use super::{BOTTOM, Canvas, GOLD, INK, Pos, TOP, View};
+#[cfg(test)]
+use super::{BOTTOM, TOP};
+use super::{Canvas, GOLD, INK, Pos, View};
 
 impl Canvas {
     pub(super) fn waypoint_ring(&mut self, [x, y]: [f32; 2], radius: f32) {
@@ -15,7 +17,9 @@ impl Canvas {
 impl View {
     pub(super) fn waypoint(&self, c: &mut Canvas, at: Pos) {
         let [x, y] = self.center(at);
-        if (0. ..c.w).contains(&x) && (TOP..c.h - BOTTOM).contains(&y) && !self.over_minimap([x, y])
+        if (0. ..c.w).contains(&x)
+            && (c.board_top()..c.board_bottom()).contains(&y)
+            && !self.over_minimap([x, y])
         {
             let r = (self.size * 0.65).clamp(9., 28.);
             c.waypoint_ring([x, y], r);
@@ -31,14 +35,19 @@ impl View {
         // Intersect a ray from the board center with the inset screen edges.
         // If it crosses the overview first, stop just outside its frame.
         let cx = c.w * 0.5;
-        let cy = (TOP + c.h - BOTTOM) * 0.5;
+        let cy = (c.board_top() + c.board_bottom()) * 0.5;
         let dx = x - cx;
         let dy = y - cy;
         let len = dx.hypot(dy);
         let (u, v) = (dx / len, dy / len);
         let margin = 20.;
-        let mut distance = ((cx - margin) / u.abs()).min((cy - TOP - margin) / v.abs());
-        if u > 0.
+        let mut distance = ((cx - margin) / u.abs()).min((cy - c.board_top() - margin) / v.abs());
+        if c.dock.is_some_and(|dock| dock.map) && u < 0. && v > 0. {
+            let entry = ((168. + margin - cx) / u).max((c.h - 200. - margin - cy) / v);
+            distance = distance.min(entry);
+        }
+        if c.dock.is_none()
+            && u > 0.
             && v < 0.
             && let Some(map) = &self.minimap
         {

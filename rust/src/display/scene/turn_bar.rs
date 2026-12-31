@@ -37,7 +37,11 @@ impl App {
     }
 
     pub(in crate::display) fn step_pressed(&self, size: crate::display::PhysicalSize<u32>) -> bool {
-        let c = Canvas::new(size.width, size.height);
+        let mut c = Canvas::new(size.width, size.height);
+        self.configure_dock(&mut c);
+        if c.dock.is_some() {
+            return self.dock_step(&c, self.cursor.map(|v| v / c.scale));
+        }
         self.turn_bar_hit(&c, self.cursor.map(|v| v / c.scale)) == Some(KeyCode::Space)
     }
 

@@ -17,15 +17,15 @@ pub(in crate::display) fn button([x, y]: [f32; 2]) -> Option<KeyCode> {
         })
 }
 
-pub(super) struct Gift {
-    to: Player,
-    next: Player,
+pub(in crate::display) struct Gift {
+    pub(in crate::display) to: Player,
+    pub(in crate::display) next: Player,
     available: u32,
     queued: u32,
 }
 
 impl Gift {
-    fn amount(&self) -> u32 {
+    pub(in crate::display) fn amount(&self) -> u32 {
         self.available.min(100)
     }
 
@@ -83,7 +83,7 @@ impl Gift {
 }
 
 impl App {
-    pub(super) fn gift(&self, state: &Match) -> Option<Gift> {
+    pub(in crate::display) fn gift(&self, state: &Match) -> Option<Gift> {
         let w = self.visible_world(state);
         w.team(state.player)?;
         if state.auto || self.displayed_finished(state) {

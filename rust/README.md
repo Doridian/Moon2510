@@ -64,6 +64,20 @@ For a smaller opening force on land, replace `aegeansea` with
 a turn and **F1** for orders. Pick a vehicle with left click, then
 right-click open terrain or an enemy.
 
+### Installed skirmish interface
+
+Manual skirmishes with an installed interface open with a bottom bar.
+Use **Map** and **Panel** independently. Click the map to pan or right-click
+a destination with a vehicle selected. The selection panel shows health,
+orders and production. Click a group member to select it or Shift-click to
+remove it. The buttons on the right change with the selection. **Menu**
+opens the available save, help and camera actions. Opening it pauses a
+running offline match. Escape closes the menu and restores play.
+
+Press **/** to switch between these controls and the diagnostic HUD.
+Recordings, bot views, campaigns and games without a compatible interface
+keep the diagnostic HUD. See [the UI checklist](UI.md) for remaining work.
+
 ### Veteran vehicles
 
 In skirmishes, vehicles with a fixed weapon profile earn a rank on

@@ -10,6 +10,18 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Installed interface at rules 153
+
+The [C++ panel code](../src/panels.cpp) and [game interface](../src/gameinterface.cpp)
+place the minimap and selection controls above the bottom strip. Rust now
+uses this layout for manual installed skirmishes. Local faction dialog
+frames and the compass come from the installation. The command grid still
+uses text, fixed logical sizes and Rust shortcuts. Group details show the
+first 24 owned units on the active layer. Production pages, model portraits,
+profiles, front-end transitions and system fonts remain open. The offline
+menu restores the prior running state on dismissal. Online it leaves the
+turn clock alone. See [UI.md](UI.md) for checks and scope.
+
 ## Perspective surface at rules 153
 
 The installed surface uses a fixed pitch with 15-degree rotation

@@ -240,7 +240,7 @@ impl Pass {
                 &pipeline,
                 picture.size,
                 &picture.pixels,
-                true,
+                super::TextureKind::Model,
             )
         };
         // Owners can share a set of damage images. The catalog holds every

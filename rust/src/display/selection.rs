@@ -240,7 +240,7 @@ impl App {
         if self.replay_clean() {
             return Ok(());
         }
-        if self.help_open || self.bookmarks.open || self.viewing_results() {
+        if self.help_open || self.dock.menu || self.bookmarks.open || self.viewing_results() {
             if button == ElementState::Pressed {
                 self.click(size, MouseButton::Left)?;
             }

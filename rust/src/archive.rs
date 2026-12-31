@@ -11,6 +11,7 @@ use std::borrow::Cow;
 use std::io::{Error, ErrorKind, Result};
 use std::ops::Range;
 
+mod interface;
 mod labels;
 mod library;
 pub use labels::Labels;
@@ -177,7 +178,7 @@ fn path_string(bytes: &[u8]) -> String {
         .replace('/', "\\")
 }
 
-fn effect_key(key: &[u8]) -> bool {
+fn valid_key(key: &[u8]) -> bool {
     !key.iter().any(|b| b.is_ascii_control() || *b == b':')
         && key
             .split(|&b| matches!(b, b'/' | b'\\'))
@@ -185,15 +186,15 @@ fn effect_key(key: &[u8]) -> bool {
 }
 
 // Scope the index itself so an external WD link, including a GUID,
-// cannot redirect an effect lookup outside its archive namespace.
-fn effect_path(path: &[u8], root: &[u8]) -> bool {
+// cannot redirect a presentation asset outside its archive namespace.
+fn rooted_path(path: &[u8], root: &[u8]) -> bool {
     let Some((prefix, rest)) = path.split_at_checked(root.len()) else {
         return false;
     };
     prefix.eq_ignore_ascii_case(root)
         && rest.len() > 5
         && matches!(rest[0], b'/' | b'\\')
-        && effect_key(&rest[1..rest.len() - 4])
+        && valid_key(&rest[1..rest.len() - 4])
 }
 
 fn directory(
@@ -247,10 +248,10 @@ fn directory(
             {
                 (".tex", 32 * 1024 * 1024)
             }
-            Some(ext) if ext.eq_ignore_ascii_case(b".wpk") && effect_path(path, b"Sounds") => {
+            Some(ext) if ext.eq_ignore_ascii_case(b".wpk") && rooted_path(path, b"Sounds") => {
                 (".wpk", MAX_EFFECT_PACK)
             }
-            Some(ext) if ext.eq_ignore_ascii_case(b".wav") && effect_path(path, b"Wave22kH") => {
+            Some(ext) if ext.eq_ignore_ascii_case(b".wav") && rooted_path(path, b"Wave22kH") => {
                 (".wav", MAX_EFFECT_WAVE)
             }
             Some(ext) if ext.eq_ignore_ascii_case(b".lan") => (".lan", labels::MAX_BYTES),
@@ -264,12 +265,19 @@ fn directory(
             {
                 (".ecomp", MAX_IMAGE)
             }
+            Some(ext) if rooted_path(path, b"Interface") => {
+                let Some(kind) = interface::kind(ext) else {
+                    continue;
+                };
+                (kind, interface::MAX_BYTES)
+            }
             _ => continue,
         };
         // Bound compressed input independently of its advertised output.
-        // Optional language and sound members are bounded on demand.
-        // An oversized effect must not prevent loading simulation data.
+        // Bound optional language, sound and interface assets on demand
+        // so an oversized asset does not prevent loading simulation data.
         if !matches!(extension, ".lan" | ".wpk" | ".wav")
+            && !interface::KINDS.contains(&extension)
             && (size > limit || stored.len() > limit + 64 * 1024)
         {
             return Err(invalid("oversized WD member"));
@@ -379,7 +387,7 @@ impl Archive {
 
     fn effect(&self, root: &str, stem: &str, ext: &str, limit: usize) -> Result<Vec<u8>> {
         // WD name bytes map to at most two UTF-8 bytes each.
-        if stem.len() > 2 * 255 || !effect_key(stem.as_bytes()) {
+        if stem.len() > 2 * 255 || !valid_key(stem.as_bytes()) {
             return Err(Error::new(
                 ErrorKind::InvalidInput,
                 "invalid WD effect name",
@@ -509,7 +517,7 @@ pub(crate) mod tests {
 
     // A level larger than an inflate buffer. Use v3 for entries with no
     // metadata value and v4 when the directory carries the file marker.
-    fn fixture(compressed: bool, entries: &[(&str, u8)]) -> Vec<u8> {
+    pub(super) fn fixture(compressed: bool, entries: &[(&str, u8)]) -> Vec<u8> {
         stamped(compressed, entries, 0, 7, "b.wd")
     }
 
@@ -640,7 +648,7 @@ pub(crate) mod tests {
         Ok(())
     }
 
-    fn stamped(
+    pub(super) fn stamped(
         compressed: bool,
         entries: &[(&str, u8)],
         stamp: u64,
