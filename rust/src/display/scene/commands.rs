@@ -500,7 +500,7 @@ mod tests {
         app.drag_start = Some(app.cursor);
         check(&app, None);
         app.drag_start = None;
-        app.grab = Some((view.layer, app.cursor));
+        app.grab = Some(crate::display::Grab::Pan(view.layer, app.cursor));
         check(&app, None);
         app.grab = None;
         app.panning_map = true;

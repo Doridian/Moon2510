@@ -176,6 +176,12 @@ struct Gesture {
     hold: bool,
 }
 
+#[derive(Clone, Copy)]
+enum Grab {
+    Pan(moon2510::mission::Layer, [f32; 2]),
+    Turn { start_x: f32, yaw: f32 },
+}
+
 struct App {
     pointer_style: interface::Pointer,
     dock: interface::Dock,
@@ -218,7 +224,7 @@ struct App {
     drag_start: Option<[f32; 2]>,
     clicks: selection::Clicks,
     panning_map: bool,
-    grab: Option<(moon2510::mission::Layer, [f32; 2])>,
+    grab: Option<Grab>,
     placing: Option<Building>,
     replacement_sites: std::cell::OnceCell<Vec<moon2510::world::Pos>>,
     advance: Option<Advance>,
@@ -1873,6 +1879,7 @@ impl App {
             event,
             WindowEvent::MouseWheel { .. }
                 | WindowEvent::PinchGesture { .. }
+                | WindowEvent::RotationGesture { .. }
                 | WindowEvent::MouseInput {
                     button: MouseButton::Middle | MouseButton::Right,
                     ..
@@ -1897,6 +1904,7 @@ impl App {
                 WindowEvent::MouseInput { .. }
                     | WindowEvent::MouseWheel { .. }
                     | WindowEvent::PinchGesture { .. }
+                    | WindowEvent::RotationGesture { .. }
             )
     }
 
@@ -2002,7 +2010,8 @@ impl ApplicationHandler for App {
                 }
                 WindowEvent::MouseInput { .. }
                 | WindowEvent::MouseWheel { .. }
-                | WindowEvent::PinchGesture { .. } => return,
+                | WindowEvent::PinchGesture { .. }
+                | WindowEvent::RotationGesture { .. } => return,
                 _ => {}
             }
         }
@@ -2179,6 +2188,10 @@ impl ApplicationHandler for App {
                 self.drag_start = None;
                 self.panning_map = false;
                 self.click(size, button)
+            }
+            WindowEvent::RotationGesture { delta, .. } => {
+                self.rotate_gesture(size, delta);
+                Ok(())
             }
             WindowEvent::PinchGesture { delta, .. } => {
                 self.scroll(size, delta as f32 / 1.14f32.ln());

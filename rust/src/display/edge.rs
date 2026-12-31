@@ -223,7 +223,7 @@ mod tests {
         app.drag_start = Some(app.cursor);
         assert!(!app.edge_scroll(now, size));
         app.drag_start = None;
-        app.grab = Some((Layer::Surface, app.camera.focus));
+        app.grab = Some(crate::display::Grab::Pan(Layer::Surface, app.camera.focus));
         assert!(!app.edge_scroll(now, size));
         app.grab = None;
         app.panning_map = true;

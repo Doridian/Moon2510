@@ -133,7 +133,11 @@ With installed terrain and models the surface opens in perspective.
 Press **Backquote** (the key above Tab on a US keyboard) to switch
 between perspective and overhead. **F10** independently switches between
 models and symbols. Tunnels stay overhead. The wheel zooms at the
-pointer and middle drag pans. Press **Semicolon** and **Apostrophe**
+pointer and middle drag pans. In perspective, hold **Shift** when
+starting a middle drag to rotate the map about the camera focus.
+Dragging right by half a window turns 90 degrees clockwise. A two-finger
+rotation gesture also works on supported macOS trackpads. Neither
+gesture cancels vehicle tracking. Press **Semicolon** and **Apostrophe**
 to rotate by 15 degrees at a time and **Backslash** to reset north.
 The minimap stays north up. Its gold arrow points toward the top
 of the rotated view. The arrow keys pan in screen directions. Enable edge
@@ -561,6 +565,7 @@ display effects and stay out of saves and tick checksums.
 | Ctrl + `[` or Ctrl + `]` | Save a fixed view in a manual skirmish. Command also works on macOS. |
 | `[` or `]` | Recall the position and zoom on the current layer. Each layer has two slots for this window. In replays, switch players. |
 | Arrow keys or middle drag | Pan the board |
+| Shift + middle drag | Rotate the surface in perspective view |
 | Wheel or pinch | Zoom toward the pointer up to 5×. While following a unit, keep it centered. |
 | +/- | Zoom around the camera focus |
 | Hold Alt or Option | Show weapon range and inspect explored skirmish terrain |

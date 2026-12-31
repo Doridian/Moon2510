@@ -9,7 +9,7 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 31 December 2026
 
-Estimated completion is **80–82%** for the full port and about **70%**
+Estimated completion is **81–83%** for the full port and about **73%**
 for UI equivalence. The overall estimate weighs shared systems,
 campaign coverage and verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
@@ -78,6 +78,16 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Continuous camera rotation at rules 153
+
+[Navigation](src/display/scene/navigation.rs) chooses pan or turn on
+middle-button press. Shift starts a turn in perspective. A native
+trackpad twist uses the same yaw convention as the existing controls.
+The tests cover three display scales, coalesced mouse movements,
+modifier release, following a moving unit, commands and modal guards.
+Thirty-nine focused tests passed locally. Physical trackpad and mouse
+feel still need desktop verification.
 
 ### Balances and queued power changes at rules 153
 

@@ -285,7 +285,7 @@ mod tests {
         let before = app.state.as_ref().unwrap().game.save();
         let perspective = app.camera.perspective;
         app.open_options();
-        app.grab = Some((Layer::Surface, [2., 3.]));
+        app.grab = Some(crate::display::Grab::Pan(Layer::Surface, [2., 3.]));
         app.drag_start = Some([250., 300.]);
         app.panning_map = true;
         app.options_key(ArrowRight)?;

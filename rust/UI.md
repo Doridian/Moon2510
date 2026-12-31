@@ -100,6 +100,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   refund. Test a remote plant shutdown and restart before advancing.
 - [x] **Explain the bottom bar.** [Hover hints](src/display/interface/strip_hints.rs)
   follow the current map, panel, speed and replay controls.
+- [x] **Rotate the camera continuously.** Drag with Shift and the
+  middle button in perspective. Check turning while following a unit,
+  the trackpad direction and the north reset.
 - [x] **Change view and audio in play.** [Options](src/display/interface/options.rs)
   returns to the match menu and keeps the previous pause state. Verify
   the same shortcuts in the game and inside the menu.

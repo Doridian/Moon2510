@@ -1,7 +1,7 @@
 //! Camera gestures live entirely on the presentation side. The captured
 //! point is in map tiles so the same math works on a scaled display.
 use super::{Canvas, View};
-use crate::display::{App, PhysicalSize};
+use crate::display::{App, Grab, PhysicalSize};
 
 impl super::Camera {
     pub(in crate::display) fn scaled(&self, factor: f32) -> f32 {
@@ -132,16 +132,36 @@ impl App {
         Ok(())
     }
 
-    pub(in crate::display) fn scroll(&mut self, size: PhysicalSize<u32>, dy: f32) {
-        if self.bookmarks.open
+    fn camera_gesture_blocked(&self) -> bool {
+        self.bookmarks.open
             || self.dock.menu
             || self.help_open
             || self.viewing_results()
             || self.grab.is_some()
             || self.drag_start.is_some()
             || self.panning_map
-            || !dy.is_finite()
-        {
+            || self.options.is_some()
+            || self.save_dialog.is_some()
+            || self.rescue.is_some()
+    }
+
+    pub(in crate::display) fn rotate_gesture(&mut self, size: PhysicalSize<u32>, degrees: f32) {
+        if self.camera_gesture_blocked() || !degrees.is_finite() || degrees == 0. {
+            return;
+        }
+        let Some(state) = &self.state else { return };
+        let world = self.visible_world(state);
+        let (c, view, cursor) = self.pointer(size, world);
+        if view.projection.is_none() || view.pick(&c, world, cursor).is_none() {
+            return;
+        }
+        // Winit reports positive angles counterclockwise. Map Y points down.
+        self.camera.yaw =
+            (self.camera.yaw - degrees.to_radians()).rem_euclid(std::f32::consts::TAU);
+    }
+
+    pub(in crate::display) fn scroll(&mut self, size: PhysicalSize<u32>, dy: f32) {
+        if self.camera_gesture_blocked() || !dy.is_finite() {
             return;
         }
         let Some(state) = &self.state else { return };
@@ -191,21 +211,43 @@ impl App {
         let w = self.visible_world(state);
         let (c, view, cursor) = self.pointer(size, w);
         if view.pick(&c, w, cursor).is_some() {
-            self.grab = Some((view.layer, view.map_at(cursor)));
+            self.grab = Some(if self.shift && view.projection.is_some() {
+                Grab::Turn {
+                    start_x: self.cursor[0],
+                    yaw: self.camera.yaw,
+                }
+            } else {
+                Grab::Pan(view.layer, view.map_at(cursor))
+            });
         }
     }
 
     pub(in crate::display) fn pan_board(&mut self, size: PhysicalSize<u32>) {
-        let Some((layer, point)) = self.grab else {
-            return;
-        };
-        if self.camera.layer != layer || self.viewing_results() || self.bookmarks.open {
+        let Some(grab) = self.grab else { return };
+        if self.viewing_results() || self.bookmarks.open {
             self.grab = None;
             return;
         }
-        let Some(state) = &self.state else { return };
-        let (c, view, cursor) = self.pointer(size, self.visible_world(state));
-        self.anchor(&c, &view, cursor, point);
+        match grab {
+            Grab::Pan(layer, point) if layer == self.camera.layer => {
+                let Some(state) = &self.state else { return };
+                let (c, view, cursor) = self.pointer(size, self.visible_world(state));
+                self.anchor(&c, &view, cursor, point);
+            }
+            Grab::Turn { start_x, yaw }
+                if self.camera.perspective
+                    && self.camera.layer == super::Layer::Surface
+                    && size.width > 0 =>
+            {
+                // Absolute displacement keeps the angle independent of
+                // event coalescing, display scale and modifier release.
+                let delta = (self.cursor[0] - start_x) / size.width as f32 * std::f32::consts::PI;
+                if delta.is_finite() {
+                    self.camera.yaw = (yaw + delta).rem_euclid(std::f32::consts::TAU);
+                }
+            }
+            _ => self.grab = None,
+        }
     }
 }
 
@@ -584,6 +626,73 @@ mod tests {
         assert_eq!(app.camera.yaw, 0.);
         assert!(app.inputs.is_empty());
         assert_eq!(app.state.as_ref().unwrap().game.save(), save);
+        Ok(())
+    }
+
+    #[test]
+    fn shift_drag_rotates_from_the_grab_point_at_any_display_scale() -> crate::Result<()> {
+        for (width, height) in [(600, 370), (1200, 740), (2400, 1480)] {
+            let mut app = open();
+            let size = PhysicalSize::new(width, height);
+            let w = width as f32;
+            app.camera.perspective = true;
+            app.key(KeyCode::KeyS)?;
+            let pending = app.inputs.clone();
+            assert!(!pending.is_empty());
+            let selected = app.selected.clone();
+            let opening = app.state.as_ref().unwrap().game.save();
+            let focus = app.camera.focus;
+            app.cursor = [0.25 * w, height as f32 * 0.5];
+            app.shift = true;
+            app.middle_button(size, true);
+            assert!(matches!(app.grab, Some(Grab::Turn { .. })));
+            app.shift = false;
+            for (fraction, expected) in [(0.5, 45.), (0.75, 90.), (0.125, 337.5), (0.25, 0.)] {
+                app.cursor[0] = w * fraction;
+                app.pan_board(size);
+                app.rotate_gesture(size, 20.);
+                assert!((app.camera.yaw.to_degrees() - expected).abs() < 0.001);
+            }
+            app.middle_button(size, false);
+            assert!(app.grab.is_none());
+            assert_eq!(app.camera.focus, focus);
+            assert_eq!(app.selected, selected);
+            assert_eq!(app.inputs, pending);
+            assert_eq!(app.state.as_ref().unwrap().game.save(), opening);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn trackpad_turn_is_surface_only_and_keeps_camera_tracking() -> crate::Result<()> {
+        let (mut app, _) = tracking_halfway()?;
+        let size = PhysicalSize::new(1200, 740);
+        app.cursor = [600., 340.];
+        app.camera.perspective = false;
+        app.rotate_gesture(size, 30.);
+        assert_eq!(app.camera.yaw, 0.);
+        app.camera.perspective = true;
+        let tracked = (app.camera.subject, app.camera.following);
+        assert!(tracked.1.is_some());
+        let before = app.state.as_ref().unwrap().game.save();
+        app.rotate_gesture(size, 30.);
+        assert!((app.camera.yaw.to_degrees() - 330.).abs() < 0.001);
+        let yaw = app.camera.yaw;
+        app.rotate_gesture(size, f32::NAN);
+        app.dock.menu = true;
+        app.rotate_gesture(size, 45.);
+        app.dock.menu = false;
+        app.cursor = [600., 730.];
+        app.rotate_gesture(size, 45.);
+        app.cursor = [600., 340.];
+        app.camera.layer = super::super::Layer::Tunnel;
+        app.rotate_gesture(size, 45.);
+        app.camera.layer = super::super::Layer::Surface;
+        assert_eq!(app.camera.yaw, yaw);
+        app.rotate_gesture(size, -45.);
+        assert!((app.camera.yaw.to_degrees() - 15.).abs() < 0.001);
+        assert_eq!((app.camera.subject, app.camera.following), tracked);
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
         Ok(())
     }
 

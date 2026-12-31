@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Camera gestures at rules 153
+
+Rust allows free rotation on the perspective surface with Shift and
+a middle drag or a native trackpad twist. This is a local control
+choice alongside the existing 15-degree turns. Tunnels stay overhead.
+The angle and gesture are absent from the command stream and save.
+
 ## Money and power in the skirmish dock at rules 153
 
 Rust combines the [C++ money and energy tips](../src/panels.cpp#L606)

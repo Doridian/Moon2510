@@ -116,7 +116,10 @@ mod tests {
             app.running = running;
             app.drag_start = Some([20., 40.]);
             app.panning_map = true;
-            app.grab = Some((app.camera.layer, app.camera.focus));
+            app.grab = Some(crate::display::Grab::Pan(
+                app.camera.layer,
+                app.camera.focus,
+            ));
             let order = Command::Stop {
                 unit: app.single().unwrap(),
             };

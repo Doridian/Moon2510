@@ -265,7 +265,7 @@ pub(super) fn draw_replay(c: &mut Canvas) {
 
 pub(super) fn draw(c: &mut Canvas, tower: bool) {
     let subtitle = if c.interface.is_some() {
-        "MENU lists your units. N / Shift+N cycles vehicles. Ctrl+Home centers. Slash toggles the diagnostic HUD. F4 reopens results."
+        "MENU lists units. N / Shift+N cycles vehicles. Ctrl+Home centers. Backslash resets north. Slash toggles HUD. F4 shows results."
     } else {
         "Groups override 8 AA, 9 aircraft, 0 ships. F10 models/symbols, F11 fullscreen, F12 PNG."
     };
@@ -287,7 +287,7 @@ pub(super) fn draw(c: &mut Canvas, tower: bool) {
                 "Mac    Cmd for Ctrl, Option for Alt",
             ),
             (
-                "; / '    Rotate map     Backslash    North up",
+                "; / ' or Shift+middle drag    Rotate map",
                 "F10 models   F11 fullscreen   F12 PNG",
             ),
         ]

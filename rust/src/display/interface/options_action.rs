@@ -72,7 +72,8 @@ impl App {
             }
             WindowEvent::MouseInput { .. }
             | WindowEvent::MouseWheel { .. }
-            | WindowEvent::PinchGesture { .. } => return true,
+            | WindowEvent::PinchGesture { .. }
+            | WindowEvent::RotationGesture { .. } => return true,
             _ => return false,
         };
         self.finish_input(result);

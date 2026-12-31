@@ -72,7 +72,8 @@ impl App {
             }
             WindowEvent::MouseInput { .. }
             | WindowEvent::MouseWheel { .. }
-            | WindowEvent::PinchGesture { .. } => None,
+            | WindowEvent::PinchGesture { .. }
+            | WindowEvent::RotationGesture { .. } => None,
             _ => return false,
         };
         if let Some(action) = action {
