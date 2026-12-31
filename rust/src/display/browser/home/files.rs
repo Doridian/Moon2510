@@ -309,6 +309,10 @@ impl Files {
         ]
     }
 
+    fn row_at(&self, c: &Canvas, logical: [f32; 2]) -> Option<usize> {
+        self.visible().find(|&i| inside(row(c, i), logical))
+    }
+
     pub(super) fn click(&self, c: &Canvas, logical: [f32; 2]) -> Option<Input> {
         if let Some((_, _, input)) = self
             .tabs(c)
@@ -317,7 +321,7 @@ impl Files {
         {
             return Some(input);
         }
-        if let Some(i) = self.visible().find(|&i| inside(row(c, i), logical)) {
+        if let Some(i) = self.row_at(c, logical) {
             return Some(Input::Select(i));
         }
         self.controls(c)
@@ -400,10 +404,12 @@ impl Files {
     }
 
     fn preview_name(&self, c: &Canvas) -> Option<String> {
-        let index = match c.menu_cursor.and_then(|p| self.click(c, p)) {
-            Some(Input::Select(index)) => index,
-            _ => self.selected,
-        };
+        // Previous and Next also return Select, but their target files
+        // are on another page. Only a visible row can override selection.
+        let index = c
+            .menu_cursor
+            .and_then(|p| self.row_at(c, p))
+            .unwrap_or(self.selected);
         let entry = &self.entries[*self.order.get(index)?];
         let name = entry.path.file_name()?.to_string_lossy();
         (name.chars().count() > 40).then(|| compact(&name, 72))
@@ -831,12 +837,18 @@ mod tests {
                 .collect(),
         );
         let mut c = Canvas::new(960, 720);
+        let long = "The first recording on the last page has a long name.rec";
+        files.entries[files.order[ROWS]].path = long.into();
+        c.menu_cursor = Some(center(files.controls(&c)[1].0));
+        assert!(files.preview_name(&c).is_none());
         let next = files
             .click(&c, center(files.controls(&c)[1].0))
             .expect("next page");
         assert_eq!(files.key(PageDown), Some(next));
         assert!(files.apply(next).is_none());
         assert_eq!(files.visible(), ROWS..ROWS + 2);
+        c.menu_cursor = Some(center(files.controls(&c)[0].0));
+        assert_eq!(files.preview_name(&c).as_deref(), Some(long));
         files.draw(&mut c, Some("Could not load this recording"));
         assert_eq!(files.key(PageDown), None);
         assert_eq!(

@@ -141,9 +141,13 @@ strict all-feature Clippy. The installed checks use local assets.
 [Resume](src/display/browser/home/files.rs) shows each file's size
 and age. All rows share one clock reading during drawing. Hovering a
 long name temporarily expands it below the list without changing the
-Open target. Selection, warnings and decoding still use the checked file.
+Open target. Only a visible file row changes the preview. Hovering
+Previous or Next used to show a name from another page even before
+clicking the button. Selection, warnings and decoding still use the checked file.
 Nine file list tests cover paging, timestamps, opening a rotated file,
-double clicks and long names at three scales.
+double clicks and long names at three scales. The combined local run
+passed 76 interface and 31 network tests, including the installed
+frame checks. Formatting and strict all-target Clippy also passed.
 
 ### Recovery with unequal checkpoints at rules 153
 
