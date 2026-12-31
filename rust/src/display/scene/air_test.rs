@@ -121,7 +121,7 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
             state.player,
             (center, size),
             art::UnitStyle {
-                facing: Some(app.headings.sample(id, app.phase)),
+                facing: Some(view.facing(app.headings.sample(id, app.phase))),
                 ..Default::default()
             },
         );

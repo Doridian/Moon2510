@@ -190,7 +190,8 @@ impl App {
             return false;
         }
         let model = &models.meshes[index];
-        let mut instance = model.instance(c.model_rect(center, size), Facing::default());
+        let mut instance =
+            model.instance(c.model_rect(center, size), view.facing(Facing::default()));
         instance.depth_ratio = view.size / tile_size;
         let instance = if let Some(progress) = progress {
             view.construction_edge(c, anchor, shape, art::team(player));

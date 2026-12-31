@@ -17,9 +17,11 @@ fn seam(model: &Model, progress: f32, target: f32, yaw: Option<f32>) -> Option<[
     let z = lo + (hi - lo) * (progress - 0.0175).max(progress * 0.5);
     // Rotate before selecting the frontmost seam. A different wall can
     // cover the old torch position after a camera turn.
-    let pose = model
-        .instance([0.; 4], Facing::default())
-        .rotate(yaw.unwrap_or_default());
+    let rest = Facing::default();
+    let pose = match yaw {
+        Some(yaw) => model.instance([0.; 4], rest).rotate(yaw),
+        None => model.instance([0.; 4], rest.overhead()),
+    };
     let [cx, cy, _, scale] = if yaw.is_some() {
         grounded_bounds(pose.bounds, lo)
     } else {
@@ -129,8 +131,8 @@ mod tests {
     use super::*;
 
     // Two overlapping fins, each rising to a point at the center.
-    fn fins() -> Model {
-        let (s, c) = Facing::default().hull.sin_cos();
+    fn fins(rest: Facing) -> Model {
+        let (s, c) = rest.hull.sin_cos();
         let vertices = [-0.2, 0.1]
             .into_iter()
             .flat_map(|y| {
@@ -153,7 +155,13 @@ mod tests {
     #[test]
     fn light_tracks_the_front_surface_and_stays_on_a_tapering_roof() {
         for (height, expected_x) in [(0.5, 0.15), (0.75, 0.0875)] {
-            let [x, y, z] = seam(&fins(), height + 0.0175, 0.15, None).unwrap();
+            let [x, y, z] = seam(
+                &fins(Facing::default().overhead()),
+                height + 0.0175,
+                0.15,
+                None,
+            )
+            .unwrap();
             assert!((x - expected_x).abs() < 0.0001);
             assert!((y - (0.09 + 0.1 * SIN - height * 0.3 * COS)).abs() < 0.0001);
             assert!((z - height * 0.3).abs() < 0.0001);
@@ -162,7 +170,7 @@ mod tests {
 
     #[test]
     fn yaw_selects_the_new_front_wall_before_projecting_the_torch() {
-        let model = fins();
+        let model = fins(Facing::default());
         for (yaw, south) in [(0., 0.1), (std::f32::consts::PI, 0.2)] {
             let [x, y, z] = seam(&model, 0.5175, 0.05, Some(yaw)).unwrap();
             assert!((x - 0.05).abs() < 0.0001);
@@ -176,7 +184,13 @@ mod tests {
         let light = |lens| {
             let mut c = Canvas::new(1200, 740);
             c.placements.perspective = lens;
-            draw(&mut c, &fins(), [860., 490.], 180., 0.6, 0);
+            let rest = Facing::default();
+            let model = fins(if lens.is_some() {
+                rest
+            } else {
+                rest.overhead()
+            });
+            draw(&mut c, &model, [860., 490.], 180., 0.6, 0);
             let [a, b] = [0, 2].map(|i| c.vertices[i].pos);
             [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]
         };
@@ -193,7 +207,14 @@ mod tests {
     fn only_close_active_sites_animate_from_the_visible_tick() {
         let render = |size, progress, tick| {
             let mut c = Canvas::new(1200, 740);
-            draw(&mut c, &fins(), [600., 370.], size, progress, tick);
+            draw(
+                &mut c,
+                &fins(Facing::default()),
+                [600., 370.],
+                size,
+                progress,
+                tick,
+            );
             c.vertices
                 .iter()
                 .map(|v| (v.pos, v.color))
