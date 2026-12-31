@@ -51,6 +51,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   Returning to setup clears the old connection. A loopback rematch
   covers a changed seat. Verify the complete window join and retry on
   separate machines.
+- [x] **Copy a waiting host's invite.** Test the listener address with
+  scaled clicks and Ctrl+C or Command+C. Unbound, wildcard, full
+  and failed hosts have no Copy action.
 - [ ] **In-game HUD.** Compare [bar controls](../src/panels.cpp#L506),
   [map, selection and production panels](../src/gameinterface.cpp#L754)
   and [command buttons](../src/selectedtext.cpp#L660) against the Rust

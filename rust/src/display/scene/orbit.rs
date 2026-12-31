@@ -190,7 +190,10 @@ mod tests {
         for (i, &(key, _, kind)) in MENU.iter().enumerate() {
             app.key(key)?;
             assert_eq!(app.orbital, Some(kind));
-            app.key(KeyCode::Backspace)?;
+            assert!(!app.escape_leaves_match());
+            app.key(KeyCode::Escape)?;
+            assert!(app.escape_leaves_match());
+            assert!(app.orbital.is_none());
             let [x, y] = origin(&c, i);
             app.cursor = [x + 10., y + 10.];
             app.click(size, MouseButton::Left)?;

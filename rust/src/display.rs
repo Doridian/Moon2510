@@ -1043,6 +1043,14 @@ impl App {
         self.camera.zoom = self.camera.scaled(factor);
     }
 
+    fn escape_leaves_match(&self) -> bool {
+        !self.help_open
+            && !self.dock.menu
+            && !self.bookmarks.open
+            && (self.advance.is_none() && self.placing.is_none() && self.orbital.is_none()
+                || self.viewing_results())
+    }
+
     fn key(&mut self, key: KeyCode) -> Result<()> {
         if matches!(
             key,
@@ -1329,8 +1337,8 @@ impl App {
                     requested
                 });
             }
-            KeyCode::Backspace if self.orbital.is_some() => self.orbital = None,
-            KeyCode::Backspace if self.placing.is_some() => self.placing = None,
+            KeyCode::Backspace | KeyCode::Escape if self.orbital.is_some() => self.orbital = None,
+            KeyCode::Backspace | KeyCode::Escape if self.placing.is_some() => self.placing = None,
             KeyCode::Backspace => {
                 if let Some(gesture) = self.undo.pop() {
                     self.inputs.truncate(gesture.range.start);
@@ -2037,12 +2045,7 @@ impl ApplicationHandler for App {
                     }
                     return;
                 }
-                if key == KeyCode::Escape
-                    && !self.help_open
-                    && !self.dock.menu
-                    && !self.bookmarks.open
-                    && self.advance.is_none()
-                {
+                if key == KeyCode::Escape && self.escape_leaves_match() {
                     if matches!(
                         self.dock.leave,
                         interface::Leave::Playing | interface::Leave::AfterExchange
@@ -2486,6 +2489,32 @@ mod tests {
             }
         }
         assert_eq!(app.inputs, [Command::PauseProduction { paused: true }]);
+        Ok(())
+    }
+
+    #[test]
+    fn escape_cancels_placement_before_leaving_and_preserves_orders() -> Result<()> {
+        for leave in [interface::Leave::Disabled, interface::Leave::Playing] {
+            let mut state = client().state.unwrap();
+            state.game = skirmish::builders(3, 12)?.with_teams(&[0, 0, 1])?;
+            let mut app = App::new(state);
+            app.dock.leave = leave;
+            let gift = Command::Give {
+                to: Player(1),
+                amount: 10,
+            };
+            app.queue(&[gift])?;
+            app.key(KeyCode::KeyP)?;
+            assert_eq!(app.placing, Some(Building::PowerPlant));
+            assert!(!app.escape_leaves_match());
+            app.key(KeyCode::Escape)?;
+            assert_eq!(app.placing, None);
+            assert_eq!(app.dock.leave, leave);
+            assert!(app.escape_leaves_match());
+            assert_eq!(app.inputs, [gift]);
+            app.key(KeyCode::Backspace)?;
+            assert!(app.inputs.is_empty());
+        }
         Ok(())
     }
 

@@ -24,8 +24,26 @@ pub(super) struct Waiting {
 }
 
 impl Waiting {
-    pub(super) fn draw_in_setup(&self, c: &mut Canvas, can_fetch: bool) {
+    // Use the address reported by the active listener. The form can be
+    // stale, and the initial "preparing" status has no bound socket yet.
+    pub(super) fn invite(&self) -> Option<&str> {
+        if self.error.is_some() || !self.shown.hosting || self.shown.open.as_ref()?.is_empty() {
+            return None;
+        }
+        let endpoint = self.shown.address.parse::<std::net::SocketAddrV4>().ok()?;
+        (!endpoint.ip().is_unspecified() && endpoint.port() != 0)
+            .then_some(self.shown.address.as_str())
+    }
+
+    pub(super) fn copy_hit(&self, c: &Canvas, cursor: [f32; 2]) -> bool {
+        self.invite().is_some() && panel::copy_hit(c, cursor)
+    }
+
+    pub(super) fn draw_in_setup(&self, c: &mut Canvas, can_fetch: bool, notice: Option<&str>) {
         panel::draw(c, &self.shown, self.error.as_deref(), Some(can_fetch));
+        if self.invite().is_some() {
+            panel::copy_invite(c, notice);
+        }
     }
 
     pub(super) fn new(options: Options) -> Self {
@@ -53,6 +71,16 @@ impl Waiting {
             shown,
             error: None,
         }
+    }
+
+    pub(super) fn refresh_status(&mut self) -> bool {
+        if let Ok(monitor) = self.monitor.lock()
+            && self.shown != monitor.status
+        {
+            self.shown.clone_from(&monitor.status);
+            return true;
+        }
+        false
     }
 
     #[cfg(test)]
@@ -133,10 +161,7 @@ impl Picker for Waiting {
                 window.request_redraw();
             }
         }
-        if let Ok(monitor) = self.monitor.lock()
-            && self.shown != monitor.status
-        {
-            self.shown.clone_from(&monitor.status);
+        if self.refresh_status() {
             window.request_redraw();
         }
         events.set_control_flow(ControlFlow::WaitUntil(
@@ -270,6 +295,28 @@ mod tests {
         assert!(!original.job.as_ref().unwrap().is_finished());
         drop(host);
         until(|| original.job.as_ref().unwrap().is_finished());
+    }
+
+    #[test]
+    fn waiting_copy_excludes_guests_failed_hosts_and_closed_or_wildcard_addresses() {
+        let mut host = start("127.0.0.1:0", None);
+        let address = bound(&host);
+        assert_eq!(host.invite(), None);
+        assert!(host.refresh_status());
+        assert_eq!(host.invite(), Some(address.as_str()));
+        host.error = Some("Connection failed".into());
+        assert_eq!(host.invite(), None);
+        host.error = None;
+        host.shown.hosting = false;
+        assert_eq!(host.invite(), None);
+        host.shown.hosting = true;
+        for invalid in ["0.0.0.0:2510", "127.0.0.1:0", "bad"] {
+            host.shown.address = invalid.into();
+            assert_eq!(host.invite(), None);
+        }
+        host.shown.address = address;
+        host.shown.open = Some(vec![]);
+        assert_eq!(host.invite(), None);
     }
 
     #[test]

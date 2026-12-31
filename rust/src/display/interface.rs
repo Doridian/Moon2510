@@ -220,7 +220,10 @@ impl App {
             && !self.help_open
             && !self.bookmarks.open
             && self.grab.is_none()
-            && self.state.as_ref().is_some_and(|state| !state.finished())
+            && self
+                .state
+                .as_ref()
+                .is_some_and(|state| self.review_back > 0 || !state.finished())
             && inside(step_rect(c), cursor)
     }
 

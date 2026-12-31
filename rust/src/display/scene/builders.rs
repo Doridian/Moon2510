@@ -616,12 +616,18 @@ impl App {
             return None;
         }
         let layout = ProductionLayout::new(world, id, &self.inputs);
+        // Only purchases need power. A blackout must not lock out refunds,
+        // repeat controls or undo. Campaigns retain their scripted checks.
+        let purchase = |key| {
+            (!world.skirmish_producer(id) || self.purchase_power(world, unit).is_none())
+                .then_some(key)
+        };
         if !layout.airfield && contains(producer_box(c, 0), cursor) {
-            Some(KeyCode::KeyB)
+            purchase(KeyCode::KeyB)
         } else if layout.courier.is_some()
             && contains(producer_box(c, layout.courier_slot()), cursor)
         {
-            Some(KeyCode::KeyC)
+            purchase(KeyCode::KeyC)
         } else if world.skirmish_producer(id) && contains(producer_box(c, 2), cursor) {
             Some(if self.factory_switch(world, unit).is_some() {
                 KeyCode::KeyD
@@ -1059,9 +1065,12 @@ impl App {
         let repeat = plan.unwrap_or_else(|| world.repeat_production(id));
         let price = world.vehicle_cost(id);
         let power = self.pending_power(id);
+        let skirmish = world.skirmish_producer(id);
         let switched_off = world.can_switch_power(id) && !world.power_enabled(id);
         let available = if landing {
             world.lc4_can_replace()
+        } else if skirmish {
+            self.purchase_power(world, u).is_none()
         } else {
             world.powered(id) && power != Some(false)
         };
@@ -1107,7 +1116,6 @@ impl App {
         let [x, y, w, h] = producer_box(c, layout.queue_slot);
         let undo = self.can_undo_production(id);
         c.rect(x, y, w, h, 0x172833);
-        let skirmish = world.skirmish_producer(id);
         let paused = skirmish && self.planned_production_pause(world, u.player());
         let queue = if making_courier {
             "COURIER  1/1".to_owned()
@@ -1134,9 +1142,9 @@ impl App {
                 "DESIGN QUEUED"
             } else if power == Some(false) {
                 "POWER OFF QUEUED"
-            } else if power == Some(true) {
+            } else if power == Some(true) && available {
                 "POWER ON QUEUED"
-            } else if switched_off {
+            } else if switched_off && power.is_none() {
                 "O TURN POWER ON"
             } else if paused {
                 "U RESUME PRODUCTION"
@@ -1893,6 +1901,130 @@ mod tests {
         }
         app.key(KeyCode::Digit2)?;
         Ok((app, unit))
+    }
+
+    // Compare the rendered status stripe, hit test and actual mouse order.
+    // Use the first slot, which is a carrier at the base and a courier at
+    // a placed airfield.
+    fn assert_purchase_click(app: &mut App, enabled: bool) {
+        let state = app.state.as_ref().unwrap();
+        let world = app.visible_world(state);
+        let unit = app.single().unwrap();
+        let site = world.unit(unit).unwrap();
+        let mut canvas = Canvas::new(800, 500);
+        let button = producer_box(&canvas, 0);
+        let [x, y, _, h] = button;
+        app.producer_panel(
+            &mut canvas,
+            world,
+            site,
+            true,
+            app.sale_control(state).as_ref(),
+        );
+        let mut stripe = Canvas::new(800, 500);
+        stripe.rect(
+            x,
+            y,
+            3.,
+            h,
+            if enabled {
+                art::team(state.player)
+            } else {
+                MUTED
+            },
+        );
+        assert!(canvas.vertices.as_chunks::<6>().0.iter().any(|rect| {
+            rect.iter()
+                .zip(&stripe.vertices)
+                .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+        }));
+        let (key, order) = if world.is_airfield(unit) {
+            (KeyCode::KeyC, Command::ProduceCourier { unit })
+        } else {
+            (KeyCode::KeyB, Command::Produce { unit })
+        };
+        assert_eq!(
+            app.builder_hud_hit(&canvas, state, [x + 5., y + 5.]),
+            enabled.then_some(key)
+        );
+        let mut expected = app.inputs.clone();
+        if enabled {
+            expected.push(order);
+        }
+        click(app, button);
+        assert_eq!(app.inputs, expected);
+    }
+
+    #[test]
+    fn diagnostic_carrier_button_tracks_queued_plant_and_base_switches() -> Result<()> {
+        for toggle_plant in [true, false] {
+            let (mut app, _) = app_with_base()?;
+            let base = app.single().unwrap();
+            let state = app.state.as_ref().unwrap();
+            let site = if toggle_plant {
+                state
+                    .game
+                    .world()
+                    .units()
+                    .find(|u| u.player() == state.player && u.is_power_plant())
+                    .unwrap()
+                    .id()
+            } else {
+                base
+            };
+            assert!(state.game.world().powered(base));
+            app.selected = [site].into();
+            app.key(KeyCode::KeyO)?;
+            app.selected = [base].into();
+            assert_purchase_click(&mut app, false);
+            app.submit()?;
+            app.show_frame(TICKS_PER_TURN);
+            assert!(!app.state.as_ref().unwrap().game.world().powered(base));
+            assert_purchase_click(&mut app, false);
+
+            app.selected = [site].into();
+            app.key(KeyCode::KeyO)?;
+            app.selected = [base].into();
+            assert_purchase_click(&mut app, true);
+            app.key(KeyCode::Backspace)?;
+            app.key(KeyCode::Backspace)?;
+            assert_purchase_click(&mut app, false);
+            assert!(app.inputs.is_empty());
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn diagnostic_courier_button_tracks_queued_airfield_switches() -> Result<()> {
+        let mut state = client().state.unwrap();
+        let mut world = crate::terminal::placed_solar_fixture()?.world().clone();
+        let unit = world
+            .units()
+            .find(|u| {
+                u.player() == state.player && world.is_airfield(u.id()) && world.powered(u.id())
+            })
+            .unwrap()
+            .id();
+        let (price, _) = world.courier_terms(unit).unwrap();
+        let short = price.saturating_sub(world.credits(state.player));
+        if short > 0 {
+            world.issue(
+                Player(2),
+                Command::Give {
+                    to: state.player,
+                    amount: short,
+                },
+            )?;
+        }
+        state.game = crate::Session::new(world, 4)?;
+        let mut app = App::new(state);
+        app.selected = [unit].into();
+        app.key(KeyCode::KeyO)?;
+        assert_purchase_click(&mut app, false);
+        app.key(KeyCode::KeyO)?;
+        assert_purchase_click(&mut app, true);
+        Ok(())
     }
 
     #[test]

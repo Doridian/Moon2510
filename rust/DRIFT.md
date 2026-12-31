@@ -10,6 +10,18 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Host invites and input corrections at rules 153
+
+The [C++ lobby](../port/net/pages.cpp) offers a session invite. Rust
+copies an IPv4 endpoint for manual TCP admission. In the waiting room
+the address comes from the bound socket and copying never refreshes
+the roster or starts a guest. Clipboard failures leave admission running.
+
+Fixed three Rust input differences. Escape cancels pending placement
+before leaving. A queued power change affects diagnostic production
+clicks and labels together. Latest works with a mouse when reviewing
+the last verified turn of a limited replay.
+
 ## Post-match report at rules 153
 
 Rust draws final standings and comparisons for the counters already

@@ -456,8 +456,17 @@ fn playing_back_to_the_range_end_leaves_the_unread_tail_for_verification() -> Re
         app.submit()?;
         app.submit()?;
         assert!(app.state.as_ref().unwrap().finished());
+        let dock = Canvas::new(1200, 740);
+        let latest = [1157., 724.];
+        assert!(!app.dock_step(&dock, latest));
         app.key(PageUp)?;
         assert_eq!(app.visible_world(app.state.as_ref().unwrap()).tick(), 5);
+        assert!(app.dock_step(&dock, latest));
+        app.step_once()?;
+        assert_eq!(app.review_back, 0);
+        assert_eq!(app.visible_world(app.state.as_ref().unwrap()).tick(), 10);
+        assert!(!app.dock_step(&dock, latest));
+        app.key(PageUp)?;
         app.key(Enter)?;
         for tick in 6..=10 {
             app.present(app.next)?;

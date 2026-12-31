@@ -79,6 +79,15 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Waiting-room invites and input corrections at rules 153
+
+The host in setup can copy the bound address while seats remain open.
+Escape cancels ground or orbital placement before leaving. A replay
+reviewed after the turn limit can return to Latest by mouse. Diagnostic
+and installed production controls now share pending power checks.
+macOS passed 785 sound-enabled client tests, 58 installed and GPU
+checks and strict graphics and all-feature Clippy.
+
 ### Final standings and native mouse checks at rules 153
 
 The [post-match report](src/display/scene/results.rs) compares surviving

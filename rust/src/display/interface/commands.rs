@@ -85,34 +85,40 @@ impl Choice {
     }
 }
 
-// A switch on another site can release capacity or disconnect this producer.
-// Only copy the displayed world when we have a grid change to resolve.
-fn purchase_power(app: &App, world: &World, site: &Unit) -> Option<&'static str> {
-    let id = site.id();
-    let pending = app.pending_power(id);
-    if pending == Some(false) {
-        return Some("POWER OFF QUEUED");
-    }
-    if world.can_switch_power(id) && !pending.unwrap_or_else(|| world.power_enabled(id)) {
-        return Some("Power is off. Press O to turn it on.");
-    }
-    let mut switches = app
-        .inputs
-        .iter()
-        .filter(|cmd| matches!(cmd, Command::Power { .. }))
-        .peekable();
-    let powered = if switches.peek().is_some() {
-        let mut preview = world.preview_orders(site.player(), world);
-        for &switch in switches {
-            if preview.push(switch).is_err() {
-                return Some("Power order unavailable. Undo or advance the turn.");
-            }
+impl App {
+    // A switch on another site can release capacity or disconnect this producer.
+    // Only copy the displayed world when we have a grid change to resolve.
+    pub(in crate::display) fn purchase_power(
+        &self,
+        world: &World,
+        site: &Unit,
+    ) -> Option<&'static str> {
+        let id = site.id();
+        let pending = self.pending_power(id);
+        if pending == Some(false) {
+            return Some("POWER OFF QUEUED");
         }
-        preview.powered(id)
-    } else {
-        world.powered(id)
-    };
-    (!powered).then_some("No power supply. Check your grid and other loads.")
+        if world.can_switch_power(id) && !pending.unwrap_or_else(|| world.power_enabled(id)) {
+            return Some("Power is off. Press O to turn it on.");
+        }
+        let mut switches = self
+            .inputs
+            .iter()
+            .filter(|cmd| matches!(cmd, Command::Power { .. }))
+            .peekable();
+        let powered = if switches.peek().is_some() {
+            let mut preview = world.preview_orders(site.player(), world);
+            for &switch in switches {
+                if preview.push(switch).is_err() {
+                    return Some("Power order unavailable. Undo or advance the turn.");
+                }
+            }
+            preview.powered(id)
+        } else {
+            world.powered(id)
+        };
+        (!powered).then_some("No power supply. Check your grid and other loads.")
+    }
 }
 
 #[derive(Default)]
@@ -254,7 +260,7 @@ impl Grid {
         } else if plan.total >= usize::from(QUEUE_LIMIT) {
             Some("Queue full. X cancels the last order.")
         } else {
-            purchase_power(app, world, site)
+            app.purchase_power(world, site)
         };
         if !airfield {
             let product = if site.is_factory() {

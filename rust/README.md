@@ -82,7 +82,9 @@ starts, factions, teams and factory choices. Select a seat or press **W**
 to watch bots. Enter applies, Escape discards. Network seats are separate.
 
 In network setup **Copy** shares the configured host IPv4 address and
-port. **Paste** fills the guest form and clears the previous host preview.
+port. A host waiting in setup can also use **Copy invite** while a guest
+slot is open. This uses the address of the running listener.
+**Paste** fills the guest form and clears the previous host preview.
 Ctrl+C/V or Command+C/V also work. Fetch with **F** or connect with
 **Enter**. Use an address the guest can reach. A wildcard bind address
 cannot be copied, and loopback only works on the same machine.
@@ -525,7 +527,7 @@ display effects and stay out of saves and tick checksums.
 | Wheel or pinch | Zoom toward the pointer up to 5×. While following a unit, keep it centered. |
 | +/- | Zoom around the camera focus |
 | Hold Alt or Option | Show weapon range and inspect explored skirmish terrain |
-| Escape | Close the window |
+| Escape | Cancel placement, attack-move or patrol first. Otherwise close the active menu, request a return to setup or exit a direct launch. |
 
 Hold Ctrl or Command with the selection panel visible to show all ten
 group buttons. Click to assign the selection, or clear a group with no

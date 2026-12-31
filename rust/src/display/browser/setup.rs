@@ -338,7 +338,7 @@ impl Setup {
     }
 
     fn network_clipboard(&mut self, copy: bool) -> Result<()> {
-        if self.fetch.is_some() || self.waiting.is_some() {
+        if self.fetch.is_some() || !copy && self.waiting.is_some() {
             return Err("Address unavailable during connection".into());
         }
         let form = self.network.as_mut().ok_or("Open network setup first")?;
@@ -347,7 +347,11 @@ impl Setup {
         }
         let clipboard = self.clipboard.as_mut().ok_or("Clipboard unavailable")?;
         if copy {
-            clipboard.set_text(form.invite()?)?;
+            let address = match &self.waiting {
+                Some(waiting) => waiting.invite().ok_or("No open guest slots")?.to_owned(),
+                None => form.invite()?,
+            };
+            clipboard.set_text(address)?;
         } else {
             let text = clipboard
                 .get_text()
@@ -504,7 +508,11 @@ impl Picker for Setup {
     const QUIT: Action = Action::Quit;
 
     fn clipboard(&self, key: KeyCode) -> Option<Action> {
-        if self.waiting.is_some() || self.fetch.is_some() {
+        if let Some(waiting) = &self.waiting {
+            return (key == KeyCode::KeyC && waiting.invite().is_some())
+                .then_some(Action::Edit(network::Input::Copy));
+        }
+        if self.fetch.is_some() {
             return None;
         }
         self.network.as_ref()?.clipboard(key).map(Action::Edit)
@@ -585,6 +593,9 @@ impl Picker for Setup {
                 .then_some(Action::Cancel);
         }
         if let Some(waiting) = &self.waiting {
+            if waiting.copy_hit(c, [x, y]) {
+                return Some(Action::Edit(network::Input::Copy));
+            }
             return waiting.click(c, [x, y]).map(|()| Action::Cancel);
         }
         if let Some(network) = &self.network {
@@ -668,6 +679,7 @@ impl Picker for Setup {
                 self.error = Some(match self.network_clipboard(copy) {
                     Ok(()) if copy => "Address copied".into(),
                     Ok(()) => "Address pasted. Check the guest settings before connecting.".into(),
+                    Err(_) if self.waiting.is_some() => "Unable to copy the address".into(),
                     Err(e) => e.to_string(),
                 });
                 return None;
@@ -785,7 +797,7 @@ impl Picker for Setup {
                 .network
                 .as_ref()
                 .is_some_and(|network| network.key(KeyCode::KeyF) == Some(network::Input::Fetch));
-            return waiting.draw_in_setup(c, can_fetch);
+            return waiting.draw_in_setup(c, can_fetch, self.error.as_deref());
         }
         if let Some(network) = &self.network {
             return network.draw(
@@ -1248,6 +1260,55 @@ mod tests {
             assert_eq!(click(45., 675.), Some(Action::Quit));
             assert_eq!(click(720., 300.), None);
         }
+    }
+
+    #[test]
+    fn host_can_copy_the_bound_invite_without_leaving_or_pasting() -> Result<()> {
+        let mut menu = setup("--arena --seed 33");
+        let opening = menu.game.save();
+        menu.apply(Action::Network);
+        let opts = crate::options::parse(
+            "host".into(),
+            "127.0.0.1:0 --window --arena --seed 33"
+                .split_whitespace()
+                .map(String::from),
+        )?;
+        menu.waiting = Some(Waiting::new(opts));
+        assert_eq!(menu.clipboard(KeyCode::KeyC), None);
+        let waiting = menu.waiting.as_mut().unwrap();
+        assert!(waiting.advance()?.is_none());
+        for _ in 0..2000 {
+            waiting.refresh_status();
+            if waiting.invite().is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let address = waiting.invite().expect("host listener");
+        assert!(address.starts_with("127.0.0.1:"));
+        assert_ne!(address, "127.0.0.1:0");
+        let copy = Some(Action::Edit(network::Input::Copy));
+        assert_eq!(menu.clipboard(KeyCode::KeyC), copy);
+        assert_eq!(menu.key(KeyCode::KeyC), None);
+        assert_eq!(menu.clipboard(KeyCode::KeyV), None);
+        assert!(menu.network_clipboard(false).is_err());
+        for (w, h) in [(600, 370), (1200, 740), (1600, 900), (900, 1400)] {
+            let mut c = Canvas::new(w, h);
+            menu.draw(&mut c);
+            let point = |x: f32| {
+                [
+                    (x + (c.w - 1200.) * 0.5) * c.scale,
+                    (660. + (c.h - 740.) * 0.5) * c.scale,
+                ]
+            };
+            assert_eq!(menu.click(&c, point(450.)), copy);
+            assert_eq!(menu.click(&c, point(200.)), Some(Action::Cancel));
+            assert_eq!(menu.click(&c, point(300.)), None);
+        }
+        menu.apply(Action::Cancel);
+        assert!(menu.waiting.is_none());
+        assert_eq!(menu.game.save(), opening);
+        Ok(())
     }
 
     #[test]

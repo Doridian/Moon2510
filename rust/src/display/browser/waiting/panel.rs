@@ -8,6 +8,30 @@ use moon2510::world::Player;
 
 const CANCEL: [f32; 4] = [40., 637., 254., 64.];
 
+fn copy_bounds(c: &Canvas) -> [f32; 4] {
+    let [x, y] = origin(c);
+    [x + 318., y + 637., 254., 64.]
+}
+
+pub(super) fn copy_hit(c: &Canvas, cursor: [f32; 2]) -> bool {
+    let [x, y, w, h] = copy_bounds(c);
+    (x..x + w).contains(&(cursor[0] / c.scale)) && (y..y + h).contains(&(cursor[1] / c.scale))
+}
+
+pub(super) fn copy_invite(c: &mut Canvas, notice: Option<&str>) {
+    let rect = copy_bounds(c);
+    let label = "COPY INVITE";
+    if c.interface.is_some() {
+        interface::button(c, rect, [f32::NAN; 2], label, false);
+    } else {
+        c.rect(rect[0], rect[1], rect[2], rect[3], ACTIVE);
+        interface::label(c, rect, label, PAPER);
+    }
+    if let Some(text) = notice {
+        interface::label(c, [rect[0] + 270., rect[1], 570., rect[3]], text, GOLD);
+    }
+}
+
 fn origin(c: &Canvas) -> [f32; 2] {
     [(c.w - 1200.) / 2., (c.h - 740.) / 2.]
 }
