@@ -496,6 +496,29 @@ fn the_last_linked_volley_can_land_after_the_belt_is_empty() {
     assert!(restored(&copy).finished());
 }
 
+// It cannot fire, so a target in range is no reason to stand still.
+#[test]
+fn an_empty_vehicle_keeps_travelling_past_a_target_in_range() {
+    let (mut w, unit, target) = linked_duel();
+    w.issue(BASE, Command::Attack { unit, target }).unwrap();
+    while w.tick() < 1300 && !w.units[&unit].belt_empty() {
+        w.step().unwrap();
+    }
+    assert!(w.units[&unit].belt_empty());
+    for order in [
+        Command::AttackMove { unit, to: row(5) },
+        Command::Patrol { unit, to: row(5) },
+    ] {
+        let mut w = w.clone();
+        w.issue(BASE, order).unwrap();
+        for _ in 0..40 {
+            w.step().unwrap();
+        }
+        assert_ne!(w.units[&unit].pos(), row(3), "{order:?}");
+        assert!(w.units.contains_key(&target));
+    }
+}
+
 // Hand authority to a second peer just before the last linked launch,
 // then to a third with an empty magazine and the volley still flying.
 #[test]

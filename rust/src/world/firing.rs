@@ -325,7 +325,8 @@ impl World {
     // travels with the route, so an unseen or retreating unit cannot pull
     // a column away from its destination. Preserve a valid firing cycle.
     pub(crate) fn advance_target(&self, unit: &Unit) -> Option<UnitId> {
-        if unit.power_off || unit.sell_ticks != 0 {
+        // Nothing left to fire is no reason to stop for a target.
+        if unit.power_off || unit.sell_ticks != 0 || unit.belt_empty() {
             return None;
         }
         let in_range = |target: &Unit| {

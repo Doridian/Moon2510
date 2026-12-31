@@ -2,13 +2,34 @@
 
 Reviewed 31 December 2026 against [C++ main at 22fd7c3b](https://github.com/Doridian/Moon2510/tree/22fd7c3b)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 153. The Rust branch includes this revision via merge `6407f9e3`.
+simulation rules 154. The Rust branch includes this revision via merge `6407f9e3`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Empty vehicles and interrupted guards at rules 154
+
+An attack-move or patrol holds for a target in range only while the
+vehicle has something to fire. Without rounds it travels on. A guard that
+makes room for an ally is treated like one given an order, so the unused
+firing time of its beam leaves the reload. Earlier Rust rules did neither.
+C++ was not compared for these two cases.
+
+## Bot patrols at rules 154
+
+A Rust bot patrols with any fighting vehicle that has nothing left to
+explore within reach, in builder games too. Each patrol row is visited at
+both ends. Bots still never read hidden positions.
+
+## Input during a network turn at rules 154
+
+Rust holds clicks and keys that arrive while a turn is being exchanged and
+applies them to the confirmed state in their original order. Enter, Space,
+F8, F11, open dialogs and leaving act at once. A failed turn drops what
+was held.
 
 ## Network reference at rules 153
 

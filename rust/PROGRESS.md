@@ -71,7 +71,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 153, world snapshot 153, save format 3 and TCP protocol 11 are in use.
+Rules 154, world snapshot 154, save format 3 and TCP protocol 11 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -100,6 +100,48 @@ work, independent of the percentage of tests passing.
    options and results. Review the perspective renderer with the same
    map, camera and selection in each client. Keep visuals local and
    preserve the same simulation outputs with graphics disabled.
+
+### Bug hunt at rules 154
+
+A review of the shared simulation, bots, networking, saves, interface and
+renderer found the problems below. Except where noted, each fix has a test
+that failed first. The first two changed the rules.
+
+- An empty vehicle stopped on attack-move or patrol for a target it could
+  not shoot. It now keeps [travelling](src/world/firing.rs).
+- An idle guard asked to make room lost its beam but kept the prepaid
+  firing time in its [reload](src/world/path/room.rs).
+- [Fogged bots](src/skirmish.rs) stopped searching in builder games once
+  everything was explored, and on any map with ground nobody could reach.
+  The [patrol](src/skirmish/patrol.rs) also skipped two corners of maps
+  with an even number of rows.
+- Clicks and keys given while a network turn was being exchanged were
+  lost. The client [holds them](src/display/held.rs) for the confirmed
+  turn. The test covers the queue. The window's event loop has none, so
+  try this with real latency.
+- An accepted guest left the [lobby](src/peer.rs) after five minutes. It now
+  waits for the last seat. TCP keepalive is on so a vanished machine frees
+  its seat. Loopback cannot show that part. Test it by cutting a network.
+- Diagonal hulls and barrels pointed up to 14 degrees off in perspective.
+  [Headings](src/display/facing.rs) are now map angles.
+- The selection page returned to 1 every turn. Ctrl or Command with S, B
+  and other letters gave the plain order.
+- `--save` and `--save-journal` are [checked before play](src/recovery_file.rs).
+  At the end one failed output no longer prevents the others. The second
+  part has no test.
+- A lost sound device is replaced, and a covered menu repaints when it is
+  shown again. Neither was tried on hardware.
+
+Still open from the same review:
+
+- Ion vehicles hold on attack-move for targets they cannot affect, such as
+  buildings. Compare C++ targeting before changing it.
+- A pause longer than five minutes ends a network match for everyone.
+  Lifting that needs a heartbeat and a new TCP version.
+- An ED4 victory between two carrier landings can refuse its own save.
+  Left for the campaign pass.
+- A crash during a profile save leaves `moon2510.profile.part`, which
+  blocks later saves until it is deleted.
 
 ### Network shortcuts at rules 153
 

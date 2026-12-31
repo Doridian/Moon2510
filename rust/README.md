@@ -276,7 +276,9 @@ cargo run --locked --features sound -- replay match.rec --window --arena --sound
 
 Use the same option on windowed hosts and guests. Each player chooses
 independently. No sound data travels over the network. If the packs
-or output device fail to open, play continues silently. Omit `--sound`
+or output device fail to open, play continues silently. If the device
+disappears during play, the client opens the current default device once.
+Without one, raise the volume in Options after reconnecting it. Omit `--sound`
 to leave the device closed.
 
 Only newly displayed combat in your view can trigger effects. A shot
@@ -570,6 +572,7 @@ display effects and stay out of saves and tick checksums.
 | 0 | Cycle through your ships on a placement map |
 | Ctrl + A, G or F | Select all visible vehicles, ground vehicles or aircraft in a manual skirmish |
 | Ctrl + M or C | Select visible armed or unarmed vehicles. Hold Shift with any filter to add instead of replacing. |
+| Ctrl + any other letter | Nothing. A modified letter never gives the plain order. |
 | Ctrl + Home | Center once on the first selected unit on this layer. Menu offers the same centering and selection actions. |
 | Ctrl + 0–9 | Assign the skirmish selection to a group. Use an empty selection to clear it. Command also works on macOS. |
 | 0–9 or Shift + 0–9 | Recall a group and center the camera, or add its vehicles to the selection with Shift. Unassigned digits keep their usual shortcuts. |
@@ -689,7 +692,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 153 and TCP protocol 11 on every peer. Finish older saves
+Use rules 154 and TCP protocol 11 on every peer. Finish older saves
 and view older recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -1106,7 +1109,9 @@ cargo run --locked --release --features graphics -- play --campaign "$WD" campai
 ```
 
 You can import existing results with `--after` in place of `--journal`.
-Use a fresh output path. The journal is written only after a campaign win.
+Use a fresh output path. The game checks `--record`, `--save` and
+`--save-journal` before play and refuses a name that is taken or a missing
+directory. The journal is written only after a campaign win.
 Use `--save` and `--load` for a mission in progress. A journal requires
 matching game rules, campaign script and maps. It holds up to 16 wins.
 
@@ -2905,7 +2910,10 @@ the caret. Backspace removes one character and Delete clears the field.
 Paste a complete invite such as `192.0.2.1:2510` or `[2001:db8::1]:2510`.
 IPv6 invites need brackets. Scope identifiers such as `%en0` are local
 to one machine and cannot be shared through the form. The host waits
-for all slots.
+for all slots, and so does every guest already accepted. If a waiting
+machine loses power or its network, its slot opens again after a while.
+During play a peer that sends nothing for five minutes stops the match,
+including one left paused.
 For rotating checkpoints, start the setup screen with
 `skirmish --autosave p0.resume`. Enter then opens Network. Pick a
 fresh filename on each machine. For [installed skirmish maps](#installed-skirmish-maps)

@@ -181,3 +181,54 @@ fn opposing_waypoints_use_the_bay_and_keep_both_remaining_legs() {
         assert_eq!(w.unit(b).unwrap().pos(), lane(1));
     }
 }
+
+// Making room is a changed order like any other. Only lost sight or range
+// keeps the firing time a beam has paid for in advance.
+#[test]
+fn making_room_interrupts_a_beam_like_an_order_from_the_player() {
+    let mut w = corridor(Some(5));
+    let a = mover(&mut w, 4, 3);
+    let b = mover(&mut w, 5, 6);
+    let mut gun = w.unit(b).unwrap().combat;
+    gun.sight = 8;
+    gun.weapon = Some(Weapon {
+        effect: Effect::Beam(Beam::Electric),
+        damage: 100,
+        rounds: 2,
+        range: 8.into(),
+        delay: 21,
+        burst_hold: Some(9),
+        harm: 5,
+        magazine: None,
+    });
+    w.set_initial_profile(b, gun, 100).unwrap();
+    let enemy = Combat {
+        max_hp: 12000,
+        weapon: None,
+        ..Combat::STOCK
+    };
+    w.spawn_profile(Player(1), lane(12), enemy, 100).unwrap();
+    w.issue(US, Command::GuardIdle { enabled: true }).unwrap();
+    for _ in 0..100 {
+        if w.unit(b).unwrap().sustaining_beam() {
+            break;
+        }
+        w.step().unwrap();
+    }
+    go(&mut w, a, 7);
+    for _ in 0..9 {
+        assert!(w.unit(b).unwrap().sustaining_beam());
+        let mut told = w.clone();
+        w.step().unwrap();
+        if let Some(order @ Command::Move { .. }) = w.unit(b).unwrap().command() {
+            told.issue(US, order).unwrap();
+            told.step().unwrap();
+            assert_eq!(
+                w.unit(b).unwrap().reload_ticks(),
+                told.unit(b).unwrap().reload_ticks()
+            );
+            return;
+        }
+    }
+    panic!("the guard was never asked to make room");
+}

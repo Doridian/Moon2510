@@ -154,6 +154,7 @@ impl World {
             let u = self.units.get_mut(&id).expect("same movers before combat");
             if let Role::Vehicle { order, .. } | Role::Builder { order, .. } = &mut u.role {
                 *order = Order::Move(to);
+                u.interrupt_fire();
             }
         }
     }
