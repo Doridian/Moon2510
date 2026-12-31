@@ -191,6 +191,7 @@ impl World {
             let placed = &opening.units[&u.id];
             u.self_repair == placed.self_repair
                 && u.linked_guns == placed.linked_guns
+                && u.belt.map(|b| b.capacity) == placed.belt.map(|b| b.capacity)
                 && u.grid_site() == placed.grid_site()
                 && (u.is_factory()
                     || self.placed_tower(u)

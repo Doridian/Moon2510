@@ -819,6 +819,9 @@ impl App {
             && let Some(unit) = self.single()
         {
             let selected = world.unit(unit).ok_or("Selected unit unavailable")?;
+            if crate::terminal::empty_defense(selected, state.player) {
+                return Err("Tower out of ammunition. No resupply available".into());
+            }
             if crate::terminal::fixed_defense(selected) {
                 return Err("This defense fires automatically while powered".into());
             }

@@ -5,7 +5,8 @@ use super::quake::{Gun, Quake};
 use super::sell::SALE_TICKS;
 use super::shaft::{Shaft, ShaftState};
 use super::{
-    AirDefense, AirWeapon, Beam, Effect, Flight, IonSpeed, Layer, RocketKind, Travel, VehicleKind,
+    AirDefense, AirWeapon, Beam, Belt, Effect, Flight, IonSpeed, Layer, RocketKind, Travel,
+    VehicleKind,
 };
 use super::{
     Building, CARGO_CAPACITY, Combat, Error, GridKind, GridSite, MAX_WAYPOINTS, Magazine, Order,
@@ -17,7 +18,7 @@ use crate::mesh::Footprint;
 
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x89";
+const VERSION: &[u8; 4] = b"M25\x8a";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -58,6 +59,19 @@ impl GridKind {
             7 => Self::UcsQuad,
             _ => return None,
         })
+    }
+}
+
+impl Unit {
+    // Only armed site roles carry this field. Capacity zero marks an
+    // unlimited gun, distinct from a finite belt with no rounds left.
+    fn write_belt(&self, bytes: &mut Vec<u8>) {
+        if self.combat.weapon.is_some() {
+            bytes.push(self.belt.map_or(0, |belt| belt.capacity));
+            if let Some(belt) = self.belt {
+                bytes.push(belt.remaining);
+            }
+        }
     }
 }
 
@@ -212,6 +226,7 @@ impl World {
                         bytes.extend(parent.x.to_le_bytes());
                         bytes.extend(parent.y.to_le_bytes());
                     }
+                    unit.write_belt(&mut bytes);
                     continue;
                 }
                 Role::Lc(site, state) => {
@@ -236,6 +251,7 @@ impl World {
                         bytes.extend(state.energy.to_le_bytes());
                         bytes.push(u8::from(state.discharging));
                     }
+                    unit.write_belt(&mut bytes);
                     continue;
                 }
                 Role::Outpost { dormant, footprint } => {
@@ -247,6 +263,7 @@ impl World {
                     bytes.extend([3, *kind as u8]);
                     if *kind == Building::Tower {
                         bytes.push(unit.tower_reload);
+                        unit.write_belt(&mut bytes);
                     }
                     continue;
                 }
@@ -861,6 +878,7 @@ impl World {
                 );
             }
             if matches!(&unit.role, Role::Producer(_, q, _) if (q.repeat && !world.skirmish_producer(unit.id)) || q.rally.is_some_and(|p| !world.valid_rally(unit, p)))
+                || !world.valid_placed_belt(unit)
                 || (unit.power_off || unit.sell_ticks != 0) && !world.can_switch_power(unit.id)
                 || unit.sell_ticks != 0
                     && matches!(&unit.role, Role::Producer(_, q, _) if q.queued != 0 || q.repeat)
@@ -1968,6 +1986,21 @@ impl Reader<'_> {
         }
     }
 
+    fn belt(&mut self, combat: Combat) -> Result<Option<Belt>, Error> {
+        if combat.weapon.is_none() {
+            return Ok(None);
+        }
+        let [capacity] = self.take()?;
+        if capacity == 0 {
+            return Ok(None);
+        }
+        let [remaining] = self.take()?;
+        Ok(Some(Belt {
+            capacity,
+            remaining,
+        }))
+    }
+
     fn unit(&mut self, tagged: u32) -> Result<Unit, Error> {
         let layered = tagged >> 31 != 0;
         let id = self.id()?;
@@ -2028,6 +2061,7 @@ impl Reader<'_> {
             (0, 0)
         };
         let mut tower_reload = 0;
+        let mut belt = None;
         Ok(Unit {
             kills,
             linked_guns,
@@ -2151,6 +2185,7 @@ impl Reader<'_> {
                             None
                         },
                     };
+                    belt = self.belt(combat)?;
                     Role::Grid(site, reload)
                 }
                 [8] => {
@@ -2192,6 +2227,7 @@ impl Reader<'_> {
                             _ => return Err(Error::InvalidSnapshot),
                         };
                     }
+                    belt = self.belt(combat)?;
                     Role::Lc(site, state)
                 }
                 [tag @ (6 | 7)] => Role::Outpost {
@@ -2205,6 +2241,7 @@ impl Reader<'_> {
                     }
                     Building::Tower => {
                         [tower_reload] = self.take()?;
+                        belt = self.belt(combat)?;
                         Role::Building(Building::Tower, Footprint::SINGLE)
                     }
                     kind => Role::Building(kind, Footprint::SINGLE),
@@ -2212,6 +2249,7 @@ impl Reader<'_> {
                 _ => return Err(Error::InvalidSnapshot),
             },
             tower_reload,
+            belt,
         })
     }
 }
@@ -2325,6 +2363,9 @@ pub(super) fn write_combat(bytes: &mut Vec<u8>, combat: Combat) {
         bytes.push(u8::from(spec.recovers));
     }
 }
+
+#[cfg(test)]
+mod belt_tests;
 
 #[cfg(test)]
 mod grid_tests;

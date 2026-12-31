@@ -42,6 +42,9 @@ impl Unit {
     }
 
     pub(super) fn spend_ammo(&mut self) {
+        if let Some(belt) = &mut self.belt {
+            belt.remaining -= 1;
+        }
         if let Some(m) = self.combat.magazine() {
             m.spend(&mut self.rounds, &mut self.ammo_ticks);
         }

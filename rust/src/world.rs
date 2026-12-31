@@ -3,6 +3,8 @@
 //! then transfers ore and finishes vehicles due from surviving factories.
 
 mod ammo;
+mod belt;
+use belt::Belt;
 #[cfg(test)]
 mod island_tests;
 mod islands;
@@ -557,6 +559,7 @@ impl Weapon {
 pub struct Unit {
     kills: u16,
     tower_reload: u8,
+    belt: Option<Belt>,
     linked_guns: u8,
     self_repair: u16,
     power_off: bool,
@@ -1449,6 +1452,7 @@ impl World {
         let floor = self.ambient_temperature(combat.max_temperature);
         let tower = self.units.get_mut(&id).expect("new tower");
         tower.equip_initial(combat, percent, floor);
+        tower.load_placed_belt();
         tower.air.weapon = AirWeapon::Shared;
         self.refresh_vision();
         Ok(id)
@@ -1566,6 +1570,7 @@ impl World {
             Unit {
                 kills: 0,
                 tower_reload: 0,
+                belt: None,
                 linked_guns: 1,
                 self_repair: 0,
                 power_off: false,
@@ -2243,7 +2248,7 @@ impl World {
             (self.scenario == Scenario::Lc && self.tick >= 94).then(|| self.lc_power().0)
         };
         for (&id, unit) in &self.units {
-            if unit.electronics_offline() {
+            if unit.electronics_offline() || unit.belt_empty() {
                 continue;
             }
             let (target, from, guns) = match unit.role {

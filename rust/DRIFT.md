@@ -2,13 +2,32 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 137. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 138. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Fixed defense ammunition at rules 138
+
+[Placed defenses](src/world/belt.rs) start with full magazines.
+Rust resolves one round per barrel on a successful launch. Identical
+barrels share aim, reload and supply. Their counts stay equal.
+The [installed profiles](src/parameters/supply.rs) give chain guns 200,
+ED cannons 100 and LC short rockets 90 in Update 21 or 100 in earlier
+archives. Empty guns drop aim and cannot prevent a draw. Their last
+rocket can still decide a match.
+
+[C++ weapons](../src/weapon.cpp#L479) start with a mechanical countdown.
+Rust allows immediate opening fire. C++ requests deliveries at half
+capacity and on depletion. Its [dispatch logic](../src/building.cpp#L3090)
+requires an available courier. Neither supported defense map starts
+with one. Rust has no courier production for these placements and
+omits the eight Aegean Sea centers and their 50 power demand each.
+Builder towers retain unlimited ammunition. ED campaign deliveries
+and timed self-replenishing weapons have their own rules.
 
 ## ED and UCS power networks at rules 137
 
@@ -32,7 +51,7 @@ have no construction, sale or power controls.
 
 Aegean Sea still omits 33 mixed ED towers and 18 artillery sites.
 There are eight supply centers on the map but no placed couriers.
-Rust omits the centers and their load, and tower belts still have
+At rules 137 Rust omitted the centers and their load and gave towers
 unlimited ammunition. These differences can change combat outcomes,
 particularly after a power plant is destroyed.
 
@@ -60,7 +79,7 @@ Update 21 assigns demands of 10, 25 and 15 to LCBNE, LCBGA and LCBDE.
 The original archive has zero demand for LCBNE and LCBDE. That changes
 all ten guns on Mare Vaporum, which has no controllers. Skip standalone
 grid groups whose owners have no supported gun. ED and UCS networks arrived
-in rules 137. Artillery and belt resupply remain open.
+in rules 137. Artillery and courier deliveries remain open.
 
 ## Public skirmish defenses at rules 135
 
@@ -75,8 +94,7 @@ angle when reacquiring sight. No mesh files are needed by the simulation.
 
 At rules 135 the LC player on Aegean Sea was missing
 solar-powered defenses and the other factions lacked their heavier guns.
-External ammunition delivery is still abstracted. The towers currently
-fire without exhausting belts.
+External ammunition was unlimited until rules 138.
 
 ## Installed ED small towers at rules 134
 

@@ -202,10 +202,11 @@ impl World {
         let mut producer = false;
         let mut grid = None;
         for u in self.units() {
-            if u.grid_kind().is_some_and(|k| k.guns() != 0)
-                && !grid
-                    .get_or_insert_with(|| self.grid_power())
-                    .contains(&u.id)
+            if u.belt_empty()
+                || u.grid_kind().is_some_and(|k| k.guns() != 0)
+                    && !grid
+                        .get_or_insert_with(|| self.grid_power())
+                        .contains(&u.id)
                 || u.electronics_permanent()
                 || u.lc_guns() != 0 && !self.can_power_lc_tower(u)
             {

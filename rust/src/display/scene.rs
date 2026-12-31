@@ -2582,11 +2582,17 @@ impl super::App {
         {
             c.text(24., y + 8., &details, scale, PAPER);
             c.travel(y + 26., world, unit, player);
-        } else if let Some(status) =
-            selected.and_then(|id| crate::terminal::aa_status(world.unit(id)?, player))
+        } else if let Some(unit) = selected.and_then(|id| world.unit(id))
+            && let Some(status) = crate::terminal::aa_status(unit, player)
         {
             c.text(24., y + 8., &details, scale, PAPER);
-            c.text(24., y + 26., &status, 1.18, MUTED);
+            let color = if crate::terminal::empty_defense(unit, player) {
+                0xff7964
+            } else {
+                MUTED
+            };
+            let scale = (600. / (9. * status.len() as f32)).min(1.18);
+            c.text(24., y + 26., &status, scale, color);
         } else {
             c.text(24., y + 19., &details, scale, PAPER);
         }
@@ -3002,6 +3008,8 @@ impl super::App {
             .is_some_and(|u| matches!(u.building(), Some(Building::Mine | Building::Refinery)))
         {
             "SELECT CARRIER   RMB MINE   POWER MINE AND REFINERY TO TRANSFER".into()
+        } else if selected.is_some_and(|u| crate::terminal::empty_defense(u, player)) {
+            "OUT OF AMMO   NO RESUPPLY   ALT RANGE".into()
         } else if let Some(kind) = selected.and_then(Unit::grid_kind) {
             match kind {
                 GridKind::EdPlant => "FIXED GRID   ED PLANTS POWER NEARBY TOWERS",

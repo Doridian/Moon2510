@@ -216,22 +216,26 @@ def trace_for(client, folder, terrain, args, script=None):
     return terminal_trace(result.stdout) if script is not None else result.stdout
 
 
-def repair_start(folder, container, remote):
-    # Use the same checkpoint as the native interchange job. Only generated
-    # game state crosses into the container, never a local game installation.
+def checkpoint_start(folder, container, remote, belt):
+    # Only generated state crosses into the container.
+    if belt:
+        test, output, name, tick = "belt_live_checkpoint", "MOON_BELT_OUTPUT", "belt-2120.save", 2120
+    else:
+        test, output = "timed_movement_interchange_repair", "MOON_TEST_OUTPUT"
+        name, tick = "repair-mid.save", 15
     subprocess.run(
-        ["cargo", "test", "--locked", "--lib", "timed_movement_interchange_repair"],
-        cwd=ROOT, env={**os.environ, "MOON_TEST_OUTPUT": str(folder)},
+        ["cargo", "test", "--locked", "--lib", test],
+        cwd=ROOT, env={**os.environ, output: str(folder)},
         check=True, timeout=900,
     )
-    start = folder / "repair-mid.save"
+    start = folder / name
     if container is None:
         copy_to_wsl(remote[:-1], start)
     else:
         subprocess.run(["docker", "cp", str(start), f"{container}:/game/{start.name}"],
                        check=True, timeout=30)
     load = ("--load", start.name)
-    return Opening(options=load, guest=load, tick=15)
+    return Opening(options=load, guest=load, tick=tick)
 
 
 def solar_checkpoint(folder):
@@ -342,6 +346,8 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--repair", action="store_true",
                       help="join the shared four-player repair checkpoint automatically at tick 15")
+    mode.add_argument("--belt", action="store_true",
+                      help="spend the last ED round between host changes and check the survivor")
     mode.add_argument("--auto-join", action="store_true",
                       help="open with three concurrent join --from-host guests")
     mode.add_argument("--mare", type=Path, metavar="WDFILES",
@@ -374,11 +380,16 @@ if __name__ == "__main__":
                 opening = installed_start(Path(work), container, wd,
                                           args.factory is not None, args.towers is not None,
                                           args.solar is not None)
-            elif args.repair:
-                opening = repair_start(Path(work), container, remote)
+            elif args.repair or args.belt:
+                opening = checkpoint_start(Path(work), container, remote, args.belt)
             else:
                 opening = Opening(guest=() if args.auto_join else None)
             verify(Path(work), ([local], remote), published_address, opening)
+            if args.belt:
+                for leg, tick in enumerate((2160, 2200, 2430)):
+                    if (Path(work) / f"{leg}-0.save").read_bytes() != (Path(work) / f"belt-{tick}.save").read_bytes():
+                        raise RuntimeError(f"Unexpected ED ammunition checkpoint at tick {tick}")
+                print("The second host spent the last round. The target survived with one HP.")
             if args.solar:
                 solar_checkpoint(Path(work))
                 print("Three batteries supplied 1,140 power per tick through both host changes.")

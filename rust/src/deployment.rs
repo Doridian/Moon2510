@@ -115,6 +115,7 @@ struct Spawn {
     hp: u8,
     self_repair: u16,
     linked_guns: u8,
+    belt: Option<u8>,
     combat: Combat,
     rotor: Option<bool>,
     air: AirWeapon,
@@ -123,13 +124,22 @@ struct Spawn {
 
 impl Spawn {
     fn structure(
+        params: &Parameters,
         object: &Placement,
         at: Pos,
         kind: SpawnKind,
         combat: Combat,
         parts: [Option<String>; 4],
-    ) -> Self {
-        Self {
+    ) -> io::Result<Self> {
+        let belt = if combat.weapon.is_some() {
+            let gun = parts[0]
+                .as_deref()
+                .ok_or_else(|| invalid("missing integral gun"))?;
+            Some(params.placed_belt(gun)?)
+        } else {
+            None
+        };
+        Ok(Self {
             owner: object.player,
             at,
             facing: object.facing,
@@ -138,6 +148,7 @@ impl Spawn {
             hp: object.hp,
             self_repair: 0,
             linked_guns: 1,
+            belt,
             combat,
             rotor: None,
             air: AirWeapon::None, // The world installs shared AA on armed sites.
@@ -145,7 +156,7 @@ impl Spawn {
                 hull: object.entry.clone(),
                 parts,
             },
-        }
+        })
     }
 }
 
@@ -255,6 +266,7 @@ impl Deployment {
                 rotor,
                 air,
                 linked_guns,
+                belt: None,
                 design: Appearance {
                     hull: object.entry.clone(),
                     parts: std::array::from_fn(|i| object.parts.get(i).cloned()),
@@ -304,12 +316,13 @@ impl Deployment {
             };
             used.insert(at);
             spawns.push(Spawn::structure(
+                params,
                 object,
                 at,
                 SpawnKind::Tower,
                 combat,
                 [Some(gun.into()), None, None, None],
-            ));
+            )?);
         }
         let land = world.land();
         let mut reserve = |at, shape: Footprint| {
@@ -344,12 +357,13 @@ impl Deployment {
                 continue;
             }
             spawns.push(Spawn::structure(
+                params,
                 object,
                 at,
                 SpawnKind::Lc(design.site),
                 design.combat,
                 design.parts,
-            ));
+            )?);
         }
         // A mixed slot can own two independent grids. A source or relay
         // needs a surviving gun of its own faction, even for the same owner.
@@ -374,12 +388,13 @@ impl Deployment {
                 continue;
             }
             spawns.push(Spawn::structure(
+                params,
                 object,
                 at,
                 SpawnKind::Grid(site),
                 design.combat,
                 design.parts,
-            ));
+            )?);
         }
         Ok(Self {
             world,
@@ -701,6 +716,9 @@ impl Deployment {
                 self.world
                     .set_linked_guns(id, spawn.linked_guns)
                     .map_err(setup)?;
+            }
+            if let Some(capacity) = spawn.belt {
+                self.world.set_placed_belt(id, capacity).map_err(setup)?;
             }
             placed(id, &spawn);
             roster.push((id, player, spawn.design));

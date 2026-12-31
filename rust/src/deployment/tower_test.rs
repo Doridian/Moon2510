@@ -7,6 +7,74 @@ use crate::world::Building;
 
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_ammo_is_per_barrel_even_without_power() -> Result<(), Box<dyn std::error::Error>>
+{
+    let wd = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+    let levels = Archive::parse(std::fs::read(wd.join("Levels.wd"))?)?;
+    // LCCSR1 loses ten rounds in Update 21. Mare Vaporum has no LC
+    // controller, but the original LC defenses draw zero power there.
+    for (archive, rockets, aegean, mare) in [
+        ("Parameters.wd", 100, 127_200, (6_400, 4_000)),
+        ("Update21.wd", 90, 126_400, (6_360, 1_200)),
+    ] {
+        let params = Archive::parse(std::fs::read(wd.join(archive))?)?.parameters()?;
+        for (name, expected) in [
+            // Two offline UCS towers on Aegean Sea carry four barrels.
+            ("aegeansea", (510, 710, aegean, aegean - 800)),
+            ("marevaporum", (20, 34, mare.0, mare.1)),
+        ] {
+            let (mission, land) = levels.mission(name)?;
+            let deployment = Deployment::read(land, &mission, &params, 12)?;
+            let players = u8::try_from(deployment.slots().len())?;
+            let (world, roster) = deployment.deploy(players)?;
+            let (mut sites, mut mounts, mut total, mut powered) = (0, 0, 0, 0);
+            for (id, _, design) in roster {
+                let u = world.unit(id).unwrap();
+                let (barrels, capacity) = match design.hull.to_ascii_uppercase().as_str() {
+                    "EDBST" | "UCSBST" | "UCSBBT" => (1, 200),
+                    "EDBBT" | "EDBPB" => (1, 100),
+                    "UCSBHT" => (3, 200),
+                    "UCSBFO" => (4, 200),
+                    "LCBNE" => (1, rockets),
+                    "LCBGA" => (2, rockets),
+                    "LCBDE" => (2, 200),
+                    _ => {
+                        assert_eq!(u.placed_ammo(), None, "{archive} {name} {design:?}");
+                        continue;
+                    }
+                };
+                assert_eq!(design.parts.iter().flatten().count(), usize::from(barrels));
+                let guns = match u.grid_kind() {
+                    Some(kind) => kind.guns(),
+                    None if u.lc_kind().is_some() => u.lc_guns(),
+                    None => 1,
+                };
+                assert_eq!(guns, barrels);
+                assert_eq!(
+                    u.placed_ammo(),
+                    Some((capacity, capacity)),
+                    "{archive} {name} {design:?}"
+                );
+                let rounds = u32::from(guns) * u32::from(capacity);
+                sites += 1;
+                mounts += u32::from(guns);
+                total += rounds;
+                if world.powered(id) {
+                    powered += rounds;
+                }
+            }
+            assert_eq!(
+                (sites, mounts, total, powered),
+                expected,
+                "{archive} {name}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
 fn installed_public_towers_follow_existing_ids_and_survive_restore()
 -> Result<(), Box<dyn std::error::Error>> {
     let dir = std::env::var_os("MOON_WD").unwrap();

@@ -136,6 +136,7 @@ impl World {
         let unit = self.units.get_mut(&id).expect("new grid site");
         unit.equip_initial(combat, percent, floor);
         unit.air.weapon = site.kind.air();
+        unit.load_placed_belt();
         self.refresh_vision();
         Ok(id)
     }

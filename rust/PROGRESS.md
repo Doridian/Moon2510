@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 137, world snapshot 137, save format 3 and TCP protocol 10 are in use.
+Rules 138, world snapshot 138, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,26 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Finite ammunition for placed defenses at rules 138
+
+- [Installed checks](src/deployment/tower_test.rs) count 710 barrels
+  on 510 Aegean Sea sites with 126,400 rounds in Update 21. On Mare
+  Vaporum only 1,200 of 6,360 rounds have power behind them.
+- [Simulation checks](src/world/belt/tests.rs) carry a shared belt
+  across aircraft takeoff and host checkpoints, test friendly cover,
+  empty guns and late rocket impacts. [Snapshot checks](src/world/snapshot/belt_tests.rs)
+  reject missing or impossible ammunition counts and prevent changed
+  capacity from silently matching a local opening.
+- Keep the campaign delivery system and builder towers separate. Work
+  on dispatch and courier production before enabling public resupply.
+- The four-player Mac and Linux ARM64 `--belt` match agreed on all
+  three checkpoints from ticks 2,120 to 2,430. The ED tower ran dry
+  under the second host. The third host preserved its one-HP target.
+- Mac passed strict Clippy, 1,274 headless tests, 621 graphical tests,
+  22 Metal checks, nine screenshot checks, 33 installed client checks,
+  six installed joins and 188 installed library checks. The local
+  comparison set contains 443 files.
 
 ### ED and UCS power networks at rules 137
 

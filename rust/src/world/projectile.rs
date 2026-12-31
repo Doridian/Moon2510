@@ -643,6 +643,14 @@ impl World {
             // anti-air mount has its own cooldown between those launches.
             let previous_launch = &mut launcher.last_launch[usize::from(separate)];
             let source = self.unit(shot.source);
+            // Each live rocket path represents a paid volley, including
+            // paired launchers and ground/air switches on the same mount.
+            if source
+                .and_then(|unit| unit.belt)
+                .is_some_and(|b| b.spent() < launcher.outstanding)
+            {
+                return Err(Error::InvalidSnapshot);
+            }
             let gun = source
                 .and_then(|unit| shot.payload.mount(unit))
                 .or_else(|| shot.builder_gun(self).map(|(gun, _)| gun));

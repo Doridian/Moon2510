@@ -3,6 +3,48 @@ use crate::eco::startup::audit_with_assets;
 use crate::parameters::tests::ed_fixture;
 
 #[test]
+fn placed_belts_require_one_external_round_and_the_correct_capacity() -> io::Result<()> {
+    // A single gun entry is sufficient for the supply lookup. The hull
+    // and ammunition are checked separately when resolving combat.
+    let table = |name: &str, capacity, supply, rounds| {
+        let mut data = b"PAR\0".to_vec();
+        for n in [0u32, 1, 0, 2, 2, 1] {
+            data.extend(n.to_le_bytes());
+        }
+        let mut gun = [0; 37];
+        gun[0] = WEAPON;
+        gun[23] = rounds;
+        gun[26..35].copy_from_slice(&[4, 3, 8, 0, 1, 20, supply, 0, capacity]);
+        crate::parameters::tests::entry(&mut data, name.as_bytes(), &gun, Some(b"round"));
+        data.extend([0; 8]);
+        Parameters::parse(&data)
+    };
+    for (name, capacity) in [
+        ("edcch1", 200),
+        ("UCSCSCH1", 200),
+        ("LCCCH1", 200),
+        ("EDCCA1", 100),
+        ("LCCSR1", 90),
+        ("LCCSR1", 100),
+    ] {
+        let params = table(name, capacity, 1, 1)?;
+        assert_eq!(u32::from(params.placed_belt(name)?), capacity);
+        assert!(table(name, capacity + 1, 1, 1)?.placed_belt(name).is_err());
+    }
+    for (capacity, supply, rounds) in [
+        (200, 0, 1), // autonomous
+        (200, 2, 1), // unknown supply mode
+        (200, 1, 2), // multiple rounds
+        (0, 1, 1),
+        (456, 1, 1), // would truncate to 200
+    ] {
+        let params = table("EDCCH1", capacity, supply, rounds)?;
+        assert!(params.placed_belt("EDCCH1").is_err());
+    }
+    Ok(())
+}
+
+#[test]
 fn load_requires_a_complete_affordable_magazine() {
     let mut profile = SupplyAmmo {
         gun: "gun",

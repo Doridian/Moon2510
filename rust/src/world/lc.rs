@@ -200,6 +200,7 @@ impl World {
         let unit = self.units.get_mut(&id).expect("new LC site");
         unit.equip_initial(combat, percent, floor);
         if site.guns != 0 {
+            unit.load_placed_belt();
             unit.air.weapon = AirWeapon::Shared;
         }
         self.refresh_vision();

@@ -75,6 +75,7 @@ fn installed_builder_places_repeated_towers_and_inspects_the_shared_gun() -> cra
         assert_eq!(world.credits(player), credits - price);
         let tower = world.unit_at(at).unwrap();
         assert_eq!(tower.building(), Some(building));
+        assert_eq!(tower.placed_ammo(), None);
         assert!(tower.shared_anti_air() && tower.can_attack_ground());
         assert!(world.powered(tower.id()));
         let label = selected_text(world, Some(tower.id()), None);
@@ -106,6 +107,52 @@ fn installed_builder_places_repeated_towers_and_inspects_the_shared_gun() -> cra
     let state = app.state.as_ref().unwrap();
     assert_eq!(app.power_switch(state).unwrap().status, "MANUAL OFF");
     assert!(state.game.world().powered(towers[0]));
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_defense_ammo_follows_the_selected_viewer() -> crate::Result<()> {
+    let mut state = client().state.unwrap();
+    state.game = crate::terminal::placed_solar_fixture()?;
+    let world = state.game.world();
+    let ids = [
+        world
+            .units()
+            .find(|u| u.building() == Some(Building::Tower)),
+        world.units().find(|u| u.lc_kind() == Some(0)),
+        world
+            .units()
+            .find(|u| u.grid_kind() == Some(GridKind::EdTower)),
+        world
+            .units()
+            .find(|u| u.grid_kind() == Some(GridKind::UcsTriple)),
+    ]
+    .map(|u| u.unwrap().id());
+    let mut app = App::new(state);
+    for id in ids {
+        app.selected = [id].into();
+        for viewer in [Player(0), Player(1), Player(2), Player(3)] {
+            app.state.as_mut().unwrap().player = viewer;
+            let state = app.state.as_ref().unwrap();
+            let site = app.visible_world(state).unit(id).unwrap();
+            let status = crate::terminal::aa_status(site, site.player()).unwrap();
+            let (rounds, capacity) = site.placed_ammo().unwrap();
+            assert!(status.contains(&format!("AMMO/GUN {rounds}/{capacity}")));
+            let mut c = Canvas::new(1200, 740);
+            app.frame(&mut c, state);
+            let mut expected = Canvas::new(1200, 740);
+            let scale = (600. / (9. * status.len() as f32)).min(1.18);
+            expected.text(24., c.h - BOTTOM + 26., &status, scale, MUTED);
+            let present = c.vertices.windows(expected.vertices.len()).any(|vertices| {
+                vertices
+                    .iter()
+                    .zip(&expected.vertices)
+                    .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+            });
+            assert_eq!(present, viewer == site.player(), "{viewer:?} {status}");
+        }
+    }
     Ok(())
 }
 

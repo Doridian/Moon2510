@@ -367,22 +367,52 @@ pub(crate) fn rank_status(unit: &Unit, viewer: Player) -> Option<String> {
         .then(|| format!("R{} KILLS {}", unit.rank(), unit.kills()))
 }
 
+pub(crate) fn empty_defense(unit: &Unit, viewer: Player) -> bool {
+    unit.player() == viewer && matches!(unit.placed_ammo(), Some((0, _)))
+}
+
+// Public skirmish emplacements fire all barrels together. Each count
+// describes one gun and stays separate from self-refilling magazines.
+fn placed_gun_status(
+    grid: Option<GridKind>,
+    (rounds, capacity): (u16, u16),
+    reload: u8,
+    hold: u8,
+) -> String {
+    let mut line = if grid.is_some_and(GridKind::ed) {
+        "AUTO GROUND".to_owned()
+    } else {
+        "AUTO GROUND + AIR".to_owned()
+    };
+    if let Some(kind) = grid {
+        line.push_str(&format!("   {} PWR", kind.demand()));
+    }
+    line.push_str(&format!("  AMMO/GUN {rounds}/{capacity}"));
+    if rounds == 0 {
+        line.push_str(" EMPTY");
+    }
+    if reload > 0 {
+        line.push_str(&format!(" R{reload}T"));
+    }
+    if hold > 0 {
+        line.push_str(&format!(" AIM{hold}T"));
+    }
+    line
+}
+
 /// A secondary launcher may have its own magazine and reload clock.
 /// A zero mechanical cooldown alone cannot guarantee a shot next tick.
 pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
     if unit.player() != viewer {
         return None;
     }
-    if let Some(kind) = unit.grid_kind().filter(|k| k.guns() != 0) {
-        let targets = if kind.ed() { "GROUND" } else { "GROUND + AIR" };
-        let mut line = format!("AUTO {targets}   {} PWR", kind.demand());
-        if let ticks @ 1.. = unit.reload_ticks() {
-            line.push_str(&format!("   RELOAD {ticks}T"));
-        }
-        if let ticks @ 1.. = unit.fire_check_ticks() {
-            line.push_str(&format!("   AIM HOLD {ticks}T"));
-        }
-        return Some(line);
+    if let Some(ammo) = unit.placed_ammo() {
+        return Some(placed_gun_status(
+            unit.grid_kind(),
+            ammo,
+            unit.reload_ticks(),
+            unit.fire_check_ticks(),
+        ));
     }
     let reload = unit.anti_air_reload()?;
     // The first line already shows the shared magazine. Only a separate
@@ -1975,6 +2005,13 @@ fn commands_on(
             }
         }
         if let Err(e) = preview.push(order) {
+            if let Command::Attack { unit, .. } = order
+                && preview.unit(unit).is_some_and(|u| empty_defense(u, player))
+            {
+                return Err(format!(
+                    "Command {n}, tower out of ammunition. No resupply available"
+                ));
+            }
             if let Command::Attack { unit, .. } = order
                 && !world.lc()
                 && preview
@@ -4814,6 +4851,58 @@ mod tests {
                 .unwrap_err()
                 .contains("installed builder")
         );
+        Ok(())
+    }
+
+    #[test]
+    fn placed_gun_counts_fit_the_status_row_even_when_empty() {
+        assert_eq!(
+            placed_gun_status(None, (1, 40), 0, 0),
+            "AUTO GROUND + AIR  AMMO/GUN 1/40"
+        );
+        assert_eq!(
+            placed_gun_status(Some(GridKind::EdTower), (0, 90), 3, 1),
+            "AUTO GROUND   20 PWR  AMMO/GUN 0/90 EMPTY R3T AIM1T"
+        );
+        for rounds in [0, u16::MAX] {
+            let line = placed_gun_status(Some(GridKind::UcsQuad), (rounds, u16::MAX), 255, 255);
+            assert_eq!(line.contains("EMPTY"), rounds == 0);
+            assert!(line.len() * 9 <= 600, "{line}");
+        }
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_placed_defense_ammo_is_private_even_with_shared_sight() -> crate::Result<()> {
+        let game = placed_solar_fixture()?;
+        let world = game.world();
+        for viewer in world.players() {
+            let rows = roster(world, viewer)?;
+            let by_id: BTreeMap<u32, _> = rows
+                .lines()
+                .filter_map(|row| Some((row.split_whitespace().next()?.parse().ok()?, row)))
+                .collect();
+            let mut shown = 0;
+            for unit in world.units() {
+                let armed = unit.building() == Some(Building::Tower) || fixed_defense(unit);
+                let Some((rounds, capacity)) = unit.placed_ammo() else {
+                    assert!(!armed, "{:?}", unit.id());
+                    continue;
+                };
+                assert!(armed && capacity > 0);
+                let row = by_id[&unit.id().get()];
+                let own = unit.player() == viewer;
+                assert_eq!(
+                    row.contains(&format!("AMMO/GUN {rounds}/{capacity}")),
+                    own,
+                    "{row}"
+                );
+                assert_eq!(aa_status(unit, viewer).is_some(), own);
+                shown += usize::from(own);
+            }
+            assert!(shown > 0);
+            assert_eq!(rows.matches("AMMO/GUN").count(), shown);
+        }
         Ok(())
     }
 

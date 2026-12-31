@@ -113,6 +113,33 @@ impl EdSupply<'_> {
 }
 
 impl Parameters {
+    // Public defenses have identical integral mounts. Each mount consumes
+    // one externally supplied round per volley, even on a multi-gun site.
+    pub(crate) fn placed_belt(&self, gun: &str) -> io::Result<u8> {
+        let bad = || invalid(format!("invalid external magazine for {gun}"));
+        let mount = self.object(gun).ok_or_else(bad)?;
+        let Some(Part::Magazine(capacity)) = mount.supply else {
+            return Err(bad());
+        };
+        if !matches!(
+            mount.stats,
+            Stats::Mount {
+                count: 1,
+                auto_refill: None,
+                ..
+            }
+        ) {
+            return Err(bad());
+        }
+        match (gun.to_ascii_uppercase().as_str(), capacity) {
+            (super::ED_TOWER_GUN | super::UCS_TOWER_GUN | "LCCCH1", 200)
+            | ("EDCCA1", 100)
+            // Update21 reduces the LC rocket launcher from 100 to 90.
+            | ("LCCSR1", 90 | 100) => Ok(capacity as u8),
+            _ => Err(bad()),
+        }
+    }
+
     /// ED10 starts with the first model of the launcher. The factory uses
     /// the third, which has the same ammunition but a different magazine.
     pub(crate) fn ed10_launcher(&self) -> io::Result<SupplyAmmo<'_>> {
