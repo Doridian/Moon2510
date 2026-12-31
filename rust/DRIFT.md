@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Large group selection at rules 153
+
+Rust used to show only the first 24 vehicles in the selection panel.
+It now shows 24 per page, in stable unit order. Paging changes which
+members can be clicked. Orders still target the whole selection and
+no page number is written to saves or sent to peers.
+
 ## List navigation and dock hints at rules 153
 
 Double-clicking a Resume row opens the file as in [the C++ dialog](../src/savedialog.cpp#L237).

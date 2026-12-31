@@ -157,7 +157,9 @@ Manual skirmishes with an installed interface open with a bottom bar.
 The two icons next to Menu toggle the map and panel independently. Click the map to pan or right-click
 a destination with a vehicle selected. The selection panel shows health,
 orders and production. Click a group member to select it or Shift-click to
-remove it. The buttons on the right change with the selection. **Menu**
+remove it. For more than 24 members, use **Next** or **Prev** above
+the group. Orders apply to the whole selection across pages.
+The buttons on the right change with the selection. **Menu**
 opens the available save, help and camera actions. Opening it pauses a
 running offline match. Escape closes the menu and restores play.
 

@@ -207,6 +207,7 @@ struct App {
     edge: edge::Scroll,
     edge_wake: Option<Instant>,
     selected: BTreeSet<UnitId>,
+    selection_page: Option<(BTreeSet<UnitId>, usize)>,
     groups: groups::Groups,
     assign_group: bool,
     shift: bool,
@@ -307,6 +308,7 @@ impl App {
             edge: edge::Scroll::default(),
             edge_wake: None,
             selected: selected.into_iter().collect(),
+            selection_page: None,
             groups: Default::default(),
             assign_group: false,
             shift: false,
@@ -1500,6 +1502,7 @@ impl App {
     }
 
     fn after_turn(&mut self) {
+        self.selection_page = None;
         self.results_hidden = false;
         self.results_page = scene::results::Page::default();
         self.show_frame(0);

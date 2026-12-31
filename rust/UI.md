@@ -69,6 +69,10 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [x] **Name a local save and recall groups by mouse.** [Save As](src/display/interface/save.rs)
   accepts keyboard labels and preserves existing files. The [group strip](src/display/interface/groups.rs)
   exposes all ten slots and keeps vacant slots available as shortcuts.
+- [x] **Inspect every selected vehicle.** For groups over 24, use Prev and
+  Next to reach later members. Shift-click removes just that member.
+  [The test](src/display/interface/selection.rs) exercises page boundaries
+  and verifies that the game state and queued orders are unchanged.
 - [x] **Browse lists by wheel or trackpad.** The [desktop check](src/display/browser/home/desktop.rs)
   scrolls the map list, cancels and compares the launched game to the
   original preview. Resume also supports double-clicking a row.

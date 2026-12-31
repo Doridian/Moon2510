@@ -342,18 +342,41 @@ impl App {
             }
             group => {
                 let count = group.len();
-                let shown = count.min(24);
-                let hint = if shown < count {
-                    "SHOWING FIRST 24"
+                const PER_PAGE: usize = 24;
+                let pages = count.div_ceil(PER_PAGE);
+                // Retain the page only for this group. Layer changes and
+                // losses can shrink the visible subset between two clicks.
+                let page = self
+                    .selection_page
+                    .as_ref()
+                    .filter(|(members, _)| *members == self.selected)
+                    .map_or(0, |(_, index)| (*index).min(pages - 1));
+                let start = page * PER_PAGE;
+                let shown = count.min(PER_PAGE);
+                let mut hit = None;
+                if pages > 1 {
+                    if page > 0 && button(c, [x + 4., y, 72., 23.], cursor, "PREV", false) {
+                        hit = Some(Action::SelectionPage(page - 1));
+                    }
+                    if page + 1 < pages
+                        && button(c, [x + w - 76., y, 72., 23.], cursor, "NEXT", false)
+                    {
+                        hit = Some(Action::SelectionPage(page + 1));
+                    }
+                    label(
+                        c,
+                        [x + 80., y + 2., w - 160., 22.],
+                        &format!("{count} SELECTED   {} / {pages}", page + 1),
+                        GOLD,
+                    );
                 } else {
-                    "CLICK TO SELECT"
-                };
-                label(
-                    c,
-                    [x + 5., y + 2., w - 10., 22.],
-                    &format!("{count} SELECTED   {hint}"),
-                    GOLD,
-                );
+                    label(
+                        c,
+                        [x + 5., y + 2., w - 10., 22.],
+                        &format!("{count} SELECTED   CLICK TO SELECT"),
+                        GOLD,
+                    );
+                }
                 let cols = match count {
                     2..=4 => 2,
                     5..=9 => 3,
@@ -362,8 +385,7 @@ impl App {
                 };
                 let dx = (w - 8.) / cols as f32;
                 let dy = (h - 28.) / shown.div_ceil(cols) as f32;
-                let mut hit = None;
-                for (i, u) in group.iter().take(shown).enumerate() {
+                for (i, u) in group.iter().skip(start).take(shown).enumerate() {
                     let left = x + 6. + (i % cols) as f32 * dx;
                     let top = y + 25. + (i / cols) as f32 * dy;
                     let mut title = format!("#{}", u.id().get());
@@ -555,6 +577,24 @@ mod tests {
         assert_eq!(hit(&app, [120., 133.]), Some(ids[0]));
         assert_eq!(hit(&app, [410., 225.]), Some(ids[23]));
         assert_eq!(hit(&app, [120., 252.]), None);
+        let mut c = Canvas::new(1200, 740);
+        let next = [590., 562.];
+        let previous = [200., 562.];
+        let before = app.state.as_ref().unwrap().game.save();
+        let original = app.selected.clone();
+        for (button, index) in [(next, 24), (previous, 0), (next, 24)] {
+            assert!(app.dock_click(&mut c, button, crate::display::MouseButton::Left)?);
+            assert_eq!(hit(&app, [120., 133.]), Some(ids[index]));
+            assert_eq!(app.selected, original);
+        }
+        assert_eq!(hit(&app, [195., 133.]), None);
+        app.shift = true;
+        assert!(app.dock_click(&mut c, [200., 590.], crate::display::MouseButton::Left)?);
+        assert!(!app.selected.contains(&ids[24]));
+        assert_eq!(app.selected.len(), 24);
+        assert_eq!(hit(&app, [120., 133.]), Some(ids[0]));
+        assert!(app.inputs.is_empty());
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
         app.camera.layer = moon2510::mission::Layer::Tunnel;
         assert_eq!(hit(&app, [120., 133.]), None);
         Ok(())

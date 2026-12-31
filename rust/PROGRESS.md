@@ -9,9 +9,9 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 30 December 2026
 
-About **80%** of the full port is playable and tested, with a rough range
-of **69–85%**. This estimate weighs shared systems, campaign coverage and
-verification. A mission counts here once the Rust client can play its
+Estimated completion is **80–82%** for the full port and about **70%**
+for UI equivalence. The overall estimate weighs shared systems,
+campaign coverage and verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
 
@@ -78,6 +78,36 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Handoff after group paging at rules 153
+
+The dock now pages through large groups. The 25-unit regression
+checks selection, Shift removal, the order queue and saved state.
+macOS passed strict graphics and all-feature Clippy, 792 sound-enabled
+client tests, 58 installed and GPU checks and 10 screenshot tests.
+The optimized Mac build passed `menu --check "$WD"` and
+`menu --check-network "$WD"` with installed data. Linux ARM64 passed
+11 targeted client tests including group paging. The installed Windows
+UI and a physical LAN remain unverified.
+
+Next skirmish UI tasks, in suggested order
+
+1. Add visible vehicle filters and one-shot centering from
+   [C++ game keys](../src/gamekeys.cpp#L1067). Preserve the viewer's
+   fog, layer, camera orientation and unsent orders.
+2. Match [right-click production cancellation](../src/pages.cpp#L2828).
+   Check the last queued product, including mixed LC queues, before
+   reusing the refund action. The current Rust button uses X.
+3. Offer mouse access to the report again after dismissal and review
+   at the end of a Home replay. Keep direct replay exit and final
+   balance visibility gated on verification.
+4. Compare installed menus and controls on Windows. Keep campaign
+   work deferred. See [UI.md](UI.md) for the outstanding checks.
+
+Separate worktree edits to replacement models and art were excluded.
+The local mixed-model test needs `Picture::installed` for stock textures.
+That local correction passed with the 224-mesh rebuild pack. Recheck
+the model changes separately when ready to integrate them.
 
 ### Menu scrolling, Resume and bottom bar at rules 153
 

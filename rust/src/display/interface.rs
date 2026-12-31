@@ -195,6 +195,7 @@ enum Action {
     Speed(Speed),
     Key(KeyCode),
     Select(UnitId),
+    SelectionPage(usize),
 }
 
 fn step_rect(c: &Canvas) -> [f32; 4] {
@@ -497,10 +498,19 @@ impl App {
             Some(Action::Speed(speed)) => self.set_speed(speed),
             Some(Action::Key(key)) => self.key(key)?,
             Some(Action::Portrait) => self.dock.portrait_stats = !self.dock.portrait_stats,
+            Some(Action::SelectionPage(page)) => {
+                self.selection_page = (page > 0).then(|| (self.selected.clone(), page));
+            }
             Some(Action::Select(id)) => {
                 if self.shift {
+                    if let Some((members, _)) = &mut self.selection_page
+                        && *members == self.selected
+                    {
+                        members.remove(&id);
+                    }
                     self.selected.remove(&id);
                 } else {
+                    self.selection_page = None;
                     self.selected = [id].into_iter().collect();
                 }
                 self.advance = None;
