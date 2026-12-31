@@ -24,6 +24,8 @@ mod msaa;
 #[cfg(test)]
 mod msaa_test;
 #[cfg(test)]
+mod portrait_test;
+#[cfg(test)]
 mod preview_test;
 
 use super::{Canvas, Vertex, interface::Sheet, models, terrain};
@@ -840,38 +842,26 @@ impl Renderer {
             pass.set_vertex_buffer(0, self.vertices.slice(..));
             pass.draw(range, 0..1);
         };
-        if let Some(p) = placement.filter(|p| !p.instances.is_empty()) {
-            if p.split > vertices.len()
-                || p.surface.start > p.surface.end
-                || p.surface.end > p.split
-            {
-                return Err("invalid terrain or overlay range".into());
+        let world = placement
+            .filter(|p| !p.instances.is_empty())
+            .map(|p| (p.split, model::Scene::Board(p, &self.vertices)));
+        let portrait = placement
+            .and_then(|p| p.portrait.as_ref())
+            .map(|p| (p.split, model::Scene::Portrait(p)));
+        let mut start = 0;
+        let mut load = wgpu::LoadOp::Clear(self.clear);
+        for (split, scene) in [world, portrait].into_iter().flatten() {
+            let end = u32::try_from(split)?;
+            if end < start || end > count || !end.is_multiple_of(3) {
+                return Err("invalid model insertion point".into());
             }
-            let split = u32::try_from(p.split)?;
             let model = self.model.as_mut().ok_or("missing unit geometry")?;
-            layer(
-                &mut encoder,
-                0..split,
-                wgpu::LoadOp::Clear(self.clear),
-                false,
-            );
-            model.draw(
-                &self.device,
-                &self.queue,
-                &mut encoder,
-                view,
-                &self.vertices,
-                p,
-            )?;
-            layer(&mut encoder, split..count, wgpu::LoadOp::Load, true);
-        } else {
-            layer(
-                &mut encoder,
-                0..count,
-                wgpu::LoadOp::Clear(self.clear),
-                true,
-            );
+            layer(&mut encoder, start..end, load, false);
+            model.draw(&self.device, &self.queue, &mut encoder, view, scene)?;
+            start = end;
+            load = wgpu::LoadOp::Load;
         }
+        layer(&mut encoder, start..count, load, true);
         let submission = self.queue.submit([encoder.finish()]);
         self.check()?;
         submission.ok_or("GPU rejected draw submission")?;

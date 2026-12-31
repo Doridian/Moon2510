@@ -30,6 +30,13 @@ fn installed_skirmish_dock_draw_and_pick() -> Result<()> {
     let before = state.game.save();
     app.frame(&mut c, state);
     assert!(c.placements.interface.is_some());
+    assert!(c.placements.portrait.is_some());
+    assert!(
+        c.placements
+            .instances
+            .values()
+            .any(|group| !group.is_empty())
+    );
     assert!(c.vertices.iter().any(|v| v.uv[1] >= 2.));
     let png = gpu::board_png(&app, &c)?;
     if let Some(path) = std::env::var_os("MOON_UI_OUTPUT") {
@@ -39,6 +46,8 @@ fn installed_skirmish_dock_draw_and_pick() -> Result<()> {
         PhysicalSize::new(1200, 740),
         PhysicalSize::new(1920, 1080),
         PhysicalSize::new(960, 780),
+        PhysicalSize::new(1024, 768),
+        PhysicalSize::new(2560, 1080),
     ] {
         let canvas = Canvas::new(size.width, size.height);
         let cursor = |x: f32, bottom: f32| [x * canvas.scale, (canvas.h - bottom) * canvas.scale];
@@ -60,7 +69,21 @@ fn installed_skirmish_dock_draw_and_pick() -> Result<()> {
         assert!(!app.dock.menu && app.running);
         click(&mut app, canvas.w - 120., 15.)?;
         assert!(!app.running);
+        // On this start the first job is the vehicle command. The same
+        // pending order must be issued by keyboard and mouse at every DPI.
         let selected = app.selected.clone();
+        let portrait = if app.dock.map { 168. } else { 0. } + 64.;
+        click(&mut app, portrait, 120.)?;
+        assert_eq!(app.selected, selected);
+        app.key(KeyCode::KeyB)?;
+        let order = app.inputs.clone();
+        assert!(!order.is_empty());
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
+        click(&mut app, canvas.w - 435., 175.)?;
+        assert_eq!(app.inputs, order);
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
         click(&mut app, 84., 116.)?;
         assert_eq!(app.selected, selected);
         let state = app.state.as_ref().unwrap();

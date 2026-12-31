@@ -53,8 +53,9 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [ ] **In-game HUD.** Compare [bar controls](../src/panels.cpp#L506),
   [map, selection and production panels](../src/gameinterface.cpp#L754)
   and [command buttons](../src/selectedtext.cpp#L660) against the Rust
-  command grid and in-game menu. Check selection changes, queued orders,
-  disabled commands, tooltips and fog. At 1024×768 and 1920×1080, clicks
+  command grid and in-game menu. Single-selection portraits, tooltips and
+  four cursor families are wired. Check disabled commands, icon coverage
+  and fog. At 1024×768 and 1920×1080, clicks
   on controls must never issue board orders.
 - [ ] **Secondary pages.** Compare [save and replay browsing](../src/savedialog.cpp),
   [display options](../port/runtime/optionpages.cpp) and

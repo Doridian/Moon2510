@@ -2,7 +2,7 @@
 //! and opaque units share a static mesh and the same visible placements.
 //! Translucent unlit faces blend last against the opaque depth buffer.
 use super::{Renderer, Result};
-use crate::display::models::{Instance, Model, Picture, Placements, Stage};
+use crate::display::models::{Instance, Model, Picture, Placements, Portrait, Stage};
 use std::collections::BTreeMap;
 use std::ops::Range;
 use std::sync::Arc;
@@ -11,6 +11,21 @@ use wgpu::TextureFormat;
 pub(super) const DEPTH: TextureFormat = TextureFormat::Depth24PlusStencil8;
 // Hull, angles, bounds, shadow, lights, ground, build stage, bay signal and camera.
 const INSTANCE_STRIDE: u64 = (16 + 9 + 2 + 3 + 4 + 3) * 4;
+
+pub(super) enum Scene<'a> {
+    Board(&'a Placements, &'a wgpu::Buffer),
+    Portrait(&'a Portrait),
+}
+
+fn scissor([x, y, w, h]: [f32; 4], size: wgpu::Extent3d) -> Option<[u32; 4]> {
+    if ![x, y, w, h].into_iter().all(f32::is_finite) {
+        return None;
+    }
+    let edge = |p: f32, span: u32| (p.clamp(0., 1.) * span as f32).round() as u32;
+    let [left, right] = [x, x + w].map(|p| edge(p, size.width));
+    let [top, bottom] = [y, y + h].map(|p| edge(p, size.height));
+    (right > left && bottom > top).then(|| [left, top, right - left, bottom - top])
+}
 
 struct Batch {
     ground: f32,
@@ -80,6 +95,9 @@ pub(super) struct Pass {
     batches: Vec<Batch>,
     mesh: wgpu::Buffer,
     placement: wgpu::Buffer,
+    // Both writes run before the frame's command buffer. Never overwrite
+    // the first battlefield instance with the dock's camera and lighting.
+    portrait: wgpu::Buffer,
     depth: Option<wgpu::Texture>,
 }
 
@@ -305,6 +323,7 @@ impl Pass {
             batches,
             mesh,
             placement: Renderer::buffer(device, INSTANCE_STRIDE),
+            portrait: Renderer::buffer(device, INSTANCE_STRIDE),
             depth: None,
         })
     }
@@ -315,29 +334,44 @@ impl Pass {
         queue: &wgpu::Queue,
         encoder: &mut wgpu::CommandEncoder,
         view: &wgpu::TextureView,
-        terrain: &wgpu::Buffer,
-        placements: &Placements,
+        scene: Scene<'_>,
     ) -> Result<()> {
         let size = view.texture().size();
-        let light = placements.light;
-        let [center, scale] = placements
-            .perspective
-            .map_or([0.; 2], |[y, focal, height]| [y, height / (2. * focal)]);
+        let mut draws = Vec::new();
+        let (buffer, light, perspective) = match scene {
+            Scene::Board(p, _) => {
+                if p.surface.start > p.surface.end || p.surface.end > p.split {
+                    return Err("invalid terrain range".into());
+                }
+                draws.reserve(p.instances.len());
+                let mut first = 0u32;
+                for (&index, instances) in &p.instances {
+                    let batch = self.batches.get(index).ok_or("missing model batch")?;
+                    let end = first
+                        .checked_add(u32::try_from(instances.len())?)
+                        .ok_or("too many instances")?;
+                    draws.push((batch, first..end, instances.as_slice()));
+                    first = end;
+                }
+                (&mut self.placement, p.light, p.perspective)
+            }
+            Scene::Portrait(p) => {
+                let batch = self.batches.get(p.index).ok_or("missing portrait batch")?;
+                draws.push((batch, 0..1, std::slice::from_ref(&p.instance)));
+                (&mut self.portrait, Default::default(), None)
+            }
+        };
+        let [center, scale] =
+            perspective.map_or([0.; 2], |[y, focal, height]| [y, height / (2. * focal)]);
         // The warm component falls from 0.65 in daylight to 0.25 at night.
         // Compensate for blending in linear space on sRGB attachments.
         let mut opacity = light.sun[0] * 0.5;
         if self.srgb {
             opacity = 1. - (1. - opacity).powf(2.2);
         }
-        let mut draws = Vec::with_capacity(placements.instances.len());
         let mut bytes = Vec::new();
-        let mut first = 0;
-        for (&index, instances) in &placements.instances {
-            let batch = self.batches.get(index).ok_or("missing model batch")?;
-            let end = first + u32::try_from(instances.len())?;
-            draws.push((batch, first..end, instances));
-            first = end;
-            for instance in instances {
+        for (batch, _, instances) in &draws {
+            for instance in *instances {
                 let mut ambient = light.ambient;
                 let (tag, progress) = match instance.stage {
                     Stage::Complete => {
@@ -349,7 +383,7 @@ impl Pass {
                     Stage::Constructing(fraction) => (3., fraction),
                 };
                 let sky = [light.direction, ambient, light.sun];
-                let bounds = if placements.perspective.is_some() {
+                let bounds = if perspective.is_some() {
                     crate::display::models::grounded_bounds(instance.bounds, batch.ground)
                 } else {
                     instance.bounds
@@ -370,13 +404,13 @@ impl Pass {
             }
         }
         let len = u64::try_from(bytes.len())?;
-        if len > self.placement.size() {
+        if len > buffer.size() {
             if len > device.limits().max_buffer_size {
                 return Err("model placements exceed buffer limit".into());
             }
-            self.placement = Renderer::buffer(device, len);
+            *buffer = Renderer::buffer(device, len);
         }
-        queue.write_buffer(&self.placement, 0, &bytes);
+        queue.write_buffer(buffer, 0, &bytes);
         self.depth.take_if(|t| t.size() != size);
         let depth = self.depth.get_or_insert_with(|| {
             device.create_texture(&wgpu::TextureDescriptor {
@@ -415,23 +449,33 @@ impl Pass {
             }),
             ..Default::default()
         });
-        if placements.perspective.is_some() && !placements.surface.is_empty() {
-            let range = &placements.surface;
+        if let Scene::Board(p, terrain) = scene
+            && perspective.is_some()
+            && !p.surface.is_empty()
+        {
+            let range = &p.surface;
             pass.set_pipeline(&self.surface);
             pass.set_vertex_buffer(0, terrain.slice(..));
             pass.draw(u32::try_from(range.start)?..u32::try_from(range.end)?, 0..1);
         }
-        pass.set_pipeline(&self.shadow);
-        pass.set_stencil_reference(0);
         pass.set_vertex_buffer(0, self.mesh.slice(..));
-        pass.set_vertex_buffer(1, self.placement.slice(..));
-        for (batch, instances, _) in &draws {
-            if batch.parts.iter().any(|part| part.lamp) {
-                for part in batch.parts.iter().filter(|p| !p.lamp) {
-                    pass.draw(part.vertices.clone(), instances.clone());
+        pass.set_vertex_buffer(1, buffer.slice(..));
+        if let Scene::Portrait(p) = scene {
+            let Some([x, y, w, h]) = scissor(p.clip, size) else {
+                return Ok(());
+            };
+            pass.set_scissor_rect(x, y, w, h);
+        } else {
+            pass.set_pipeline(&self.shadow);
+            pass.set_stencil_reference(0);
+            for (batch, instances, _) in &draws {
+                if batch.parts.iter().any(|part| part.lamp) {
+                    for part in batch.parts.iter().filter(|p| !p.lamp) {
+                        pass.draw(part.vertices.clone(), instances.clone());
+                    }
+                } else {
+                    pass.draw(batch.vertices.clone(), instances.clone());
                 }
-            } else {
-                pass.draw(batch.vertices.clone(), instances.clone());
             }
         }
         for (pipeline, lamps) in [(&self.pipeline, false), (&self.lamps, true)] {

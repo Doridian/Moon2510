@@ -10,17 +10,21 @@ const HEIGHT: f32 = 86.;
 
 // The empty queue has no item to cancel, so its button can show the other
 // product. Use the same offer for drawing, hit testing and the keyboard.
-pub(super) struct Switch<'a> {
+pub(in crate::display) struct Switch<'a> {
     pub(super) alternate: bool,
     pub(super) pending: bool,
-    pub(super) blocked: Option<&'static str>,
+    pub(in crate::display) blocked: Option<&'static str>,
     label: &'a str,
     cost: u32,
     ticks: u16,
 }
 
 impl App {
-    pub(super) fn factory_switch(&self, world: &World, site: &Unit) -> Option<Switch<'_>> {
+    pub(in crate::display) fn factory_switch(
+        &self,
+        world: &World,
+        site: &Unit,
+    ) -> Option<Switch<'_>> {
         let state = self.state.as_ref()?;
         if state.auto
             || state.playback.is_some()

@@ -1,4 +1,5 @@
 //! The dock selects a shortcut. Only App::key may actually change an order.
+mod tooltip;
 use super::button;
 use crate::{
     Match, Objective,
@@ -9,6 +10,24 @@ use std::borrow::Cow;
 
 const SIDE: usize = 4;
 const GAP: f32 = 4.;
+const SHORTCUTS: [(KeyCode, &str); 10] = [
+    (KeyCode::Digit0, "0 SHIP"),
+    (KeyCode::Digit1, "1 BUILDER"),
+    (KeyCode::Digit2, "2 BASE"),
+    (KeyCode::Digit3, "3 FACTORY"),
+    (KeyCode::Digit4, "4 CARRIER"),
+    (KeyCode::Digit5, ""),
+    (KeyCode::Digit6, ""),
+    (KeyCode::Digit7, ""),
+    (KeyCode::Digit8, "8 AA"),
+    (KeyCode::Digit9, "9 AIRCRAFT"),
+];
+
+fn saved_group(app: &App, state: &Match, world: &World, digit: usize) -> bool {
+    app.groups[digit]
+        .iter()
+        .any(|&id| world.unit(id).is_some_and(|u| u.player() == state.player))
+}
 
 struct Choice {
     key: KeyCode,
@@ -170,7 +189,6 @@ impl Grid {
     }
 
     fn shortcuts(&mut self, app: &App, state: &Match, world: &World) {
-        use KeyCode::*;
         let mut present = [false; 10];
         for u in world.units().filter(|u| u.player() == state.player) {
             if world.builder_skirmish() {
@@ -183,18 +201,6 @@ impl Grid {
             present[8] |= u.anti_air_damage().is_some();
             present[9] |= u.is_aircraft();
         }
-        let choices = [
-            (Digit0, "0 SHIP"),
-            (Digit1, "1 BUILDER"),
-            (Digit2, "2 BASE"),
-            (Digit3, "3 FACTORY"),
-            (Digit4, "4 CARRIER"),
-            (Digit5, ""),
-            (Digit6, ""),
-            (Digit7, ""),
-            (Digit8, "8 AA"),
-            (Digit9, "9 AIRCRAFT"),
-        ];
         let mut slot = 12;
         let order = if world.builder_skirmish() {
             [1, 2, 3, 4, 8, 9, 0, 5, 6, 7]
@@ -202,11 +208,9 @@ impl Grid {
             [0, 8, 9, 1, 2, 3, 4, 5, 6, 7]
         };
         for digit in order {
-            let (key, label) = choices[digit];
+            let (key, label) = SHORTCUTS[digit];
             // Assigned control groups take priority over the selection shortcuts.
-            let saved = app.groups[digit]
-                .iter()
-                .any(|&id| world.unit(id).is_some_and(|u| u.player() == state.player));
+            let saved = saved_group(app, state, world, digit);
             if app.assign_group {
                 if app.selected.is_empty() && !saved {
                     continue;
@@ -313,6 +317,37 @@ impl App {
         grid
     }
 
+    fn shows_dock_commands(&self, c: &Canvas, state: &Match) -> bool {
+        !c.no_hud
+            && !state.auto
+            && state.playback.is_none()
+            && state.game.objective() == Objective::None
+            && !self.help_open
+            && !self.bookmarks.open
+            && !self.displayed_finished(state)
+    }
+
+    pub(super) fn dock_tooltip(
+        &self,
+        c: &mut Canvas,
+        state: &Match,
+        area: [f32; 4],
+        cursor: [f32; 2],
+    ) {
+        if self.dock.panel
+            && !self.dock.menu
+            && self.dock.leave != super::Leave::Confirm
+            && self.grab.is_none()
+            && !self.panning_map
+            && self.drag_start.is_none()
+            && super::inside(area, cursor)
+            && !state.finished()
+            && self.shows_dock_commands(c, state)
+        {
+            tooltip::draw(self, c, state, area, cursor);
+        }
+    }
+
     pub(super) fn dock_commands(
         &self,
         c: &mut Canvas,
@@ -320,14 +355,7 @@ impl App {
         area: [f32; 4],
         cursor: [f32; 2],
     ) -> Option<KeyCode> {
-        if c.no_hud
-            || state.auto
-            || state.playback.is_some()
-            || state.game.objective() != Objective::None
-            || self.help_open
-            || self.bookmarks.open
-            || self.displayed_finished(state)
-        {
+        if !self.shows_dock_commands(c, state) {
             return None;
         }
         let mut hit = None;

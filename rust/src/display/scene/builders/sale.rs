@@ -15,14 +15,14 @@ enum Stage {
     Cancelling,
 }
 
-pub(in crate::display::scene) struct Sale {
+pub(in crate::display) struct Sale {
     unit: UnitId,
     price: u32,
     stage: Stage,
 }
 
 impl Sale {
-    pub(super) fn running(&self) -> bool {
+    pub(in crate::display) fn running(&self) -> bool {
         matches!(self.stage, Stage::Starting | Stage::Selling(_))
     }
 
@@ -56,7 +56,7 @@ impl Sale {
 }
 
 impl App {
-    pub(in crate::display::scene) fn sale_control(&self, state: &Match) -> Option<Sale> {
+    pub(in crate::display) fn sale_control(&self, state: &Match) -> Option<Sale> {
         if state.auto || state.playback.is_some() || self.displayed_finished(state) {
             return None;
         }

@@ -1,9 +1,9 @@
 //! Owner-only details for the displayed tick. Group buttons follow stable unit order.
-use super::{GOLD, TEXT, button, label};
+use super::{GOLD, TEXT, button, frame, label};
 use crate::{
     Match,
     display::{
-        App, Canvas,
+        App, Canvas, art, light, models,
         scene::{self, INK, MUTED},
     },
     terminal,
@@ -234,6 +234,76 @@ impl App {
         [task, info, stock, hull]
     }
 
+    // Only a single owned unit gets a portrait. Resolve its displayed
+    // loadout and pose even when the camera no longer covers its tile.
+    fn dock_portrait(
+        &self,
+        c: &mut Canvas,
+        state: &Match,
+        u: &Unit,
+        [x, y, w, h]: [f32; 4],
+    ) -> Option<f32> {
+        let side = (w - 244.).min(h).min(144.);
+        if self.symbols_only || c.no_hud || side < 96. {
+            return None;
+        }
+        let world = self.visible_world(state);
+        let models = self.model.as_deref()?;
+        let index = models.visible_index(u, world, state.player)?;
+        let mesh = models.meshes.get(index)?;
+        let top = y + (h - side) * 0.5;
+        let left = x + 6.;
+        let inner = side - 12.;
+        frame(c, 35, 0, [x, top, side, side]);
+        let top = top + 6.;
+        c.rect(left, top, inner, inner, 0x101f2c);
+        for n in 1..8 {
+            let offset = n as f32 * inner / 8.;
+            let color = if n == 4 { 0x284152 } else { 0x1b3140 };
+            c.rect(left + offset, top, 1., inner, color);
+            c.rect(left, top + offset, inner, 1., color);
+        }
+
+        // Cancel the shader's status-bar allowance in this flat view.
+        let span = inner * 0.96;
+        let rect = c.model_rect([left + inner * 0.5, top + inner * 0.5 - span * 0.09], span);
+        let facing = self.headings.sample(u.id(), self.phase);
+        let mut instance = models
+            .board_instance(index, u.id(), rect, facing)
+            .with_shadow([0.; 4]);
+        if !mesh.damage.is_empty() {
+            instance = instance.with_health(u.hp(), u.max_hp());
+        }
+        instance.heat_glow = light::heat_glow(u.player(), state.player, u.temperature());
+        instance.signal = art::factory_signal(world, u, state.player);
+        c.placements.portrait = Some(models::Portrait {
+            index,
+            instance,
+            split: c.vertices.len(),
+            clip: [left / c.w, top / c.h, inner / c.w, inner / c.h],
+        });
+        let color = art::team(u.player());
+        for dx in [0., 1.] {
+            for dy in [0., 1.] {
+                c.rect(
+                    left + dx * (inner - 8.),
+                    top + dy * (inner - 2.),
+                    8.,
+                    2.,
+                    color,
+                );
+                c.rect(
+                    left + dx * (inner - 2.),
+                    top + dy * (inner - 8.),
+                    2.,
+                    8.,
+                    color,
+                );
+            }
+        }
+        Some(side)
+    }
+
     pub(super) fn dock_selection(
         &self,
         c: &mut Canvas,
@@ -242,6 +312,7 @@ impl App {
         cursor: [f32; 2],
     ) -> Option<UnitId> {
         let world = self.visible_world(state);
+        c.placements.portrait = None;
         let units: Vec<_> = self
             .selected
             .iter()
@@ -255,6 +326,10 @@ impl App {
         match units.as_slice() {
             [] => label(c, [x, y, w, h], "NO SELECTION", MUTED),
             [u] => {
+                let reserved = self
+                    .dock_portrait(c, state, u, [x, y, w, h])
+                    .unwrap_or_default();
+                let (x, w) = (x + reserved, w - reserved);
                 let title = if world.factory_choice(state.player).is_some()
                     && u.building().is_none()
                     && !terminal::unarmed(u)
@@ -347,6 +422,84 @@ mod tests {
         let mut c = Canvas::new(1200, 740);
         let state = app.state.as_ref().unwrap();
         app.dock_selection(&mut c, state, [100., 100., 340., 144.], cursor)
+    }
+
+    #[test]
+    fn portrait_follows_displayed_model_and_clears_on_group_or_symbol_view() -> crate::Result<()> {
+        let mut app = client();
+        let state = app.state.as_ref().unwrap();
+        let world = state.game.world();
+        let own = |unit: &Unit| unit.player() == state.player;
+        let vehicle = world.units().find(|u| own(u) && !u.is_factory()).unwrap();
+        let factory = world.units().find(|u| own(u) && u.is_factory()).unwrap();
+        let enemy = world.units().find(|u| !own(u)).unwrap().id();
+        let mut catalog = models::Models::default();
+        catalog.add_skirmish_models(world);
+        let index = |u| catalog.visible_index(u, world, state.player).unwrap();
+        let (tank, bay) = (index(vehicle), index(factory));
+        let (vehicle, factory) = (vehicle.id(), factory.id());
+        let draw = |app: &App, c: &mut Canvas, width| {
+            let state = app.state.as_ref().unwrap();
+            assert!(
+                app.dock_selection(c, state, [100., 100., width, 144.], [f32::NAN; 2])
+                    .is_none()
+            );
+        };
+        app.selected = [vehicle].into();
+        let mut c = Canvas::new(1200, 740);
+        draw(&app, &mut c, 440.);
+        assert!(c.placements.portrait.is_none());
+        app.model = Some(catalog.into());
+        for (width, side) in [(340., 96.), (440., 144.)] {
+            c.vertices.clear();
+            c.placements.yaw = 1.;
+            c.placements.perspective = Some([0., 720., 740.]);
+            c.rect(0., 0., 1., 1., INK);
+            c.placements.split = c.vertices.len();
+            draw(&app, &mut c, width);
+            let p = c.placements.portrait.as_ref().unwrap();
+            assert_eq!(p.index, tank);
+            assert!(p.split > c.placements.split && p.split < c.vertices.len());
+            assert_eq!(p.split % 3, 0);
+            assert!(c.placements.instances.is_empty());
+            assert_eq!(p.instance.shadow, [0.; 4]);
+            assert_eq!(p.instance.depth_ratio, 1.);
+            let inner = side - 12.;
+            assert_eq!(
+                p.clip,
+                [
+                    106. / c.w,
+                    (172. - inner * 0.5) / c.h,
+                    inner / c.w,
+                    inner / c.h
+                ]
+            );
+            let mut flat = Canvas::new(1200, 740);
+            draw(&app, &mut flat, width);
+            assert_eq!(p.instance, flat.placements.portrait.unwrap().instance);
+        }
+        app.selected = [vehicle, factory].into();
+        draw(&app, &mut c, 440.);
+        assert!(c.placements.portrait.is_none());
+        app.selected = [enemy].into();
+        draw(&app, &mut c, 440.);
+        assert!(c.placements.portrait.is_none());
+        app.selected = [factory].into();
+        app.queue(&[Command::Produce { unit: factory }])?;
+        draw(&app, &mut c, 440.);
+        assert_eq!(
+            c.placements.portrait.as_ref().unwrap().instance.signal,
+            [0.; 4]
+        );
+        app.submit()?;
+        draw(&app, &mut c, 440.);
+        let p = c.placements.portrait.as_ref().unwrap();
+        assert_eq!(p.index, bay);
+        assert_ne!(p.instance.signal, [0.; 4]);
+        app.symbols_only = true;
+        draw(&app, &mut c, 440.);
+        assert!(c.placements.portrait.is_none());
+        Ok(())
     }
 
     #[test]

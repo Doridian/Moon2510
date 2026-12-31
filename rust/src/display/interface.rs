@@ -3,6 +3,10 @@
 mod atlas;
 mod backdrop;
 mod commands;
+mod cursors;
+mod pointer;
+pub(super) use cursors::Kind;
+pub(super) use pointer::Pointer;
 mod dialogs;
 mod font;
 mod leave;
@@ -36,6 +40,7 @@ pub(super) struct Interface {
     sheet: Arc<Sheet>,
     compass: Vec<Sprite>,
     font: Option<font::Font>,
+    cursors: Option<cursors::Cursors>,
     background: Option<(Sprite, u8)>,
 }
 
@@ -261,19 +266,22 @@ impl App {
         let x = if self.dock.map { 168. } else { 0. };
         let y = c.h - 200.;
         let right = c.w - 488.;
-        frame(c, 35, 0, [x, y, 364., 168.]);
-        frame(c, 35, 0, [x + 364., y, right - x - 364., 168.]);
+        frame(c, 35, 0, [x, y, 464., 168.]);
+        frame(c, 35, 0, [x + 464., y, right - x - 464., 168.]);
         frame(c, 35, 0, [right, y, 488., 168.]);
-        let unit = self.dock_selection(c, state, [x + 12., y + 12., 340., 144.], cursor);
+        let unit = self.dock_selection(c, state, [x + 12., y + 12., 440., 144.], cursor);
         let key = self.dock_commands(c, state, [right + 12., y + 12., 464., 144.], cursor);
-        let left = x + 376.;
+        let left = x + 476.;
         let wide = right - left - 12.;
         let world = self.visible_world(state);
         let (bank, power) = light::resource_rows(world, state.player, grid);
-        label(c, [left, y + 12., wide, 25.], &bank, GOLD);
-        label(c, [left, y + 37., wide, 23.], power.trim(), TEXT);
-        let queued = format!("{} ORDERS", self.inputs.len());
-        label(c, [left, y + 65., wide, 22.], &queued, TEXT);
+        let narrow = wide < 150.;
+        if !narrow {
+            label(c, [left, y + 12., wide, 25.], &bank, GOLD);
+            label(c, [left, y + 37., wide, 23.], power.trim(), TEXT);
+            let queued = format!("{} ORDERS", self.inputs.len());
+            label(c, [left, y + 65., wide, 22.], &queued, TEXT);
+        }
         let half = (wide - 4.) * 0.5;
         let mut hit = None;
         for (i, (title, key)) in [
@@ -292,12 +300,16 @@ impl App {
         .into_iter()
         .enumerate()
         {
-            let rect = [
-                left + (i % 2) as f32 * (half + 4.),
-                y + 94. + (i / 2) as f32 * 33.,
-                half,
-                30.,
-            ];
+            let rect = if narrow {
+                [left - 3., y + 12. + i as f32 * 37., wide + 6., 33.]
+            } else {
+                [
+                    left + (i % 2) as f32 * (half + 4.),
+                    y + 94. + (i / 2) as f32 * 33.,
+                    half,
+                    30.,
+                ]
+            };
             if button(c, rect, cursor, title, false) {
                 hit = Some(Action::Key(key));
             }
@@ -321,9 +333,25 @@ impl App {
         self.panels(c, state, mouse, grid);
         self.strip(c, state, mouse);
         let world = self.visible_world(state);
-        let (bank, _) = light::resource_rows(world, state.player, grid);
+        let (bank, power) = light::resource_rows(world, state.player, grid);
         let info = self.notice.as_deref().unwrap_or(&bank);
-        label(c, [465., c.h - 30., c.w - 830., 28.], info, GOLD);
+        let w = c.w - 830.;
+        if self.notice.is_none() && (!power.trim().is_empty() || !self.inputs.is_empty()) {
+            let orders = if self.inputs.is_empty() {
+                String::new()
+            } else {
+                format!("   {} ORDERS", self.inputs.len())
+            };
+            label(c, [465., c.h - 31., w, 15.], info, GOLD);
+            label(
+                c,
+                [465., c.h - 16., w, 15.],
+                &format!("{}{orders}", power.trim()),
+                TEXT,
+            );
+        } else {
+            label(c, [465., c.h - 30., w, 28.], info, GOLD);
+        }
         if let Some(ui) = &self.interface
             && let [base, needle, ..] = ui.compass[..]
         {
@@ -341,6 +369,8 @@ impl App {
         }
         if self.dock.menu {
             self.menu(c, cursor);
+        } else if self.dock.panel && self.dock.leave != Leave::Confirm && !self.viewing_results() {
+            self.dock_tooltip(c, state, [c.w - 476., c.h - 188., 464., 144.], cursor);
         }
     }
 

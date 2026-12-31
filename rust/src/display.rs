@@ -145,6 +145,7 @@ struct Vertex {
     uv: [f32; 2],
 }
 struct Canvas {
+    cursor_kind: interface::Kind,
     from_home: bool,
     menu_cursor: Option<[f32; 2]>,
     dock: Option<interface::Dock>,
@@ -174,6 +175,7 @@ struct Gesture {
 }
 
 struct App {
+    pointer_style: interface::Pointer,
     dock: interface::Dock,
     interface: Option<Arc<interface::Interface>>,
     window: Option<Arc<Window>>,
@@ -268,6 +270,7 @@ impl App {
         Self {
             window: None,
             gpu: None,
+            pointer_style: interface::Pointer::default(),
             dock: interface::Dock::default(),
             interface: None,
             terrain: None,
@@ -1746,7 +1749,7 @@ impl App {
             )
     }
 
-    fn redraw(&mut self, size: PhysicalSize<u32>) -> Result<()> {
+    fn redraw(&mut self, events: &ActiveEventLoop, size: PhysicalSize<u32>) -> Result<()> {
         // Input uses the last drawn sample, even between redraws.
         self.phase = self.motion_sample(presentation_time()).0;
         let mut c = Canvas::new(size.width, size.height);
@@ -1756,6 +1759,9 @@ impl App {
             self.frame(&mut c, state);
         } else {
             return Ok(());
+        }
+        if let Some(window) = self.window.as_ref() {
+            self.pointer_style.update(events, window, &c);
         }
         if let Some(gpu) = &mut self.gpu {
             let presented = gpu.draw(&c)?;
@@ -1851,7 +1857,7 @@ impl ApplicationHandler for App {
                 Ok(())
             }
             WindowEvent::RedrawRequested => {
-                if let Err(e) = self.redraw(size) {
+                if let Err(e) = self.redraw(events, size) {
                     self.fail(events, e);
                 }
                 return;

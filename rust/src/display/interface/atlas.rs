@@ -155,6 +155,7 @@ impl Interface {
             sheet,
             compass,
             font,
+            cursors: super::cursors::Cursors::load(data, scheme).ok(),
             background: None,
         })
     }

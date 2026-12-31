@@ -211,10 +211,10 @@ fn power_box(c: &Canvas) -> [f32; 4] {
     [636., c.h - BOTTOM + 19., 140., 18.]
 }
 
-struct PowerSwitch {
+pub(super) struct PowerSwitch {
     unit: UnitId,
     enabled: bool,
-    status: &'static str,
+    pub(super) status: &'static str,
 }
 
 impl PowerSwitch {
@@ -419,6 +419,7 @@ impl Canvas {
             no_hud: false,
             from_home: false,
             menu_cursor: None,
+            cursor_kind: super::interface::Kind::Pointer,
             dock: None,
             interface: None,
             vertices: Vec::new(),
@@ -1583,7 +1584,7 @@ pub(super) fn dock_order(
 }
 
 impl super::App {
-    fn pending_power(&self, unit: UnitId) -> Option<bool> {
+    pub(super) fn pending_power(&self, unit: UnitId) -> Option<bool> {
         self.inputs.iter().rev().find_map(|cmd| match *cmd {
             Command::Power {
                 unit: site,
@@ -1593,7 +1594,7 @@ impl super::App {
         })
     }
 
-    fn power_switch(&self, state: &crate::Match) -> Option<PowerSwitch> {
+    pub(super) fn power_switch(&self, state: &crate::Match) -> Option<PowerSwitch> {
         let world = self.visible_world(state);
         let unit = self.single()?;
         if world.unit(unit)?.player() != state.player || !world.can_switch_power(unit) {
@@ -2189,6 +2190,11 @@ impl super::App {
                             || structure_visible(world, player, unit.player(), view.layer, pos))
                 })
             });
+        if c.dock.is_some()
+            && (hover_tile.is_some() || hovering && view.minimap_focus(cursor).is_some())
+        {
+            c.cursor_kind = self.order_cursor(state, hovered);
+        }
         c.placements.split = c.vertices.len();
         // Share one power calculation across symbols, resources and selection.
         let grid = if c.no_hud {

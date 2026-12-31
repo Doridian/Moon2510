@@ -107,6 +107,12 @@ remove it. The buttons on the right change with the selection. **Menu**
 opens the available save, help and camera actions. Opening it pauses a
 running offline match. Escape closes the menu and restores play.
 
+Hover a command to see its shortcut, requirements or effect above the
+panel. A single owned unit with a loaded model has a 3D portrait. Its
+view stays fixed as you rotate the map. The pointer uses local artwork
+to indicate movement, attack and unavailable targets. It does not
+guarantee a route through unexplored terrain.
+
 Press **/** to switch between these controls and the diagnostic HUD.
 Recordings, bot views, campaigns and games without a compatible interface
 keep the diagnostic HUD. See [the UI checklist](UI.md) for remaining work.

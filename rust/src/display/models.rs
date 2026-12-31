@@ -158,8 +158,18 @@ impl Instance {
     }
 }
 
+pub(super) struct Portrait {
+    pub index: usize,
+    pub instance: Instance,
+    /// Insert the model after the panel background and before later HUD triangles.
+    pub split: usize,
+    /// Top-left x, y, width and height as fractions of the full canvas.
+    pub clip: [f32; 4],
+}
+
 #[derive(Default)]
 pub(super) struct Placements {
+    pub portrait: Option<Portrait>,
     pub interface: Option<std::sync::Arc<crate::display::interface::Sheet>>,
     pub light: super::light::Light,
     /// Board center Y in NDC, focal length and viewport height in pixels.

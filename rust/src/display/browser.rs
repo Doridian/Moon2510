@@ -999,6 +999,7 @@ impl<P: Picker> Browser<P> {
         // Only games launched by the home screen without output files or
         // peers can come back here. Close the old surface before reuse.
         drop(result(app)?);
+        window.set_cursor(winit::window::CursorIcon::Default);
         self.menu.returned();
         let gpu = gpu::Gpu::new(window.clone(), None, None)?;
         window.request_redraw();

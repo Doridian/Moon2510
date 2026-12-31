@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Selection portrait and cursor at rules 153
+
+The Rust selection panel now renders the owned model in a fixed view
+using the displayed damage, construction and factory state. It reuses
+the local battlefield mesh. It lacks C++ portrait interaction and some
+animated presentation. The text grid shows a tooltip immediately on hover.
+It uses only the normal, move, blocked and attack cursor families.
+Hardware cursor animation follows local window redraws. Platform scaling
+and animation at idle can differ. No pointer hints test hidden units.
+
 ## Front end at rules 153
 
 The new `menu WDFILES` command opens the [game menu](README.md#game-menu).
@@ -34,8 +44,7 @@ place the minimap and selection controls above the bottom strip. Rust now
 uses this layout for manual installed skirmishes. Local faction dialog
 frames and the compass come from the installation. The command grid still
 uses text, fixed logical sizes and Rust shortcuts. Group details show the
-first 24 owned units on the active layer. Production pages, model portraits
-and control icons remain open. The offline
+first 24 owned units on the active layer. Production pages and control icons remain open. The offline
 menu restores the prior running state on dismissal. Online it leaves the
 turn clock alone. See [UI.md](UI.md) for checks and scope.
 

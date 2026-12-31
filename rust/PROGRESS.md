@@ -79,6 +79,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Selection portrait, order cursors and command hints at rules 153
+
+The dock draws an owned unit with its loaded mesh and displayed state in
+a separate GPU pass. The portrait has its own depth, camera and lighting.
+It stays below later overlays, including bookmarks and help. A group or
+symbol view uses the previous layout. Command tips reflect queued input
+and available resources. Optional faction pointer frames use the visible
+hover hit and the same move and attack gates as the tactical controls.
+
+Local checks include the offscreen portrait test with and without MSAA
+and the five-size installed dock test. The latter compares a factory
+button with the matching key and undoes each purchase without changing
+the save. Cursor frame decoding and selection are tested. The operating
+system's native cursor still needs visual checks on each platform.
+
 ### Home menu and local match round trip at rules 153
 
 The [first native rules 153 run](https://github.com/Doridian/Moon2510/actions/runs/52889270110)
