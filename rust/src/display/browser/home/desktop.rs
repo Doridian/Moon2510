@@ -6,9 +6,12 @@ use crate::{
     display::{browser::Browser, *},
 };
 
-pub(crate) fn check_menu(dir: String) -> Result<()> {
+mod network;
+
+pub(crate) fn check_menu(dir: String, network: bool) -> Result<()> {
     let mut check = Check {
         dir: Some(dir),
+        network,
         result: None,
     };
     EventLoop::new()?.run_app(&mut check)?;
@@ -17,13 +20,18 @@ pub(crate) fn check_menu(dir: String) -> Result<()> {
 
 struct Check {
     dir: Option<String>,
+    network: bool,
     result: Option<Result<()>>,
 }
 
 impl ApplicationHandler for Check {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if let Some(dir) = self.dir.take() {
-            self.result = Some(round_trip(events, dir));
+            self.result = Some(if self.network {
+                network::run(events, dir)
+            } else {
+                round_trip(events, dir)
+            });
         }
         events.exit();
     }
@@ -180,9 +188,7 @@ fn match_menu(
     click(app, [c.w * 0.5 + 108., c.h * 0.5 + 43.])
 }
 
-fn round_trip(events: &ActiveEventLoop, dir: String) -> Result<()> {
-    use KeyCode::{Enter, Escape, KeyS};
-    let files = local_files()?;
+fn hidden(events: &ActiveEventLoop, dir: String) -> Result<(Browser<Home>, Arc<Window>)> {
     let mut menu = Home::new(dir)?;
     // Do not depend on the last player's profile, start audio, or save.
     menu.name = "Window check".into();
@@ -205,6 +211,13 @@ fn round_trip(events: &ActiveEventLoop, dir: String) -> Result<()> {
         error: None,
     };
     page(&mut browser)?;
+    Ok((browser, window))
+}
+
+fn round_trip(events: &ActiveEventLoop, dir: String) -> Result<()> {
+    use KeyCode::{Enter, Escape, KeyS};
+    let files = local_files()?;
+    let (mut browser, window) = hidden(events, dir)?;
     for key in [KeyS, Enter] {
         let action = browser.menu.key(key).ok_or("missing setup action")?;
         if browser.menu.apply(action).is_some() {

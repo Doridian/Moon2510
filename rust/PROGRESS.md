@@ -79,6 +79,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Two-window network check at rules 153
+
+Use `menu --check-network "$WD"` to run the [desktop host and guest](src/display/browser/home/desktop/network.rs)
+on the same machine. The check exercises hidden windows on both sides,
+the waiting room, a separate fetch and admission, a manual turn and
+return to both setup previews. The opening and confirmed state matched
+byte for byte on each of macOS Metal and Linux ARM64 Xvfb. Linux also
+passed 20 input tests and two installed power and placement checks.
+[Native comparison at 6407f9e3](https://github.com/Doridian/Moon2510/actions/runs/52895350401)
+passed after merging C++ main. It ran without the installed game data.
+
 ### Waiting-room invites and input corrections at rules 153
 
 The host in setup can copy the bound address while seats remain open.

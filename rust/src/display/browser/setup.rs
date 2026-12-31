@@ -106,6 +106,48 @@ pub(super) struct Setup {
 }
 
 impl Setup {
+    // The desktop check uses the normal form, preview and admission code.
+    // Select an ephemeral loopback listener without reserving a port or
+    // permitting port zero on user-entered invitations.
+    pub(super) fn check_host(&mut self) -> Result<()> {
+        let mut opts = self
+            .network
+            .as_ref()
+            .ok_or("missing host form")?
+            .options(&self.opts)?;
+        if !matches!(opts.mode, Mode::Host(_)) || opts.players.unwrap_or(2) != 2 {
+            return Err("expected a two-player host".into());
+        }
+        opts.mode = Mode::Host("127.0.0.1:0".into());
+        self.waiting = Some(Waiting::from_setup(opts, self.launch_data()?));
+        Ok(())
+    }
+
+    pub(super) fn check_guest(&mut self, address: &str) -> Result<()> {
+        let endpoint = address.parse::<std::net::SocketAddrV4>()?;
+        if !endpoint.ip().is_loopback() || endpoint.port() == 0 {
+            return Err("expected a bound loopback listener".into());
+        }
+        self.network
+            .as_mut()
+            .ok_or("missing guest form")?
+            .paste(address)
+    }
+
+    pub(super) fn check_progress(&self) -> Result<(Option<&str>, bool)> {
+        if let Some(error) = self
+            .error
+            .as_deref()
+            .or_else(|| self.waiting.as_ref()?.failure())
+        {
+            return Err(error.to_owned().into());
+        }
+        Ok((
+            self.waiting.as_ref().and_then(Waiting::invite),
+            self.fetch.is_some(),
+        ))
+    }
+
     pub(super) fn returned(&mut self) {
         // Keep the picker's frozen opening and form. A completed Waiting
         // has already handed off its game and cannot admit another one.

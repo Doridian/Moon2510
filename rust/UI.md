@@ -49,8 +49,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   handle numeric IPv4 addresses and ports. The [guest list](src/display/browser/setup/network/roster.rs)
   shows open and occupied seats. F refreshes the list after a conflict.
   Returning to setup clears the old connection. A loopback rematch
-  covers a changed seat. Verify the complete window join and retry on
-  separate machines.
+  covers a changed seat. Two hidden desktop windows completed a fetch,
+  join, turn and return on both macOS and Linux using `menu --check-network`.
+  Verify join and retry on separate machines, including Windows.
 - [x] **Copy a waiting host's invite.** Test the listener address with
   scaled clicks and Ctrl+C or Command+C. Unbound, wildcard, full
   and failed hosts have no Copy action.

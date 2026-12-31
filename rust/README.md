@@ -52,6 +52,13 @@ window. Simulated clicks change and restore the minimap, cancel Save As
 and confirm leaving the match. Every step checks the opening state. It needs window system
 access and installed game data. It leaves profiles and saves untouched.
 
+For multiplayer use `menu --check-network "$WD"`. Two hidden windows
+open the multiplayer form. The host listens on a temporary loopback
+port. The guest fetches settings and joins separately. Both render
+the opening, exchange one turn, compare the serialized game at tick 5
+and return to setup. This check uses the local TCP stack and leaves
+the clipboard alone. It does not exercise a LAN connection.
+
 Use **S** for local play, **M** for multiplayer, **R** to resume,
 **I** for missions, **O** for settings and **Q** for the quit prompt.
 F11 toggles fullscreen. Settings choose initial rules, interface style,
