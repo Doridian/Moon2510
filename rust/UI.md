@@ -27,6 +27,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   previews the highlighted terrain and shows dimensions, tileset, starts,
   eligible players and total ore. Cancel preserves the original preview.
   Keep actual placements and ore markers out of the list.
+- [x] **Offer another map.** Check R and scaled button clicks from the
+  Aegean Sea warning. Preserve the custom roster, require a separate
+  launch and keep a pinned mission unchanged.
 - [x] **Expose supported starting conditions.** [B](src/display/browser/setup/rules.rs)
   cycles placements, builders and stock on a fresh installed skirmish.
   Recheck map eligibility, designs and teams before committing a preview.

@@ -163,7 +163,7 @@ impl Catalog {
 
     // A list selection names one specific mission, even when another entry
     // shares its terrain or display label. Never cycle past a failed preview.
-    pub(super) fn choose(&mut self, opts: &mut Options, index: usize) -> Result<super::Session> {
+    fn candidate(&self, opts: &Options, index: usize) -> Result<(Map, super::Session)> {
         let Map::Mission(path, _) = &opts.map else {
             return Err("Select a local map archive.".into());
         };
@@ -180,9 +180,33 @@ impl Catalog {
         if super::terrain_id(game.world().land()) != entry.terrain {
             return Err("Terrain changed. Reopen setup.".into());
         }
-        opts.map = candidate.map;
+        Ok((candidate.map, game))
+    }
+
+    pub(super) fn choose(&mut self, opts: &mut Options, index: usize) -> Result<super::Session> {
+        let (map, game) = self.candidate(opts, index)?;
+        opts.map = map;
         self.selected = index;
         Ok(game)
+    }
+
+    // Search only on an explicit request. Leave the current option,
+    // catalog cursor and preview intact on any error or no match.
+    pub(super) fn alternative(&mut self, opts: &mut Options) -> Result<super::Session> {
+        for offset in 1..self.maps.len() {
+            let index = (self.selected + offset) % self.maps.len();
+            if self.maps[index].capacity < opts.players.unwrap_or(2) {
+                continue;
+            }
+            let (map, game) = self.candidate(opts, index)?;
+            if game.finished() || super::Setup::placement_advice(opts, &game).is_some() {
+                continue;
+            }
+            opts.map = map;
+            self.selected = index;
+            return Ok(game);
+        }
+        Err("No alternative found. Try other teams or players.".into())
     }
 
     pub(super) fn matching(
@@ -447,6 +471,25 @@ mod tests {
         assert!(catalog.choose(&mut opts, 1)?.finished());
         assert_eq!(catalog.selected, 1);
         assert_eq!(map_label(&opts), "ZLocal");
+        // Both missions share this terrain. A failed search must
+        // preserve the exact row and the selected preview.
+        assert!(catalog.alternative(&mut opts).is_err());
+        assert_eq!(catalog.selected, 1);
+        assert_eq!(map_label(&opts), "ZLocal");
+        Ok(())
+    }
+
+    #[test]
+    fn alternative_wraps_and_retains_the_same_roster() -> Result<()> {
+        let (_file, mut opts) = fixture("wrap", maps::archive(false))?;
+        let mut catalog = Catalog::open(&mut opts)?;
+        catalog.choose(&mut opts, 1)?;
+        let next = catalog.alternative(&mut opts)?;
+        assert_eq!(catalog.selected, 0);
+        assert_eq!(map_label(&opts), "ADecoy");
+        assert_eq!(next.world().team(crate::Player(0)), Some(9));
+        assert_eq!(next.world().team(crate::Player(1)), Some(4));
+        assert!(next.world().fog_enabled() && !next.finished());
         Ok(())
     }
 

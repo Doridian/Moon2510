@@ -194,6 +194,7 @@ fn installed_aegean_route_warning_tracks_the_roster_and_allows_launch() -> Resul
     };
     assert_eq!(menu.opts.players, Some(2));
     assert!(shows_advice(&menu, 565.));
+    assert_eq!(menu.key(KeyCode::KeyR), None);
     let opening = menu.game.save();
     menu.apply(Action::Network);
     assert!(shows_advice(&menu, 546.));
@@ -207,6 +208,53 @@ fn installed_aegean_route_warning_tracks_the_roster_and_allows_launch() -> Resul
     assert_eq!(menu.placement_advice, None);
     assert!(!shows_advice(&menu, 565.));
     assert!(menu.apply(Action::Start).is_some());
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_find_another_map_keeps_the_roster_and_requires_a_separate_launch() -> Result<()> {
+    use super::{Action, Canvas, FIND_MAP};
+    let dir = std::env::var("MOON_WD")?;
+    let mut menu = setup(&[
+        "--browse",
+        &dir,
+        "--placements",
+        &dir,
+        "--teams",
+        "9,4",
+        "--seed",
+        "712",
+        "--fog",
+    ])?;
+    let before = menu.preview_save();
+    assert!(menu.placement_advice.is_some());
+    let key = menu.key(KeyCode::KeyR).expect("map search");
+    assert_eq!(key, Action::Alternative);
+    for (width, height) in [(600, 370), (1200, 740), (1920, 1080), (900, 1200)] {
+        let mut c = Canvas::new(width, height);
+        menu.draw(&mut c);
+        let [x, y, w, h] = FIND_MAP;
+        let at = [
+            (x + w * 0.5 + (c.w - 1200.) * 0.5) * c.scale,
+            (y + h * 0.5 + (c.h - 740.) * 0.5) * c.scale,
+        ];
+        assert_eq!(menu.click(&c, at), Some(key));
+    }
+    assert!(menu.apply(key).is_none());
+    assert_eq!(menu.error, None);
+    assert!(!menu.game.finished() && menu.placement_advice.is_none());
+    assert_eq!(menu.key(KeyCode::KeyR), None);
+    assert_eq!(menu.opts.teams, Some(vec![9, 4]));
+    assert_eq!(menu.opts.seed, Some(712));
+    assert!(menu.game.world().fog_enabled());
+    let after = menu.preview_save();
+    assert_ne!(before, after);
+    assert!(menu.apply(key).is_none());
+    assert_eq!(after, menu.preview_save());
+    assert!(menu.network.is_none() && menu.waiting.is_none());
+    let launched = menu.apply(Action::Start).expect("manual launch");
+    assert_eq!(after, launched.state.game.save());
     Ok(())
 }
 

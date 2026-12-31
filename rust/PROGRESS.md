@@ -79,6 +79,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Alternative maps at rules 153
+
+[Skirmish setup](src/display/browser/setup.rs) can find another map
+when a placement warns of a stalemate or the match starts in a draw.
+Keep the current preview if the search fails. Thirteen focused and
+two installed tests passed on macOS, including Aegean Sea with
+custom teams, plus strict all-target, all-feature Clippy. The
+[native comparison](https://github.com/Doridian/Moon2510/actions/runs/52990254485)
+passed on the earlier vehicle filter checkpoint. The [Windows live
+job](https://github.com/Doridian/Moon2510/actions/runs/52990958609)
+passed on the replay checkpoint. Check the latest branch run separately.
+
 ### Perspective picking and Resume refresh at rules 153
 
 Tracks, wakes, scorch marks, [salvos](src/display/scene/salvo.rs) and

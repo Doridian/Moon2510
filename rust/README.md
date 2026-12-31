@@ -286,6 +286,12 @@ across the gap. The setup screen and terminal warn about the risk
 of a stalemate. You can continue, add a third player for LC hovercraft
 or use a connected map.
 
+In the map browser setup, **R** or **Find another map** appears for a
+draw at the start or a land-route warning when alternatives exist.
+It previews the next map without either warning, preserving your roster,
+teams, fog and seed. The check cannot guarantee the armies will meet.
+A pinned mission stays pinned. Press Play separately to launch.
+
 With `--placements` on Aegean Sea, each player starts with 600
 credits. The first factory for each owner sets the vehicle design
 for all of that player's factories. Select a factory to see the cost

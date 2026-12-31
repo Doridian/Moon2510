@@ -46,6 +46,7 @@ use moon2510::session::Session;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Action {
     Maps(maps::Input),
+    Alternative,
     Seats(seats::Input),
     Rules,
     Products(maps::Input),
@@ -65,6 +66,7 @@ pub(super) enum Action {
 const ISOLATED: &str = "Draw at start. Change map, teams or player count.";
 const NO_LAND_ROUTE: &str = "No land route. Try changing player count or teams.";
 const LABELS: [&str; 6] = ["Map", "Players", "Teams", "Fog of war", "Control", "Seed"];
+const FIND_MAP: [f32; 4] = [472., 552., 218., 36.];
 const RULES_BUTTON: [f32; 4] = [50., 56., 166., 33.];
 const SEATS_BUTTON: [f32; 4] = [53., 411., 174., 48.];
 const START: [f32; 4] = [742., 637., 418., 64.];
@@ -307,6 +309,25 @@ impl Setup {
     fn placement_advice(opts: &Options, game: &Session) -> Option<&'static str> {
         (opts.placements.is_some() && !game.finished() && game.world().separated_placement_bases())
             .then_some(NO_LAND_ROUTE)
+    }
+
+    fn can_find_map(&self) -> bool {
+        (self.game.finished() || self.placement_advice.is_some())
+            && !self.opts.builders
+            && self.opts.load.is_none()
+            && self.recovery.is_none()
+            && self.catalog.browsing
+            && self.catalog.can_cycle(self.opts.players.unwrap_or(2))
+    }
+
+    fn find_map(&mut self) -> Result<()> {
+        if self.can_find_map() {
+            let game = self.catalog.alternative(&mut self.opts)?;
+            self.terrain = terrain_id(game.world().land());
+            self.replace_preview(game);
+            self.focus = 0;
+        }
+        Ok(())
     }
 
     fn replace_preview(&mut self, game: Session) {
@@ -616,6 +637,7 @@ impl Picker for Setup {
             return Some(Action::FactorySlot(slot));
         }
         Some(match key {
+            KeyCode::KeyR if self.can_find_map() => Action::Alternative,
             KeyCode::KeyP if self.local_seats() => Action::Seats(seats::Input::Open),
             KeyCode::KeyB if self.rules_label().is_some() => Action::Rules,
             KeyCode::KeyM if self.catalog.can_cycle(self.opts.players.unwrap_or(2)) => {
@@ -688,6 +710,9 @@ impl Picker for Setup {
         if self.draft.is_some() {
             return teams::click([x, y]).map(Action::Team);
         }
+        if self.can_find_map() && hit(FIND_MAP) {
+            return Some(Action::Alternative);
+        }
         if self.rules_label().is_some() && hit(RULES_BUTTON) {
             return Some(Action::Rules);
         }
@@ -758,6 +783,7 @@ impl Picker for Setup {
                 return None;
             }
             Action::Maps(input) => self.edit_maps(input).map(|()| None),
+            Action::Alternative => self.find_map().map(|()| None),
             Action::Focus(next) => {
                 let n = LABELS.len();
                 self.focus = (self.focus + if next { 1 } else { n - 1 }) % n;
@@ -1033,7 +1059,22 @@ impl Picker for Setup {
                 c.text(x + 40., y + top, text, 1.35, color);
             }
         };
-        if let Some(advice) = self.placement_advice {
+        if self.can_find_map() {
+            let warning = if isolated {
+                "DRAW AT START"
+            } else {
+                "NO LAND ROUTE"
+            };
+            interface::label(c, [x + 40., y + 552., 420., 36.], warning, GOLD);
+            let [l, t, w, h] = FIND_MAP;
+            let rect = [x + l, y + t, w, h];
+            if skinned {
+                interface::button(c, rect, [f32::NAN; 2], "R  FIND ANOTHER MAP", false);
+            } else {
+                c.rect(x + l, y + t, w, h, ACTIVE);
+                interface::label(c, rect, "R  FIND ANOTHER MAP", CYAN);
+            }
+        } else if let Some(advice) = self.placement_advice {
             message(c, 565., advice, GOLD);
         } else {
             message(c, 565., hint, PAPER);

@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Finding another skirmish map at rules 153
+
+Rust lets a player explicitly search the local archive after a draw
+at setup or a land-route warning. The search uses the actual opening
+and the existing advisory. It changes no default map, start position
+or launch rule. The C++ map picker remains independent. An opening
+without a warning can still lead to a stalemate.
+
 ## Perspective effects and the Resume list at rules 153
 
 Rust keeps a split aircraft and ground contact selectable on one tile.
