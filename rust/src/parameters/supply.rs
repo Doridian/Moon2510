@@ -1,13 +1,14 @@
 //! Supply data only. Loading a weapon at a center is distinct from its
 //! autonomous magazine and must not silently give it a timed refill.
 use super::{
-    AMMUNITION, BUILDING, DesignKind, ED7_ROCKET, GROUND, GroundDesign, Parameters, Plan, Product,
-    Stats, WEAPON, invalid, io,
+    AIR, AMMUNITION, BUILDING, Combat, DesignKind, ED7_ROCKET, Effect, GROUND, GroundDesign,
+    Parameters, Plan, Product, RocketKind, Stats, VEHICLE, WEAPON, invalid, io,
 };
 use crate::{
     archive::Archive,
     eco::{Script, startup::Report},
     mesh::Footprint,
+    mission::Placement,
     research::{Mode, Queue},
 };
 use std::collections::BTreeSet;
@@ -157,21 +158,103 @@ impl Parameters {
             ("LCCSR1", 90 | 100) => "MIS_SR1",
             _ => return Err(bad()),
         };
-        let round = self.object(expected).ok_or_else(bad)?;
-        if !ammo.eq_ignore_ascii_case(expected)
-            || round.side != 0
-            || self.prerequisites(expected) != Some(&[])
-            || !matches!(
+        if !self.delivery_round(ammo, expected) {
+            return Err(bad());
+        }
+        Ok(capacity as u8)
+    }
+
+    fn delivery_round(&self, ammo: &str, expected: &str) -> bool {
+        let Some(round) = self.object(expected) else {
+            return false;
+        };
+        ammo.eq_ignore_ascii_case(expected)
+            && round.side == 0
+            && self.prerequisites(expected) == Some(&[])
+            && matches!(
                 round.supply,
                 Some(Part::Round {
                     price: 0,
                     weight: 1
                 })
             )
+    }
+
+    // Only complete public vehicle loadouts have a known per-barrel
+    // capacity. Never assign the first gun's magazine to a mixed mount.
+    pub(crate) fn placed_vehicle_belt(
+        &self,
+        object: &Placement,
+        combat: Combat,
+    ) -> io::Result<Option<u8>> {
+        let Some(first) = object.parts.first() else {
+            return Ok(None);
+        };
+        if object.shield != -1
+            || object.electronics != 0
+            || !object
+                .parts
+                .iter()
+                .all(|part| part.eq_ignore_ascii_case(first))
+        {
+            return Ok(None);
+        }
+        let hull = object.entry.to_ascii_uppercase();
+        let key = first.to_ascii_uppercase();
+        let (side, round, rounds) = match (hull.as_str(), key.as_str(), object.parts.len()) {
+            ("UCSUSL1", "UCSWTSR1", 1) => (1, "MIS_SR1", 2),
+            ("UCSUSL1", "UCSWTSC2", 1) => (1, "MIS_UCSSC1", 2),
+            ("UCSUML1", "UCSWSSR1", 1) => (1, "MIS_SR1", 1),
+            ("LCUMO3", "LCWSR3", 1) | ("LCUFG3", "LCWSR3", 4) => (3, "MIS_SR1", 2),
+            _ => return Ok(None),
+        };
+        let bad = || invalid(format!("invalid placed magazine for {hull} with {key}"));
+        let vehicle = self.object(&hull).ok_or_else(bad)?;
+        let mount = self.object(&key).ok_or_else(bad)?;
+        let gun = combat.weapon.ok_or_else(bad)?;
+        let Some(Part::Magazine(capacity)) = mount.supply else {
+            return Err(bad());
+        };
+        let Stats::Mount {
+            ammo,
+            targets,
+            mode,
+            ..
+        } = &mount.stats
+        else {
+            return Err(bad());
+        };
+        // Update21 uses half of a two-shot burst for UCSWSSR1. Resolve the
+        // cost from the decoded weapon, independently of linked mount count.
+        use Effect::{PointRocket, Traced};
+        use RocketKind::{Original, Updated};
+        if vehicle.kind != VEHICLE
+            || vehicle.side != side
+            || mount.side != side
+            || !super::production::masks_match(vehicle.fit_mask, mount.fit_mask)
+            || !self.delivery_round(ammo, round)
+            || gun.rounds != rounds
+            || gun.magazine.is_some()
+            || *targets
+                != if gun.effect == Traced {
+                    GROUND
+                } else {
+                    GROUND | AIR
+                }
+            || !matches!(
+                (key.as_str(), gun.effect, *mode, capacity, gun.delay),
+                ("UCSWTSR1", PointRocket(Original), 1, 50, 40)
+                    | ("UCSWTSR1", PointRocket(Updated), 1, 50, 32)
+                    | ("UCSWTSC2", Traced, 1, 200 | 120, 26)
+                    | ("UCSWSSR1", PointRocket(Original), 0, 50, 20)
+                    | ("UCSWSSR1", PointRocket(Updated), 2, 50, 13)
+                    | ("LCWSR3", PointRocket(Original), 1, 110, 18)
+                    | ("LCWSR3", PointRocket(Updated), 1, 100, 18)
+            )
         {
             return Err(bad());
         }
-        Ok(capacity as u8)
+        Ok(Some(capacity as u8))
     }
 
     /// ED10 starts with the first model of the launcher. The factory uses

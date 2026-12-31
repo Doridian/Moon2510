@@ -1,5 +1,5 @@
-//! Autonomous weapons from src/weapon.cpp. One simulated volley spends
-//! ammunition_to_wait_for rounds. External resupply is not simulated.
+//! Magazine costs per firing mount. Autonomous weapons refill over
+//! time. External ammunition is replenished by courier deliveries.
 use super::{Combat, Unit};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -23,6 +23,12 @@ impl Combat {
 }
 
 impl Unit {
+    /// External rounds spent by each primary barrel in one volley.
+    pub fn placed_ammo_cost(&self) -> Option<u16> {
+        self.belt?;
+        Some(self.combat.weapon?.rounds)
+    }
+
     /// Remaining rounds and capacity for a self-replenishing weapon.
     pub fn ammo(&self) -> Option<(u16, u16)> {
         self.combat.magazine().map(|m| (self.rounds, m.capacity))
@@ -45,8 +51,9 @@ impl Unit {
         if self.flank_rounds > 0 {
             self.flank_rounds -= 1;
         }
-        if primary && let Some(belt) = &mut self.belt {
-            belt.remaining -= 1;
+        if primary && let Some(cost) = self.placed_ammo_cost() {
+            let belt = self.belt.as_mut().expect("external ammunition");
+            belt.remaining -= u8::try_from(cost).expect("validated volley");
         }
         if let Some(m) = self.combat.magazine() {
             m.spend(&mut self.rounds, &mut self.ammo_ticks);

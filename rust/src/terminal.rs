@@ -438,7 +438,10 @@ fn placed_factory_status(world: &World, viewer: Player, id: UnitId) -> Option<St
 /// An empty vehicle can still move and keep its attack order.
 pub(crate) fn empty_defense(unit: &Unit, viewer: Player) -> bool {
     unit.player() == viewer
-        && matches!(unit.placed_ammo(), Some((0, _)))
+        && unit
+            .placed_ammo()
+            .zip(unit.placed_ammo_cost())
+            .is_some_and(|((left, _), cost)| left < cost)
         && unit.flank_ammo().is_none_or(|(rounds, _)| rounds == 0)
 }
 
@@ -459,12 +462,21 @@ fn gun_timers(mut line: String, reload: u8, hold: u8) -> String {
 fn vehicle_ammo_status(
     shared: bool,
     (rounds, capacity): (u16, u16),
+    cost: u16,
+    guns: u8,
     reload: u8,
     hold: u8,
 ) -> String {
     let kind = vehicle_magazine(shared);
-    let empty = if rounds == 0 { " EMPTY" } else { "" };
-    gun_timers(format!("{kind} {rounds}/{capacity}{empty}"), reload, hold)
+    let per_gun = if guns > 1 { "/GUN" } else { "" };
+    let mut line = format!("{kind}{per_gun} {rounds}/{capacity}");
+    if cost > 1 {
+        line.push_str(&format!(" {cost}/SHOT"));
+    }
+    if rounds < cost {
+        line.push_str(" EMPTY");
+    }
+    gun_timers(line, reload, hold)
 }
 
 // Counts are per barrel. The ED heavy tower's twin chain guns can fire
@@ -516,6 +528,8 @@ pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
             return Some(vehicle_ammo_status(
                 unit.shared_anti_air(),
                 ammo,
+                unit.placed_ammo_cost()?,
+                unit.linked_guns(),
                 unit.reload_ticks(),
                 unit.fire_check_ticks(),
             ));
@@ -1812,23 +1826,40 @@ fn read_at(
         )?;
         writeln!(
             out,
-            "Supply centers load landed couriers. Couriers resupply towers and factory vehicles."
+            "Supply centers load landed couriers. Couriers resupply towers and vehicles."
         )?;
     }
-    if world
-        .units()
-        .any(|u| u.building().is_none() && empty_defense(u, player))
-    {
+    let can_supply = courier.is_some_and(|(id, _)| world.skirmish_producer(id))
+        || world
+            .units()
+            .any(|u| u.player() == player && world.placed_courier(u.id()));
+    let magazines = || {
+        world
+            .units()
+            .filter(|u| u.player() == player && u.building().is_none() && u.placed_ammo().is_some())
+    };
+    if magazines().any(|u| u.placed_ammo_cost() == Some(2)) {
+        writeln!(
+            out,
+            "2/SHOT costs two rounds per gun. AMMO/GUN shows the rounds left in each linked gun."
+        )?;
+    }
+    if magazines().any(Unit::shared_anti_air) {
+        writeln!(out, "SHARED AMMO feeds both ground and air fire.")?;
+    }
+    if !can_supply && magazines().next().is_some() {
+        writeln!(
+            out,
+            "No courier or courier producer available. Vehicles cannot restock."
+        )?;
+    }
+    if magazines().any(|u| empty_defense(u, player)) {
         writeln!(
             out,
             "EMPTY vehicles can move and keep attack orders. They need a courier delivery before firing again."
         )?;
     }
-    if courier.is_some_and(|(id, _)| world.skirmish_producer(id))
-        || world
-            .units()
-            .any(|u| u.player() == player && world.placed_courier(u.id()))
-    {
+    if can_supply {
         writeln!(
             out,
             "Couriers launch empty. Use supply COURIER_ID TARGET_ID for one move to a clear landing tile near your supply center, depleted tower or vehicle."
@@ -1845,12 +1876,12 @@ fn read_at(
         )?;
         writeln!(
             out,
-            "Leave the loaded courier idle for {} ticks near your depleted tower or stationary factory vehicle to deliver complete ammunition sets.",
+            "Leave the loaded courier idle for {} ticks near your depleted tower or stationary vehicle to deliver complete ammunition sets.",
             World::COURIER_DELIVERY_TICKS
         )?;
         writeln!(
             out,
-            "Keep the vehicle still during delivery. Attack orders can stay active. SHARED AMMO feeds both ground and air fire."
+            "Keep the vehicle still during delivery. Attack orders can stay active."
         )?;
     }
     if world
@@ -3157,6 +3188,19 @@ pub(crate) fn placed_solar_fixture() -> crate::Result<crate::Session> {
         crate::Deployment::read(land, &mission, &data.parameters()?, 12)?
             .start(4)?
             .with_teams(&[1, 2, 1, 3])?,
+    )
+}
+
+/// Mare Nectaris has linked launchers as well as single guns. Keep all
+/// units visible so both clients can check magazine privacy across teams.
+#[cfg(test)]
+pub(crate) fn placed_magazines() -> crate::Result<crate::Session> {
+    let data = crate::archive(std::env::var("MOON_WD")?)?;
+    let (mission, land) = data.mission("marenectaris")?;
+    Ok(
+        crate::Deployment::read(land, &mission, &data.parameters()?, 12)?
+            .start(5)?
+            .with_teams(&[0, 1, 0, 1, 0])?,
     )
 }
 

@@ -25,13 +25,79 @@ fn factory_row(text: &str, unit: UnitId) -> &str {
 #[test]
 fn vehicle_ammunition_keeps_ground_and_shared_guns_distinct() {
     assert_eq!(
-        vehicle_ammo_status(false, (0, 60), 2, 1),
+        vehicle_ammo_status(false, (0, 60), 1, 1, 2, 1),
         "GROUND AMMO 0/60 EMPTY R2T AIM1T"
     );
     assert_eq!(
-        vehicle_ammo_status(true, (3, 100), 0, 0),
+        vehicle_ammo_status(true, (3, 100), 1, 1, 0, 0),
         "SHARED AMMO 3/100"
     );
+    assert_eq!(
+        vehicle_ammo_status(true, (2, 100), 2, 4, 0, 0),
+        "SHARED AMMO/GUN 2/100 2/SHOT"
+    );
+    assert_eq!(
+        vehicle_ammo_status(false, (1, 60), 2, 1, 4, 1),
+        "GROUND AMMO 1/60 2/SHOT EMPTY R4T AIM1T"
+    );
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_preplaced_per_gun_costs_and_stocks_are_private() -> Result<()> {
+    let data = crate::archive(std::env::var("MOON_WD")?)?;
+    let (mission, land) = data.mission("marevaporum")?;
+    let placement = crate::Deployment::read(land, &mission, &data.parameters()?, 12)?;
+    let players = u8::try_from(placement.slots().len())?;
+    let vaporum = placement.start(players)?;
+    for (game, expected) in [(placed_magazines()?, [0, 12, 3]), (vaporum, [6, 6, 0])] {
+        let w = game.world();
+        assert!(!w.fog_enabled());
+        let mut counts = [0; 3];
+        for unit in w.units().filter(|u| u.building().is_none()) {
+            match (unit.placed_ammo_cost(), unit.linked_guns()) {
+                (Some(1), 1) => counts[0] += 1,
+                (Some(2), 1) => counts[1] += 1,
+                (Some(2), 4) => counts[2] += 1,
+                (None, _) => continue,
+                unexpected => panic!("unexpected mobile magazine {unexpected:?}"),
+            }
+        }
+        assert_eq!(counts, expected);
+        for viewer in w.players() {
+            let text = prompt(w, viewer)?;
+            let mut has_two = false;
+            let mut has_mobile = false;
+            for u in w.units().filter(|u| u.building().is_none()) {
+                let Some((left, capacity)) = u.placed_ammo() else {
+                    continue;
+                };
+                let row = factory_row(&text, u.id());
+                let own = viewer == u.player();
+                let two = u.placed_ammo_cost() == Some(2);
+                let linked = u.linked_guns() == 4;
+                has_mobile |= own;
+                has_two |= own && two;
+                assert_eq!(left, capacity);
+                let kind = if u.shared_anti_air() {
+                    "SHARED"
+                } else {
+                    "GROUND"
+                };
+                let per_gun = if linked { "/GUN" } else { "" };
+                let stock = format!("{kind} AMMO{per_gun} {left}/{capacity}");
+                assert_eq!(row.contains(&stock), own, "{row}");
+                assert_eq!(row.contains("AMMO"), own, "{row}");
+                assert_eq!(row.contains("2/SHOT"), own && two, "{row}");
+                assert_eq!(row.contains("AMMO/GUN"), own && linked, "{row}");
+                assert_eq!(row.contains("4 LINKED GUNS"), own && linked, "{row}");
+                assert!(!row.contains("EMPTY") && !row.contains("AUTO"), "{row}");
+            }
+            assert_eq!(text.contains("2/SHOT costs"), has_two);
+            assert_eq!(text.contains("Vehicles cannot restock"), has_mobile);
+        }
+    }
+    Ok(())
 }
 
 #[test]
@@ -248,7 +314,7 @@ fn installed_placed_courier_controls_and_queues_are_private() -> Result<()> {
                 assert!(
                     text.contains("40 powered ticks")
                         && text.contains("30 ticks near your depleted tower")
-                        && text.contains("stationary factory vehicle")
+                        && text.contains("stationary vehicle")
                 );
                 assert!(
                     row.contains(&format!("COURIER ({price} credits, 300 ticks)")),

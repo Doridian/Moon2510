@@ -1,10 +1,14 @@
-//! External ammunition on fixed skirmish defenses. Barrels of the
+//! External ammunition on skirmish vehicles and defenses. Barrels of the
 //! same type always fire together. EDBHT also carries two dual-purpose
 //! guns that can fire independently of the ground-only cannon.
 use super::*;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod vehicle_tests;
+#[cfg(test)]
+pub(in crate::world) use vehicle_tests::linked_fixture;
 
 const FLANK_CAPACITY: u8 = 200;
 
@@ -78,16 +82,118 @@ impl Unit {
                 )
                 && matches!(capacity, 90 | 100)
     }
+
+    // The snapshot carries the resolved weapon, not a PAR identifier.
+    // Restrict optional opening belts to the supported mount combinations.
+    // The original roster binds the exact hull and the presence of a belt.
+    fn accepts_vehicle_belt(&self, capacity: u8) -> bool {
+        let Some(gun) = self.combat.weapon else {
+            return false;
+        };
+        if !matches!(
+            self.role,
+            Role::Vehicle {
+                kind: VehicleKind::Profiled,
+                ..
+            }
+        ) || self.layer != Layer::Surface
+            || self.is_aircraft()
+            || gun.magazine.is_some()
+            || gun.burst_hold != Some(0)
+            || gun.harm != 2
+        {
+            return false;
+        }
+        match (self.combat.travel, self.air.weapon, gun.effect) {
+            // UCSWTSC2 has the same weapon profile in both revisions.
+            (Travel::Vehicle { .. }, AirWeapon::None, Effect::Traced) => {
+                self.linked_guns == 1
+                    && matches!(capacity, 120 | 200)
+                    && gun.range == 6.into()
+                    && (gun.damage, gun.rounds, gun.delay) == (60, 2, 26)
+            }
+            (travel, AirWeapon::Shared, Effect::PointRocket(kind)) if gun.range == 8.into() => {
+                use RocketKind::{Original, Updated};
+                match travel {
+                    // UCSWTSR1 and UCSWSSR1 share the same belt size.
+                    Travel::Vehicle { .. } => {
+                        self.linked_guns == 1
+                            && capacity == 50
+                            && matches!(
+                                (kind, gun.damage, gun.rounds, gun.delay),
+                                (Original, 40, 2, 40)
+                                    | (Updated, 40, 2, 32)
+                                    | (Original, 20, 1, 20)
+                                    | (Updated, 20, 1, 13)
+                            )
+                    }
+                    // LCWSR3 on a single hovercraft mount or four linked mounts.
+                    Travel::Amphibious { .. } => {
+                        matches!(self.linked_guns, 1 | 4)
+                            && (gun.damage, gun.rounds, gun.delay) == (40, 2, 18)
+                            && matches!((kind, capacity), (Original, 110) | (Updated, 100))
+                    }
+                    _ => false,
+                }
+            }
+            _ => false,
+        }
+    }
 }
 
 impl World {
+    fn supports_placed_belts(&self) -> bool {
+        self.generic_skirmish()
+            && !self.script_placement
+            && self.recipe.is_none()
+            && !self.tunnels_enabled()
+    }
+
     pub(crate) fn set_placed_belt(&mut self, id: UnitId, capacity: u8) -> Result<(), Error> {
+        let placed = self.supports_placed_belts();
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
-        if self.tick != 0 || unit.belt.is_none() || !unit.accepts_belt(capacity) {
+        if self.tick != 0
+            || !placed
+            || !(unit.belt.is_some() && unit.accepts_belt(capacity)
+                || unit.accepts_vehicle_belt(capacity))
+        {
             return Err(Error::InvalidProfile);
         }
         unit.belt = Some(Belt::full(capacity));
         Ok(())
+    }
+
+    fn valid_vehicle_belt(&self, u: &Unit, belt: Belt) -> bool {
+        let Some(gun) = u.combat.weapon else {
+            return false;
+        };
+        // Each mount fires and receives whole volleys. Linked launchers
+        // share one flight path and can kill only one target per launch.
+        if belt.remaining > belt.capacity
+            || !u16::from(belt.remaining).is_multiple_of(gun.rounds)
+            || !self
+                .delivered_rounds(u.id)
+                .0
+                .is_multiple_of(u64::from(gun.rounds))
+        {
+            return false;
+        }
+        let Some(spent) = self.primary_shots(u) else {
+            return false;
+        };
+        if u64::from(u.kills()) > spent {
+            return false;
+        }
+        if spent == 0 {
+            return u.reload_ticks() == 0;
+        }
+        // Promotion shortens future cooldowns. A previous shot can
+        // still have the longer reload it received before promotion.
+        let delay = u.fire_delay();
+        let earliest = u128::from(self.first_vehicle_fire_tick(u))
+            + u128::from(spent - 1) * u128::from(delay)
+            + u128::from(delay.saturating_sub(u.reload_ticks()));
+        u.reload_ticks() <= u.fire_delay_at(0) && u128::from(self.tick) >= earliest
     }
 
     pub(super) fn valid_placed_belt(&self, u: &Unit) -> bool {
@@ -99,32 +205,15 @@ impl World {
                 return u.belt.is_none();
             };
             let Some(belt) = u.belt else { return false };
-            if belt.capacity != capacity || belt.remaining > capacity {
-                return false;
-            }
-            // Promotion shortens future cooldowns. A previous shot can
-            // still have the longer reload it received before promotion.
-            let spent = self.primary_shots(u).expect("launched vehicle belt");
-            // Opening vehicles fire single-target rounds. Even a
-            // promoted owner cannot claim more kills than paid shots.
-            if u64::from(u.kills()) > spent {
-                return false;
-            }
-            if spent == 0 {
-                return u.reload_ticks() == 0;
-            }
-            let delay = u.fire_delay();
-            let earliest = u128::from(self.first_vehicle_fire_tick(u))
-                + u128::from(spent - 1) * u128::from(delay)
-                + u128::from(delay.saturating_sub(u.reload_ticks()));
-            return u.reload_ticks() <= u.fire_delay_at(0) && u128::from(self.tick) >= earliest;
+            return belt.capacity == capacity && self.valid_vehicle_belt(u, belt);
         }
-        let placed = self.generic_skirmish()
-            && !self.script_placement
-            && self.recipe.is_none()
-            && !self.tunnels_enabled()
-            && u.default_belt().is_some();
-        let Some(belt) = u.belt else { return !placed };
+        let placed = self.supports_placed_belts();
+        let Some(belt) = u.belt else {
+            return !placed || u.default_belt().is_none();
+        };
+        if placed && u.accepts_vehicle_belt(belt.capacity) {
+            return self.valid_vehicle_belt(u, belt);
+        }
         if !placed || !u.accepts_belt(belt.capacity) || belt.remaining > belt.capacity {
             return false;
         }

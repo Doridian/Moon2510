@@ -108,6 +108,71 @@ fn installed_placed_deliveries_use_free_unit_weight_rounds() -> io::Result<()> {
 }
 
 #[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_vehicle_belts_require_a_complete_mount_and_stock_rounds() -> io::Result<()> {
+    let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+    let data = Archive::open(&dir)?;
+    let (mission, _) = data.mission("marenectaris")?;
+    let mut vehicle = mission
+        .placements()
+        .iter()
+        .find(|p| p.entry.eq_ignore_ascii_case("LCUFG3"))
+        .unwrap()
+        .clone();
+    let mut params = data.parameters()?;
+    let check = |p: &Parameters, v: &Placement| p.placed_vehicle_belt(v, p.placed_combat(v)?);
+    vehicle.parts[1].make_ascii_lowercase();
+    let capacity = check(&params, &vehicle)?.unwrap();
+    assert!(matches!(capacity, 100 | 110));
+    let mut custom = vehicle.clone();
+    custom.parts[3] = "LCWSL2".into();
+    assert_eq!(check(&params, &custom)?, None);
+    custom.parts.pop();
+    assert_eq!(check(&params, &custom)?, None);
+
+    let mount = |p: &mut Parameters, capacity| {
+        p.entries
+            .get_mut("lcwsr3")
+            .unwrap()
+            .as_mut()
+            .unwrap()
+            .supply = Some(Part::Magazine(capacity));
+    };
+    mount(&mut params, if capacity == 110 { 100 } else { 110 });
+    assert!(check(&params, &vehicle).is_err());
+    mount(&mut params, u32::from(capacity));
+    let rocket = params.entries.get_mut("mis_sr1").unwrap().as_mut().unwrap();
+    rocket.supply = Some(Part::Round {
+        price: 1,
+        weight: 1,
+    });
+    assert!(check(&params, &vehicle).is_err());
+
+    let cannon = mission
+        .placements()
+        .iter()
+        .find(|p| {
+            p.parts
+                .first()
+                .is_some_and(|key| key.eq_ignore_ascii_case("UCSWTSC2"))
+        })
+        .unwrap();
+    assert!(matches!(check(&params, cannon)?, Some(120 | 200)));
+    let gun = params
+        .entries
+        .get_mut("ucswtsc2")
+        .unwrap()
+        .as_mut()
+        .unwrap();
+    let Stats::Mount { count, .. } = &mut gun.stats else {
+        unreachable!()
+    };
+    *count = 1;
+    assert!(check(&params, cannon).is_err());
+    Ok(())
+}
+
+#[test]
 fn load_requires_a_complete_affordable_magazine() {
     let mut profile = SupplyAmmo {
         gun: "gun",

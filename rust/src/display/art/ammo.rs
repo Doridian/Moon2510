@@ -6,6 +6,11 @@ const AIR: u32 = 0xc4a3ff;
 const PRIMARY_TRACK: u32 = 0x674c29;
 const AIR_TRACK: u32 = 0x4c3c6d;
 
+pub(super) fn volleys((left, capacity): (u16, u16), cost: u16) -> (u16, u16) {
+    let rounds = cost.max(1);
+    (left / rounds, (capacity / rounds).max(1))
+}
+
 impl UnitStyle {
     pub(super) fn show_ammo(self, viewer: Player, owner: Player, size: f32) -> bool {
         viewer == owner && (self.selected || self.hovered) && size >= 32.
@@ -47,6 +52,13 @@ impl Sprite<'_> {
 mod tests {
     use super::*;
     use crate::display::Canvas;
+
+    #[test]
+    fn incomplete_volleys_do_not_fill_the_magazine_bar() {
+        assert_eq!(volleys((1, 100), 2), (0, 50));
+        assert_eq!(volleys((3, 100), 2), (1, 50));
+        assert_eq!(volleys((3, 100), 1), (3, 100));
+    }
 
     #[test]
     fn only_the_owner_inspecting_a_close_unit_gets_ammo() {

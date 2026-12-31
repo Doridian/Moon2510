@@ -5,6 +5,8 @@ use crate::parameters::{ED_TOWER, ED_TOWER_GUN, UCS_TOWER, UCS_TOWER_GUN};
 use crate::turns::Host;
 use crate::world::Building;
 
+mod vehicles;
+
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
 fn installed_placed_ammo_is_per_barrel_even_without_power() -> Result<(), Box<dyn std::error::Error>>
@@ -23,14 +25,19 @@ fn installed_placed_ammo_is_per_barrel_even_without_power() -> Result<(), Box<dy
             // and four ED heavy towers with all three barrels loaded.
             ("aegeansea", (543, 809, aegean, aegean - 2_900)),
             ("marevaporum", (20, 34, mare.0, mare.1)),
+            ("marenectaris", (0, 0, 0, 0)),
         ] {
             let (mission, land) = levels.mission(name)?;
             let deployment = Deployment::read(land, &mission, &params, 12)?;
             let players = u8::try_from(deployment.slots().len())?;
             let (world, roster) = deployment.deploy(players)?;
+            vehicles::check_stock(&world, &roster, name, archive == "Update21.wd")?;
             let (mut sites, mut mounts, mut total, mut powered) = (0, 0, 0, 0);
             for (id, _, design) in roster {
                 let u = world.unit(id).unwrap();
+                if u.building().is_none() {
+                    continue;
+                }
                 let heavy = design.hull.eq_ignore_ascii_case("EDBHT");
                 assert_eq!(u.flank_ammo(), heavy.then_some((200, 200)));
                 let (barrels, capacity) = match design.hull.to_ascii_uppercase().as_str() {

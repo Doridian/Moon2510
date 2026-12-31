@@ -671,9 +671,11 @@ impl World {
             let source = self.unit(shot.source);
             // Each live rocket path represents a paid volley, including
             // paired launchers and ground/air switches on the same mount.
-            if source
-                .and_then(|unit| self.primary_shots(unit))
-                .is_some_and(|shots| shots < launcher.outstanding)
+            // A linked volley hits one occupant. A rocket still in
+            // flight cannot already have earned a kill for its vehicle.
+            if let Some(unit) = source
+                && let Some(shots) = self.primary_shots(unit)
+                && shots < launcher.outstanding + u64::from(unit.kills())
             {
                 return Err(Error::InvalidSnapshot);
             }

@@ -21,7 +21,7 @@ impl Unit {
         let n = match self.grid_kind() {
             Some(GridKind::EdHeavy) => 1,
             Some(kind) => kind.guns(),
-            None => self.lc_guns().max(1),
+            None => self.lc_guns().max(self.linked_guns()),
         };
         u16::from(n)
     }
@@ -33,7 +33,11 @@ impl Unit {
     fn delivery(&self, stock: u16) -> Option<(u8, u8, u16)> {
         let belt = self.belt?;
         let guns = self.main_barrels();
-        let main = u16::from(belt.capacity - belt.remaining).min(stock / guns);
+        // A linked group fires together. Never split a two-round
+        // volley or fill some of the barrels ahead of the others.
+        let cost = self.placed_ammo_cost()?;
+        let room = u16::from(belt.capacity - belt.remaining).min(stock / guns);
+        let main = room / cost * cost;
         let spare = stock - main * guns;
         let flank = self
             .flank_ammo()
@@ -76,11 +80,11 @@ impl World {
     }
 
     pub(super) fn primary_shots(&self, unit: &Unit) -> Option<u64> {
-        Some(
-            unit.belt?
-                .spent()
-                .saturating_add(self.delivered_rounds(unit.id).0),
-        )
+        let rounds = unit
+            .belt?
+            .spent()
+            .saturating_add(self.delivered_rounds(unit.id).0);
+        rounds.checked_div(u64::from(unit.placed_ammo_cost()?))
     }
 
     // Like a blocked vehicle exit, a dry gun can be temporary. A loaded
@@ -466,10 +470,12 @@ impl Deliveries {
         }
         for (&id, &(main, flank)) in &self.delivered {
             let u = world.unit(id).ok_or(Error::InvalidSnapshot)?;
-            if u.belt.is_none()
+            let cost = u64::from(u.placed_ammo_cost().ok_or(Error::InvalidSnapshot)?);
+            if cost == 0
+                || !main.is_multiple_of(cost)
                 || (main, flank) == (0, 0)
                 || flank != 0 && u.flank_ammo().is_none()
-                || main > world.tick
+                || main / cost > world.tick
                 || flank > world.tick
             {
                 return Err(Error::InvalidSnapshot);

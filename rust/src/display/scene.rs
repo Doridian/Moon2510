@@ -58,6 +58,7 @@ mod ucs6;
 mod ucs7;
 mod ucs8;
 mod ucs9;
+mod volley;
 mod wake;
 mod watch;
 mod water;
@@ -281,6 +282,9 @@ const TRAVEL_COLUMNS: usize = 50;
 
 fn travel_label(unit: &Unit, player: Player, ticks: [u16; 3]) -> String {
     let [elapsed, straight, diagonal] = ticks;
+    if let Some(info) = volley::Magazine::inspect(unit, player) {
+        return info.travel(unit.reload_ticks(), unit.fire_check_ticks(), ticks);
+    }
     let Some(aa) = crate::terminal::aa_status(unit, player) else {
         return format!("STEP {elapsed}T   STRAIGHT {straight}T   DIAGONAL {diagonal}T");
     };
@@ -2627,7 +2631,9 @@ impl super::App {
                 }
                 for status in [
                     crate::terminal::repair_status(unit, player),
-                    crate::terminal::linked_gun_status(unit, player),
+                    volley::Magazine::inspect(unit, player)
+                        .map(|info| info.mounts())
+                        .or_else(|| crate::terminal::linked_gun_status(unit, player)),
                 ]
                 .into_iter()
                 .flatten()
@@ -2714,7 +2720,7 @@ impl super::App {
             guide.progress(c, y + 26.);
         } else if let Some(unit) = selected.and_then(|id| world.unit(id))
             && unit.building().is_none()
-            && world.step_ticks(unit) > 1
+            && (world.step_ticks(unit) > 1 || volley::Magazine::inspect(unit, player).is_some())
         {
             c.text(24., y + 8., &details, scale, PAPER);
             c.travel(y + 26., world, unit, player);
@@ -3713,7 +3719,7 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             details.push_str(&format!(" +1 IN {ticks}T"));
         }
     }
-    if let Some((rounds, capacity)) = u.ammo() {
+    if let Some((rounds, capacity)) = u.ammo().filter(|_| u.placed_ammo().is_none()) {
         details.push_str(&format!("  AMMO {rounds}/{capacity}"));
         if let ticks @ 1.. = u.ammo_timer() {
             details.push_str(&format!(" +1 IN {ticks}T"));

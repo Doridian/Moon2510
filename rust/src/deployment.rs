@@ -343,6 +343,9 @@ impl Deployment {
             } else if !used.insert(at) {
                 continue;
             }
+            if public && !factory && !spawn.builder {
+                spawn.belt = params.placed_vehicle_belt(object, combat)?;
+            }
             if let Some(product) = first {
                 products.insert(spawn.owner, product);
             }
@@ -802,7 +805,7 @@ impl Deployment {
     }
 
     // These tutorials reuse generic placement selection before attaching
-    // their scripts. Keep skirmish repair and linked guns out of their opening state.
+    // their scripts. Keep skirmish repair, linked guns and belts out of their opening state.
     fn deploy_tutorial(mut self) -> io::Result<(World, Roster)> {
         self.select_tutorial();
         self.products.clear();
@@ -810,6 +813,7 @@ impl Deployment {
         for spawn in &mut self.spawns {
             spawn.self_repair = 0;
             spawn.linked_guns = 1;
+            spawn.belt = None;
             spawn.courier = None;
         }
         self.deploy(2)
@@ -962,6 +966,44 @@ mod tests {
         let at = bytes.windows(old.len()).position(|s| s == old).unwrap();
         bytes[at - 4..at].copy_from_slice(&(new.len() as u32).to_le_bytes());
         bytes.splice(at..at + old.len(), new.iter().copied());
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_vehicle_belts_are_limited_to_public_placements() -> io::Result<()> {
+        let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let params = crate::archive::Archive::open(&dir)?.parameters()?;
+        let objects = fixture_with_body(
+            false,
+            &[],
+            &[
+                b"5,5,0,0,2,100,0,0,-1 UCSUSL1 # UCSWTSR1",
+                b"10,5,0,0,15,100,0,0,-1 UCSUML1 # UCSWSSR1",
+            ],
+        );
+        let read = |name, slots| {
+            Deployment::read_for(
+                Land::flat(32, 64).unwrap(),
+                &Mission::from_member(&objects, 0, name)?,
+                &params,
+                12,
+                slots,
+            )
+        };
+        let public = "Maps\\rockets.mis";
+        let load = || read(public, None);
+        let w = load()?.into_world(2)?;
+        assert_eq!(w.units().count(), 2);
+        assert!(w.units().all(|u| u.placed_ammo() == Some((50, 50))));
+        for other in [
+            read("Maps\\!hidden.mis", None)?.into_world(2)?,
+            read(public, Some(&[2, 15]))?.into_world(2)?,
+            load()?.deploy_tutorial()?.0,
+        ] {
+            assert_eq!(other.units().count(), 2);
+            assert!(other.units().all(|u| u.placed_ammo().is_none()));
+        }
+        Ok(())
     }
 
     #[test]

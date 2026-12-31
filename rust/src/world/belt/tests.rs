@@ -406,3 +406,168 @@ fn belt_live_checkpoint() {
         }
     }
 }
+
+fn linked_duel() -> (World, UnitId, UnitId) {
+    let mut w = world();
+    let id = w
+        .spawn_profile(BASE, row(3), super::linked_fixture(), 100)
+        .unwrap();
+    w.configure_aviation(id, None, AirWeapon::Shared).unwrap();
+    w.set_linked_guns(id, 4).unwrap();
+    w.set_placed_belt(id, 110).unwrap();
+    let target = w
+        .spawn_profile(
+            ENEMY,
+            row(8),
+            Combat {
+                max_hp: 12000,
+                weapon: None,
+                ..Combat::STOCK
+            },
+            100,
+        )
+        .unwrap();
+    (w, id, target)
+}
+
+#[test]
+fn linked_tower_interchange_two_rockets_per_mount() {
+    let (w, unit, target) = linked_duel();
+    let game = Session::new(w, 2).unwrap();
+    let end = crate::interchange::mission_with_orders(game, "linkedbelt", 25, |game| {
+        let w = game.world();
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        if w.tick() == 0 {
+            let mut source = OrderSource::new(MachineId(BASE.0), game.next_sequences()[0]).unwrap();
+            assert!(
+                host.submit(source.issue(Command::Attack { unit, target }).unwrap())
+                    .unwrap()
+            );
+        }
+        if w.tick() == 5 {
+            let u = &w.units[&unit];
+            assert_eq!(u.placed_ammo(), Some((108, 110)));
+            assert_eq!(u.placed_ammo_cost(), Some(2));
+            assert!(!u.can_receive_ammo(7));
+            assert!(u.can_receive_ammo(8));
+            assert_eq!(w.primary_shots(u), Some(1));
+            let mut bad = w.clone();
+            bad.units.get_mut(&unit).unwrap().kills = 1;
+            assert!(matches!(
+                World::restore(w.land().clone(), &bad.snapshot()),
+                Err(Error::InvalidSnapshot)
+            ));
+        }
+        // The launcher checks at ticks 1, 12 and 23. At five tiles
+        // the second salvo leaves before the first reaches the target.
+        if w.tick() == 25 {
+            assert_eq!(w.projectile_trails().count(), 2);
+            assert_eq!(restored(w).units[&unit].placed_ammo(), Some((106, 110)));
+        }
+        host.seal().unwrap()
+    });
+    let w = end.world();
+    assert_eq!(w.units[&unit].placed_ammo(), Some((104, 110)));
+    assert_eq!(w.units[&target].hp(), 12000 - 4 * 40);
+}
+
+#[test]
+fn the_last_linked_volley_can_land_after_the_belt_is_empty() {
+    let (mut w, unit, target) = linked_duel();
+    w.issue(BASE, Command::Attack { unit, target }).unwrap();
+    while w.tick() < 1300 && !w.units[&unit].belt_empty() {
+        w.step().unwrap();
+    }
+    assert_eq!(w.units[&unit].placed_ammo(), Some((0, 110)));
+    assert_eq!(w.primary_shots(&w.units[&unit]), Some(55));
+    assert!(w.projectile_trails().count() >= 1);
+    assert!(!w.finished());
+    let mut copy = restored(&w);
+    for _ in 0..40 {
+        if copy.finished() {
+            break;
+        }
+        copy.step().unwrap();
+    }
+    assert_eq!(copy.projectile_trails().count(), 0);
+    assert_eq!(copy.units[&target].hp(), 12000 - 55 * 4 * 40);
+    assert_eq!(copy.winner(), None);
+    assert!(restored(&copy).finished());
+}
+
+// Hand authority to a second peer just before the last linked launch,
+// then to a third with an empty magazine and the volley still flying.
+#[test]
+fn linked_live_checkpoint() {
+    let mut w = World::new(Land::arena(), 12);
+    let unit = w
+        .spawn_profile(BASE, Pos { x: 2, y: 3 }, super::linked_fixture(), 100)
+        .unwrap();
+    w.configure_aviation(unit, None, AirWeapon::Shared).unwrap();
+    w.set_linked_guns(unit, 4).unwrap();
+    w.set_placed_belt(unit, 110).unwrap();
+    let kind = GridKind::UcsRelay;
+    let target = w
+        .spawn_grid_site(
+            ENEMY,
+            Pos { x: 6, y: 3 },
+            GridSite {
+                footprint: kind.footprint(64).unwrap(),
+                kind,
+                parent: None,
+            },
+            Combat {
+                max_hp: 8801,
+                ..Combat::STOCK
+            },
+            100,
+        )
+        .unwrap();
+    for (slot, x) in [(2, 27), (3, 29)] {
+        w.spawn_tower(
+            Player(slot),
+            Pos { x, y: 12 },
+            Combat {
+                max_hp: 3000,
+                ..combat(Effect::Traced, 20)
+            },
+            100,
+        )
+        .unwrap();
+    }
+    let mut game = Session::new(w, 4).unwrap().with_fog().unwrap();
+    let mut host = Host::new(4).unwrap();
+    let mut source = OrderSource::new(MachineId(BASE.0), game.next_sequences()[0]).unwrap();
+    assert!(
+        host.submit(source.issue(Command::Attack { unit, target }).unwrap())
+            .unwrap()
+    );
+    for (tick, left, health, paths) in [
+        (1160, 4, 481, 1),
+        (1180, 2, 321, 1),
+        (1195, 0, 161, 1),
+        (1220, 0, 1, 0),
+    ] {
+        while game.world().tick() < tick {
+            game.advance(host.seal().unwrap()).unwrap();
+        }
+        let w = game.world();
+        assert_eq!(
+            w.units[&unit].placed_ammo(),
+            Some((left, 110)),
+            "tick {tick}"
+        );
+        assert_eq!(w.units[&target].hp(), health, "tick {tick}");
+        assert_eq!(w.projectile_trails().count(), paths, "tick {tick}");
+        let save = game.save();
+        game = Session::restore(Land::arena(), &save).unwrap();
+        assert_eq!(game.save(), save);
+        if let Some(dir) = std::env::var_os("MOON_LINKED_OUTPUT") {
+            std::fs::write(
+                std::path::PathBuf::from(dir).join(format!("linked-{tick}.save")),
+                save,
+            )
+            .unwrap();
+        }
+    }
+}

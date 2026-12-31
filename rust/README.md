@@ -196,9 +196,9 @@ a moving target. Shift keeps the normal waypoint controls.
 
 You can also land manually on a clear tile within two tiles of your powered
 supply center. Keep it idle for 40 ticks to load 500 rounds. Then land
-within two tiles of a depleted defense or factory-built vehicle. Keep
+within two tiles of a depleted defense or vehicle. Keep
 both stationary for 30 ticks to transfer ammunition. A vehicle can
-hold or fire while waiting. Each barrel costs one round. A quad
+hold or fire while waiting. Each gun takes only complete volleys. A quad
 tower needs two trips from empty. The nearest eligible recipient takes
 priority over a depot. Moving away interrupts service. A power cut
 restarts loading, but a loaded courier can still deliver. Select the
@@ -212,6 +212,13 @@ not buy new couriers.
 New ED factory vehicles carry 60 rounds. UCS and LC carry 100 and
 draw from the same magazine against ground and air targets. Empty
 vehicles can still move. Select your vehicle to check its ammunition.
+
+On Mare Nectaris and Mare Vaporum, check the cost per shot on your
+starting vehicles. A twin-shot gun with 50 rounds can fire 25 times.
+An LC vehicle with four linked launchers fires two rockets per gun
+and spends eight rounds in all. Its stock is shown per gun. These maps
+lack a way to launch couriers, so budget those shots for the match.
+Weapons with automatic reloads still replenish their own ammunition.
 
 On public maps with the original artwork, **F10** also toggles trees.
 Zoom in to see them on dry, visible surface tiles. A tree disappears
@@ -449,7 +456,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 150 on every peer. Finish older saves and view older
+Use rules 151 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2926,6 +2933,11 @@ Run `python3 -I tests/live_docker.py --belt` for a four-player match
 with no installed assets. The ED tower has three rounds at tick 2,120.
 Host two spends the last one. Host three must keep the target alive
 at one HP through tick 2,430.
+
+Run `python3 -I tests/live_docker.py --linked` to pass four linked
+launchers between three hosts. At tick 1,180 each gun has two rockets
+left. At 1,195 all eight rockets are in flight. The third host resolves
+the impact and verifies the survivor has one HP at tick 1,220.
 
 Run `python3 -I tests/live_docker.py --guard` for a four-player test
 on a generated arena. Switch guard on, off and back on through two host

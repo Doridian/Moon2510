@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 150, world snapshot 150, save format 3 and TCP protocol 10 are in use.
+Rules 151, world snapshot 151, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,26 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Starting vehicle ammunition at rules 151
+
+- [The archive tests](src/deployment/tower_test/vehicles.rs) cover
+  27 vehicles, both parameter revisions and all five loadouts. They
+  restore four simultaneous flights and compare each tick through
+  impact. The two clients show the owner per-gun stocks and costs.
+- [The linked launcher tests](src/world/belt/tests.rs) check that
+  seven rounds cannot buy an eight-rocket volley. The last airborne
+  volley can delay a draw. The [live test](tests/live_docker.py)
+  switches hosts before the last launch and again during flight.
+  Mac with Linux ARM64 and emulated Linux x86-64 agreed on all
+  checkpoints, recordings and traces through tick 1,220.
+- Mac generated 491 comparison files. The [first rules 150 run](https://github.com/Doridian/Moon2510/actions/runs/52883086080)
+  lost its queued Mac job. All 483 files from each of Windows and
+  Linux matched the local Mac for that revision.
+- A four-peer Mac and Linux ARM64 Mare Nectaris match passed two host
+  changes through tick 310. Passed 1,348 headless tests, 210 installed
+  library tests, strict Clippy, 642 client tests, 23 Metal readbacks,
+  nine screenshots, 62 installed client checks and six joins.
 
 ### Takeover logistics at rules 150
 

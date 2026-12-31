@@ -235,6 +235,9 @@ def checkpoint_start(folder, container, remote, args):
     if args.guard:
         test, output = ["--test", "guard_live"], "MOON_GUARD_OUTPUT"
         name, tick = "guard-0.save", 0
+    elif args.linked:
+        test, output = ["--lib", "linked_live_checkpoint"], "MOON_LINKED_OUTPUT"
+        name, tick = "linked-1160.save", 1160
     elif args.belt:
         test, output = ["--lib", "belt_live_checkpoint"], "MOON_BELT_OUTPUT"
         name, tick = "belt-2120.save", 2120
@@ -256,6 +259,9 @@ def checkpoint_start(folder, container, remote, args):
     if args.guard:
         return Opening(options=load, guest=load, legs=((0, 1), (3, 2), (2, 1)),
                        orders=(b"guard on", b"", b"guard off", b"guard on"))
+    if args.linked:
+        return Opening(options=load, guest=load, tick=tick,
+                       legs=((0, 4), (3, 3), (2, 5)), orders=(b"",) * 12)
     return Opening(options=load, guest=load, tick=tick)
 
 
@@ -391,6 +397,8 @@ if __name__ == "__main__":
                       help="join the shared four-player repair checkpoint automatically at tick 15")
     mode.add_argument("--belt", action="store_true",
                       help="spend the last ED round between host changes and check the survivor")
+    mode.add_argument("--linked", action="store_true",
+                      help="hand off the final volley from four linked launchers in flight")
     mode.add_argument("--guard", action="store_true",
                       help="toggle idle guard across two host changes on a generated fogged arena")
     mode.add_argument("--auto-join", action="store_true",
@@ -428,7 +436,7 @@ if __name__ == "__main__":
                 opening = installed_start(Path(work), container, wd,
                                           args.factory is not None, args.towers is not None,
                                           args.solar is not None, args.courier is not None)
-            elif args.repair or args.belt or args.guard:
+            elif args.repair or args.belt or args.linked or args.guard:
                 opening = checkpoint_start(Path(work), container, remote, args)
             else:
                 opening = Opening(guest=() if args.auto_join else None)
@@ -439,6 +447,12 @@ if __name__ == "__main__":
                     if (Path(work) / f"{leg}-0.save").read_bytes() != expected:
                         raise RuntimeError(f"Unexpected idle guard checkpoint at tick {tick}")
                 print("Idle guard fired across the handoff, paused and resumed without pursuit.")
+            if args.linked:
+                for leg, tick in enumerate((1180, 1195, 1220)):
+                    expected = (Path(work) / f"linked-{tick}.save").read_bytes()
+                    if (Path(work) / f"{leg}-0.save").read_bytes() != expected:
+                        raise RuntimeError(f"Unexpected linked rocket checkpoint at tick {tick}")
+                print("Host 3 spent eight rockets. Host 2 resolved the final impact, leaving one HP.")
             if args.belt:
                 for leg, tick in enumerate((2160, 2200, 2430)):
                     if (Path(work) / f"{leg}-0.save").read_bytes() != (Path(work) / f"belt-{tick}.save").read_bytes():

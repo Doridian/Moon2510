@@ -975,9 +975,10 @@ pub(super) fn unit(
         }
         if style.show_ammo(viewer, unit.player(), size) {
             if let Some(belt) = unit.placed_ammo() {
-                // The ED heavy tower's flanks share ground and air duty,
-                // but their belts are independent of the center gun.
-                icon.magazines(Some(belt), unit.flank_ammo(), false);
+                // Linked guns fire together, so a single bar represents
+                // their common volley count. ED heavy flanks are separate.
+                let primary = ammo::volleys(belt, unit.placed_ammo_cost().unwrap_or(1));
+                icon.magazines(Some(primary), unit.flank_ammo(), false);
             } else {
                 icon.magazines(unit.ammo(), unit.anti_air_ammo(), unit.shared_anti_air());
             }

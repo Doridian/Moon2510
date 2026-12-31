@@ -2,13 +2,30 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 150. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 151. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Starting vehicle ammunition at rules 151
+
+The [C++ weapon](../src/weapon.cpp#L1658-L1676) spends the configured
+round count when it fires. Rust now charges that cost per mount on
+27 more public placements. The 15 on Mare Nectaris and 12 on Mare
+Vaporum cover five supported combinations of hull and weapon across
+both parameter versions. The other 13 armed vehicles in the public archive survey
+use self-replenishing magazines. A depot alone cannot dispatch an
+aircraft. Neither map has a working courier production chain.
+
+Rust synchronizes identical launchers on a single path and resolves
+armor separately per round. A linked group can destroy at most one
+unit per volley. Deliveries require enough cargo for all barrels to
+fire together. The archive roster binds the presence and capacity of
+these magazines. A standalone generic profile can also represent a
+custom unit without one. Campaign and builder rules are unchanged.
 
 ## Takeover routing at rules 150
 
@@ -2946,7 +2963,7 @@ exception for duplicate integral LC mounts.
 | --- | --- | --- |
 | Mounted weapons in [vehicle.cpp](../src/vehicle.cpp#L1020-L1037) | C++ can fire several compatible guns. Rust selects the first supported ground gun and shares it for air if possible, otherwise the first supported AA gun. Matching beams and point rockets can fire together in generic placements. Mixed mounts remain open. | Equip two cannons and a child launcher. Save after one fires and inspect each reload and magazine. |
 | Unarmed hulls in [deployment.rs](src/deployment.rs) | **Corrected in rules 40.** C++ needs an installed weapon. Imported Rust trucks and ships with empty loadouts now stay unarmed after a save. Only synthetic arena vehicles and generic factory products keep the random gun. | Run `empty_placement_moves_and_delivers_ore_without_gaining_a_gun` and `only_arena_units_roll_damage_even_with_otherwise_identical_stats`. Check the cargo order survives and only the arena shooter advances the RNG. |
-| First shot and supply in [weapon.cpp](../src/weapon.cpp#L1658-L1676) | C++ initializes loading and requests external ammunition. Rust starts ready, tracks self-refilling magazines and assumes external supplies are available except on the ED7 and ED10 defenders described above. | Compare first-hit ticks for a new reinforcement and an initial unit. Fire a 100-round EDWAA1 without resupply and check the 26th four-round volley. |
+| First shot and supply in [weapon.cpp](../src/weapon.cpp#L1658-L1676) | C++ initializes loading and requests external ammunition. Rust starts ready and tracks self-refilling magazines. External supplies are finite on supported public placements and factory launches and on the ED7 and ED10 defenders described above. | Compare first-hit ticks for a new reinforcement and an initial unit. Fire a 100-round EDWAA1 without resupply and check the 26th four-round volley. |
 | Impact in [weapon.cpp](../src/weapon.cpp#L1314-L1351) and [unitbase.cpp](../src/unitbase.cpp#L647-L676) | C++ can check intervening units, heat and electronics. Rust splits electric and thermal beams into pulses. Other direct hits resolve immediately. Armed ground vehicles can lose electronics. Surface beams and ordinary kind 4 shots check units and terrain. Mesh heights and other shutdown targets remain open. | Place a friendly unit in a straight shot's path. Separately try an electronics-only hit on an unshielded vehicle. |
 | Armor per projectile | **Corrected in rules 39.** The earlier Rust combined hit gave EDWAA1 75 damage against 25% armor. Four hits now deal 72. Each gun still starts one reload. | Run `installed_anti_air_damage_uses_per_projectile_rounding` and `aviation_interchange`. The latter saves between takeoff and the next burst. |
 | Dry terrain in [vehicleway.cpp](../src/vehicleway.cpp) | Rust uses one dry speed and separate shallow and deep water timings. C++ can vary speed or block passage by terrain class. | Cross adjacent dry classes with different costs, including one with zero speed. Compare the route and arrival tick. |
