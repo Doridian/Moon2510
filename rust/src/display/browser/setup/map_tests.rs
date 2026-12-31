@@ -61,7 +61,12 @@ fn installed_skirmish_map_list_discards_or_confirms_the_focused_map() -> Result<
     assert!(count > 1);
     let opening = selected(&menu.opts, &dir).to_owned();
     let save = menu.game.save();
+    assert_eq!(menu.scroll(1), None);
     press(&mut menu, KeyM);
+    for rows in [1000, -1000, 1] {
+        assert!(menu.apply(menu.scroll(rows).unwrap()).is_none());
+        assert_eq!(menu.game.save(), save);
+    }
     press(&mut menu, ArrowDown);
     assert!(menu.maps.is_some());
     press(&mut menu, Escape);

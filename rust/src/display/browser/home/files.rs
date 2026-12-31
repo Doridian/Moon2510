@@ -10,7 +10,7 @@ use std::{
     cmp::Ordering,
     fs,
     path::{Path, PathBuf},
-    time::SystemTime,
+    time::{Duration, Instant, SystemTime},
 };
 
 const ROWS: usize = 8;
@@ -24,6 +24,7 @@ pub(super) struct Files {
     sort: Sort,
     selected: usize,
     unavailable: bool,
+    previous: Option<(usize, Instant, [f32; 2])>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -168,6 +169,7 @@ impl Files {
             sort: Sort::Newest,
             selected: 0,
             unavailable: false,
+            previous: None,
         };
         files.reorder();
         files
@@ -190,6 +192,13 @@ impl Files {
     fn visible(&self) -> std::ops::Range<usize> {
         let start = self.selected / ROWS * ROWS;
         start..(start + ROWS).min(self.order.len())
+    }
+
+    pub(super) fn scroll(&self, rows: isize) -> Option<Input> {
+        let last = self.order.len().checked_sub(1)?;
+        Some(Input::Select(
+            self.selected.saturating_add_signed(rows).min(last),
+        ))
     }
 
     pub(super) fn key(&self, key: KeyCode) -> Option<Input> {
@@ -262,6 +271,32 @@ impl Files {
             .into_iter()
             .find(|(rect, _, _)| inside(*rect, logical))
             .and_then(|(_, _, input)| input)
+    }
+
+    pub(super) fn cancel_press(&mut self) {
+        self.previous = None;
+    }
+
+    // Only a second click on the same visible file can open it. A page
+    // control also selects an index but must never count as a row click.
+    pub(super) fn press(&mut self, c: &Canvas, point: [f32; 2], now: Instant) -> Option<Input> {
+        let previous = self.previous.take();
+        let input = self.click(c, point)?;
+        if let Input::Select(i) = input
+            && inside(row(c, i), point)
+        {
+            let entry = *self.order.get(i)?;
+            if let Some((last, when, [x, y])) = previous
+                && self.selected == i
+                && last == entry
+                && now.saturating_duration_since(when) <= Duration::from_millis(400)
+                && (point[0] - x).abs().max((point[1] - y).abs()) < 5.
+            {
+                return Some(Input::Open);
+            }
+            self.previous = Some((entry, now, point));
+        }
+        Some(input)
     }
 
     pub(super) fn apply(&mut self, input: Input) -> Option<PathBuf> {
@@ -503,6 +538,38 @@ mod tests {
     }
 
     #[test]
+    fn a_double_click_opens_only_the_same_row_without_intervening_navigation() {
+        let c = Canvas::new(1920, 1080);
+        let mut files = Files::new(
+            (0..ROWS + 1)
+                .map(|i| Entry {
+                    path: PathBuf::from(format!("{i}.save")),
+                    kind: Filter::Saves,
+                    modified: None,
+                    bytes: 0,
+                })
+                .collect(),
+        );
+        let at = center(row(&c, 0));
+        let now = crate::display::presentation_time();
+        let select = Some(Input::Select(0));
+        assert_eq!(files.press(&c, at, now), select);
+        let late = now + Duration::from_millis(401);
+        assert_eq!(files.press(&c, at, late), select);
+        files.cancel_press();
+        assert_eq!(files.press(&c, at, late), select);
+        assert_eq!(files.press(&c, [at[0] + 12., at[1]], late), select);
+        assert_eq!(files.press(&c, at, late), select);
+        assert_eq!(
+            files.press(&c, at, late + Duration::from_millis(100)),
+            Some(Input::Open)
+        );
+        let next = center(files.controls(&c)[1].0);
+        assert_eq!(files.press(&c, next, late), Some(Input::Select(ROWS)));
+        assert!(files.previous.is_none());
+    }
+
+    #[test]
     fn last_page_only_selects_visible_rows() {
         let mut files = Files::new(
             (0..ROWS + 2)
@@ -529,5 +596,11 @@ mod tests {
         );
         assert_eq!(files.click(&c, center(row(&c, 2))), None);
         assert_eq!(files.key(PageUp), Some(Input::Select(0)));
+        assert_eq!(files.apply(files.scroll(100).unwrap()), None);
+        assert_eq!(files.selected, ROWS + 1);
+        assert_eq!(files.apply(files.scroll(-100).unwrap()), None);
+        assert_eq!(files.selected, 0);
+        files.apply(Input::Filter(Filter::Saves));
+        assert_eq!(files.scroll(1), None);
     }
 }

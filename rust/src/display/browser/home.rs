@@ -173,6 +173,14 @@ impl Picker for Home {
             setup.hover(c, cursor);
         }
     }
+    fn scroll(&self, rows: isize) -> Option<Input> {
+        match &self.screen {
+            Screen::Files(files) => files.scroll(rows).map(Input::Files),
+            Screen::Setup(setup) => setup.scroll(rows).map(Input::Setup),
+            Screen::Mission(menu) => menu.scroll(rows).map(Input::Mission),
+            _ => None,
+        }
+    }
     fn clipboard(&self, key: KeyCode) -> Option<Input> {
         let Screen::Setup(setup) = &self.screen else {
             return None;
@@ -279,6 +287,20 @@ impl Picker for Home {
                 }
                 _ => None,
             },
+        }
+    }
+
+    fn press(&mut self, c: &Canvas, point: [f32; 2]) -> Option<Input> {
+        if let Screen::Files(files) = &mut self.screen {
+            return files
+                .press(c, point.map(|x| x / c.scale), super::presentation_time())
+                .map(Input::Files);
+        }
+        self.click(c, point)
+    }
+    fn cancel_press(&mut self) {
+        if let Screen::Files(files) = &mut self.screen {
+            files.cancel_press();
         }
     }
 

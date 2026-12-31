@@ -549,6 +549,25 @@ impl Picker for Setup {
     type Input = Action;
     const QUIT: Action = Action::Quit;
 
+    fn scroll(&self, rows: isize) -> Option<Action> {
+        if self.network.is_some()
+            || self.fetch.is_some()
+            || self.waiting.is_some()
+            || self.seats.is_some()
+            || self.draft.is_some()
+        {
+            return None;
+        }
+        let input = maps::Input::Scroll(rows);
+        if self.maps.is_some() {
+            Some(Action::Maps(input))
+        } else if self.products.is_some() {
+            Some(Action::Products(input))
+        } else {
+            None
+        }
+    }
+
     fn clipboard(&self, key: KeyCode) -> Option<Action> {
         if let Some(waiting) = &self.waiting {
             return (key == KeyCode::KeyC && waiting.invite().is_some())

@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## List navigation and dock hints at rules 153
+
+Double-clicking a Resume row opens the file as in [the C++ dialog](../src/savedialog.cpp#L237).
+Rust requires the same row within 400 ms and less than five logical pixels
+of motion. Wheel input moves the highlight without wrapping or confirming.
+Keyboard arrows still wrap in the map list. Rust uses its own text for
+[bar controls](../src/panels.cpp#L506), including Step and Latest.
+
 ## Host invites and input corrections at rules 153
 
 The [C++ lobby](../port/net/pages.cpp) offers a session invite. Rust

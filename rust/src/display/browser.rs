@@ -6,6 +6,7 @@ pub(crate) use home::{check_menu, home_menu};
 mod research;
 mod setup;
 mod waiting;
+mod wheel;
 use super::scene::{GOLD, INK, MUTED, PAPER, minimap};
 use super::*;
 use crate::{
@@ -892,7 +893,14 @@ trait Picker {
     type Input: PartialEq;
     const QUIT: Self::Input;
     fn configure(&self, _app: &mut App) {}
+    fn press(&mut self, c: &Canvas, cursor: [f32; 2]) -> Option<Self::Input> {
+        self.click(c, cursor)
+    }
+    fn cancel_press(&mut self) {}
     fn hover(&mut self, _c: &Canvas, _cursor: [f32; 2]) {}
+    fn scroll(&self, _rows: isize) -> Option<Self::Input> {
+        None
+    }
     fn clipboard(&self, _key: KeyCode) -> Option<Self::Input> {
         None
     }
@@ -922,6 +930,15 @@ impl Picker for Menu {
 
     fn draw(&self, c: &mut Canvas) {
         self.draw(c);
+    }
+    fn scroll(&self, rows: isize) -> Option<Action> {
+        if self.research.is_some() || self.factory.is_some() {
+            return None;
+        }
+        let last = self.rows.len().checked_sub(1)?;
+        Some(Action::Select(
+            self.selected.saturating_add_signed(rows).min(last),
+        ))
     }
     fn key(&self, key: KeyCode) -> Option<Action> {
         self.key(key)
@@ -964,6 +981,7 @@ impl Picker for Menu {
 }
 
 struct Browser<P> {
+    wheel: wheel::Wheel,
     modifier: bool,
     skin: Option<Arc<interface::Interface>>,
     menu: P,
@@ -1020,7 +1038,34 @@ impl<P: Picker> Browser<P> {
         let size = window.inner_size();
         update_cursor(&event, size, &mut self.cursor, &mut self.cursor_size);
         let canvas = || Canvas::new(size.width, size.height);
+        if matches!(
+            event,
+            WindowEvent::MouseInput { .. }
+                | WindowEvent::KeyboardInput { .. }
+                | WindowEvent::Focused(false)
+                | WindowEvent::CursorLeft { .. }
+                | WindowEvent::Resized(_)
+                | WindowEvent::ScaleFactorChanged { .. }
+        ) {
+            self.wheel = Default::default();
+        }
+        if !matches!(
+            event,
+            WindowEvent::MouseInput {
+                button: MouseButton::Left,
+                ..
+            } | WindowEvent::CursorMoved { .. }
+                | WindowEvent::RedrawRequested
+        ) {
+            self.menu.cancel_press();
+        }
         let action = match event {
+            WindowEvent::MouseWheel { delta, phase, .. } if self.cursor_size.is_some() => {
+                let Some(rows) = self.wheel.rows(delta, phase, canvas().scale) else {
+                    return Ok(());
+                };
+                self.menu.scroll(rows)
+            }
             WindowEvent::CloseRequested => Some(P::QUIT),
             WindowEvent::Resized(size) => {
                 gpu.resize(size);
@@ -1056,7 +1101,7 @@ impl<P: Picker> Browser<P> {
                 button: MouseButton::Left,
                 state: ElementState::Pressed,
                 ..
-            } if self.cursor_size.is_some() => self.menu.click(&canvas(), self.cursor),
+            } if self.cursor_size.is_some() => self.menu.press(&canvas(), self.cursor),
             WindowEvent::KeyboardInput {
                 event,
                 is_synthetic,
@@ -1182,6 +1227,7 @@ fn open_picker(
     skin: Option<Arc<interface::Interface>>,
 ) -> Result<Option<Match>> {
     let mut browser = Browser {
+        wheel: Default::default(),
         skin,
         menu,
         cursor: NO_CURSOR,

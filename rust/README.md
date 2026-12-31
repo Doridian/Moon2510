@@ -75,6 +75,10 @@ directory. The last saved profile loads first. Up to eight names of 1–24
 ASCII letters, digits, spaces, underscores or hyphens are supported.
 Local names have no effect on peer identity or the simulation.
 
+Use the mouse wheel or trackpad to browse maps, factory designs,
+missions and files in Resume. Scrolling stops at the ends and leaves
+the highlighted item unconfirmed.
+
 In setup, **M** opens the map list. Hover or move the highlight to inspect
 dimensions, climate, start count, usable slots and total ore. Enter or
 click chooses the map. Escape leaves the setup unchanged. In a local
@@ -109,7 +113,7 @@ keeps the previous opening.
 
 **Resume** lists Rust skirmish saves (`.save`), recovery files (`.resume`)
 and recordings (`.rec`) in the working directory. Tab cycles filters and
-S sorts by time, name or size. Enter opens the selected file. Filtering
+S sorts by time, name or size. Enter or a double-click opens a file. Filtering
 and sorting read only directory metadata. F8 quicksaves and named saves
 can suggest the player slot. For Save As, use up to 32 ASCII letters,
 digits, spaces, hyphens or underscores. Repeated saves keep separate
@@ -163,7 +167,7 @@ pointer or edge scrolling. With sound support, adjust effects in 10%
 steps. Escape returns to the match menu. Use Settings on Home for
 changes you want to keep in a player profile.
 
-Hover a command for its shortcut or effect. Disabled purchases show
+Hover a command or bottom bar control for its shortcut or effect. Disabled purchases show
 the reason and ignore clicks. A factory shows progress on the current
 job, the queue and pending changes. A builder shows the site, price or
 refund. The compass covers its patch of terrain and blocks orders there. A single owned unit with a loaded model has a 3D portrait. Its

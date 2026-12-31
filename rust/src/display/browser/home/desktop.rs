@@ -201,6 +201,7 @@ fn hidden(events: &ActiveEventLoop, dir: String) -> Result<(Browser<Home>, Arc<W
     let window = Arc::new(events.create_window(attributes)?);
     let renderer = gpu::Gpu::new(window.clone(), None, None)?;
     let mut browser = Browser {
+        wheel: Default::default(),
         modifier: false,
         skin: None,
         menu,
@@ -229,6 +230,34 @@ fn round_trip(events: &ActiveEventLoop, dir: String) -> Result<()> {
         return Err("missing skirmish setup".into());
     };
     let opening = setup.preview_save();
+    let show = browser
+        .menu
+        .key(KeyCode::KeyM)
+        .ok_or("missing map action")?;
+    if browser.menu.apply(show).is_some() || browser.menu.scroll(1).is_none() {
+        return Err("expected a scrollable map list".into());
+    }
+    let device_id = winit::event::DeviceId::dummy();
+    browser.input(
+        events,
+        WindowEvent::CursorMoved {
+            device_id,
+            position: winit::dpi::PhysicalPosition::new(16., 16.),
+        },
+    )?;
+    browser.input(
+        events,
+        WindowEvent::MouseWheel {
+            device_id,
+            delta: MouseScrollDelta::LineDelta(0., -1.),
+            phase: winit::event::TouchPhase::Moved,
+        },
+    )?;
+    page(&mut browser)?;
+    let cancel = browser.menu.key(Escape).ok_or("missing map cancel")?;
+    if browser.menu.apply(cancel).is_some() || browser.menu.scroll(1).is_some() {
+        return Err("map list did not close".into());
+    }
     let start = browser.menu.key(Enter).ok_or("missing launch action")?;
     let ready = browser.menu.apply(start).ok_or("cannot start local game")?;
     if ready.state.game.save() != opening {

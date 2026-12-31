@@ -18,6 +18,7 @@ const ACCEPT: [f32; 4] = [776., 637., 384., 64.];
 pub(in crate::display::browser) enum Input {
     Open,
     Step(bool),
+    Scroll(isize),
     Page(bool),
     End(bool),
     Select(usize),
@@ -135,6 +136,12 @@ impl<T> List<T> {
         let count = self.entries.len();
         match input {
             Input::Open | Input::Cancel => {}
+            Input::Scroll(rows) => {
+                self.cursor = self
+                    .cursor
+                    .saturating_add_signed(rows)
+                    .min(count.saturating_sub(1))
+            }
             Input::Step(next) => {
                 self.cursor = (self.cursor + if next { 1 } else { count - 1 }) % count
             }

@@ -79,6 +79,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Menu scrolling, Resume and bottom bar at rules 153
+
+The browser handles mouse wheels and scaled pixel gestures. Only the
+highlight moves. A second click on the same Resume row can now open
+it. Test the [input accumulation](src/display/browser/wheel.rs) and
+[bar hints](src/display/interface/strip_hints.rs) before moving controls.
+macOS ran 792 sound-enabled client tests, six targeted installed checks
+and strict Clippy. The installed desktop navigation and 12 targeted
+tests passed on Linux ARM64 Xvfb. The local desktop check now cancels
+a map selection after a wheel event and checks the unchanged opening.
+
 ### Two-window network check at rules 153
 
 Use `menu --check-network "$WD"` to run the [desktop host and guest](src/display/browser/home/desktop/network.rs)

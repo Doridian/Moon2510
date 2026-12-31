@@ -69,6 +69,11 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [x] **Name a local save and recall groups by mouse.** [Save As](src/display/interface/save.rs)
   accepts keyboard labels and preserves existing files. The [group strip](src/display/interface/groups.rs)
   exposes all ten slots and keeps vacant slots available as shortcuts.
+- [x] **Browse lists by wheel or trackpad.** The [desktop check](src/display/browser/home/desktop.rs)
+  scrolls the map list, cancels and compares the launched game to the
+  original preview. Resume also supports double-clicking a row.
+- [x] **Explain the bottom bar.** [Hover hints](src/display/interface/strip_hints.rs)
+  follow the current map, panel, speed and replay controls.
 - [x] **Change view and audio in play.** [Options](src/display/interface/options.rs)
   returns to the match menu and keeps the previous pause state. Verify
   the same shortcuts in the game and inside the menu.

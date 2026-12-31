@@ -30,6 +30,7 @@ pub(super) enum Leave {
 }
 mod selection;
 mod skin;
+mod strip_hints;
 #[cfg(test)]
 mod tests;
 mod watch;
@@ -200,6 +201,10 @@ fn step_rect(c: &Canvas) -> [f32; 4] {
     [c.w - 82., c.h - 30., 78., 28.]
 }
 
+fn timer_rect(c: &Canvas) -> [f32; 4] {
+    [338., c.h - 30., 124., 28.]
+}
+
 impl App {
     pub(super) fn configure_dock(&self, c: &mut Canvas) {
         if c.no_hud || self.dock.diagnostic {
@@ -244,7 +249,7 @@ impl App {
         let world = self.visible_world(state);
         let t = world.tick() / u64::from(super::TICKS_PER_SECOND);
         let timer = format!("{:02}:{:02}:{:02}", t / 3600, t / 60 % 60, t % 60);
-        label(c, [338., y, 124., 28.], &timer, TEXT);
+        label(c, timer_rect(c), &timer, TEXT);
         if !self.displayed_finished(state) {
             if state.peer.is_none() {
                 for (i, (speed, title)) in [
@@ -372,7 +377,7 @@ impl App {
         };
         self.panels(c, state, mouse, grid);
         self.draw_group_strip(c, state, mouse);
-        self.strip(c, state, mouse);
+        let strip_hit = self.strip(c, state, mouse);
         let world = self.visible_world(state);
         let (bank, power) = light::resource_rows(world, state.player, grid);
         let info = self.notice.as_deref().unwrap_or(&bank);
@@ -409,6 +414,8 @@ impl App {
         }
         if self.dock.menu {
             self.menu(c, cursor);
+        } else if let Some(hint) = self.strip_hint(c, state, mouse, strip_hit) {
+            strip_hints::draw(c, mouse, hint);
         } else if self.dock.panel
             && self.save_dialog.is_none()
             && self.options.is_none()

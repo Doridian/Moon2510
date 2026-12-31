@@ -188,6 +188,11 @@ fn installed_builder_products_confirm_or_discard_a_slot_assignment() -> Result<(
     };
 
     open_list(&mut menu);
+    for (delta, index) in [(10000, alternatives.len()), (-10000, 0)] {
+        assert!(menu.apply(menu.scroll(delta).unwrap()).is_none());
+        assert_eq!(menu.products.as_ref().unwrap().cursor, index);
+        assert_eq!(menu.game.save(), opening);
+    }
     press(&mut menu, ArrowDown);
     assert_eq!(menu.products.as_ref().unwrap().cursor, 1);
     let selected = menu.products.as_ref().unwrap().entries[1].name.clone();
