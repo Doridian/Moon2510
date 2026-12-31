@@ -137,6 +137,7 @@ textarea { display: block; width: 100%; resize: none; background: var(--raised);
         <span class="space"></span>
         <span id="frames"><button id="play">Play<kbd>K</kbd></button><input id="frame" type="range" min="0" step="1" aria-label="Frame"><span id="frame_of"></span></span>
         <button id="state">Intact<kbd>X</kbd></button>
+        <button id="hideGround" title="Hide the alignment plane in all views">Hide ground<kbd>H</kbd></button>
         <button id="wires">Wires<kbd>W</kbd></button>
         <button id="plain" title="Without the pictures on it. Red: a face seen from behind, which the game doesn't draw">Plain<kbd>P</kbd></button>
         <button id="mirror" title="Marks what has nothing opposite it">Mirror check<kbd>M</kbd></button>
@@ -182,6 +183,16 @@ let slide_at = .5, panes = [], open_pin = null, verdicts = [], after_note = null
 // --- the lists -------------------------------------------------------------------------
 
 const round = item => String(item.round ?? 1);
+const query = new URLSearchParams(location.search);
+const selectedRound = query.get("round");
+const selectedItems = new Set((query.get("items") || "").split(",").filter(Boolean));
+const filtered = Boolean(selectedRound || selectedItems.size);
+async function loadList() {
+    const list = await (await fetch("/list")).json();
+    if (selectedRound) list.items = list.items.filter(item => round(item) === selectedRound);
+    if (selectedItems.size) list.items = list.items.filter(item => selectedItems.has(item.id));
+    return list;
+}
 const versions = item => item.versions ?? [{ id: "1", label: "New" }];
 const first_version = item => (versions(item).find(v => !v.old) ?? versions(item)[0]).id;
 const verdict = item => data.decisions[item.id]?.[round(item)];
@@ -323,8 +334,9 @@ async function refresh() {
     if (!now || waiting.size || open_pin || document.hidden || document.activeElement === $("note")) return;
     const before = changes;
     let fresh;
-    try { fresh = await (await fetch("/list")).json(); } catch { return; }
+    try { fresh = await loadList(); } catch { return; }
     if (!now || before !== changes || open_pin || document.activeElement === $("note")) return;
+    if (filtered && !fresh.items.length) { location.reload(); return; }
     if (seen_as(fresh) === known) {     // the same pictures: at most something was said in another window
         const same = JSON.stringify([fresh.decisions, fresh.feedback]) === spoken;
         spoken = JSON.stringify([fresh.decisions, fresh.feedback]);
@@ -345,7 +357,7 @@ function take(fresh) {
     spoken = JSON.stringify([fresh.decisions, fresh.feedback]);
     data = fresh;
     const group = $("group").value, all = [...new Set(data.items.map(i => i.group))];
-    $("group").replaceChildren(new Option("All groups", ""), ...all.map(g => new Option(g, g)));
+    $("group").replaceChildren(new Option(selectedRound ? "Round " + selectedRound + " · All groups" : "All groups", ""), ...all.map(g => new Option(g, g)));
     $("group").value = all.includes(group) ? group : "";
 }
 
@@ -510,7 +522,7 @@ function reset_model(all) {
 }
 function set_frame(frame) { Models.set.frame = frame; ask_draw(); }
 function show_switches() {
-    for (const id of ["wires", "plain", "mirror", "night"]) $(id).setAttribute("aria-pressed", Models.set[id]);
+    for (const id of ["hideGround", "wires", "plain", "mirror", "night"]) $(id).setAttribute("aria-pressed", Models.set[id]);
     $("play").setAttribute("aria-pressed", Models.set.playing);
     $("state").firstChild.textContent = STATES[Models.set.state];
     $("state").setAttribute("aria-pressed", Models.set.state > 0);
@@ -676,7 +688,7 @@ function listen(pane) {
         if (from.moved !== true && Math.hypot(x - from.x, y - from.y) > 4) { from.moved = true; box.classList.add("moving"); }
         if (from.moved === true && solid()) {
             if (from.pans) pan(from.camera, x - from.x, y - from.y);
-            else look_from(from.camera.turn - (x - from.x) * .4, Math.min(Math.max(from.camera.tilt + (y - from.y) * .3, -20), 90));
+            else look_from(from.camera.turn - (x - from.x) * .4, Math.min(Math.max(from.camera.tilt + (y - from.y) * .3, Models.set.hideGround ? -90 : -20), 90));
         } else if (from.moved === true) look(zoom, from.across - (x - from.x) / pane.scale, from.down - (y - from.y) / pane.scale);
     };
     box.onpointerup = event => {
@@ -729,6 +741,12 @@ function put_pin(pane, x, y) {
 }
 const removed = new Map();              // the highest number taken away: it isn't given again
 
+function pin_camera(pin) {
+    Object.assign(Models.camera, pin.camera);
+    Models.set.hideGround = pin.hideGround ?? (pin.camera.tilt < 0 || pin.place[2] < 0);
+    show_switches();
+}
+
 function write_pin(number) {
     const pin = said(now).pins?.[number];
     if (!pin) return;
@@ -737,8 +755,8 @@ function write_pin(number) {
     const seen = panes.some(p => p.layers.some((l, i) => l.id === pin.version && !(mode === "swap" && p.names && !i !== original_shown)));
     if (!seen) { if (mode === "swap" && pin.version === "original") original_shown = true; else { if (pin.version !== "original") version = pin.version; original_shown = false; } show_versions(); build(); }
     if (pin.camera) {                   // seen again as it was when the pin was put there
-        Object.assign(Models.camera, pin.camera); Models.set.state = pin.state; Models.set.playing = false; set_frame(pin.frame);
-        show_switches(); show_writing({ number, pin });
+        Models.set.state = pin.state; Models.set.playing = false; pin_camera(pin); set_frame(pin.frame);
+        show_writing({ number, pin });
         return;
     }
     // Out of sight: the picture goes there
@@ -880,7 +898,7 @@ function show_said() {
         button.onclick = () => {
             const other = now.views.find(v => v.id === pin.view);
             if (other && other !== view) choose_view(other);
-            if (pin.camera) { Object.assign(Models.camera, pin.camera); ask_draw(); } else look(Math.max(zoom, 2.5), (pin.x - pin.size[0] / 2) / pin.size[1], pin.y / pin.size[1]);
+            if (pin.camera) { pin_camera(pin); ask_draw(); } else look(Math.max(zoom, 2.5), (pin.x - pin.size[0] / 2) / pin.size[1], pin.y / pin.size[1]);
         };
         line.append(button); list.append(line);
     }
@@ -978,6 +996,7 @@ async function done() {
     while ((waiting.size || sending) && $("wrong").hidden) await new Promise(go => setTimeout(go, 50));
     await Promise.race([pin_pictures, new Promise(go => setTimeout(go, 5000))]);
     if (waiting.size || sending || refused !== before) return;      // it's said on the page what's wrong
+    if (filtered) { location.assign("/"); return; }
     const of = what => data.items.filter(i => verdict(i)?.what === what).length, open = data.items.filter(i => !verdict(i)).length;
     let said = `${of("good")} good, ${of("change")} to change` + (open ? `, ${open} still open` : "");
     try {
@@ -997,7 +1016,7 @@ const keep_original = () => { const old = versions(now).find(v => v.old); if (ol
 const buttons = { sound_play: play_sound, repeat: toggle_repeat, seam: from_the_end, blind: toggle_blind, only: () => decide("good", version), original: keep_original,
                   good: () => decide("good"), change: () => decide("change"), undo: () => { if (!$("undo").disabled) undo(); }, previous: () => step(-1), next: () => step(1),
                   done, finish: done, beside: () => choose_mode("beside"), swap, slide: () => { if (!$("slide").disabled) choose_mode("slide"); }, whole: () => { if (solid()) { reset_model(); return; } zoom = 1; across = 0; down = .5; place(); },
-                  above: () => look_from(Math.round(Models.camera.turn / 90) * 90, TILTS.above), turn: next_side, level, play, wires: () => flip("wires"), plain: () => flip("plain"),
+                  above: () => look_from(Math.round(Models.camera.turn / 90) * 90, TILTS.above), turn: next_side, level, play, hideGround: () => flip("hideGround"), wires: () => flip("wires"), plain: () => flip("plain"),
                   mirror: () => flip("mirror"), night: () => flip("night"), state: () => { Models.set.state = (Models.set.state + 1) % 4; show_switches(); ask_draw(); },
                   last: () => { if ($("last").hidden) return; const on = !last_shown; choose_mode("beside"); last_shown = on; build(); } };
 for (const id in buttons) $(id).onclick = event => { event.currentTarget.blur(); buttons[id](); };
@@ -1032,7 +1051,7 @@ document.addEventListener("keydown", event => {
     const keys = sound() ? { ...both, ArrowLeft: () => step_version(-1), ArrowRight: () => step_version(1), " ": play_sound, r: toggle_repeat, s: from_the_end, b: toggle_blind,
                              Enter: buttons.only, o: keep_original, a: buttons.change, f: both.n, t: () => use_it(version) }
                  : { ...both, ArrowLeft: () => step_view(-1), ArrowRight: () => step_view(1), " ": swap, b: buttons.beside, s: buttons.slide, l: buttons.last, 0: buttons.whole, Escape: buttons.whole,
-                   ...(solid() ? { t: buttons.above, r: next_side, e: level, k: play, x: buttons.state, w: buttons.wires, p: buttons.plain, m: buttons.mirror, d: buttons.night } : {}) };
+                   ...(solid() ? { t: buttons.above, r: next_side, e: level, k: play, x: buttons.state, h: buttons.hideGround, w: buttons.wires, p: buttons.plain, m: buttons.mirror, d: buttons.night } : {}) };
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key, one = /^[1-9]$/.test(key) && heard_as(now)[key - 1];
     if (one) { if (versions(now).length > 1) choose_version(one.id); }
     else if (keys[key] && !(event.repeat && !key.startsWith("Arrow"))) keys[key]();
@@ -1041,7 +1060,8 @@ document.addEventListener("keydown", event => {
 });
 
 (async () => {
-    take(await (await fetch("/list")).json());
+    take(await loadList());
+    if (filtered) $("done").title = "Save and return to all rounds";
     Models.start();
     if (data.items.length) choose(sorted()[0]); else $("left").textContent = "Nothing here yet";
 })();

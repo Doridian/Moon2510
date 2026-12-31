@@ -5,7 +5,7 @@
                                 meshes, the pictures with no side over N (1024), and for each texture that
                                 the game hasn't got a small .tex, which is drawn until its picture has been
                                 unpacked. tools/port.py link does it too. Only what has changed is made again
-  models.py check               each mesh parsed and written back the same, its textures there, the pictures
+  models.py check [--pack DIR]  each mesh parsed and written back the same, its textures there, the pictures
                                 sizes that can be halved, nothing unused; and, with the game here (make
                                 import), no file is the game's, and what the simulation reads and what moves
                                 is as in the game's mesh of that name (make models-check; -v: how much of
@@ -67,16 +67,16 @@ def tool() -> Path:
     return pictures.compiled(SOURCES, ())
 
 
-def noted() -> dict[str, str]:
+def noted(path: Path = NOTED) -> dict[str, str]:
     """What textures.tsv says of a texture, by its name in small letters: "game", or its flags."""
-    lines = NOTED.read_text().splitlines() if NOTED.exists() else []
+    lines = path.read_text().splitlines() if path.exists() else []
     return {name.lower(): what for name, what, *_ in (line.split("\t") for line in lines if line and not line.startswith("#"))}
 
 
-def of_textures() -> dict[str, list[Path]]:
+def of_textures(directory: Path = TEXTURES) -> dict[str, list[Path]]:
     """The pictures of each texture, by its name, its images in their order."""
     found: dict[str, list[Path]] = defaultdict(list)
-    for file in sorted(TEXTURES.glob("*.png")):
+    for file in sorted(directory.glob("*.png")):
         numbered = NUMBERED.fullmatch(file.stem)
         found[numbered[1] if numbered else file.stem].append(file)
     return found
@@ -174,26 +174,31 @@ def in_the_game() -> tuple[dict[str, bytes], set[str]] | None:
     if not wd.installed():
         return None
     meshes = {Path(path.replace("\\", "/")).stem.lower(): data for _, path, data in wd.files(".msh")}
-    return meshes, {Path(path.replace("\\", "/")).stem.lower() for _, path, _ in wd.files(".tex")}
+    # The game constructs the player banners at run time (src/screendraw.cpp).
+    return meshes, {"banner"} | {Path(path.replace("\\", "/")).stem.lower() for _, path, _ in wd.files(".tex")}
 
 
-def sums(meshes: dict[str, bytes]) -> str:
+def sums(meshes: dict[str, bytes], directory: Path = MESHES) -> str:
     """The game's own of the names here, as sha1sum writes them."""
     return "".join(f"{hashlib.sha1(meshes[f.stem.lower()]).hexdigest()}  {f.name}\n"
-                   for f in sorted(MESHES.glob("*.msh")) if f.stem.lower() in meshes)
+                   for f in sorted(directory.glob("*.msh")) if f.stem.lower() in meshes)
 
 
-def check(verbose: bool) -> int:
+def check(verbose: bool, pack: Path = MODELS) -> int:
+    meshes, textures, notes, hashes = pack / "meshes", pack / "Textures", pack / "textures.tsv", pack / "game.sha1"
+    if not meshes.is_dir() or not textures.is_dir():
+        print(f"{pack}: expected meshes and Textures directories")
+        return 1
     wrong: list[str] = []
-    said, ours, used = noted(), {name.lower(): files for name, files in of_textures().items()}, set[str]()
+    said, ours, used = noted(notes), {name.lower(): files for name, files in of_textures(textures).items()}, set[str]()
     known, the_games = guard.known_hashes(), in_the_game()
-    for file in sorted(f for f in MODELS.rglob("*") if f.is_file()):
-        if file not in (NOTED, SUMS) and file.suffix != {MESHES: ".msh", TEXTURES: ".png"}.get(file.parent):
-            wrong.append(f"{file.relative_to(MODELS)}: only meshes/NAME.msh, Textures/NAME.png, textures.tsv and game.sha1 belong here")
+    for file in sorted(f for f in pack.rglob("*") if f.is_file()):
+        if file not in (notes, hashes) and file.suffix != {meshes: ".msh", textures: ".png"}.get(file.parent):
+            wrong.append(f"{file.relative_to(pack)}: only meshes/NAME.msh, Textures/NAME.png, textures.tsv and game.sha1 belong here")
         elif hashlib.sha1(file.read_bytes()).hexdigest() in known:
-            wrong.append(f"{file.relative_to(MODELS)}: a file of the game")
-    for file in sorted(MESHES.glob("*.msh")):
-        name = file.relative_to(MODELS)
+            wrong.append(f"{file.relative_to(pack)}: a file of the game")
+    for file in sorted(meshes.glob("*.msh")):
+        name = file.relative_to(pack)
         try:
             data = file.read_bytes()
             mesh = msh.parse(data, str(name))
@@ -228,12 +233,12 @@ def check(verbose: bool) -> int:
             if any(s < 8 or s > LARGEST or s & s - 1 for s in sides):
                 wrong.append(f"Textures/{file.name}: {sides[0]} by {sides[1]}; expected powers of two from 8 to {LARGEST}")
     if the_games:
-        if not SUMS.exists() or SUMS.read_text() != sums(the_games[0]):
+        if not hashes.exists() or hashes.read_text() != sums(the_games[0], meshes):
             wrong.append("game.sha1: doesn't fit the meshes here: tools/models.py sums writes it")
         wrong += [f"textures.tsv: the game has no texture {t}" for t, what in said.items() if what == "game" and t not in the_games[1]]
         wrong += [f"Textures/{files[0].name}: the game has a texture of this name, and textures.tsv doesn't say so"
                   for t, files in ours.items() if t in the_games[1] and said.get(t) != "game"]
-    print("\n".join(wrong + [f"models: {len(list(MESHES.glob('*.msh')))} meshes, {sum(map(len, ours.values()))} pictures, {len(wrong)} things wrong"
+    print("\n".join(wrong + [f"models: {len(list(meshes.glob('*.msh')))} meshes, {sum(map(len, ours.values()))} pictures, {len(wrong)} things wrong"
                              + ("" if the_games else "; without the game, so not compared with its own")]))
     return bool(wrong)
 
@@ -243,10 +248,18 @@ def main() -> int:
     ap.add_argument("command", choices=["make", "check", "sums"])
     ap.add_argument("--most", type=int, default=MOST)
     ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument("--pack", type=Path, help="check a local pack instead of art/models")
+    ap.add_argument("--root", type=Path, help="check against a game directory containing WDFiles")
     args = ap.parse_args()
+    if (args.pack or args.root) and args.command != "check":
+        ap.error("--pack and --root apply only to check")
+    if args.root:
+        game.ORIG = args.root.resolve()
+        if not wd.installed():
+            ap.error(f"no archives under {game.ORIG}")
     try:
         if args.command == "check":
-            return check(args.verbose)
+            return check(args.verbose, args.pack or MODELS)
         if args.command == "sums":
             if not (the_games := in_the_game()):
                 raise pictures.Failed("the game isn't here (make import)")

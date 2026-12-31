@@ -22,6 +22,7 @@ from urllib.parse import quote
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import msh  # noqa: E402
 import review as page_review  # noqa: E402
+import tex  # noqa: E402
 
 
 def png(width: int, height: int) -> bytes:
@@ -45,6 +46,8 @@ def models(made: Path) -> None:
     review.models.game.root = made / "nowhere"      # (as where the game isn't)
     (folder / "meshes").mkdir(parents=True)
     (folder / "meshes/thing.msh").write_bytes(mesh("Paint"))
+    paint = tex.Image(tex.IMAGE | tex.WIDTH | tex.HEIGHT, tex.RGBA8888, 4, 4, data=bytes(64))
+    (folder / "paint.tex").write_bytes(tex.Texture(tex.COUNTS[1], (1, 2, 1), [paint, paint]).pack())
     for n in range(4):
         (folder / f"PAINT_{n:03}.png").write_bytes(png(4 + n, 4))
     (folder / "other.png").write_bytes(png(4, 4))
@@ -57,8 +60,9 @@ def models(made: Path) -> None:
     [view] = one["views"]
     name = view["new"]["1"]
     assert one["id"] == "THING-model" and view["kind"] == "model" and "original" not in view and review.stamp(name)
-    assert {p.name for p in (review.at / name).parent.iterdir()} == {"thing.msh", *(f"PAINT_{n:03}.png" for n in range(4))}
+    assert {p.name for p in (review.at / name).parent.iterdir()} == {"thing.msh", "paint.tex", *(f"PAINT_{n:03}.png" for n in range(4))}
     shown = json.loads(review.models.everything(name) or b"")
+    assert shown["textures"]["paint"]["states"] == 2
     corners = struct.unpack("<24f", base64.b64decode(shown["nodes"][0]["corners"]))
     assert shown["nodes"][0]["texture"] == "paint" and corners[8:16] == (1, 0, 0, 0, 0, 1, 1, 0)
     assert review.models.image(name, "paint", 2) == png(6, 4) and review.models.image(name, "paint", 9) is None and review.models.image(name, "other", 0) is None
@@ -67,6 +71,8 @@ def models(made: Path) -> None:
            "camera": {"turn": 45, "tilt": 44.4, "zoom": 1, "x": 0, "y": 0, "z": 0}, "text": "a hole"}
     asked = {"item": "THING-model", "round": 1, "number": 1}
     assert review.write({**asked, "pin": pin}) is None
+    assert review.write({**asked, "pin": {**pin, "hideGround": True}}) is None
+    assert review.read(review.written)["THING-model"]["1"]["pins"]["1"]["hideGround"] is True
     for wrong in ({"place": [1, 2]}, {"camera": {"turn": 45}}, {"camera": None}, {"node": "0"}, {"local": [1, 2, float("nan")]}, {"texture": None}):
         assert review.write({**asked, "pin": {**pin, **wrong}}), wrong
     picture = b"\xff\xd8\xff made up"

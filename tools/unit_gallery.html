@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>ED · Unit remasters</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1116;color:#e7ecef;font:15px system-ui}
+main{max-width:1660px;margin:auto;padding:22px 3%}
+header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,footer{justify-content:space-between}
+header{margin-bottom:16px}h1{font-size:24px;margin:0;letter-spacing:-.75px}small,output{color:#b4beaf;font:13px monospace}
+button,input{font:inherit;color:inherit;background:#1b232a;border:1px solid #37434a;border-radius:6px;padding:8px 13px;cursor:pointer}
+button[aria-pressed=true]{color:#11171a;background:#e4be73;border-color:#e4be73}
+button:disabled{opacity:.33}
+a{color:#e4be73}
+button:hover{border-color:#e4be73}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(269px,100%),1fr));gap:14px;margin-top:18px}
+section button{padding:0;overflow:hidden;background:#151a21;text-align:left;font:14px monospace}
+section img{width:100%;display:block;aspect-ratio:24/13}
+section footer{padding:10px 13px}
+dialog{width:100%;max-width:1540px;background:#10151a;color:inherit;border:1px solid #394149;border-radius:10px}
+dialog::backdrop{background:#06090de8}
+dialog img{width:100%;max-height:calc(100dvh - 209px);object-fit:contain;display:block;margin:14px 0;background:#151a21;border-radius:8px}
+@media(max-width:650px){main,dialog{padding:10px}
+dialog img{max-height:none}
+button,input{font-size:13px;padding:7px}}
+</style>
+<main>
+<header><h1>ED &nbsp;·&nbsp; Unit remasters</h1><nav><input id="query" type="search" placeholder="Find a model" aria-label="Model name"><a href="http://127.0.0.1:2513/" target="_blank" rel="noopener">Inspect in 3D ↗</a></nav></header>
+<nav id="tabs"></nav><section id="grid"></section>
+</main>
+<dialog id="detail">
+<header><h1 id="label"></h1><nav><button id="back" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button><button id="close">Close</button></nav></header>
+<nav><button data-id="compare">Original vs rebuild</button><button data-id="ref">Original</button><button data-id="new">Rebuild</button><button data-id="new-damage">Damage</button><output id="stat"></output></nav>
+<a id="zoom" target="_blank"><img id="result" alt="Model views"></a>
+<footer><small id="caption"></small><a href="http://127.0.0.1:2513/" target="_blank" rel="noopener">Inspect in 3D ↗</a></footer></dialog>
+<script>
+const all=ITEM_DATA;
+const study=new Set(PAINT_STUDY);
+const revisions=new Set(REVIEW_IDS);
+if(study.size){
+ document.querySelector('main h1').textContent='ED · Selected paint';
+ document.querySelector('main header a').href=revisions.size?'http://127.0.0.1:2516/':'http://127.0.0.1:2515/';
+}
+const el=id=>document.getElementById(id), detail=el('detail'),buttons=[...document.querySelectorAll('[data-id]')];
+let group='',mode='compare',index=0,list=[];
+function filter(){
+ const query=el('query').value.trim().toUpperCase();
+ list=all.filter(([name,role])=>(!group||role===group)&&name.includes(query));
+ el('grid').replaceChildren();
+ if(!list.length)el('grid').textContent='No matching models';
+ for(const [i,[name,role,a,b]] of list.entries()){
+  const btn=document.createElement('button');
+  btn.innerHTML='<img loading="lazy" alt="" src="'+name+'.png"><footer>'+name+'<small>'+b+' v</small></footer>';
+  btn.onclick=()=>show(i);el('grid').append(btn);
+ }
+ for(const b of el('tabs').children)b.setAttribute('aria-pressed',b.value===group)
+}
+for(const [role,title] of Object.entries({'':'All',assembly:'Assembled',hull:'Hulls',weapon:'Weapons',equipment:'Equipment',wreck:'Wrecks'})){
+ const n=all.filter(x=>!role||x[1]===role).length;
+ if(!n)continue;
+ const b=document.createElement('button');b.value=role;b.textContent=title+' · '+n;b.onclick=()=>{group=role;filter()};el('tabs').append(b);
+}
+function show(i){
+ index=(i+list.length)%list.length;
+ const [name,role,a,b]=list[index],wreck=role==='wreck';
+ if(wreck&&mode==='new-damage')mode='new';
+ buttons.forEach(t=>{t.disabled=wreck&&t.dataset.id==='new-damage';t.setAttribute('aria-pressed',t.dataset.id===mode)});
+ el('label').textContent=name.replace('+',' + ');
+ const parts=name.split('+'), revised=parts.filter(n=>revisions.has(n)), painted=parts.filter(n=>study.has(n));
+ const review=revised.length?'http://127.0.0.1:2516/':painted.length?'http://127.0.0.1:2515/':'http://127.0.0.1:2513/';
+ const targets=revised.length?revised:painted.length?painted:parts;
+ const link=detail.querySelector('footer a');
+ link.href=review+'?items='+targets.join(',');
+ link.textContent=parts.length===1?'Inspect in 3D ↗':targets.length===1?'Inspect '+targets[0]+' in 3D ↗':'Inspect parts in 3D ↗';
+ const src=name+'-'+mode+'.png';
+ el('result').src=src;
+ el('zoom').href=src;
+ el('stat').textContent=a+' → '+b+' vertices  ·  '+(b/a).toFixed(2)+'×';
+ el('caption').textContent=mode==='compare'?'Original on the left, rebuild on the right. Click for full resolution.':'Side and overhead, front and rear, then two oblique views.';
+ if(!detail.open)detail.showModal();
+}
+buttons.forEach(b=>b.onclick=()=>{mode=b.dataset.id;show(index)});
+el('query').oninput=filter;el('close').onclick=()=>detail.close();el('back').onclick=()=>show(index-1);el('next').onclick=()=>show(index+1);
+document.onkeydown=e=>{if(detail.open&&['ArrowRight','ArrowLeft'].includes(e.key))show(index+(e.key==='ArrowRight'?1:-1))};
+filter()
+</script></html>
