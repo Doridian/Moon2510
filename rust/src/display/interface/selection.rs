@@ -53,16 +53,6 @@ fn name(world: &World, u: &Unit) -> &'static str {
     }
 }
 
-fn power(world: &World, id: UnitId, powered: bool) -> &'static str {
-    if world.can_switch_power(id) && !world.power_enabled(id) {
-        "SWITCHED OFF"
-    } else if powered {
-        "POWERED"
-    } else {
-        "NO POWER"
-    }
-}
-
 fn ammo(u: &Unit) -> String {
     if let Some((left, capacity)) = u.placed_ammo() {
         if let Some((n, cap)) = u.flank_ammo() {
@@ -129,7 +119,37 @@ impl App {
         }
     }
 
+    // Resolve switches against the displayed grid. A switch on another
+    // site can change this building's supply without changing its setting.
+    fn dock_power(&self, world: &World, u: &Unit, work_change: bool) -> (String, bool) {
+        let id = u.id();
+        let supply = self.planned_supply(world, u);
+        let toggle = self.pending_power(id);
+        let mut status = match (toggle, supply) {
+            (Some(false), _) => "POWER OFF",
+            (_, None) => "POWER ORDER UNAVAILABLE",
+            (Some(true), Some(false)) => "ON / NO SUPPLY",
+            (Some(true), Some(true)) => "POWER ON",
+            (None, Some(_)) if world.can_switch_power(id) && !world.power_enabled(id) => {
+                "SWITCHED OFF"
+            }
+            (None, Some(true)) => "POWERED",
+            (None, Some(false)) => "NO POWER",
+        }
+        .to_owned();
+        if work_change
+            || toggle.is_some()
+            || !self.inputs.is_empty() && supply != Some(world.powered(id))
+        {
+            status.insert_str(0, "PLAN  ");
+        }
+        (status, supply == Some(true))
+    }
+
     fn dock_details(&self, state: &Match, u: &Unit) -> Details {
+        if u.player() != state.player {
+            return Details::plain(Default::default());
+        }
         let world = self.visible_world(state);
         let id = u.id();
         let viewer = state.player;
@@ -171,7 +191,7 @@ impl App {
             ]);
         }
         if u.building().is_some() {
-            task = power(world, id, world.powered(id)).into();
+            task = self.dock_power(world, u, false).0;
             if !terminal::unarmed(u) {
                 task.push_str("  AUTO FIRE");
             }
@@ -487,6 +507,7 @@ mod tests {
         app.camera.layer = moon2510::mission::Layer::Surface;
         app.selected = [other].into();
         assert_eq!(draw(&app, &mut c, hit), None);
+        assert!(details(&app, other).iter().all(String::is_empty));
     }
 
     #[test]

@@ -191,8 +191,8 @@ with markers hidden. O by itself still switches power on a selected site.
 
 Hover over the credits on the bottom bar to compare the displayed
 balance with the amount available after pending purchases, refunds
-and gifts. Power totals reflect the displayed tick. A factory's **PLAN**
-line previews the effects of unsent switches, including its power supply.
+and gifts. Power totals reflect the displayed tick. The selected site's
+**PLAN** line previews the effects of unsent switches on its power supply.
 
 Hover a command or bottom bar control for its shortcut or effect. Disabled purchases show
 the reason and ignore left clicks. Right-click a production button to

@@ -79,6 +79,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Power labels outside factories at rules 153
+
+[Selection details](src/display/interface/selection.rs) now use the
+same owner-only switch preview for the plant and its consumers.
+Verify the power button, supply and Auto state, then undo a shutdown
+and a restart before submission. Thirty-seven focused tests and
+strict Clippy passed on macOS.
+
 ### Order markers and long projected paths at rules 153
 
 [Order display](src/display/scene/order_display.rs) supports selection

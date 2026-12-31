@@ -1,8 +1,6 @@
 //! Draw the queue after local input, retaining only the work that survives
 //! those orders. Never advance a timer or anticipate an automatic purchase.
-use super::{
-    App, Canvas, Command, GOLD, INK, MUTED, Match, TEXT, Unit, World, label, power, scene,
-};
+use super::{App, Canvas, Command, GOLD, INK, MUTED, Match, TEXT, Unit, World, label, scene};
 use moon2510::world::{Building, QUEUE_LIMIT};
 
 pub(super) struct Details {
@@ -103,16 +101,8 @@ impl App {
         let paused = self.planned_production_pause(world, owner);
         let repeating = world.repeat_production(id);
         let repeat = plan.repeat.unwrap_or(repeating);
-        let supply = self.planned_supply(world, u);
-        let toggle = self.pending_power(id);
-        let mut status = match (toggle, supply) {
-            (Some(false), _) => "POWER OFF",
-            (_, None) => "POWER ORDER UNAVAILABLE",
-            (Some(true), Some(false)) => "ON / NO SUPPLY",
-            (Some(true), Some(true)) => "POWER ON",
-            (None, Some(powered)) => power(world, id, powered),
-        }
-        .to_owned();
+        let work_change = paused != world.production_paused(owner) || repeat != repeating;
+        let (mut status, supplied) = self.dock_power(world, u, work_change);
         if paused {
             status.push_str("  PAUSED");
         } else if world.production_paused(owner) {
@@ -122,14 +112,6 @@ impl App {
             status.push_str("  REPEAT");
         } else if repeating {
             status.push_str("  AUTO OFF");
-        }
-        let grid_change = !self.inputs.is_empty() && supply != Some(world.powered(id));
-        if toggle.is_some()
-            || grid_change
-            || paused != world.production_paused(owner)
-            || repeat != repeating
-        {
-            status.insert_str(0, "PLAN  ");
         }
         let retained = queued > 0 && !plan.lost_head && !plan.next_head;
         let done = if retained {
@@ -185,7 +167,7 @@ impl App {
             progress: Some(Progress {
                 done,
                 ticks,
-                held: paused || supply != Some(true) || (retained && left == 0),
+                held: paused || !supplied || (retained && left == 0),
             }),
         })
     }
@@ -307,17 +289,21 @@ mod tests {
         // is still displayed. A switch must not reveal later progress.
         app.key(KeyB)?;
         app.submit()?;
+        assert_eq!(read(&app, plant).lines[0], "POWERED");
         check(&app, "POWERED", false, 1);
         flip_plant(&mut app)?;
+        assert_eq!(read(&app, plant).lines[0], "PLAN  POWER OFF");
         check(&app, "PLAN  NO POWER", true, 1);
         assert!(app.key(KeyB).is_err());
         app.key(Backspace)?;
+        assert_eq!(read(&app, plant).lines[0], "POWERED");
         check(&app, "POWERED", false, 1);
         app.show_frame(TICKS_PER_TURN);
         flip_plant(&mut app)?;
         app.submit()?;
         app.show_frame(TICKS_PER_TURN);
         let saved = app.state.as_ref().unwrap().game.save();
+        assert_eq!(read(&app, plant).lines[0], "SWITCHED OFF");
         check(&app, "NO POWER", true, 5);
         app.key(KeyO)?;
         check(&app, "PLAN  POWER OFF", true, 5);
@@ -326,10 +312,13 @@ mod tests {
         app.key(Backspace)?;
         app.key(Backspace)?;
         flip_plant(&mut app)?;
+        assert_eq!(read(&app, plant).lines[0], "PLAN  POWER ON");
         check(&app, "PLAN  POWERED", false, 5);
         app.key(KeyB)?;
         app.key(Backspace)?;
+        assert_eq!(read(&app, plant).lines[0], "PLAN  POWER ON");
         app.key(Backspace)?;
+        assert_eq!(read(&app, plant).lines[0], "SWITCHED OFF");
         check(&app, "NO POWER", true, 5);
         assert!(app.inputs.is_empty());
         assert_eq!(saved, app.state.as_ref().unwrap().game.save());
