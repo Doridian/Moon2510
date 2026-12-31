@@ -79,6 +79,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Find a vehicle or building at rules 153
+
+The [roster](src/display/interface/selection/roster.rs) is part of the
+installed skirmish menu. It pages through owned units on the displayed
+layer. N and Shift+N cycle vehicles outside the viewport as well.
+Choosing a row centers once and preserves queued commands and undo.
+Tests cover 23 vehicles, a factory, enemy exclusion, wraparound,
+layer changes, spectator exclusion and four viewport shapes. Local
+checks passed for 21 focused tests, two installed cases and strict
+Clippy across all features and targets.
+
 ### Compare designs and exercise both seats at rules 153
 
 An idle mixed builder factory now offers Default and Alt in fixed

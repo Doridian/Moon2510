@@ -1,4 +1,5 @@
 //! Owner-only details for the displayed tick. Group buttons follow stable unit order.
+pub(super) mod roster;
 mod stats;
 mod work;
 use super::{Action, GOLD, TEXT, button, frame, inside, label};
@@ -117,6 +118,17 @@ fn action(u: &Unit, order: Option<Command>) -> String {
 }
 
 impl App {
+    fn selection_title(&self, world: &World, u: &Unit) -> &str {
+        if world.factory_choice(u.player()).is_some()
+            && u.building().is_none()
+            && !terminal::unarmed(u)
+        {
+            self.product_label(world.alternate_vehicle(u.id()))
+        } else {
+            name(world, u)
+        }
+    }
+
     fn dock_details(&self, state: &Match, u: &Unit) -> Details {
         let world = self.visible_world(state);
         let id = u.id();
@@ -315,14 +327,7 @@ impl App {
             [u] => {
                 let (reserved, hit) = self.dock_portrait(c, state, u, [x, y, w, h], cursor);
                 let (x, w) = (x + reserved, w - reserved);
-                let title = if world.factory_choice(state.player).is_some()
-                    && u.building().is_none()
-                    && !terminal::unarmed(u)
-                {
-                    self.product_label(world.alternate_vehicle(u.id()))
-                } else {
-                    name(world, u)
-                };
+                let title = self.selection_title(world, u);
                 label(
                     c,
                     [x + 6., y + 2., w * 0.55 - 6., 24.],

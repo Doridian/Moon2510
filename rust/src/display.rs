@@ -1082,6 +1082,10 @@ impl App {
             return Ok(());
         }
         if self.dock.menu {
+            if key == KeyCode::KeyN && self.selection_frame().is_some() {
+                self.close_menu();
+                return self.next_vehicle();
+            }
             if key == KeyCode::KeyO {
                 self.open_options();
                 return Ok(());
@@ -1373,6 +1377,7 @@ impl App {
             KeyCode::KeyA => self.begin_advance(Advance::AttackMove)?,
             KeyCode::KeyQ => self.begin_advance(Advance::Patrol)?,
             KeyCode::KeyI => self.next_idle()?,
+            KeyCode::KeyN => self.next_vehicle()?,
             KeyCode::KeyJ => self.toggle_idle_guard()?,
             KeyCode::KeyO => self.toggle_power()?,
             KeyCode::KeyY => self.toggle_sale()?,

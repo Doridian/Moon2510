@@ -497,6 +497,8 @@ display effects and stay out of saves and tick checksums.
 | Control | Action |
 | --- | --- |
 | Left click | Select one of your vehicles or buildings |
+| Menu → Vehicles or Buildings | Browse your units on this layer, including those outside the viewport. Click a row to select and center. |
+| N or Shift+N | Select and center on the next or previous vehicle on the current layer, including busy vehicles |
 | Double click your vehicle | Select your matching vehicles in view on this layer in a manual skirmish. Hold Shift to add them. |
 | Drag with the left button | Select your vehicles in a rectangle |
 | Shift and left click or drag | Toggle a vehicle or add vehicles to the selection |

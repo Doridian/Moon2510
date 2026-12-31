@@ -69,6 +69,9 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [x] **Name a local save and recall groups by mouse.** [Save As](src/display/interface/save.rs)
   accepts keyboard labels and preserves existing files. The [group strip](src/display/interface/groups.rs)
   exposes all ten slots and keeps vacant slots available as shortcuts.
+- [x] **Find units beyond the viewport.** [Menu tabs](src/display/interface/selection/roster.rs)
+  show owned vehicles and buildings by layer. Check health, positions,
+  paging, centering and cancel with pending orders.
 - [x] **Compare saved factory designs.** Hover Default or Alt on an idle
   mixed factory. Only the unlocked alternative accepts the switch.
 - [x] **Review a finished replay.** From Home, dismiss the report,

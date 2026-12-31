@@ -90,6 +90,7 @@ pub(super) struct Dock {
     pub system_cursor: bool,
     pub portrait_stats: bool,
     resume: bool,
+    roster: selection::roster::Page,
 }
 
 impl Default for Dock {
@@ -104,6 +105,7 @@ impl Default for Dock {
             system_cursor: false,
             portrait_stats: false,
             resume: false,
+            roster: Default::default(),
         }
     }
 }
@@ -458,6 +460,7 @@ impl App {
         if self.dock.menu {
             self.menu(c, cursor);
             self.filter_menu(c, cursor);
+            self.roster_menu(c, cursor);
         } else if let Some(hint) = self.strip_hint(c, state, mouse, strip_hit) {
             strip_hints::draw(c, mouse, hint);
         } else if self.dock.panel
@@ -488,6 +491,12 @@ impl App {
         which: MouseButton,
     ) -> Result<bool> {
         if self.dock.menu {
+            if which == MouseButton::Left
+                && let Some(action) = self.roster_menu(c, cursor)
+            {
+                self.roster_action(action)?;
+                return Ok(true);
+            }
             if which == MouseButton::Left
                 && let Some(key) = self.filter_menu(c, cursor)
             {

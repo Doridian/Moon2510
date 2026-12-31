@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Browsing owned units at rules 153
+
+The [C++ panel tabs](../src/gamekeys.cpp#L1103) have Rust counterparts
+in the installed skirmish menu. Rust lists ten owned units at a time
+on the current layer, ordered by ID. Selecting one centers at the
+displayed tick. N and Shift+N cycle forward and back from the current
+selection. [C++](../src/gamekeys.cpp#L535) keeps a separate index per
+level. Rust I and Shift+I remain the shortcuts for idle vehicles.
+
 ## Comparing factory designs at rules 153
 
 The Rust factory dock offers the two saved products in a mixed builder
