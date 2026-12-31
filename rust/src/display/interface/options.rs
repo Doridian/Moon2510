@@ -10,6 +10,7 @@ enum Setting {
     Models,
     Map,
     Panel,
+    Orders,
     Tips,
     Cursor,
     Edge,
@@ -23,6 +24,7 @@ const ROWS: &[Setting] = &[
     Setting::Models,
     Setting::Map,
     Setting::Panel,
+    Setting::Orders,
     Setting::Tips,
     Setting::Cursor,
     Setting::Edge,
@@ -87,6 +89,7 @@ impl App {
             ),
             Setting::Map => ("Minimap", toggle(self.dock.map)),
             Setting::Panel => ("Selection panel", toggle(self.dock.panel)),
+            Setting::Orders => ("Order markers", self.order_display.label()),
             Setting::Tips => ("Command hints", toggle(!self.dock.no_tips)),
             Setting::Cursor => (
                 "Pointer",
@@ -199,6 +202,7 @@ impl App {
             Setting::Models => self.key(KeyCode::F10)?,
             Setting::Map => self.dock.map = !self.dock.map,
             Setting::Panel => self.dock.panel = !self.dock.panel,
+            Setting::Orders => self.order_display.cycle(_forward),
             Setting::Tips => self.dock.no_tips = !self.dock.no_tips,
             Setting::Cursor => self.dock.system_cursor = !self.dock.system_cursor,
             Setting::Edge => self.edge.enabled = !self.edge.enabled,
@@ -328,6 +332,7 @@ mod tests {
             assert_eq!(app.options, Some(0));
             for setting in [
                 Setting::Panel,
+                Setting::Orders,
                 Setting::Tips,
                 Setting::Cursor,
                 Setting::Edge,
@@ -336,6 +341,7 @@ mod tests {
                 assert_eq!(app.options, Some(index(setting)));
             }
             assert!(!app.dock.panel && app.dock.no_tips);
+            assert_eq!(app.order_display, crate::display::scene::OrderDisplay::All);
             assert!(app.dock.system_cursor && app.edge.enabled);
             app.notice = Some("Device unavailable\n".repeat(16));
             app.draw_options(&mut c, [0., 0.]);

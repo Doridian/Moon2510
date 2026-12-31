@@ -42,6 +42,8 @@ mod map_orders;
 pub(super) mod minimap;
 mod navigation;
 pub(super) mod orbit;
+mod order_display;
+pub(super) use order_display::OrderDisplay;
 mod ore;
 mod projection;
 mod reach;
@@ -1387,18 +1389,18 @@ impl View {
                 }
                 _ => (self.center(to), self.size),
             };
-            let (dx, dy) = (x - a, y - b);
-            let distance = dx.hypot(dy);
             // Skirmish vehicles can choose among several factories. Keep
             // their deposit highlighted without predicting a return path.
-            if (!returning || unit.is_carrier()) && distance > self.size {
-                let at = |d: f32| [a + d * dx / distance, b + d * dy / distance];
-                let mut d = self.size * 0.5;
-                let end = distance - d;
-                while d < end {
-                    c.line(at(d), at((d + 6.).min(end)), 1.8, color);
-                    d += 11.;
-                }
+            if !returning || unit.is_carrier() {
+                order_display::dashed_order(c, [a, b], [x, y], self.size * 0.5, color);
+            }
+            let margin = size.max(self.size).max(12.) + 2.;
+            if x < -margin
+                || x > c.w + margin
+                || y < c.board_top() - margin
+                || y > c.board_bottom() + margin
+            {
+                continue;
             }
             match order {
                 Command::AttackMove { .. } => {
@@ -2057,12 +2059,7 @@ impl super::App {
         {
             view.weapon_reach(c, world, player, unit);
         }
-        let orders = visible_orders(
-            world,
-            player,
-            self.selected.iter().copied(),
-            &self.displayed_inputs(world),
-        );
+        let orders = self.order_markers(world, player);
         for at in world.gates() {
             let pos = view.center(at);
             if view.intersects(c, pos)
@@ -2350,7 +2347,9 @@ impl super::App {
                     );
                 }
             }
-            blocked_shots = view.orders(c, world, &orders, &stacks);
+            if self.order_display != OrderDisplay::Off {
+                blocked_shots = view.orders(c, world, &orders, &stacks);
+            }
             if let Some(mode) = self.advance
                 && let Some(to) = hover_tile
             {
@@ -2533,7 +2532,9 @@ impl super::App {
             }
             map.draw(c, world, player, &view, &stacks, &self.selected);
             if state.game.objective() == crate::Objective::None {
-                map.orders(c, world, player, view.layer, &orders);
+                if self.order_display != OrderDisplay::Off {
+                    map.orders(c, world, player, view.layer, &orders);
+                }
                 if let Some((at, age)) = self.headings.combat(world, player, view.layer) {
                     map.combat(c, at, age);
                 }

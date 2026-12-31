@@ -18,6 +18,25 @@ impl App {
         key: KeyCode,
         size: PhysicalSize<u32>,
     ) -> Result<()> {
+        // Handle this only on the keyboard. Holding Ctrl while clicking
+        // a power button must still dispatch the ordinary O action.
+        if self.assign_group
+            && key == KeyCode::KeyO
+            && !self.dock.menu
+            && !self.help_open
+            && !self.bookmarks.open
+            && !self.viewing_results()
+            && self.options.is_none()
+            && self.save_dialog.is_none()
+            && self.rescue.is_none()
+        {
+            self.order_display.cycle(!self.shift);
+            self.notice = Some(format!(
+                "ORDERS   {}",
+                self.order_display.label().to_uppercase()
+            ));
+            return Ok(());
+        }
         if self.assign_group
             && FILTERS.iter().any(|&(k, _)| k == key)
             && !self.help_open

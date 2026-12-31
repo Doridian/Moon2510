@@ -79,6 +79,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Order markers and long projected paths at rules 153
+
+[Order display](src/display/scene/order_display.rs) supports selection
+plus pending orders, all owned units or no markers. Ctrl+O cycles the
+same setting as Match Options. Off-screen dashes previously generated
+vertices along the entire line even at maximum perspective zoom. On a
+256-tile fixture the new test requires zero vertices for an off-screen
+order and fewer than 1,000 for a full-width crossing. Forty-four focused
+tests and strict Clippy passed locally. The GPU comparison remains in CI.
+
 ### Editing a factory queue during launch at rules 153
 
 Reproduced a spurious 100-credit refund and incorrect Auto toggle by

@@ -103,6 +103,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   refund. Test a remote plant shutdown and restart before advancing.
 - [x] **Explain the bottom bar.** [Hover hints](src/display/interface/strip_hints.rs)
   follow the current map, panel, speed and replay controls.
+- [x] **Change order markers.** Cycle Ctrl+O and use the options row.
+  Check a deselected route and a factory flag, both under fog, on the
+  tactical map and minimap. Check a long route at maximum zoom.
 - [x] **Revisit visible combat.** Check F3, then Shift+F3 through three
   distinct alerts. Verify that a tile lost to fog stays off the list
   when the scout returns.

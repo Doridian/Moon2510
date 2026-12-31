@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Showing orders at rules 153
+
+[C++](../src/marks.cpp#L1269) has distinct switches for order visibility
+and showing all orders. Rust combines these into a single match setting.
+The default includes pending gestures after deselection. All shows the
+viewer's units on this layer and filters enemy targets through fog. Off
+hides markers on the board and minimap, leaving unit details available.
+
 ## Reviewing combat at rules 153
 
 [C++](../src/gamekeys.cpp#L419) cycles the player's three recent event

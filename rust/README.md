@@ -178,10 +178,16 @@ opens the available save, help and camera actions. Opening it pauses a
 running offline match. Escape closes the menu and restores play.
 
 Choose **Options** or press **O** while the menu is open. Use the arrow
-keys or mouse to switch camera, models, map, selection panel, hints,
+keys or mouse to switch camera, models, map, selection panel, order markers, hints,
 pointer or edge scrolling. With sound support, adjust effects in 10%
 steps. Escape returns to the match menu. Use Settings on Home for
 changes you want to keep in a player profile.
+
+Under **Order markers**, choose **Selection + pending**, **All owned
+units** or **Off**. During play press Ctrl+O (Command+O on macOS) to
+cycle forward. Hold Shift as well to reverse direction. The tactical
+map and minimap use the same setting. Order details remain available
+with markers hidden. O by itself still switches power on a selected site.
 
 Hover over the credits on the bottom bar to compare the displayed
 balance with the amount available after pending purchases, refunds

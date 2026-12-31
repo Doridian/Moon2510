@@ -194,6 +194,7 @@ struct App {
     terrain: Option<Arc<terrain::Terrain>>,
     model: Option<Arc<models::Models>>,
     symbols_only: bool,
+    order_display: scene::OrderDisplay,
     replay_hud_hidden: bool,
     factory_keys: BTreeMap<scene::FactoryLabel, String>,
     #[cfg(feature = "sound")]
@@ -296,6 +297,7 @@ impl App {
             terrain: None,
             model: None,
             symbols_only: false,
+            order_display: scene::OrderDisplay::Selection,
             replay_hud_hidden: false,
             factory_keys: BTreeMap::new(),
             #[cfg(feature = "sound")]
