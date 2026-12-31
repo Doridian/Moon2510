@@ -82,7 +82,10 @@ impl Choice {
         } else {
             scene::MUTED
         };
-        label(c, rect, &self.label, color);
+        // The recessed frame has wider side rails than an active button.
+        // Keep the entire cell available for hover and right-click refunds.
+        let [x, y, w, h] = rect;
+        label(c, [x + 9., y, w - 18., h], &self.label, color);
         false
     }
 }
@@ -576,6 +579,43 @@ mod tests {
     use moon2510::{skirmish, world::Player};
 
     const AREA: [f32; 4] = [10., 40., 464., 144.];
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_blocked_commands_clear_the_recessed_border() -> Result<()> {
+        let data = crate::archive(std::env::var("MOON_WD")?)?;
+        let rect = Grid::cell(AREA, 2);
+        let [left, top, width, _] = rect;
+        for scheme in ["EDsolid", "UCSsolid", "LC"] {
+            let skin = crate::display::interface::Interface::load(&data, scheme)?.into();
+            for (w, h) in [(600, 370), (1280, 800), (2400, 1480)] {
+                let mut c = Canvas::new(w, h);
+                c.attach_interface(&skin);
+                frame(&mut c, 35, 0, rect);
+                let start = c.vertices.len();
+                for (key, text) in [(KeyX, "X CANCEL ONE"), (KeyR, "R SHOW RALLY")] {
+                    c.vertices.clear();
+                    let choice = Choice {
+                        key,
+                        label: text.into(),
+                        pressed: false,
+                        blocked: Some("Unavailable".into()),
+                        refund: None,
+                    };
+                    assert!(!choice.draw(&mut c, rect, [left + 1., top + 1.]));
+                    assert!(c.vertices.len() > start);
+                    for v in &c.vertices[start..] {
+                        let x = (v.pos[0] + 1.) * 0.5 * c.w;
+                        assert!(
+                            (left + 8. ..=left + width - 8.).contains(&x),
+                            "{scheme} {text} at {x}"
+                        );
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
 
     fn hit(app: &App, at: [f32; 2]) -> Option<KeyCode> {
         app.dock_commands(

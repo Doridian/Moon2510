@@ -105,6 +105,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   without a result can still offer Review and Leave.
 - [x] **Filter vehicles in view.** [Selection controls](src/display/interface/filters.rs)
   can center once or select by mobility or armament. Shift adds matches.
+- [x] **Keep disabled labels inside the frame.** Check Cancel One and
+  Show Rally against all three installed schemes at three scales. The
+  full button still accepts hover and eligible right-click refunds.
 - [x] **Refund by product.** Right-click a paid product with a refund hint.
   Mixed factories keep courier and vehicle cancellations separate.
 - [x] **Inspect every selected vehicle.** For groups over 24, use Prev and

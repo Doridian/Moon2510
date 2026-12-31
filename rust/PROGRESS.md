@@ -101,6 +101,18 @@ work, independent of the percentage of tests passing.
    map, camera and selection in each client. Keep visuals local and
    preserve the same simulation outputs with graphics disabled.
 
+### Recessed command labels at rules 153
+
+An offscreen Metal capture on Aegean Sea showed the Cancel One and
+Show Rally labels crossing the frame rails. Text now has a nine-unit
+horizontal inset. Hover and refund checks still use the full cell.
+The [installed command test](src/display/interface/commands.rs) measures
+the text vertices at three sizes in all three schemes. Eight focused
+tests, strict Clippy and the offscreen dock test passed. The repeat
+capture confirmed that both labels fit. The Apple silicon test used
+the installed assets and a build from committed sources, excluding
+the separate model work in the shared checkout.
+
 ### Native host change comparison at rules 153
 
 [CI](../.github/workflows/rust.yml) runs the three graphical recovery
