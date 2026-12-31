@@ -1,11 +1,35 @@
-//! Local presentation only. A pinhole camera looks north with the same
-//! inclination as the model shader. A map tile is one unit on each axis.
-use super::{Canvas, Player, View, World, heightfield::Heightfield};
+//! Local presentation only. The map turns clockwise about the focus before
+//! the camera pitch used by the model shader. A tile is one unit on each axis.
+use super::{Camera, Canvas, Layer, Player, View, World, heightfield::Heightfield};
 
 const SIN: f32 = 0.70016196;
 const COS: f32 = 0.7139841;
 
+// Map and camera both use positive Y down. Share one pair of trigonometric
+// values across the terrain vertices, pointer rays and shadow direction.
+struct Rotation {
+    sin: f32,
+    cos: f32,
+}
+
+impl Rotation {
+    fn new(yaw: f32) -> Self {
+        let (sin, cos) = yaw.sin_cos();
+        Self { sin, cos }
+    }
+
+    fn to_camera(&self, [x, y]: [f32; 2]) -> [f32; 2] {
+        [self.cos * x - self.sin * y, self.sin * x + self.cos * y]
+    }
+
+    fn to_world(&self, [x, y]: [f32; 2]) -> [f32; 2] {
+        [self.cos * x + self.sin * y, self.cos * y - self.sin * x]
+    }
+}
+
 pub(super) struct Projection {
+    pub(super) yaw: f32,
+    rotation: Rotation,
     center: [f32; 2],
     focus: [f32; 2],
     focal: f32,
@@ -22,7 +46,9 @@ impl Projection {
         player: Player,
         focus: [f32; 2],
         size: f32,
+        yaw: f32,
     ) -> Self {
+        let rotation = Rotation::new(yaw);
         let center = [0.5 * c.w, 0.5 * (c.board_top() + c.board_bottom())];
         let focal = c.h * 1.38;
         let distance = focal / size;
@@ -32,16 +58,30 @@ impl Projection {
         let far = half / (size * (SIN - COS * half / focal));
         let near = half / (size * (SIN + COS * half / focal));
         let wide = center[0] / focal * (distance + COS * far);
+        // The far edge reaches farther from the focus than the near one.
+        // Rotate all four corners of the padded footprint back onto the map.
         let [x, y] = focus;
+        let [mut left, mut top, mut right, mut bottom] = [x, y, x, y];
+        for u in [-wide - 6., wide + 6.] {
+            for v in [-far - 8., near + 8.] {
+                let [dx, dy] = rotation.to_world([u, v]);
+                left = left.min(x + dx);
+                top = top.min(y + dy);
+                right = right.max(x + dx);
+                bottom = bottom.max(y + dy);
+            }
+        }
         let bounds = [
-            (x - wide - 6.).floor() as u16,
-            (y - far - 8.).floor() as u16,
-            ((x + wide + 6.).ceil() as u16).min(world.land().width()),
-            ((y + near + 8.).ceil() as u16).min(world.land().height()),
+            (left.floor() as u16).min(world.land().width()),
+            (top.floor() as u16).min(world.land().height()),
+            (right.ceil() as u16).min(world.land().width()),
+            (bottom.ceil() as u16).min(world.land().height()),
         ];
         let heights = Heightfield::new(world, player, bounds);
         let ground = heights.sample(focus);
         Self {
+            yaw,
+            rotation,
             center,
             focus,
             focal,
@@ -62,29 +102,74 @@ impl Projection {
 
     fn project(&self, at: [f32; 2]) -> ([f32; 2], f32) {
         let [x, y] = at;
-        let dy = y - self.focus[1];
+        let [dx, dy] = self
+            .rotation
+            .to_camera([x - self.focus[0], y - self.focus[1]]);
         let dz = self.heights.sample(at) - self.ground;
         let depth = (self.distance - COS * dy - SIN * dz).max(0.25 * self.distance);
         let scale = self.focal / depth;
         (
             [
-                self.center[0] + scale * (x - self.focus[0]),
+                self.center[0] + scale * dx,
                 self.center[1] + scale * (SIN * dy - COS * dz),
             ],
             scale,
         )
     }
 
-    fn unproject(&self, [x, y]: [f32; 2]) -> [f32; 2] {
+    fn pointer_ray(&self, [x, y]: [f32; 2]) -> ([f32; 2], [f32; 2], f32) {
         let u = (x - self.center[0]) / self.focal;
         let v = (y - self.center[1]) / self.focal;
         let vertical = (SIN + v * COS).max(0.1);
+        let origin = self.rotation.to_world([0., COS * self.distance]);
+        let direction = self.rotation.to_world([u, SIN * v - COS]);
+        (origin, direction, vertical)
+    }
+
+    /// Solve the pointer ray backwards from a fixed surface point. Moving
+    /// the focus also lifts or lowers the camera on uneven terrain.
+    pub(super) fn focus_for(&self, cursor: [f32; 2], point: [f32; 2]) -> Option<[f32; 2]> {
+        let [left, top, right, bottom] = self.bounds.map(f32::from);
+        let cached = |[x, y]: [f32; 2]| (left..=right).contains(&x) && (top..=bottom).contains(&y);
+        if !cached(point) {
+            return None;
+        }
+        let ([ox, oy], [dx, dy], vertical) = self.pointer_ray(cursor);
+        let height = self.heights.sample(point);
+        let focus_at = |z: f32| {
+            let depth = (z + SIN * self.distance - height) / vertical;
+            [point[0] - ox - dx * depth, point[1] - oy - dy * depth]
+        };
+        // Try the current elevation first. On a slope bisect the range of
+        // possible corner heights in tiles, using only the visible cache.
+        let (mut low, mut high) = (0., f32::from(u16::MAX) / 256.);
+        let mut z = self.ground;
+        for _ in 0..26 {
+            let focus = focus_at(z);
+            let delta = self.heights.sample(focus) - z;
+            if delta.abs() < 0.000002 {
+                break;
+            }
+            if delta > 0. {
+                low = z;
+            } else {
+                high = z;
+            }
+            z = 0.5 * (low + high);
+        }
+        let focus = focus_at(z);
+        cached(focus).then_some(focus)
+    }
+
+    fn unproject(&self, [x, y]: [f32; 2]) -> [f32; 2] {
         // Intersect the pointer ray with the actual visible surface. March
         // from the eye toward the far edge, refining the nearest crossing.
+        let ([ox, oy], [dx, dy], vertical) = self.pointer_ray([x, y]);
+        let u = (x - self.center[0]) / self.focal;
         let ray = |depth: f32| {
             let xy = [
-                self.focus[0] + u * depth,
-                self.focus[1] + COS * self.distance + (SIN * v - COS) * depth,
+                self.focus[0] + ox + dx * depth,
+                self.focus[1] + oy + dy * depth,
             ];
             (
                 xy,
@@ -114,7 +199,28 @@ impl Projection {
     }
 }
 
+impl Camera {
+    /// Right and down in camera tiles, converted to a map displacement.
+    pub(in crate::display) fn camera_delta(&self, delta: [f32; 2]) -> [f32; 2] {
+        if self.perspective && self.layer == Layer::Surface {
+            Rotation::new(self.yaw).to_world(delta)
+        } else {
+            delta
+        }
+    }
+}
+
 impl View {
+    pub(in crate::display) fn yaw(&self) -> f32 {
+        self.projection.as_ref().map_or(0., |p| p.yaw)
+    }
+
+    pub(super) fn camera_delta(&self, delta: [f32; 2]) -> [f32; 2] {
+        self.projection
+            .as_ref()
+            .map_or(delta, |p| p.rotation.to_world(delta))
+    }
+
     pub(in crate::display) fn project_at(&self, [x, y]: [f32; 2]) -> ([f32; 2], f32) {
         if let Some(p) = &self.projection {
             return p.project([x, y]);
@@ -151,6 +257,13 @@ impl View {
             return;
         };
         c.placements.perspective = Some(projection.params(c));
+        c.placements.yaw = projection.yaw;
+        c.placements.surface = first..c.vertices.len();
+        // Terrain lighting used map coordinates. Models and shadows are
+        // drawn after projection and need the same sun in camera space.
+        let [x, y, z] = c.placements.light.direction;
+        let [x, y] = projection.rotation.to_camera([x, y]);
+        c.placements.light.direction = [x, y, z];
         // These vertices include terrain, shorelines, ore and the explored
         // fog rim. Preserve their material coordinates and shared corners.
         for vertex in &mut c.vertices[first..] {
@@ -163,5 +276,101 @@ impl View {
             vertex.depth_ratio = self.size / size;
             vertex.pos = [2. * x / c.w - 1., 1. - 2. * y / c.h];
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use moon2510::{land::Land, world::Pos};
+    use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI};
+
+    fn close(actual: [f32; 2], expected: [f32; 2]) {
+        for (a, b) in actual.into_iter().zip(expected) {
+            assert!((a - b).abs() < 0.001, "{actual:?} != {expected:?}");
+        }
+    }
+
+    #[test]
+    fn clockwise_yaw_turns_map_east_down_and_camera_right_north() {
+        let w = World::new(Land::flat(64, 64).unwrap(), 12);
+        let mut camera = Camera::new(&w, Player(0));
+        camera.yaw = FRAC_PI_2;
+        let c = Canvas::new(1200, 740);
+        for (perspective, layer) in [(false, Layer::Surface), (true, Layer::Tunnel)] {
+            camera.perspective = perspective;
+            camera.layer = layer;
+            assert_eq!(camera.view(&c, &w).yaw(), 0.);
+            assert_eq!(camera.camera_delta([2., 3.]), [2., 3.]);
+        }
+        camera.layer = Layer::Surface;
+        camera.perspective = true;
+        let view = camera.view(&c, &w);
+        assert_eq!(view.yaw(), FRAC_PI_2);
+        close(camera.camera_delta([1., 0.]), [0., -1.]);
+        close(camera.camera_delta([0., 1.]), [1., 0.]);
+        let ([x, y], size) = view.project_at([32., 32.]);
+        close(view.project_at([32., 31.]).0, [x + size, y]);
+        let ([east_x, east_y], east_size) = view.project_at([33., 32.]);
+        close([east_x, east_y], [x, y + SIN * east_size]);
+        assert!(east_size > size);
+    }
+
+    #[test]
+    fn rotated_frustum_includes_far_corners_and_round_trips_picking() {
+        let w = World::new(Land::flat(256, 256).unwrap(), 12);
+        let mut c = Canvas::new(2560, 1080);
+        c.no_hud = true;
+        for yaw in [0., FRAC_PI_2, PI, -FRAC_PI_4, 2.2] {
+            let p = Projection::new(&c, &w, Player(0), [128., 128.], 32., yaw);
+            assert_eq!(p.focus_for(p.center, [0., 0.]), None);
+            assert_eq!(p.focus_for([c.w * 10., c.h * 0.5], p.focus), None);
+            let [left, top, right, bottom] = p.bounds.map(f32::from);
+            for x in [0., c.w * 0.5, c.w] {
+                for y in [0., c.h * 0.5, c.h] {
+                    let at = p.unproject([x, y]);
+                    assert!((left..right).contains(&at[0]));
+                    assert!((top..bottom).contains(&at[1]));
+                    let ([px, py], _) = p.project(at);
+                    assert!((px - x).abs() < 0.01 && (py - y).abs() < 0.01);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rotated_ray_finds_raised_ground_and_the_light_turns_with_the_mesh() {
+        let mut w = World::new(Land::basin(), 12);
+        w.spawn(Player(0), Pos { x: 10, y: 10 }).unwrap();
+        let mut camera = Camera::new(&w, Player(0));
+        camera.perspective = true;
+        camera.yaw = -FRAC_PI_4;
+        let mut c = Canvas::new(1200, 740);
+        let view = camera.view(&c, &w);
+        let at = [11.25, 12.5];
+        let projection = view.projection.as_ref().unwrap();
+        assert!(projection.heights.sample(at) > projection.ground);
+        close(view.map_at(view.project_at(at).0), at);
+        c.placements.light.direction = [0.8, 0., 0.6];
+        c.rect(0., 0., 1., 1., 0);
+        let first = c.vertices.len();
+        c.rect(
+            view.x + at[0] * view.size,
+            view.y + at[1] * view.size,
+            view.size,
+            view.size,
+            0,
+        );
+        view.project_ground(&mut c, first);
+        assert_eq!(c.placements.surface, first..first + 6);
+        assert_eq!(c.placements.yaw, camera.yaw);
+        let [x, y, z] = c.placements.light.direction;
+        close([x, y], [0.8 * FRAC_PI_4.cos(), -0.8 * FRAC_PI_4.sin()]);
+        assert_eq!(z, 0.6);
+        let [x, y] = c.vertices[first].pos;
+        close(
+            [(1. + x) * c.w * 0.5, (1. - y) * c.h * 0.5],
+            view.project_at(at).0,
+        );
     }
 }

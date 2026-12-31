@@ -32,6 +32,13 @@ use winit::{dpi::PhysicalSize, window::Window};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const STRIDE: u64 = 9 * 4;
+const BOARD_VERTICES: wgpu::VertexBufferLayout<'static> = wgpu::VertexBufferLayout {
+    array_stride: STRIDE,
+    step_mode: wgpu::VertexStepMode::Vertex,
+    attributes: &wgpu::vertex_attr_array![
+        0 => Float32x2, 1 => Float32x4, 2 => Float32x2, 3 => Float32
+    ],
+};
 const SHADER: &str = r#"
 @group(0) @binding(0) var atlas: texture_2d<f32>;
 @group(0) @binding(1) var filtering: sampler;
@@ -53,6 +60,20 @@ struct Varyings {
     // views and UI use W = 1, and the atlas tile stays constant per face.
     let clip = vec4f(pos * depth_ratio, 0.0, depth_ratio);
     return Varyings(clip, color, vec3f(uv, min(uv.x, 0.0)), uv);
+}
+
+const NEAR = 0.0625;
+
+@vertex fn surface_vertex(@location(0) pos: vec2f, @location(3) depth_ratio: f32)
+        -> @builtin(position) vec4f {
+    // Reuse the exact projected corners. Move the depth surface about
+    // one percent farther away to let level hulls rest on shallow slopes.
+    return vec4f(pos * depth_ratio, depth_ratio - NEAR * 0.99, depth_ratio);
+}
+
+@fragment fn surface_depth() -> @location(0) vec4f {
+    // The pass shares the color attachment but masks all color writes.
+    return vec4f(0.0);
 }
 
 // Mesh local +X points forward, +Y right. Headings are (sin, cos)
@@ -89,7 +110,7 @@ fn model_position(rect: vec4f, local: vec3f, elevation: f32, lens: vec3f) -> vec
     // in fractions of the camera's focus distance, with an infinite far plane.
     let depth = (1.0 + delta) * lens.z;
     let xy = (point + vec2f(0.0, lens.x * delta)) * lens.z;
-    return vec4f(xy, depth - 0.0625, depth);
+    return vec4f(xy, depth - NEAR, depth);
 }
 
 // Rolling door slats retract under the lintel. Both passes use the
@@ -100,7 +121,7 @@ fn model_height(z: f32, part: f32, opening: f32) -> f32 {
 
 struct Shadow {
     @builtin(position) position: vec4f,
-    @location(0) local: vec4f,
+    @location(0) local: vec3f,
 }
 
 @vertex fn shadow_vertex(@location(0) hull: vec3f, @location(3) gun: vec3f,
@@ -115,15 +136,15 @@ struct Shadow {
     let xy = orient(hull, gun, angles) - slope * (height - ground.x);
     let local = project(xy, ground.x, bounds);
     let clip = model_position(rect, local, 0.0, lens);
-    // Equal depth and a strict Less test blend the entire silhouette once.
-    // Carry reciprocal W separately to keep the fade on the footprint.
-    let inv = 1.0 / max(clip.w, 0.0625);
-    return Shadow(vec4f(clip.xy * inv, 0.99999, 1.0), vec4f(local.xy * inv, ground.y, inv));
+    // A ridge can hide a shadow too. Stencil limits coverage to one
+    // blend per sample even when several shadow triangles overlap.
+    let position = select(vec4f(clip.xy, 0.99999, 1.0), clip, lens.y != 0.0);
+    return Shadow(position, vec3f(local.xy, ground.y));
 }
 
 @fragment fn shadow_color(v: Shadow) -> @location(0) vec4f {
     // Fade before crossing the unit's tile or a neighbouring fog boundary.
-    let edge = max(abs(v.local.x), abs(v.local.y)) / v.local.w;
+    let edge = max(abs(v.local.x), abs(v.local.y));
     if edge >= 0.5 {
         discard;
     }
@@ -516,13 +537,7 @@ impl Renderer {
                 module: &shader,
                 entry_point: Some("vertex"),
                 compilation_options: Default::default(),
-                buffers: &[Some(wgpu::VertexBufferLayout {
-                    array_stride: STRIDE,
-                    step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &wgpu::vertex_attr_array![
-                        0 => Float32x2, 1 => Float32x4, 2 => Float32x2, 3 => Float32
-                    ],
-                })],
+                buffers: &[Some(BOARD_VERTICES)],
             },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
@@ -746,6 +761,12 @@ impl Renderer {
             pass.draw(range, 0..1);
         };
         if let Some(p) = placement.filter(|p| !p.instances.is_empty()) {
+            if p.split > vertices.len()
+                || p.surface.start > p.surface.end
+                || p.surface.end > p.split
+            {
+                return Err("invalid terrain or overlay range".into());
+            }
             let split = u32::try_from(p.split)?;
             let model = self.model.as_mut().ok_or("missing unit geometry")?;
             layer(
@@ -759,7 +780,7 @@ impl Renderer {
                 &self.queue,
                 &mut encoder,
                 view,
-                target.size(),
+                &self.vertices,
                 p,
             )?;
             layer(&mut encoder, split..count, wgpu::LoadOp::Load, true);
@@ -888,6 +909,88 @@ fn offscreen_triangle_projected_terrain_keeps_uvs_across_either_diagonal() -> Re
                     );
                 }
             }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn offscreen_triangle_ridge_hides_mesh_and_shadow_but_leaves_overlays() -> Result<()> {
+    use super::facing::Facing;
+    let quad = [
+        [-1., -1.],
+        [1., -1.],
+        [1., 1.],
+        [-1., -1.],
+        [1., 1.],
+        [-1., 1.],
+    ];
+    let model = models::Model {
+        vertices: quad
+            .map(|[x, y]| [x * 0.28, y * 0.4, 0., 0., 0., 1., 0., 0., 0., 0., 0.])
+            .to_vec(),
+        bounds: [0., 0., 0., 1.],
+        muzzles: vec![],
+        damage: Default::default(),
+        batches: vec![(0..6, models::Picture::new([1, 1], vec![255, 0, 0, 255]))],
+    };
+    let pad = model.instance(
+        [0., 0., 1., -1.],
+        Facing {
+            hull: std::f32::consts::FRAC_PI_2,
+            turret: 0.,
+        },
+    );
+    // Overlapping copies cast two identical shadows on each side of
+    // the ridge. Only the exposed shadow should blend, exactly once.
+    let left = pad.with_shadow([-0.5, 0., 1., -1.]);
+    let right = pad.with_shadow([0.5, 0., 1., -1.]);
+    let mut draws = models::Placements {
+        instances: [(0, vec![left, right, left, right])].into(),
+        surface: 6..18,
+        split: 18,
+        ..Default::default()
+    };
+    let strip = |center: f32, half: f32, depth_ratio, color| {
+        quad.map(|[x, y]| Vertex {
+            pos: [center + half * x, y],
+            depth_ratio,
+            uv: [-1.; 2],
+            color,
+        })
+    };
+    let board = [
+        strip(0., 1., 0.1, [1.; 4]), // backdrop outside the terrain range
+        strip(-0.5, 0.5, 0.6, [1.; 4]),
+        strip(0.5, 0.5, 0.995, [1.; 4]), // within the ground contact bias
+        strip(0., 0.05, 1., [0., 0., 1., 1.]), // tactical overlay
+    ];
+    let gpu = wgpu::Instance::default();
+    let format = TextureFormat::Rgba8Unorm;
+    for samples in [1, 4] {
+        let adapter = block_on(gpu.request_adapter(&Default::default()))?;
+        let mut renderer = Renderer::with_samples(
+            &adapter,
+            format,
+            None,
+            Some(std::slice::from_ref(&model)),
+            samples,
+        )?;
+        let target = renderer.capture_target(128, 128, format)?;
+        for perspective in [true, false] {
+            draws.perspective = perspective.then_some([0., 256., 128.]);
+            renderer.draw(&target, board.as_flattened(), Some(&draws))?;
+            let frame = read_frame(&renderer, &target)?;
+            let pixel = |x: usize| frame.as_chunks::<4>().0[64 * 128 + x];
+            assert_eq!(pixel(64), [0, 0, 255, 255]);
+            let red = pixel(74);
+            assert!(red[0] > 128 && red[1..] == [0, 0, 255]);
+            let shade = pixel(96);
+            assert!(shade[0].abs_diff(172) <= 4, "{shade:?}");
+            assert_eq!(shade, [shade[0], shade[0], shade[0], 255]);
+            assert_eq!(pixel(54), if perspective { [255; 4] } else { red });
+            assert_eq!(pixel(32), if perspective { [255; 4] } else { shade });
         }
     }
     Ok(())
@@ -1075,8 +1178,6 @@ fn offscreen_triangle() -> Result<()> {
             );
         }
         let mut draws = models::Placements {
-            light: Default::default(),
-            perspective: None,
             split: 3,
             instances: [(
                 0,
@@ -1089,6 +1190,7 @@ fn offscreen_triangle() -> Result<()> {
                 )],
             )]
             .into(),
+            ..Default::default()
         };
         let placement = Some(&draws);
         renderer.draw(&target, &vertices, placement)?;

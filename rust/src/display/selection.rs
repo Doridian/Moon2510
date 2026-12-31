@@ -455,6 +455,13 @@ mod tests {
         let mut app = App::new(state);
         app.camera.focus = [14.5, 7.5];
         let to = Pos { x: 15, y: 8 };
+        for _ in 0..6 {
+            app.key(KeyCode::Quote)?;
+        }
+        app.key(KeyCode::ArrowRight)?;
+        assert_eq!(app.camera.focus, [14.5, 3.5]);
+        app.key(KeyCode::ArrowLeft)?;
+        assert_eq!(app.camera.focus, [14.5, 7.5]);
         for zoom in [0.4, 1., 1.8] {
             app.camera.zoom = zoom;
             for _ in 0..2 {

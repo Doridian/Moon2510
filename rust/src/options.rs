@@ -180,6 +180,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 Requires --window, --screenshot or --frames.
   --camera X Y ZOOM             Start a replay centered on zero-based tile X Y.
                                 Use zoom 0.4 to 5.0 with --window, --screenshot or --frames.
+  --yaw DEG                     Set the initial camera rotation clockwise in whole degrees
+                                from 0 to 359 in a game window, screenshot or frame export.
   --record FILE                 Write a new recording
   --save FILE                   Write a new checkpoint on exit
   --load FILE                   Resume a checkpoint using the same terrain
@@ -316,6 +318,7 @@ pub(super) struct Options {
     pub(super) no_hud: bool,
     pub(super) perspective: Option<u8>,
     pub(super) camera: Option<(u16, u16, f32)>,
+    pub(super) yaw: Option<u16>,
     pub(super) players: Option<u8>,
     pub(super) teams: Option<Vec<u8>>,
     pub(super) bots: Vec<u8>,
@@ -401,6 +404,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         no_hud: false,
         perspective: None,
         camera: None,
+        yaw: None,
         players: None,
         teams: None,
         bots: Vec::new(),
@@ -509,6 +513,19 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                     .filter(|z| (0.4..=5.).contains(z))
                     .ok_or("--camera requires a zoom from 0.4 to 5.0")?;
                 opts.camera = Some((x, y, zoom as f32));
+            }
+            "--yaw" => {
+                if opts.yaw.is_some() {
+                    return Err("duplicate --yaw".into());
+                }
+                let degrees = value()?;
+                opts.yaw = Some(
+                    degrees
+                        .parse::<u16>()
+                        .ok()
+                        .filter(|&n| n < 360 && degrees.bytes().all(|b| b.is_ascii_digit()))
+                        .ok_or("--yaw requires whole degrees from 0 to 359")?,
+                );
             }
             "--perspective" => {
                 if !matches!(opts.mode, Mode::Replay(_)) {
@@ -770,7 +787,10 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
     {
         return Err("--frames cannot be used with --trace, --window, --screenshot, --from-tick or --to-tick".into());
     }
-    if !opts.window && opts.screenshot.is_none() && opts.frames.is_none() {
+    if !opts.window && !exporting {
+        if opts.yaw.is_some() {
+            return Err("--yaw requires --window, --screenshot or --frames".into());
+        }
         if opts.camera.is_some() {
             return Err("--camera requires --window, --screenshot or --frames".into());
         }
@@ -1318,6 +1338,62 @@ mod tests {
         ] {
             reject(args);
         }
+    }
+
+    #[test]
+    fn yaw_is_optional_for_live_windows_and_replay_views() {
+        assert_eq!(parse("play".into(), std::iter::empty()).unwrap().yaw, None);
+        for (launch, degrees) in [
+            ("skirmish --yaw 0", 0),
+            ("play --yaw 045 --window", 45),
+            ("demo --window --yaw 270", 270),
+            ("host addr --window --yaw 180", 180),
+            ("join addr --window --from-host --yaw 90", 90),
+            ("replay rec --window --yaw 1", 1),
+            ("replay rec --yaw 359 --screenshot 7 view.png", 359),
+            ("replay rec --camera 1 2 3 --frames 0 5 --yaw 120", 120),
+        ] {
+            let mut args = launch.split_whitespace().map(str::to_owned);
+            let result = parse(args.next().unwrap(), args);
+            if cfg!(feature = "graphics") {
+                assert_eq!(result.unwrap().yaw, Some(degrees), "{launch}");
+            } else {
+                let error = result.err().unwrap().to_string();
+                assert!(error.contains("--features graphics"), "{launch} {error}");
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "graphics")]
+    fn yaw_reaches_the_window_without_changing_the_saved_match() {
+        let prepare = |args: &str| {
+            let options = parse("play".into(), args.split_whitespace().map(str::to_owned)).unwrap();
+            crate::prepare(options).unwrap()
+        };
+        let default = prepare("--window --fog");
+        let rotated = prepare("--window --fog --yaw 235");
+        assert_eq!(default.yaw, None);
+        assert_eq!(rotated.yaw, Some(235));
+        assert_eq!(default.state.game.save(), rotated.state.game.save());
+    }
+
+    #[test]
+    fn yaw_rejects_invalid_degrees_duplicates_and_headless_runs() {
+        let reject = |mode: &str, args: &[&str]| {
+            let error = parse(mode.into(), args.iter().copied().map(str::to_owned))
+                .err()
+                .unwrap()
+                .to_string();
+            assert!(error.contains("--yaw"), "{mode} {args:?} {error}");
+        };
+        for angle in ["", " ", "-1", "+1", "1.0", "1e2", "９０", "360", "65536"] {
+            reject("play", &["--window", "--yaw", angle]);
+        }
+        reject("demo", &["--window", "--yaw"]);
+        reject("play", &["--yaw", "0", "--window", "--yaw", "10"]);
+        reject("play", &["--yaw", "90"]);
+        reject("replay", &["rec", "--yaw", "90", "--trace"]);
     }
 
     #[test]

@@ -199,6 +199,13 @@ fn panel(c: &mut Canvas, height: f32, title: &str, subtitle: &str, cards: &[Card
     [x, y]
 }
 
+fn rotation_help(c: &mut Canvas, x: f32, top: f32) {
+    c.text(x + 636., top, "; / '", TEXT_SIZE, CYAN);
+    c.text(x + 710., top, "Rotate map L/R", TEXT_SIZE, PAPER);
+    c.text(x + 900., top, "BACKSLASH", TEXT_SIZE, CYAN);
+    c.text(x + 1024., top, "North up", TEXT_SIZE, PAPER);
+}
+
 pub(super) fn draw_replay(c: &mut Canvas) {
     let [x, y] = panel(
         c,
@@ -212,10 +219,11 @@ pub(super) fn draw_replay(c: &mut Canvas) {
     c.text(
         x + 150.,
         top,
-        "Space jumps to the latest verified tick. Enter plays from the displayed tick.",
+        "Space to latest. Enter plays from here.",
         TEXT_SIZE,
         PAPER,
     );
+    rotation_help(c, x, top);
 }
 
 pub(super) fn draw(c: &mut Canvas, tower: bool) {
@@ -230,10 +238,11 @@ pub(super) fn draw(c: &mut Canvas, tower: bool) {
     c.text(
         x + 68.,
         y + 655.,
-        "Toggle idle guard. Idle ground vehicles and ships fire in range without pursuit.",
+        "Idle guard for ground vehicles and ships",
         TEXT_SIZE,
         PAPER,
     );
+    rotation_help(c, x, y + 655.);
     c.text(x + 20., y + 674., "LMB", TEXT_SIZE, CYAN);
     c.text(x + 68., y + 674., "Left mouse button", TEXT_SIZE, PAPER);
     c.text(x + 312., y + 674., "RMB", TEXT_SIZE, CYAN);

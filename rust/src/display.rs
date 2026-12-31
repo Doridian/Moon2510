@@ -1051,6 +1051,28 @@ impl App {
         if self.viewing_results() {
             return Ok(());
         }
+        if matches!(
+            key,
+            KeyCode::Semicolon | KeyCode::Quote | KeyCode::Backslash
+        ) {
+            if self.camera.layer == moon2510::mission::Layer::Tunnel {
+                self.notice = Some("SURFACE CAMERA ONLY".into());
+                return Ok(());
+            }
+            self.camera.perspective = true;
+            let degrees = self.camera.yaw.to_degrees().round() as i32;
+            let next = match key {
+                KeyCode::Semicolon => degrees - 15,
+                KeyCode::Quote => degrees + 15,
+                _ => 0,
+            }
+            .rem_euclid(360);
+            self.camera.yaw = (next as f32).to_radians();
+            self.drag_start = None;
+            self.grab = None;
+            self.notice = Some(format!("CAMERA   {next} DEG"));
+            return Ok(());
+        }
         if key == KeyCode::Backquote {
             self.camera.perspective = !self.camera.perspective;
             self.drag_start = None;
@@ -1160,13 +1182,19 @@ impl App {
         {
             return self.choose_building(building);
         }
-        if matches!(
-            key,
-            KeyCode::ArrowLeft | KeyCode::ArrowRight | KeyCode::ArrowUp | KeyCode::ArrowDown
-        ) && let Some(state) = &self.state
+        let pan = match key {
+            KeyCode::ArrowLeft => Some([-4., 0.]),
+            KeyCode::ArrowRight => Some([4., 0.]),
+            KeyCode::ArrowUp => Some([0., -4.]),
+            KeyCode::ArrowDown => Some([0., 4.]),
+            _ => None,
+        };
+        if let Some(delta) = pan
+            && let Some(state) = &self.state
         {
-            // Start a manual pan from the currently visible vehicle.
-            self.camera.focus = self.board_focus(self.visible_world(state));
+            let [x, y] = self.board_focus(self.visible_world(state));
+            let [dx, dy] = self.camera.camera_delta(delta);
+            self.camera.focus = [x + dx, y + dy];
             self.camera.following = None;
         }
         match key {
@@ -1179,6 +1207,7 @@ impl App {
                     };
                     camera.zoom = self.camera.zoom;
                     camera.perspective = self.camera.perspective;
+                    camera.yaw = self.camera.yaw;
                     self.camera = camera;
                     if state.game.world().tunnels_enabled() {
                         self.selected = camera.subject.into_iter().collect();
@@ -1302,10 +1331,6 @@ impl App {
                     self.group_order(GroupOrder::Stop)?;
                 }
             }
-            KeyCode::ArrowLeft => self.camera.focus[0] -= 4.,
-            KeyCode::ArrowRight => self.camera.focus[0] += 4.,
-            KeyCode::ArrowUp => self.camera.focus[1] -= 4.,
-            KeyCode::ArrowDown => self.camera.focus[1] += 4.,
             _ => {}
         }
         if let Some(state) = &self.state {
@@ -2032,7 +2057,33 @@ fn load_assets(ready: crate::Prepared, create: fn(Match) -> App) -> App {
     drop(data);
     let mut app = create(state);
     app.factory_keys = factory_keys;
-    app.camera.perspective = terrain.is_some() && model.is_some();
+    app.camera.perspective = ready.yaw.is_some() || terrain.is_some() && model.is_some();
+    app.camera.yaw = f32::from(ready.yaw.unwrap_or(0)).to_radians();
+    // A public roster may list dozens of fixed guns before the first
+    // vehicle. Start with a controllable hull near the player's base.
+    if app.camera.perspective
+        && let Some(state) = &app.state
+        && state.game.objective() == crate::Objective::None
+        && let Some(selected) = app.single().and_then(|id| state.game.world().unit(id))
+        && selected.building().is_some()
+        && let Some((_, start)) = state
+            .game
+            .world()
+            .units()
+            .filter(|u| u.player() == state.player && u.layer() == app.camera.layer)
+            .filter_map(|u| {
+                if u.building().is_none() && (u.is_builder() || !crate::terminal::unarmed(u)) {
+                    Some((0, u.id()))
+                } else if u.is_factory() && !state.game.world().is_airfield(u.id()) {
+                    Some((1, u.id()))
+                } else {
+                    None
+                }
+            })
+            .min()
+    {
+        app.selected = [start].into();
+    }
     if app.camera.perspective
         && app.camera.following.is_none()
         && let Some(state) = &app.state

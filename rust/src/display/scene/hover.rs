@@ -1,6 +1,21 @@
 //! Pointer feedback for an unselected unit at its on-screen hit target.
 use super::{Canvas, INK, Player, Unit, World, art};
 
+// A footprint in the same plane as the ground. Project the ring
+// independently of the upright health and ammunition bars.
+pub(super) fn surface(c: &mut Canvas, view: &super::View, [x, y]: [f32; 2], size: f32, color: u32) {
+    let point = |i: u8| {
+        let (v, u) = (f32::from(i) * std::f32::consts::TAU / 32.).sin_cos();
+        view.project_at([x + 0.47 * u, y + 0.47 * v]).0
+    };
+    let stroke = (size * 0.024).clamp(1., 2.);
+    for (width, tint) in [(stroke + 1.4, INK), (stroke, color)] {
+        for i in 0..32 {
+            c.line(point(i), point(i + 1), width, tint);
+        }
+    }
+}
+
 // A dark underlay for the selected mesh. Fine hull details would
 // otherwise disappear into high-contrast ground textures.
 pub(super) fn underlay(c: &mut Canvas, [x, y]: [f32; 2], size: f32, color: u32) {

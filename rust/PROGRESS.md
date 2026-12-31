@@ -21,7 +21,7 @@ differ visibly from C++. The estimate includes the remaining visual work.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 150 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52884546864) at `bf8697a2` including all 487 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 151 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52885960426) at `160b7bcc` including all 491 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain and optional live combat sounds. | Complete menus, more production choices, rendering and audio. |
@@ -79,6 +79,22 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Rotating the camera at rules 153
+
+- `--yaw DEG` and live camera keys rotate the view, the sun relative
+  to the camera and moving or fixed meshes. The minimap stays north
+  up. Tested cursor zoom and drag on a raised Basin tile, selection
+  and arrow-key panning in rotated views. The model pass now uses
+  terrain depth to hide meshes and shadows behind ridges. A stencil
+  prevents repeated blending on overlapping shadow triangles.
+- Checked release replays of Mare Nectaris, Aegean Sea, and Mare
+  Vaporum at 330 degrees. Tested [terrain occlusion](src/display/gpu.rs)
+  with one and four samples. The new test is named
+  `offscreen_triangle_ridge_hides_mesh_and_shadow_but_leaves_overlays`.
+  The local 16-client Arena run and the native Windows and WSL job at
+  [rules 152](https://github.com/Doridian/Moon2510/actions/runs/52888401438)
+  both passed. A physical Windows LAN match is still open.
+
 ### Perspective surface at rules 153
 
 - The [camera](src/display/scene/projection.rs) and [height cache](src/display/scene/heightfield.rs)
@@ -128,8 +144,8 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   agreed through victory at tick 205.
 - Passed strict Clippy, 213 installed library tests, seven installed
   joins, 66 installed GUI checks, 23 Metal readbacks and nine screenshot
-  tests. Generated 499 local comparison files. The latest full native
-  comparison above covers rules 150.
+  tests. Generated 499 local comparison files. The previous native
+  comparison used rules 151.
 - More than three possible mining routes on one team can delay a draw.
   Larger builder matches share one opening design at this revision.
 

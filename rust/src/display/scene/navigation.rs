@@ -11,8 +11,14 @@ impl super::Camera {
 
 impl View {
     fn focus_for(&self, c: &Canvas, cursor: [f32; 2], [u, v]: [f32; 2]) -> [f32; 2] {
+        if let Some(projection) = &self.projection
+            && let Some(focus) = projection.focus_for(cursor, [u, v])
+        {
+            return focus;
+        }
         // A pixel spans a different distance at each depth. Measure the
-        // cursor's offset from the view center on the map itself.
+        // cursor's offset on the map for flat views and long drags that
+        // leave the cached terrain.
         let center = [c.w * 0.5, (c.board_top() + c.board_bottom()) * 0.5];
         let [cx, cy] = self.map_at(center);
         let [x, y] = self.map_at(cursor);
@@ -38,6 +44,7 @@ impl App {
                 focus: self.board_focus(self.visible_world(state)),
                 zoom: self.camera.zoom,
                 perspective: self.camera.perspective,
+                yaw: self.camera.yaw,
                 viewer: self.camera.viewer,
                 layer: self.camera.layer,
                 following: None,
@@ -409,17 +416,29 @@ mod tests {
 
     #[test]
     fn perspective_zoom_and_drag_hold_the_projected_ground_point() -> crate::Result<()> {
-        for size in [PhysicalSize::new(800, 500), PhysicalSize::new(2400, 1480)] {
+        use std::f32::consts::{FRAC_PI_3, FRAC_PI_4, PI};
+        let small = PhysicalSize::new(800, 500);
+        let large = PhysicalSize::new(2400, 1480);
+        for (size, yaw) in [
+            (small, 0.),
+            (large, FRAC_PI_4),
+            (small, -FRAC_PI_3),
+            (large, PI),
+        ] {
             let mut app = open();
             let save = app.state.as_ref().unwrap().game.save();
             app.camera.perspective = true;
+            app.camera.yaw = yaw;
             save_view(&mut app, KeyCode::BracketLeft)?;
             app.camera.perspective = false;
+            app.camera.yaw = 0.;
             app.key(KeyCode::BracketLeft)?;
             assert!(app.camera.perspective);
+            assert_eq!(app.camera.yaw, yaw);
             let ground = [65.25, 47.875];
             let (canvas, view, _) = app.pointer(size, app.state.as_ref().unwrap().game.world());
             assert!(view.projection.is_some());
+            assert_eq!(view.yaw(), yaw);
             app.cursor = view.project_at(ground).0.map(|v| v * canvas.scale);
             close(coords(&app, size), ground);
             for dy in [3., -1., 0.4] {
@@ -443,6 +462,39 @@ mod tests {
             assert!(app.inputs.is_empty());
             assert_eq!(app.state.as_ref().unwrap().game.save(), save);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn rotated_zoom_and_drag_hold_a_raised_basin_tile() -> crate::Result<()> {
+        let size = PhysicalSize::new(1200, 740);
+        let mut app = client_on(Land::basin());
+        app.camera.focus = [10.5, 10.5];
+        let save = app.state.as_ref().unwrap().game.save();
+        for _ in 0..3 {
+            app.key(KeyCode::Semicolon)?;
+        }
+        assert!(app.camera.perspective);
+        assert_eq!(app.camera.yaw.to_degrees().round(), 315.);
+        let ground = [11.25, 12.5];
+        let (c, view, _) = app.pointer(size, app.state.as_ref().unwrap().game.world());
+        app.cursor = view.project_at(ground).0.map(|v| v * c.scale);
+        app.scroll(size, 3.);
+        assert!(app.camera.zoom > 1.);
+        close(coords(&app, size), ground);
+        app.middle_button(size, true);
+        assert!(app.grab.is_some());
+        app.cursor = [c.w * 0.5, (c.board_top() + c.board_bottom()) * 0.5].map(|v| v * c.scale);
+        app.pan_board(size);
+        close(app.camera.focus, ground);
+        close(coords(&app, size), ground);
+        app.middle_button(size, false);
+        app.key(KeyCode::Quote)?;
+        assert_eq!(app.camera.yaw.to_degrees().round(), 330.);
+        app.key(KeyCode::Backslash)?;
+        assert_eq!(app.camera.yaw, 0.);
+        assert!(app.inputs.is_empty());
+        assert_eq!(app.state.as_ref().unwrap().game.save(), save);
         Ok(())
     }
 

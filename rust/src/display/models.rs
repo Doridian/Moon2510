@@ -99,6 +99,31 @@ pub(super) struct Instance {
 }
 
 impl Instance {
+    /// Apply clockwise camera yaw to the hull, its mounts and the fitted
+    /// center together. The anchor and its camera depth stay in place.
+    pub fn rotate(mut self, yaw: f32) -> Self {
+        if yaw == 0. {
+            return self;
+        }
+        let (sin, cos) = yaw.sin_cos();
+        for angle in self.angles.as_chunks_mut::<2>().0 {
+            let [s, c] = *angle;
+            *angle = [s * cos + c * sin, c * cos - s * sin];
+        }
+        // Undo the pitch on the fitted center to recover its south
+        // coordinate. A change along that axis affects both Y and depth.
+        let [east, y, depth, scale] = self.bounds;
+        let south = SIN * y - COS * depth;
+        let delta = east * sin + south * cos - south;
+        self.bounds = [
+            east * cos - south * sin,
+            y + SIN * delta,
+            depth - COS * delta,
+            scale,
+        ];
+        self
+    }
+
     // C++ set_looks scales lost HP to four bits. Four-frame sheets
     // use the high two bits. The +1 keeps 0 HP inside the sheet.
     pub fn with_health(mut self, hp: u16, max: u16) -> Self {
@@ -138,6 +163,10 @@ pub(super) struct Placements {
     pub light: super::light::Light,
     /// Board center Y in NDC, focal length and viewport height in pixels.
     pub perspective: Option<[f32; 3]>,
+    /// Clockwise world rotation in radians, before the camera pitch.
+    pub yaw: f32,
+    /// Terrain vertices in the board pass, excluding the tactical overlay.
+    pub surface: Range<usize>,
     pub split: usize,
     pub instances: BTreeMap<usize, Vec<Instance>>,
 }
@@ -909,7 +938,7 @@ impl Models {
     ) -> Option<[f32; 2]> {
         // Validate the socket in its original fitted frame first. A tall
         // grounded tower can legitimately rise past the flat model box.
-        let [u, mut v] = self.board_muzzle(index, id, facing, number)?;
+        let [mut u, mut v] = self.board_muzzle(index, id, facing, number)?;
         let mut elevation = 0.;
         if c.placements.perspective.is_some() {
             let grounds = self.armed_grounds.get_or_init(|| {
@@ -925,14 +954,15 @@ impl Models {
             });
             let ground = grounds.get(index).copied().flatten()?;
             let mesh = &self.meshes[index];
-            let bounds = self
-                .foundations
-                .get(&id)
-                .map_or(mesh.bounds, |base| base.bounds);
-            let grounded = grounded_bounds(bounds, ground);
-            v += (bounds[1] - grounded[1]) * bounds[3];
+            let pose = self
+                .board_instance(index, id, [0.; 4], facing)
+                .rotate(c.placements.yaw);
+            let [cx, cy, _, scale] = grounded_bounds(pose.bounds, ground);
             let muzzle = mesh.muzzles[number % mesh.muzzles.len()];
-            elevation = (muzzle[2] - ground) * bounds[3];
+            let [x, y, _] = project_angles(muzzle, pose.angles);
+            u = (x - cx) * scale;
+            v = (y - cy) * scale + 0.09;
+            elevation = (muzzle[2] - ground) * scale;
         }
         model_point(c, center, size, [u, v, elevation])
     }
@@ -1465,9 +1495,13 @@ fn split([x, y, z]: [f32; 3], pivot: Option<[f32; 2]>) -> [f32; 5] {
 
 // Same transformation as model_vertex. The hull rotates the attachment
 // socket; only the part relative to that socket rotates with the turret.
-fn project([x, y, z, gx, gy]: [f32; 5], f: Facing) -> [f32; 3] {
+fn project(point: [f32; 5], f: Facing) -> [f32; 3] {
     let (hs, hc) = f.hull.sin_cos();
     let (ts, tc) = f.turret.sin_cos();
+    project_angles(point, [hs, hc, ts, tc])
+}
+
+fn project_angles([x, y, z, gx, gy]: [f32; 5], [hs, hc, ts, tc]: [f32; 4]) -> [f32; 3] {
     let dx = x * hs + y * hc + gx * ts + gy * tc;
     let dy = -x * hc + y * hs - gx * tc + gy * ts;
     [dx, SIN * dy - COS * z, -COS * dy - SIN * z]
@@ -1477,6 +1511,44 @@ fn project([x, y, z, gx, gy]: [f32; 5], f: Facing) -> [f32; 3] {
 mod tests {
     use super::*;
     use crate::geometry::{Node, Vertex};
+
+    #[test]
+    fn clockwise_yaw_turns_both_headings_and_the_offset_center_before_pitch() {
+        let (east, south, z) = (-1., 2.25, 3.5);
+        let mesh = Model {
+            vertices: Vec::new(),
+            bounds: [east, SIN * south - COS * z, -COS * south - SIN * z, 0.2],
+            muzzles: Vec::new(),
+            damage: Default::default(),
+            batches: Vec::new(),
+        };
+        let facing = Facing {
+            hull: 0.3,
+            turret: -1.2,
+        };
+        let pose = mesh.instance([0.1, 0.2, 0.3, -0.4], facing);
+        assert_eq!(pose.rotate(0.), pose);
+        let yaw = std::f32::consts::FRAC_PI_2;
+        let turned = pose.rotate(yaw);
+        let expected = mesh.instance(
+            pose.rect,
+            Facing {
+                hull: facing.hull + yaw,
+                turret: facing.turret + yaw,
+            },
+        );
+        let center = [-south, SIN * east - COS * z, -COS * east - SIN * z, 0.2];
+        for (a, b) in turned
+            .bounds
+            .into_iter()
+            .zip(center)
+            .chain(turned.angles.into_iter().zip(expected.angles))
+        {
+            assert!((a - b).abs() < 1e-6);
+        }
+        assert_eq!(turned.rect, pose.rect);
+        assert_eq!(turned.shadow, pose.shadow);
+    }
 
     #[test]
     fn grounded_bounds_anchor_the_fitted_center_at_the_base_of_an_offset_mesh() {

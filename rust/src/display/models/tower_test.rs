@@ -56,14 +56,17 @@ fn tower_muzzle_uses_the_placed_socket_and_bounds_but_live_aim() {
         // The barrel is one unit above the lowest vertex. Project it
         // directly using the placed base's scale and the gun's live aim.
         c.placements.perspective = Some([0.1, 1000., 740.]);
-        let [x, y] = fire(&c);
-        let south = -2. * turret.cos();
-        let pixels = symbol.1 * bounds[3];
-        let depth = 1. - (COS * south + SIN) * pixels / 1000.;
-        let u = 600. + (200. + pixels * 2. * turret.sin()) / depth;
-        let v = 333. + (87. + pixels * (SIN * south - COS)) / depth;
-        assert!((x - u).abs() < 0.001);
-        assert!((y - v).abs() < 0.001);
+        for yaw in [0., std::f32::consts::FRAC_PI_2, -0.65] {
+            c.placements.yaw = yaw;
+            let [x, y] = fire(&c);
+            let south = -2. * (turret + yaw).cos();
+            let pixels = symbol.1 * bounds[3];
+            let depth = 1. - (COS * south + SIN) * pixels / 1000.;
+            let u = 600. + (200. + pixels * 2. * (turret + yaw).sin()) / depth;
+            let v = 333. + (87. + pixels * (SIN * south - COS)) / depth;
+            assert!((x - u).abs() < 0.001);
+            assert!((y - v).abs() < 0.001);
+        }
     }
 }
 

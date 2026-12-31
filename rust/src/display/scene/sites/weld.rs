@@ -7,7 +7,7 @@ use crate::display::{
 
 // Slice the mesh through the middle of the shader's amber band. Follow
 // the frontmost segment at the moving torch's X, or its nearest endpoint.
-fn seam(model: &Model, progress: f32, target: f32, perspective: bool) -> Option<[f32; 3]> {
+fn seam(model: &Model, progress: f32, target: f32, yaw: Option<f32>) -> Option<[f32; 3]> {
     let (lo, hi) = model
         .vertices
         .iter()
@@ -15,12 +15,17 @@ fn seam(model: &Model, progress: f32, target: f32, perspective: bool) -> Option<
             (lo.min(v[2]), hi.max(v[2]))
         });
     let z = lo + (hi - lo) * (progress - 0.0175).max(progress * 0.5);
-    let [cx, cy, _, scale] = if perspective {
-        grounded_bounds(model.bounds, lo)
+    // Rotate before selecting the frontmost seam. A different wall can
+    // cover the old torch position after a camera turn.
+    let pose = model
+        .instance([0.; 4], Facing::default())
+        .rotate(yaw.unwrap_or_default());
+    let [cx, cy, _, scale] = if yaw.is_some() {
+        grounded_bounds(pose.bounds, lo)
     } else {
         model.bounds
     };
-    let (sin, cos) = Facing::default().hull.sin_cos();
+    let [sin, cos, ..] = pose.angles;
     let mut best: Option<[f32; 2]> = None;
     let mut distance = f32::INFINITY;
     for [a, b, c] in model.vertices.as_chunks::<3>().0 {
@@ -76,7 +81,7 @@ pub(super) fn draw(
         model,
         progress,
         0.21 * (t * std::f32::consts::TAU / 56.).sin(),
-        perspective,
+        perspective.then_some(c.placements.yaw),
     ) else {
         return;
     };
@@ -126,7 +131,7 @@ mod tests {
     // Two overlapping fins, each rising to a point at the center.
     fn fins() -> Model {
         let (s, c) = Facing::default().hull.sin_cos();
-        let vertices = [-0.1, 0.1]
+        let vertices = [-0.2, 0.1]
             .into_iter()
             .flat_map(|y| {
                 [(-0.35, 0.), (0.35, 0.), (0., 0.3)].map(|(x, z)| {
@@ -148,10 +153,21 @@ mod tests {
     #[test]
     fn light_tracks_the_front_surface_and_stays_on_a_tapering_roof() {
         for (height, expected_x) in [(0.5, 0.15), (0.75, 0.0875)] {
-            let [x, y, z] = seam(&fins(), height + 0.0175, 0.15, false).unwrap();
+            let [x, y, z] = seam(&fins(), height + 0.0175, 0.15, None).unwrap();
             assert!((x - expected_x).abs() < 0.0001);
             assert!((y - (0.09 + 0.1 * SIN - height * 0.3 * COS)).abs() < 0.0001);
             assert!((z - height * 0.3).abs() < 0.0001);
+        }
+    }
+
+    #[test]
+    fn yaw_selects_the_new_front_wall_before_projecting_the_torch() {
+        let model = fins();
+        for (yaw, south) in [(0., 0.1), (std::f32::consts::PI, 0.2)] {
+            let [x, y, z] = seam(&model, 0.5175, 0.05, Some(yaw)).unwrap();
+            assert!((x - 0.05).abs() < 0.0001);
+            assert!((y - (south * SIN - 0.15 * COS)).abs() < 0.0001);
+            assert!((z - 0.15).abs() < 0.0001);
         }
     }
 

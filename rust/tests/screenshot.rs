@@ -658,3 +658,33 @@ fn basin_art_changes_the_picture_but_preserves_every_turn() {
         .count();
     assert!(changed > 100, "only {changed} board pixels changed");
 }
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn camera_rotation_changes_pixels_and_preserves_the_recorded_match() {
+    let (run, expected) = Run::demo("yaw");
+    let capture = |angle: &str| {
+        let path = format!("{angle}.png");
+        let replay = run.invoke(
+            &[
+                "replay",
+                "game.rec",
+                "--yaw",
+                angle,
+                "--screenshot",
+                "23",
+                &path,
+                "--trace",
+                "--save",
+                angle,
+            ],
+            0,
+        );
+        assert_eq!(replay.stdout, expected);
+        assert!(fs::read(run.0.join(angle)).unwrap() == fs::read(run.0.join("end")).unwrap());
+        image(&fs::read(run.0.join(path)).unwrap())
+    };
+    let north = capture("0");
+    let turned = capture("330");
+    assert!(north[100 * ROW..620 * ROW] != turned[100 * ROW..620 * ROW]);
+}

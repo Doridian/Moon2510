@@ -514,6 +514,7 @@ impl Canvas {
 #[derive(Clone, Copy)]
 pub(super) struct Camera {
     pub perspective: bool,
+    pub yaw: f32,
     pub viewer: Player,
     pub layer: Layer,
     pub focus: [f32; 2],
@@ -542,6 +543,7 @@ impl Camera {
         Self {
             viewer: player,
             perspective: false,
+            yaw: 0.,
             layer: first.map_or(Layer::Surface, Unit::layer),
             focus,
             zoom: 1.,
@@ -644,7 +646,7 @@ impl Camera {
         let reserve = minimap.as_ref().map_or(0., Minimap::frame_width);
         View {
             projection: perspective
-                .then(|| projection::Projection::new(c, w, self.viewer, focus, size)),
+                .then(|| projection::Projection::new(c, w, self.viewer, focus, size, self.yaw)),
             layer: self.layer,
             x: pad_x + offset(width, cols, focus[0], reserve),
             y: c.board_top() + pad_y + offset(height, rows, focus[1], 0.),
@@ -1116,77 +1118,84 @@ impl View {
         c.placements.light = light;
         let mut relief = relief::Relief::new(w, player, light);
         let [first_x, first_y, last_x, last_y] = self.bounds(c, w);
-        for y in first_y..last_y {
+        // Paint each tile and its shoreline together from far to near.
+        // When north is up this is the ordinary row-major order.
+        let mut tiles: Vec<_> = (first_y..last_y)
+            .flat_map(|y| (first_x..last_x).map(move |x| (x, y)))
+            .collect();
+        if self.yaw() != 0. {
+            let (sin, cos) = self.yaw().sin_cos();
+            let south = |(x, y): (u16, u16)| sin * f32::from(x) + cos * f32::from(y);
+            tiles.sort_by(|&a, &b| south(a).total_cmp(&south(b)));
+        }
+        for (x, y) in tiles {
             let top = self.y + s * y as f32;
-            for x in first_x..last_x {
-                let left = self.x + s * x as f32;
-                let at = Pos { x, y };
-                let visibility = Visibility::on(w, player, self.layer, at);
-                if visibility == Visibility::Unseen {
-                    c.rect(left, top, s, s, UNSEEN);
-                    continue;
-                }
-                let start = c.vertices.len();
-                let fog_edge = |c: &mut Canvas| {
-                    if visibility == Visibility::Explored {
-                        fog::remembered(c, [left, top], s);
-                    }
-                    if w.fog_enabled() {
-                        fog::edge(c, w, player, self.layer, at, [left, top], s);
-                    }
-                };
-                if self.layer == Layer::Tunnel {
-                    tunnels::tile(c, w, player, at, [left, top], s);
-                    fog_edge(c);
-                    continue;
-                }
-                let mut point = w
-                    .land()
-                    .point(x, y)
-                    .expect("coordinates within the land dimensions");
-                point.resources = if visibility == Visibility::Visible {
-                    w.resources(at)
-                } else {
-                    0
-                };
-                let b = w.land().border();
-                let border =
-                    x < b || y < b || x >= w.land().width() - b || y >= w.land().height() - b;
-                if border {
-                    art::border(c, [left, top], s);
-                } else if let Some(deck) = w.land().bridge(x, y) {
-                    bridge::draw(c, w, player, deck, [left, top], s);
-                } else if point.water > point.height {
-                    let bed = terrain.and_then(|t| t.known_cell(w, player, at));
-                    water::draw(c, w, player, at, [left, top], s, bed);
-                } else {
-                    let shade = relief.corners(at);
-                    if let Some(uv) = terrain.and_then(|t| t.known_cell(w, player, at)) {
-                        // Keep the ground darker than selection, ore and unit colors.
-                        let colors = shade.map(|v| [0.70 * v, 0.74 * v, 0.78 * v, 1.]);
-                        c.textured_cell(left, top, s, uv, colors);
-                    } else {
-                        ground::draw(c, w, player, at, [left, top], s, shade);
-                    }
-                    water::beach(c, w, player, at, [left, top], s);
-                    ground::cliff(c, w, player, at, [left, top], s);
-                    if point.resources != 0 {
-                        ore::draw(c, at, [left, top], s, point.resources);
-                    }
-                }
-                if w.passage_bridge(at) {
-                    c.rect(left + 0.1 * s, top, 0.8 * s, s, 0x877e60);
-                    c.rect(left + 0.2 * s, top, 0.6 * s, s, 0x485053);
-                    c.rect(left + 0.2 * s, top, 0.6 * s, 1., 0x978957);
-                }
-                // Light the terrain before compositing the fog.
-                for vertex in &mut c.vertices[start..] {
-                    for (channel, tint) in vertex.color[..3].iter_mut().zip(light.ground) {
-                        *channel *= tint;
-                    }
-                }
-                fog_edge(c);
+            let left = self.x + s * x as f32;
+            let at = Pos { x, y };
+            let visibility = Visibility::on(w, player, self.layer, at);
+            if visibility == Visibility::Unseen {
+                c.rect(left, top, s, s, UNSEEN);
+                continue;
             }
+            let start = c.vertices.len();
+            let fog_edge = |c: &mut Canvas| {
+                if visibility == Visibility::Explored {
+                    fog::remembered(c, [left, top], s);
+                }
+                if w.fog_enabled() {
+                    fog::edge(c, w, player, self.layer, at, [left, top], s);
+                }
+            };
+            if self.layer == Layer::Tunnel {
+                tunnels::tile(c, w, player, at, [left, top], s);
+                fog_edge(c);
+                continue;
+            }
+            let mut point = w
+                .land()
+                .point(x, y)
+                .expect("coordinates within the land dimensions");
+            point.resources = if visibility == Visibility::Visible {
+                w.resources(at)
+            } else {
+                0
+            };
+            let b = w.land().border();
+            let border = x < b || y < b || x >= w.land().width() - b || y >= w.land().height() - b;
+            if border {
+                art::border(c, [left, top], s);
+            } else if let Some(deck) = w.land().bridge(x, y) {
+                bridge::draw(c, w, player, deck, [left, top], s);
+            } else if point.water > point.height {
+                let bed = terrain.and_then(|t| t.known_cell(w, player, at));
+                water::draw(c, w, player, at, [left, top], s, bed);
+            } else {
+                let shade = relief.corners(at);
+                if let Some(uv) = terrain.and_then(|t| t.known_cell(w, player, at)) {
+                    // Keep the ground darker than selection, ore and unit colors.
+                    let colors = shade.map(|v| [0.70 * v, 0.74 * v, 0.78 * v, 1.]);
+                    c.textured_cell(left, top, s, uv, colors);
+                } else {
+                    ground::draw(c, w, player, at, [left, top], s, shade);
+                }
+                water::beach(c, w, player, at, [left, top], s);
+                ground::cliff(c, w, player, at, [left, top], s);
+                if point.resources != 0 {
+                    ore::draw(c, at, [left, top], s, point.resources);
+                }
+            }
+            if w.passage_bridge(at) {
+                c.rect(left + 0.1 * s, top, 0.8 * s, s, 0x877e60);
+                c.rect(left + 0.2 * s, top, 0.6 * s, s, 0x485053);
+                c.rect(left + 0.2 * s, top, 0.6 * s, 1., 0x978957);
+            }
+            // Light the terrain before compositing the fog.
+            for vertex in &mut c.vertices[start..] {
+                for (channel, tint) in vertex.color[..3].iter_mut().zip(light.ground) {
+                    *channel *= tint;
+                }
+            }
+            fog_edge(c);
         }
     }
 
@@ -1780,6 +1789,12 @@ impl super::App {
     pub(super) fn frame(&self, c: &mut Canvas, state: &crate::Match) {
         c.no_hud |= self.replay_clean();
         self.match_frame(c, state);
+        let yaw = c.placements.yaw;
+        if yaw != 0. {
+            for instance in c.placements.instances.values_mut().flatten() {
+                *instance = instance.rotate(yaw);
+            }
+        }
         if c.no_hud {
             return;
         }
@@ -2045,8 +2060,9 @@ impl super::App {
             }
             let (at, size) = placement(unit);
             let hull_visible = view.symbol_visible(c, (at, size));
+            let tile_size = view.project_at(view.model_anchor(unit).0).1;
             let ground = if solo_mobile && unit.is_aircraft() && world.visible(player, unit.pos()) {
-                view.air_ground(c, at, unit.altitude())
+                view.air_ground(c, at, unit.altitude(), tile_size)
             } else {
                 None
             };
@@ -2054,7 +2070,7 @@ impl super::App {
                 continue;
             }
             if let (Some(pad), Some(phase)) = (ground, unit.flight_phase()) {
-                air_wash::draw(c, pad, view.size, phase, unit.altitude(), world.tick());
+                air_wash::draw(c, pad, tile_size, phase, unit.altitude(), world.tick());
             }
             let facing = || self.headings.sample(unit.id(), self.phase);
             if size >= 16.
@@ -2065,7 +2081,7 @@ impl super::App {
                 let mesh = &models.meshes[index];
                 let mut instance =
                     models.board_instance(index, unit.id(), c.model_rect(at, size), facing());
-                instance.depth_ratio = view.size / view.project_at(view.model_anchor(unit).0).1;
+                instance.depth_ratio = view.size / tile_size;
                 instance.heat_glow =
                     super::light::heat_glow(unit.player(), player, unit.temperature());
                 if !mesh.damage.is_empty() {
@@ -2076,7 +2092,7 @@ impl super::App {
                 }
                 if unit.airborne() || view.layer == Layer::Tunnel {
                     let shadow = ground.map_or([0.; 4], |p| {
-                        air_shadow::model_rect(c, p, view.size, unit.altitude())
+                        air_shadow::model_rect(c, p, tile_size, unit.altitude())
                     });
                     instance = instance.with_shadow(shadow);
                 }
@@ -2087,9 +2103,9 @@ impl super::App {
                     .push(instance);
                 meshes.insert(unit.id(), index);
             } else if let Some(p) = ground {
-                air_shadow::draw(c, p, view.size, unit.altitude(), facing().hull);
+                air_shadow::draw(c, p, tile_size, unit.altitude(), facing().hull + view.yaw());
             } else if solo_mobile && !unit.is_aircraft() {
-                ground_shadow::draw(c, at, size, facing().hull, unit.is_carrier());
+                ground_shadow::draw(c, at, size, facing().hull + view.yaw(), unit.is_carrier());
             }
         }
         // Paint selection beneath the mesh but above all tactical shadows.
@@ -2102,7 +2118,12 @@ impl super::App {
                     && let (at, size) = placement(unit)
                     && view.symbol_visible(c, (at, size))
                 {
-                    hover::underlay(c, at, size, team);
+                    if view.projection.is_some() && !shared(unit) && !unit.airborne() {
+                        let ([x, y], _) = view.model_anchor(unit);
+                        hover::surface(c, &view, [x, y], size, team);
+                    } else {
+                        hover::underlay(c, at, size, team);
+                    }
                 }
             }
         }
@@ -2187,7 +2208,12 @@ impl super::App {
                     facing: (matches!(unit.building(), None | Some(Building::Tower))
                         || crate::terminal::fixed_defense(unit)
                             && partial_contact(world, player, unit).is_none())
-                    .then(|| self.headings.sample(unit.id(), self.phase)),
+                    .then(|| {
+                        let mut facing = self.headings.sample(unit.id(), self.phase);
+                        facing.hull += view.yaw();
+                        facing.turret += view.yaw();
+                        facing
+                    }),
                 },
             );
             if size >= 16.

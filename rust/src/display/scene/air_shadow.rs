@@ -21,12 +21,12 @@ impl View {
         c: &Canvas,
         [x, y]: [f32; 2],
         altitude: u8,
+        size: f32,
     ) -> Option<[f32; 2]> {
         // The lifted, smaller aircraft can leave the viewport while its
         // shadow still crosses the edge. Preserve the interpolated offset.
-        let ground = [x, y + f32::from(altitude) / 64. * self.size];
-        self.symbol_visible(c, (ground, self.size))
-            .then_some(ground)
+        let ground = [x, y + f32::from(altitude) / 64. * size];
+        self.symbol_visible(c, (ground, size)).then_some(ground)
     }
 }
 
@@ -105,7 +105,7 @@ mod tests {
         // aircraft to 66 pixels. The shadow still crosses the board edge.
         let plane = [600., 29.];
         assert!(!view.symbol_visible(&c, (plane, 66.)));
-        let ground = view.air_ground(&c, plane, 8).unwrap();
+        let ground = view.air_ground(&c, plane, 8, view.size).unwrap();
         assert_eq!(ground, [600., 40.]);
         let rect = model_rect(&c, ground, view.size, 8);
         assert!((1. - rect[1] - rect[3] * 0.5) * c.h * 0.5 > TOP);
@@ -115,12 +115,15 @@ mod tests {
                 .iter()
                 .any(|v| v.color[3] > 0. && (1. - v.pos[1]) * c.h * 0.5 > TOP)
         );
-        assert_eq!(view.air_ground(&c, [600., 8.], 8), None);
+        assert_eq!(view.air_ground(&c, [600., 8.], 8, view.size), None);
 
         // Preserve both sub-tile offsets while climbing between cells.
         for h in 1..=8 {
             let plane = [642.25, 216.5 - f32::from(h) * 1.375];
-            assert_eq!(view.air_ground(&c, plane, h), Some([642.25, 216.5]));
+            assert_eq!(
+                view.air_ground(&c, plane, h, view.size),
+                Some([642.25, 216.5])
+            );
         }
     }
 

@@ -12,13 +12,18 @@ A difference alone does not establish a defect in either client.
 
 ## Perspective surface at rules 153
 
-Installed Rust matches use an inclined camera with a fixed north-up
-view, local terrain heights, raised bridge decks and a shared depth
-buffer for model geometry. The overhead camera is still available.
-The terrain is drawn before the models, so a ridge cannot fully hide a
-unit behind it. The model projection fits each hull to its tactical
-footprint. Scales, shadows, lighting, water, and status markers still
-differ from the C++ renderer. The tunnels use the overhead view.
+The installed surface uses a fixed pitch with 15-degree rotation
+steps. Terrain, bridges, shadows and hulls share depth. The overhead
+camera is still available. The model projection fits each hull to its
+tactical footprint. Terrain depth includes a small allowance to keep
+vehicles on slopes from sinking below the surface. Status markers
+and attack effects can still appear over a ridge. These are local
+presentation choices. The simulation decides line of sight.
+
+Scales, shadows, lighting, water and the HUD still differ from the
+C++ renderer. Tunnels use the overhead view. On a map with factories
+and no opening combat vehicles, the camera can open on a ground
+factory so a player can train a vehicle immediately.
 
 ## Factory assignments through slot 15 at rules 153
 

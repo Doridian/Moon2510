@@ -8,7 +8,7 @@ use std::ops::Range;
 use std::sync::Arc;
 use wgpu::TextureFormat;
 
-pub(super) const DEPTH: TextureFormat = TextureFormat::Depth24Plus;
+pub(super) const DEPTH: TextureFormat = TextureFormat::Depth24PlusStencil8;
 // Hull, angles, bounds, shadow, lights, ground, build stage, bay signal and camera.
 const INSTANCE_STRIDE: u64 = (16 + 9 + 2 + 3 + 4 + 3) * 4;
 
@@ -71,6 +71,7 @@ impl Part {
 }
 
 pub(super) struct Pass {
+    surface: wgpu::RenderPipeline,
     pipeline: wgpu::RenderPipeline,
     lamps: wgpu::RenderPipeline,
     shadow: wgpu::RenderPipeline,
@@ -137,15 +138,42 @@ impl Pass {
             bind_group_layouts: &[Some(&texture)],
             ..Default::default()
         });
-        let make_pipeline = |label, vertex, fragment, blend, layout, depth_write| {
+        enum Layer {
+            Surface,
+            Shadow,
+            Opaque,
+            Lamps,
+        }
+        let board = [Some(super::BOARD_VERTICES)];
+        let make_pipeline = |label, vertex, fragment, layer| {
+            let surface = matches!(layer, Layer::Surface);
+            let blend = matches!(layer, Layer::Shadow | Layer::Lamps)
+                .then_some(wgpu::BlendState::ALPHA_BLENDING);
+            let stencil = if matches!(layer, Layer::Shadow) {
+                // Only the first non-discarded, terrain-visible fragment
+                // shades each sample. Keep its depth clear for the hull.
+                let face = wgpu::StencilFaceState {
+                    compare: wgpu::CompareFunction::Equal,
+                    pass_op: wgpu::StencilOperation::IncrementClamp,
+                    ..Default::default()
+                };
+                wgpu::StencilState {
+                    front: face,
+                    back: face,
+                    read_mask: 1,
+                    write_mask: 1,
+                }
+            } else {
+                Default::default()
+            };
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
-                layout,
+                layout: matches!(layer, Layer::Opaque | Layer::Lamps).then_some(&layout),
                 vertex: wgpu::VertexState {
                     module: shader,
                     entry_point: Some(vertex),
                     compilation_options: Default::default(),
-                    buffers: &buffers,
+                    buffers: if surface { &board } else { &buffers },
                 },
                 fragment: Some(wgpu::FragmentState {
                     module: shader,
@@ -154,15 +182,19 @@ impl Pass {
                     targets: &[Some(wgpu::ColorTargetState {
                         format,
                         blend,
-                        write_mask: wgpu::ColorWrites::ALL,
+                        write_mask: if surface {
+                            wgpu::ColorWrites::empty()
+                        } else {
+                            wgpu::ColorWrites::ALL
+                        },
                     })],
                 }),
                 primitive: Default::default(),
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: DEPTH,
-                    depth_write_enabled: Some(depth_write),
+                    depth_write_enabled: Some(matches!(layer, Layer::Surface | Layer::Opaque)),
                     depth_compare: Some(wgpu::CompareFunction::Less),
-                    stencil: Default::default(),
+                    stencil,
                     bias: Default::default(),
                 }),
                 multisample: wgpu::MultisampleState {
@@ -174,29 +206,29 @@ impl Pass {
             })
         };
         let srgb = format.has_srgb_suffix();
+        let surface = make_pipeline(
+            "terrain depth",
+            "surface_vertex",
+            "surface_depth",
+            Layer::Surface,
+        );
         let pipeline = make_pipeline(
             "unit mesh",
             "model_vertex",
             if srgb { "linear_color" } else { "encoded" },
-            None,
-            Some(&layout),
-            true,
+            Layer::Opaque,
         );
         let lamps = make_pipeline(
             "unit light cards",
             "model_vertex",
             if srgb { "lamp_linear" } else { "lamp_encoded" },
-            Some(wgpu::BlendState::ALPHA_BLENDING),
-            Some(&layout),
-            false,
+            Layer::Lamps,
         );
         let shadow = make_pipeline(
             "unit ground shadow",
             "shadow_vertex",
             "shadow_color",
-            Some(wgpu::BlendState::ALPHA_BLENDING),
-            None,
-            true,
+            Layer::Shadow,
         );
         let mut batches = Vec::new();
         let mut bytes = Vec::new();
@@ -264,6 +296,7 @@ impl Pass {
         let mesh = Renderer::buffer(device, size);
         queue.write_buffer(&mesh, 0, &bytes);
         Ok(Self {
+            surface,
             pipeline,
             lamps,
             shadow,
@@ -282,9 +315,10 @@ impl Pass {
         queue: &wgpu::Queue,
         encoder: &mut wgpu::CommandEncoder,
         view: &wgpu::TextureView,
-        size: wgpu::Extent3d,
+        terrain: &wgpu::Buffer,
         placements: &Placements,
     ) -> Result<()> {
+        let size = view.texture().size();
         let light = placements.light;
         let [center, scale] = placements
             .perspective
@@ -374,11 +408,21 @@ impl Pass {
                     load: wgpu::LoadOp::Clear(1.),
                     store: wgpu::StoreOp::Discard,
                 }),
-                stencil_ops: None,
+                stencil_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(0),
+                    store: wgpu::StoreOp::Discard,
+                }),
             }),
             ..Default::default()
         });
+        if placements.perspective.is_some() && !placements.surface.is_empty() {
+            let range = &placements.surface;
+            pass.set_pipeline(&self.surface);
+            pass.set_vertex_buffer(0, terrain.slice(..));
+            pass.draw(u32::try_from(range.start)?..u32::try_from(range.end)?, 0..1);
+        }
         pass.set_pipeline(&self.shadow);
+        pass.set_stencil_reference(0);
         pass.set_vertex_buffer(0, self.mesh.slice(..));
         pass.set_vertex_buffer(1, self.placement.slice(..));
         for (batch, instances, _) in &draws {

@@ -418,6 +418,9 @@ impl Minimap {
                 for i in 0..count {
                     c.line(points[i], points[(i + 1) % count], 1.6, PAPER);
                 }
+                if view.yaw() != 0. {
+                    Self::heading(c, &points, view.camera_delta([0., -1.]));
+                }
             }
             return;
         }
@@ -427,6 +430,39 @@ impl Minimap {
         }
         for x in [left, right] {
             c.line([x, top], [x, bottom], 1.6, PAPER);
+        }
+    }
+
+    // The minimap stays north-up. Attach the arrow to the visible front
+    // edge even if the original far corners are both outside the map.
+    fn heading(c: &mut Canvas, points: &[[f32; 2]], [fx, fy]: [f32; 2]) {
+        let n = points.len() as f32;
+        let x = points.iter().map(|p| p[0]).sum::<f32>() / n;
+        let y = points.iter().map(|p| p[1]).sum::<f32>() / n;
+        // Intersect the forward ray from the clipped polygon's center
+        // with each segment that crosses its axis.
+        let lateral = |p: [f32; 2]| (p[1] - y) * fx - (p[0] - x) * fy;
+        let mut front = 0_f32;
+        let mut a = points[points.len() - 1];
+        for &b in points {
+            let (u, v) = (lateral(a), lateral(b));
+            if (u < 0.) != (v < 0.) {
+                let t = u / (u - v);
+                let dx = a[0] + t * (b[0] - a[0]) - x;
+                let dy = a[1] + t * (b[1] - a[1]) - y;
+                front = front.max(dx * fx + dy * fy);
+            }
+            a = b;
+        }
+        // The whole arrow fits the six-pixel frame, including diagonals.
+        let at = |along: f32, across: f32| {
+            [
+                x + (front + along) * fx - across * fy,
+                y + (front + along) * fy + across * fx,
+            ]
+        };
+        for (tip, base, half, color) in [(5.5, -2.5, 4.5, INK), (3.6, -1.3, 2.6, GOLD)] {
+            c.tri(at(tip, 0.), at(base, half), at(base, -half), color);
         }
     }
 
@@ -1307,6 +1343,45 @@ mod tests {
                 assert!((map.x - 1. ..=map.x + map.w + 1.).contains(&x));
                 assert!((map.y - 1. ..=map.y + map.h + 1.).contains(&y));
             }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn rotated_arrow_faces_screen_up_on_the_map_at_quarter_and_eighth_turns() -> crate::Result<()> {
+        use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2, FRAC_PI_4};
+        let world = World::new(Land::flat(128, 128)?, 0);
+        let mut camera = Camera::new(&world, Player(0));
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, world.land());
+        for (yaw, forward) in [(FRAC_PI_2, [-1., 0.]), (FRAC_PI_4, [-FRAC_1_SQRT_2; 2])] {
+            camera.yaw = yaw;
+            camera.perspective = true;
+            for focus in [[64., 64.], [0.5, 0.5]] {
+                camera.focus = focus;
+                let view = camera.view(&c, &world);
+                c.vertices.clear();
+                map.draw_viewport(&mut c, &view);
+                let pixel = |[x, y]: [f32; 2]| [(1. + x) * c.w * 0.5, (1. - y) * c.h * 0.5];
+                assert!(c.vertices.iter().all(|v| map.contains(pixel(v.pos))));
+                let [tip, left, right] = c.vertices.last_chunk::<3>().unwrap();
+                let [tip, left, right] = [tip, left, right].map(|v| pixel(v.pos));
+                let far = view.map_at([c.w * 0.5, c.board_top()]);
+                for axis in 0..2 {
+                    let base = (left[axis] + right[axis]) * 0.5;
+                    assert!((tip[axis] - base - 4.9 * forward[axis]).abs() < 0.002);
+                    if focus == [64., 64.] {
+                        let edge = [map.x, map.y][axis] + far[axis] * map.scale;
+                        assert!((tip[axis] - edge - 3.6 * forward[axis]).abs() < 0.01);
+                    }
+                }
+            }
+            // Overhead mode ignores any stored perspective yaw.
+            camera.perspective = false;
+            c.vertices.clear();
+            let view = camera.view(&c, &world);
+            map.draw_viewport(&mut c, &view);
+            assert_eq!(c.vertices.len(), 4 * 6);
         }
         Ok(())
     }

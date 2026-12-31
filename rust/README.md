@@ -43,12 +43,20 @@ With installed terrain and models the surface opens in perspective.
 Press **Backquote** (the key above Tab on a US keyboard) to switch
 between perspective and overhead. **F10** independently switches between
 models and symbols. Tunnels stay overhead. The wheel zooms at the
-pointer and middle drag pans. The minimap outlines the area in view.
+pointer and middle drag pans. Press **Semicolon** and **Apostrophe**
+to rotate by 15 degrees at a time and **Backslash** to reset north.
+The minimap stays north up. Its gold arrow points toward the top
+of the rotated view. The arrow keys pan in screen directions.
+
+Set `--yaw 330` for a clockwise starting angle, including on Arena
+and Basin. Windows, screenshots and frame exports accept whole
+degrees from 0 to 359. Camera settings stay local to each player.
+They do not change orders, saved positions or replay data.
 
 For an island base with power, defenses and airfields, use
 
 ```sh
-cargo run --locked --release --features sound -- play --window --mission "$WD" aegeansea --placements "$WD" --players 4 --seed 12 --sound "$WD"
+cargo run --locked --release --features sound -- play --window --mission "$WD" aegeansea --placements "$WD" --players 4 --seed 12 --yaw 330 --sound "$WD"
 ```
 
 For a smaller opening force on land, replace `aegeansea` with
