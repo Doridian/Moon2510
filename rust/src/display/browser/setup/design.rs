@@ -145,8 +145,8 @@ impl Setup {
         if terrain_id(game.world().land()) != self.terrain {
             return Err("Terrain changed. Reopen setup.".into());
         }
-        self.game = game;
         self.opts = opts;
+        self.replace_preview(game);
         Ok(())
     }
 

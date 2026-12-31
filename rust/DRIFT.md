@@ -10,6 +10,20 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Separated placement bases at rules 151
+
+The first two Aegean Sea seats have only land vehicles for combat.
+Unarmed couriers can still fly into enemy defenses. Rust warns in
+setup and the terminal and leaves the decision to the players. This
+is a limitation of the available factory designs. No change to the
+archived movement values, owner ordering or victory conditions.
+
+[The check](src/world/islands.rs) expands every team to the full dry
+regions of its units and possible factory exits. It uses bounding
+rectangles and the longest promoted weapon reach. Overlap leaves the
+result inconclusive. An armed aircraft or hovercraft, including a
+possible factory product, suppresses the warning.
+
 ## Public bot harvesting at rules 151
 
 A host bot on a public map with factory profiles can now assign one

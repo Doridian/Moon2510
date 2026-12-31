@@ -1971,6 +1971,16 @@ fn read_at(
             "give SLOT AMOUNT sends credits to a surviving teammate, up to your available balance."
         )?;
     }
+    if world.separated_placement_bases() {
+        writeln!(
+            out,
+            "No land route connects opposing bases. The match may end in a stalemate."
+        )?;
+        writeln!(
+            out,
+            "You can play on, or restart on a connected map or with LC hovercraft."
+        )?;
+    }
     writeln!(
         out,
         "Separate commands with commas. Enter passes. Type quit to leave."

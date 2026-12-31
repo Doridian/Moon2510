@@ -58,6 +58,7 @@ pub(super) enum Action {
 }
 
 const ISOLATED: &str = "Draw at start. Change map, teams or player count.";
+const NO_LAND_ROUTE: &str = "No land route. Try changing player count or teams.";
 const LABELS: [&str; 6] = ["Map", "Players", "Teams", "Fog of war", "Control", "Seed"];
 const START: [f32; 4] = [742., 637., 418., 64.];
 const NETWORK: [f32; 4] = [280., 637., 410., 64.];
@@ -70,6 +71,7 @@ fn row(i: usize) -> [f32; 4] {
 pub(super) struct Setup {
     opts: Options,
     game: Session,
+    placement_advice: Option<&'static str>,
     catalog: Catalog,
     designs: Vec<[String; 2]>,
     terrain: u64,
@@ -131,6 +133,7 @@ impl Setup {
                 catalog,
                 designs: Vec::new(),
                 terrain: terrain_id(game.world().land()),
+                placement_advice: None,
                 opts,
                 game,
                 focus: 0,
@@ -150,6 +153,7 @@ impl Setup {
         Ok(Self {
             designs: design::choices(&opts)?,
             terrain: terrain_id(game.world().land()),
+            placement_advice: Self::placement_advice(&opts, &game),
             game,
             catalog,
             opts,
@@ -218,6 +222,18 @@ impl Setup {
         Ok(crate::prepare(local)?.state.game)
     }
 
+    // Cache the terrain flood with the accepted opening. Aircraft can still
+    // enter hostile fire, so this must never prevent a launch.
+    fn placement_advice(opts: &Options, game: &Session) -> Option<&'static str> {
+        (opts.placements.is_some() && !game.finished() && game.world().separated_placement_bases())
+            .then_some(NO_LAND_ROUTE)
+    }
+
+    fn replace_preview(&mut self, game: Session) {
+        self.placement_advice = Self::placement_advice(&self.opts, &game);
+        self.game = game;
+    }
+
     fn edit_teams(&mut self, action: teams::Edit) -> Result<()> {
         use teams::Edit;
         match action {
@@ -235,8 +251,8 @@ impl Setup {
                 if terrain_id(current.world().land()) != self.terrain {
                     return Err("Terrain changed. Reopen setup.".into());
                 }
-                self.game = current;
                 self.opts = opts;
+                self.replace_preview(current);
                 self.draft = None;
                 self.focus = 2;
             }
@@ -354,8 +370,8 @@ impl Setup {
             Self::preview(&opts)?
         };
         self.terrain = terrain_id(game.world().land());
-        self.game = game;
         self.opts = opts;
+        self.replace_preview(game);
         Ok(())
     }
 }
@@ -627,6 +643,7 @@ impl Picker for Setup {
                 &self.opts,
                 self.terrain,
                 self.game.world().tick(),
+                self.placement_advice,
                 if self.fetch.is_some() {
                     Some("Reading host settings...  Esc cancels")
                 } else {
@@ -736,7 +753,11 @@ impl Picker for Setup {
         } else {
             "Start with a factory, a vehicle and 500 credits."
         };
-        c.text(x + 40., y + 565., hint, 1.35, PAPER);
+        if let Some(advice) = self.placement_advice {
+            c.text(x + 40., y + 565., advice, 1.35, GOLD);
+        } else {
+            c.text(x + 40., y + 565., hint, 1.35, PAPER);
+        }
         if let Some(error) = self.error.as_deref().or(isolated.then_some(ISOLATED)) {
             c.text(
                 x + 40.,
@@ -860,6 +881,7 @@ mod tests {
     #[test]
     fn isolated_teams_can_reconfigure_before_local_or_network_launch() -> Result<()> {
         let (mut menu, path) = isolated_setup("teams")?;
+        assert_eq!(menu.placement_advice, None);
         assert!(menu.apply(Action::Start).is_none());
         assert_eq!(menu.error.as_deref(), Some(ISOLATED));
         menu.apply(Action::Network);

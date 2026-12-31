@@ -124,6 +124,12 @@ The setup list counts owners with usable units. A side without a
 factory gets a start pin on a vehicle. This mode uses skirmish
 victory conditions and excludes scripted objectives.
 
+With two players on Aegean Sea, the ED and UCS factories are on
+separate islands. Their current tanks cannot cross the water or fire
+across the gap. The setup screen and terminal warn about the risk
+of a stalemate. You can continue, add a third player for LC hovercraft
+or use a connected map.
+
 With `--placements` on Aegean Sea, each player starts with 600
 credits. The first factory for each owner sets the vehicle design
 for all of that player's factories. Select a factory to see the cost

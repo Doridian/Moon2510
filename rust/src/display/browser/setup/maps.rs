@@ -65,7 +65,7 @@ impl Setup {
                 .catalog
                 .choose(&mut self.opts, list.entries[index].index)?;
             self.terrain = terrain_id(game.world().land());
-            self.game = game;
+            self.replace_preview(game);
             self.focus = 0;
             self.maps = None;
         }

@@ -98,10 +98,10 @@ impl Setup {
         // Commit only after validating every field and reproducing the save.
         network.adopt(settings);
         self.catalog.select(selected);
-        self.game = game;
         self.terrain = terrain;
         self.designs = designs;
         self.opts = opts;
+        self.replace_preview(game);
         Ok(())
     }
 }

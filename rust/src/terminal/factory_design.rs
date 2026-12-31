@@ -23,6 +23,49 @@ fn factory_row(text: &str, unit: UnitId) -> &str {
 }
 
 #[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_aegean_separation_warning_keeps_the_first_order() -> Result<()> {
+    let data = crate::archive(std::env::var("MOON_WD")?)?;
+    let (mission, land) = data.mission("aegeansea")?;
+    let params = data.parameters()?;
+    for players in [2, 3, 4] {
+        let game = crate::Deployment::read(land.clone(), &mission, &params, 12)?
+            .start(players)?
+            .with_fog()?;
+        let w = game.world();
+        let before = w.snapshot();
+        for viewer in w.players() {
+            let unit = w
+                .units()
+                .find(|u| u.player() == viewer && u.is_factory() && !w.is_airfield(u.id()))
+                .unwrap()
+                .id();
+            let input = format!("build {}\n", unit.get());
+            let mut out = Vec::new();
+            let orders = read_turn(w, viewer, input.as_bytes(), &mut out)?;
+            assert_eq!(orders, Some(vec![Command::Produce { unit }]));
+            let text = String::from_utf8(out)?;
+            assert_eq!(
+                text.matches("No land route").count(),
+                usize::from(players == 2)
+            );
+            assert_eq!(text.contains("stalemate"), players == 2);
+            assert_eq!(
+                text.contains("restart on a connected map or with LC hovercraft"),
+                players == 2
+            );
+        }
+        assert_eq!(w.snapshot(), before);
+        if players == 2 {
+            let mut later = w.clone();
+            later.step()?;
+            assert!(!prompt(&later, Player(0))?.contains("No land route"));
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn vehicle_ammunition_keeps_ground_and_shared_guns_distinct() {
     assert_eq!(
         vehicle_ammo_status(false, (0, 60), 1, 1, 2, 1),

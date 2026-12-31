@@ -236,6 +236,7 @@ impl Network {
         opts: &Options,
         terrain_id: u64,
         tick: u64,
+        placement_advice: Option<&str>,
         error: Option<&str>,
     ) {
         let x = (c.w - 1200.) * 0.5;
@@ -373,6 +374,9 @@ impl Network {
             y + 112.,
             cfg.roster.as_ref().map(|r| r.turns),
         );
+        if let Some(advice) = placement_advice {
+            c.text(x + 40., y + 546., advice, 1.35, GOLD);
+        }
         c.text(
             x + 40.,
             y + 565.,
@@ -735,7 +739,7 @@ mod tests {
         for teams in [opts.teams.clone(), None] {
             opts.teams = teams;
             let mut c = Canvas::new(1200, 740);
-            form.draw(&mut c, &opts, u64::MAX, 0, None);
+            form.draw(&mut c, &opts, u64::MAX, 0, None, None);
             let mut expected = Canvas::new(1200, 740);
             let label = "HOST BOTS   P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15";
             expected.text(350., 42., label, 810. / (9. * label.len() as f32), GOLD);
@@ -798,7 +802,7 @@ mod tests {
         let form = Network::new(&opts);
         assert_eq!(form.key(KeyCode::Escape), Some(Input::Back));
         let mut c = Canvas::new(1200, 740);
-        form.draw(&mut c, &opts, 0xabc123, 125, None);
+        form.draw(&mut c, &opts, 0xabc123, 125, None, None);
         let label = |x, y, text: &str, size, color| {
             let mut expected = Canvas::new(1200, 740);
             expected.text(x, y, text, size, color);
@@ -857,7 +861,7 @@ mod tests {
         ));
         for (w, h) in [(800, 1200), (3100, 1350)] {
             let mut c = Canvas::new(w, h);
-            form.draw(&mut c, &opts, u64::MAX, u64::MAX, None);
+            form.draw(&mut c, &opts, u64::MAX, u64::MAX, None, None);
             assert!(
                 c.vertices
                     .iter()
@@ -878,7 +882,7 @@ mod tests {
         assert_eq!(form.key(KeyCode::Tab), Some(Input::Focus(CONTROL)));
         for (w, h) in [(1200, 740), (800, 1200), (3100, 1350)] {
             let mut c = Canvas::new(w, h);
-            form.draw(&mut c, &opts, u64::MAX, 0, Some(&"x".repeat(200)));
+            form.draw(&mut c, &opts, u64::MAX, 0, None, Some(&"x".repeat(200)));
             assert!(
                 c.vertices
                     .iter()

@@ -75,6 +75,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Starting island warning at rules 151
+
+- Confirmed separated ED and UCS bases on Aegean Sea with both map
+  and parameter revisions. [The browser](src/display/browser/setup.rs)
+  and terminal warn before the first move. Local and network setup
+  still allow the match. Adding LC clears the warning. Passed the
+  installed launch and fog checks, strict Clippy and 645 client tests.
+- The updated Aegean Sea bot also passed the Mac and Linux ARM64
+  Update 21 night run. The three batteries supplied 1,640 per tick
+  through two host changes.
+
 ### Public bot income at rules 151
 
 - [The planner](src/skirmish/ore.rs) keeps loaded workers on their

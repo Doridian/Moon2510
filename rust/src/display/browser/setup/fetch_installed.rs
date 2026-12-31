@@ -177,6 +177,41 @@ fn mission<'a>(opts: &'a Options, dir: &str) -> &'a str {
 
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
+fn installed_aegean_route_warning_tracks_the_roster_and_allows_launch() -> Result<()> {
+    use super::{Action, Canvas, GOLD, NO_LAND_ROUTE};
+    let dir = std::env::var("MOON_WD")?;
+    let mut menu = setup(&["--mission", &dir, "aegeansea", "--placements", &dir])?;
+    let shows_advice = |menu: &Setup, top: f32| {
+        let mut canvas = Canvas::new(1200, 740);
+        menu.draw(&mut canvas);
+        let mut expected = Canvas::new(1200, 740);
+        expected.text(40., top, NO_LAND_ROUTE, 1.35, GOLD);
+        canvas.vertices.windows(expected.vertices.len()).any(|row| {
+            row.iter()
+                .zip(&expected.vertices)
+                .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+        })
+    };
+    assert_eq!(menu.opts.players, Some(2));
+    assert!(shows_advice(&menu, 565.));
+    let opening = menu.game.save();
+    menu.apply(Action::Network);
+    assert!(shows_advice(&menu, 546.));
+    menu.apply(Action::Edit(super::network::Input::Back));
+    let launched = menu.apply(Action::Start).expect("advisory allows launch");
+    assert_eq!(launched.state.game.save(), opening);
+
+    menu.change(1, true)?;
+    menu.change(1, true)?;
+    assert_eq!(menu.opts.players, Some(4));
+    assert_eq!(menu.placement_advice, None);
+    assert!(!shows_advice(&menu, 565.));
+    assert!(menu.apply(Action::Start).is_some());
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
 fn installed_placement_setup_counts_usable_owners_and_verifies_mare_nectaris() -> Result<()> {
     let dir = std::env::var("MOON_WD")?;
     // Karthago has six start markers, but only five deployable owners.

@@ -148,6 +148,97 @@ impl World {
     }
 }
 
+// This is an opening advisory only. Couriers can fly into hostile fire,
+// so lack of access to a base does not imply that combat is impossible.
+impl World {
+    /// Can we rule out even a fully promoted ground attack across the
+    /// starting islands? Give every side the entire dry area containing
+    /// each of its units and potential factory exits, ignoring obstacles.
+    pub fn separated_placement_bases(&self) -> bool {
+        use super::travel::Domain;
+        if self.tick() != 0
+            || !self.generic_skirmish()
+            || self.placed_products.is_none()
+            || self.tunnels_enabled()
+            || self.script_placement
+        {
+            return false;
+        }
+        let mut reach = RANGE;
+        for unit in self.units() {
+            if unit.can_attack_ground() {
+                if unit.domain() != Domain::Ground {
+                    return false;
+                }
+                reach = reach.max(unit.weapon_range().at_rank(8).half_tiles().div_ceil(2));
+            }
+            if unit.is_factory() && !self.is_airfield(unit.id) {
+                let Some(design) = self.placed_product(unit.player) else {
+                    return false;
+                };
+                let combat = design.product.combat;
+                if combat.travel.domain(Layer::Surface) != Domain::Ground {
+                    return false;
+                }
+                if let Some(gun) = combat.weapon {
+                    reach = reach.max(gun.range.at_rank(8).half_tiles().div_ceil(2));
+                }
+            }
+        }
+        let terrain = self.islands.get_or_init(|| Islands::new(self));
+        if terrain.count <= 1 {
+            return false;
+        }
+        let mut owners = vec![None; terrain.count + 1];
+        for u in self.units() {
+            if u.building().is_none() && u.domain() != Domain::Ground {
+                continue;
+            }
+            let team = self.team(u.player).unwrap_or(u.player.0);
+            let mut mark = |at| {
+                let id = terrain.labels[self.index(at)];
+                let owner = &mut owners[usize::from(id)];
+                id != 0 && *owner.get_or_insert(team) == team
+            };
+            if !u.tiles().all(&mut mark)
+                || u.is_factory()
+                    && !self.is_airfield(u.id)
+                    && !production::exits(u.footprint(), u.pos)
+                        .filter(|&p| self.standable(p))
+                        .all(mark)
+            {
+                return false;
+            }
+        }
+        // Enclose all areas owned by each team in a single rectangle.
+        // A gap on either axis proves separation. Overlap is inconclusive.
+        let mut bounds = std::collections::BTreeMap::new();
+        let width = usize::from(self.land.width());
+        for (i, &id) in terrain.labels.iter().enumerate() {
+            let Some(team) = owners[usize::from(id)] else {
+                continue;
+            };
+            let x = (i % width) as u16;
+            let y = (i / width) as u16;
+            let (lo, hi) = bounds.entry(team).or_insert((Pos { x, y }, Pos { x, y }));
+            lo.x = lo.x.min(x);
+            lo.y = lo.y.min(y);
+            hi.x = hi.x.max(x);
+            hi.y = hi.y.max(y);
+        }
+        bounds.len() > 1
+            && bounds.iter().all(|(&a, &(lo, hi))| {
+                bounds.iter().all(|(&b, &(start, end))| {
+                    a >= b
+                        || lo.x > end.x + reach
+                        || start.x > hi.x + reach
+                        || lo.y > end.y + reach
+                        || start.y > hi.y + reach
+                })
+            })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::world::*;

@@ -394,3 +394,28 @@ fn installed_aegeansea_placed_production_launches() -> Result<(), Box<dyn std::e
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_aegeansea_dry_bases_warning_does_not_change_the_match() -> io::Result<()> {
+    for wd in ["Levels.wd", "update002.wd"] {
+        let (mission, land) = installed(wd)?.mission("aegeansea")?;
+        for par in ["Parameters.wd", "Update21.wd"] {
+            let params = installed(par)?.parameters()?;
+            for n in 2..=4 {
+                let game = Deployment::read(land.clone(), &mission, &params, 12)?
+                    .start(n)?
+                    .with_fog()?;
+                let before = game.save();
+                assert_eq!(
+                    game.world().separated_placement_bases(),
+                    n == 2,
+                    "{wd} / {par} / {n}"
+                );
+                assert!(!game.finished());
+                assert_eq!(before, game.save());
+            }
+        }
+    }
+    Ok(())
+}
