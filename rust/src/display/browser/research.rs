@@ -540,7 +540,7 @@ mod tests {
         assert_eq!(state.game.save(), before);
         assert!(!path.exists());
         state.auto = true;
-        while !state.finished() && state.game.world().tick() < 20_000 {
+        while !state.finished() {
             state.advance(vec![])?;
         }
         state

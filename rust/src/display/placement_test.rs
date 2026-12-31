@@ -121,6 +121,8 @@ fn installed_mare_nectaris_placement_models_survive_replay() -> Result<()> {
         app.camera.focus = [f32::from(u.pos().x) + 0.5, f32::from(u.pos().y) + 0.5];
         app.camera.zoom = 2.;
         let mut c = Canvas::new(1200, 740);
+        // A replay has no dock, which would center the board elsewhere.
+        c.no_hud = true;
         app.frame(&mut c, state);
         assert!(c.placements.instances.contains_key(&index));
         assert_eq!(state.game.save(), opening);

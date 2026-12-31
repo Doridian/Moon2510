@@ -142,6 +142,11 @@ Still open from the same review:
   Left for the campaign pass.
 - A crash during a profile save leaves `moon2510.profile.part`, which
   blocks later saves until it is deleted.
+- `ucs_campaign_completes` fails before and after this change. The automatic
+  player loses its command vehicle in UCS mission 2. For the campaign pass.
+
+The hidden menu check and two installed tests were out of date and work
+again. Installed tests that need recordings from other machines did not run.
 
 ### Network shortcuts at rules 153
 
