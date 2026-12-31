@@ -1,6 +1,7 @@
 //! Edit the endpoint locally. Only the parent picker can start a connection.
 mod bots;
 mod config;
+mod invite;
 
 use super::{
     ACTIVE, BACK, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Options, PANEL, PAPER, Result, START,
@@ -14,6 +15,8 @@ pub(in crate::display::browser) enum Input {
     Back,
     Start,
     Fetch,
+    Copy,
+    Paste,
     Focus(usize),
     Change(usize, bool),
     Insert(char),
@@ -28,6 +31,7 @@ const PORT: usize = 2;
 const HOST: usize = 3;
 const GUEST: usize = 4;
 const CONTROL: usize = 5;
+const FIELD_LIMIT: usize = 19;
 const STEP: f32 = 15.;
 const LEFT: f32 = 257.;
 
@@ -197,6 +201,11 @@ impl Network {
         if let Some(draft) = &self.draft {
             return draft.click([x, y]).map(Input::Bots);
         }
+        for (rect, _, input) in self.invite_buttons() {
+            if hit(rect) {
+                return Some(input);
+            }
+        }
         if self.config.hosting && hit(super::NETWORK) {
             return Some(Input::Bots(bots::Edit::Open));
         }
@@ -282,7 +291,7 @@ impl Network {
                 }
                 // Allow overlong values to fail validation instead of silently
                 // accepting the first five digits of an invalid port.
-                if text.len() >= 19 {
+                if text.len() >= FIELD_LIMIT {
                     return;
                 }
                 let at = at.min(text.len());
@@ -310,62 +319,9 @@ impl Network {
         if let Some(draft) = &self.draft {
             return draft.draw(c, opts, terrain_id, error);
         }
+        self.invite_header(c, [x, y], opts, tick);
         let cfg = &self.config;
-        let bots = cfg.roster.as_ref().map_or(&opts.bots, |r| &r.bots);
         let recovery = opts.recover.is_some();
-        let mode = if recovery {
-            "NETWORK RECOVERY"
-        } else {
-            "NETWORK MATCH"
-        };
-        // Recovery negotiates the shared tick during admission. A saved
-        // guest can already verify the checkpoint and see available seats.
-        let status = match (&cfg.roster, opts.load.is_some()) {
-            (Some(roster), true) => format!("SAVED TICK {tick}   {} OPEN", roster.open.len()),
-            (Some(roster), false) => format!("HOST SETTINGS   {} OPEN", roster.open.len()),
-            (None, true) => format!("SAVED TICK {tick}"),
-            (None, false) if recovery => format!("LOCAL TICK {tick}"),
-            _ => String::new(),
-        };
-        let details = !bots.is_empty() || !status.is_empty() || opts.autosave.is_some();
-        let width = if details { 320. } else { 1120. };
-        heading(c, x, y, width, "SKIRMISH", mode);
-        if details {
-            let slots = bots
-                .iter()
-                .map(|id| format!("P{id}"))
-                .collect::<Vec<_>>()
-                .join(" ");
-            let label = format!("HOST BOTS   {slots}");
-            let save = "ROTATING AUTOSAVE ON";
-            if c.interface.is_some() {
-                interface::frame(c, 35, 0, [x + 380., y + 16., 780., 80.]);
-                let caption = match (status.is_empty(), opts.autosave.is_some()) {
-                    (true, true) => save.to_owned(),
-                    (false, true) => format!("{status}     {save}"),
-                    (_, false) => status,
-                };
-                let line = |dy| [x + 391., y + dy, 758., 30.];
-                if !bots.is_empty() {
-                    let top = if caption.is_empty() { 41. } else { 25. };
-                    interface::label(c, line(top), &label, GOLD);
-                }
-                let top = if bots.is_empty() { 41. } else { 56. };
-                interface::label(c, line(top), &caption, PAPER);
-            } else {
-                if !bots.is_empty() {
-                    let scale = (810. / (9. * label.len() as f32)).min(1.6);
-                    c.text(x + 350., y + 42., &label, scale, GOLD);
-                }
-                if !status.is_empty() {
-                    let scale = (410. / (9. * status.len() as f32)).min(1.4);
-                    c.text(x + 300., y + 78., &status, scale, PAPER);
-                }
-                if opts.autosave.is_some() {
-                    c.text(x + 730., y + 78., save, 1.5, GOLD);
-                }
-            }
-        }
         let host = format!("P{}", cfg.host_slot);
         let guest = format!("P{}", cfg.slot);
         let fields = [
@@ -756,6 +712,10 @@ mod tests {
         let mut form = Network::new(&opts);
         form.draw(&mut c, &opts, 7, 0, None, None);
         framed(&c, START, 8);
+        framed(&c, [1010., 16., 150., 36.], 0);
+        framed(&c, [1010., 60., 150., 36.], 0);
+        assert_eq!(form.click(&c, [2170., 68.]), Some(Input::Copy));
+        assert_eq!(form.click(&c, [2170., 156.]), Some(Input::Paste));
         assert_eq!(form.click(&c, [1600., 1340.]), Some(Input::Start));
         assert_eq!(form.click(&c, [1280., 432.]), Some(Input::Clear(ADDRESS)));
         c.vertices.clear();
@@ -964,7 +924,7 @@ mod tests {
             form.draw(&mut c, &opts, u64::MAX, 0, None, None);
             let mut expected = Canvas::new(1200, 740);
             let label = "HOST BOTS   P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14 P15";
-            expected.text(350., 42., label, 810. / (9. * label.len() as f32), GOLD);
+            expected.text(350., 42., label, 640. / (9. * label.len() as f32), GOLD);
             assert!(c.vertices.windows(expected.vertices.len()).any(|row| {
                 row.iter()
                     .zip(&expected.vertices)

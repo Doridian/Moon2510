@@ -10,10 +10,6 @@ pub(super) struct Roster {
     pub(super) turns: u32,
 }
 
-fn allow_query(opts: &Options) -> bool {
-    opts.recover.is_none() && opts.bots.is_empty()
-}
-
 pub(super) struct Config {
     pub(super) hosting: bool,
     pub(super) address: String,
@@ -22,7 +18,8 @@ pub(super) struct Config {
     pub(super) host_slot: u8,
     pub(super) auto: bool,
     pub(super) roster: Option<Roster>,
-    query_allowed: bool,
+    pub(super) local_bots: bool,
+    recovery: bool,
     peer_slots: Vec<u8>,
 }
 
@@ -39,7 +36,8 @@ impl Config {
             host_slot: peer_slots.first().copied().unwrap_or(0),
             auto: matches!(opts.mode, Mode::Demo),
             roster: None,
-            query_allowed: allow_query(opts),
+            local_bots: !opts.bots.is_empty(),
+            recovery: opts.recover.is_some(),
             peer_slots,
         }
     }
@@ -66,7 +64,7 @@ impl Config {
         }
         opts.bots = ids.to_vec();
         opts.bots.sort_unstable();
-        self.query_allowed = allow_query(opts);
+        self.local_bots = !opts.bots.is_empty();
         self.peer_slots = peers;
         Ok(())
     }
@@ -77,7 +75,7 @@ impl Config {
     }
 
     pub(super) fn can_fetch(&self) -> bool {
-        !self.hosting && self.query_allowed
+        !self.hosting && !self.recovery && !self.local_bots
     }
 
     pub(super) fn adopt(&mut self, count: u8, host: u8, bots: u16, open: u16, turns: u32) {
@@ -132,18 +130,20 @@ impl Config {
     }
 
     pub(super) fn endpoint(&self) -> Result<SocketAddr> {
-        let address = self
-            .address
+        Self::parse_endpoint(&self.address, &self.port, self.hosting)
+    }
+
+    pub(super) fn parse_endpoint(address: &str, port: &str, hosting: bool) -> Result<SocketAddr> {
+        let address = address
             .parse::<Ipv4Addr>()
             .map_err(|_| "Enter an IPv4 address")?;
-        if !self.hosting && address.is_unspecified() {
+        if !hosting && address.is_unspecified() {
             return Err("Enter the host's IPv4 address".into());
         }
-        let port = self
-            .port
+        let port = port
             .parse::<u16>()
             .ok()
-            .filter(|&port| port != 0 && self.port.bytes().all(|b| b.is_ascii_digit()))
+            .filter(|&number| number != 0 && port.bytes().all(|b| b.is_ascii_digit()))
             .ok_or("Port must be 1 to 65535")?;
         Ok(SocketAddr::new(address.into(), port))
     }

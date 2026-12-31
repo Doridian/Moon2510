@@ -23,7 +23,9 @@ use moon2510::session::terrain_id;
 mod preview;
 mod products;
 mod products_view;
+mod rules;
 mod saved;
+mod seats;
 mod showroom;
 mod sort;
 #[cfg(test)]
@@ -44,6 +46,8 @@ use moon2510::session::Session;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Action {
     Maps(maps::Input),
+    Seats(seats::Input),
+    Rules,
     Products(maps::Input),
     SortProducts(sort::Column),
     Focus(bool),
@@ -61,6 +65,8 @@ pub(super) enum Action {
 const ISOLATED: &str = "Draw at start. Change map, teams or player count.";
 const NO_LAND_ROUTE: &str = "No land route. Try changing player count or teams.";
 const LABELS: [&str; 6] = ["Map", "Players", "Teams", "Fog of war", "Control", "Seed"];
+const RULES_BUTTON: [f32; 4] = [50., 56., 166., 33.];
+const SEATS_BUTTON: [f32; 4] = [53., 411., 174., 48.];
 const START: [f32; 4] = [742., 637., 418., 64.];
 const NETWORK: [f32; 4] = [280., 637., 410., 64.];
 const BACK: [f32; 4] = [40., 637., 215., 64.];
@@ -77,6 +83,8 @@ fn page_heading(c: &mut Canvas, [x, y]: [f32; 2], width: f32, title: &str, keys:
 
 pub(super) struct Setup {
     opts: Options,
+    seats: Option<seats::List>,
+    clipboard: Option<arboard::Clipboard>,
     game: Session,
     placement_advice: Option<&'static str>,
     catalog: Catalog,
@@ -135,6 +143,8 @@ impl Setup {
             opts,
             focus: 0,
             error: None,
+            seats: None,
+            clipboard: None,
             draft: None,
             maps: None,
             products: None,
@@ -166,6 +176,8 @@ impl Setup {
             .collect();
         opts.fog = game.world().fog_enabled();
         Ok(Self {
+            seats: None,
+            clipboard: None,
             draft: None,
             maps: None,
             products: None,
@@ -294,6 +306,46 @@ impl Setup {
         }
     }
 
+    fn local_seats(&self) -> bool {
+        self.opts.load.is_none() && self.recovery.is_none() && self.start_action() == Action::Start
+    }
+
+    fn set_seat(&mut self, slot: Option<u8>) -> Result<()> {
+        if !self.local_seats() {
+            return Err("Choose a seat in network setup".into());
+        }
+        if slot.is_some_and(|id| !self.game.world().players().any(|p| p == Player(id))) {
+            return Err("Player unavailable".into());
+        }
+        self.opts.mode = if slot.is_some() {
+            Mode::Play
+        } else {
+            Mode::Demo
+        };
+        self.opts.host_slot = slot.filter(|&id| id != 0);
+        Ok(())
+    }
+
+    fn network_clipboard(&mut self, copy: bool) -> Result<()> {
+        if self.fetch.is_some() || self.waiting.is_some() {
+            return Err("Address unavailable during connection".into());
+        }
+        let form = self.network.as_mut().ok_or("Open network setup first")?;
+        if self.clipboard.is_none() {
+            self.clipboard = Some(arboard::Clipboard::new()?);
+        }
+        let clipboard = self.clipboard.as_mut().ok_or("Clipboard unavailable")?;
+        if copy {
+            clipboard.set_text(form.invite()?)?;
+        } else {
+            let text = clipboard
+                .get_text()
+                .map_err(|_| "Paste an address and port")?;
+            form.paste(&text)?;
+        }
+        Ok(())
+    }
+
     fn start_action(&self) -> Action {
         if self.opts.autosave.is_some() || !self.opts.bots.is_empty() {
             Action::Network
@@ -315,7 +367,7 @@ impl Setup {
             3 if opts.fog => "On".into(),
             3 => "Off".into(),
             4 if matches!(opts.mode, Mode::Demo) => "Watch bots".into(),
-            4 => "Play as P0".into(),
+            4 => format!("Play as P{}", opts.host_slot.unwrap_or(0)),
             _ => opts.seed.unwrap_or(2510).to_string(),
         }
     }
@@ -420,6 +472,9 @@ fn alternating(ids: &[u8]) -> bool {
 
 fn resize(opts: &mut Options, count: u8) {
     opts.players = Some(count);
+    if opts.host_slot.is_some_and(|slot| slot >= count) {
+        opts.host_slot = None;
+    }
     // A seat may disappear, or a partial assignment may now cover everyone.
     if opts.factory_slots >= design::roster_mask(count) {
         opts.factory_slots = 0;
@@ -437,7 +492,16 @@ impl Picker for Setup {
     type Input = Action;
     const QUIT: Action = Action::Quit;
 
+    fn clipboard(&self, key: KeyCode) -> Option<Action> {
+        if self.waiting.is_some() || self.fetch.is_some() {
+            return None;
+        }
+        self.network.as_ref()?.clipboard(key).map(Action::Edit)
+    }
     fn key(&self, key: KeyCode) -> Option<Action> {
+        if self.seats.is_some() {
+            return self.seats_key(key).map(Action::Seats);
+        }
         if self.fetch.is_some() {
             return (key == KeyCode::Escape).then_some(Action::Cancel);
         }
@@ -472,6 +536,8 @@ impl Picker for Setup {
             return Some(Action::FactorySlot(slot));
         }
         Some(match key {
+            KeyCode::KeyP if self.local_seats() => Action::Seats(seats::Input::Open),
+            KeyCode::KeyB if self.rules_label().is_some() => Action::Rules,
             KeyCode::KeyM if self.catalog.can_cycle(self.opts.players.unwrap_or(2)) => {
                 Action::Maps(maps::Input::Open)
             }
@@ -500,6 +566,9 @@ impl Picker for Setup {
     }
 
     fn click(&self, c: &Canvas, [x, y]: [f32; 2]) -> Option<Action> {
+        if self.seats.is_some() {
+            return self.seats_click(c, [x, y]).map(Action::Seats);
+        }
         if self.fetch.is_some() {
             return (self.network.as_ref()?.click(c, [x, y]) == Some(network::Input::Back))
                 .then_some(Action::Cancel);
@@ -536,6 +605,12 @@ impl Picker for Setup {
         if self.draft.is_some() {
             return teams::click([x, y]).map(Action::Team);
         }
+        if self.rules_label().is_some() && hit(RULES_BUTTON) {
+            return Some(Action::Rules);
+        }
+        if self.local_seats() && hit(SEATS_BUTTON) {
+            return Some(Action::Seats(seats::Input::Open));
+        }
         let count = self.design_slots();
         if let Some(slot) = (0..count).find(|&s| hit(design::slot_button(count, s))) {
             return Some(Action::FactorySlot(slot));
@@ -569,6 +644,23 @@ impl Picker for Setup {
 
     fn apply(&mut self, action: Action) -> Option<Prepared> {
         let result = match action {
+            Action::Rules => {
+                self.error = None;
+                if let Err(error) = self.cycle_rules() {
+                    self.error = Some(error.to_string());
+                }
+                return None;
+            }
+            Action::Seats(input) => self.edit_seats(input).map(|()| None),
+            Action::Edit(network::Input::Copy | network::Input::Paste) => {
+                let copy = action == Action::Edit(network::Input::Copy);
+                self.error = Some(match self.network_clipboard(copy) {
+                    Ok(()) if copy => "Address copied".into(),
+                    Ok(()) => "Address pasted. Check the guest settings before connecting.".into(),
+                    Err(e) => e.to_string(),
+                });
+                return None;
+            }
             Action::Products(input) => {
                 if input == maps::Input::Open {
                     self.product_order = sort::Order::default();
@@ -697,6 +789,9 @@ impl Picker for Setup {
         let x = (c.w - 1200.) * 0.5;
         let y = (c.h - 740.) * 0.5;
         interface::backdrop(c);
+        if self.seats.is_some() {
+            return self.draw_seats(c);
+        }
         if self.opts.load.is_some() {
             self.draw_saved(c, x, y);
             return self.draw_actions(c, x, y);
@@ -744,11 +839,35 @@ impl Picker for Setup {
             } else {
                 650.
             };
-            page_heading(c, [x, y], width, title, instructions);
+            page_heading(
+                c,
+                [x, y],
+                width,
+                title,
+                if self.rules_label().is_some() {
+                    ""
+                } else {
+                    instructions
+                },
+            );
             interface::frame(c, 0, 0, [x + 24., y + 100., 682., 522.]);
         } else {
             c.text(x + 40., y + 35., title, 3.4, PAPER);
             c.text(x + 40., y + 78., instructions, 1.5, CYAN);
+        }
+        if let Some(rules) = self.rules_label() {
+            let [l, t, w, h] = RULES_BUTTON;
+            let rect = [x + l, y + t, w, h];
+            if !skinned {
+                c.rect(x + 40., y + 54., 398., 39., INK);
+            }
+            interface::button(c, rect, [f32::NAN; 2], &format!("B  {rules}"), false);
+            interface::label(
+                c,
+                [x + 224., y + 56., 207., 33.],
+                "Up/Down   < > Change",
+                PAPER,
+            );
         }
         self.draw_design(c, x, y);
         let can_cycle = self.catalog.can_cycle(self.opts.players.unwrap_or(2));
@@ -765,7 +884,10 @@ impl Picker for Setup {
             if focus {
                 c.rect(x + l, y + t, 4., h, GOLD);
             }
-            if i == 0 && can_cycle {
+            if i == 4 && self.local_seats() {
+                let [l, t, w, h] = SEATS_BUTTON;
+                interface::button(c, [x + l, y + t, w, h], [f32::NAN; 2], "P  PLAYERS", false);
+            } else if i == 0 && can_cycle {
                 let [left, top, width, height] = maps::OPEN;
                 c.rect(x + left, y + top, width, height, INK);
                 c.text(x + left + 14., y + top + 17., "M  MAP LIST", 1.5, highlight);
@@ -889,7 +1011,10 @@ impl Setup {
             c.rect(x + l + 5., y + t + 8., 4., h - 16., GOLD);
         }
         let [left, top, width, height] = maps::OPEN;
-        if map_list {
+        if i == 4 && self.local_seats() {
+            let [l, t, w, h] = SEATS_BUTTON;
+            interface::button(c, [x + l, y + t, w, h], [f32::NAN; 2], "P  PLAYERS", false);
+        } else if map_list {
             interface::button(
                 c,
                 [x + left, y + top, width, height],

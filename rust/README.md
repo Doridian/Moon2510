@@ -63,6 +63,19 @@ click chooses the map. Escape leaves the setup unchanged. In a local
 match opened through the game menu, press Escape and confirm to return
 to setup. Press Escape again to return to the main menu.
 
+For a fresh installed skirmish, **B** cycles placements, builders and
+stock rules. Check the map after switching. Browsing can move to an
+eligible map and reports skipped rules. A pinned mission stays pinned.
+Reset custom factory choices first. **P** shows the local roster with
+starts, factions, teams and factory choices. Select a seat or press **W**
+to watch bots. Enter applies, Escape discards. Network seats are separate.
+
+In network setup **Copy** shares the configured host IPv4 address and
+port. **Paste** fills the guest form and clears the previous host preview.
+Ctrl+C/V or Command+C/V also work. Fetch with **F** or connect with
+**Enter**. Use an address the guest can reach. A wildcard bind address
+cannot be copied, and loopback only works on the same machine.
+
 **Resume** lists Rust skirmish saves (`.save`), recovery files (`.resume`)
 and recordings (`.rec`) in the working directory. F8 quicksave filenames
 can suggest the player slot. Check the controller before launching.

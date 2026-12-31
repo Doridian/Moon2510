@@ -893,6 +893,9 @@ trait Picker {
     const QUIT: Self::Input;
     fn configure(&self, _app: &mut App) {}
     fn hover(&mut self, _c: &Canvas, _cursor: [f32; 2]) {}
+    fn clipboard(&self, _key: KeyCode) -> Option<Self::Input> {
+        None
+    }
     fn typed(&self, _text: &str) -> Option<Self::Input> {
         None
     }
@@ -961,6 +964,7 @@ impl Picker for Menu {
 }
 
 struct Browser<P> {
+    modifier: bool,
     skin: Option<Arc<interface::Interface>>,
     menu: P,
     cursor: [f32; 2],
@@ -1000,6 +1004,7 @@ impl<P: Picker> Browser<P> {
         // peers can come back here. Close the old surface before reuse.
         drop(result(app)?);
         window.set_cursor(winit::window::CursorIcon::Default);
+        self.modifier = false;
         self.menu.returned();
         let gpu = gpu::Gpu::new(window.clone(), None, None)?;
         window.request_redraw();
@@ -1036,6 +1041,15 @@ impl<P: Picker> Browser<P> {
                 }
                 None
             }
+            WindowEvent::ModifiersChanged(m) => {
+                self.modifier =
+                    m.state().control_key() || cfg!(target_os = "macos") && m.state().super_key();
+                return Ok(());
+            }
+            WindowEvent::Focused(false) => {
+                self.modifier = false;
+                return Ok(());
+            }
             WindowEvent::ScaleFactorChanged { .. } | WindowEvent::CursorLeft { .. } => None,
             WindowEvent::MouseInput {
                 button: MouseButton::Left,
@@ -1056,9 +1070,13 @@ impl<P: Picker> Browser<P> {
                     toggle_fullscreen(window);
                     return Ok(());
                 }
-                self.menu
-                    .key(key)
-                    .or_else(|| self.menu.typed(event.text.as_deref()?))
+                if self.modifier && matches!(key, KeyCode::KeyC | KeyCode::KeyV) {
+                    self.menu.clipboard(key)
+                } else {
+                    self.menu
+                        .key(key)
+                        .or_else(|| self.menu.typed(event.text.as_deref()?))
+                }
             }
             _ => return Ok(()),
         };
@@ -1167,6 +1185,7 @@ fn open_picker(
         menu,
         cursor: NO_CURSOR,
         cursor_size: None,
+        modifier: false,
         view: None,
         app: None,
         error: None,

@@ -10,6 +10,19 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Setup choices and invites at rules 153
+
+Rust supports three initial conditions on installed terrain. The page
+does not load C++ game type scripts. The roster reports the faction
+assigned by the map or recipe. It cannot change faction or move spawn
+points. The spectator choice runs bots locally. Selecting a controller
+leaves map state, teams, designs and peer protocol unchanged.
+
+The network form shares a numeric IPv4 endpoint. It does not import
+C++ invites or determine an external address. Pasting clears fetched
+settings and never initiates a connection. A wildcard can be used to
+listen but cannot identify the host to a guest.
+
 ## Selection portrait and cursor at rules 153
 
 The Rust selection panel now renders the owned model in a fixed view

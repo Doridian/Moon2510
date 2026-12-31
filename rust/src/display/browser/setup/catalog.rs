@@ -11,7 +11,7 @@ use crate::{
 pub(super) struct Catalog {
     maps: Vec<Entry>,
     selected: usize,
-    browsing: bool,
+    pub(super) browsing: bool,
     archive_path: Option<String>,
 }
 

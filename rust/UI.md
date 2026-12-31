@@ -26,18 +26,15 @@ checks. Matching every screen, interaction and layout is still in progress.
   previews the highlighted terrain and shows dimensions, tileset, starts,
   eligible players and total ore. Cancel preserves the original preview.
   Keep actual placements and ore markers out of the list.
-- [ ] **Expose starting conditions.** C++ [game types](../src/setuppage.cpp#L157)
-  supply script-defined choices. Rust's [setup](src/display/browser/setup.rs)
-  starts with stock, builder or placement rules selected at launch. Allow
-  switching supported rules in the window. Recompute eligible maps, actual
-  starts and factory choices. Explain unavailable combinations and block
-  immediate draws. Never substitute a different ruleset silently.
-- [ ] **Show each seat.** [C++](../src/gamesetup.cpp#L321) assigns the local
-  player and a computer, with race controls subject to map rules. Its
-  [setup limit](../src/gamesetup.h#L324) is 15. Keep Rust's 16 seats.
-  Show controller, team, start marker and supported faction or fixed map
-  assignment together. Verify P0 and P15 retain their independent factory
-  choices after changing focus and returning from the design list.
+- [x] **Expose supported starting conditions.** [B](src/display/browser/setup/rules.rs)
+  cycles placements, builders and stock on a fresh installed skirmish.
+  Recheck map eligibility, designs and teams before committing a preview.
+  The arbitrary [C++ game scripts](../src/setuppage.cpp#L157) remain separate.
+- [x] **Show each seat.** [P](src/display/browser/setup/seats.rs) lists the
+  controller, team, start, assigned faction and factory product for each
+  of up to 16 players. C++ [setup](../src/gamesetup.h#L324) supports 15.
+  The local controller can take P15 or choose to watch bots. The split
+  P0 and P15 factory choices and relocated builder starts have tests.
 - [x] **Check launch and return.** The [menu tests](src/display/browser/home/tests.rs)
   compare Mare Nectaris with 16 builders, fog and seed 2510 against the
   direct Rust opening. The Aegean Sea path tests leaving and keeping the
@@ -47,8 +44,8 @@ checks. Matching every screen, interaction and layout is still in progress.
 
 - [ ] **Multiplayer.** The [C++ port](../port/net/pages.cpp) has copyable
   invites. Rust's [network form](src/display/browser/setup/network.rs)
-  takes an address and can fetch host settings. Support a shareable Rust
-  connection string. Show open and occupied seats, retry a stale claim,
+  takes an address and can fetch host settings. [Copy and paste](src/display/browser/setup/network/invite.rs)
+  handle numeric IPv4 addresses and ports. Show open and occupied seats, retry a stale claim,
   and verify a cross-platform join produces matching tick hashes.
 - [ ] **In-game HUD.** Compare [bar controls](../src/panels.cpp#L506),
   [map, selection and production panels](../src/gameinterface.cpp#L754)

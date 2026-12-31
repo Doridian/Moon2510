@@ -217,6 +217,12 @@ impl Picker for Home {
             setup.hover(c, cursor);
         }
     }
+    fn clipboard(&self, key: KeyCode) -> Option<Input> {
+        let Screen::Setup(setup) = &self.screen else {
+            return None;
+        };
+        setup.clipboard(key).map(Input::Setup)
+    }
     fn typed(&self, text: &str) -> Option<Input> {
         if !matches!(self.screen, Screen::Player(_)) || text.len() != 1 {
             return None;

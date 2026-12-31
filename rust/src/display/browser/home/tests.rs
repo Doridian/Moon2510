@@ -136,6 +136,10 @@ fn installed_main_menu_sixteen_builders_keep_their_preview_on_return() -> Result
         assert!(press(&mut home, key).is_none());
     }
     render(&home, "builders")?;
+    press(&mut home, KeyP);
+    press(&mut home, End);
+    render(&home, "seats")?;
+    press(&mut home, Enter);
     let direct = crate::prepare(options::parse(
         "play".into(),
         [
@@ -155,6 +159,7 @@ fn installed_main_menu_sixteen_builders_keep_their_preview_on_return() -> Result
     )?)?;
     let opening = direct.state.game.save();
     let ready = press(&mut home, Enter).ok_or("builder start unavailable")?;
+    assert_eq!(ready.state.player, crate::Player(15));
     assert!(ready.state.game.save() == opening);
     assert!(ready.state.recording.is_none());
     home.returned();

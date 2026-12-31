@@ -79,6 +79,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Starting rules, seats and invites at rules 153
+
+Use B on a fresh installed map to cycle the supported rules and P to
+choose a local seat. The [installed tests](src/display/browser/home/tests.rs)
+start P15 on Mare Nectaris with 16 builders and compare the opening and
+returned preview with a direct launch. The roster tests cover fixed
+factions, split products, actual starts, watch mode and private saves.
+[Invite tests](src/display/browser/setup/network/invite.rs) check IPv4
+addresses, invalid input and stale host previews. Native clipboard
+interaction and the complete desktop flow still need platform checks.
+The [UI checklist](UI.md) tracks the remaining client work.
+
 ### Selection portrait, order cursors and command hints at rules 153
 
 The dock draws an owned unit with its loaded mesh and displayed state in
