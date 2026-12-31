@@ -23,6 +23,46 @@ fn factory_row(text: &str, unit: UnitId) -> &str {
 }
 
 #[test]
+fn vehicle_ammunition_keeps_ground_and_shared_guns_distinct() {
+    assert_eq!(
+        vehicle_ammo_status(false, (0, 60), 2, 1),
+        "GROUND AMMO 0/60 EMPTY R2T AIM1T"
+    );
+    assert_eq!(
+        vehicle_ammo_status(true, (3, 100), 0, 0),
+        "SHARED AMMO 3/100"
+    );
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles and run in release for 1200 ticks"]
+fn installed_factory_vehicles_show_private_magazines_without_tower_labels() -> Result<()> {
+    let (w, products) = armed_products()?;
+    assert!(!w.fog_enabled());
+    for viewer in w.players() {
+        let text = prompt(&w, viewer)?;
+        for id in products {
+            let vehicle = w.unit(id).unwrap();
+            let own = vehicle.player() == viewer;
+            let expected = if vehicle.player() == Player(1) {
+                "GROUND AMMO 60/60"
+            } else {
+                "SHARED AMMO 100/100"
+            };
+            let row = factory_row(&text, id);
+            assert_eq!(
+                aa_status(vehicle, viewer).as_deref(),
+                own.then_some(expected)
+            );
+            assert_eq!(row.contains(expected), own, "{row}");
+            assert_eq!(row.matches("AMMO").count(), usize::from(own), "{row}");
+            assert!(!row.contains("AUTO") && !row.contains("Ammo "), "{row}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn factory_design_syntax_and_hidden_ids() -> Result<()> {
     let unit = UnitId::new(2).unwrap();
     for (name, alternate) in [("default", false), ("alternate", true)] {
@@ -93,6 +133,12 @@ fn installed_placed_factory_terms_and_queue_are_private() -> Result<()> {
             let text = prompt(&w, viewer)?;
             assert!(!text.contains("design UNIT"));
             let row = factory_row(&text, factory);
+            let magazine = if slot == 1 {
+                "GROUND AMMO 60"
+            } else {
+                "SHARED AMMO 100"
+            };
+            assert_eq!(row.contains(magazine), owner == viewer, "{row}");
             if owner == viewer {
                 let demand = if slot == 2 { 100 } else { 50 };
                 assert!(
@@ -198,6 +244,7 @@ fn installed_placed_courier_controls_and_queues_are_private() -> Result<()> {
                 assert!(
                     text.contains("40 powered ticks")
                         && text.contains("30 ticks near your depleted tower")
+                        && text.contains("stationary factory vehicle")
                 );
                 assert!(
                     row.contains(&format!("COURIER ({price} credits, 300 ticks)")),

@@ -173,6 +173,7 @@ mod tests {
 
     fn profile(side: u8) -> PlacedProduct {
         PlacedProduct {
+            capacity: None,
             side,
             ids: [0x10001, 0x20001],
             product: Product {

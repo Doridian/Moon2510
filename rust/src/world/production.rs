@@ -592,6 +592,7 @@ impl World {
                         {
                             let unit = self.units.get_mut(&vehicle).expect("new factory vehicle");
                             unit.self_repair = placed.repair;
+                            unit.belt = placed.capacity.map(super::Belt::full);
                             if placed.dual {
                                 unit.air.weapon = super::AirWeapon::Shared;
                             }

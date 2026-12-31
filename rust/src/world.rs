@@ -2186,9 +2186,8 @@ impl World {
                 unit.cool(light);
                 unit.recover_electronics();
             }
-            self.move_and_repair();
+            self.move_and_supply();
             self.deliver_ammo();
-            self.service_defenses();
             if self.tutorial_ed1() {
                 self.tick_passage(destination);
             }

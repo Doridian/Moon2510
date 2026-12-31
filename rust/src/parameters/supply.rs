@@ -113,6 +113,25 @@ impl EdSupply<'_> {
 }
 
 impl Parameters {
+    pub(super) fn product_belt(&self, design: &GroundDesign<'_>) -> io::Result<Option<u8>> {
+        // Small catalogs can reuse the opening hull and gun names with
+        // their own ammunition. They have no stock delivery profile.
+        if ["MIS_CH1", "MIS_SC1", "MIS_SR1"]
+            .iter()
+            .all(|key| self.prerequisites(key).is_none())
+        {
+            return Ok(None);
+        }
+        // Ground designs select the best unlocked round in the group.
+        // A delivery must refill the same round the product fires.
+        if !matches!(self.object(design.weapon).map(|o| &o.stats),
+            Some(Stats::Mount { ammo, .. }) if ammo.eq_ignore_ascii_case(design.ammo))
+        {
+            return Err(invalid("unexpected opening ammunition upgrade"));
+        }
+        self.placed_belt(design.weapon).map(Some)
+    }
+
     // Each firing mount consumes one externally supplied round per volley.
     // Mixed defenses can have different capacities for each type of mount.
     pub(crate) fn placed_belt(&self, gun: &str) -> io::Result<u8> {
@@ -121,23 +140,38 @@ impl Parameters {
         let Some(Part::Magazine(capacity)) = mount.supply else {
             return Err(bad());
         };
-        if !matches!(
-            mount.stats,
-            Stats::Mount {
-                count: 1,
-                auto_refill: None,
-                ..
-            }
-        ) {
+        let Stats::Mount {
+            ammo,
+            count: 1,
+            auto_refill: None,
+            ..
+        } = &mount.stats
+        else {
+            return Err(bad());
+        };
+        let expected = match (gun.to_ascii_uppercase().as_str(), capacity) {
+            (super::ED_TOWER_GUN | super::UCS_TOWER_GUN | "LCCCH1", 200)
+            | ("UCSWTCH1" | "LCWCH1", 100) => "MIS_CH1",
+            ("EDCCA1", 100) | ("EDWCA1", 60) => "MIS_SC1",
+            // Update21 reduces the LC rocket launcher from 100 to 90.
+            ("LCCSR1", 90 | 100) => "MIS_SR1",
+            _ => return Err(bad()),
+        };
+        let round = self.object(expected).ok_or_else(bad)?;
+        if !ammo.eq_ignore_ascii_case(expected)
+            || round.side != 0
+            || self.prerequisites(expected) != Some(&[])
+            || !matches!(
+                round.supply,
+                Some(Part::Round {
+                    price: 0,
+                    weight: 1
+                })
+            )
+        {
             return Err(bad());
         }
-        match (gun.to_ascii_uppercase().as_str(), capacity) {
-            (super::ED_TOWER_GUN | super::UCS_TOWER_GUN | "LCCCH1", 200)
-            | ("EDCCA1", 100)
-            // Update21 reduces the LC rocket launcher from 100 to 90.
-            | ("LCCSR1", 90 | 100) => Ok(capacity as u8),
-            _ => Err(bad()),
-        }
+        Ok(capacity as u8)
     }
 
     /// ED10 starts with the first model of the launcher. The factory uses

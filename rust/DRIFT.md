@@ -2,13 +2,29 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 149. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 150. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Vehicle ammunition at rules 150
+
+The [C++ weapon](../src/weapon.cpp#L1668-L1677) signals low ammunition
+at half capacity and asks for a refill when it cannot pay for the
+next shot. Rust accepts a delivery after any expenditure. The owner
+positions a courier manually. Only supported public factory launches
+carry the new 60 or 100 round magazines. Preplaced vehicles retain
+their previous behavior. A single UCS or LC gun spends the same rounds
+against either target class. Movement interrupts service, including
+the arrival tick. Firing does not. Refills preserve rank and cooldown.
+
+A [C++ queue finding in #266](https://github.com/Doridian/Moon2510/issues/266#issuecomment-8241189169)
+describes how returning a partial shipment can enqueue a second request
+for the same recipient. This is a source trace awaiting runtime confirmation.
+Rust rechecks the remaining deficit at delivery time.
 
 ## Public deliveries at rules 149
 

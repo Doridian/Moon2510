@@ -45,6 +45,7 @@ fn opening_with_factories(extra: &[Pos]) -> (World, UnitId, UnitId, UnitId) {
             .unwrap();
     }
     let product = |side, price, ticks| PlacedProduct {
+        capacity: None,
         side,
         ids: [9 << 16, (13 << 16) + u32::from(side)],
         product: Product {

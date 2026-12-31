@@ -132,7 +132,32 @@ impl World {
                 }))
     }
 
-    fn service_target(&self, aircraft: &Unit, stock: u16) -> Option<UnitId> {
+    // Movement can finish on this tick, clearing both the order and
+    // travel counter. Preserve the position before resolving it.
+    pub(super) fn move_and_supply(&mut self) {
+        if self
+            .placed_products
+            .as_ref()
+            .is_none_or(|p| p.couriers.is_empty())
+        {
+            self.move_and_repair();
+            return;
+        }
+        let waiting: BTreeMap<_, _> = self
+            .units()
+            .filter(|u| u.belt.is_some() && u.building().is_none() && u.travel_progress == 0)
+            .map(|u| (u.id, u.pos))
+            .collect();
+        self.move_and_repair();
+        self.service_defenses(&waiting);
+    }
+
+    fn service_target(
+        &self,
+        aircraft: &Unit,
+        stock: u16,
+        waiting: &BTreeMap<UnitId, Pos>,
+    ) -> Option<UnitId> {
         if aircraft.flight_phase() != Some(FlightPhase::Grounded)
             || aircraft.order() != Order::Idle
             || aircraft.electronics_offline()
@@ -142,6 +167,11 @@ impl World {
         self.units()
             .filter(|u| u.player == aircraft.player && (u.belt.is_some() || u.is_supply_center()))
             .filter_map(|site| {
+                if site.building().is_none()
+                    && (site.travel_progress != 0 || waiting.get(&site.id) != Some(&site.pos))
+                {
+                    return None;
+                }
                 let distance = site.tiles().map(|tile| tile.distance(aircraft.pos)).min()?;
                 if distance > 2 {
                     return None;
@@ -160,7 +190,7 @@ impl World {
             .map(|(_, _, id)| id)
     }
 
-    pub(super) fn service_defenses(&mut self) {
+    fn service_defenses(&mut self, waiting: &BTreeMap<UnitId, Pos>) {
         let Some(table) = &self.placed_products else {
             return;
         };
@@ -180,7 +210,7 @@ impl World {
             })
             .collect();
         for (id, mut hold) in craft {
-            let target = self.service_target(&self.units[&id], hold.stock);
+            let target = self.service_target(&self.units[&id], hold.stock, waiting);
             let book = &mut self
                 .placed_products
                 .as_mut()
@@ -344,7 +374,7 @@ impl Deliveries {
                         || if site.is_supply_center() {
                             hold.stock == World::COURIER_ROOM
                         } else {
-                            site.belt.is_none() || hold.stock == 0
+                            site.belt.is_none() || hold.stock == 0 || site.travel_progress != 0
                         }
                     {
                         return Err(Error::InvalidSnapshot);

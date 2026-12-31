@@ -412,13 +412,14 @@ fn placed_factory_status(world: &World, viewer: Player, id: UnitId) -> Option<St
     }
     let product = placed_vehicle(world, viewer)?;
     let profile = world.factory_profile(viewer, id)?;
-    let targets = if world.placed_aa(viewer)? {
+    let shared = world.placed_aa(viewer)?;
+    let targets = if shared {
         "GROUND + AIR"
     } else {
         "GROUND ONLY"
     };
     Some(format!(
-        "{product} ({} credits, {} ticks)  {targets}  HP {}  ARMOR {}  RANGE {}  VOLLEY {}  SHOTS {}  DELAY {}T  {}",
+        "{product} ({} credits, {} ticks)  {targets}  HP {}  ARMOR {}  RANGE {}  VOLLEY {}  SHOTS {}  DELAY {}T  {}  {} {}",
         world.vehicle_cost(id),
         world.vehicle_ticks(id),
         profile.hp,
@@ -428,13 +429,42 @@ fn placed_factory_status(world: &World, viewer: Player, id: UnitId) -> Option<St
         profile.rounds,
         profile.delay,
         profile.effect,
+        vehicle_magazine(shared),
+        world.placed_capacity(viewer)?,
     ))
 }
 
+/// Owner-only warning for external magazines on towers and vehicles.
+/// An empty vehicle can still move and keep its attack order.
 pub(crate) fn empty_defense(unit: &Unit, viewer: Player) -> bool {
     unit.player() == viewer
         && matches!(unit.placed_ammo(), Some((0, _)))
         && unit.flank_ammo().is_none_or(|(rounds, _)| rounds == 0)
+}
+
+fn vehicle_magazine(shared: bool) -> &'static str {
+    if shared { "SHARED AMMO" } else { "GROUND AMMO" }
+}
+
+fn gun_timers(mut line: String, reload: u8, hold: u8) -> String {
+    if reload > 0 {
+        line.push_str(&format!(" R{reload}T"));
+    }
+    if hold > 0 {
+        line.push_str(&format!(" AIM{hold}T"));
+    }
+    line
+}
+
+fn vehicle_ammo_status(
+    shared: bool,
+    (rounds, capacity): (u16, u16),
+    reload: u8,
+    hold: u8,
+) -> String {
+    let kind = vehicle_magazine(shared);
+    let empty = if rounds == 0 { " EMPTY" } else { "" };
+    gun_timers(format!("{kind} {rounds}/{capacity}{empty}"), reload, hold)
 }
 
 // Counts are per barrel. The ED heavy tower's twin chain guns can fire
@@ -446,7 +476,7 @@ fn placed_gun_status(
     reload: u8,
     hold: u8,
 ) -> String {
-    let mut line = if let Some((left, size)) = flank {
+    let line = if let Some((left, size)) = flank {
         let power = GridKind::EdHeavy.demand();
         let dry = if rounds == 0 && left > 0 { " DRY" } else { "" };
         let status = if left > 0 {
@@ -472,13 +502,7 @@ fn placed_gun_status(
         }
         line
     };
-    if reload > 0 {
-        line.push_str(&format!(" R{reload}T"));
-    }
-    if hold > 0 {
-        line.push_str(&format!(" AIM{hold}T"));
-    }
-    line
+    gun_timers(line, reload, hold)
 }
 
 /// A secondary launcher may have its own magazine and reload clock.
@@ -488,6 +512,14 @@ pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
         return None;
     }
     if let Some(ammo) = unit.placed_ammo() {
+        if unit.building().is_none() {
+            return Some(vehicle_ammo_status(
+                unit.shared_anti_air(),
+                ammo,
+                unit.reload_ticks(),
+                unit.fire_check_ticks(),
+            ));
+        }
         return Some(placed_gun_status(
             unit.grid_kind(),
             ammo,
@@ -1780,7 +1812,16 @@ fn read_at(
         )?;
         writeln!(
             out,
-            "Supply centers load landed couriers. Towers need a courier delivery."
+            "Supply centers load landed couriers. Couriers resupply towers and factory vehicles."
+        )?;
+    }
+    if world
+        .units()
+        .any(|u| u.building().is_none() && empty_defense(u, player))
+    {
+        writeln!(
+            out,
+            "EMPTY vehicles can move and keep attack orders. They need a courier delivery before firing again."
         )?;
     }
     if courier.is_some_and(|(id, _)| world.skirmish_producer(id))
@@ -1790,7 +1831,7 @@ fn read_at(
     {
         writeln!(
             out,
-            "Couriers launch empty. Use move COURIER_ID X Y to land on a clear tile within 2 tiles of your building, including diagonals."
+            "Couriers launch empty. Use move COURIER_ID X Y to land on a clear tile within 2 tiles of the target, including diagonals."
         )?;
         writeln!(
             out,
@@ -1800,8 +1841,12 @@ fn read_at(
         )?;
         writeln!(
             out,
-            "Land and wait {} ticks near your depleted tower to deliver complete ammunition sets automatically.",
+            "Leave the loaded courier idle for {} ticks near your depleted tower or stationary factory vehicle to deliver complete ammunition sets.",
             World::COURIER_DELIVERY_TICKS
+        )?;
+        writeln!(
+            out,
+            "Keep the vehicle still during delivery. Attack orders can stay active. SHARED AMMO feeds both ground and air fire."
         )?;
     }
     if world
@@ -2252,7 +2297,9 @@ fn commands_on(
                 ));
             }
             if let Command::Attack { unit, .. } = order
-                && preview.unit(unit).is_some_and(|u| empty_defense(u, player))
+                && preview
+                    .unit(unit)
+                    .is_some_and(|u| u.building().is_some() && empty_defense(u, player))
             {
                 return Err(format!(
                     "Command {n}, tower out of ammunition. Land a loaded courier within 2 tiles to resupply it"
@@ -2604,8 +2651,9 @@ fn draw_on(
         if details && let ticks @ 1.. = u.shield_timer() {
             write!(out, "+1 in {ticks}t  ")?;
         }
-        // Keep supply missions and shared anti-air magazines owner-only.
+        // External stocks have their own private row below.
         if details
+            && u.placed_ammo().is_none()
             && (u.player() == player
                 || !(world.ed7() || world.ed10() || u.shared_anti_air() || u.grid_kind().is_some()))
             && let Some((rounds, capacity)) = u.ammo()
@@ -3091,6 +3139,37 @@ pub(crate) fn placed_solar_fixture() -> crate::Result<crate::Session> {
             .start(4)?
             .with_teams(&[1, 2, 1, 3])?,
     )
+}
+
+/// Launch one vehicle per faction from the first powered ground factory.
+/// The UCS and LC owners are allies on this Aegean Sea opening.
+#[cfg(test)]
+pub(crate) fn armed_products() -> crate::Result<(World, [UnitId; 3])> {
+    let mut w = placed_solar_fixture()?.world().clone();
+    let last = w.last_issued();
+    let owners = [Player(0), Player(1), Player(2)];
+    let mut wait = 0;
+    for owner in owners {
+        let unit = w
+            .units()
+            .find(|u| {
+                u.player() == owner && u.is_factory() && !w.is_airfield(u.id()) && w.powered(u.id())
+            })
+            .unwrap()
+            .id();
+        w.issue(owner, Command::Produce { unit })?;
+        wait = wait.max(w.vehicle_ticks(unit));
+    }
+    for _ in 0..wait {
+        w.step()?;
+    }
+    let products = owners.map(|owner| {
+        w.units()
+            .find(|u| u.player() == owner && u.id().get() > last)
+            .expect("paid vehicle at the factory exit")
+            .id()
+    });
+    Ok((w, products))
 }
 
 /// Start a UCS courier loading on Aegean Sea, with both ally and enemy

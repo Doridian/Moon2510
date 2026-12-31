@@ -171,6 +171,7 @@ impl Parameters {
             product: design.product,
             dual: design.can_attack_air(),
             repair: self.self_repair(design.hull)?,
+            capacity: self.product_belt(&design)?,
         };
         // Placed factories derive demand from the frozen faction on restore.
         // Reject a catalog that would require different power in the match.

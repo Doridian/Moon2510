@@ -685,10 +685,14 @@ impl App {
         } else {
             design.filter(|_| unit.is_factory())
         };
-        Some(match label {
+        let mut line = match label {
             Some(key) => format!("{key}   {status}"),
             None => status,
-        })
+        };
+        if plan.total > 0 && unit.is_factory() && !courier {
+            super::ground_magazine(world, viewer, &mut line);
+        }
+        Some(line)
     }
 
     pub(in crate::display) fn production_key(&mut self, key: KeyCode) -> Result<()> {

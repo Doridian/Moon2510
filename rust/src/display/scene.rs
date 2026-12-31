@@ -15,7 +15,7 @@ mod contact;
 mod damage;
 mod defense;
 mod delivery;
-pub(super) use delivery::defense_help;
+pub(super) use delivery::resupply_help;
 mod ed1;
 mod ed2;
 mod ed3;
@@ -287,6 +287,17 @@ fn travel_label(unit: &Unit, player: Player, ticks: [u16; 3]) -> String {
     if line.len() <= TRAVEL_COLUMNS {
         return line;
     }
+    if unit.placed_ammo().is_some() {
+        // The owner's only round count is here. Keep it and the cooldowns
+        // when the full travel label would run into the progress gauge.
+        let step = format!("{aa} STEP{elapsed}T");
+        let thresholds = format!(" S{straight} D{diagonal}");
+        return if step.len() + thresholds.len() <= TRAVEL_COLUMNS {
+            step + &thresholds
+        } else {
+            step
+        };
+    }
     // Only the owner reaches this path. A shared magazine already appears
     // on the hull line, and its single reload clock applies to both targets.
     let shared = unit.shared_anti_air();
@@ -373,7 +384,11 @@ impl Canvas {
             y,
             &info,
             (455. / (9. * info.len() as f32)).clamp(1., 1.18),
-            MUTED,
+            if crate::terminal::empty_defense(unit, player) {
+                BLOCKED_ORDER
+            } else {
+                MUTED
+            },
         );
         let width = 132.;
         let offset = |ticks: u16| width * f32::from(ticks.min(diagonal)) / f32::from(diagonal);
@@ -2565,6 +2580,7 @@ impl super::App {
         let mut armed = 0;
         let mut aa = 0;
         let mut frozen = 0;
+        let mut dry = 0;
         for unit in self
             .selected
             .iter()
@@ -2574,9 +2590,13 @@ impl super::App {
             if unit.anti_air_damage().is_some() || super::selection::ground_weapon(world, unit) {
                 armed += 1;
             }
+            let empty = crate::terminal::empty_defense(unit, player);
+            if empty {
+                dry += 1;
+            }
             if unit.electronics_offline() {
                 frozen += 1;
-            } else if builders::air_defense(world, unit) {
+            } else if !empty && builders::air_defense(world, unit) {
                 aa += 1;
             }
         }
@@ -2588,6 +2608,9 @@ impl super::App {
             }
             if frozen > 0 {
                 group.push_str(&format!("    {frozen} FROZEN"));
+            }
+            if dry > 0 {
+                group.push_str(&format!("    {dry} OUT OF AMMO"));
             }
             group
         } else {
@@ -3134,7 +3157,7 @@ impl super::App {
         } else if let Some(site) =
             selected.filter(|u| u.player() == player && delivery::needs_ammo(u))
         {
-            defense_help(world, site)
+            resupply_help(world, site)
         } else if let Some(kind) = selected.and_then(Unit::grid_kind) {
             match kind {
                 GridKind::EdPlant => "FIXED GRID   ED PLANTS POWER NEARBY BUILDINGS",
@@ -3359,6 +3382,17 @@ pub(super) fn factory_key(data: &crate::Archive, state: &crate::Match) -> Option
     factory_keys(data, state)?.remove(&FactoryLabel::current(state.game.world(), state.player))
 }
 
+fn ground_magazine(world: &World, owner: Player, line: &mut String) {
+    if let Some(rounds) = world.placed_capacity(owner) {
+        let kind = if world.placed_aa(owner) == Some(true) {
+            "SHARED"
+        } else {
+            "GROUND"
+        };
+        line.push_str(&format!("   {kind} AMMO {rounds}"));
+    }
+}
+
 fn factory_line(world: &World, viewer: Player, id: UnitId, key: &str) -> Option<String> {
     let unit = world.unit(id)?;
     if unit.player() != viewer || !unit.is_factory() {
@@ -3382,14 +3416,18 @@ fn factory_line(world: &World, viewer: Player, id: UnitId, key: &str) -> Option<
     } else {
         (world.vehicle_cost(id), world.vehicle_ticks(id))
     };
-    Some(if queued == 0 {
+    let mut line = if queued == 0 {
         format!("{key}   {cost} CR   {ticks} TICKS")
     } else {
         format!(
             "{key}   {cost} CR   {}/{ticks} TICKS",
             ticks.saturating_sub(left)
         )
-    })
+    };
+    if !courier {
+        ground_magazine(world, viewer, &mut line);
+    }
+    Some(line)
 }
 
 fn shipment(world: &World, player: Player, done: bool) -> Option<String> {
@@ -3702,6 +3740,37 @@ mod tests {
         assert_eq!(max, "AUTO AA 65534/65535 R255T G255T AIM255T STEP65535T");
         assert_eq!(max.len(), TRAVEL_COLUMNS);
         assert!(max.len() * 9 <= 455);
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_mobile_ammo_stays_private_and_fits_the_travel_row() -> crate::Result<()> {
+        let (world, products) = crate::terminal::armed_products()?;
+        for (id, expected) in products.into_iter().zip([
+            "SHARED AMMO 100/100",
+            "GROUND AMMO 60/60",
+            "SHARED AMMO 100/100",
+        ]) {
+            let unit = world.unit(id).unwrap();
+            assert!(!delivery::needs_ammo(unit));
+            for viewer in world.players() {
+                for ticks in [
+                    [0, world.step_ticks(unit), world.diagonal_ticks(unit)],
+                    [u16::MAX; 3],
+                ] {
+                    let line = travel_label(unit, viewer, ticks);
+                    assert!(line.len() <= TRAVEL_COLUMNS, "{line}");
+                    assert!(line.contains("STEP"), "{line}");
+                    if viewer == unit.player() {
+                        assert!(line.starts_with(expected), "{line}");
+                        assert_eq!(line.matches("AMMO").count(), 1);
+                    } else {
+                        assert!(!line.contains("AMMO"), "{line}");
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     #[test]

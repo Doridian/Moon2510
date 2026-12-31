@@ -212,6 +212,18 @@ impl App {
                 );
             }
             _ => {
+                let world = self.visible_world(state);
+                if let Some(unit) = self.single().and_then(|id| world.unit(id))
+                    && unit.player() == state.player
+                    && super::delivery::needs_ammo(unit)
+                {
+                    let color = if crate::terminal::empty_defense(unit, state.player) {
+                        super::BLOCKED_ORDER
+                    } else {
+                        MUTED
+                    };
+                    return (super::delivery::resupply_help(world, unit), color);
+                }
                 let camera = if self.camera.following.is_some() && self.camera.subject.is_some() {
                     "F2 UNFOLLOW"
                 } else {

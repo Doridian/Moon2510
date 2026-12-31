@@ -4,7 +4,9 @@ use moon2510::deployment::Deployment;
 use moon2510::session::Session;
 use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
 use moon2510::world::{Command, FlightPhase, Player, Pos};
-use std::{env, fs, path::PathBuf};
+use std::{collections::BTreeMap, env, fs, path::PathBuf};
+
+const CAPACITY: [u8; 4] = [100, 60, 100, 100];
 
 #[test]
 #[ignore = "tests/live_docker.py --towers WDFILES"]
@@ -13,6 +15,7 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
     let data = Archive::open(&folder)?;
     let (mission, land) = data.mission("aegeansea")?;
     let params = data.parameters()?;
+    let mut rounds = BTreeMap::new();
     for (leg, tick, expected) in [
         (0, 390, [0, 0, 0, 0]),
         (1, 690, [0, 0, 2, 0]),
@@ -63,6 +66,14 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
             if unit.id().get() > first {
                 survivors[slot] += 1;
                 assert_eq!(unit.shared_anti_air(), slot != 1);
+                assert_eq!(unit.anti_air_damage().is_some(), slot != 1);
+                assert_eq!((unit.ammo(), unit.anti_air_ammo()), (None, None));
+                // Bots may fire between checkpoints. No courier is
+                // produced in this match, so the belt cannot refill.
+                let (left, capacity) = unit.placed_ammo().expect("paid vehicle belt");
+                assert_eq!(capacity, u16::from(CAPACITY[slot]));
+                let previous = rounds.insert(unit.id(), left).unwrap_or(capacity);
+                assert!(left <= previous, "tick {tick}, unit {:?}", unit.id());
                 assert_eq!(unit.self_repair(), u16::from(slot == 2));
             }
         }
@@ -73,7 +84,10 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
         assert_eq!(world.last_issued(), first + survivors.iter().sum::<u32>());
         for (slot, paid) in [1, 1, 2, 1].into_iter().enumerate() {
             assert_eq!(orders[slot] + survivors[slot], paid);
-            assert!(world.placed_design(Player(slot as u8)).is_some());
+            let player = Player(slot as u8);
+            assert!(world.placed_design(player).is_some());
+            assert_eq!(world.placed_capacity(player), Some(CAPACITY[slot]));
+            assert_eq!(world.placed_aa(player), Some(slot != 1));
         }
     }
     Ok(())
@@ -136,6 +150,7 @@ fn courier_handoff() -> Result<(), Box<dyn std::error::Error>> {
         let w = game.world();
         assert_eq!(w.tick(), tick);
         for (slot, (&id, left)) in sites.iter().zip(remaining).enumerate() {
+            assert_eq!(w.placed_capacity(Player(slot as u8)), Some(CAPACITY[slot]));
             assert_eq!(w.credits(Player(slot as u8)), 200);
             assert_eq!(w.power_enabled(id), slot != 0 || tick >= 320);
             assert_eq!(w.powered(id), w.power_enabled(id));
@@ -154,6 +169,8 @@ fn courier_handoff() -> Result<(), Box<dyn std::error::Error>> {
             assert_eq!(unit.player(), Player(slot));
             assert!(unit.is_aircraft());
             assert_eq!((unit.weapon_damage(), unit.anti_air_damage()), (None, None));
+            assert_eq!((unit.placed_ammo(), unit.flank_ammo()), (None, None));
+            assert!(!unit.shared_anti_air());
             assert_eq!(
                 (unit.max_hp(), unit.self_repair()),
                 (900, u16::from(slot == 2))

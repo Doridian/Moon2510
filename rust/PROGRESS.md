@@ -9,15 +9,15 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 30 December 2026
 
-About **78%** of the full port is playable and tested, with a rough range
-of **67–83%**. This estimate weighs shared systems, campaign coverage and
+About **79%** of the full port is playable and tested, with a rough range
+of **68–84%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 139 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52874114927) at `fc127d9c` including all 451 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 144 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52877784235) at `8a1d7099` including all 463 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain and optional live combat sounds. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 149, world snapshot 149, save format 3 and TCP protocol 10 are in use.
+Rules 150, world snapshot 150, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,23 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Vehicle ammunition at rules 150
+
+- [Factory launches](src/world/production/placed_test.rs) exhaust an ED
+  cannon in 60 shots, restore empty and move without firing. Snapshots
+  reject overfills and kills beyond the number of shots fired.
+- The [mobileammo recording](src/world/public_supply/tests.rs) spends
+  rounds on a grounded and then airborne courier, restores five ticks
+  before delivery and retains the cooldown after the refill. Mac
+  generated 483 comparison files. All 475 from rules 148 on
+  [Windows and Linux](https://github.com/Doridian/Moon2510/actions/runs/52881406262)
+  matched the Mac byte for byte.
+- Mac and Linux ARM64 completed the installed Aegean Sea defenses
+  run through tick 1,210 and the four courier handoffs through tick
+  440. Local checks passed strict Clippy, 635 client tests, 23 Metal
+  readbacks, nine screenshots, 59 installed client checks and six
+  joins. All 1,132 headless library tests passed on the final code.
 
 ### Defense resupply at rules 149
 

@@ -191,12 +191,17 @@ queue and disable repeat before ordering a courier.
 
 Land the courier on a clear tile within two tiles of your powered
 supply center. Keep it idle for 40 ticks to load 500 rounds. Then land
-within two tiles of one of your depleted defenses. After 30 stationary
-ticks it transfers ammunition, charging one round per barrel. A quad
-tower needs two trips from empty. The nearest eligible defense takes
+within two tiles of a depleted defense or factory-built vehicle. Keep
+both stationary for 30 ticks to transfer ammunition. A vehicle can
+hold or fire while waiting. Each barrel costs one round. A quad
+tower needs two trips from empty. The nearest eligible recipient takes
 priority over a depot. Moving away interrupts service. A power cut
 restarts loading, but a loaded courier can still deliver. Select the
 courier to see your cargo, nearby sites and service progress.
+
+New ED factory vehicles carry 60 rounds. UCS and LC carry 100 and
+draw from the same magazine against ground and air targets. Empty
+vehicles can still move. Select your vehicle to check its ammunition.
 
 On public maps with the original artwork, **F10** also toggles trees.
 Zoom in to see them on dry, visible surface tiles. A tree disappears
@@ -434,7 +439,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 149 on every peer. Finish older saves and view older
+Use rules 150 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks

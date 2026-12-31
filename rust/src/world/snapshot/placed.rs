@@ -14,6 +14,7 @@ impl PlacedProducts {
                 bytes.extend(id.to_le_bytes());
             }
             bytes.extend(entry.repair.to_le_bytes());
+            bytes.push(entry.capacity.unwrap_or_default());
             write_product(bytes, entry.product);
         }
     }
@@ -47,6 +48,10 @@ impl PlacedProducts {
                     u32::from_le_bytes(input.take()?),
                 ],
                 repair: u16::from_le_bytes(input.take()?),
+                capacity: match input.take()? {
+                    [0] => None,
+                    [n] => Some(n),
+                },
                 product: input.product()?,
             };
             by_slot.insert(slot, entry);

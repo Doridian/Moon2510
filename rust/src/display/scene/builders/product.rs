@@ -118,11 +118,19 @@ pub(super) fn draw(app: &App, c: &mut Canvas, world: &World, id: UnitId) {
             app.factory_label(state),
             &profile,
             world.placed_aa(state.player).unwrap_or(false),
+            world.placed_capacity(state.player),
         );
     }
 }
 
-fn card(c: &mut Canvas, owner: Player, label: Option<&str>, profile: &FactoryProfile, dual: bool) {
+fn card(
+    c: &mut Canvas,
+    owner: Player,
+    label: Option<&str>,
+    profile: &FactoryProfile,
+    dual: bool,
+    capacity: Option<u8>,
+) {
     let x = producer_box(c, 0)[0];
     let y = c.board_bottom() - HEIGHT - 6.;
     c.rect(x, y, WIDTH, HEIGHT, INK);
@@ -144,10 +152,12 @@ fn card(c: &mut Canvas, owner: Player, label: Option<&str>, profile: &FactoryPro
         ("SHOTS", profile.rounds.to_string()),
         ("DELAY", format!("{}T", profile.delay)),
     ];
-    for (i, (key, value)) in fields.into_iter().enumerate() {
-        let left = x + 16. + i as f32 * 90.;
+    let stride = if capacity.is_some() { 76. } else { 90. };
+    let ammo = capacity.map(|n| ("AMMO", n.to_string()));
+    for (i, (key, value)) in fields.into_iter().chain(ammo).enumerate() {
+        let left = x + 16. + i as f32 * stride;
         c.text(left, y + 40., key, 1.25, MUTED);
-        let scale = (80. / (9. * value.len() as f32)).min(1.7);
+        let scale = ((stride - 10.) / (9. * value.len() as f32)).min(1.7);
         c.text(left, y + 60., &value, scale, PAPER);
     }
 }
@@ -355,9 +365,9 @@ mod tests {
             effect: "ION",
         };
         let long = "A".repeat(90);
-        for label in [None, Some(long.as_str())] {
+        for (label, capacity) in [(None, None), (Some(long.as_str()), Some(u8::MAX))] {
             let mut c = Canvas::new(800, 500);
-            card(&mut c, Player(3), label, &profile, false);
+            card(&mut c, Player(3), label, &profile, false, capacity);
             let x = producer_box(&c, 0)[0];
             let y = c.board_bottom() - HEIGHT - 6.;
             assert!(!c.vertices.is_empty());
@@ -401,6 +411,12 @@ mod tests {
             let id = factory.id();
             let profile = w.factory_profile(owner, id).unwrap();
             assert_eq!(w.placed_aa(owner), Some(dual));
+            let (kind, capacity) = if dual {
+                ("SHARED", 100)
+            } else {
+                ("GROUND", 60)
+            };
+            assert_eq!(w.placed_capacity(owner), Some(capacity));
             assert!(app.factory_switch(w, factory).is_none());
             let mut c = Canvas::new(1200, 740);
             let [x, y, _, _] = producer_box(&c, 0);
@@ -419,7 +435,7 @@ mod tests {
                 assert_eq!(
                     factory_line(w, owner, id, label),
                     Some(format!(
-                        "{label}   {} CR   {} TICKS",
+                        "{label}   {} CR   {} TICKS   {kind} AMMO {capacity}",
                         w.vehicle_cost(id),
                         w.vehicle_ticks(id)
                     ))
@@ -430,7 +446,14 @@ mod tests {
                 assert!(c.vertices.is_empty());
                 draw(&app, &mut c, w, id);
                 let mut expected = Canvas::new(1200, 740);
-                card(&mut expected, owner, Some(label), &profile, dual);
+                card(
+                    &mut expected,
+                    owner,
+                    Some(label),
+                    &profile,
+                    dual,
+                    Some(capacity),
+                );
                 assert!(c.vertices.windows(expected.vertices.len()).any(|row| {
                     row.iter()
                         .zip(&expected.vertices)
@@ -497,7 +520,7 @@ mod tests {
             assert_eq!(profile.range_half_tiles.div_ceil(2), design.range());
             let mut expected = Canvas::new(800, 500);
             let label = format!("{hull} + {gun}");
-            card(&mut expected, owner, Some(&label), &profile, false);
+            card(&mut expected, owner, Some(&label), &profile, false, None);
             for slot in [0, 1] {
                 let mut c = Canvas::new(800, 500);
                 let [x, y, width, height] = producer_box(&c, slot);

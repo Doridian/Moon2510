@@ -132,6 +132,7 @@ fn switching_off_a_profiled_factory_pauses_its_queue_but_not_hull_repair() {
         .unwrap();
     w.spawn_profile(BLUE, pos(12, 12), vehicle(), 100).unwrap();
     let design = PlacedProduct {
+        capacity: None,
         side: 2,
         ids: [0x10001, 0x20001],
         product: Product {

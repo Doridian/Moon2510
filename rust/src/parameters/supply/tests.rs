@@ -4,32 +4,55 @@ use crate::parameters::tests::ed_fixture;
 
 #[test]
 fn placed_belts_require_one_external_round_and_the_correct_capacity() -> io::Result<()> {
-    // A single gun entry is sufficient for the supply lookup. The hull
-    // and ammunition are checked separately when resolving combat.
-    let table = |name: &str, capacity, supply, rounds| {
+    let table = |name: &str, ammo: &str, capacity, supply, rounds| {
         let mut data = b"PAR\0".to_vec();
-        for n in [0u32, 1, 0, 2, 2, 1] {
+        for n in [0u32, 2, 0, 2, 2, 1] {
             data.extend(n.to_le_bytes());
         }
         let mut gun = [0; 37];
         gun[0] = WEAPON;
         gun[23] = rounds;
         gun[26..35].copy_from_slice(&[4, 3, 8, 0, 1, 20, supply, 0, capacity]);
-        crate::parameters::tests::entry(&mut data, name.as_bytes(), &gun, Some(b"round"));
+        crate::parameters::tests::entry(&mut data, name.as_bytes(), &gun, Some(ammo.as_bytes()));
+        for n in [0u32, 3, 1] {
+            data.extend(n.to_le_bytes());
+        }
+        let mut shot = [0; 36];
+        shot[0] = AMMUNITION;
+        shot[23] = 1;
+        crate::parameters::tests::entry(&mut data, ammo.as_bytes(), &shot, None);
         data.extend([0; 8]);
         Parameters::parse(&data)
     };
-    for (name, capacity) in [
-        ("edcch1", 200),
-        ("UCSCSCH1", 200),
-        ("LCCCH1", 200),
-        ("EDCCA1", 100),
-        ("LCCSR1", 90),
-        ("LCCSR1", 100),
+    for (name, ammo, capacity) in [
+        ("edcch1", "mis_ch1", 200),
+        ("UCSCSCH1", "MIS_CH1", 200),
+        ("LCCCH1", "MIS_CH1", 200),
+        ("EDCCA1", "MIS_SC1", 100),
+        ("LCCSR1", "MIS_SR1", 90),
+        ("LCCSR1", "MIS_SR1", 100),
+        ("UCSWTCH1", "MIS_CH1", 100),
+        ("LCWCH1", "MIS_CH1", 100),
+        ("EDWCA1", "MIS_SC1", 60),
     ] {
-        let params = table(name, capacity, 1, 1)?;
+        let mut params = table(name, ammo, capacity, 1, 1)?;
         assert_eq!(u32::from(params.placed_belt(name)?), capacity);
-        assert!(table(name, capacity + 1, 1, 1)?.placed_belt(name).is_err());
+        assert!(
+            table(name, ammo, capacity + 1, 1, 1)?
+                .placed_belt(name)
+                .is_err()
+        );
+        let key = ammo.to_ascii_lowercase();
+        for (price, weight) in [(1, 1), (0, 0), (0, 2)] {
+            params
+                .entries
+                .get_mut(&key)
+                .unwrap()
+                .as_mut()
+                .unwrap()
+                .supply = Some(Part::Round { price, weight });
+            assert!(params.placed_belt(name).is_err());
+        }
     }
     for (capacity, supply, rounds) in [
         (200, 0, 1), // autonomous
@@ -38,8 +61,48 @@ fn placed_belts_require_one_external_round_and_the_correct_capacity() -> io::Res
         (0, 1, 1),
         (456, 1, 1), // would truncate to 200
     ] {
-        let params = table("EDCCH1", capacity, supply, rounds)?;
+        let params = table("EDCCH1", "MIS_CH1", capacity, supply, rounds)?;
         assert!(params.placed_belt("EDCCH1").is_err());
+    }
+    let swapped = table("EDWCA1", "MIS_CH1", 60, 1, 1)?;
+    assert!(swapped.placed_belt("EDWCA1").is_err());
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_deliveries_use_free_unit_weight_rounds() -> io::Result<()> {
+    let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+    for version in [
+        "Parameters.wd",
+        "Update001.wd",
+        "update002.wd",
+        "Update21.wd",
+    ] {
+        let mut params = Archive::parse(std::fs::read(dir.join(version))?)?.parameters()?;
+        for (gun, capacity) in [
+            ("EDCCH1", 200),
+            ("UCSCSCH1", 200),
+            ("LCCCH1", 200),
+            ("EDCCA1", 100),
+            ("LCCSR1", if version == "Update21.wd" { 90 } else { 100 }),
+        ] {
+            assert_eq!(params.placed_belt(gun)?, capacity, "{version} {gun}");
+        }
+        for (factory, capacity) in [("UCSBFA", 100), ("EDBFA", 60), ("LCBBF", 100)] {
+            let product = params.placed_product(factory)?.unwrap();
+            assert_eq!(product.capacity, Some(capacity), "{version} {factory}");
+        }
+        // The same crate of chain gun rounds supplies vehicles and towers.
+        let round = params.entries.get_mut("mis_ch1").unwrap().as_mut().unwrap();
+        round.supply = Some(Part::Round {
+            price: 0,
+            weight: 2,
+        });
+        assert!(params.placed_belt("EDCCH1").is_err());
+        assert!(params.placed_product("UCSBFA").is_err());
+        assert!(params.placed_product("LCBBF").is_err());
+        assert_eq!(params.placed_product("EDBFA")?.unwrap().capacity, Some(60));
     }
     Ok(())
 }
@@ -81,6 +144,7 @@ fn selected_gun_and_round_must_fit_the_installed_product() -> io::Result<()> {
     bytes[field(23)..field(24)].copy_from_slice(&4u32.to_le_bytes());
     let p = Parameters::parse(&bytes)?;
     let d = p.ground_design(&q, "hull", "gun")?;
+    assert_eq!(p.product_belt(&d)?, None);
     let profile = p.ground_supply(&d)?.unwrap();
     assert_eq!(
         (

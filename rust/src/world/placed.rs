@@ -13,6 +13,7 @@ pub(crate) struct PlacedProduct {
     pub product: Product,
     pub dual: bool,
     pub repair: u16,
+    pub capacity: Option<u8>,
 }
 
 // Retain the original producer and net purchases after destruction.
@@ -63,6 +64,12 @@ impl PlacedProduct {
             && combat.valid(false)
             && (!self.dual || combat.valid_shared_gun())
             && self.repair <= combat.max_hp
+            && self.capacity.is_none_or(|n| {
+                n == (if self.side == 2 { 60 } else { 100 })
+                    && combat.weapon.is_some_and(|w| {
+                        w.rounds == 1 && w.effect == Effect::Traced && w.magazine.is_none()
+                    })
+            })
     }
 
     pub(super) fn matches(self, u: &Unit) -> bool {
@@ -82,6 +89,7 @@ impl PlacedProduct {
                     AirWeapon::None
                 }
             && u.self_repair == self.repair
+            && u.belt.map(|b| b.capacity) == self.capacity
             && u.linked_guns == 1
     }
 }
@@ -112,6 +120,10 @@ impl World {
     pub fn placed_faction(&self, owner: Player) -> Option<u8> {
         Some(self.placed_product(owner)?.side)
     }
+    pub fn placed_capacity(&self, owner: Player) -> Option<u8> {
+        self.placed_product(owner)?.capacity
+    }
+
     pub fn placed_aa(&self, owner: Player) -> Option<bool> {
         Some(self.placed_product(owner)?.dual)
     }

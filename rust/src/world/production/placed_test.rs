@@ -20,6 +20,7 @@ fn product(owner: Player) -> PlacedProduct {
         Travel::vehicle(3)
     };
     PlacedProduct {
+        capacity: None,
         side: if hover { 3 } else { 2 },
         ids: if hover {
             [0x30001, 0x40001]
@@ -411,4 +412,69 @@ fn idle_guard_applies_to_reinforcements_only_after_the_launch_tick() {
     assert_eq!(w.shots(), [(exit, Pos { x: 4, y: 2 })]);
     assert_eq!(w.unit(target).unwrap().hp(), full - 35);
     assert_eq!(restore(&w).unit(vehicle).unwrap().pos(), exit);
+}
+
+#[test]
+fn sixty_paid_cannon_shots_then_empty_orders_survive_restore() {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    let (factory, _) = corner_factories(&mut w);
+    let target = w
+        .spawn_profile(
+            LC,
+            Pos { x: 4, y: 2 },
+            Combat {
+                max_hp: 3000,
+                ..Combat::STOCK
+            },
+            100,
+        )
+        .unwrap();
+    install(&mut w);
+    let ed = w
+        .placed_products
+        .as_mut()
+        .unwrap()
+        .by_slot
+        .get_mut(&ED.0)
+        .unwrap();
+    ed.capacity = Some(60);
+    let gun = ed.product.combat.weapon.as_mut().unwrap();
+    gun.effect = Effect::Traced;
+    gun.burst_hold = Some(0);
+    gun.delay = 5;
+    let tank = UnitId::new(w.last_issued() + 1).unwrap();
+    w.issue(ED, Command::Produce { unit: factory }).unwrap();
+    for _ in 0..4 {
+        w.step().unwrap();
+    }
+    let mut w = restore(&w);
+    assert_eq!(w.units[&tank].placed_ammo(), Some((60, 60)));
+    let bad = |mut copy: World, change: fn(&mut Unit)| {
+        change(copy.units.get_mut(&tank).unwrap());
+        assert!(matches!(
+            World::restore(copy.land().clone(), &copy.snapshot()),
+            Err(Error::InvalidSnapshot)
+        ));
+    };
+    bad(w.clone(), |u| u.belt = None);
+    bad(w.clone(), |u| u.belt = Some(Belt::full(100)));
+    bad(w.clone(), |u| u.belt.as_mut().unwrap().remaining = 59);
+    w.issue(ED, Command::Attack { unit: tank, target }).unwrap();
+    w.step().unwrap();
+    assert_eq!(w.units[&tank].placed_ammo(), Some((59, 60)));
+    bad(w.clone(), |u| u.kills = 2);
+    for _ in 0..680 {
+        w.step().unwrap();
+    }
+    let mut w = restore(&w);
+    assert_eq!(w.units[&tank].placed_ammo(), Some((0, 60)));
+    assert_eq!(w.units[&target].hp(), 900);
+    let to = Pos { x: 1, y: 1 };
+    w.issue(ED, Command::Move { unit: tank, to }).unwrap();
+    for _ in 0..12 {
+        w.step().unwrap();
+    }
+    let resumed = restore(&w);
+    assert_eq!(resumed.units[&tank].pos(), to);
+    assert_eq!(resumed.units[&target].hp(), 900);
 }

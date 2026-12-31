@@ -28,7 +28,7 @@ impl Belt {
 }
 
 impl Unit {
-    /// Rounds left and starting capacity per barrel on a fixed defense.
+    /// Rounds left and starting capacity per barrel for external ammunition.
     pub fn placed_ammo(&self) -> Option<(u16, u16)> {
         self.belt
             .map(|b| (u16::from(b.remaining), u16::from(b.capacity)))
@@ -91,6 +91,34 @@ impl World {
     }
 
     pub(super) fn valid_placed_belt(&self, u: &Unit) -> bool {
+        if let Some(products) = &self.placed_products
+            && u.id.get() > products.opening
+            && !self.placed_courier(u.id)
+        {
+            let Some(capacity) = self.placed_capacity(u.player) else {
+                return u.belt.is_none();
+            };
+            let Some(belt) = u.belt else { return false };
+            if belt.capacity != capacity || belt.remaining > capacity {
+                return false;
+            }
+            // Promotion shortens future cooldowns. A previous shot can
+            // still have the longer reload it received before promotion.
+            let spent = self.primary_shots(u).expect("launched vehicle belt");
+            // Opening vehicles fire single-target rounds. Even a
+            // promoted owner cannot claim more kills than paid shots.
+            if u64::from(u.kills()) > spent {
+                return false;
+            }
+            if spent == 0 {
+                return u.reload_ticks() == 0;
+            }
+            let delay = u.fire_delay();
+            let earliest = u128::from(self.first_vehicle_fire_tick(u))
+                + u128::from(spent - 1) * u128::from(delay)
+                + u128::from(delay.saturating_sub(u.reload_ticks()));
+            return u.reload_ticks() <= u.fire_delay_at(0) && u128::from(self.tick) >= earliest;
+        }
         let placed = self.generic_skirmish()
             && !self.script_placement
             && self.recipe.is_none()

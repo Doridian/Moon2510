@@ -77,6 +77,42 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_mobile_ground_and_shared_weapons_have_one_private_track() -> crate::Result<()> {
+        let (world, vehicles) = crate::terminal::armed_products()?;
+        for id in vehicles {
+            let vehicle = world.unit(id).unwrap();
+            for viewer in world.players() {
+                for modeled in [true, false] {
+                    let mut c = Canvas::new(1200, 740);
+                    crate::display::art::unit(
+                        &mut c,
+                        &world,
+                        vehicle,
+                        viewer,
+                        ([600., 370.], 48.),
+                        UnitStyle {
+                            modeled,
+                            hovered: true,
+                            ..UnitStyle::default()
+                        },
+                    );
+                    let count = |color| {
+                        let rgb = swatch(color);
+                        c.vertices.iter().filter(|v| v.color == rgb).count()
+                    };
+                    assert_eq!(
+                        count(PRIMARY_TRACK),
+                        if viewer == vehicle.player() { 6 } else { 0 }
+                    );
+                    assert_eq!(count(AIR_TRACK), 0);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     #[ignore = "set MOON_WD to the installed WDFiles directory"]
     fn installed_ed_heavy_tower_shows_both_belts_only_to_its_owner() -> crate::Result<()> {
         use crate::display::art::unit;

@@ -19,7 +19,7 @@ use crate::mesh::Footprint;
 mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x95";
+const VERSION: &[u8; 4] = b"M25\x96";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -223,9 +223,13 @@ impl World {
                     let tag = match kind {
                         VehicleKind::Arena => 0,
                         VehicleKind::Carrier => 5,
+                        VehicleKind::Profiled if unit.belt.is_some() => 12,
                         VehicleKind::Profiled => 9,
                     };
                     bytes.extend([tag, *reload, *cargo]);
+                    if tag == 12 {
+                        unit.write_belt(&mut bytes);
+                    }
                     *order
                 }
                 Role::Grid(site, reload) => {
@@ -2166,8 +2170,11 @@ impl Reader<'_> {
             },
             sell_ticks: self.sell_ticks()?,
             role: match self.take()? {
-                [tag @ (0 | 5 | 9)] => {
+                [tag @ (0 | 5 | 9 | 12)] => {
                     let [reload, cargo] = self.take()?;
+                    if tag == 12 {
+                        belt = Some(self.belt(combat)?.ok_or(Error::InvalidSnapshot)?);
+                    }
                     if cargo > CARGO_CAPACITY {
                         return Err(Error::InvalidSnapshot);
                     }

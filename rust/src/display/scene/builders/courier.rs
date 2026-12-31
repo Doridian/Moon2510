@@ -148,7 +148,9 @@ fn installed_mixed_courier_refunds_follow_the_product_in_gesture_order() -> Resu
         app.key(KeyB)?;
         assert_eq!(
             plan(&app),
-            Some(format!("GROUND   PLAN RESTART 0/{duration} TICKS"))
+            Some(format!(
+                "GROUND   PLAN RESTART 0/{duration} TICKS   SHARED AMMO 100"
+            ))
         );
         assert_eq!(app.available(world(&app), owner), 800 - ground);
         app.key(KeyX)?;

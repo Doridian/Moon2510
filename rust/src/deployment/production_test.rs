@@ -116,11 +116,11 @@ fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
                 .count(),
             8
         );
-        for (slot, factory, count, terms) in [
-            (0, "UCSBFA", 3, (400, 700)),
-            (1, "EDBFA", 3, (600, 1200)),
-            (2, "LCBBF", 4, lc_terms),
-            (3, "UCSBFA", 3, (400, 700)),
+        for (slot, factory, count, terms, capacity) in [
+            (0, "UCSBFA", 3, (400, 700), 100),
+            (1, "EDBFA", 3, (600, 1200), 60),
+            (2, "LCBBF", 4, lc_terms, 100),
+            (3, "UCSBFA", 3, (400, 700), 100),
         ] {
             let player = Player(slot);
             assert_eq!(w.credits(player), 600);
@@ -128,6 +128,8 @@ fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
             assert_eq!(w.placed_design(player), Some(product.ids));
             assert_eq!(w.placed_faction(player), Some(product.race));
             assert_eq!(w.placed_aa(player), Some(slot != 1));
+            assert_eq!(opening.world().placed_capacity(player), Some(capacity));
+            assert_eq!(w.placed_capacity(player), Some(capacity));
             let factories: Vec<_> = w
                 .units()
                 .filter(|u| u.player() == player && u.is_factory() && !w.is_airfield(u.id()))
@@ -170,6 +172,7 @@ fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
         }
         assert_eq!(airfields, [2, 2, 0, 2]);
         assert_eq!(w.placed_design(Player(4)), None);
+        assert_eq!(w.placed_capacity(Player(4)), None);
         // A different product alone must invalidate an otherwise identical
         // opening, even before any factory has accepted its first order.
         let mut other = load()?;
@@ -178,6 +181,8 @@ fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
         let smaller = load()?.start(2)?;
         assert_eq!(smaller.world().placed_design(Player(2)), None);
         assert_eq!(smaller.world().placed_design(Player(3)), None);
+        assert_eq!(smaller.world().placed_capacity(Player(2)), None);
+        assert_eq!(smaller.world().placed_capacity(Player(3)), None);
         assert_eq!(load()?.matching_roster(&smaller)?.len(), 443);
         let w = smaller.world();
         assert_eq!(w.units().flat_map(|u| u.tiles()).count(), 544);
@@ -347,6 +352,12 @@ fn installed_aegeansea_placed_production_launches() -> Result<(), Box<dyn std::e
             assert!(!game.finished());
             game.advance(host.seal()?)?;
         }
+        // No orders after production, so every tank stays idle with a
+        // full belt both at launch and across later saves.
+        for tank in game.world().units().filter(|u| u.id().get() > last) {
+            let rounds = if tank.player() == Player(1) { 60 } else { 100 };
+            assert_eq!(tank.placed_ammo(), Some((rounds, rounds)));
+        }
         let saved = game.save();
         game = Session::restore(land.clone(), &saved)?;
         assert_eq!(game.save(), saved);
@@ -354,6 +365,8 @@ fn installed_aegeansea_placed_production_launches() -> Result<(), Box<dyn std::e
         let w = game.world();
         for &(player, factory, product) in &orders {
             assert_eq!(w.placed_design(player), Some(product.ids));
+            let capacity = if player == Player(1) { 60 } else { 100 };
+            assert_eq!(w.placed_capacity(player), Some(capacity));
             assert_eq!(w.credits(player), 600 - product.price());
             let left = product.ticks().saturating_sub(u16::try_from(tick)?);
             assert_eq!(
@@ -372,6 +385,10 @@ fn installed_aegeansea_placed_production_launches() -> Result<(), Box<dyn std::e
             assert!(tank.matches_combat(product.product.combat));
             assert_eq!(tank.shared_anti_air(), player != Player(1));
             assert_eq!(tank.anti_air_damage().is_some(), player != Player(1));
+            let rounds = u16::from(capacity);
+            assert_eq!(tank.placed_ammo(), Some((rounds, rounds)));
+            assert_eq!(tank.flank_ammo(), None);
+            assert_eq!((tank.ammo(), tank.anti_air_ammo()), (None, None));
             assert_eq!(tank.self_repair(), u16::from(player == Player(2)));
         }
     }

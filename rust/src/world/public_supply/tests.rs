@@ -88,6 +88,7 @@ fn opening(delivery: bool) -> (World, UnitId, UnitId) {
             .unwrap();
     }
     let ground = PlacedProduct {
+        capacity: None,
         side: 3,
         ids: [0x30001, 0x40001],
         product: Product {
@@ -448,4 +449,132 @@ fn reloading_twin_rockets_does_not_erase_the_last_volley_in_flight() {
         w.step().unwrap();
         assert_eq!(copy.snapshot(), w.snapshot());
     }
+}
+
+fn interrupt_tank_service(w: &World, tank: UnitId, plane: UnitId) {
+    let mut moving = w.clone();
+    let to = Pos { x: 4, y: 2 };
+    moving.issue(LC, Command::Move { unit: tank, to }).unwrap();
+    // Even this single step stays within reach. Neither paying for the
+    // step nor arriving should count toward the interrupted transfer.
+    for _ in 0..2 {
+        moving.step().unwrap();
+        assert!(
+            moving
+                .courier_service(plane)
+                .is_none_or(|(id, _, _)| id != tank)
+        );
+    }
+    let mut moving = restored_world(&moving);
+    assert_eq!(moving.units[&tank].pos(), to);
+    for _ in 0..3 {
+        moving.step().unwrap();
+    }
+    assert_eq!(moving.courier_load(plane), Some(500));
+    assert_eq!(moving.units[&tank].placed_ammo(), Some((97, 100)));
+}
+
+#[test]
+fn tower_interchange_mobileammo() {
+    let (mut w, first, second) = opening(true);
+    let ground = w
+        .placed_products
+        .as_mut()
+        .unwrap()
+        .by_slot
+        .get_mut(&LC.0)
+        .unwrap();
+    ground.capacity = Some(100);
+    ground.dual = true;
+    ground.product.combat.weapon = Some(Weapon {
+        effect: Effect::Traced,
+        burst_hold: Some(0),
+        range: 8.into(),
+        delay: 20,
+        ..Weapon::test_gun()
+    });
+    let target = w.unit_at(TARGET).unwrap().id();
+    w.configure_aviation(target, Some(false), AirWeapon::None)
+        .unwrap();
+    let tank = UnitId::new(w.last_issued() + 1).unwrap();
+    let plane = UnitId::new(w.last_issued() + 2).unwrap();
+    let parked = Pos { x: 4, y: 3 };
+    let attack = Command::Attack { unit: tank, target };
+    let game = Session::new(w.clone(), 2).unwrap().with_fog().unwrap();
+    let end = crate::interchange::mission_with_orders(game, "mobileammo", 365, |game| {
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        let now = game.world();
+        assert!(now.matches_skirmish_placements(&w));
+        let order = match now.tick() {
+            0 => Some((LC, Command::ProduceCourier { unit: first })),
+            5 => Some((LC, Command::Produce { unit: second })),
+            15 => {
+                let game = resume(game);
+                let u = &game.world().units[&tank];
+                assert!(u.shared_anti_air());
+                assert_eq!(u.placed_ammo(), Some((100, 100)));
+                Some((
+                    LC,
+                    Command::Move {
+                        unit: tank,
+                        to: parked,
+                    },
+                ))
+            }
+            310 => {
+                assert_eq!(now.units[&tank].pos(), parked);
+                Some((LC, attack))
+            }
+            330 => Some((
+                Player(1),
+                Command::Move {
+                    unit: target,
+                    to: Pos { x: 9, y: 1 },
+                },
+            )),
+            365 => {
+                // The tank is closer than the depleted tower. It fires
+                // again while standing still through the handoff.
+                assert_eq!(now.units[&tank].command(), Some(attack));
+                assert_eq!(now.units[&tank].placed_ammo(), Some((97, 100)));
+                assert_eq!(now.courier_load(plane), Some(500));
+                assert_eq!(now.courier_service(plane), Some((tank, 25, 30)));
+                interrupt_tank_service(now, tank, plane);
+                None
+            }
+            370 => {
+                let restored = resume(game);
+                let u = &restored.world().units[&tank];
+                assert_eq!(u.placed_ammo(), Some((100, 100)));
+                assert_eq!(u.reload_ticks(), 5);
+                assert_eq!(restored.world().courier_load(plane), Some(497));
+                None
+            }
+            _ => None,
+        };
+        if let Some((owner, command)) = order {
+            let next = game.next_sequences()[usize::from(owner.0)];
+            let mut source = OrderSource::new(MachineId(owner.0), next).unwrap();
+            assert!(host.submit(source.issue(command).unwrap()).unwrap());
+        }
+        let turn = host.seal().unwrap();
+        // The same belt pays for the ground hit and the next shot after liftoff.
+        if matches!(now.tick(), 310 | 330) {
+            let air = now.tick() == 330;
+            let mut probe = game.fork();
+            probe.capture_frames();
+            probe.advance(turn.clone()).unwrap();
+            let hit = probe.frame(if air { 2 } else { 0 });
+            assert_eq!(hit.units[&target].airborne(), air);
+            assert!(hit.shots().contains(&(parked, TARGET)));
+            assert_eq!(
+                hit.units[&tank].placed_ammo(),
+                Some((if air { 98 } else { 99 }, 100))
+            );
+        }
+        turn
+    });
+    let end = resume(&end);
+    assert_eq!(end.world().units[&tank].placed_ammo(), Some((99, 100)));
+    assert_eq!(end.world().courier_load(plane), Some(497));
 }

@@ -223,6 +223,7 @@ fn check_recordings(rockets_only: bool) {
             (Land::flat(16, 16).unwrap(), "siterepair"),
             (Land::flat(16, 16).unwrap(), "courierflight"),
             (Land::flat(16, 16).unwrap(), "resupply"),
+            (Land::flat(16, 16).unwrap(), "mobileammo"),
             (Land::flat(32, 16).unwrap(), "obstacle"),
             (Land::flat(16, 16).unwrap(), "beamcancel"),
             (Land::flat(16, 16).unwrap(), "beamcover"),

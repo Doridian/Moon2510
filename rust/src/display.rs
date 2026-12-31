@@ -844,8 +844,12 @@ impl App {
             && let Some(unit) = self.single()
         {
             let selected = world.unit(unit).ok_or("Selected unit unavailable")?;
-            if crate::terminal::empty_defense(selected, state.player) {
-                return Err(scene::defense_help(world, selected).into());
+            // Dry vehicles can still maneuver or hold a target until a
+            // courier arrives. Only an immobile defense needs this notice.
+            if selected.building().is_some()
+                && crate::terminal::empty_defense(selected, state.player)
+            {
+                return Err(scene::resupply_help(world, selected).into());
             }
             if crate::terminal::fixed_defense(selected) {
                 return Err("This defense fires automatically while powered".into());

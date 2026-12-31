@@ -14,29 +14,50 @@ pub(super) fn needs_ammo(unit: &Unit) -> bool {
 }
 
 // A courier can still deliver its remaining stock after its center is lost.
-pub(in crate::display) fn defense_help(world: &World, site: &Unit) -> String {
+pub(in crate::display) fn resupply_help(world: &World, site: &Unit) -> String {
     let player = site.player();
-    let need = if crate::terminal::empty_defense(site, player) {
+    let mobile = site.building().is_none();
+    let empty = crate::terminal::empty_defense(site, player);
+    let need = if empty {
         "OUT OF AMMO"
+    } else if mobile {
+        "RMB MOVE / ATTACK"
     } else {
         "TOP UP AMMO"
     };
     let mut center = false;
     let mut factory = false;
     let mut courier = false;
+    let mut available = None;
     for unit in world.units().filter(|u| u.player() == player) {
         center |= unit.is_supply_center();
         factory |= unit.is_factory() && world.courier_terms(unit.id()).is_some();
         if let Some(load) = world.courier_load(unit.id()) {
             courier = true;
-            if site.can_receive_ammo(load) {
+            if let Some((target, elapsed, duration)) = world.courier_service(unit.id())
+                && target == site.id()
+            {
                 return format!(
-                    "{need}   LAND LOADED COURIER #{} WITHIN 2 TILES FOR {}T   ALT RANGE",
-                    unit.id().get(),
-                    World::COURIER_DELIVERY_TICKS
+                    "{need}   RECEIVING FROM #{}   {elapsed}/{duration}T   KEEP BOTH STILL",
+                    unit.id().get()
                 );
             }
+            if available.is_none() && site.can_receive_ammo(load) {
+                available = Some(unit.id());
+            }
         }
+    }
+    if let Some(id) = available {
+        let instruction = if mobile {
+            "KEEP BOTH STILL"
+        } else {
+            "ALT RANGE"
+        };
+        return format!(
+            "{need}   LAND COURIER #{} WITHIN 2 TILES FOR {}T   {instruction}",
+            id.get(),
+            World::COURIER_DELIVERY_TICKS
+        );
     }
     let action = if !center {
         "NO SUPPLY CENTER"
@@ -47,7 +68,12 @@ pub(in crate::display) fn defense_help(world: &World, site: &Unit) -> String {
     } else {
         "NO COURIER OR PRODUCER"
     };
-    format!("{need}   {action}   ALT RANGE")
+    let control = if mobile && empty {
+        "RMB MOVE   S STOP"
+    } else {
+        "ALT RANGE"
+    };
+    format!("{need}   {action}   {control}")
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -153,7 +179,7 @@ impl<'a> Guide<'a> {
     }
 
     pub(super) fn minimap(&self, c: &mut Canvas, map: &Minimap) {
-        // Small dots keep neighboring batteries legible on crowded maps.
+        // Keep nearby vehicles and defenses distinct on crowded maps.
         for &(site, kind) in &self.sites {
             let [x, y] = map.center(site.pos());
             let r = if site.is_supply_center() { 3. } else { 1.5 };
@@ -172,11 +198,11 @@ impl<'a> Guide<'a> {
             if self.sites.iter().any(|(site, _)| site.occupies(to)) {
                 return "LANDING BLOCKED   RMB A CLEAR TILE WITHIN 2".into();
             }
-            // Where a center overlaps a defense, a complete delivery
+            // Where a center overlaps a recipient, a complete delivery
             // takes precedence. Do not promise a specific target in flight.
             if self.load > 0 && (self.near(to, Site::Dry) || self.near(to, Site::TopUp)) {
                 return format!(
-                    "LAND BY DEFENSE   DELIVER COMPLETE SETS IN {}T",
+                    "LAND BY UNIT   KEEP BOTH STILL FOR {}T TO DELIVER",
                     World::COURIER_DELIVERY_TICKS
                 );
             }
@@ -195,7 +221,7 @@ impl<'a> Guide<'a> {
             return if loading {
                 "LOADING   STAY LANDED AND KEEP CENTER POWERED"
             } else {
-                "DELIVERING COMPLETE AMMO SETS   STAY LANDED"
+                "DELIVERING AMMO   KEEP BOTH STILL"
             }
             .into();
         }
@@ -226,10 +252,10 @@ impl<'a> Guide<'a> {
             return "NO SUPPLY CENTER TO LOAD FROM".into();
         }
         if self.sites.iter().all(|(site, _)| site.is_supply_center()) {
-            return "NO DEFENSE NEEDS AMMO   WAIT OR MOVE".into();
+            return "NO UNIT NEEDS AMMO   WAIT OR MOVE".into();
         }
         format!(
-            "RMB CLEAR TILE WITHIN 2 OF ! DRY OR + LOW   WAIT {}T",
+            "RMB CLEAR TILE WITHIN 2 OF ! DRY OR + LOW   KEEP BOTH STILL {}T",
             World::COURIER_DELIVERY_TICKS
         )
     }

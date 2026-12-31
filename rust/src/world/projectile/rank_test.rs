@@ -236,6 +236,7 @@ fn lost_placement_product_still_binds_the_rocket_after_mutual_fire() {
         )
         .unwrap();
     let design = PlacedProduct {
+        capacity: None,
         side: 2,
         ids: [1 << 16, 2 << 16],
         dual: false,
