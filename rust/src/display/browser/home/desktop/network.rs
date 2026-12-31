@@ -3,6 +3,7 @@
 //! as Paste and requires an explicit Fetch followed by a separate Join.
 use super::*;
 use crate::display::browser::setup::Setup;
+use moon2510::{turns::OrderNo, world::Player};
 use std::time::Duration;
 
 struct Side {
@@ -138,28 +139,7 @@ pub(super) fn run(events: &ActiveEventLoop, dir: String) -> Result<()> {
     })?;
     host.present(events, &opening, 0)?;
     guest.present(events, &opening, 1)?;
-    for side in [&mut host, &mut guest] {
-        side.app()?.step_once()?;
-    }
-    for side in [&mut host, &mut guest] {
-        let app = side.app()?;
-        until("turn confirmation", || {
-            Ok(app
-                .exchange
-                .as_ref()
-                .ok_or("missing turn exchange")?
-                .is_finished()
-                .then_some(()))
-        })?;
-        app.finish_exchange()?;
-        app.show_frame(TICKS_PER_TURN);
-    }
-    let game = &host.app()?.state.as_ref().ok_or("host disconnected")?.game;
-    let tick = game.world().tick();
-    let confirmed = game.save();
-    if tick != TICKS_PER_TURN as u64 || opening == confirmed {
-        return Err("turn did not advance".into());
-    }
+    let confirmed = first_turn(host.app()?, guest.app()?, &opening)?;
     host.present(events, &confirmed, 0)?;
     guest.present(events, &confirmed, 1)?;
     host.back(&opening)?;
@@ -168,7 +148,93 @@ pub(super) fn run(events: &ActiveEventLoop, dir: String) -> Result<()> {
         return Err("network check changed local files".into());
     }
     eprintln!(
-        "Two native windows fetched, joined, matched through tick {tick} and returned to setup."
+        "Two native windows fetched, joined, matched through tick {TICKS_PER_TURN} with both orders and returned to setup."
     );
+    Ok(())
+}
+
+// These standing orders are legal even if a starting roster lacks a
+// particular unit. Distinct effects also catch a seat swap or an echo.
+fn first_turn(host: &mut App, guest: &mut App, opening: &[u8]) -> Result<Vec<u8>> {
+    host.key(KeyCode::KeyJ)?;
+    guest.key(KeyCode::KeyU)?;
+    if host.inputs != [Command::GuardIdle { enabled: true }]
+        || guest.inputs != [Command::PauseProduction { paused: true }]
+    {
+        return Err("expected P0 to guard idle units and P1 to pause production".into());
+    }
+    host.step_once()?;
+    guest.step_once()?;
+    let confirmed = confirm(host)?;
+    if confirmed == opening || confirmed != confirm(guest)? {
+        return Err("peers did not advance to the same save".into());
+    }
+    Ok(confirmed)
+}
+
+fn confirm(app: &mut App) -> Result<Vec<u8>> {
+    until("turn confirmation", || {
+        Ok(app
+            .exchange
+            .as_ref()
+            .ok_or("missing turn exchange")?
+            .is_finished()
+            .then_some(()))
+    })?;
+    app.finish_exchange()?;
+    app.show_frame(TICKS_PER_TURN);
+    let state = app.state.as_ref().ok_or("peer disconnected")?;
+    let world = state.game.world();
+    if world.tick() != TICKS_PER_TURN as u64
+        || state.game.next_sequences() != [OrderNo(1); 2]
+        || !world.guard_idle(Player(0))
+        || world.guard_idle(Player(1))
+        || world.production_paused(Player(0))
+        || !world.production_paused(Player(1))
+    {
+        return Err(format!("P{} did not confirm both first-turn orders", state.player.0).into());
+    }
+    Ok(state.game.save())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_network_first_turn_confirms_both_seats_without_windows() -> Result<()> {
+    let dir = std::env::var("MOON_WD")?;
+    let setup = || -> Result<Setup> {
+        let flags = ["--browse", &dir, "--placements", &dir];
+        let mut menu = Setup::new(crate::options::parse(
+            "skirmish".into(),
+            flags.into_iter().map(String::from),
+        )?)?;
+        assert!(
+            menu.apply(crate::display::browser::setup::Action::Network)
+                .is_none()
+        );
+        Ok(menu)
+    };
+    let mut host = setup()?;
+    let mut guest = setup()?;
+    let opening = host.preview_save();
+    assert!(guest.preview_save() == opening);
+    host.check_host()?;
+    let mut host = host.into_waiting().ok_or("missing host admission")?;
+    let address = until("host admission", || {
+        assert!(host.advance()?.is_none());
+        host.refresh_status();
+        Ok(host.invite().map(str::to_owned))
+    })?;
+    guest.check_guest(&address)?;
+    let join = guest.key(KeyCode::Enter).ok_or("missing Join action")?;
+    assert!(guest.apply(join).is_none());
+    let mut guest = guest.into_waiting().ok_or("missing guest admission")?;
+    let mut guest = App::new(until("guest launch", || guest.advance())?.state);
+    let mut host = App::new(until("host launch", || host.advance())?.state);
+    for app in [&host, &guest] {
+        let state = app.state.as_ref().ok_or("missing opening")?;
+        assert!(state.peer.is_some() && state.game.save() == opening);
+        assert!(state.save.is_none() && state.recording.is_none());
+    }
+    first_turn(&mut host, &mut guest, &opening)?;
     Ok(())
 }

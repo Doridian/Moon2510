@@ -79,6 +79,20 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Compare designs and exercise both seats at rules 153
+
+An idle mixed builder factory now offers Default and Alt in fixed
+positions. [Comparison](src/display/scene/builders/product.rs) reads
+the saved profiles, including weapon effect and ammunition. The two
+buttons share the existing switch command. Five installed and thirteen
+focused client checks and strict client Clippy passed on macOS.
+
+The [network check](src/display/browser/home/desktop/network.rs)
+now sends different orders from each seat. The installed headless
+loopback test passed, including exact saves and both effects on each
+peer at tick 5. Re-run the hidden-window check with the updated turn.
+A physical LAN and installed Windows UI remain open.
+
 ### Review after playback at rules 153
 
 The [replay reader](src/replay.rs) now distinguishes a consumed,

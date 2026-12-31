@@ -77,7 +77,7 @@ impl Choice {
         }
         // A recessed button never dispatches its primary action.
         frame(c, 35, 0, rect);
-        let color = if inside(rect, cursor) {
+        let color = if inside(rect, cursor) || (self.key == KeyCode::KeyD && self.pressed) {
             GOLD
         } else {
             scene::MUTED
@@ -299,17 +299,20 @@ impl Grid {
             && let Some(alternate) = world.factory_choice(site.player())
             && let Some((cost, _)) = world.factory_choice_terms(!alternate)
         {
-            let line = if alternate { "DEFAULT" } else { "ALT" };
-            let design = self.set(2, KeyD, format!("D {line} {cost}"), switching);
+            // Keep both designs in fixed positions, even when a switch is
+            // confirmed while the pointer is still over the selected line.
+            // D toggles, so only the other product may dispatch that key.
+            let current = if alternate { "NOW ALT" } else { "NOW DEFAULT" };
+            self.set(1 + usize::from(alternate), KeyD, current, true)
+                .blocked = Some("Current factory design.".into());
+            let target = if alternate { "DEFAULT" } else { "ALT" };
+            let caption = if switching {
+                format!("NEXT {target}")
+            } else {
+                format!("D {target} {cost}")
+            };
+            let design = self.set(1 + usize::from(!alternate), KeyD, caption, switching);
             design.blocked = switch.blocked.map(Into::into);
-            // App::preview also isolates changes from priced orders at any
-            // other vehicle factory. Carrier production is independent.
-            let priced = app.inputs.iter().any(|order| {
-                matches!(*order,
-                Command::Produce { unit } | Command::CancelProduction { unit }
-                if world.unit(unit).is_some_and(Unit::is_factory))
-            });
-            design.block_if(priced, "Confirm vehicle orders before changing design.");
         } else {
             let cancel = self
                 .set(2, KeyX, "X CANCEL ONE", false)
@@ -1016,21 +1019,74 @@ mod tests {
         click(&mut app, 1, KeyF)?;
         construct(&mut app, Building::Factory)?;
         app.key(Digit3)?;
+        let unit = app.single().unwrap();
+        let comparison = |app: &App, slot| {
+            let mut c = Canvas::new(800, 500);
+            c.group_strip = true;
+            let area = [c.w - 476., c.h - 188., 464., 144.];
+            let [x, y, ..] = Grid::cell(area, slot);
+            app.dock_tooltip(&mut c, app.state.as_ref().unwrap(), area, [x + 2., y + 2.]);
+            assert!(c.vertices.iter().all(|v| {
+                let px = (v.pos[0] + 1.) * c.w * 0.5;
+                let py = (1. - v.pos[1]) * c.h * 0.5;
+                px >= area[0] - 0.01 && px <= c.w && py >= 0. && py < c.h - 242.
+            }));
+            c.vertices
+                .into_iter()
+                .map(|v| (v.pos, v.color))
+                .collect::<Vec<_>>()
+        };
+        let both = comparison(&app, 1);
+        assert!(!both.is_empty());
+        assert_eq!(both, comparison(&app, 2));
+        blocked(&app, 1, KeyD, "Current");
+        assert_eq!(key(&app, 2), Some(KeyD));
+        assert!(app.inputs.is_empty());
+        app.state.as_mut().unwrap().player = Player(1);
+        for slot in [1, 2] {
+            assert!(comparison(&app, slot).is_empty());
+            assert_eq!(key(&app, slot), None);
+        }
+        app.state.as_mut().unwrap().player = Player(0);
         click(&mut app, 3, KeyV)?;
         blocked(&app, 2, KeyD, "AUTO OFF");
+        assert_ne!(comparison(&app, 1), both);
         app.key(Backspace)?;
         click(&mut app, 5, KeyY)?;
         blocked(&app, 2, KeyD, "CANCEL SALE");
         app.key(Backspace)?;
         click(&mut app, 0, KeyB)?;
+        assert_eq!(key(&app, 1), None);
         click(&mut app, 2, KeyX)?;
         blocked(&app, 2, KeyD, "REFUND FIRST");
         app.key(Backspace)?;
         app.key(Backspace)?;
         click(&mut app, 2, KeyD)?;
+        assert_eq!(
+            app.inputs,
+            [Command::FactoryDesign {
+                unit,
+                alternate: true
+            }]
+        );
+        assert_eq!(key(&app, 1), None);
         blocked(&app, 2, KeyD, "DESIGN QUEUED");
         blocked(&app, 0, KeyB, "design change");
         assert!(app.key(KeyB).is_err());
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        blocked(&app, 2, KeyD, "Current");
+        assert_ne!(comparison(&app, 2), both);
+        click(&mut app, 1, KeyD)?;
+        assert_eq!(
+            app.inputs,
+            [Command::FactoryDesign {
+                unit,
+                alternate: false
+            }]
+        );
+        assert_eq!(key(&app, 1), None);
+        assert_eq!(key(&app, 2), None);
         Ok(())
     }
 }

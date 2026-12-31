@@ -18,15 +18,27 @@ pub(super) fn draw(app: &App, c: &mut Canvas, state: &Match, area: [f32; 4], cur
     };
     let grid = app.dock_grid(state);
     let Some(choice) = &grid.0[slot] else { return };
-    let Some([action, hint]) = explain(app, state, choice) else {
-        return;
-    };
     // The dock has a 12-pixel inset. Keep the entire popup above it and
     // inside the command column, away from the minimap on the left.
     let [x, top, width, _] = area;
     let w = width.min(c.w - x);
+    let bottom = top - if c.group_strip { 60. } else { 18. };
+    if choice.key == KeyCode::KeyD {
+        // Both design cells compare the same pair. Always explain the
+        // switch, even when hovering over the inert, currently active one.
+        let world = app.visible_world(state);
+        if let Some(active) = world.factory_choice(state.player)
+            && let Some(target) = &grid.0[1 + usize::from(!active)]
+        {
+            app.compare_designs(c, world, active, [x, bottom, w], target.blocked.as_deref());
+        }
+        return;
+    }
+    let Some([action, hint]) = explain(app, state, choice) else {
+        return;
+    };
     let height = if choice.refund.is_some() { 114. } else { 90. };
-    let y = top - height - if c.group_strip { 60. } else { 18. };
+    let y = bottom - height;
     if x < 0. || y < 0. || w < 40. {
         return;
     }

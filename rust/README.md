@@ -55,8 +55,9 @@ access and installed game data. It leaves profiles and saves untouched.
 For multiplayer use `menu --check-network "$WD"`. Two hidden windows
 open the multiplayer form. The host listens on a temporary loopback
 port. The guest fetches settings and joins separately. Both render
-the opening, exchange one turn, compare the serialized game at tick 5
-and return to setup. This check uses the local TCP stack and leaves
+the opening. Player 0 enables idle guard while player 1 pauses production.
+The check verifies both orders and their effects on each seat, compares
+the serialized games at tick 5 and returns to setup. This check uses the local TCP stack and leaves
 the clipboard alone. It does not exercise a LAN connection.
 
 Use **S** for local play, **M** for multiplayer, **R** to resume,
@@ -505,7 +506,7 @@ display effects and stay out of saves and tick checksums.
 | Ctrl and right click | Append a skirmish movement waypoint. Command also works on macOS. |
 | Shift and right click | Move over a tile without issuing an attack, even when an enemy is there |
 | Right click with a skirmish factory or base selected | Set a rally point. Right click the building itself to clear it. |
-| D | Switch an idle factory between the two starting designs in a mixed builder match |
+| D | Switch an idle factory between the two starting designs in a mixed builder match. Hover Default or Alt to compare saved stats and click the other design to switch |
 | B | Queue a carrier at an ED base or a combat vehicle at a factory |
 | X | Cancel an unfinished skirmish building or the last paid item at a factory or base for a full refund |
 | Y | Start or cancel the sale of a completed skirmish building |

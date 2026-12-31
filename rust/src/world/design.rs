@@ -1,6 +1,9 @@
 //! Ground factory choice. Research is resolved at launch. Checkpoints keep
 //! the same production terms even when replayed without the PAR file.
-use super::{AirWeapon, Error, Player, Product, Recipe, Scenario, Split, Travel, UnitId, World};
+use super::{
+    AirWeapon, Error, FactoryProfile, Player, Product, Recipe, Scenario, Split, Travel, UnitId,
+    World,
+};
 use crate::parameters::{GroundDesign, Parameters};
 use crate::research::{Mode, Queue};
 use crate::session::invalid;
@@ -95,14 +98,23 @@ impl World {
             .is_some_and(|s| s.vehicles.contains_key(&id))
     }
 
-    /// Price and powered ticks for either product of a split builder match.
-    pub fn factory_choice_terms(&self, alternate: bool) -> Option<(u32, u16)> {
+    fn factory_choice_product(&self, alternate: bool) -> Option<Product> {
         let split = self.split.as_ref()?;
-        let product = if alternate {
+        Some(if alternate {
             self.recipe.as_ref()?.vehicle
         } else {
             split.original.vehicle
-        };
+        })
+    }
+
+    /// Combat stats of either saved design in a split builder match.
+    pub fn factory_choice_profile(&self, alternate: bool) -> Option<FactoryProfile> {
+        FactoryProfile::from_combat(self.factory_choice_product(alternate)?.combat)
+    }
+
+    /// Price and powered ticks for either product of a split builder match.
+    pub fn factory_choice_terms(&self, alternate: bool) -> Option<(u32, u16)> {
+        let product = self.factory_choice_product(alternate)?;
         Some((product.price, product.ticks))
     }
 

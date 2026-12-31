@@ -69,6 +69,8 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [x] **Name a local save and recall groups by mouse.** [Save As](src/display/interface/save.rs)
   accepts keyboard labels and preserves existing files. The [group strip](src/display/interface/groups.rs)
   exposes all ten slots and keeps vacant slots available as shortcuts.
+- [x] **Compare saved factory designs.** Hover Default or Alt on an idle
+  mixed factory. Only the unlocked alternative accepts the switch.
 - [x] **Review a finished replay.** From Home, dismiss the report,
   rewind a tick or turn and choose Latest. Check that a recording
   without a result can still offer Review and Leave.

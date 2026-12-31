@@ -3,7 +3,8 @@ use super::{
     App, Canvas, Command, GOLD, INK, MUTED, PAPER, Player, Unit, UnitId, World, art, contains,
     producer_box,
 };
-use moon2510::world::FactoryProfile;
+use crate::display::interface::{frame, label};
+use moon2510::{turns::ORDERS_PER_MACHINE, world::FactoryProfile};
 
 const WIDTH: f32 = 556.;
 const HEIGHT: f32 = 86.;
@@ -52,6 +53,16 @@ impl App {
             Some("V  TURN AUTO OFF")
         } else if self.sale_control(state).is_some_and(|sale| sale.running()) {
             Some("Y  CANCEL SALE FIRST")
+        } else if self.inputs.iter().any(|order| {
+            // App::preview isolates changes from priced orders at any other
+            // vehicle factory. Carrier production is independent.
+            matches!(*order,
+                Command::Produce { unit } | Command::CancelProduction { unit }
+                if world.unit(unit).is_some_and(Unit::is_factory))
+        }) {
+            Some("Confirm vehicle orders before changing design.")
+        } else if self.inputs.len() >= ORDERS_PER_MACHINE as usize {
+            Some("Order limit reached. Undo or advance the turn.")
         } else {
             None
         };
@@ -64,6 +75,87 @@ impl App {
             ticks,
         })
     }
+
+    /// Show both saved recipes in the same order as the dock buttons.
+    /// Local archives supply component names only, never comparison values.
+    pub(in crate::display) fn compare_designs(
+        &self,
+        c: &mut Canvas,
+        world: &World,
+        active: bool,
+        [x, bottom, width]: [f32; 3],
+        blocked: Option<&str>,
+    ) {
+        let Some(left) = comparison(world, false) else {
+            return;
+        };
+        let Some(right) = comparison(world, true) else {
+            return;
+        };
+        let height = 90. + left.len() as f32 * 22.;
+        let y = bottom - height;
+        if x < 0. || y < 0. || width < 300. {
+            return;
+        }
+        frame(c, 35, 0, [x, y, width, height]);
+        let column = (width - 132.) / 2.;
+        let pending = self
+            .inputs
+            .iter()
+            .any(|cmd| matches!(cmd, Command::FactoryDesign { .. }));
+        label(c, [x + 8., y + 8., 112., 22.], "DESIGN", GOLD);
+        for (alternate, title, values) in [(false, "DEFAULT", &left), (true, "ALT", &right)] {
+            let left = x + 120. + f32::from(alternate) * column;
+            let cell = |dy| [left, y + dy, column, 22.];
+            let current = active == alternate;
+            let caption = if current {
+                format!("{title}  NOW")
+            } else if pending {
+                format!("{title}  NEXT")
+            } else {
+                title.to_owned()
+            };
+            label(
+                c,
+                cell(8.),
+                &caption,
+                if current || pending { GOLD } else { PAPER },
+            );
+            label(c, cell(30.), self.product_label(alternate), PAPER);
+            for (i, (field, value)) in values.iter().enumerate() {
+                let dy = 56. + i as f32 * 22.;
+                if !alternate {
+                    label(c, [x + 8., y + dy, 112., 22.], field, MUTED);
+                }
+                label(c, cell(dy), value, PAPER);
+            }
+        }
+        let action = if active {
+            "Select DEFAULT or press D for future vehicles."
+        } else {
+            "Select ALT or press D for future vehicles."
+        };
+        label(
+            c,
+            [x + 10., bottom - 29., width - 20., 22.],
+            blocked.unwrap_or(action),
+            GOLD,
+        );
+    }
+}
+
+fn comparison(world: &World, alternate: bool) -> Option<[(&'static str, String); 7]> {
+    let (cost, ticks) = world.factory_choice_terms(alternate)?;
+    let stats = world.factory_choice_profile(alternate)?;
+    Some([
+        ("Build", format!("{cost} CR / {ticks}T")),
+        ("HP / Armor", format!("{} / {}", stats.hp, stats.armor)),
+        ("Weapon", stats.effect.to_owned()),
+        ("Range", stats.range_text()),
+        ("Volley", stats.damage.to_string()),
+        ("Shots", stats.rounds.to_string()),
+        ("Delay", format!("{}T", stats.delay)),
+    ])
 }
 
 impl Switch<'_> {
@@ -107,10 +199,9 @@ pub(super) fn draw(app: &App, c: &mut Canvas, world: &World, id: UnitId) {
         return;
     };
     let button = producer_box(c, 0);
-    let hover = app.grab.is_none()
-        && app.drag_start.is_none()
-        && !app.panning_map
-        && contains(button, app.cursor.map(|v| v / c.scale));
+    let pointer = app.grab.is_none() && app.drag_start.is_none() && !app.panning_map;
+    let cursor = app.cursor.map(|v| v / c.scale);
+    let hover = pointer && contains(button, cursor);
     let [x, y, w, _] = button;
     let accent = if hover { GOLD } else { MUTED };
     c.rect(x + w - 22., y + 5., 14., 14., accent);
@@ -123,6 +214,20 @@ pub(super) fn draw(app: &App, c: &mut Canvas, world: &World, id: UnitId) {
             &profile,
             world.placed_aa(state.player).unwrap_or(false),
             world.placed_capacity(state.player),
+        );
+    } else if pointer
+        && contains(producer_box(c, 2), cursor)
+        && let Some(switch) = world
+            .unit(id)
+            .and_then(|site| app.factory_switch(world, site))
+    {
+        let bottom = c.board_bottom() - 6.;
+        app.compare_designs(
+            c,
+            world,
+            !switch.alternate,
+            [x, bottom, WIDTH],
+            switch.blocked,
         );
     }
 }
@@ -522,10 +627,21 @@ mod tests {
             assert_eq!(profile.hp, design.max_hp());
             assert_eq!(profile.damage, design.damage());
             assert_eq!(profile.range_half_tiles.div_ceil(2), design.range());
+            for (alternate, product) in [(false, default), (true, custom)] {
+                let rows = comparison(w, alternate).unwrap();
+                let stats = product.factory_profile();
+                assert_eq!(
+                    rows[0].1,
+                    format!("{} CR / {}T", product.price(), product.ticks())
+                );
+                assert_eq!(rows[1].1, format!("{} / {}", stats.hp, stats.armor));
+                assert_eq!(rows[3].1, stats.range_text());
+                assert_eq!(rows[4].1, stats.damage.to_string());
+            }
             let mut expected = Canvas::new(800, 500);
             let label = format!("{hull} + {gun}");
             card(&mut expected, owner, Some(&label), &profile, false, None);
-            for slot in [0, 1] {
+            for slot in [0, 1, 2] {
                 let mut c = Canvas::new(800, 500);
                 let [x, y, width, height] = producer_box(&c, slot);
                 app.cursor = [x + width / 2., y + height / 2.].map(|p| p * c.scale);
@@ -539,6 +655,8 @@ mod tests {
                 if slot == 0 {
                     let key = |v: &crate::display::Vertex| (v.pos, v.color);
                     assert!(above.map(key).eq(expected.vertices.iter().map(key)));
+                } else if slot == 2 {
+                    assert!(above.count() > expected.vertices.len());
                 } else {
                     assert_eq!(above.count(), 0);
                 }

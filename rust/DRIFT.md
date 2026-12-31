@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Comparing factory designs at rules 153
+
+The Rust factory dock offers the two saved products in a mixed builder
+match. Hover either button to compare its combat profile with the other.
+Changing the product affects future production for that owner. Existing
+vehicles retain their design. This covers a smaller set of choices than
+the [C++ parts editor](../src/designparts.cpp#L959). The comparison
+works from a save without loading external parameters.
+
 ## Review after playback at rules 153
 
 Rust Home keeps the [replay window](src/display/review.rs) open after
