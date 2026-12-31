@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Picking a factory in perspective at rules 153
+
+Rust uses an upright symbol when F10 is active or a model is unavailable.
+You can target the visible factory symbol over empty ground. Shift still
+forces a terrain move. This correction is specific to Rust's fallback art.
+Mesh selection continues to use the projected footprint.
+
 ## Viewing a production destination at rules 153
 
 The [C++ camera command](../src/gamekeys.cpp#L399) also handles supply,

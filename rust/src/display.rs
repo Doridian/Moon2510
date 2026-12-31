@@ -812,7 +812,7 @@ impl App {
             cursor[1] < view.center(pos)[1],
             button,
         );
-        let hit = view.hit(world, cursor, hit);
+        let hit = self.actor_hit(&view, world, state.player, cursor, hit);
         if button == MouseButton::Right
             && hit.is_some_and(|u| {
                 u.player() != state.player && !world.hostile(state.player, u.player())

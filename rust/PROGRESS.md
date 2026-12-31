@@ -79,6 +79,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Perspective factory clicks at rules 153
+
+The [sprite hit test](src/display/scene/actor_hit.rs) covers the painted
+parts of a factory that extend beyond its projected tile. At 45 degrees
+the right stack could select empty land and send a move instead of an
+attack. The same predicate now drives hover and selection. Visible
+occupants retain priority. Tests cover the sight boundary, forced moves,
+three levels of detail and mesh exclusion. Twenty focused tests passed
+locally and the GPU depth check remains in graphics CI.
+
 ### Native TCP opening turn at rules 153
 
 The [two-client test](src/display/browser/home/desktop/network.rs)

@@ -1,4 +1,5 @@
 //! Pixel-space geometry, converted to clip space only at the draw boundary.
+mod actor_hit;
 #[cfg(test)]
 mod advance_test;
 mod air_shadow;
@@ -2246,11 +2247,8 @@ impl super::App {
             .filter(|_| self.advance.is_none())
             .and_then(|pos| {
                 let tile = self.hover_unit(world, player, pos, cursor[1] < view.center(pos)[1]);
-                view.hit(world, cursor, tile).filter(|unit| {
-                    !self.selected.contains(&unit.id())
-                        && (unit.building().is_none()
-                            || structure_visible(world, player, unit.player(), view.layer, pos))
-                })
+                self.actor_hit(&view, world, player, cursor, tile)
+                    .filter(|unit| !self.selected.contains(&unit.id()))
             });
         if c.dock.is_some()
             && (hover_tile.is_some() || hovering && view.minimap_focus(cursor).is_some())

@@ -100,6 +100,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   refund. Test a remote plant shutdown and restart before advancing.
 - [x] **Explain the bottom bar.** [Hover hints](src/display/interface/strip_hints.rs)
   follow the current map, panel, speed and replay controls.
+- [x] **Pick a factory symbol.** Rotate the perspective view 45 degrees,
+  switch to symbols and click the right stack. Test an attack and then
+  a Shift move over the same ground at the edge of sight.
 - [x] **Find a rally point.** Try R and Show Rally after setting a
   factory destination. Clear it, undo, then check the button after
   confirmation. The builder's R still places a refinery.
