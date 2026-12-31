@@ -12,6 +12,16 @@ fn prompt(w: &World, player: Player) -> Result<String> {
     Ok(String::from_utf8(out)?)
 }
 
+fn factory_row(text: &str, unit: UnitId) -> &str {
+    let number = unit.get().to_string();
+    text.split_once("Shield  Unit\n")
+        .unwrap()
+        .1
+        .lines()
+        .find(|line| line.split_whitespace().next() == Some(number.as_str()))
+        .unwrap()
+}
+
 #[test]
 fn factory_design_syntax_and_hidden_ids() -> Result<()> {
     let unit = UnitId::new(2).unwrap();
@@ -82,15 +92,14 @@ fn installed_placed_factory_terms_and_queue_are_private() -> Result<()> {
         for viewer in w.players() {
             let text = prompt(&w, viewer)?;
             assert!(!text.contains("design UNIT"));
-            let number = id.to_string();
-            let row = text
-                .split_once("Shield  Unit\n")
-                .unwrap()
-                .1
-                .lines()
-                .find(|line| line.split_whitespace().next() == Some(number.as_str()))
-                .unwrap();
+            let row = factory_row(&text, factory);
             if owner == viewer {
+                let demand = if slot == 2 { 100 } else { 50 };
+                assert!(
+                    row.contains(&format!("Power switch on  Demand {demand} PWR")),
+                    "{row}"
+                );
+                assert!(!row.contains("Sale value"));
                 assert!(
                     row.contains(&format!(
                         "{faction} VEHICLE ({price} credits, {ticks} ticks)  {targets}"
@@ -109,12 +118,107 @@ fn installed_placed_factory_terms_and_queue_are_private() -> Result<()> {
             } else {
                 assert!(placed_factory_status(&w, viewer, factory).is_none());
                 assert!(
+                    !row.contains("Power switch") && !row.contains("Demand"),
+                    "{row}"
+                );
+                assert!(
                     row.ends_with("Factory") && !row.contains("VEHICLE") && !row.contains("queued"),
                     "{row}"
                 );
             }
         }
     }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_factory_switches_preserve_paid_work_and_show_released_power() -> Result<()> {
+    let game = placed_solar_fixture()?;
+    let mut w = game.world().clone();
+    let solar = Player(2);
+    let spare = w.spare_power(solar).unwrap();
+    let factories: Vec<_> = w
+        .units()
+        .filter(|u| u.is_factory())
+        .map(|u| (u.player(), u.id()))
+        .collect();
+    assert_eq!(factories.len(), 13);
+    assert_eq!(w.grid_power().len(), 302);
+    let unit = factories
+        .iter()
+        .find(|(owner, _)| *owner == solar)
+        .unwrap()
+        .1;
+    let id = unit.get();
+    let ticks = w.vehicle_ticks(unit);
+    let batch = format!("power {id} off, build {id}");
+    assert!(
+        commands(&w, solar, &batch)
+            .unwrap_err()
+            .contains("Command 2, production requires power")
+    );
+    assert!(w.power_enabled(unit));
+    for action in ["sell", "unsell"] {
+        assert!(
+            commands(&w, solar, &format!("{action} {id}"))
+                .unwrap_err()
+                .contains("cannot be sold")
+        );
+    }
+    let buy = commands(&w, solar, &format!("build {id}")).unwrap();
+    w.issue(solar, buy[0])?;
+    for &(owner, factory) in &factories {
+        let off = commands(&w, owner, &format!("power {} off", factory.get())).unwrap();
+        assert_eq!(
+            off,
+            [Command::Power {
+                unit: factory,
+                enabled: false
+            }]
+        );
+        w.issue(owner, off[0])?;
+    }
+    assert_eq!(w.grid_power().len(), 293);
+    assert_eq!(w.spare_power(solar), Some(spare + 400));
+    for viewer in w.players() {
+        let text = prompt(&w, viewer)?;
+        let grid = placed_grid(&w, viewer);
+        assert_eq!(
+            text.contains(&format!("Spare power {}", spare + 400)),
+            viewer == solar
+        );
+        for &(owner, factory) in &factories {
+            let row = factory_row(&text, factory);
+            let demand = if owner == solar { 100 } else { 50 };
+            assert_eq!(
+                row.contains(&format!("Power switch off  Demand {demand} PWR")),
+                owner == viewer,
+                "{row}"
+            );
+            assert_eq!(
+                grid.as_ref()
+                    .and_then(|g| g.factory_power(w.unit(factory).unwrap())),
+                (owner == viewer && owner != solar).then_some(false)
+            );
+            assert_eq!(row.contains("without power"), owner == viewer, "{row}");
+            assert_eq!(
+                row.contains(&format!("1 queued, {ticks} ticks left")),
+                viewer == solar && factory == unit,
+                "{row}"
+            );
+        }
+    }
+    let on = commands(&w, solar, &format!("power {id} on")).unwrap();
+    w.issue(solar, on[0])?;
+    assert_eq!(w.spare_power(solar), Some(spare + 300));
+    let text = prompt(&w, solar)?;
+    let row = factory_row(&text, unit);
+    assert!(row.contains("Power switch on  Demand 100 PWR"), "{row}");
+    assert!(
+        row.contains(&format!("Factory building, 1 queued, {ticks} ticks left")),
+        "{row}"
+    );
     Ok(())
 }
 

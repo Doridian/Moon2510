@@ -257,7 +257,15 @@ fn lost_placement_product_still_binds_the_rocket_after_mutual_fire() {
             },
         },
     };
+    let plant = GridSite {
+        footprint: GridKind::EdPlant.footprint(64).unwrap(),
+        kind: GridKind::EdPlant,
+        parent: None,
+    };
+    w.spawn_grid_site(RED, Pos { x: 4, y: 9 }, plant, Combat::STOCK, 100)
+        .unwrap();
     w.set_placed_products([(RED.0, design)].into()).unwrap();
+    assert!(w.grid_power().contains(&site));
     w.issue(RED, Command::Produce { unit: site }).unwrap();
     for _ in 0..4 {
         w.step().unwrap();

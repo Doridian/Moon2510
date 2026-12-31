@@ -2038,7 +2038,7 @@ impl World {
                 (u.building() == Some(Building::Tower)
                     || u.grid_kind().is_some_and(|k| k.guns() != 0)
                         && grid
-                            .get_or_insert_with(|| self.grid_power())
+                            .get_or_insert_with(|| self.potential_grid_power(None))
                             .contains(&u.id)
                     || u.lc_guns() != 0 && self.can_power_lc_tower(u))
                     && self.tower_can_engage(u)
@@ -2054,7 +2054,7 @@ impl World {
             let Some((queued, _)) = unit.production() else {
                 return false;
             };
-            if !self.powered(unit.id)
+            if !self.can_power_factory(unit)
                 || queued == 0
                     && (!spare
                         || self.potential_credits(unit.player)

@@ -1501,10 +1501,15 @@ impl super::App {
         let Some(state) = &self.state else {
             return Ok(());
         };
+        let world = self.visible_world(state);
         if state.auto
             || state.playback.is_some()
             || state.finished()
-            || !state.game.world().builder_skirmish()
+            || (!world.builder_skirmish()
+                && self
+                    .single()
+                    .and_then(|id| world.placed_factory_demand(id))
+                    .is_none())
         {
             return Ok(());
         }
@@ -2084,7 +2089,9 @@ impl super::App {
                 player,
                 (at, size),
                 art::UnitStyle {
-                    grid_power: grid.as_ref().and_then(|g| g.power_for(unit)),
+                    grid_power: grid
+                        .as_ref()
+                        .and_then(|g| g.power_for(unit).or_else(|| g.factory_power(unit))),
                     selected: !c.no_hud && self.selected.contains(&unit.id()),
                     hovered: hovered.is_some_and(|target| target.id() == unit.id()),
                     recently_hit: self.headings.recently_hit(unit.id()),
@@ -2547,6 +2554,9 @@ impl super::App {
                 m.describe(&mut details);
             }
             if let Some(site) = &switch {
+                if let Some(demand) = world.placed_factory_demand(site.unit) {
+                    details.push_str(&format!("  {demand} PWR"));
+                }
                 details.push_str("  ");
                 details.push_str(site.status);
             }

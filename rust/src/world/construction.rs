@@ -592,6 +592,9 @@ impl World {
     }
 
     pub(super) fn switchable_building(&self, id: UnitId) -> Option<&Unit> {
+        if self.placed_factory_demand(id).is_some() {
+            return self.unit(id);
+        }
         if !self.builder_skirmish() {
             return None;
         }
@@ -601,7 +604,7 @@ impl World {
         })
     }
 
-    /// Only completed buildings in builder skirmishes have a power switch.
+    /// Completed builder sites and profiled skirmish factories have a switch.
     pub fn can_switch_power(&self, id: UnitId) -> bool {
         self.switchable_building(id).is_some()
     }
@@ -633,7 +636,8 @@ impl World {
         Ok(())
     }
 
-    /// Bot takeover only. Builder skirmishes have at most one plant.
+    /// Bot takeover restores all placed factories in ID order.
+    /// Builder skirmishes have at most one plant.
     /// Bring it back before planning any new load. Reconnecting a
     /// low-ID consumer without spare capacity could stall a paid factory.
     pub(crate) fn restore_power_orders(&self, player: Player) -> Vec<Command> {
@@ -648,6 +652,13 @@ impl World {
             unit: u.id,
             enabled: true,
         };
+        if self.generic_skirmish() {
+            return sites
+                .into_iter()
+                .filter(|u| self.placed_factory_demand(u.id).is_some())
+                .map(on)
+                .collect();
+        }
         if let Some(plant) = sites.iter().find(|u| u.is_power_plant()) {
             return vec![on(plant)];
         }
@@ -671,6 +682,14 @@ impl World {
         };
         if self.lc() {
             return self.lc_power().0.contains(&id);
+        }
+        if self.placed_factory_demand(id).is_some() {
+            return !unit.power_off
+                && match self.placed_faction(unit.player) {
+                    Some(1 | 2) => self.grid_power().contains(&id),
+                    Some(3) => self.lc_grid_for(unit.player).0.contains(&id),
+                    _ => false,
+                };
         }
         if unit.grid_kind().is_some() {
             return self.grid_power().contains(&id);
@@ -712,9 +731,10 @@ impl World {
             return (player == Player(1)).then(|| self.lc_power().1);
         }
         if self.generic_skirmish()
-            && self
-                .units()
-                .any(|u| u.player == player && u.lc_kind().is_some())
+            && (self.placed_faction(player) == Some(3)
+                || self
+                    .units()
+                    .any(|u| u.player == player && u.lc_kind().is_some()))
         {
             return Some(self.lc_grid_for(player).1);
         }

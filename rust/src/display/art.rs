@@ -960,9 +960,14 @@ pub(super) fn unit(
             (size * 0.15).clamp(2., 6.),
         );
     }
-    // Placed grid power stays private even in clear vision.
+    // Placed grid and factory power stay private even in clear vision.
     let solar = unit.lc_kind().is_some() && !world.lc();
-    if !details || (solar || unit.grid_kind().is_some()) && !own {
+    if !details
+        || !own
+            && (solar
+                || unit.grid_kind().is_some()
+                || unit.is_factory() && world.placed_factory_demand(unit.id()).is_some())
+    {
         return;
     }
     let no_power = unit
@@ -1130,6 +1135,50 @@ mod tests {
             },
         );
         c.vertices.into_iter().map(|v| (v.pos, v.color)).collect()
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_placed_factory_outages_are_private_even_without_fog() -> crate::Result<()> {
+        let game = crate::terminal::placed_solar_fixture()?;
+        let world = game.world();
+        let mut off = world.clone();
+        let solar = Player(2);
+        assert!(!world.fog_enabled() && crate::terminal::teammate(world, solar, OWNER));
+        let mut count = 0;
+        for factory in world.units().filter(|u| u.is_factory()) {
+            let owner = factory.player();
+            let unit = factory.id();
+            assert!(world.powered(unit));
+            off.issue(
+                owner,
+                Command::Power {
+                    unit,
+                    enabled: false,
+                },
+            )?;
+            assert!(!off.powered(unit));
+            assert_eq!(
+                off.placed_factory_demand(unit),
+                Some(if owner == solar { 100 } else { 50 })
+            );
+            for viewer in world.players() {
+                for modeled in [true, false] {
+                    assert_eq!(
+                        picture(world, unit, viewer, 48., modeled)
+                            != picture(&off, unit, viewer, 48., modeled),
+                        viewer == owner
+                    );
+                }
+            }
+            count += 1;
+        }
+        assert_eq!(count, 13);
+        assert_eq!(
+            off.spare_power(solar),
+            Some(world.spare_power(solar).unwrap() + 400)
+        );
+        Ok(())
     }
 
     #[test]

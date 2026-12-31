@@ -137,13 +137,21 @@ impl Parameters {
         if design.race != side {
             return Err(invalid("placed factory design belongs to another faction"));
         }
-        Ok(Some(PlacedProduct {
+        let placed = PlacedProduct {
             side,
             ids: design.ids,
             product: design.product,
             dual: design.can_attack_air(),
             repair: self.self_repair(design.hull)?,
-        }))
+        };
+        // Placed factories derive demand from the frozen faction on restore.
+        // Reject a catalog that would require different power in the match.
+        if self.base_power(factory)?.demand != placed.demand() {
+            return Err(invalid(format!(
+                "invalid placed factory demand for {factory}"
+            )));
+        }
+        Ok(Some(placed))
     }
 
     fn fit<'a>(&self, hull: Component<'a>, gun: Gun<'a>) -> Option<GroundDesign<'a>> {

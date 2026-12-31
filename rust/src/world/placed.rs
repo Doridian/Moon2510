@@ -22,6 +22,10 @@ pub(super) struct PlacedProducts {
 }
 
 impl PlacedProduct {
+    pub(crate) fn demand(self) -> u16 {
+        if self.side == 3 { 100 } else { 50 }
+    }
+
     pub(super) fn valid(self) -> bool {
         let combat = self.product.combat;
         (1..=3).contains(&self.side)
@@ -56,6 +60,25 @@ impl PlacedProduct {
 }
 
 impl World {
+    /// Rated load of a profiled public factory, even when switched off.
+    pub fn placed_factory_demand(&self, id: UnitId) -> Option<u16> {
+        let u = self.unit(id).filter(|u| u.is_factory())?;
+        Some(self.placed_product(u.player)?.demand())
+    }
+
+    // A lack of power this tick is not enough to prove a draw. An
+    // owner can turn other factories off, or wait for the next sunrise.
+    pub(super) fn can_power_factory(&self, unit: &Unit) -> bool {
+        let Some(load) = self.placed_factory_demand(unit.id) else {
+            return self.powered(unit.id);
+        };
+        if self.placed_faction(unit.player) == Some(3) {
+            self.can_power_lc_load(unit.player, load)
+        } else {
+            self.potential_grid_power(Some(unit.id)).contains(&unit.id)
+        }
+    }
+
     pub fn placed_design(&self, owner: Player) -> Option<[u32; 2]> {
         Some(self.placed_product(owner)?.ids)
     }

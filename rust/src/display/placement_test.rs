@@ -162,7 +162,16 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
             .count(),
         300
     );
-    assert_eq!(opening.world().grid_power().len(), 293);
+    let power = opening.world().grid_power();
+    assert_eq!(power.len(), 302);
+    assert_eq!(
+        opening
+            .world()
+            .units()
+            .filter(|u| u.is_factory() && power.contains(&u.id()))
+            .count(),
+        9
+    );
     let solar = opening.world().units().filter(|u| u.lc_kind().is_some());
     assert_eq!(solar.count(), 126);
     let last = initial.iter().map(|&(id, _)| id).max().unwrap();

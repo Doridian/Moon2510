@@ -452,7 +452,7 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     if world.production_paused(player) {
         commands.push(Command::PauseProduction { paused: false });
     }
-    if world.builder_skirmish() {
+    if world.builder_skirmish() || world.placed_faction(player).is_some() {
         commands.extend(world.restore_power_orders(player));
     }
     // After exploration, sweep both ends of the attack route. Even

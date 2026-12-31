@@ -29,9 +29,16 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
         assert_eq!(world.tick(), tick);
         let mut survivors = [0u32; 4];
         let mut orders = [0u32; 4];
+        let mut factories = [0u32; 4];
         for unit in world.units() {
             let slot = usize::from(unit.player().0);
             if let Some((count, _)) = unit.production() {
+                assert!(world.power_enabled(unit.id()) && world.powered(unit.id()));
+                assert_eq!(
+                    world.placed_factory_demand(unit.id()),
+                    Some(if slot == 2 { 100 } else { 50 })
+                );
+                factories[slot] += 1;
                 orders[slot] += u32::from(count);
             }
             if unit.id().get() > first {
@@ -40,6 +47,7 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
                 assert_eq!(unit.self_repair(), u16::from(slot == 2));
             }
         }
+        assert_eq!(factories, [3, 3, 4, 3], "tick {tick}");
         assert_eq!(survivors, expected, "tick {tick}");
         assert_eq!(
             world.last_issued(),

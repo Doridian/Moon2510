@@ -3,8 +3,32 @@ use moon2510::archive::Archive;
 use moon2510::deployment::Deployment;
 use moon2510::session::Session;
 use moon2510::turns::Host;
-use moon2510::world::Player;
+use moon2510::world::{Player, World};
 use std::{env, fs, path::PathBuf};
+
+// Update 21. Each NE draws 10, GA draws 25 and DE draws 15. All four
+// factories stay on, including when their production queues are empty.
+const NIGHT_LOAD: u64 = 46 * 10 + 17 * 25 + 17 * 15 + 4 * 100;
+
+fn check_night(w: &World) {
+    assert_eq!(w.solar_percent(), 0);
+    assert_eq!(w.units().filter(|u| u.discharging()).count(), 3);
+    let mut factories = 0;
+    let mut towers = 0;
+    for unit in w.units().filter(|u| u.player() == Player(2)) {
+        if unit.is_factory() {
+            assert_eq!(w.placed_factory_demand(unit.id()), Some(100));
+            assert!(w.power_enabled(unit.id()));
+            factories += 1;
+        } else if unit.lc_guns() != 0 {
+            towers += 1;
+        } else {
+            continue;
+        }
+        assert!(w.powered(unit.id()));
+    }
+    assert_eq!((factories, towers), (4, 80));
+}
 
 #[test]
 #[ignore = "tests/live_docker.py --solar WDFILES"]
@@ -20,14 +44,11 @@ fn solar_handoff() -> Result<(), Box<dyn std::error::Error>> {
         let game = Session::restore(land, &bytes)?;
         assert_eq!(bytes, game.save());
         let w = game.world();
-        assert_eq!(w.solar_percent(), 0);
+        check_night(w);
         let elapsed = w.tick() - opening.world().tick();
         assert_eq!(elapsed, 310);
         let (before, full) = opening.world().lc_energy();
-        // Update 21. Each NE draws 10, GA draws 25 and DE draws 15.
-        let load = 46 * 10 + 17 * 25 + 17 * 15;
-        assert_eq!(w.lc_energy(), (before - elapsed * load, full));
-        assert_eq!(w.units().filter(|u| u.discharging()).count(), 3);
+        assert_eq!(w.lc_energy(), (before - elapsed * NIGHT_LOAD, full));
         return Ok(());
     }
 
@@ -38,13 +59,16 @@ fn solar_handoff() -> Result<(), Box<dyn std::error::Error>> {
         game.advance(host.seal()?)?;
     }
     let w = game.world();
-    assert_eq!(w.solar_percent(), 0);
+    check_night(w);
     let (charge, capacity) = w.lc_energy();
-    assert!(charge < capacity && charge > 310 * 1140);
-    let sites = w
-        .units()
-        .filter(|u| u.lc_guns() != 0 && u.player() == Player(2));
-    assert_eq!(sites.filter(|u| w.powered(u.id())).count(), 80);
+    assert_eq!(capacity, 3 * (500 << 14));
+    // The first shortfall occurs at phase 199. The 39 panels produce
+    // floor((210 - phase) * 100 / 30) each until phase 210.
+    let dusk: u64 = (199..210)
+        .map(|phase| 64 * (NIGHT_LOAD - 39 * ((210 - phase) * 100 / 30)))
+        .sum();
+    let dark_ticks = w.tick() - (210 - 96) * 64 + 1;
+    assert_eq!(charge, capacity - dusk - dark_ticks * NIGHT_LOAD);
     let bytes = game.save();
     assert_eq!(Session::restore(land, &bytes)?.save(), bytes);
     fs::write(start, bytes)?;

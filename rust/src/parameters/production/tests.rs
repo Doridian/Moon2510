@@ -2,6 +2,57 @@ use super::*;
 use crate::{archive::Archive, parameters::tests::ed_fixture, research::Mode};
 
 #[test]
+fn factory_demand_requires_an_opening_product() -> io::Result<()> {
+    let mut bytes = ed_fixture();
+    let p = Parameters::parse(&bytes)?;
+    assert_eq!(p.base_power("factory")?.demand, 12);
+    assert!(p.placed_product("factory")?.is_none());
+
+    // Give the synthetic vehicle and gun the ED opening design names.
+    for (old, new) in [("hull", "EDUST1"), ("gun", "EDWCA1")] {
+        let i = bytes
+            .windows(old.len())
+            .position(|s| s == old.as_bytes())
+            .unwrap();
+        bytes[i - 4..i].copy_from_slice(&(new.len() as u32).to_le_bytes());
+        bytes.splice(i..i + old.len(), new.bytes());
+    }
+    let mut p = Parameters::parse(&bytes)?;
+    assert!(p.placed_product("factory").is_err());
+    let factory = p.entries.get_mut("factory").unwrap().as_mut().unwrap();
+    factory.power.as_mut().unwrap().demand = 50;
+    assert_eq!(p.placed_product("factory")?.unwrap().side, 2);
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_factory_demand_matches_each_faction() -> io::Result<()> {
+    let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+    for version in [
+        "Parameters.wd",
+        "Update001.wd",
+        "update002.wd",
+        "Update21.wd",
+    ] {
+        let mut p = Archive::parse(std::fs::read(dir.join(version))?)?.parameters()?;
+        for (factory, side, demand) in [("ucsbfa", 1, 50), ("edbfa", 2, 50), ("lcbbf", 3, 100)] {
+            let product = p.placed_product(factory)?.unwrap();
+            assert_eq!(
+                (product.side, product.demand()),
+                (side, demand),
+                "{version} {factory}"
+            );
+            assert_eq!(p.base_power(factory)?.demand, demand, "{version} {factory}");
+            let site = p.entries.get_mut(factory).unwrap().as_mut().unwrap();
+            site.power.as_mut().unwrap().demand = 0;
+            assert!(p.placed_product(factory).is_err(), "{version} {factory}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn primary_mount_and_no_fallback() -> io::Result<()> {
     let p = Parameters::parse(&ed_fixture())?;
     let q = Queue::new(2, Mode::Campaign).unwrap();

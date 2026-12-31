@@ -19,7 +19,7 @@ use crate::mesh::Footprint;
 mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x8d";
+const VERSION: &[u8; 4] = b"M25\x8e";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -888,7 +888,8 @@ impl World {
             }
             if matches!(&unit.role, Role::Producer(_, q, _) if (q.repeat && !world.skirmish_producer(unit.id)) || q.rally.is_some_and(|p| !world.valid_rally(unit, p)))
                 || !world.valid_placed_belt(unit)
-                || (unit.power_off || unit.sell_ticks != 0) && !world.can_switch_power(unit.id)
+                || unit.power_off && !world.can_switch_power(unit.id)
+                || unit.sell_ticks != 0 && world.sale_price(unit.id).is_none()
                 || unit.sell_ticks != 0
                     && matches!(&unit.role, Role::Producer(_, q, _) if q.queued != 0 || q.repeat)
                 // Only the scenario tag tells us whether a dry slope

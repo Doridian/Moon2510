@@ -350,10 +350,19 @@ impl Deployment {
             used.extend(shape.tiles(at));
             true
         };
-        // Reserve whole defenses first, including unpowered ones. The
-        // public skirmish grid only supplies LC guns, so omit infrastructure
-        // when its owner has no supported defense on the board.
+        // Reserve whole defenses first, including unpowered ones. A
+        // factory can be its owner's only consumer of a particular grid.
         let mut defenders = BTreeSet::new();
+        let mut networks = BTreeSet::new();
+        for (&owner, product) in &products {
+            if let Ok(Some(product)) = product {
+                if product.side == 3 {
+                    defenders.insert(owner);
+                } else {
+                    networks.insert((owner, product.side == 2));
+                }
+            }
+        }
         sites.retain(|(object, at, design)| {
             if design.site.guns == 0 {
                 return true;
@@ -379,9 +388,7 @@ impl Deployment {
                 design.parts,
             )?);
         }
-        // A mixed slot can own two independent grids. A source or relay
-        // needs a surviving gun of its own faction, even for the same owner.
-        let mut networks = BTreeSet::new();
+        // Keep ED and UCS grids separate even under one owner.
         // Heavy towers cannot displace an existing gun but still take
         // precedence over infrastructure. Keep mission order for IDs and
         // therefore power priority, independent of the reservation pass.
@@ -807,7 +814,7 @@ mod tests {
     fn placed_factories_share_the_first_accepted_design_and_reject_partial_catalogs()
     -> io::Result<()> {
         // Substitute the opening ED keys in the small builder catalog.
-        let mut bytes = crate::parameters::tests::ed_fixture();
+        let mut bytes = crate::parameters::tests::ed_table_with_demand(false, 50);
         let rename = |bytes: &mut Vec<u8>, old: &[u8], new: &[u8]| {
             let at = bytes.windows(old.len()).position(|s| s == old).unwrap();
             bytes[at - 4..at].copy_from_slice(&(new.len() as u32).to_le_bytes());

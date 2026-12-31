@@ -3,7 +3,7 @@ use crate::archive::Archive;
 use crate::parameters::GroundDesign;
 use crate::research::{Mode, Queue};
 use crate::turns::{Host, MachineId, OrderSource};
-use crate::world::Command;
+use crate::world::{Command, Error};
 
 fn installed(name: &str) -> io::Result<Archive> {
     let wd = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
@@ -58,6 +58,11 @@ fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
                 assert_eq!(*owner, player);
                 assert!(art.hull.eq_ignore_ascii_case(factory));
                 assert_eq!((w.vehicle_cost(id), w.vehicle_ticks(id)), terms);
+                assert_eq!(
+                    w.placed_factory_demand(id),
+                    Some(if slot == 2 { 100 } else { 50 })
+                );
+                assert!(w.can_switch_power(id) && w.power_enabled(id) && w.powered(id));
                 assert_eq!(u.production(), Some((0, 0)));
             }
         }
@@ -71,6 +76,118 @@ fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
         assert_eq!(smaller.world().placed_design(Player(2)), None);
         assert_eq!(smaller.world().placed_design(Player(3)), None);
         load()?.matching_roster(&smaller)?;
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_aegeansea_placed_factory_switches_hold_paid_orders()
+-> Result<(), Box<dyn std::error::Error>> {
+    let (mission, land) = installed("Levels.wd")?.mission("aegeansea")?;
+    let params = installed("Update21.wd")?.parameters()?;
+    let (mut w, _) = Deployment::read(land.clone(), &mission, &params, 12)?.deploy(4)?;
+    let factories: Vec<_> = w
+        .units()
+        .filter(|u| u.is_factory())
+        .map(|u| (u.id(), u.player()))
+        .collect();
+    assert_eq!(factories.len(), 13);
+    let mut paid = BTreeMap::new();
+    for &(unit, owner) in &factories {
+        if let std::collections::btree_map::Entry::Vacant(first) = paid.entry(owner.0) {
+            w.issue(owner, Command::Produce { unit })?;
+            first.insert(unit);
+        }
+    }
+    assert_eq!(paid.len(), 4);
+    w.step()?;
+    for &(unit, owner) in &factories {
+        w.issue(
+            owner,
+            Command::Power {
+                unit,
+                enabled: false,
+            },
+        )?;
+    }
+    w.step()?;
+    let bytes = w.snapshot();
+    let mut w = World::restore(land, &bytes)?;
+    assert_eq!(w.snapshot(), bytes);
+    assert_eq!(w.grid_power().len(), 293);
+    for &(unit, owner) in &factories {
+        assert!(!w.power_enabled(unit) && !w.powered(unit));
+        assert_eq!(
+            w.placed_factory_demand(unit),
+            Some(if owner == Player(2) { 100 } else { 50 })
+        );
+        assert_eq!(
+            w.issue(owner, Command::Produce { unit }),
+            Err(Error::NoPower)
+        );
+        if paid[&owner.0] == unit {
+            assert_eq!(
+                w.unit(unit).unwrap().production(),
+                Some((1, w.vehicle_ticks(unit) - 1))
+            );
+        }
+        w.issue(
+            owner,
+            Command::Power {
+                unit,
+                enabled: true,
+            },
+        )?;
+    }
+    w.step()?;
+    assert_eq!(w.grid_power().len(), 302);
+    for (owner, unit) in paid {
+        assert!(w.power_enabled(unit) && w.powered(unit));
+        assert_eq!(
+            w.unit(unit).unwrap().production(),
+            Some((1, w.vehicle_ticks(unit) - 2))
+        );
+        assert_eq!(w.credits(Player(owner)), 600 - w.vehicle_cost(unit));
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_factories_keep_their_own_power_sources_without_towers() -> io::Result<()> {
+    use crate::mission::tests::fixture_with_body;
+    let params = installed("Update21.wd")?.parameters()?;
+    // Identical factories share a location's coverage but never share
+    // power between players. Only the first player owns a source.
+    let fixtures: [&[&[u8]]; 3] = [
+        &[
+            b"8,9,0,64,2,100,0,0,-1 EDBFA",
+            b"12,9,0,64,15,100,0,0,-1 EDBFA",
+            b"10,13,0,64,2,100,0,0,-1 EDBPP",
+        ],
+        &[
+            b"8,9,0,64,2,100,0,0,-1 UCSBFA",
+            b"12,9,0,64,15,100,0,0,-1 UCSBFA",
+            b"10,13,0,64,2,100,0,0,-1 UCSBPP",
+        ],
+        &[
+            b"8,9,0,64,2,100,0,0,-1 LCBBF",
+            b"12,9,0,64,15,100,0,0,-1 LCBBF",
+            b"10,13,0,64,2,100,0,0,-1 LCBPP",
+            b"10,15,0,64,2,100,0,0,-1 LCBSB",
+        ],
+    ];
+    for objects in fixtures {
+        let bytes = fixture_with_body(false, &[], objects);
+        let mission = Mission::from_member(&bytes, 0, "Maps\\factory.mis")?;
+        let (w, roster) =
+            Deployment::read(Land::flat(32, 64).unwrap(), &mission, &params, 12)?.deploy(2)?;
+        assert_eq!(roster.len(), objects.len());
+        for &(id, player, _) in &roster[..2] {
+            assert!(w.power_enabled(id));
+            assert_eq!(w.powered(id), player == Player(0));
+        }
     }
     Ok(())
 }

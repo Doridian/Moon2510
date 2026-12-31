@@ -1,14 +1,14 @@
 //! Fixed ED and UCS networks. Rebuild from surviving placements after
 //! casualties so a lost relay can split a pool and orphan its consumers.
 use super::GridKind;
-use crate::world::{Pos, UnitId, WeaponRange, World};
+use crate::world::{Pos, Unit, UnitId, WeaponRange, World};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 struct Network {
     sources: Vec<(UnitId, Pos, GridKind)>,
     reactors: BTreeMap<Pos, Vec<UnitId>>,
-    towers: Vec<(UnitId, Pos, u16)>,
+    consumers: Vec<(UnitId, Pos, u16)>,
 }
 
 // Building::reaches_power_building_at and reaches_consumer_at use the
@@ -57,9 +57,9 @@ impl Network {
                     }
                 });
             }
-            // A tower in overlapping coverage draws once, from the first
+            // A consumer in overlapping coverage draws once, from the first
             // connected pool with room. Preserve ID order for later pools.
-            self.towers.retain(|&(id, at, demand)| {
+            self.consumers.retain(|&(id, at, demand)| {
                 let need = u64::from(demand);
                 if need <= spare && pool.iter().any(|s| reaches(s.1, at, reach)) {
                     spare -= need;
@@ -77,8 +77,33 @@ impl World {
     /// Powered preplaced ED and UCS sites, including connected infrastructure.
     /// Each owner and faction has its own network, even on allied teams.
     pub fn grid_power(&self) -> BTreeSet<UnitId> {
+        self.grid_power_with(|unit| !unit.power_off)
+    }
+
+    /// For draw detection, free the load of every factory except the
+    /// candidate. Towers always draw, even when there is no current target.
+    pub(in crate::world) fn potential_grid_power(
+        &self,
+        factory: Option<UnitId>,
+    ) -> BTreeSet<UnitId> {
+        self.grid_power_with(|unit| Some(unit.id) == factory)
+    }
+
+    fn grid_power_with(&self, enabled: impl Fn(&Unit) -> bool) -> BTreeSet<UnitId> {
         let mut networks = BTreeMap::<_, Network>::new();
         for unit in self.units() {
+            if unit.is_factory()
+                && enabled(unit)
+                && let Some(side @ (1 | 2)) = self.placed_faction(unit.player)
+                && let Some(demand) = self.placed_factory_demand(unit.id)
+            {
+                networks
+                    .entry((unit.player.0, side == 2))
+                    .or_default()
+                    .consumers
+                    .push((unit.id, unit.pos, demand));
+                continue;
+            }
             let Some(site) = unit.grid_site() else {
                 continue;
             };
@@ -97,7 +122,9 @@ impl World {
                 | GridKind::UcsTower
                 | GridKind::UcsTriple
                 | GridKind::UcsQuad => {
-                    network.towers.push((unit.id, unit.pos, site.kind.demand()));
+                    network
+                        .consumers
+                        .push((unit.id, unit.pos, site.kind.demand()));
                 }
             }
         }
@@ -112,7 +139,10 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::world::{Combat, Effect, GridSite, Land, Player, Weapon};
+    use crate::world::{
+        Combat, Command, Effect, Error, GridSite, Land, PlacedProduct, Player, Product, Travel,
+        Weapon,
+    };
     use GridKind::*;
 
     fn place(w: &mut World, kind: GridKind, x: u16, y: u16) -> UnitId {
@@ -134,6 +164,103 @@ mod tests {
             ..Combat::STOCK
         };
         w.spawn_grid_site(owner, at, site, combat, 100).unwrap()
+    }
+
+    fn profile(side: u8) -> PlacedProduct {
+        PlacedProduct {
+            side,
+            ids: [0x10001, 0x20001],
+            product: Product {
+                combat: Combat {
+                    travel: Travel::vehicle(3),
+                    weapon: Some(Weapon::test_gun()),
+                    ..Combat::STOCK
+                },
+                price: 100,
+                ticks: 4,
+            },
+            dual: false,
+            repair: 0,
+        }
+    }
+
+    #[test]
+    fn placed_factory_switch_releases_load_without_losing_paid_work() {
+        let owner = Player(0);
+        for (side, plant, tower, count) in [(2, EdPlant, EdTower, 5), (1, UcsPlant, UcsTower, 15)] {
+            let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+            let unit = w.spawn_factory(owner, Pos { x: 11, y: 6 }).unwrap();
+            let idle = w.spawn_factory(owner, Pos { x: 11, y: 8 }).unwrap();
+            assert!(!w.can_switch_power(unit));
+            place(&mut w, plant, 8, 7);
+            // Two factories and these towers exactly fill the plant.
+            for i in 0..count {
+                place(&mut w, tower, 2 + i / 8, 2 + i % 8);
+            }
+            let last = place(&mut w, tower, 4, 7);
+            w.spawn(Player(1), Pos { x: 28, y: 28 }).unwrap();
+            w.set_placed_products(BTreeMap::from([(0, profile(side))]))
+                .unwrap();
+            assert!(w.powered(unit) && w.powered(idle));
+            assert!(!w.powered(last));
+            assert!(w.potential_grid_power(None).contains(&last));
+            assert_eq!(w.sale_price(unit), None);
+            assert_eq!(
+                w.issue(
+                    owner,
+                    Command::Sell {
+                        unit,
+                        enabled: true
+                    }
+                ),
+                Err(Error::WrongUnitType)
+            );
+            let off = Command::Power {
+                unit,
+                enabled: false,
+            };
+            assert_eq!(w.issue(Player(1), off), Err(Error::WrongOwner));
+            w.issue(owner, Command::Produce { unit }).unwrap();
+            w.step().unwrap();
+            w.issue(owner, Command::PauseProduction { paused: true })
+                .unwrap();
+            w.step().unwrap();
+            assert!(!w.powered(last));
+            w.issue(owner, off).unwrap();
+            w.issue(owner, Command::PauseProduction { paused: false })
+                .unwrap();
+            w.step().unwrap();
+
+            let mut w = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+            assert!(!w.power_enabled(unit) && !w.powered(unit));
+            assert!(w.powered(last));
+            assert_eq!(w.unit(unit).unwrap().production(), Some((1, 3)));
+            assert_eq!(w.credits(owner), 500);
+            let possible = w.potential_grid_power(Some(unit));
+            assert!(possible.contains(&unit) && !possible.contains(&idle));
+            w.issue(
+                owner,
+                Command::Power {
+                    unit: idle,
+                    enabled: false,
+                },
+            )
+            .unwrap();
+            let orders = w.restore_power_orders(owner);
+            assert_eq!(
+                orders,
+                [unit, idle].map(|unit| Command::Power {
+                    unit,
+                    enabled: true
+                })
+            );
+            for order in orders {
+                w.issue(owner, order).unwrap();
+            }
+            w.step().unwrap();
+            assert!(!w.powered(last));
+            assert_eq!(w.unit(unit).unwrap().production(), Some((1, 2)));
+        }
     }
 
     #[test]

@@ -402,7 +402,8 @@ if __name__ == "__main__":
                 print("LC, UCS and ED vehicles emerged from the inherited production queues.")
             if args.solar:
                 solar_checkpoint(Path(work))
-                print("Three batteries supplied 1,140 power per tick through both host changes.")
+                print("Three batteries supplied 1,540 power per tick to 80 towers "
+                      "and four factories through both host changes.")
             if args.factory:
                 expected = (Path(work) / "factory-paid.save").read_bytes()
                 if (Path(work) / "0-0.save").read_bytes() != expected:

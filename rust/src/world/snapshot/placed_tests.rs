@@ -6,6 +6,10 @@ const ALLY: Player = Player(1);
 const BLUE: Player = Player(2);
 
 fn opening() -> (World, UnitId, UnitId, UnitId) {
+    opening_with_factories(&[])
+}
+
+fn opening_with_factories(extra: &[Pos]) -> (World, UnitId, UnitId, UnitId) {
     let mut world = World::new(Land::flat(16, 16).unwrap(), 12);
     let red = world.spawn_factory(RED, Pos { x: 3, y: 4 }).unwrap();
     let blue = world.spawn_factory(BLUE, Pos { x: 12, y: 4 }).unwrap();
@@ -20,6 +24,19 @@ fn opening() -> (World, UnitId, UnitId, UnitId) {
     let ally = world
         .spawn_profile(ALLY, Pos { x: 10, y: 4 }, combat, 100)
         .unwrap();
+    for &at in extra {
+        world.spawn_factory(BLUE, at).unwrap();
+    }
+    for (owner, x, kind) in [(RED, 3, GridKind::UcsPlant), (BLUE, 12, GridKind::EdPlant)] {
+        let plant = GridSite {
+            footprint: kind.footprint(64).unwrap(),
+            kind,
+            parent: None,
+        };
+        world
+            .spawn_grid_site(owner, Pos { x, y: 8 }, plant, Combat::STOCK, 100)
+            .unwrap();
+    }
     let product = |side, price, ticks| PlacedProduct {
         side,
         ids: [9 << 16, (13 << 16) + u32::from(side)],
@@ -35,6 +52,7 @@ fn opening() -> (World, UnitId, UnitId, UnitId) {
         .set_placed_products([(RED.0, product(1, 137, 3)), (BLUE.0, product(2, 91, 5))].into())
         .unwrap();
     world.set_teams(&[0, 0, 1]).unwrap();
+    assert!(world.powered(red) && world.powered(blue));
     (world, red, blue, ally)
 }
 
@@ -85,6 +103,7 @@ fn placed_products_require_ordered_slots_and_canonical_flags() {
 #[test]
 fn placed_orders_preserve_gifts_refunds_and_partial_work() {
     let (mut world, red, blue, _) = opening();
+    let opening_ids = world.last_issued();
     world
         .issue(ALLY, Command::Give { to: RED, amount: 7 })
         .unwrap();
@@ -122,7 +141,55 @@ fn placed_orders_preserve_gifts_refunds_and_partial_work() {
     for _ in 0..3 {
         world.step().unwrap();
     }
-    assert_eq!(resume(&world).last_issued(), 6);
+    assert_eq!(resume(&world).last_issued(), opening_ids + 3);
+}
+
+#[test]
+fn placed_factory_switch_releases_idle_power_but_never_allows_a_sale() {
+    // One ED plant supplies four idle factories at 50 each. The fifth
+    // has its switch on, but cannot start a paid order.
+    let extra = [7, 8, 9, 10].map(|y| Pos { x: 10, y });
+    let (mut w, red, first, _) = opening_with_factories(&extra);
+    let [second, third, fourth, last] = extra.map(|at| w.unit_at(at).unwrap().id());
+    let power = w.grid_power();
+    for id in [red, first, second, third, fourth] {
+        assert!(w.can_switch_power(id) && w.power_enabled(id) && power.contains(&id));
+    }
+    assert!(w.power_enabled(last) && !power.contains(&last));
+    let order = Command::Produce { unit: last };
+    assert_eq!(w.issue(BLUE, order), Err(Error::NoPower));
+
+    let switch = |enabled| Command::Power {
+        unit: first,
+        enabled,
+    };
+    w.issue(BLUE, switch(false)).unwrap();
+    let mut w = resume(&w);
+    assert!(!w.power_enabled(first) && !w.powered(first));
+    assert!(w.powered(last) && w.powered(red));
+    assert_eq!(w.sale_price(first), None);
+    let before = w.snapshot();
+    let sale = Command::Sell {
+        unit: first,
+        enabled: true,
+    };
+    assert_eq!(w.issue(BLUE, sale), Err(Error::WrongUnitType));
+    assert_eq!(w.snapshot(), before);
+    let mut forged = w.clone();
+    forged.units.get_mut(&first).unwrap().sell_ticks = SALE_TICKS;
+    reject(&w, &forged.snapshot());
+
+    w.issue(BLUE, order).unwrap();
+    w.step().unwrap();
+    w.issue(BLUE, switch(true)).unwrap();
+    let mut w = resume(&w);
+    assert!(w.powered(first) && !w.powered(last));
+    w.step().unwrap();
+    assert_eq!(w.unit(last).unwrap().production(), Some((1, 4)));
+    w.issue(BLUE, switch(false)).unwrap();
+    w.step().unwrap();
+    assert_eq!(resume(&w).unit(last).unwrap().production(), Some((1, 3)));
+    assert_eq!(w.credits(BLUE), 600 - 91);
 }
 
 #[test]

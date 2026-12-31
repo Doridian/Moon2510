@@ -130,6 +130,13 @@ for all of that player's factories. Select a factory to see the cost
 and build time. Payment happens when you queue the order. Cancelling
 refunds it in full. Production continues across a save or host change.
 
+A powered ED or UCS factory draws 50 power, an LC factory 100.
+This includes idle factories and paused queues. Press **O** to switch
+a factory off and free that power. A blackout or manual shutdown stops
+work without cancelling the order. Once power returns, work resumes at
+the same cost and with the same number of ticks left. Placed factories
+cannot be sold.
+
 | Side | Vehicle and gun | Update 21 credits | Ticks | Targets |
 | --- | --- | ---: | ---: | --- |
 | UCS | UCSUSL1 with UCSWTCH1 | 400 | 700 | Ground and air |
@@ -396,7 +403,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 141 on every peer. Finish older saves and view older
+Use rules 142 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2872,7 +2879,7 @@ The test uses the same two local archives as Mare Nectaris.
 Run `python3 -I tests/live_docker.py --solar "$WD"` to use the three
 local update archives too. This match starts at tick 7,300 after dark.
 The test checks the final battery charge against the power drawn by
-all 80 guns, including through two host changes.
+all 80 guns and four LC factories through two host changes.
 
 For an installed builder match, run
 `python3 -I tests/live_docker.py --factory "$WD"`. It also copies

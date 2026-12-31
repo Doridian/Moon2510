@@ -2,13 +2,30 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 141. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 142. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Placed factory power at rules 142
+
+The [C++ supplier](../src/building.cpp#L1819) reserves power even for
+an idle or paused factory. Rust now validates the installed demand and
+allocates it in unit ID order on each owner's grid. This gives the 13
+factories priority over the fixed guns on Aegean Sea. All 13 fit
+without displacing a powered defense in the opening. A destroyed relay
+can strand an otherwise healthy factory. Rust recalculates supply each
+tick, so recovery can be faster than the C++ retry timer.
+
+Switching a factory off releases its demand. The saved switch setting,
+player production pause and actual blackout are separate. The
+[queue](src/world/production.rs) keeps prepaid orders through all three.
+Unlike a completed builder site, a deployed factory cannot be sold.
+[Draw checks](src/world/placed.rs) consider whether other factories could
+be switched off or the sun could return before ruling out a launch.
 
 ## ED heavy towers at rules 141
 
@@ -56,7 +73,7 @@ and weapon terms. Rust uses those values but pays at queue time and
 refunds cancellations in full. The [C++ factory tick](../src/buildingticks.cpp#L569)
 charges progressively and animates doors. Rust waits for an available
 dry exit. After leaving the factory, LC hovercraft can cross water.
-Production is independent of the fixed gun networks. New vehicle
+At rules 140 production was independent of the fixed gun networks. New vehicle
 weapons retain the vehicle ammunition rules.
 
 The 600 starting credits are a Rust balance choice for all players on

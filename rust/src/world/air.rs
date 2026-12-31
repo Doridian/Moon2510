@@ -213,7 +213,7 @@ impl World {
             if u.belt_empty()
                 || u.grid_kind().is_some_and(|k| k.guns() != 0)
                     && !grid
-                        .get_or_insert_with(|| self.grid_power())
+                        .get_or_insert_with(|| self.potential_grid_power(None))
                         .contains(&u.id)
                 || u.electronics_permanent()
                 || u.lc_guns() != 0 && !self.can_power_lc_tower(u)
@@ -244,7 +244,10 @@ impl World {
             let Some((queued, _)) = u.production() else {
                 return false;
             };
-            if u.electronics_permanent() || !self.factory_exit_possible(u.id, None) {
+            if u.electronics_permanent()
+                || !self.can_power_factory(u)
+                || !self.factory_exit_possible(u.id, None)
+            {
                 return false;
             }
             if queued > 0 {

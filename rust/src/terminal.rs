@@ -1151,6 +1151,7 @@ pub(crate) fn fixed_defense(unit: &Unit) -> bool {
 
 pub(crate) struct PlacedGrid {
     player: Player,
+    supplies_factories: bool,
     powered: std::collections::BTreeSet<UnitId>,
     pub(crate) active: u64,
     pub(crate) guns: u64,
@@ -1161,35 +1162,46 @@ impl PlacedGrid {
         (self.player == unit.player() && unit.grid_kind().is_some())
             .then(|| self.powered.contains(&unit.id()))
     }
+
+    pub(crate) fn factory_power(&self, unit: &Unit) -> Option<bool> {
+        (self.supplies_factories && self.player == unit.player() && unit.is_factory())
+            .then(|| self.powered.contains(&unit.id()))
+    }
 }
 
 /// Resolve the grid once for the whole roster. Count barrels belonging
 /// to this player only, even when allies share vision.
 pub(crate) fn placed_grid(world: &World, player: Player) -> Option<PlacedGrid> {
     let mut grid = None;
+    let supplies_factories = matches!(world.placed_faction(player), Some(1 | 2));
     for u in world.units().filter(|u| u.player() == player) {
-        let Some(kind) = u.grid_kind() else { continue };
+        let guns = match u.grid_kind() {
+            Some(kind) => u64::from(kind.guns()),
+            None if supplies_factories && u.is_factory() => 0,
+            None => continue,
+        };
         let stats = grid.get_or_insert_with(|| PlacedGrid {
             player,
+            supplies_factories,
             powered: world.grid_power(),
             active: 0,
             guns: 0,
         });
-        stats.guns += u64::from(kind.guns());
+        stats.guns += guns;
         if stats.powered.contains(&u.id()) {
-            stats.active += u64::from(kind.guns());
+            stats.active += guns;
         }
     }
     grid
 }
 
 /// Placed solar installations have independent grids, even for allies.
-/// A controller or defense alone still has a grid without any storage.
+/// A controller, defense or surviving factory still has a grid without storage.
 pub(crate) fn placed_solar(world: &World, player: Player) -> Option<(u64, u64)> {
     if world.lc() {
         return None;
     }
-    let mut total = None;
+    let mut total = (world.placed_faction(player) == Some(3)).then_some((0, 0));
     for u in world
         .units()
         .filter(|u| u.player() == player && u.lc_kind().is_some())
@@ -1697,6 +1709,14 @@ fn read_at(
         .units()
         .any(|u| u.player() == player && world.skirmish_producer(u.id()))
     {
+        if world.units().any(|u| {
+            u.player() == player && u.is_factory() && world.placed_factory_demand(u.id()).is_some()
+        }) {
+            writeln!(
+                out,
+                "power UNIT off pauses a placed factory and keeps paid orders. Use power UNIT on to reconnect it."
+            )?;
+        }
         writeln!(
             out,
             "rally UNIT X Y sends new units from that factory or base to X,Y. Use rally UNIT off to clear."
@@ -1740,7 +1760,7 @@ fn read_at(
         )?;
         writeln!(
             out,
-            "Use production resume to continue. You can still queue and cancel orders while paused."
+            "Use production resume to continue. Powered sites still accept orders. You can cancel even without power."
         )?;
     }
     if world.players().any(|to| world.can_give(player, to)) {
@@ -2150,6 +2170,14 @@ fn commands_on(
             if e == moon2510::world::Error::WrongUnitType
                 && matches!(order, Command::Power { .. } | Command::Sell { .. })
             {
+                if world.placed_design(player).is_some() {
+                    let reason = if matches!(order, Command::Sell { .. }) {
+                        "placed buildings cannot be sold"
+                    } else {
+                        "use the ID of a placed factory you own"
+                    };
+                    return Err(format!("Command {n}, {reason}"));
+                }
                 return Err(format!(
                     "Command {n}, use the ID of a completed building you own in a builder skirmish"
                 ));
@@ -2486,15 +2514,23 @@ fn draw_on(
                 write!(out, "Sale value {price} credits  ")?;
             }
         }
+        let powered = || {
+            grid.as_ref()
+                .and_then(|g| g.factory_power(u))
+                .unwrap_or_else(|| world.powered(u.id()))
+        };
         if u.player() == player && world.can_switch_power(u.id()) {
             let state = if !world.power_enabled(u.id()) {
                 "off"
-            } else if !world.powered(u.id()) {
+            } else if !powered() {
                 "on, no supply"
             } else {
                 "on"
             };
             write!(out, "Power switch {state}  ")?;
+            if let Some(demand) = world.placed_factory_demand(u.id()) {
+                write!(out, "Demand {demand} PWR  ")?;
+            }
         }
         if u.player() == player && world.skirmish_producer(u.id()) {
             if let Some(product) = placed_factory_status(world, player, u.id()) {
@@ -2746,11 +2782,7 @@ fn draw_on(
                 if production_paused && u.player() == player && world.skirmish_producer(u.id()) =>
             {
                 let label = if u.is_factory() { "Factory" } else { "Base" };
-                let power = if world.powered(u.id()) {
-                    ""
-                } else {
-                    " without power"
-                };
+                let power = if powered() { "" } else { " without power" };
                 writeln!(out, "{label}{power}, {n} queued, {t} ticks left")?;
             }
             Some((n, t)) if u.building() == Some(Building::Base) => {
@@ -2771,7 +2803,13 @@ fn draw_on(
                     writeln!(out, "Base {status}, {n} carriers queued, {t} ticks left")?;
                 }
             }
-            Some(_) if !world.powered(u.id()) => writeln!(out, "Factory without power")?,
+            Some((n, t)) if !powered() => {
+                if n > 0 && u.player() == player && world.placed_factory_demand(u.id()).is_some() {
+                    writeln!(out, "Factory without power, {n} queued, {t} ticks left")?;
+                } else {
+                    writeln!(out, "Factory without power")?;
+                }
+            }
             Some((0, _)) => writeln!(out, "Factory idle")?,
             Some((n, 0)) => writeln!(out, "Factory waiting for exit, {n} queued")?,
             Some((n, t)) => writeln!(out, "Factory building, {n} queued, {t} ticks left")?,
@@ -5161,7 +5199,8 @@ mod tests {
             read_turn(world, player, &b"\n"[..], &mut out)?;
             let text = String::from_utf8(out)?;
             assert!(!text.contains("Place next to the builder"));
-            assert!(!text.contains("power UNIT") && !text.contains("sell UNIT"));
+            assert!(text.contains("power UNIT off pauses a placed factory"));
+            assert!(!text.contains("sell UNIT") && !text.contains("Sale value"));
             assert!(text.contains("DEFENSE TOWER") && text.contains("SOLAR CONTROLLER"));
             assert!(text.contains("SOLAR PANEL") && text.contains("BATTERY"));
             assert_eq!(
@@ -5182,7 +5221,7 @@ mod tests {
 
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
-    fn installed_placed_tower_has_no_manual_power_or_sale_instructions() -> crate::Result<()> {
+    fn installed_placed_tower_has_no_factory_power_or_sale_controls() -> crate::Result<()> {
         let game = placed_towers()?;
         let w = game.world();
         let tower = w
@@ -5201,7 +5240,23 @@ mod tests {
         read_turn(w, owner, &b"\n"[..], &mut out)?;
         let help = String::from_utf8(out)?;
         assert!(help.contains("Auto fire  Small tower"));
-        assert!(!help.contains("power UNIT") && !help.contains("sell UNIT"));
+        assert!(help.contains("power UNIT off pauses a placed factory"));
+        assert!(!help.contains("sell UNIT"));
+        let tower_id = tower.id().get();
+        let number = tower_id.to_string();
+        let row = help
+            .split_once("Shield  Unit\n")
+            .unwrap()
+            .1
+            .lines()
+            .find(|line| line.split_whitespace().next() == Some(number.as_str()))
+            .unwrap();
+        assert!(!row.contains("Power switch") && !row.contains("Demand"));
+        assert!(
+            commands(w, owner, &format!("power {tower_id} off"))
+                .unwrap_err()
+                .contains("placed factory")
+        );
         assert!(!help.contains("tower BUILDER_ID"));
         Ok(())
     }

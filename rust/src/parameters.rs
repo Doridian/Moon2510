@@ -2323,6 +2323,10 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn ed_table(mesh_names: bool) -> Vec<u8> {
+        ed_table_with_demand(mesh_names, 12)
+    }
+
+    pub(crate) fn ed_table_with_demand(mesh_names: bool, demand: u32) -> Vec<u8> {
         let mut bytes = b"PAR\0".to_vec();
         bytes.extend([0; 12]);
         let mut groups = 0u32;
@@ -2361,7 +2365,7 @@ pub(crate) mod tests {
             add(1, 4, UCS_PLANT.as_bytes(), &building, None, false);
         }
         building[31] = 6;
-        building[53] = 12;
+        building[53] = demand;
         add(1, 4, b"other", &building, None, false);
         add(2, 4, b"locked", &building, None, true);
         building[4] = 94;

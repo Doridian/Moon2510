@@ -72,12 +72,16 @@ impl World {
         let Role::Lc(gun, _) = unit.role else {
             return false;
         };
-        if gun.demand == 0 {
+        self.can_power_lc_load(unit.player, gun.demand)
+    }
+
+    pub(in crate::world) fn can_power_lc_load(&self, player: Player, demand: u16) -> bool {
+        if demand == 0 {
             return true;
         }
         let sites = || {
             self.units().filter_map(|u| match &u.role {
-                Role::Lc(s, state) if u.player == unit.player => Some((s, state)),
+                Role::Lc(s, state) if u.player == player => Some((s, state)),
                 _ => None,
             })
         };
@@ -100,7 +104,7 @@ impl World {
                 })
             })
             .sum::<u64>();
-        peak + stored >= u64::from(gun.demand)
+        peak + stored >= u64::from(demand)
     }
 
     fn grid(&self, owner: Option<Player>) -> Grid {
@@ -135,8 +139,21 @@ impl World {
             }
         }
         let mut drawn = 0;
-        for (id, s, _) in sites() {
-            let need = u64::from(s.demand);
+        // Consume in global unit order. A powered factory reserves
+        // its full load while idle or paused. Manual switch-off frees it.
+        for unit in self.units().filter(|u| owner.is_none_or(|p| u.player == p)) {
+            let id = unit.id;
+            let need = match unit.role {
+                Role::Lc(site, _) => u64::from(site.demand),
+                Role::Producer(Building::Factory, ..)
+                    if owner.is_some()
+                        && !unit.power_off
+                        && self.placed_faction(unit.player) == Some(3) =>
+                {
+                    u64::from(self.placed_factory_demand(id).expect("profiled LC factory"))
+                }
+                _ => continue,
+            };
             if need <= remaining {
                 remaining -= need;
                 drawn += need;

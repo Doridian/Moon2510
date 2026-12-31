@@ -44,8 +44,41 @@ fn product(owner: Player) -> PlacedProduct {
 }
 
 fn install(w: &mut World) {
+    let plant = GridSite {
+        kind: GridKind::EdPlant,
+        footprint: GridKind::EdPlant.footprint(64).unwrap(),
+        parent: None,
+    };
+    w.spawn_grid_site(ED, Pos { x: 1, y: 12 }, plant, Combat::STOCK, 100)
+        .unwrap();
+    let controller = LcSite {
+        footprint: Footprint::decode(0xc000).unwrap(),
+        kind: 2,
+        panels: 10,
+        generation: 0,
+        demand: 0,
+        guns: 0,
+        battery_room: 0,
+        loading_ticks: 0,
+        sale_ticks: 0,
+    };
+    let panel = LcSite {
+        footprint: Footprint::SINGLE,
+        kind: 23,
+        panels: 0,
+        generation: 100,
+        ..controller
+    };
+    w.spawn_lc_site(LC, Pos { x: 11, y: 11 }, controller, Combat::STOCK, 100)
+        .unwrap();
+    w.spawn_lc_site(LC, Pos { x: 14, y: 11 }, panel, Combat::STOCK, 100)
+        .unwrap();
     w.set_placed_products(BTreeMap::from([(ED.0, product(ED)), (LC.0, product(LC))]))
         .unwrap();
+    for u in w.units() {
+        assert_eq!(w.can_switch_power(u.id()), u.is_factory());
+        assert!(w.powered(u.id()));
+    }
 }
 
 fn restore(w: &World) -> World {
@@ -113,7 +146,13 @@ fn orders_refunds_and_repeat_use_the_factory_owners_product() {
         if w.tick() == 4 {
             let reject = |mutate: fn(&mut Unit)| {
                 let mut early = w.clone();
-                mutate(early.units.values_mut().find(|u| !u.is_factory()).unwrap());
+                mutate(
+                    early
+                        .units
+                        .values_mut()
+                        .find(|u| u.building().is_none())
+                        .unwrap(),
+                );
                 assert!(World::restore(w.land().clone(), &early.snapshot()).is_err());
             };
             reject(|u| {
@@ -134,7 +173,7 @@ fn orders_refunds_and_repeat_use_the_factory_owners_product() {
         assert!(w.repeat_production(factory));
         let vehicles: Vec<_> = w
             .units()
-            .filter(|u| u.player() == owner && !u.is_factory())
+            .filter(|u| u.player() == owner && u.building().is_none())
             .collect();
         assert_eq!(vehicles.len(), count);
         let placed = product(owner);
@@ -193,6 +232,45 @@ fn a_factory_can_produce_a_hovercraft_across_a_stock_island_draw() {
 }
 
 #[test]
+fn sunlight_interrupts_a_paid_queue_without_changing_the_owner_switch() {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    let red = w.spawn_factory(ED, Pos { x: 3, y: 4 }).unwrap();
+    let blue = w.spawn_factory(LC, Pos { x: 12, y: 4 }).unwrap();
+    install(&mut w);
+    // One panel just covers the factory at full daylight. Production
+    // sees the new phase on the fourth tick, leaving four ticks to go.
+    w.tick = 85 * 64 - 4;
+    w.issue(LC, Command::Produce { unit: blue }).unwrap();
+    for _ in 0..4 {
+        w.step().unwrap();
+    }
+    assert_eq!(w.solar_percent(), 96);
+    assert!(w.powered(red));
+    assert!(w.power_enabled(blue));
+    assert!(!w.powered(blue));
+    assert_eq!(w.unit(blue).unwrap().production(), Some((1, 4)));
+    assert_eq!(
+        w.issue(LC, Command::Produce { unit: blue }),
+        Err(Error::NoPower)
+    );
+    let mut w = restore(&w);
+    // No storage or other loads. Skip to one tick before full sunlight.
+    w.tick = 255 * 64 - 2;
+    w.step().unwrap();
+    assert!(w.power_enabled(blue));
+    assert!(!w.powered(blue));
+    assert_eq!(w.unit(blue).unwrap().production(), Some((1, 4)));
+    for _ in 0..4 {
+        w.step().unwrap();
+    }
+    assert!(w.powered(blue));
+    assert_eq!(w.unit(blue).unwrap().production(), Some((0, 0)));
+    assert!(w.units().any(|u| product(LC).matches(u)));
+    assert_eq!(w.credits(LC), 241);
+    restore(&w);
+}
+
+#[test]
 fn placed_factory_design_interchange() {
     use crate::session::Session;
     use crate::turns::{Host, MachineId, OrderSource};
@@ -204,30 +282,40 @@ fn placed_factory_design_interchange() {
     assert!(w.spawn_factory(ED, Pos { x: 8, y: 5 }).is_err());
     let initial = w.clone();
     let session = Session::new(w, 2).unwrap().with_fog().unwrap();
-    let end = crate::interchange::mission_with_orders(session, "placedfactory", 5, |game| {
+    let end = crate::interchange::mission_with_orders(session, "placedfactory", 10, |game| {
         let world = game.world();
         let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        let mut submit = |owner: Player, command| {
+            let mut source = OrderSource::new(
+                MachineId(owner.0),
+                game.next_sequences()[usize::from(owner.0)],
+            )
+            .unwrap();
+            assert!(host.submit(source.issue(command).unwrap()).unwrap());
+        };
         if world.tick() == 0 {
             for (owner, unit) in [(ED, red), (LC, blue)] {
-                let mut source = OrderSource::new(
-                    MachineId(owner.0),
-                    game.next_sequences()[usize::from(owner.0)],
-                )
-                .unwrap();
-                assert!(
-                    host.submit(source.issue(Command::Produce { unit }).unwrap())
-                        .unwrap()
-                );
+                submit(owner, Command::Produce { unit });
             }
         } else {
             assert!(world.matches_skirmish_placements(&initial));
             assert_eq!(world.credits(ED), 389);
             assert_eq!(world.credits(LC), 241);
-            if world.tick() == 5 {
+            assert_eq!(world.power_enabled(blue), world.tick() != 10);
+            assert_eq!(world.powered(blue), world.tick() != 10);
+            if matches!(world.tick(), 5 | 10) {
                 assert_eq!(world.unit(blue).unwrap().production(), Some((1, 2)));
-                assert_eq!(world.units().count(), 3);
+                assert_eq!(world.units().count(), initial.units().count() + 1);
+                submit(
+                    LC,
+                    Command::Power {
+                        unit: blue,
+                        enabled: world.tick() == 10,
+                    },
+                );
             } else {
-                assert_eq!(world.units().count(), 4);
+                assert_eq!(world.unit(blue).unwrap().production(), Some((0, 0)));
+                assert_eq!(world.units().count(), initial.units().count() + 2);
             }
         }
         host.seal().unwrap()
@@ -236,7 +324,7 @@ fn placed_factory_design_interchange() {
     for owner in [ED, LC] {
         let launched = world
             .units()
-            .find(|u| u.player == owner && !u.is_factory())
+            .find(|u| u.player == owner && u.building().is_none())
             .unwrap();
         assert!(product(owner).matches(launched));
         let mut forged = world.clone();

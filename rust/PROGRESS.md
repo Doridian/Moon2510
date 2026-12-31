@@ -17,7 +17,7 @@ use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 135 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52869456538) at `1d66e73f` including all 431 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 137 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52872231234) at `2847881a` including all 439 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain and optional live combat sounds. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 141, world snapshot 141, save format 3 and TCP protocol 10 are in use.
+Rules 142, world snapshot 142, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,25 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Placed factory power at rules 142
+
+- [Installed checks](src/deployment/production_test.rs) exercise all
+  13 Aegean Sea factories and source-only grids. ED and UCS reserve
+  50 power per factory, LC 100. Idle production consumes power.
+  Switching off frees it without losing a paid order.
+- The [native replay](src/world/production/placed_test.rs) now saves
+  while a factory is off, then reconnects it. Snapshots reject sales
+  on all deployed factories. A bot inheriting an owner's seat turns
+  disabled factories back on.
+
+- Live Mac and Linux ARM64 matches agreed across two host changes
+  in each of two archive configurations. With base data they matched
+  the five launches through tick 1,210. With Update 21 the batteries
+  supplied 1,540 power per tick from tick 7,300 to 7,610.
+- Local verification passed 1,300 headless tests, 195 installed library
+  checks, strict Clippy, 627 client tests, 22 Metal readbacks, nine
+  screenshots, 40 installed client checks and six joins.
 
 ### Mixed ED towers at rules 141
 

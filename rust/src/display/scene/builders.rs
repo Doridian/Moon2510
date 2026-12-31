@@ -1545,6 +1545,83 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_placed_factory_power_button_controls_only_the_owners_bay() -> Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = crate::terminal::placed_solar_fixture()?;
+        let owner = Player(0);
+        let unit = state
+            .game
+            .world()
+            .units()
+            .find(|u| u.is_factory() && u.player() == owner)
+            .unwrap()
+            .id();
+        let mut app = App::new(state);
+        app.selected = [unit].into();
+        let c = Canvas::new(800, 500);
+        let button = super::super::power_box(&c);
+        let [x, y, _, _] = button;
+        let mut expected = Canvas::new(800, 500);
+        app.power_switch(app.state.as_ref().unwrap())
+            .unwrap()
+            .draw(&mut expected);
+        for viewer in [Player(1), Player(2), owner] {
+            app.state.as_mut().unwrap().player = viewer;
+            let state = app.state.as_ref().unwrap();
+            assert!(app.sale_control(state).is_none());
+            assert_eq!(
+                app.builder_hud_hit(&c, state, [x + 5., y + 5.]),
+                (viewer == owner).then_some(KeyCode::KeyO)
+            );
+            assert_eq!(app.power_switch(state).is_some(), viewer == owner);
+            let mut frame = Canvas::new(800, 500);
+            app.frame(&mut frame, state);
+            let drawn = frame
+                .vertices
+                .windows(expected.vertices.len())
+                .any(|vertices| {
+                    vertices
+                        .iter()
+                        .zip(&expected.vertices)
+                        .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+                });
+            assert_eq!(drawn, viewer == owner);
+            if viewer != owner {
+                assert!(app.key(KeyCode::KeyO).is_err());
+                assert!(app.inputs.is_empty());
+            }
+        }
+        let status = |app: &App| {
+            app.power_switch(app.state.as_ref().unwrap())
+                .unwrap()
+                .status
+        };
+        assert_eq!(status(&app), "POWERED");
+        click(&mut app, button);
+        assert_eq!(
+            app.inputs,
+            [Command::Power {
+                unit,
+                enabled: false
+            }]
+        );
+        assert_eq!(status(&app), "POWER OFF QUEUED");
+        app.key(KeyCode::KeyO)?;
+        assert_eq!(status(&app), "POWER ON QUEUED");
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(status(&app), "POWER OFF QUEUED");
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        assert_eq!(status(&app), "MANUAL OFF");
+        app.key(KeyCode::KeyO)?;
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        assert_eq!(status(&app), "POWERED");
+        Ok(())
+    }
+
+    #[test]
     fn power_button_is_local_and_tracks_each_buildings_pending_switch() -> Result<()> {
         let mut app = game(4, 2);
         let builder = app.single().unwrap();

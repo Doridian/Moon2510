@@ -14,6 +14,9 @@ impl Unit {
 impl World {
     /// Half the plan price, rounded down. A busy producer still has a price.
     pub fn sale_price(&self, id: UnitId) -> Option<u32> {
+        if !self.builder_skirmish() {
+            return None;
+        }
         let kind = self.switchable_building(id)?.building()?;
         Some(self.construction_cost(kind)? / 2)
     }
@@ -24,7 +27,7 @@ impl World {
         id: UnitId,
         enabled: bool,
     ) -> Result<(), Error> {
-        let eligible = self.can_switch_power(id);
+        let eligible = self.sale_price(id).is_some();
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
         if unit.player != player {
             return Err(Error::WrongOwner);
