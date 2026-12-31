@@ -79,6 +79,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Perspective picking and Resume refresh at rules 153
+
+Tracks, wakes, scorch marks, [salvos](src/display/scene/salvo.rs) and
+single projectiles now turn with the map. The camera projects the
+quarter-tile separation between aircraft and ground units. Tests click
+both centers on an installed map and check the far edge on flat terrain.
+
+[Resume](src/display/browser/home/files.rs) rescans with F5 or Refresh.
+Open compares the selected row to the file handle passed into the
+decoder. Changes to length or modification time require another Open.
+Identical metadata cannot distinguish all replacements. This is a
+freshness check, with the usual checkpoint and replay validation intact.
+Thirty-six focused and three installed tests passed locally, as did
+strict all-target, all-feature Clippy.
+
 ### Waiting rooms and rotated combat lighting at rules 153
 
 The [waiting room](src/display/browser/waiting/panel.rs) distinguishes

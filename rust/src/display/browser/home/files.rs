@@ -14,16 +14,20 @@ use std::{
 };
 
 const ROWS: usize = 8;
+const CHANGED: &str = "File changed. Review the updated list and open again.";
+const UNAVAILABLE: &str = "File unavailable. Choose another file or press F5 to refresh.";
+const SCAN_FAILED: &str = "Can't read this folder. Press F5 to retry.";
 type Control = ([f32; 4], &'static str, Option<Input>);
 
 pub(super) struct Files {
+    dir: PathBuf,
     entries: Vec<Entry>,
-    // Indices into the original directory scan in display order.
+    // Indices into the latest directory scan in display order.
     order: Vec<usize>,
     filter: Filter,
     sort: Sort,
     selected: usize,
-    unavailable: bool,
+    notice: Option<&'static str>,
     previous: Option<(usize, Instant, [f32; 2])>,
 }
 
@@ -32,6 +36,7 @@ pub(super) enum Input {
     Select(usize),
     Filter(Filter),
     Sort,
+    Refresh,
     Open,
     Back,
 }
@@ -55,6 +60,7 @@ impl Filter {
     }
 }
 
+#[derive(PartialEq, Eq)]
 struct Entry {
     path: PathBuf,
     kind: Filter,
@@ -112,6 +118,19 @@ fn size(bytes: u64) -> String {
     format!("{value:.1} {unit}")
 }
 
+// A presentation hint only. Compare the full timestamps when opening.
+fn age(modified: SystemTime) -> String {
+    let Ok(elapsed) = modified.elapsed() else {
+        return "Future timestamp".into();
+    };
+    match elapsed.as_secs() {
+        0..60 => "Modified just now".into(),
+        s @ 60..3600 => format!("Modified {}m ago", s / 60),
+        s @ 3600..86400 => format!("Modified {}h ago", s / 3600),
+        s => format!("Modified {}d ago", s / 86400),
+    }
+}
+
 fn origin(c: &Canvas) -> [f32; 2] {
     [c.w * 0.5 - 360., c.h * 0.5 - 280.]
 }
@@ -137,6 +156,10 @@ fn compact(text: &str, limit: usize) -> String {
 
 impl Files {
     pub(super) fn open(dir: &Path) -> crate::Result<Self> {
+        Ok(Self::new(dir, Self::scan(dir)?))
+    }
+
+    fn scan(dir: &Path) -> crate::Result<Vec<Entry>> {
         if !fs::symlink_metadata(dir)?.is_dir() {
             return Err("Expected a local folder".into());
         }
@@ -158,25 +181,50 @@ impl Files {
                 });
             }
         }
-        Ok(Self::new(files))
+        Ok(files)
     }
 
-    fn new(entries: Vec<Entry>) -> Self {
+    fn new(dir: &Path, entries: Vec<Entry>) -> Self {
         let mut files = Self {
+            dir: dir.to_owned(),
             entries,
             order: Vec::new(),
             filter: Filter::All,
             sort: Sort::Newest,
             selected: 0,
-            unavailable: false,
+            notice: None,
             previous: None,
         };
-        files.reorder();
+        files.reorder(None);
         files
     }
 
-    fn reorder(&mut self) {
-        let keep = self.order.get(self.selected).copied();
+    // A rolling checkpoint can move between pages or disappear entirely.
+    // Never carry a row number or the first half of a double click across scans.
+    fn refresh(&mut self) {
+        self.cancel_press();
+        let old = self.order.get(self.selected).map(|&i| &self.entries[i]);
+        let entries = match Self::scan(&self.dir) {
+            Ok(entries) => entries,
+            Err(_) => {
+                self.entries.clear();
+                self.order.clear();
+                self.selected = 0;
+                self.notice = Some(SCAN_FAILED);
+                return;
+            }
+        };
+        let keep = old.and_then(|entry| entries.iter().position(|new| new.path == entry.path));
+        self.notice = match (old, keep) {
+            (Some(_), None) => Some(UNAVAILABLE),
+            (Some(entry), Some(i)) if *entry != entries[i] => Some(CHANGED),
+            _ => None,
+        };
+        self.entries = entries;
+        self.reorder(keep);
+    }
+
+    fn reorder(&mut self, keep: Option<usize>) {
         self.order.clear();
         self.order
             .extend(self.entries.iter().enumerate().filter_map(|(i, entry)| {
@@ -207,6 +255,7 @@ impl Files {
             Escape => return Some(Input::Back),
             Tab => return Some(Input::Filter(self.filter.next())),
             KeyS => return Some(Input::Sort),
+            F5 => return Some(Input::Refresh),
             _ => {}
         }
         let last = self.order.len().checked_sub(1)?;
@@ -224,14 +273,15 @@ impl Files {
         Some(Input::Select(index))
     }
 
-    fn controls(&self, c: &Canvas) -> [Control; 4] {
+    fn controls(&self, c: &Canvas) -> [Control; 5] {
         let [x, y] = origin(c);
-        let rect = |dx| [x + dx, y + 494., 136., 42.];
+        let rect = |dx| [x + dx, y + 494., 128., 42.];
         [
             (rect(24.), "Previous", self.key(KeyCode::PageUp)),
-            (rect(168.), "Next", self.key(KeyCode::PageDown)),
-            (rect(416.), "Cancel", Some(Input::Back)),
-            (rect(560.), "Open", self.key(KeyCode::Enter)),
+            (rect(160.), "Next", self.key(KeyCode::PageDown)),
+            (rect(296.), "F5 Refresh", Some(Input::Refresh)),
+            (rect(432.), "Cancel", Some(Input::Back)),
+            (rect(568.), "Open", self.key(KeyCode::Enter)),
         ]
     }
 
@@ -299,24 +349,47 @@ impl Files {
         Some(input)
     }
 
-    pub(super) fn apply(&mut self, input: Input) -> Option<PathBuf> {
-        self.unavailable = false;
+    pub(super) fn apply(&mut self, input: Input) -> Option<(PathBuf, fs::File)> {
+        self.notice = None;
         match input {
             Input::Select(i) if i < self.order.len() => self.selected = i,
             Input::Filter(filter) => {
                 self.filter = filter;
-                self.reorder();
+                self.reorder(self.order.get(self.selected).copied());
             }
             Input::Sort => {
                 self.sort = self.sort.next();
-                self.reorder();
+                self.reorder(self.order.get(self.selected).copied());
             }
+            Input::Refresh => self.refresh(),
             Input::Open => {
-                let path = &self.entries[*self.order.get(self.selected)?].path;
-                if fs::symlink_metadata(path).is_ok_and(|m| m.is_file()) {
-                    return Some(path.clone());
+                let entry = &self.entries[*self.order.get(self.selected)?];
+                if fs::symlink_metadata(&self.dir).is_ok_and(|m| m.is_dir())
+                    && let Ok(m) = fs::symlink_metadata(&entry.path)
+                    && m.is_file()
+                {
+                    // Compare the actual handle used by the decoder. A
+                    // rotating checkpoint may be renamed over this path.
+                    match fs::File::open(&entry.path) {
+                        Ok(file) => {
+                            if let Ok(meta) = file.metadata()
+                                && meta.is_file()
+                                && meta.len() == entry.bytes
+                                && meta.modified().ok() == entry.modified
+                            {
+                                return Some((entry.path.clone(), file));
+                            }
+                        }
+                        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                            self.notice =
+                                Some("Cannot open this file. Check its permissions and try again.");
+                            return None;
+                        }
+                        Err(_) => {}
+                    }
                 }
-                self.unavailable = true;
+                self.refresh();
+                self.notice.get_or_insert(CHANGED);
             }
             _ => {}
         }
@@ -327,7 +400,18 @@ impl Files {
         let [x, y] = origin(c);
         frame(c, 0, 0, [x, y, 720., 560.]);
         let line = |dy| [x + 24., y + dy, 672., 34.];
-        heading(c, line(14.), "Saved games and replays", GOLD);
+        label(c, [x + 24., y + 14., 174., 34.], "Current folder", MUTED);
+        heading(
+            c,
+            [x + 202., y + 14., 316., 34.],
+            "Saved games and replays",
+            GOLD,
+        );
+        if let Some(&i) = self.order.get(self.selected)
+            && let Some(time) = self.entries[i].modified
+        {
+            label(c, [x + 522., y + 14., 174., 34.], &age(time), PAPER);
+        }
         let cursor = [f32::NAN; 2];
         for (rect, title, input) in self.tabs(c) {
             button(c, rect, cursor, title, input == Input::Filter(self.filter));
@@ -366,15 +450,8 @@ impl Files {
             label(c, [left + 104., top, 438., h], &compact(&name, 40), color);
             label(c, [left + 546., top, 116., h], &size(entry.bytes), MUTED);
         }
-        if let Some(message) = error {
+        if let Some(message) = error.or(self.notice) {
             label(c, line(448.), &compact(message, 72), 0xffab83);
-        } else if self.unavailable {
-            label(
-                c,
-                line(448.),
-                "File unavailable. Reopen Resume to refresh the list.",
-                0xffab83,
-            );
         } else {
             let pages = self.order.len().div_ceil(ROWS);
             let status = if pages == 0 {
@@ -382,7 +459,7 @@ impl Files {
             } else {
                 format!("Page {} of {pages}", self.selected / ROWS + 1)
             };
-            let hint = format!("Current folder    /    {status}    /    Tab  Filter    S  Sort");
+            let hint = format!("{status}    /    Tab  Filter    S  Sort");
             label(c, line(448.), &hint, PAPER);
         }
         for (rect, text, input) in self.controls(c) {
@@ -419,7 +496,7 @@ mod tests {
         assert_eq!(empty.key(Enter), None);
         assert_eq!(empty.key(Escape), Some(Input::Back));
         assert_eq!(
-            empty.click(&c, center(empty.controls(&c)[2].0)),
+            empty.click(&c, center(empty.controls(&c)[3].0)),
             Some(Input::Back)
         );
 
@@ -446,28 +523,113 @@ mod tests {
             ["b.REC", "z.resume", "old.save"].map(|name| dir.join(name))
         );
         assert_eq!(
-            files.apply(files.key(Enter).expect("open")),
+            files
+                .apply(files.key(Enter).expect("open"))
+                .map(|(path, _)| path),
             Some(dir.join("b.REC"))
         );
         let select = files.click(&c, center(row(&c, 1))).expect("row");
-        assert_eq!(files.apply(select), None);
-        assert_eq!(files.apply(Input::Filter(Filter::Recovery)), None);
+        assert!(files.apply(select).is_none());
+        assert!(files.apply(Input::Filter(Filter::Recovery)).is_none());
         assert_eq!(files.visible(), 0..1);
         assert_eq!(files.entries[files.order[0]].bytes, 1536);
-        assert_eq!(files.apply(Input::Filter(Filter::All)), None);
+        assert!(files.apply(Input::Filter(Filter::All)).is_none());
         assert_eq!(files.selected, 1);
-        assert_eq!(files.apply(Input::Sort), None);
+        assert!(files.apply(Input::Sort).is_none());
         assert_eq!(files.selected, 2);
         let launch = files
-            .click(&c, center(files.controls(&c)[3].0))
+            .click(&c, center(files.controls(&c)[4].0))
             .expect("open button");
-        assert_eq!(files.apply(launch), Some(dir.join("z.resume")));
+        assert_eq!(
+            files.apply(launch).map(|(path, _)| path),
+            Some(dir.join("z.resume"))
+        );
         fs::remove_file(dir.join("z.resume"))?;
         #[cfg(unix)]
         std::os::unix::fs::symlink(dir.join("old.save"), dir.join("z.resume"))?;
-        assert_eq!(files.apply(launch), None);
-        assert!(files.unavailable);
+        assert!(files.apply(launch).is_none());
+        assert_eq!(files.notice, Some(UNAVAILABLE));
+        assert_eq!(files.entries.len(), 2);
         fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn changed_checkpoint_refreshes_the_same_path_before_opening() -> crate::Result<()> {
+        let dir = std::env::temp_dir().join(format!("moon-picker-change-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let path = dir.join("rolling.resume");
+        let write = |name: &Path, bytes, seconds| -> crate::Result<()> {
+            let file = fs::File::create(name)?;
+            file.set_len(bytes)?;
+            file.set_modified(UNIX_EPOCH + Duration::from_secs(seconds))?;
+            Ok(())
+        };
+        write(&path, 20, 1_700_000_000)?;
+        write(&dir.join("other.resume"), 30, 1_700_000_100)?;
+        write(&dir.join("hidden.rec"), 60, 1_700_000_300)?;
+        let mut files = Files::open(&dir)?;
+        files.apply(Input::Filter(Filter::Recovery));
+        files.apply(Input::Select(1));
+        let c = Canvas::new(1200, 740);
+        let point = center(row(&c, 1));
+        let now = crate::display::presentation_time();
+        assert_eq!(files.press(&c, point, now), Some(Input::Select(1)));
+        // A same-size replacement between clicks now sorts ahead of the other save.
+        write(&path, 20, 1_700_000_200)?;
+        let double = files.press(&c, point, now).expect("double click");
+        assert_eq!(double, Input::Open);
+        assert!(files.apply(double).is_none());
+        assert_eq!(files.notice, Some(CHANGED));
+        assert_eq!(files.order.len(), 2);
+        assert_eq!(files.selected, 0);
+        assert_eq!(
+            files.apply(Input::Open).map(|(path, _)| path),
+            Some(path.clone())
+        );
+
+        // Coarse filesystem timestamps can also leave only the length changed.
+        write(&path, 40, 1_700_000_200)?;
+        assert!(files.apply(Input::Open).is_none());
+        assert_eq!(files.notice, Some(CHANGED));
+        assert_eq!(files.entries[files.order[files.selected]].bytes, 40);
+        assert_eq!(files.apply(Input::Open).map(|(path, _)| path), Some(path));
+        fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn refresh_preserves_sort_filter_and_selection_but_clears_clicks() -> crate::Result<()> {
+        let dir = std::env::temp_dir().join(format!("moon-picker-refresh-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let c = Canvas::new(1200, 740);
+        let mut files = Files::open(&dir)?;
+        let refresh = files.click(&c, center(files.controls(&c)[2].0));
+        assert_eq!(refresh, Some(Input::Refresh));
+        assert_eq!(files.key(F5), refresh);
+        files.apply(Input::Sort);
+        files.apply(Input::Filter(Filter::Saves));
+        let path = dir.join("second.save");
+        fs::write(&path, b"metadata only")?;
+        fs::write(dir.join("other.rec"), [])?;
+        files.apply(Input::Refresh);
+        assert_eq!(files.order.len(), 1);
+        let point = center(row(&c, 0));
+        let now = crate::display::presentation_time();
+        assert_eq!(files.press(&c, point, now), Some(Input::Select(0)));
+        files.apply(Input::Refresh);
+        assert_eq!(files.press(&c, point, now), Some(Input::Select(0)));
+        fs::write(dir.join("first.save"), [])?;
+        files.apply(Input::Refresh);
+        assert!(matches!(files.sort, Sort::Name));
+        assert_eq!(files.order.len(), 2);
+        assert_eq!(files.selected, 1);
+        assert_eq!(files.apply(Input::Open).map(|(path, _)| path), Some(path));
+        fs::remove_dir_all(dir)?;
+        files.apply(Input::Refresh);
+        assert_eq!(files.notice, Some(SCAN_FAILED));
+        assert_eq!(files.key(Enter), None);
+        assert_eq!(files.key(F5), refresh);
         Ok(())
     }
 
@@ -483,6 +645,7 @@ mod tests {
     #[test]
     fn filter_and_sort_work_on_the_scan_without_opening_a_file() {
         let mut files = Files::new(
+            Path::new("."),
             [
                 ("two.save", 1, 300),
                 ("first.SAVE", 2, 10),
@@ -502,7 +665,7 @@ mod tests {
         let sort = files.click(&c, center(files.tabs(&c)[4].0)).unwrap();
         assert_eq!(files.key(KeyS), Some(sort));
         for order in [[2, 1, 0], [2, 0, 1], [1, 0, 2]] {
-            assert_eq!(files.apply(sort), None);
+            assert!(files.apply(sort).is_none());
             assert_eq!(files.order, order);
             assert_eq!(files.order[files.selected], 1);
         }
@@ -514,7 +677,7 @@ mod tests {
         ] {
             let action = files.click(&c, center(files.tabs(&c)[tab].0)).unwrap();
             assert_eq!(files.key(Tab), Some(action));
-            assert_eq!(files.apply(action), None);
+            assert!(files.apply(action).is_none());
             assert_eq!(files.order, expected);
             assert_eq!(files.selected, 0);
             assert_eq!(
@@ -522,12 +685,12 @@ mod tests {
                 (!expected.is_empty()).then_some(Input::Open)
             );
             if expected.is_empty() {
-                assert_eq!(files.apply(Input::Open), None);
+                assert!(files.apply(Input::Open).is_none());
                 assert_eq!(files.click(&c, center(row(&c, 0))), None);
                 assert_eq!(files.key(PageDown), None);
             }
             files.draw(&mut c, None);
-            assert!(!files.unavailable);
+            assert!(files.notice.is_none());
             assert!(
                 c.vertices
                     .iter()
@@ -541,6 +704,7 @@ mod tests {
     fn a_double_click_opens_only_the_same_row_without_intervening_navigation() {
         let c = Canvas::new(1920, 1080);
         let mut files = Files::new(
+            Path::new("."),
             (0..ROWS + 1)
                 .map(|i| Entry {
                     path: PathBuf::from(format!("{i}.save")),
@@ -572,6 +736,7 @@ mod tests {
     #[test]
     fn last_page_only_selects_visible_rows() {
         let mut files = Files::new(
+            Path::new("."),
             (0..ROWS + 2)
                 .map(|n| Entry {
                     path: PathBuf::from(format!("{n}.rec")),
@@ -586,7 +751,7 @@ mod tests {
             .click(&c, center(files.controls(&c)[1].0))
             .expect("next page");
         assert_eq!(files.key(PageDown), Some(next));
-        assert_eq!(files.apply(next), None);
+        assert!(files.apply(next).is_none());
         assert_eq!(files.visible(), ROWS..ROWS + 2);
         files.draw(&mut c, Some("Could not load this recording"));
         assert_eq!(files.key(PageDown), None);
@@ -596,9 +761,9 @@ mod tests {
         );
         assert_eq!(files.click(&c, center(row(&c, 2))), None);
         assert_eq!(files.key(PageUp), Some(Input::Select(0)));
-        assert_eq!(files.apply(files.scroll(100).unwrap()), None);
+        assert!(files.apply(files.scroll(100).unwrap()).is_none());
         assert_eq!(files.selected, ROWS + 1);
-        assert_eq!(files.apply(files.scroll(-100).unwrap()), None);
+        assert!(files.apply(files.scroll(-100).unwrap()).is_none());
         assert_eq!(files.selected, 0);
         files.apply(Input::Filter(Filter::Saves));
         assert_eq!(files.scroll(1), None);

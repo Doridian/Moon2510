@@ -16,7 +16,10 @@ pub(super) enum Input {
 
 impl Input {
     pub(super) fn open(path: &str) -> Result<Self> {
-        let mut file = File::open(path)?;
+        Self::from_file(path, File::open(path)?)
+    }
+
+    pub(super) fn from_file(path: &str, mut file: File) -> Result<Self> {
         let mut tag = [0; 4];
         file.read_exact(&mut tag)?;
         file.rewind()?;

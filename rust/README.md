@@ -114,8 +114,10 @@ keeps the previous opening.
 
 **Resume** lists Rust skirmish saves (`.save`), recovery files (`.resume`)
 and recordings (`.rec`) in the working directory. Tab cycles filters and
-S sorts by time, name or size. Enter or a double-click opens a file. Filtering
-and sorting read only directory metadata. F8 quicksaves and named saves
+S sorts by time, name or size. F5 or **Refresh** rescans the folder,
+keeping the selected path when possible. Enter or a double-click opens
+the selection. If its size or modification time changed, review the
+updated list and open again. Filtering and sorting read only metadata. F8 quicksaves and named saves
 can suggest the player slot. For Save As, use up to 32 ASCII letters,
 digits, spaces, hyphens or underscores. Repeated saves keep separate
 files such as `Ridge--p2-t48.save` and `Ridge--p2-t48-1.save`. Check the controller before launching.
@@ -2580,7 +2582,9 @@ intermediate positions. At close zoom, smoke indicates a unit below
 both ends of the shot were visible. Losing sight extinguishes it.
 Visible combat deaths give a brief flash and sparks. If a
 rocket destroys an aircraft above a tank, both effects stay in the
-upper half of the tile.
+upper half of the tile. Both centers stay on the same tile in perspective.
+Tracks, wakes, ground marks and projectile motion follow the map as you
+rotate the camera.
 
 A visible loss on dry ground leaves a scorch mark for up to 60 ticks.
 It fades sooner if you lose sight. Bridges, water, tunnels and aircraft

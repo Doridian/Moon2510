@@ -228,6 +228,21 @@ impl View {
         ([self.x + x * self.size, self.y + y * self.size], self.size)
     }
 
+    // Keep stacked symbols above/below one another in camera space.
+    // Moving a quarter tile before projection keeps both clickable,
+    // including on the foreshortened far side of the board.
+    pub(super) fn tile_symbol(
+        &self,
+        tile: moon2510::world::Pos,
+        offset: f32,
+        scale: f32,
+    ) -> ([f32; 2], f32) {
+        let [dx, dy] = self.camera_delta([0., offset]);
+        let (center, size) =
+            self.project_at([f32::from(tile.x) + 0.5 + dx, f32::from(tile.y) + 0.5 + dy]);
+        (center, size * scale)
+    }
+
     pub(in crate::display) fn map_at(&self, point: [f32; 2]) -> [f32; 2] {
         if let Some(p) = &self.projection {
             return p.unproject(point);
@@ -264,8 +279,15 @@ impl View {
         let [x, y, z] = c.placements.light.direction;
         let [x, y] = projection.rotation.to_camera([x, y]);
         c.placements.light.direction = [x, y, z];
-        // These vertices include terrain, shorelines, ore and the explored
-        // fog rim. Preserve their material coordinates and shared corners.
+        self.project_map_vertices(c, first);
+    }
+
+    // Ground marks use the terrain projection without extending the terrain
+    // depth pass or rotating the camera-space sun a second time.
+    pub(super) fn project_map_vertices(&self, c: &mut Canvas, first: usize) {
+        let Some(projection) = &self.projection else {
+            return;
+        };
         for vertex in &mut c.vertices[first..] {
             let [x, y] = vertex.pos;
             let at = [
@@ -289,6 +311,96 @@ mod tests {
         for (a, b) in actual.into_iter().zip(expected) {
             assert!((a - b).abs() < 0.001, "{actual:?} != {expected:?}");
         }
+    }
+
+    #[test]
+    fn far_stack_centers_pick_the_occupied_tile_and_match_impact_positions() {
+        use crate::display::facing::Flash;
+        let w = World::new(Land::flat(64, 64).unwrap(), 12);
+        let c = Canvas::new(1200, 740);
+        let mut camera = Camera::new(&w, Player(0));
+        camera.perspective = true;
+        let tile = Pos { x: 32, y: 32 };
+        for yaw in [0., FRAC_PI_4, FRAC_PI_2, PI] {
+            camera.yaw = yaw;
+            let [dx, dy] = camera.camera_delta([0., 6.]);
+            let v = camera.focused(&c, &w, [32.5 + dx, 32.5 + dy]);
+            for offset in [-0.25, 0.25] {
+                let (at, size) = v.tile_symbol(tile, offset, 0.5);
+                assert_eq!(v.pick(&c, &w, at), Some(tile));
+                assert!((at[1] - v.center(tile)[1]) * offset > 0.);
+                assert!(size < v.size * 0.5);
+                assert_eq!(
+                    v.impact_symbol(&Flash {
+                        tile,
+                        age: 0,
+                        kind: (),
+                        offset,
+                        scale: 0.5
+                    }),
+                    (at, size)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn camera_rotation_projects_the_same_tracks_and_wakes_as_the_terrain() -> crate::Result<()> {
+        use crate::display::tests::client;
+        use moon2510::world::Command;
+        let viewer = Player(0);
+        let from = Pos { x: 12, y: 7 };
+        let to = Pos { x: 13, y: 7 };
+        for ship in [false, true] {
+            let mut world = if ship {
+                crate::terminal::ship_fixture()?.world().clone()
+            } else {
+                let mut w = World::new(Land::flat(32, 32)?, 1);
+                w.spawn(viewer, from)?;
+                w
+            };
+            let unit = world.unit_at(from).unwrap().id();
+            world.issue(viewer, Command::Move { unit, to })?;
+            let mut app = client();
+            app.headings = Default::default();
+            app.headings.observe(&world, viewer, Layer::Surface);
+            for _ in 0..32 {
+                world.step()?;
+                app.headings.observe(&world, viewer, Layer::Surface);
+                if world.unit(unit).unwrap().pos() == to {
+                    break;
+                }
+            }
+            app.phase = 1.;
+            app.camera.perspective = true;
+            app.camera.layer = Layer::Surface;
+            for yaw in [FRAC_PI_4, FRAC_PI_2, PI] {
+                app.camera.yaw = yaw;
+                let mut c = Canvas::new(1200, 740);
+                let mut view = app.camera.focused(&c, &world, [13., 7.5]);
+                view.project_ground(&mut c, 0);
+                let light = c.placements.light.direction;
+                app.ground_marks(&mut c, &view, &world, viewer);
+                assert!(!c.vertices.is_empty(), "ship={ship}, yaw={yaw}");
+                assert_eq!(light, c.placements.light.direction);
+                assert_eq!(c.placements.surface, 0..0);
+                let mut flat = Canvas::new(1200, 740);
+                let lens = view.projection.take();
+                view.x = 600. - 13. * view.size;
+                view.y = 370. - 7.5 * view.size;
+                app.ground_marks(&mut flat, &view, &world, viewer);
+                assert_eq!(flat.vertices.len(), c.vertices.len());
+                let pixel = |p: [f32; 2]| [(1. + p[0]) * 600., (1. - p[1]) * 370.];
+                for (a, b) in flat.vertices.iter().zip(&c.vertices) {
+                    let at = view.map_at(pixel(a.pos));
+                    let (xy, size) = lens.as_ref().unwrap().project(at);
+                    close(pixel(b.pos), xy);
+                    assert!((b.depth_ratio - view.size / size).abs() < 0.001);
+                    assert_eq!(a.color, b.color);
+                }
+            }
+        }
+        Ok(())
     }
 
     #[test]

@@ -890,9 +890,8 @@ impl View {
         if let Some(at) =
             stack_tile(unit, stacks).or_else(|| self.survivors.get(&unit.id()).copied())
         {
-            let [x, y] = self.center(at);
             let offset = if unit.airborne() { -0.25 } else { 0.25 };
-            return ([x, y + offset * self.size], self.size * 0.5);
+            return self.tile_symbol(at, offset, 0.5);
         }
         self.unit_symbol(unit)
     }
@@ -1022,8 +1021,7 @@ impl View {
     }
 
     pub(super) fn impact_symbol<K>(&self, hit: &super::facing::Flash<K>) -> ([f32; 2], f32) {
-        let [x, y] = self.center(hit.tile);
-        ([x, y + hit.offset * self.size], self.size * hit.scale)
+        self.tile_symbol(hit.tile, hit.offset, hit.scale)
     }
 
     fn projectile_trail(
@@ -1044,37 +1042,46 @@ impl View {
         if self.layer != layer || !world.visible_on(player, layer, current.tile) {
             return;
         }
-        let project = |point: ProjectilePoint| {
-            let center = self.center(point.tile);
-            std::array::from_fn::<_, 2, _>(|i| {
-                center[i] + self.size * (f32::from(point.fraction[i]) / 65536. - 0.5)
-            })
+        // Fractions run east and south from a map corner. Interpolate
+        // before projection so a turn of the camera rotates the entire
+        // path, including the part of each step inside a single tile.
+        let position = |point: ProjectilePoint| {
+            let [u, v] = point.fraction.map(|n| f32::from(n) / 65536.);
+            [f32::from(point.tile.x) + u, f32::from(point.tile.y) + v]
         };
         let tail =
-            super::facing::moving_shot(world, player, layer, shot).then(|| project(previous));
-        let head @ [x, y] = if let Some(start) = tail {
-            let end = project(current);
+            super::facing::moving_shot(world, player, layer, shot).then(|| position(previous));
+        let head = if let Some(start) = tail {
+            let end = position(current);
             std::array::from_fn(|i| start[i] + (end[i] - start[i]) * phase.clamp(0., 1.))
         } else {
-            self.center(current.tile)
+            // At launch and on entry from fog the marker gives no bearing.
+            [
+                f32::from(current.tile.x) + 0.5,
+                f32::from(current.tile.y) + 0.5,
+            ]
         };
-        let tail = tail.filter(|&pos| pos != head);
-        if !self.intersects(c, head) {
+        let (tip @ [x, y], size) = self.project_at(head);
+        if !self.intersects(c, tip) {
             return;
         }
-        // At launch and on entry from fog the marker gives no bearing.
-        let r = (self.size * 0.16).clamp(3., 8.);
+        let r = (size * 0.16).clamp(3., 8.);
         let (streak, glow, core) = match kind {
             ProjectileKind::Ion => (0x6846de, 0x8250ff, 0xdfffff),
             ProjectileKind::Plasma => (0xcf1954, 0xff4566, 0xfff49a),
             ProjectileKind::Rocket => (0x9e6548, 0xff931f, 0xfff4d8),
         };
+        if let Some(start) = tail
+            && salvo::draw(c, self, shot, start, head, size)
+        {
+            return;
+        }
+        let tail = tail
+            .map(|at| self.project_at(at).0)
+            .filter(|&pos| pos != tip);
         if let Some(tail) = tail {
-            if salvo::draw(c, self, shot, tail, head) {
-                return;
-            }
-            c.line(tail, head, r, streak);
-            c.line(tail, head, r * 0.45, core);
+            c.line(tail, tip, r, streak);
+            c.line(tail, tip, r * 0.45, core);
         }
         for (radius, color) in [(r, glow), (r * 0.6, core)] {
             match kind {
@@ -1913,18 +1920,35 @@ impl super::App {
         if view.layer != Layer::Surface || view.size < 16. {
             return;
         }
+        // Form the footprints in map space first. Screen-space widths
+        // would make the two tracks slide apart as the camera turns and
+        // make a straight ship wake look like a diagonal crossing.
+        let first = c.vertices.len();
+        let center = |p: Pos| {
+            [
+                view.x + (f32::from(p.x) + 0.5) * view.size,
+                view.y + (f32::from(p.y) + 0.5) * view.size,
+            ]
+        };
         for (tile, age) in self.headings.scorches(player, world.tick(), view.layer) {
-            let center = view.center(tile);
-            if view.intersects(c, center) && world.visible_on(player, view.layer, tile) {
-                damage::scorch(c, tile, center, view.size, f32::from(age) + self.phase);
+            if view.intersects(c, view.center(tile)) && world.visible_on(player, view.layer, tile) {
+                damage::scorch(
+                    c,
+                    tile,
+                    center(tile),
+                    view.size,
+                    f32::from(age) + self.phase,
+                );
             }
         }
         for trail in self.headings.trails(player, world.tick(), view.layer) {
-            let from = view.center(trail.from);
-            let to = view.center(trail.to);
-            if !view.intersects(c, from) && !view.intersects(c, to) {
+            if !view.intersects(c, view.center(trail.from))
+                && !view.intersects(c, view.center(trail.to))
+            {
                 continue;
             }
+            let from = center(trail.from);
+            let to = center(trail.to);
             let age = f32::from(trail.age) + self.phase;
             if trail.ship {
                 wake::draw(c, from, to, view.size, age);
@@ -1932,6 +1956,7 @@ impl super::App {
                 treads::draw(c, from, to, view.size, trail.carrier, age);
             }
         }
+        view.project_map_vertices(c, first);
     }
 
     // The ground catches light before units and their shadows are drawn.
@@ -2119,7 +2144,12 @@ impl super::App {
             }
             let (at, size) = placement(unit);
             let hull_visible = view.symbol_visible(c, (at, size));
-            let tile_size = view.project_at(view.model_anchor(unit).0).1;
+            let tile_size =
+                if stack_tile(unit, &stacks).is_some() || view.survivors.contains_key(&unit.id()) {
+                    size * 2.
+                } else {
+                    view.project_at(view.model_anchor(unit).0).1
+                };
             let ground = if solo_mobile && unit.is_aircraft() && world.visible(player, unit.pos()) {
                 view.air_ground(c, at, unit.altitude(), tile_size)
             } else {

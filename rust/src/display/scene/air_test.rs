@@ -229,6 +229,30 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
         app.click(size, MouseButton::Left)?;
         assert_eq!(app.single(), Some(id));
     }
+    let saved_camera = app.camera;
+    app.camera.perspective = true;
+    app.camera.following = None;
+    app.camera.zoom = 1.;
+    for angle in [0_f32, 45., 90., 180.] {
+        app.camera.yaw = angle.to_radians();
+        let [dx, dy] = app.camera.camera_delta([0., 4.]);
+        app.camera.focus = [f32::from(at.x) + 0.5 + dx, f32::from(at.y) + 0.5 + dy];
+        for id in [plane, tank] {
+            let w = app.state.as_ref().unwrap().game.world();
+            let c = Canvas::new(1200, 740);
+            let view = app.board_view(&c, w);
+            let (center, _) = view.placement(w.unit(id).unwrap(), &stacks);
+            assert_eq!(
+                view.pick(&c, w, center),
+                Some(at),
+                "angle={angle} center={center:?} id={id:?}"
+            );
+            app.cursor = center;
+            app.click(size, MouseButton::Left)?;
+            assert_eq!(app.single(), Some(id));
+        }
+    }
+    app.camera = saved_camera;
     app.state.as_mut().unwrap().player = Player(0);
     let aircraft: Vec<_> = app
         .state

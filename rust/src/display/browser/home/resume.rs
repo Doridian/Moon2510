@@ -56,9 +56,9 @@ fn quick_slot(path: &Path, tick: u64) -> Option<u8> {
     (player == slot.to_string() && time == tick.to_string()).then_some(slot)
 }
 
-pub(super) fn open(dir: &str, path: &Path) -> Result<Launch> {
+pub(super) fn from_file(dir: &str, path: &Path, file: std::fs::File) -> Result<Launch> {
     let name = path.to_str().ok_or("Unsupported checkpoint filename")?;
-    let mut input = Input::open(name)?;
+    let mut input = Input::from_file(name, file)?;
     let extension = match input {
         Input::Save(_) => "save",
         Input::Recording(_) => "rec",
@@ -135,6 +135,10 @@ mod tests {
     use moon2510::{replay::Recorder, skirmish};
     use std::{fs, path::PathBuf};
 
+    fn open(dir: &str, path: &Path) -> Result<Launch> {
+        from_file(dir, path, fs::File::open(path)?)
+    }
+
     struct Folder(PathBuf);
 
     impl Folder {
@@ -190,6 +194,26 @@ mod tests {
         assert_eq!(quick_slot(Path::new("moon-p1-t5.save"), 5), Some(1));
         assert_eq!(quick_slot(&save, 0), None);
         assert_eq!(quick_slot(Path::new("moon-p1-t5-100.save"), 5), None);
+        Ok(())
+    }
+
+    #[test]
+    fn resume_uses_the_file_selected_before_a_rolling_replacement() -> Result<()> {
+        use super::super::files::{Files, Input::Open};
+        let folder = Folder::new("roll")?;
+        let path = folder.0.join("current.save");
+        let original = skirmish::start(Land::arena(), None, 12)?.save();
+        fs::write(&path, &original)?;
+        let mut files = Files::open(&folder.0)?;
+        let (selected, file) = files.apply(Open).ok_or("missing selection")?;
+        assert_eq!(selected, path);
+        fs::rename(&path, folder.0.join("previous.save"))?;
+        fs::write(&path, b"incomplete replacement")?;
+        let Launch::Setup(setup) = from_file(folder.0.to_str().unwrap(), &selected, file)? else {
+            panic!("expected setup")
+        };
+        assert_eq!(setup.preview_save(), original);
+        assert!(files.apply(Open).is_none());
         Ok(())
     }
 

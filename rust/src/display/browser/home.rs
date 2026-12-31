@@ -378,8 +378,8 @@ impl Picker for Home {
             }
             Input::Files(action) => {
                 if let Screen::Files(files) = &mut self.screen {
-                    let path = files.apply(action)?;
-                    match resume::open(&self.dir, &path) {
+                    let (path, file) = files.apply(action)?;
+                    match resume::from_file(&self.dir, &path, file) {
                         Ok(resume::Launch::Setup(setup)) => {
                             self.screen = Screen::Setup(setup);
                             self.theme(0xa3);

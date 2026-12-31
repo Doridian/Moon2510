@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Perspective effects and the Resume list at rules 153
+
+Rust keeps a split aircraft and ground contact selectable on one tile.
+Projectile motion, tracks and wakes follow projected map coordinates.
+These are client-side effects and do not affect hit tests in the simulation.
+The [C++ save list](../src/savedialog.cpp#L414) shows title and time.
+Rust displays local file metadata and checks size and timestamp again
+when opening the selection. A change returns the user to the list.
+
 ## Waiting rooms and combat lighting at rules 153
 
 The [C++ lobby](../src/setupnetwork.cpp#L991) distinguishes computer
