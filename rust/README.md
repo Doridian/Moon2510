@@ -59,6 +59,12 @@ with 12 ticks of loading and nine ticks of sustained fire now takes
 11 ticks to load and still fires for nine. A promotion leaves existing
 reloads, active bursts and rockets already in flight unchanged.
 
+At four kills, a vehicle gains one tile of weapon range. At 60 it
+has two extra tiles. Weapons with reduced range apply their normal
+scaling to the bonus too. At 28 kills, daylight sight increases by
+one cell of four tiles. Allies receive the same extra visibility.
+Night still reduces sight and underground vision stays at one cell.
+
 ### Combat sounds in the window
 
 For shots, beams, impacts and explosions, enable the optional `sound`
@@ -371,7 +377,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 138 on every peer. Finish older saves and view older
+Use rules 139 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks

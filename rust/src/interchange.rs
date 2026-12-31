@@ -133,7 +133,7 @@ fn check_recordings(rockets_only: bool) {
             }
         };
         if rockets_only {
-            for name in ["rockets", "rocketmix", "linked"] {
+            for name in ["rockets", "rocketmix", "linked", "rocketreach"] {
                 check(
                     Land::flat(32, 32).unwrap(),
                     name,
@@ -222,6 +222,7 @@ fn check_recordings(rockets_only: bool) {
             (Land::flat(16, 16).unwrap(), "beamcover"),
             (Land::flat(16, 16).unwrap(), "chase"),
             (Land::flat(16, 16).unwrap(), "promotion"),
+            (Land::flat(16, 16).unwrap(), "rankedreach"),
             (Land::flat(16, 16).unwrap(), "veteran"),
             (footprint_land(), "footprint"),
             (Land::arena(), "rough"),

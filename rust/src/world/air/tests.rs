@@ -59,6 +59,71 @@ fn exercise(main: bool, air: AirWeapon) -> (World, UnitId, UnitId) {
 }
 
 #[test]
+fn promotions_extend_shared_and_separate_mounts_from_their_own_base_range() {
+    let short = Weapon {
+        range: 4.into(),
+        ..gun(7)
+    };
+    for (air, base) in [(AirWeapon::Shared, 8), (AirWeapon::Separate(short), 4)] {
+        let (w, id, target) = exercise(true, air);
+        let mut shooter = w.unit(id).unwrap().clone();
+        let mut plane = w.unit(target).unwrap().clone();
+        for (kills, bonus) in [(0, 0), (3, 0), (4, 1), (59, 1), (60, 2)] {
+            for _ in shooter.kills()..kills {
+                shooter.credit_kill();
+            }
+            assert_eq!(shooter.range(), 8 + bonus);
+            assert_eq!(shooter.anti_air_range(), Some(base + bonus));
+            // Switch the target between the two domains at the exact firing
+            // boundary. A one-tile lateral offset still fits the half-tile
+            // tolerance, a second one requires another step.
+            for (flight, reach) in [
+                (Flight::new(false), 8 + bonus),
+                (Flight::cruising(), base + bonus),
+            ] {
+                plane.flight = Some(flight);
+                let from = shooter.pos();
+                for (offset, inside) in [(1, true), (2, false)] {
+                    plane.pos = p(from.x + reach, from.y + offset);
+                    let visible_reach = if plane.airborne() {
+                        shooter.anti_air_reaches(plane.pos())
+                    } else {
+                        shooter.ground_reaches(plane.pos())
+                    };
+                    assert_eq!(visible_reach, inside);
+                    assert_eq!(shooter.reaches_target_from(from, &plane), inside);
+                    assert_eq!(shooter.firing_gap(&plane), u32::from(!inside));
+                }
+            }
+        }
+        assert_eq!(shooter.air.weapon, air);
+        assert_eq!(shooter.combat.weapon, Some(gun(13)));
+    }
+}
+
+#[test]
+fn a_promoted_flak_vehicle_retains_scaled_reach_and_remains_air_only() {
+    let flak = Weapon {
+        range: WeaponRange::from_parameters(8, true).unwrap(),
+        ..gun(7)
+    };
+    let (w, id, _) = exercise(false, AirWeapon::Separate(flak));
+    let mut shooter = w.unit(id).unwrap().clone();
+    // The displayed tile count rounds up. The underlying half-tile
+    // precision still excludes a shot one row off the axis.
+    for (kills, reach) in [(4, 7), (60, 8)] {
+        for _ in shooter.kills()..kills {
+            shooter.credit_kill();
+        }
+        assert_eq!(shooter.anti_air_range(), Some(reach));
+        assert!(shooter.anti_air_reaches(p(5 + reach, 4)));
+        assert!(!shooter.anti_air_reaches(p(5 + reach, 5)));
+        assert_eq!(shooter.range(), 0);
+        assert!(!shooter.ground_reaches(p(6, 4)));
+    }
+}
+
+#[test]
 fn takeoff_and_landing_recheck_target_class() {
     for (ground, anti) in [
         (true, AirWeapon::None),

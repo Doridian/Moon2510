@@ -546,6 +546,7 @@ impl Weapon {
             && self.rounds > 0
             && self.damage.is_multiple_of(self.rounds)
             && self.range.half_tiles() > 0
+            && (!self.range.scaled() || self.effect == Effect::Direct)
             && self.delay > 0
             && self
                 .burst_hold
@@ -620,16 +621,16 @@ impl Unit {
         self.combat.armor
     }
 
-    /// Base sight radius in cells of four by four tiles.
+    /// Daylight sight radius in cells of four by four tiles, including rank.
     pub fn sight(&self) -> u8 {
-        self.combat.sight
+        self.combat.sight + u8::from(self.rank() >= 4)
     }
 
     pub fn range(&self) -> u16 {
         if !self.can_attack_ground() {
             0
         } else {
-            self.combat.weapon.map_or(RANGE, |w| w.range.tiles())
+            self.weapon_range().tiles()
         }
     }
 

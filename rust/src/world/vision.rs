@@ -11,6 +11,9 @@ pub(super) struct Vision {
 
 const CELL: u16 = 4;
 
+#[cfg(test)]
+mod promotion_tests;
+
 fn reveal(cells: &mut [u16], width: u16, height: u16, unit: &Unit, night: bool, mask: u16) {
     if unit.is_dormant() {
         return;
@@ -20,6 +23,8 @@ fn reveal(cells: &mut [u16], width: u16, height: u16, unit: &Unit, night: bool, 
     let mut r = if unit.layer == Layer::Tunnel {
         1
     } else {
+        // Include the current rank before the night penalty. The opening
+        // profile keeps its original sight across promotions and saves.
         u16::from(unit.sight())
     };
     if night && r > 1 {

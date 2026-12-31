@@ -118,6 +118,8 @@ mod tests {
             for _ in u.kills()..kills {
                 let previous = u.rank();
                 u.credit_kill();
+                // CActive::own_sight_range adds column four once.
+                assert_eq!(u.sight(), base.sight + u8::from(u.kills() >= 28));
                 if u.kills() < kills {
                     assert_eq!(u.rank(), previous);
                 }

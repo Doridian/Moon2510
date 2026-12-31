@@ -463,8 +463,8 @@ impl World {
                 return false;
             }
             let steps = 2 * u32::from(SKIP - check.skip) - 1;
-            WeaponRange::half_distance(u.pos, target.pos)
-                <= u32::from(weapon.range.half_tiles()) + 1 + 3 * steps
+            let reach = weapon.range.at_rank(u.rank()).half_tiles();
+            WeaponRange::half_distance(u.pos, target.pos) <= u32::from(reach) + 1 + 3 * steps
         };
         self.tick >= start + u64::from(kills) + u64::from(min_age)
             && (!u.is_aircraft() || u.in_flight())

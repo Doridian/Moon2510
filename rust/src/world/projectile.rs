@@ -244,13 +244,16 @@ impl Shot {
     }
 
     fn lifetime(self) -> u32 {
+        // Store the base profile for launcher checks. Shot::set_shooter
+        // adds the launch bonus before extending a rocket's travel.
+        let range = self.range.at_rank(self.rank);
         let distance = if matches!(self.payload, Payload::Rocket(..) | Payload::Guided) {
             // Rocket travel extends beyond firing range. The C++ table
             // rounds the extra half range down in whole tiles first.
-            let tiles = u32::from(self.range.tiles());
+            let tiles = u32::from(range.tiles());
             (tiles + tiles / 2) * (2 * HALF_TILE)
         } else {
-            u32::from(self.range.half_tiles()) * HALF_TILE
+            u32::from(range.half_tiles()) * HALF_TILE
         };
         (distance + distance / 3) / self.payload.speed()
     }
@@ -330,7 +333,7 @@ impl Shot {
             || !on_map(self.from)
             || !on_map(self.aim)
             || !self.at(self.age).is_some_and(on_map)
-            || !self.range.includes(self.from, self.aim)
+            || !self.range.at_rank(self.rank).includes(self.from, self.aim)
             || self.track.is_some() != (self.payload == Payload::Guided)
             || self.track.is_some_and(|t| !t.valid(self, w))
         {

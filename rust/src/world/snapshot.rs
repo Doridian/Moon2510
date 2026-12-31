@@ -18,7 +18,7 @@ use crate::mesh::Footprint;
 
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x8a";
+const VERSION: &[u8; 4] = b"M25\x8b";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -1803,7 +1803,7 @@ impl Reader<'_> {
     pub(super) fn weapon(&mut self, flags: u8) -> Result<Weapon, Error> {
         let rounds = u16::from_le_bytes(self.take()?);
         let damage = u16::from_le_bytes(self.take()?);
-        let range = super::WeaponRange::from_half_tiles(u16::from_le_bytes(self.take()?))
+        let range = super::WeaponRange::decode(u16::from_le_bytes(self.take()?))
             .ok_or(Error::InvalidSnapshot)?;
         let [delay, effects] = self.take()?;
         let weapon = Weapon {
@@ -2262,7 +2262,7 @@ pub(super) fn write_mount(bytes: &mut Vec<u8>, gun: Weapon) {
 pub(super) fn write_weapon(bytes: &mut Vec<u8>, w: Weapon) {
     bytes.extend(w.rounds.to_le_bytes());
     bytes.extend(w.damage.to_le_bytes());
-    bytes.extend(w.range.half_tiles().to_le_bytes());
+    bytes.extend(w.range.encode().to_le_bytes());
     let effect = match w.effect {
         Effect::Direct => 0,
         Effect::Traced => TRACED,

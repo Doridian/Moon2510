@@ -2,13 +2,30 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 138. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 139. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Rank bonuses to range and sight at rules 139
+
+The four installed parameter versions agree on the rank thresholds.
+[C++ weapon reach](../src/weapon.cpp#L2376) adds range before applying
+the three-quarter multiplier for firing kinds 8 and 17. The
+[Rust profile](src/world/range.rs) preserves that scale bit even
+when two rank-zero guns have the same reach. Both shared and dedicated
+anti-air guns use the bonus. [Active shots](src/world/projectile.rs)
+retain base reach and launch rank so that a promotion cannot extend
+a projectile already in flight.
+
+[Vision](src/world/vision.rs) applies the sight bonus to the larger
+of hull and gun sight before the night penalty. Allies share new
+cells on the kill tick. Underground visibility is still fixed. Rust
+does not yet apply temporary banner boosts or scripted starting ranks.
+No public skirmish placement was found to require either.
 
 ## Fixed defense ammunition at rules 138
 

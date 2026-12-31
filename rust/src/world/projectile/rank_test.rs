@@ -141,3 +141,77 @@ fn reject_impossible_launch_ranks_timing_and_missing_kills() {
     // The living defender's kill and the lost shooter's four cannot overlap.
     reject(&w, |w| w.last_id -= 1);
 }
+
+#[test]
+fn rocket_interchange_launch_range() {
+    use crate::session::Session;
+    use crate::turns::{Host, MachineId, OrderSource};
+
+    let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+    let at = |x, y| Pos { x, y };
+    let origin = at(12, 12);
+    let launcher = Combat {
+        weapon: Some(Weapon {
+            effect: Effect::PointRocket(RocketKind::Updated),
+            range: 4.into(),
+            burst_hold: Some(0),
+            ..Weapon::test_gun()
+        }),
+        ..Combat::STOCK
+    };
+    let unit = w.spawn_profile(Player(0), origin, launcher, 100).unwrap();
+    // The fourth target dies while the fifth volley is in flight.
+    // The sixth is one tile beyond the launcher's original range.
+    let targets = [
+        at(11, 12),
+        at(12, 11),
+        at(12, 13),
+        at(14, 12),
+        at(12, 8),
+        at(12, 17),
+    ]
+    .map(|pos| {
+        let hp = if origin.distance(pos) <= 2 { 25 } else { 100 };
+        w.spawn_profile(BLUE, pos, Combat::STOCK, hp).unwrap()
+    });
+    let game = Session::new(w, 2).unwrap();
+    let end = crate::interchange::mission_with_orders(game, "rocketreach", 30, |game| {
+        let w = game.world();
+        let gun = &w.units[&unit];
+        match w.tick() {
+            20 => assert_eq!((gun.kills(), gun.range()), (3, 4)),
+            25 => assert_eq!((gun.kills(), gun.range()), (4, 5)),
+            30 => {
+                // The checkpoint restored both flights with the same base
+                // range, but only the newer one has the extra tile.
+                assert_eq!(gun.pos(), origin);
+                assert_eq!(w.projectiles.len(), 2);
+                let old = w.projectiles[0];
+                let new = w.projectiles[1];
+                assert_eq!((old.rank, old.range.tiles(), old.lifetime()), (1, 4, 34));
+                assert_eq!((new.rank, new.range.tiles(), new.lifetime()), (2, 4, 39));
+                assert_eq!(new.aim, at(12, 17));
+                reject(w, |w| w.projectiles[0].aim = at(12, 7));
+                reject(w, |w| w.projectiles[1].aim = at(12, 18));
+                reject(w, |w| w.projectiles[1].range = 5.into());
+            }
+            _ => {}
+        }
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        let order = match w.tick() {
+            0..=25 => Some(Command::Attack {
+                unit,
+                target: targets[w.tick() as usize / 5],
+            }),
+            30 => Some(Command::Stop { unit }),
+            _ => None,
+        };
+        if let Some(order) = order {
+            let mut source = OrderSource::new(MachineId(0), game.next_sequences()[0]).unwrap();
+            assert!(host.submit(source.issue(order).unwrap()).unwrap());
+        }
+        host.seal().unwrap()
+    });
+    assert_eq!(end.world().units[&targets[4]].hp(), 73);
+    assert_eq!(end.world().units[&targets[5]].hp(), 70);
+}

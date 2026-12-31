@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 138, world snapshot 138, save format 3 and TCP protocol 10 are in use.
+Rules 139, world snapshot 139, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,20 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Rank, weapon reach and shared vision at rules 139
+
+- The [fourth kill](src/world/promotion_tests.rs) adds one tile,
+  the 60th adds a second. Keep pre-promotion reloads and the
+  [launch rank](src/world/projectile/rank_test.rs) for each rocket.
+  The native comparison includes `rankedreach` and `rocketreach`.
+- [Vision checks](src/world/vision/promotion_tests.rs) cover the
+  28th kill, allies, day and night and saves missing newly explored
+  cells. Direct attacks and target pursuit use the same range.
+- Mac passed strict Clippy, 1,281 headless tests, 621 graphical tests,
+  22 Metal checks, nine screenshot checks, 33 installed client checks,
+  six installed joins and 189 installed library checks. The local
+  comparison set contains 451 files.
 
 ### Finite ammunition for placed defenses at rules 138
 

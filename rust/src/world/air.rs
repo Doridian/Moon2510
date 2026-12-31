@@ -91,15 +91,18 @@ impl Unit {
     pub fn anti_air_damage(&self) -> Option<u16> {
         self.anti_air().map(|w| w.at_rank(self.rank()).damage)
     }
+    fn anti_air_weapon_range(&self) -> Option<WeaponRange> {
+        self.anti_air().map(|w| w.range.at_rank(self.rank()))
+    }
     /// Geometric reach from the current tile, independent of ammo, reload,
     /// visibility and the presence of a target.
     pub fn anti_air_reaches(&self, at: Pos) -> bool {
-        self.anti_air()
-            .is_some_and(|w| w.range.includes(self.closest_tile(at), at))
+        self.anti_air_weapon_range()
+            .is_some_and(|range| range.includes(self.closest_tile(at), at))
     }
 
     pub fn anti_air_range(&self) -> Option<u16> {
-        self.anti_air().map(|w| w.range.tiles())
+        self.anti_air_weapon_range().map(WeaponRange::tiles)
     }
     pub fn anti_air_reload(&self) -> Option<u8> {
         self.anti_air().map(|_| {
@@ -138,9 +141,9 @@ impl Unit {
 
     pub(super) fn range_against(&self, target: &Unit) -> WeaponRange {
         if target.airborne()
-            && let Some(w) = self.anti_air()
+            && let Some(range) = self.anti_air_weapon_range()
         {
-            w.range
+            range
         } else {
             self.weapon_range()
         }
