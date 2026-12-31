@@ -43,6 +43,8 @@ mod results;
 mod route_preview;
 mod shield;
 mod sites;
+#[cfg(test)]
+mod tower_test;
 mod treads;
 mod tunnels;
 mod turn_bar;
@@ -97,6 +99,15 @@ const BUILD_MENU: [BuildButton; 6] = [
 
 const UCS_PAD_MENU: [BuildButton; 3] = [BUILD_MENU[0], BUILD_MENU[1], PAD];
 
+const TOWER_MENU: [BuildButton; 6] = [
+    BUILD_MENU[0],
+    BUILD_MENU[1],
+    BUILD_MENU[2],
+    BUILD_MENU[3],
+    BUILD_MENU[4],
+    (KeyCode::KeyK, "K", Building::Tower),
+];
+
 const UCS7_MENU: [BuildButton; 3] = [
     BUILD_MENU[0],
     BUILD_MENU[1],
@@ -104,7 +115,9 @@ const UCS7_MENU: [BuildButton; 3] = [
 ];
 
 fn build_menu(w: &World) -> &'static [BuildButton] {
-    if w.construction_cost(Building::Harbor).is_some() {
+    if w.construction_cost(Building::Tower).is_some() {
+        &TOWER_MENU
+    } else if w.construction_cost(Building::Harbor).is_some() {
         &UCS7_MENU
     } else if w.construction_cost(Building::LandingZone).is_none() {
         &BUILD_MENU[..5]
@@ -190,7 +203,7 @@ pub(super) fn dispatch_hit(c: &Canvas, [px, py]: [f32; 2], w: &World) -> bool {
 }
 
 fn button_bounds(c: &Canvas, menu: &[BuildButton], index: usize) -> [f32; 3] {
-    // Fit all six ED buttons before the order hints at x=880.
+    // Fit all six buttons before the order hints at x=880.
     let width = if menu.len() == 6 { 134. } else { 162. };
     [24. + index as f32 * (width + 6.), c.h - 50., width]
 }
@@ -1568,7 +1581,13 @@ impl super::App {
                 ((width - 40.) / (9. * name.len() as f32)).min(1.22),
                 PAPER,
             );
-            c.text(x + 36., y + 25., &cost, 1.16, color);
+            c.text(
+                x + 36.,
+                y + 25.,
+                &cost,
+                ((width - 40.) / (9. * cost.len() as f32)).min(1.16),
+                color,
+            );
         }
         if self.draw_construction_cancel(c, state) {
             return;
@@ -1603,6 +1622,8 @@ impl super::App {
             "GREEN WITHIN 4 OF ORE"
         } else if self.placing == Some(Building::LandingZone) && world.ed_campaign() {
             "PAD   KEEP EXIT CLEAR"
+        } else if self.placing == Some(Building::Tower) {
+            "GROUND + AIR   NO GRID NEEDED"
         } else if self.placing.is_some() {
             "HOVER GOLD ANCHORS"
         } else if current.is_some() {
@@ -1659,7 +1680,8 @@ impl super::App {
             if self.watching() {
                 help::draw_replay(c);
             } else {
-                help::draw(c);
+                let world = self.visible_world(state);
+                help::draw(c, world.construction_cost(Building::Tower).is_some());
             }
             return;
         }
@@ -2036,9 +2058,7 @@ impl super::App {
                     hovered: hovered.is_some_and(|target| target.id() == unit.id()),
                     recently_hit: self.headings.recently_hit(unit.id()),
                     modeled,
-                    facing: unit
-                        .building()
-                        .is_none()
+                    facing: matches!(unit.building(), None | Some(Building::Tower))
                         .then(|| self.headings.sample(unit.id(), self.phase)),
                 },
             );
@@ -2127,7 +2147,8 @@ impl super::App {
                     } else if unit.is_ship() && !crate::terminal::unarmed(unit) {
                         muzzle = art::ship_muzzle(center, size, facing);
                     } else if unit.can_attack_ground()
-                        && unit.building().is_none()
+                        && (unit.building().is_none()
+                            || unit.building() == Some(Building::Tower) && size >= 16.)
                         && !unit.is_aircraft()
                         && !unit.is_ship()
                         && !unit.is_carrier()
@@ -2956,6 +2977,8 @@ impl super::App {
             .is_some_and(|u| matches!(u.building(), Some(Building::Mine | Building::Refinery)))
         {
             "SELECT CARRIER   RMB MINE   POWER MINE AND REFINERY TO TRANSFER".into()
+        } else if selected.is_some_and(|u| u.building() == Some(Building::Tower)) {
+            "AUTO FIRE   SHARED GROUND + AIR GUN   ALT RANGE".into()
         } else if selected.is_some_and(|u| u.building().is_some()) {
             "LMB SELECT   DRAG VEHICLES   ARROWS PAN   +/- ZOOM".into()
         } else if selected.is_some_and(crate::terminal::unarmed) {
@@ -3043,6 +3066,7 @@ fn building_name(building: Building) -> &'static str {
         Building::Factory => "FACTORY",
         Building::LandingZone => "LANDING PAD",
         Building::Harbor => "HARBOR",
+        Building::Tower => "SMALL TOWER",
         Building::Base => "BASE",
         Building::Mine => "MINE",
         Building::Refinery => "REFINERY",

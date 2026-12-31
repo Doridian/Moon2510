@@ -1,13 +1,15 @@
 use super::*;
 
-// Builder skirmishes allow one site per kind and owner, including paid
-// construction. Allies can exchange credits, never buildings or carriers.
+// Each player can own one of each industrial building and several
+// towers. Allies can exchange credits, never buildings or carriers.
 #[derive(Default)]
 struct Industry {
     sites: [Option<Pos>; Building::WITH_PAD.len()],
     builder: bool,
     carrier: bool,
     cargo: u64,
+    towers: u32,
+    tower_refund: u64,
 }
 
 impl Industry {
@@ -57,7 +59,12 @@ impl World {
             industry.cargo += u64::from(u.cargo());
             // Disabled buildings can rejoin the grid at no cost.
             if let Some(kind) = u.building() {
-                industry.sites[kind as usize] = Some(u.pos);
+                if kind == Building::Tower {
+                    industry.towers += 1;
+                    industry.tower_refund = u64::from(self.sale_price(u.id).unwrap_or(0));
+                } else {
+                    industry.sites[kind as usize] = Some(u.pos);
+                }
             }
         }
         industry
@@ -123,7 +130,8 @@ impl Industry {
         let prices = Building::ALL
             .into_iter()
             .filter(|&k| self.at(k).is_some() && !(recipient && matches!(k, PowerPlant | Factory)))
-            .map(|k| u64::from(r.plan(k).price / 2));
+            .map(|k| u64::from(r.plan(k).price / 2))
+            .chain(std::iter::repeat_n(self.tower_refund, self.towers as usize));
         // A donor must still be alive when the gift is sent.
         let retain = if recipient || self.carrier || self.builder {
             0
@@ -219,6 +227,14 @@ impl World {
             return false;
         };
         let own = self.industry(player);
+        // A tower needs neither a plant nor a production line. Treat
+        // the builder as a donor here so every site can be liquidated.
+        if own.builder
+            && let Some(plan) = self.tower
+            && self.can_finance(player, r, &own, u64::from(plan.price), None)
+        {
+            return true;
+        }
         // An out-of-range producer can be moved by selling and rebuilding
         // either end of its power connection. Keep the other end in place.
         let relocate = if own.producer(self, r, Factory) {
@@ -237,24 +253,36 @@ impl World {
             .map_or(r.vehicle.price, |(other, _)| r.vehicle.price.min(other));
         let needed =
             own.missing(r, PowerPlant) + own.missing(r, Factory) + u64::from(price) + relocate;
+        self.can_finance(player, r, &own, needed, Some(relocate))
+    }
+
+    fn can_finance(
+        &self,
+        player: Player,
+        r: &Recipe,
+        own: &Industry,
+        needed: u64,
+        reserve_factory: Option<u64>,
+    ) -> bool {
         let funds = self.potential_credits(player);
         if funds >= needed {
             return true;
         }
         let mut budget = funds;
         let mut routes = Vec::new();
-        for (industry, recipient) in [(own, true)].into_iter().chain(
-            self.players()
-                .filter(|&p| self.can_give(p, player))
-                .map(|p| (self.industry(p), false)),
-        ) {
-            let proceeds = industry.proceeds(r, recipient);
+        let mut include = |industry: &Industry, reserved: Option<u64>| {
+            let proceeds = industry.proceeds(r, reserved.is_some());
             budget += proceeds;
-            if let Some(route) =
-                industry.mining(self, r, recipient, if recipient { relocate } else { 0 })
+            if let Some(mut route) =
+                industry.mining(self, r, reserved.is_some(), reserved.unwrap_or(0))
             {
+                route.spare += u64::from(industry.towers) * industry.tower_refund;
                 routes.push((proceeds, route));
             }
+        };
+        include(own, reserve_factory);
+        for ally in self.players().filter(|&p| self.can_give(p, player)) {
+            include(&self.industry(ally), None);
         }
         if budget >= needed {
             return true;

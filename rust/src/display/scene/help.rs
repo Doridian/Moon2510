@@ -106,6 +106,12 @@ const CARDS: [Card; 6] = [
     },
 ];
 
+const TOWER_CARDS: [Card; 6] = {
+    let mut cards = CARDS;
+    cards[3].rows[3] = ("F / K", "Factory / tower");
+    cards
+};
+
 const REPLAY_CARDS: [Card; 3] = [
     Card {
         title: "PLAYBACK & REVIEW",
@@ -212,13 +218,13 @@ pub(super) fn draw_replay(c: &mut Canvas) {
     );
 }
 
-pub(in crate::display) fn draw(c: &mut Canvas) {
+pub(super) fn draw(c: &mut Canvas, tower: bool) {
     let [x, y] = panel(
         c,
         HEIGHT,
         "SKIRMISH SHORTCUTS",
         "Groups override keys. 8 AA, 9 aircraft, 0 ships. F11 fullscreen. F12 screenshot.",
-        &CARDS,
+        if tower { &TOWER_CARDS } else { &CARDS },
     );
     c.text(x + 20., y + 666., "LMB", TEXT_SIZE, CYAN);
     c.text(x + 68., y + 666., "Left mouse button", TEXT_SIZE, PAPER);
@@ -239,7 +245,7 @@ mod tests {
 
     #[test]
     fn labels_fit_without_shrinking_the_type() {
-        for group in CARDS.iter().chain(&REPLAY_CARDS) {
+        for group in CARDS.iter().chain(&TOWER_CARDS).chain(&REPLAY_CARDS) {
             assert!(15. + 9. * 1.65 * group.title.len() as f32 <= CARD_WIDTH - 12.);
             for (key, label) in group.rows {
                 assert!(
@@ -256,7 +262,8 @@ mod tests {
 
     #[test]
     fn overlay_fits_scaled_wide_and_tall_views_and_preserves_the_frame() {
-        check_bounds(draw, HEIGHT);
+        check_bounds(|c| draw(c, false), HEIGHT);
+        check_bounds(|c| draw(c, true), HEIGHT);
         check_bounds(draw_replay, REPLAY_HEIGHT);
     }
 

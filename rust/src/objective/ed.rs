@@ -98,7 +98,7 @@ impl BuildLessons {
                     self.baseline + 1
                 ));
             }
-            Task::Build(Building::LandingZone | Building::Harbor) => {
+            Task::Build(Building::LandingZone | Building::Harbor | Building::Tower) => {
                 unreachable!("not an ED lesson")
             }
             Task::Build(Building::Factory) => "build a factory (F)",

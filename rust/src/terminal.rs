@@ -377,6 +377,8 @@ pub(crate) fn aa_status(unit: &Unit, viewer: Player) -> Option<String> {
     let hold = unit.fire_check_ticks();
     let mut line = if automatic {
         "AUTO AA"
+    } else if unit.building() == Some(Building::Tower) && reload > 0 {
+        "GROUND/AA"
     } else if ammo.is_some() || reload > 0 {
         "AA"
     } else {
@@ -1325,6 +1327,16 @@ fn read_at(
                 "pad BUILDER_ID X Y builds a landing pad in {ticks} ticks. Keep an exit clear."
             )?;
         }
+        if let Some(ticks) = world.construction_ticks(Building::Tower) {
+            writeln!(
+                out,
+                "tower BUILDER_ID X Y builds a small tower in {ticks} ticks. No plant required."
+            )?;
+            writeln!(
+                out,
+                "One gun fires automatically at ground and air targets. Use power UNIT off to disable it."
+            )?;
+        }
         if world.tutorial_ucs() {
             writeln!(
                 out,
@@ -1584,7 +1596,7 @@ fn read_at(
     }
 }
 
-const SITES: [(&str, Building); 7] = [
+const SITES: [(&str, Building); 8] = [
     ("harbor", Building::Harbor),
     ("pad", Building::LandingZone),
     ("plant", Building::PowerPlant),
@@ -1592,6 +1604,7 @@ const SITES: [(&str, Building); 7] = [
     ("mine", Building::Mine),
     ("refinery", Building::Refinery),
     ("factory", Building::Factory),
+    ("tower", Building::Tower),
 ];
 
 fn orbital_name(building: Orbital) -> &'static str {
@@ -1865,6 +1878,26 @@ fn commands_on(
             }
         }
         if let Err(e) = preview.push(order) {
+            if let Command::Construct {
+                building: Building::Tower,
+                ..
+            } = order
+                && world.construction_cost(Building::Tower).is_none()
+            {
+                return Err(format!(
+                    "Command {n}, small towers require an installed builder skirmish"
+                ));
+            }
+            if let Command::Attack { unit, .. } = order
+                && preview
+                    .unit(unit)
+                    .is_some_and(|u| u.player() == player && u.building() == Some(Building::Tower))
+            {
+                return Err(format!(
+                    "Command {n}, small towers choose targets automatically. Use power {} on to enable fire",
+                    unit.get()
+                ));
+            }
             if e == moon2510::world::Error::Busy && world.builder_skirmish() {
                 match order {
                     Command::FactoryDesign { unit, .. } => {
@@ -2293,6 +2326,7 @@ fn draw_on(
             continue;
         }
         match u.production() {
+            None if u.building() == Some(Building::Tower) => writeln!(out, "Small tower")?,
             None if world.ed6_arrival(u) == Some(3) => writeln!(out, "Unarmed mission truck")?,
             None if world.lc10_scripted(u.id()) => writeln!(out, "ED ally   scripted orders")?,
             None if world.lc9_tech() == Some(u.id()) => writeln!(out, "Technician")?,
@@ -4589,6 +4623,110 @@ mod tests {
                 view.contains("courier queued, 300 ticks left"),
                 viewer == Player(1)
             );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn tower_orders_are_distinct_from_orbit_and_hidden_without_a_plan() -> crate::Result<()> {
+        let at = Pos { x: 10, y: 9 };
+        let order = "tower 1 10 9";
+        assert_eq!(
+            command(order),
+            Ok(Command::Construct {
+                building: Building::Tower,
+                unit: UnitId::new(1).unwrap(),
+                at,
+            })
+        );
+        assert_eq!(
+            command("orbit tower 10 9"),
+            Ok(Command::Orbit {
+                building: Orbital::Tower,
+                at,
+            })
+        );
+        let game = moon2510::skirmish::builders(2, 12)?;
+        let w = game.world();
+        let mut out = Vec::new();
+        read_turn(w, Player(0), &b"\n"[..], &mut out)?;
+        assert!(!String::from_utf8(out)?.contains("tower"));
+        assert!(
+            commands(w, Player(0), order)
+                .unwrap_err()
+                .contains("installed builder")
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_tower_help_placement_and_private_power_switch() -> crate::Result<()> {
+        let data = crate::archive(std::env::var("MOON_WD")?)?;
+        let (mission, land) = data.mission("Every Army")?;
+        let game =
+            moon2510::skirmish::installed_builders(land, &mission, &data.parameters()?, 2, 12)?;
+        let mut w = game.world().clone();
+        let owner = Player(0);
+        let builder = w
+            .units()
+            .find(|u| u.player() == owner && u.is_builder())
+            .unwrap()
+            .id();
+        let building = Building::Tower;
+        let at = build_sites(&w, builder, building)[0];
+        let ticks = w.construction_ticks(building).unwrap();
+        let cost = w.construction_cost(building).unwrap();
+        let input = format!("tower {} {} {}\n", builder.get(), at.x, at.y);
+        let mut out = Vec::new();
+        let orders = read_turn(&w, owner, input.as_bytes(), &mut out)?.unwrap();
+        let help = String::from_utf8(out)?;
+        assert!(help.contains(&format!("tower {cost}")));
+        assert!(help.contains(&format!(
+            "tower BUILDER_ID X Y builds a small tower in {ticks} ticks"
+        )));
+        assert!(help.contains("No plant required") && help.contains("automatically"));
+        assert_eq!(
+            orders,
+            [Command::Construct {
+                unit: builder,
+                building,
+                at
+            }]
+        );
+        w.issue(owner, orders[0])?;
+        for _ in 0..ticks {
+            w.step()?;
+        }
+        let tower = w.units().find(|u| u.building() == Some(building)).unwrap();
+        assert!(tower.shared_anti_air());
+        let id = tower.id();
+        let enemy = w.units().find(|u| u.player() == Player(1)).unwrap().id();
+        let manual = format!("attack {} {}", id.get(), enemy.get());
+        assert!(
+            commands(&w, owner, &manual)
+                .unwrap_err()
+                .contains("automatically")
+        );
+        for mode in ["off", "on"] {
+            let input = format!("power {} {mode}", id.get());
+            let orders = commands(&w, owner, &input).unwrap();
+            w.issue(owner, orders[0])?;
+            assert_eq!(w.powered(id), mode == "on");
+            for viewer in [owner, Player(1)] {
+                let rows = roster(&w, viewer)?;
+                let row = rows
+                    .lines()
+                    .find(|line| line.ends_with("Small tower"))
+                    .unwrap();
+                assert!(row.contains("DUAL  AIR"), "{row}");
+                assert_eq!(
+                    row.contains(&format!("Power switch {mode}  ")),
+                    viewer == owner,
+                    "{row}"
+                );
+                assert_eq!(row.contains("Power switch"), viewer == owner, "{row}");
+            }
         }
         Ok(())
     }

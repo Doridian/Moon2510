@@ -52,7 +52,8 @@ impl World {
     }
 
     pub fn can_repeat(&self, building: Building) -> bool {
-        self.ed7() && matches!(building, Building::Mine | Building::Refinery)
+        building == Building::Tower && self.tower.is_some()
+            || self.ed7() && matches!(building, Building::Mine | Building::Refinery)
             || self.conquest() && building == Building::Factory
             || (self.ucs7() || self.ucs10()) && building == Building::PowerPlant
             || (self.ed4() || self.ed5() || self.ed6() || self.ed7() || self.ed8() || self.ed10())

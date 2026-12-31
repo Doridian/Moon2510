@@ -103,10 +103,21 @@ impl World {
     }
 
     pub(super) fn first_contact(&self, shooter: &Unit, from: Pos, end: Pos) -> Option<Contact<'_>> {
+        self.contact_if(shooter, from, end, |_| true)
+    }
+
+    pub(super) fn contact_if(
+        &self,
+        shooter: &Unit,
+        from: Pos,
+        end: Pos,
+        blocks: impl Fn(&Unit) -> bool,
+    ) -> Option<Contact<'_>> {
         let ray = terrain::Ray::new(self, from, end);
         cells(from, end).find_map(|at| {
             if let Some(hit) = self.unit_at_on(shooter.layer, at)
                 && hit.id != shooter.id
+                && blocks(hit)
             {
                 return Some(Contact::Unit(hit, at));
             }

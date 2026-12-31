@@ -3,7 +3,8 @@
 //! skip ten ticks after each check, even a failed ammunition or reload check.
 //! Turret alignment is instantaneous. The world advances shots separately.
 use super::{
-    Beam, Effect, Order, Role, Unit, UnitId, Weapon, WeaponRange, World, veterancy::earliest_kills,
+    Beam, Building, Effect, Order, Role, Unit, UnitId, Weapon, WeaponRange, World,
+    veterancy::earliest_kills,
 };
 
 #[cfg(test)]
@@ -12,6 +13,8 @@ mod beam_interchange;
 mod beam_test;
 #[cfg(test)]
 mod chase_test;
+#[cfg(test)]
+mod tower_test;
 
 pub(super) const SKIP: u8 = 10;
 
@@ -163,6 +166,7 @@ impl Unit {
         match &self.role {
             Role::Vehicle { reload, .. } => *reload,
             Role::Lc(_, state) => state.reload,
+            Role::Building(Building::Tower, _) => self.tower_reload,
             _ => 0,
         }
     }
@@ -208,6 +212,39 @@ impl Unit {
 }
 
 impl World {
+    // A mobile enemy can enter the firing lane later. If only structures
+    // remain, a tower with no possible shot must not prevent a draw.
+    pub(super) fn tower_can_engage(&self, tower: &Unit) -> bool {
+        self.units().any(|target| {
+            if !self.hostile(tower.player, target.player) {
+                return false;
+            }
+            if target.building().is_none() {
+                return true;
+            }
+            if !tower.reaches_target_from(tower.pos, target)
+                // Daylight or a friendly scout could reveal a fixed target.
+                || !self.visible_unit(tower.player, target)
+                    && !self.night()
+                    && !self.units().any(|u| u.building().is_none())
+            {
+                return false;
+            }
+            // A friendly obstruction can move or be sold. Continue
+            // tracing through it so a ridge behind it still blocks.
+            match self.contact_if(tower, tower.pos, target.closest_tile(tower.pos), |hit| {
+                self.hostile(tower.player, hit.player)
+                    || hit.building().is_some() && self.sale_price(hit.id).is_none()
+            }) {
+                None => true,
+                Some(super::screen::Contact::Terrain(_)) => false,
+                Some(super::screen::Contact::Unit(hit, _)) => {
+                    self.hostile(tower.player, hit.player)
+                }
+            }
+        })
+    }
+
     // Weapon::fire_when_ready counts down before testing range. A visible
     // retreat cannot restart a pending check on the same explicit target.
     // An active burst still ends immediately and a chase never starts a check.
@@ -228,6 +265,9 @@ impl World {
     // travels with the route, so an unseen or retreating unit cannot pull
     // a column away from its destination. Preserve a valid firing cycle.
     pub(crate) fn advance_target(&self, unit: &Unit) -> Option<UnitId> {
+        if unit.power_off || unit.sell_ticks != 0 {
+            return None;
+        }
         let in_range = |target: &Unit| {
             target.layer == unit.layer
                 && self.hostile(unit.player, target.player)
@@ -280,7 +320,40 @@ impl World {
                 .is_none_or(|w| valid(w, u.air.rounds, u.air.reload))
     }
 
-    pub(super) fn valid_fire_check(&self, u: &Unit) -> bool {
+    pub(super) fn valid_fire_check(&self, u: &Unit, built: u64) -> bool {
+        let tower_start = if matches!(u.role, Role::Building(Building::Tower, _)) {
+            // Construction finishes after firing. Even a cancelled check
+            // cannot leave a reload older than the first possible shot.
+            let first = built + 1;
+            if let Some(left) = u.sale_ticks() {
+                let Some(elapsed) = super::sell::SALE_TICKS.checked_sub(left) else {
+                    return false;
+                };
+                if self.tick < built + u64::from(elapsed)
+                    || u.tower_reload != 0
+                        && u.tower_reload > u.fire_delay().saturating_sub(elapsed)
+                {
+                    return false;
+                }
+            }
+            let delay = u.fire_delay();
+            if u.tower_reload > delay
+                || u.tower_reload != 0
+                    && self.tick < first + u64::from(delay - u.tower_reload)
+                || u.check.is_some() && (u.power_off || u.sell_ticks != 0)
+                // Without fog, automatic aim skips every blocked lane.
+                // A fresh check either fired or was still reloading.
+                || u.check.is_some() && !self.fog_enabled() && u.tower_reload == 0
+                    && (self.tick < first + u64::from(delay) || u.fire_check_ticks() == SKIP)
+            {
+                return false;
+            }
+            first
+        } else if u.tower_reload != 0 {
+            return false;
+        } else {
+            0
+        };
         let skirmish = self.generic_skirmish() || self.builder_skirmish();
         if skirmish && !self.valid_beam_reload(u) {
             return false;
@@ -310,6 +383,11 @@ impl World {
                 ..
             } if self.hostile(u.player, target.player) && u.can_attack(target) => {
                 self.first_vehicle_fire_tick(u)
+            }
+            Role::Building(Building::Tower, _)
+                if self.hostile(u.player, target.player) && u.can_attack(target) =>
+            {
+                tower_start
             }
             Role::Lc(..) => 94,
             _ => return false,

@@ -39,6 +39,7 @@ impl World {
                 return Err(Error::Busy);
             }
             unit.sell_ticks = SALE_TICKS;
+            unit.check = None;
         }
         Ok(())
     }
@@ -72,7 +73,12 @@ impl World {
             if unit.sell_ticks == 0 {
                 let kind = unit.building().expect("only buildings can be sold");
                 let slot = usize::from(unit.player.0);
-                self.credits[slot] += recipe.plan(kind).price / 2;
+                let plan = if kind == super::Building::Tower {
+                    self.tower.expect("installed tower")
+                } else {
+                    recipe.plan(kind)
+                };
+                self.credits[slot] += plan.price / 2;
                 self.accounts[slot].sold[kind as usize] += 1;
                 unit.hp = 0;
             }

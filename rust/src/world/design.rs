@@ -195,7 +195,9 @@ impl World {
                 }
                 expected.vehicle = design.product;
             }
-            return Ok(self.recipe == Some(expected) && !self.factory_aa);
+            return Ok(self.recipe == Some(expected)
+                && self.tower == params.ed_tower()?
+                && !self.factory_aa);
         }
         if self.factory_race().is_some() && self.defender.is_some() {
             if self.is_defense() && !self.matches_defense_air(params)? {

@@ -92,11 +92,12 @@ pub enum Building {
     Refinery = 4,
     LandingZone = 5,
     Harbor = 6,
+    Tower = 7,
 }
 
 impl Building {
-    // Mission-only plans follow the five standard recipe slots.
-    pub(super) const WITH_PAD: [Self; 7] = [
+    // Stable snapshot tags. Optional plans follow the five standard slots.
+    pub(super) const WITH_PAD: [Self; 8] = [
         Self::PowerPlant,
         Self::Factory,
         Self::Base,
@@ -104,6 +105,7 @@ impl Building {
         Self::Refinery,
         Self::LandingZone,
         Self::Harbor,
+        Self::Tower,
     ];
     pub(crate) const ALL: [Self; 5] = [
         Self::PowerPlant,
@@ -123,6 +125,7 @@ impl Building {
             Self::Refinery => 10,
             Self::LandingZone => 29,
             Self::Harbor => 7,
+            Self::Tower => 0,
         }
     }
 }
@@ -134,6 +137,29 @@ pub(crate) struct Plan {
     pub price: u32,
     pub ticks: u16,
     pub demand: u16,
+}
+
+impl Plan {
+    pub(crate) fn valid_tower(self) -> bool {
+        self.demand == 0
+            && self.footprint == Footprint::SINGLE
+            && (1..=i32::MAX as u32).contains(&self.price)
+            && self.ticks > 0
+            && self.combat.valid(false)
+            && self.combat.travel == Travel::Instant
+            && self.combat.valid_shared_gun()
+            && matches!(
+                self.combat.weapon,
+                Some(Weapon {
+                    effect: Effect::Traced,
+                    burst_hold: Some(0),
+                    rounds: 1,
+                    magazine: None,
+                    harm: 2,
+                    ..
+                })
+            )
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -195,7 +221,7 @@ impl Recipe {
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Account {
     pub(super) building_orders: [u32; Building::WITH_PAD.len()],
-    pub(super) sold: [u32; Building::ALL.len()],
+    pub(super) sold: [u32; Building::WITH_PAD.len()],
     pub(super) production: [production::Ledger; 2],
     // A player starts with one builder and can lose at most one site.
     pub(super) cancelled: Option<Building>,
@@ -241,6 +267,18 @@ mod funding;
 mod switch_test;
 
 impl World {
+    pub(crate) fn set_tower(&mut self, plan: Option<Plan>) -> Result<(), Error> {
+        if self.scenario != Scenario::InstalledBuilders
+            || self.tick != 0
+            || self.tower.is_some()
+            || plan.is_some_and(|p| !p.valid_tower())
+        {
+            return Err(Error::InvalidProfile);
+        }
+        self.tower = plan;
+        Ok(())
+    }
+
     pub(crate) fn set_installed_builders(&mut self, recipe: Recipe) -> Result<(), Error> {
         self.start_builders(recipe, Scenario::InstalledBuilders)
     }
@@ -382,15 +420,18 @@ impl World {
         Ok(n + u64::from(self.pad_unloaded()) + u64::from(self.courier_ledger().launched))
     }
 
-    pub(super) fn order_slots(&self) -> usize {
-        if self.ucs7() {
-            Building::WITH_PAD.len()
-        } else {
-            Building::ALL.len() + usize::from(self.landing.is_some())
-        }
+    pub(super) fn order_slots(&self) -> impl Iterator<Item = Building> + Clone + use<> {
+        Building::ALL
+            .into_iter()
+            .chain((self.landing.is_some() || self.ucs7()).then_some(Building::LandingZone))
+            .chain(self.ucs7().then_some(Building::Harbor))
+            .chain(self.tower.map(|_| Building::Tower))
     }
 
     pub(super) fn plan(&self, kind: Building) -> Option<Plan> {
+        if kind == Building::Tower {
+            return self.tower;
+        }
         if kind == Building::Harbor {
             return Some(self.fleet.as_ref()?.harbor);
         }
@@ -545,7 +586,7 @@ impl World {
         }
         self.unit(id).filter(|u| {
             matches!(u.role, Role::Building(kind, _) | Role::Producer(kind, ..)
-                if Building::ALL.contains(&kind))
+                if Building::ALL.contains(&kind) || kind == Building::Tower && self.tower.is_some())
         })
     }
 
@@ -575,6 +616,9 @@ impl World {
             return Err(Error::WrongUnitType);
         }
         unit.power_off = !enabled;
+        if !enabled {
+            unit.check = None;
+        }
         Ok(())
     }
 
@@ -616,6 +660,9 @@ impl World {
         };
         if self.lc() {
             return self.lc_power().0.contains(&id);
+        }
+        if unit.building() == Some(Building::Tower) {
+            return !unit.power_off;
         }
         if unit.building() == Some(Building::LandingZone)
             || self.tutorial_ed3()
@@ -694,6 +741,9 @@ impl World {
             return self.is_supply_depot(unit.id).then_some(Self::DEPOT_DEMAND);
         }
         let building = unit.building()?;
+        if building == Building::Tower {
+            return Some(0);
+        }
         // ED releases the mine's power allocation after the final pickup.
         if self.timed_ed_economy()
             && building == Building::Mine
@@ -730,7 +780,7 @@ impl World {
             return 0;
         };
         let mut others: Vec<_> = plants.collect();
-        for unit in enabled() {
+        for unit in enabled().filter(|u| u.building() != Some(Building::Tower)) {
             let Some(demand) = self.power_demand(unit) else {
                 continue;
             };
@@ -848,6 +898,9 @@ impl World {
             };
             let id = self.place(player, at, role).expect("reserved site and ID");
             self.apply_production_profile(id, self.plan(kind).expect("validated site").combat);
+            if kind == Building::Tower {
+                self.units.get_mut(&id).expect("new tower").air.weapon = AirWeapon::Shared;
+            }
             if let Some(t) = &mut self.freight {
                 t.built = self.tick;
             }
@@ -985,6 +1038,7 @@ impl World {
         let mut buildings = [0u32; Building::WITH_PAD.len()];
         let mut construction_ticks = 0u64;
         let mut site_ticks = [0u64; Building::WITH_PAD.len()];
+        let mut tower_sales = Vec::new();
         let mut preplaced = [0u32; Building::WITH_PAD.len()];
         let mut queues = [(0u32, 0u64); 2];
         let mut live_factory = [0u32; 2];
@@ -1148,7 +1202,11 @@ impl World {
                     let elapsed = sell::SALE_TICKS
                         .checked_sub(left)
                         .ok_or(Error::InvalidSnapshot)?;
-                    site_ticks[kind as usize] += u64::from(elapsed);
+                    if kind == Building::Tower {
+                        tower_sales.push(elapsed);
+                    } else {
+                        site_ticks[kind as usize] += u64::from(elapsed);
+                    }
                 }
                 if unit.combat != self.plan(kind).ok_or(Error::InvalidSnapshot)?.combat {
                     return Err(Error::InvalidSnapshot);
@@ -1182,13 +1240,16 @@ impl World {
             lost += u64::from(s.replaced);
         }
         let mut completed = [0; Building::WITH_PAD.len()];
-        for (kind, plan) in r.plans(self.landing) {
+        for (kind, plan) in r
+            .plans(self.landing)
+            .chain(self.tower.map(|p| (Building::Tower, p)))
+        {
             let i = kind as usize;
             let count = self
                 .completed_buildings(player, kind)
                 .ok_or(Error::InvalidSnapshot)?;
             let supplied = match kind {
-                Building::LandingZone | Building::Harbor => 0,
+                Building::LandingZone | Building::Harbor | Building::Tower => 0,
                 Building::Base if self.ed4() => 2,
                 Building::PowerPlant if self.ed4() => 1,
                 _ if self.ed8() => ed8::supplied(kind),
@@ -1213,11 +1274,30 @@ impl World {
             let setup = u64::from(count) * u64::from(plan.ticks);
             construction_ticks += setup;
             if self.builder_skirmish() {
-                // Different buildings can sell simultaneously. Replacements of
-                // the same kind must wait for each prior sale to finish.
-                let sold = *account.sold.get(i).ok_or(Error::InvalidSnapshot)?;
+                let sold = account.sold[i];
+                if sold > removed {
+                    return Err(Error::InvalidSnapshot);
+                }
+                if kind == Building::Tower {
+                    // Sales can overlap. Match the oldest sale to the
+                    // earliest possible completion by our sole builder.
+                    tower_sales.sort_unstable_by(|a, b| b.cmp(a));
+                    let mut built = u64::from(sold) * u64::from(plan.ticks);
+                    if sold > 0 && built + u64::from(sell::SALE_TICKS) > self.tick {
+                        return Err(Error::InvalidSnapshot);
+                    }
+                    for &elapsed in &tower_sales {
+                        built += u64::from(plan.ticks);
+                        if built + u64::from(elapsed) > self.tick {
+                            return Err(Error::InvalidSnapshot);
+                        }
+                    }
+                    continue;
+                }
+                // Replacing an industrial building requires the prior
+                // sale to finish before starting the next site.
                 site_ticks[i] += setup + u64::from(sold) * u64::from(sell::SALE_TICKS);
-                if sold > removed || site_ticks[i] > self.tick {
+                if site_ticks[i] > self.tick {
                     return Err(Error::InvalidSnapshot);
                 }
             }

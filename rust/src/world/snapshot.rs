@@ -16,11 +16,12 @@ use crate::mesh::Footprint;
 
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x85";
+const VERSION: &[u8; 4] = b"M25\x86";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
 const SPLIT_RECIPE: u8 = 6;
+const TOWER_PLAN: u8 = 0x20;
 const POWER_OFF: u8 = 0x80;
 const SELLING: u8 = 0x80;
 const HAS_SALES: u8 = 0x80;
@@ -217,6 +218,9 @@ impl World {
                 }
                 Role::Building(kind, _) => {
                     bytes.extend([3, *kind as u8]);
+                    if *kind == Building::Tower {
+                        bytes.push(unit.tower_reload);
+                    }
                     continue;
                 }
                 Role::Builder { order, site } => {
@@ -319,6 +323,7 @@ impl World {
         };
         bytes.push(
             recipe_tag
+                | if self.tower.is_some() { TOWER_PLAN } else { 0 }
                 | (u8::from(self.factory_aa) << 6)
                 | (u8::from(self.shipment.is_some()) << 7),
         );
@@ -328,7 +333,10 @@ impl World {
             }
         }
         if let Some(r) = self.recipe {
-            for (_, plan) in r.plans(self.landing) {
+            for (_, plan) in r
+                .plans(self.landing)
+                .chain(self.tower.map(|p| (Building::Tower, p)))
+            {
                 write_combat(&mut bytes, plan.combat);
                 bytes.extend(plan.price.to_le_bytes());
                 bytes.extend(plan.ticks.to_le_bytes());
@@ -627,14 +635,14 @@ impl World {
         // destroyed unit cannot be spent a second time.
         for player in self.players().filter(|&p| self.has_account(p)) {
             let account = &self.accounts[usize::from(player.0)];
-            for count in account.building_orders.into_iter().take(self.order_slots()) {
-                bytes.extend(count.to_le_bytes());
+            for kind in self.order_slots() {
+                bytes.extend(account.building_orders[kind as usize].to_le_bytes());
             }
             let cancelled = account.cancelled.map_or(0, |kind| kind as u8 + 1);
             if account.sold.iter().any(|&n| n != 0) {
                 bytes.push(cancelled | HAS_SALES);
-                for sold in account.sold {
-                    bytes.extend(sold.to_le_bytes());
+                for kind in self.order_slots() {
+                    bytes.extend(account.sold[kind as usize].to_le_bytes());
                 }
             } else {
                 bytes.push(cancelled);
@@ -722,7 +730,7 @@ impl World {
                 || bit & world.participants == 0
                 || !unit
                     .combat
-                    .valid_placed(!matches!(unit.role, Role::Vehicle { .. } | Role::Lc(..)))
+                    .valid_placed(!matches!(unit.role, Role::Vehicle { .. } | Role::Lc(..) | Role::Building(Building::Tower, _)))
                 || !(1..=unit.max_hp()).contains(&unit.hp)
                 || unit.self_repair != 0 && !unit.accepts_repair(unit.self_repair)
                 || unit.linked_guns != 1 && !unit.accepts_linked_guns(unit.linked_guns)
@@ -811,7 +819,20 @@ impl World {
         if world.scenario == Scenario::Ucs {
             world.validate_air_roster(world.last_id)?;
         }
+        // The sole constructor finishes sites in ID order. Missing
+        // buildings can only push the earliest possible finish later.
+        let mut built = [0u64; 16];
         for unit in world.units() {
+            let earliest = &mut built[usize::from(unit.player.0)];
+            if world.tower.is_some()
+                && let Some(kind) = unit.building()
+            {
+                *earliest += u64::from(
+                    world
+                        .construction_ticks(kind)
+                        .ok_or(Error::InvalidSnapshot)?,
+                );
+            }
             if matches!(&unit.role, Role::Producer(_, q, _) if (q.repeat && !world.skirmish_producer(unit.id)) || q.rally.is_some_and(|p| !world.valid_rally(unit, p)))
                 || (unit.power_off || unit.sell_ticks != 0) && !world.can_switch_power(unit.id)
                 || unit.sell_ticks != 0
@@ -822,9 +843,10 @@ impl World {
                 || !unit.valid_electronics(world.tick)
                 || !unit.valid_temperature(&world)
                 || unit.electronic_damage != 0 && world.quake_gun(unit.id)
-                || !world.valid_fire_check(unit)
+                || !world.valid_fire_check(unit, *earliest)
                 || !world.valid_flight(unit)
                 || unit.air.weapon != AirWeapon::None
+                    && unit.building() != Some(Building::Tower)
                     && !world.ucs7()
                     && world.scenario != Scenario::Ucs
                     && !world.ucs8()
@@ -907,8 +929,11 @@ impl World {
         }
         let [flags] = input.take()?;
         self.factory_aa = flags & 0x40 != 0;
-        let tag = flags & 0x3f;
-        if tag == SPLIT_RECIPE && flags != tag {
+        let tag = flags & 0x1f;
+        let tower = flags & TOWER_PLAN != 0;
+        if tag == SPLIT_RECIPE && flags & !TOWER_PLAN != tag
+            || tower && !matches!(tag, 1 | 2 | SPLIT_RECIPE)
+        {
             return Err(Error::InvalidSnapshot);
         }
         if matches!(tag, 2 | 3 | 5 | SPLIT_RECIPE) {
@@ -930,6 +955,13 @@ impl World {
                 if matches!(tag, 4 | 5) {
                     self.landing = Some(input.plan()?);
                 }
+                if tower {
+                    let plan = input.plan()?;
+                    if !plan.valid_tower() {
+                        return Err(Error::InvalidSnapshot);
+                    }
+                    self.tower = Some(plan);
+                }
                 let recipe = Recipe {
                     buildings,
                     vehicle: input.product()?,
@@ -948,7 +980,7 @@ impl World {
             _ => return Err(Error::InvalidSnapshot),
         }
         let scenario = input.take()?;
-        if tag == SPLIT_RECIPE && scenario != [4] {
+        if (tag == SPLIT_RECIPE || tower) && scenario != [4] {
             return Err(Error::InvalidSnapshot);
         }
         self.scenario = match scenario {
@@ -1271,10 +1303,14 @@ impl World {
         }
         // Mission-only plans must be enabled before restoring footprints.
         if self.units().any(|u| {
-            (u.is_harbor()
+            (u.building() == Some(Building::Tower)
                 || u.construction()
-                    .is_some_and(|(k, _, _)| k == Building::Harbor))
-                && (!self.ucs7() || u.player != Player(1))
+                    .is_some_and(|(k, _, _)| k == Building::Tower))
+                && self.tower.is_none()
+                || (u.is_harbor()
+                    || u.construction()
+                        .is_some_and(|(k, _, _)| k == Building::Harbor))
+                    && (!self.ucs7() || u.player != Player(1))
                 || (u.building() == Some(Building::LandingZone)
                     || u.construction()
                         .is_some_and(|(k, _, _)| k == Building::LandingZone))
@@ -1294,23 +1330,25 @@ impl World {
             if !self.has_account(Player(slot as u8)) {
                 continue;
             }
-            let len = self.order_slots();
+            let slots = self.order_slots();
             let account = &mut self.accounts[slot];
-            for orders in &mut account.building_orders[..len] {
-                *orders = u32::from_le_bytes(input.take()?);
+            for kind in slots.clone() {
+                account.building_orders[kind as usize] = u32::from_le_bytes(input.take()?);
             }
             let [status] = input.take()?;
             account.cancelled = match status & !HAS_SALES {
                 0 => None,
-                tag if usize::from(tag) <= len => Some(Reader::building(tag - 1)?),
+                tag if slots.clone().any(|k| k as u8 + 1 == tag) => {
+                    Some(Reader::building(tag - 1)?)
+                }
                 _ => return Err(Error::InvalidSnapshot),
             };
             if status & HAS_SALES != 0 {
                 if !allow_sales {
                     return Err(Error::InvalidSnapshot);
                 }
-                for sold in &mut account.sold {
-                    *sold = u32::from_le_bytes(input.take()?);
+                for kind in slots {
+                    account.sold[kind as usize] = u32::from_le_bytes(input.take()?);
                 }
                 if account.sold.iter().all(|&n| n == 0) {
                     return Err(Error::InvalidSnapshot);
@@ -1487,10 +1525,12 @@ impl World {
                 {
                     return Err(Error::InvalidSnapshot);
                 }
-                let buildings = account
-                    .building_orders
-                    .into_iter()
-                    .zip(r.plans(self.landing).map(|(_, p)| p.price));
+                let plans = || {
+                    r.plans(self.landing)
+                        .chain(self.tower.map(|p| (Building::Tower, p)))
+                };
+                let buildings =
+                    plans().map(|(kind, p)| (account.building_orders[kind as usize], p.price));
                 let products = self
                     .factory_ledgers(player, r)?
                     .into_iter()
@@ -1502,7 +1542,8 @@ impl World {
                 // Orders record the full price. Each sale refunded half of
                 // one building's price, rounded down before multiplication.
                 let mut balance = u64::from(spent);
-                for (sold, plan) in account.sold.into_iter().zip(r.buildings) {
+                for (kind, plan) in plans() {
+                    let sold = account.sold[kind as usize];
                     balance = balance
                         .checked_add(u64::from(sold) * u64::from(plan.price / 2))
                         .ok_or(Error::InvalidSnapshot)?;
@@ -1958,6 +1999,7 @@ impl Reader<'_> {
         } else {
             (0, 0)
         };
+        let mut tower_reload = 0;
         Ok(Unit {
             kills,
             linked_guns,
@@ -2118,10 +2160,15 @@ impl Reader<'_> {
                     Building::Factory | Building::Base | Building::Harbor => {
                         return Err(Error::InvalidSnapshot);
                     }
+                    Building::Tower => {
+                        [tower_reload] = self.take()?;
+                        Role::Building(Building::Tower, Footprint::SINGLE)
+                    }
                     kind => Role::Building(kind, Footprint::SINGLE),
                 },
                 _ => return Err(Error::InvalidSnapshot),
             },
+            tower_reload,
         })
     }
 }

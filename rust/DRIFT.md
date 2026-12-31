@@ -2,13 +2,33 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 133. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 134. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Installed ED small towers at rules 134
+
+The [small tower plan](src/parameters/tower.rs) reads EDBST and its
+integral EDCCH1 from the installed edition. Its zero power demand follows
+[C++ building activation](../src/building.cpp#L1828). Rust allows several
+independent construction sites over time, one per constructor at a time.
+Removing the plant does not interrupt the gun.
+
+[C++ target acquisition](../src/weapon.cpp#L1004-L1048) has a separate
+search timer. Rust reuses attack-move targeting, scans each tick while
+idle and breaks distance ties by unit ID. Targets must be hostile and
+visible. Towers do not earn vehicle ranks. A moving enemy could later
+come into range, so a standoff can still require player action.
+
+These towers are player-built in installed construction skirmishes.
+The bots can take over existing towers but do not order new ones. The
+shared AA mount is covered with a synthetic aircraft because installed
+builders currently produce ground vehicles. Preplaced defenses, other
+factions and powered weapon platforms remain separate work.
 
 ## Rust peer limits and shallow water
 

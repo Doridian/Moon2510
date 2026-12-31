@@ -45,6 +45,7 @@ fn split_factory_checkpoints() -> Result<(), Box<dyn std::error::Error>> {
         .find(|u| u.player() == OWNER && u.is_builder())
         .unwrap()
         .id();
+    let builder = unit;
     for building in [Building::PowerPlant, Building::Factory] {
         let world = game.world();
         let at = (0..land.height())
@@ -91,9 +92,26 @@ fn split_factory_checkpoints() -> Result<(), Box<dyn std::error::Error>> {
     fs::write(dir.join("factory-start.save"), start)?;
     fs::write(dir.join("factory-start.tick"), w.tick().to_string())?;
     let id = unit.get();
+    let building = Building::Tower;
+    let at = (0..land.height())
+        .flat_map(|y| (0..land.width()).map(move |x| Pos { x, y }))
+        .find(|&at| w.can_place(builder, building, at))
+        .ok_or("no space for a tower")?;
+    let site = Command::Construct {
+        unit: builder,
+        building,
+        at,
+    };
+    let tower_price = w.construction_cost(building).unwrap();
+    let tower_ticks = w.construction_ticks(building).unwrap();
     fs::write(
         dir.join("factory.order"),
-        format!("design {id} alternate, build {id}"),
+        format!(
+            "design {id} alternate, build {id}, tower {} {} {}",
+            builder.get(),
+            at.x,
+            at.y
+        ),
     )?;
 
     // The native terminal sends these orders as text. A rejected switch
@@ -104,7 +122,7 @@ fn split_factory_checkpoints() -> Result<(), Box<dyn std::error::Error>> {
             if p != OWNER {
                 skirmish::bot(w, p)
             } else if turn == 0 {
-                vec![select(true), buy]
+                vec![select(true), buy, site]
             } else {
                 vec![]
             }
@@ -112,11 +130,35 @@ fn split_factory_checkpoints() -> Result<(), Box<dyn std::error::Error>> {
     }
     let w = game.world();
     assert_eq!(w.factory_choice(OWNER), Some(true));
-    assert_eq!(w.credits(OWNER), balance - design.price());
+    assert_eq!(w.credits(OWNER), balance - design.price() - tower_price);
     let remaining = design.ticks() - u16::try_from(turns * TICKS_PER_TURN)?;
     assert_eq!(w.unit(unit).unwrap().production(), Some((1, remaining)));
+    let left = tower_ticks - u16::try_from(turns * TICKS_PER_TURN)?;
+    assert_eq!(
+        w.unit(builder).unwrap().construction(),
+        Some((building, at, left))
+    );
     let paid = game.save();
-    assert_eq!(Session::restore(land, &paid)?.save(), paid);
+    assert_eq!(Session::restore(land.clone(), &paid)?.save(), paid);
     fs::write(dir.join("factory-paid.save"), paid)?;
+    let total = env::var("MOON_FACTORY_TOTAL")?.parse::<usize>()?;
+    for _ in turns..total {
+        advance(&mut game, |w, p| {
+            if p == OWNER {
+                vec![]
+            } else {
+                skirmish::bot(w, p)
+            }
+        });
+    }
+    let w = game.world();
+    let tower = w.unit_at(at).unwrap();
+    assert_eq!(tower.building(), Some(building));
+    assert!(w.powered(tower.id()));
+    assert_eq!(tower.player(), OWNER);
+    assert_eq!(tower.anti_air_reload(), Some(tower.reload_ticks()));
+    let complete = game.save();
+    assert_eq!(Session::restore(land, &complete)?.save(), complete);
+    fs::write(dir.join("factory-complete.save"), complete)?;
     Ok(())
 }

@@ -6,6 +6,7 @@ use super::{
     Result, Session, UCS_FACTORY, Unit, design, ed_product, lc_product, ucs_product,
 };
 use moon2510::mission::Start;
+use moon2510::parameters::{ED_TOWER, ED_TOWER_GUN};
 use moon2510::world::World;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -224,6 +225,14 @@ impl Models {
             shared.push((
                 Kind::Structure(kind),
                 design(params.ed_building_design(kind)?, None),
+            ));
+        }
+        // The small tower carries its chain gun in the first equipment slot.
+        // Share this design across the placement ghost, site and finished unit.
+        if world.construction_cost(Building::Tower).is_some() {
+            shared.push((
+                Kind::Structure(Building::Tower),
+                design(ED_TOWER, Some(ED_TOWER_GUN)),
             ));
         }
         Self::load_catalog(
@@ -517,6 +526,59 @@ mod tests {
             assert_eq!(StockArt::for_owner(&starts, Player(slot)), StockArt::Ed);
         }
         assert_eq!(StockArt::for_owner(&[], Player(0)), StockArt::Ed);
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_builder_tower_keeps_its_gun_from_preview_to_completion() -> Result<()> {
+        use moon2510::session::TICKS_PER_TURN;
+
+        let wd = std::env::var("MOON_WD")?;
+        let data = Archive::open(std::path::Path::new(&wd))?;
+        let (mission, land) = data.mission("Every Army")?;
+        let mut state = client().state.unwrap();
+        state.game =
+            skirmish::installed_builders(land, &mission, &data.parameters()?, 2, 12)?.with_fog()?;
+        let building = Building::Tower;
+        let ticks = state.game.world().construction_ticks(building).unwrap();
+        let models = Models::builders(&data, &state.game)?;
+        let index = models.preview_index(state.player, building).unwrap();
+        assert_ne!(index, models.preview_index(Player(1), building).unwrap());
+        let mesh = &models.meshes[index];
+        assert!(mesh.vertices.iter().any(|v| v[10] == 0.));
+        assert!(mesh.vertices.iter().any(|v| v[10] == 1.));
+        assert!(mesh.muzzle(Default::default(), 0).is_some());
+
+        let mut app = App::new(state);
+        app.model = Some(Arc::new(models));
+        app.choose_building(building)?;
+        let unit = app.single().unwrap();
+        let state = app.state.as_ref().unwrap();
+        let at = app.sites(state)[0];
+        app.camera.following = None;
+        app.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+        app.camera.zoom = 5.;
+        let c = Canvas::new(1280, 768);
+        let view = app.board_view(&c, state.game.world());
+        app.cursor = view.center(at).map(|v| v * c.scale);
+        let stage = |app: &App| {
+            let mut c = Canvas::new(1280, 768);
+            app.frame(&mut c, app.state.as_ref().unwrap());
+            c.placements.instances.get(&index).map(|v| v[0].stage)
+        };
+        assert_eq!(stage(&app), Some(Stage::Preview));
+        app.placing = None;
+        app.queue(&[Command::Construct { unit, at, building }])?;
+        app.submit()?;
+        assert!(matches!(stage(&app), Some(Stage::Constructing(_))));
+        for _ in (TICKS_PER_TURN..usize::from(ticks)).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        app.show_frame(TICKS_PER_TURN);
+        assert_eq!(stage(&app), Some(Stage::Complete));
+        app.key(KeyCode::F10)?;
+        assert_eq!(stage(&app), None);
+        Ok(())
     }
 
     #[test]

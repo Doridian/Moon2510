@@ -10,6 +10,8 @@ pub(crate) use ammo::Magazine;
 mod conquest;
 pub(crate) use conquest::ConquestKit;
 mod construction;
+#[cfg(test)]
+mod tower_test;
 pub use construction::{Building, FactoryProfile, PlantLoad, PowerGrid};
 pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
@@ -548,6 +550,7 @@ impl Weapon {
 #[derive(Clone, Debug)]
 pub struct Unit {
     kills: u16,
+    tower_reload: u8,
     linked_guns: u8,
     self_repair: u16,
     power_off: bool,
@@ -910,6 +913,7 @@ pub struct World {
     rebellion: Option<ucs5::Rebellion>,
     kit: Option<ConquestKit>,
     landing: Option<Plan>,
+    tower: Option<Plan>,
     shipment: Option<relay::Shipment>,
     constructor_id: Option<UnitId>,
     recipe: Option<Recipe>,
@@ -986,6 +990,7 @@ impl World {
             extract: None,
             kit: None,
             landing: None,
+            tower: None,
             shipment: None,
             constructor_id: None,
             recipe: None,
@@ -1508,6 +1513,7 @@ impl World {
             id,
             Unit {
                 kills: 0,
+                tower_reload: 0,
                 linked_guns: 1,
                 self_repair: 0,
                 power_off: false,
@@ -1940,7 +1946,11 @@ impl World {
         }
         if self.builder_skirmish() {
             return !self.units().any(|u| {
-                u.weapon_damage().is_some() && !u.ion_weapon() && !u.electronics_permanent()
+                u.weapon_damage().is_some()
+                    && !u.ion_weapon()
+                    && !u.electronics_permanent()
+                    && (!matches!(u.role, Role::Building(Building::Tower, _))
+                        || self.tower_can_engage(u))
             }) && !self.sale_can_eliminate_side()
                 && !self.players().any(|player| self.can_arm(player));
         }
@@ -2167,7 +2177,8 @@ impl World {
                 Role::Vehicle {
                     order: Order::AttackMove(_) | Order::Patrol { .. },
                     ..
-                } => {
+                }
+                | Role::Building(Building::Tower, _) => {
                     let Some(target) = self.advance_target(unit) else {
                         continue;
                     };
@@ -2428,15 +2439,17 @@ impl World {
                 unit.spend_ammo();
             }
             let delay = unit.fire_delay();
-            if let Role::Vehicle { reload, .. } | Role::Lc(_, lc::PlantState { reload, .. }) =
-                &mut unit.role
-            {
-                *reload = if fired {
-                    delay
-                } else {
-                    reload.saturating_sub(1)
-                };
-            }
+            let reload = match &mut unit.role {
+                Role::Vehicle { reload, .. } | Role::Lc(_, lc::PlantState { reload, .. }) => reload,
+                // Switching off drops aim but does not reset the mechanical timer.
+                Role::Building(Building::Tower, _) => &mut unit.tower_reload,
+                _ => return true,
+            };
+            *reload = if fired {
+                delay
+            } else {
+                reload.saturating_sub(1)
+            };
             true
         });
         // Award the first lethal hit exactly once, only after simultaneous

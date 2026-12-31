@@ -19,6 +19,8 @@ BUILD = ["cargo", "build", "--locked", "--release", "--bin", "moon2510"]
 PORT = 23911
 # (host slot, turn budget). The last host plays through victory.
 LEGS = [(0, 8), (3, 8), (2, 46)]
+# A base-archive EDBST takes 500 ticks. Finish after both host changes.
+FACTORY_LEGS = [*LEGS[:2], (2, 86)]
 
 
 @dataclass(frozen=True)
@@ -245,7 +247,8 @@ def installed_start(folder, container, wd, factory):
         subprocess.run(
             ["cargo", "test", "--locked", "--release", "--test", "factory_live", "--", "--ignored"],
             cwd=ROOT, env={**os.environ, "MOON_TEST_OUTPUT": str(folder),
-                           "MOON_FACTORY_TURNS": str(LEGS[0][1])},
+                           "MOON_FACTORY_TURNS": str(FACTORY_LEGS[0][1]),
+                           "MOON_FACTORY_TOTAL": str(sum(n for _, n in FACTORY_LEGS))},
             check=True, timeout=900,
         )
         start = folder / "factory-start.save"
@@ -269,14 +272,15 @@ def installed_start(folder, container, wd, factory):
 def verify(folder, clients, published_address, opening):
     end_tick = opening.tick
     native, linux = clients
-    budget = sum(turns for _, turns in LEGS)
+    legs = LEGS if opening.order is None else FACTORY_LEGS
+    budget = sum(turns for _, turns in legs)
     script = None if opening.order is None else opening.order + b"\n" * budget
     mode = ["demo"] if script is None else ["play", "--slot", "0"]
     reference = trace_for(native, folder, opening.terrain, [
         *mode, *opening.options, "--turns", str(budget), "--save", "whole.save",
     ], script)
     offset = 0
-    for leg, (host, turns) in enumerate(LEGS):
+    for leg, (host, turns) in enumerate(legs):
         # Recovery explicitly assigns seats again from identical files.
         play_leg(folder, clients, published_address, leg, host, turns, opening)
         for ext in ("trace", "rec", "save", "resume"):
@@ -300,11 +304,11 @@ def verify(folder, clients, published_address, opening):
             raise RuntimeError(f"Leg {leg} differs from the uninterrupted match")
         offset += len(trace)
         tick = int(trace.splitlines()[-1].split()[0])
-        if tick <= end_tick or (leg + 1 < len(LEGS) and tick != end_tick + turns * 5):
+        if tick <= end_tick or (leg + 1 < len(legs) and tick != end_tick + turns * 5):
             raise RuntimeError(f"Leg {leg} ended prematurely at tick {tick}")
         end_tick = tick
         print(f"Host {host} verified through tick {tick}", flush=True)
-    final = folder / f"{len(LEGS) - 1}-0.save"
+    final = folder / f"{len(legs) - 1}-0.save"
     if offset != len(reference) or final.read_bytes() != (folder / "whole.save").read_bytes():
         raise RuntimeError("The combined trace or final save differs from the uninterrupted match")
 
@@ -351,5 +355,8 @@ if __name__ == "__main__":
                 expected = (Path(work) / "factory-paid.save").read_bytes()
                 if (Path(work) / "0-0.save").read_bytes() != expected:
                     raise RuntimeError("First host did not commit the expected factory switch and purchase")
-                print("Slot 0 switched designs and paid for the alternate tank.")
+                complete = (Path(work) / "factory-complete.save").read_bytes()
+                if (Path(work) / "whole.save").read_bytes() != complete:
+                    raise RuntimeError("Final tower and factory state differs from scripted orders")
+                print("Slot 0 switched designs, paid for the alternate tank and completed its tower.")
     print("Four peers, two host changes, all replays, checkpoints and traces matched.")

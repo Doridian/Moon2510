@@ -151,6 +151,19 @@ impl<'a> OrientedPart<'a> {
         self.face([x, y], [x + w, y], [x + w, y + h], rgb);
         self.face([x, y], [x + w, y + h], [x, y + h], rgb);
     }
+
+    // Both the tank and the small tower point at the same muzzle offset.
+    fn gun(&mut self, color: u32, detailed: bool) {
+        self.box_at(16, 14, BARREL_LENGTH, 4, INK);
+        self.box_at(16, 15, BARREL_LENGTH - 1, 2, 0xd2e6e8);
+        self.box_at(11, 11, 10, 10, INK);
+        if detailed {
+            self.box_at(16 + BARREL_LENGTH - 3, 14, 2, 4, 0x849da5);
+            self.box_at(12, 12, 8, 8, 0x526974);
+            self.face([12, 12], [20, 12], [12, 19], 0x8da5ab);
+        }
+        self.box_at(14, 14, 4, 4, color);
+    }
 }
 
 impl Sprite<'_> {
@@ -221,6 +234,7 @@ impl Sprite<'_> {
                 Building::Base => self.base(color),
                 Building::Mine => self.mine(color),
                 Building::Refinery => self.refinery(color),
+                Building::Tower => self.tower(color, facing.turret),
             }
         } else {
             self.vehicle(color, VehicleArmament::of(unit), facing, loaded);
@@ -343,16 +357,28 @@ impl Sprite<'_> {
                 }
             }
         } else {
-            turret.box_at(16, 14, BARREL_LENGTH, 4, INK);
-            turret.box_at(16, 15, BARREL_LENGTH - 1, 2, 0xd2e6e8);
-            turret.box_at(11, 11, 10, 10, INK);
-            if detailed {
-                turret.box_at(16 + BARREL_LENGTH - 3, 14, 2, 4, 0x849da5);
-                turret.box_at(12, 12, 8, 8, 0x526974);
-                turret.face([12, 12], [20, 12], [12, 19], 0x8da5ab);
-            }
-            turret.box_at(14, 14, 4, 4, color);
+            turret.gun(color, detailed);
         }
+    }
+
+    fn tower(&mut self, color: u32, bearing: f32) {
+        // A square emplacement with four painted corner braces. Only the
+        // gun turns, leaving the owner visible from every bearing.
+        self.box_at(4, 4, 24, 25, INK);
+        self.box_at(6, 6, 20, 20, 0x425969);
+        self.box_at(8, 8, 16, 16, INK);
+        for x in [5, 21] {
+            for y in [5, 21] {
+                self.box_at(x, y, 6, 6, color);
+                if self.scale >= 1. {
+                    self.box_at(x, y, 6, 1, shade(color, 56));
+                    self.box_at(x, y + 5, 6, 1, shade(color, -68));
+                }
+            }
+        }
+        let center = self.at([16, 16]);
+        let mut turret = OrientedPart::new(self.canvas, center, self.scale, bearing);
+        turret.gun(color, self.scale >= 0.625);
     }
 
     fn builder(&mut self, color: u32, bearing: f32) {
@@ -615,6 +641,11 @@ impl Sprite<'_> {
             Building::Refinery => {
                 self.box_at(10, 9, 5, 14, blue);
                 self.box_at(17, 15, 5, 8, blue);
+            }
+            Building::Tower => {
+                self.box_at(10, 20, 12, 3, blue);
+                self.box_at(12, 13, 8, 6, blue);
+                self.box_at(14, 8, 4, 6, blue);
             }
         }
     }
@@ -1054,6 +1085,35 @@ mod tests {
         resumed.issue(OWNER, Command::CancelProduction { unit: site })?;
         assert_eq!(signal(&resumed, OWNER), [0.; 4]);
         Ok(())
+    }
+
+    #[test]
+    fn tower_keeps_its_square_footing_as_the_gun_turns() {
+        for size in [16., 32., 64.] {
+            let draw = |bearing| {
+                let mut c = Canvas::new(1200, 740);
+                Sprite {
+                    canvas: &mut c,
+                    origin: [600. - size / 2., 370. - size / 2.],
+                    scale: size / 32.,
+                }
+                .tower(team(OWNER), bearing);
+                c.vertices
+                    .into_iter()
+                    .map(|v| [v.pos[0] * 600. * 32. / size, -v.pos[1] * 370. * 32. / size])
+                    .collect::<Vec<_>>()
+            };
+            for (bearing, tip) in [(0., [2., -15.]), (FRAC_PI_2, [15., 2.])] {
+                let points = draw(bearing);
+                for [x, y] in [[-12., -12.], [12., 13.], tip] {
+                    assert!(
+                        points
+                            .iter()
+                            .any(|p| { (p[0] - x).abs() < 0.001 && (p[1] - y).abs() < 0.001 })
+                    );
+                }
+            }
+        }
     }
 
     #[test]

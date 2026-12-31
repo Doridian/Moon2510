@@ -106,6 +106,7 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                         Building::Refinery => 9,
                         Building::LandingZone => 14,
                         Building::Harbor => 15,
+                        Building::Tower => 34,
                     },
                     _ => unreachable!(),
                 });
@@ -174,7 +175,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                 0 => Command::Stop { unit },
                 13 => Command::Dispatch { unit },
                 19 => Command::Rally { unit, to: None },
-                1 | 4..=11 | 14 | 15 | 18 | 23..=25 => {
+                1 | 4..=11 | 14 | 15 | 18 | 23..=25 | 34 => {
                     let at = Pos {
                         x: u16::from_le_bytes(take(&mut data)?),
                         y: u16::from_le_bytes(take(&mut data)?),
@@ -199,6 +200,7 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                                 9 => Building::Refinery,
                                 14 => Building::LandingZone,
                                 15 => Building::Harbor,
+                                34 => Building::Tower,
                                 _ => unreachable!(),
                             },
                         },
@@ -375,6 +377,7 @@ mod tests {
             Building::Refinery,
             Building::LandingZone,
             Building::Harbor,
+            Building::Tower,
         ] {
             turn.orders.push(
                 source
@@ -387,13 +390,13 @@ mod tests {
             );
         }
         let mut bytes = encode(&turn).unwrap();
-        for (index, site) in bytes[bytes.len() - 7 * 14..]
+        for (index, site) in bytes[bytes.len() - 8 * 14..]
             .as_chunks::<14>()
             .0
             .iter()
             .enumerate()
         {
-            assert_eq!(site[5], [5, 6, 7, 8, 9, 14, 15][index]);
+            assert_eq!(site[5], [5, 6, 7, 8, 9, 14, 15, 34][index]);
         }
         assert_eq!(decode(&bytes).unwrap(), turn);
         for n in 0..bytes.len() {
@@ -401,7 +404,7 @@ mod tests {
         }
         let mut unknown = bytes.clone();
         let tag = unknown.len() - 9;
-        unknown[tag] = 34;
+        unknown[tag] = 35;
         assert!(decode(&unknown).is_err());
         bytes.push(0);
         assert!(decode(&bytes).is_err());

@@ -1,11 +1,16 @@
-//! Local range inspection. Only the selected vehicle and map dimensions
+//! Local range inspection. Only the selected gun and map dimensions
 //! affect the outline. No target, terrain or fog queries are needed.
-use super::{BOTTOM, Canvas, GOLD, INK, Layer, MOVE, Player, Pos, TOP, Unit, View, World};
+use super::{
+    BOTTOM, Building, Canvas, GOLD, INK, Layer, MOVE, Player, Pos, TOP, Unit, View, World,
+};
 use crate::display::selection;
 
 impl View {
     pub(super) fn weapon_reach(&self, c: &mut Canvas, world: &World, player: Player, unit: &Unit) {
-        if unit.player() != player || unit.layer() != self.layer || unit.building().is_some() {
+        if unit.player() != player
+            || unit.layer() != self.layer
+            || !matches!(unit.building(), None | Some(Building::Tower))
+        {
             return;
         }
         let ground = selection::ground_weapon(world, unit);

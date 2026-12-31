@@ -146,6 +146,15 @@ impl Unit {
         }
     }
     pub(super) fn valid_air(&self, tick: u64) -> bool {
+        if matches!(self.role, Role::Building(Building::Tower, _)) {
+            return self.shared_anti_air()
+                && self.air.reload == 0
+                && self.air.rounds == 0
+                && self.air.ammo_ticks == 0
+                && self.combat.weapon.is_some_and(|w| {
+                    w.effect == Effect::Traced && w.magazine.is_none() && w.valid_anti_air()
+                });
+        }
         if self.air.weapon == AirWeapon::None {
             return true;
         }

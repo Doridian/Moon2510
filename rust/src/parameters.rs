@@ -14,6 +14,7 @@ mod production;
 pub use production::GroundDesign;
 mod research;
 mod supply;
+mod tower;
 pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN, LC8_DEFENDER, LC8_GUN};
 pub use research::{DesignKind, DesignStatus, Research};
 pub use supply::{ED_COURIER, ED_SUPPLY_CENTER, EdSupply, SupplyAmmo, SupplyLoad};
@@ -52,6 +53,8 @@ pub const UCS_HARVESTER: &str = "UCSUOH1";
 pub const UCS_FACTORY: &str = "UCSBFA";
 pub const UCS_LANDING: &str = "UCSBLZ";
 pub const ED_LANDING: &str = "EDBLZ";
+pub const ED_TOWER: &str = "EDBST";
+pub const ED_TOWER_GUN: &str = "EDCCH1";
 
 /// Construction vehicle awarded by the first ED Lost Souls mission.
 pub const ED_BUILDER: &str = "EDUBU1";
@@ -106,6 +109,7 @@ struct Design {
     docks: u32,
     loading_ticks: u32,
     sale_ticks: u32,
+    small_tower: bool,
     facility: Option<Box<lc::Facility>>,
 }
 
@@ -496,6 +500,13 @@ impl<'a> Reader<'a> {
                 docks: values[61].unwrap_or_default(),
                 loading_ticks: values[62].unwrap_or_default(),
                 sale_ticks: values[65].unwrap_or_default(),
+                // Building::own_set_up resolves four integral mounts. Retain
+                // the exact small-tower layout without requiring it in campaigns.
+                small_tower: name.eq_ignore_ascii_case(ED_TOWER)
+                    && values[32] == Some(0)
+                    && values[53] == Some(0)
+                    && matches!(integral, [Some(gun), Some(b""), Some(b""), Some(b"")]
+                        if gun.eq_ignore_ascii_case(ED_TOWER_GUN.as_bytes())),
                 facility: (side == 3 && group == 4 && kind & BUILDING == BUILDING)
                     .then(|| lc::Facility::read(integral, &values))
                     .transpose()?,
@@ -653,6 +664,7 @@ impl Parameters {
             UCS_LANDING,
             UCS7_HARBOR,
             ED_LANDING,
+            ED_TOWER,
         ]) {
             if self.object(name).is_none() {
                 continue;
@@ -1008,6 +1020,7 @@ impl Parameters {
             .iter()
             .find(|d| {
                 d.group == 4
+                    && (kind != Building::Tower || d.small_tower)
                     && self.object(&d.name).is_some_and(|o| {
                         o.kind & BUILDING == BUILDING && o.purpose == Some(purpose)
                     })

@@ -54,6 +54,9 @@ pub fn installed_builders(
     world
         .set_installed_builders(recipe)
         .map_err(|e| invalid(e.to_string()))?;
+    world
+        .set_tower(params.ed_tower()?)
+        .map_err(|e| invalid(e.to_string()))?;
     Session::new(world, players)
 }
 
@@ -168,9 +171,7 @@ mod tests {
     use super::*;
     use crate::world::Building;
 
-    #[test]
-    fn installed_setup_preserves_sparse_starts_and_fills_missing_slots() {
-        let params = Parameters::parse(&crate::parameters::tests::ed_fixture()).unwrap();
+    fn builder_map() -> (Mission, Land) {
         let mut bytes = crate::mission::tests::fixture(true);
         bytes[21..25].copy_from_slice(&200u32.to_le_bytes());
         let mission = Mission::parse(&bytes, None).unwrap();
@@ -180,6 +181,33 @@ mod tests {
             .with_deposit(10, 61, 50)
             .with_deposit(26, 7, 50)
             .with_deposit(26, 57, 50);
+        (mission, land)
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_setup_keeps_the_small_tower_on_restore() -> io::Result<()> {
+        let wd = std::env::var_os("MOON_WD").unwrap();
+        let data = crate::archive::Archive::open(std::path::Path::new(&wd))?;
+        let params = data.parameters()?;
+        let (mission, land) = builder_map();
+        let game = installed_builders(land.clone(), &mission, &params, 2, 21)?;
+        let saved = game.save();
+        let restored = Session::restore(land, &saved)?;
+        assert_eq!(saved, restored.save());
+        for world in [game.world(), restored.world()] {
+            assert_eq!(world.construction_cost(Building::Tower), Some(200));
+            assert_eq!(world.construction_ticks(Building::Tower), Some(300));
+            assert_eq!(world.construction_demand(Building::Tower), Some(0));
+            assert!(world.matches_factory_economy(&params)?);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn installed_setup_preserves_sparse_starts_and_fills_missing_slots() {
+        let params = Parameters::parse(&crate::parameters::tests::ed_fixture()).unwrap();
+        let (mission, land) = builder_map();
         let start = |players| installed_builders(land.clone(), &mission, &params, players, 21);
         for count in [1, 5] {
             assert!(start(count).is_err());
@@ -189,6 +217,7 @@ mod tests {
             let w = game.world();
             assert_eq!(w.units().count(), usize::from(count));
             assert_eq!(w.construction_cost(Building::Base), Some(40));
+            assert_eq!(w.construction_cost(Building::Tower), None);
             for (i, unit) in w.units().enumerate() {
                 assert!(unit.is_builder());
                 assert_eq!(unit.player(), Player(i as u8));

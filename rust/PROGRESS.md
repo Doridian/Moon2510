@@ -9,8 +9,8 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 30 December 2026
 
-About **75%** of the full port is playable and tested, with a rough range
-of **64–80%**. This estimate weighs shared systems, campaign coverage and
+About **76%** of the full port is playable and tested, with a rough range
+of **65–81%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 133, world snapshot 133, save format 3 and TCP protocol 10 are in use.
+Rules 134, world snapshot 134, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,34 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Installed builder defenses at rules 134
+
+- [Tower plans](src/parameters/tower.rs) use EDBST with its built-in
+  chain gun. Place with **K** or `tower BUILDER_ID X Y`. Keep this
+  optional plan separate from the five standard industrial plans
+  and campaign-only structures. Building tag 7, command tag 34 and
+  recipe bit 5 identify tower state. Validate the plan against the
+  local installation when loading or joining.
+- [Construction](src/world/construction.rs) serializes the builder's
+  work. Completed towers may sell concurrently. The draw check accounts
+  for refunds, remaining industrial capacity and affordable towers.
+  A friendly structure blocking the last shot can still be sold.
+  Reject a reload or sale that predates the tower's earliest possible
+  completion in that player's construction order.
+  Off-grid guns share their reload between ground and AA fire.
+- Run `cargo test --locked --lib tower_interchange` with a new
+  `MOON_TEST_OUTPUT` for four files. [The fixture](src/world/tower_test.rs)
+  saves a rebuilt tower at tick 120 with 16 ticks left to reload.
+  [Live play](tests/factory_live.rs) starts from a shared tick 2,905
+  save on Mare Nectaris. Mac matched Linux ARM64 and emulated x86-64
+  through two host changes,
+  a factory switch, a tank order and a completed tower at tick 3,415.
+- Mac passed 1,241 headless tests, 618 graphical tests, strict Clippy,
+  22 Metal checks, nine screenshots, 20 installed client checks and
+  six installed joins. All 181 installed library checks passed. The
+  native comparison set has 427 files. All 419 [rules 132 files](https://github.com/Doridian/Moon2510/actions/runs/52865618559)
+  from Windows and Linux matched local Apple silicon output.
 
 ### Manual host limits and shallow water at protocol 10
 

@@ -102,7 +102,9 @@ impl World {
                     Building::Base => 2,
                     Building::Refinery => 3,
                     Building::Factory => 6,
-                    Building::Mine | Building::LandingZone | Building::Harbor => u8::MAX,
+                    Building::Mine | Building::LandingZone | Building::Harbor | Building::Tower => {
+                        u8::MAX
+                    }
                 }
         })
     }

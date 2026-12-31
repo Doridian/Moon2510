@@ -23,7 +23,9 @@ fn recipe() -> Recipe {
             Building::PowerPlant => (100, 20, 0),
             Building::Base => (120, 20, 20),
             Building::Mine => (90, 15, 20),
-            Building::LandingZone | Building::Harbor => unreachable!("outside standard recipe"),
+            Building::LandingZone | Building::Harbor | Building::Tower => {
+                unreachable!("outside standard recipe")
+            }
             Building::Refinery => (90, 15, 20),
             Building::Factory => (200, 30, 40),
         };

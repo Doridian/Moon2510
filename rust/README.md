@@ -133,6 +133,21 @@ WDFiles directory. The power plant, base, mine, refinery and factory
 need their original mesh headers to define occupied tiles. The F10
 symbol setting and optional replacement art do not change those tiles.
 
+### ED small towers
+
+In an installed builder match, select your constructor, press **K**
+and click an open tile. The terminal command is `tower BUILDER_ID X Y`.
+A tower costs 200 credits and uses one tile. Build as many as you have
+room and credits for. Update 21 gives it 500 HP and a build time of
+300 ticks. The base archives give it 350 HP and a build time of 500 ticks.
+
+The gun opens fire on visible enemies within reach. It needs no power
+plant. **O** disables or restarts it. The same gun covers ground and
+air targets, so firing at either starts a shared reload. It stops aiming
+when switched off or up for sale. The mechanical reload continues.
+A sale takes 100 ticks and returns 100 credits if the tower survives.
+Use **F10** to switch between the installed model and a tactical symbol.
+
 ### Skirmish factory choice
 
 In fresh construction games on installed maps, press **L** or click
@@ -326,7 +341,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 133 on every peer. Finish older saves and view older
+Use rules 134 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2335,7 +2350,7 @@ without supply. A bot taking over cancels pending sales on its first turn.
 ## Skirmish building power
 
 In a builder match select your completed power plant, base, mine,
-refinery or factory and press **O** or click its power switch. The
+refinery, factory or small tower and press **O** or click its power switch. The
 terminal accepts `power 4 off` and `power 4 on` for building 4. Backspace
 undoes a pending switch in the window.
 
@@ -2786,9 +2801,9 @@ without the update packs.
 For an installed builder match, run
 `python3 -I tests/live_docker.py --factory "$WD"`. It also copies
 `Meshes.wd` for building footprints. Three simultaneous guests verify their local saves
-and take the open seats. The four peers start with both designs in play. The first host changes the line and buys a tank
-in the same turn. The test compares the purchase to a separately
-constructed checkpoint, then moves the host twice.
+and take the open seats. The four peers start with both designs in play. The first host switches the line, buys a tank and places a tower
+in the same turn. The test checks both purchases against independent
+orders, changes hosts twice and checks the completed tower at tick 3,415.
 
 ### Window and graphics checks
 
