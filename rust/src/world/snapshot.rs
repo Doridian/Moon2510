@@ -19,7 +19,7 @@ use crate::mesh::Footprint;
 mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x92";
+const VERSION: &[u8; 4] = b"M25\x93";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -465,6 +465,7 @@ impl World {
         });
         if let Some(products) = &self.placed_products {
             products.write(&mut bytes);
+            products.write_orders(&mut bytes);
             // The profile is per player, but individual factories may
             // face different directions. Encode live sites in ID order.
             for u in self.units().filter(|u| u.is_factory()) {
@@ -1538,7 +1539,7 @@ impl World {
                 unaccounted -= if per_load { 1 } else { u32::from(unit.cargo()) };
             }
         }
-        let mut paid_after_queues = [0u32; 16];
+        let mut placed_spend = [0u32; 16];
         for (slot, queued) in pending.into_iter().enumerate() {
             let income = self.income[slot];
             let delivered = if self.timed_ed_economy() && slot == 1 {
@@ -1592,16 +1593,8 @@ impl World {
                 continue;
             }
             if self.placed_products.is_some() {
-                // The opening fixes a single price per owner. Cancellations
-                // refund in full and these factories cannot be sold.
-                if let Some(placed) = self.placed_product(player) {
-                    let price = placed.product.price;
-                    if price == 0 || !spent.is_multiple_of(price) {
-                        return Err(Error::InvalidSnapshot);
-                    }
-                    paid_after_queues[slot] = (spent / price)
-                        .checked_sub(queued)
-                        .ok_or(Error::InvalidSnapshot)?;
+                if self.placed_product(player).is_some() {
+                    placed_spend[slot] = spent;
                 } else if spent != 0 || queued != 0 || income != 0 || carrying[slot] {
                     return Err(Error::InvalidSnapshot);
                 }
@@ -1679,7 +1672,7 @@ impl World {
             }
         }
         if let Some(products) = &self.placed_products {
-            products.validate_orders(self, paid_after_queues)?;
+            products.validate_orders(self, placed_spend)?;
         }
         // In a builder match only lost carriers could have taken ore
         // with them. Deaths of builders or structures cannot explain it.

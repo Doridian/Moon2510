@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 146, world snapshot 146, save format 3 and TCP protocol 10 are in use.
+Rules 147, world snapshot 147, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,17 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Per-factory orders at rules 147
+
+- Public [factories](src/world/placed.rs) keep their own net payments
+  and launch counts through destruction. Restore checks each queue and
+  its work clock independently. The owner and factory ID must still
+  match the original map when the client reconnects.
+- All 1,124 archive-free library tests and headless Clippy passed.
+  [New checks](src/world/snapshot/placed_tests.rs) include a forged
+  first exit at the wrong factory, a refund charged to another queue,
+  destruction on the first launch tick and a destroyed vehicle.
 
 ### Repair and trees at rules 146
 

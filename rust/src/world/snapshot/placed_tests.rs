@@ -9,6 +9,13 @@ fn opening() -> (World, UnitId, UnitId, UnitId) {
     opening_with_factories(&[])
 }
 
+fn blue_pair() -> (World, UnitId, UnitId, UnitId) {
+    let at = Pos { x: 10, y: 7 };
+    let (w, _, first, ally) = opening_with_factories(&[at]);
+    let second = w.unit_at(at).unwrap().id();
+    (w, first, second, ally)
+}
+
 fn opening_with_factories(extra: &[Pos]) -> (World, UnitId, UnitId, UnitId) {
     let mut world = World::new(Land::flat(16, 16).unwrap(), 12);
     let red = world.spawn_factory(RED, Pos { x: 3, y: 4 }).unwrap();
@@ -70,6 +77,18 @@ fn reject(world: &World, bytes: &[u8]) {
     ));
 }
 
+fn check_orders(w: &World, id: UnitId, owner: Player, paid: u32, launched: u32) {
+    let row = &w.placed_products.as_ref().unwrap().orders[&id];
+    assert_eq!((row.owner, row.paid, row.launched), (owner, paid, launched));
+}
+
+fn forge_orders(w: &mut World, id: UnitId, paid: u32, launched: u32) {
+    let orders = &mut w.placed_products.as_mut().unwrap().orders;
+    let row = orders.get_mut(&id).unwrap();
+    row.paid = paid;
+    row.launched = launched;
+}
+
 #[test]
 fn placed_products_require_ordered_slots_and_canonical_flags() {
     let (world, ..) = opening();
@@ -101,6 +120,50 @@ fn placed_products_require_ordered_slots_and_canonical_flags() {
 }
 
 #[test]
+fn placed_orders_require_one_sorted_entry_per_opening_factory() {
+    let (world, red, blue, ally) = opening();
+    let products = world.placed_products.as_ref().unwrap();
+    check_orders(&world, red, RED, 0, 0);
+    check_orders(&world, blue, BLUE, 0, 0);
+    let bytes = world.snapshot();
+    let mut table = vec![46];
+    products.write(&mut table);
+    let count = table.len();
+    products.write_orders(&mut table);
+    let start = bytes.windows(table.len()).position(|w| w == table).unwrap();
+    let first = start + count + 4;
+    let second = first + 13; // ID, owner, paid, launched
+    let end = start + table.len();
+    assert_eq!(second + 13, end);
+    for (offset, value) in [
+        (start + count, 0),
+        (start + count, u32::MAX),
+        (first, 0),
+        (second, red.get()),
+        (second, ally.get()),
+        (second, products.opening + 1),
+        (second + 5, u32::MAX),
+        (second + 9, 1),
+    ] {
+        let mut bad = bytes.clone();
+        bad[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+        reject(&world, &bad);
+    }
+    let mut bad = bytes.clone();
+    bad[first..end].rotate_left(second - first);
+    reject(&world, &bad);
+    for owner in [RED.0, ALLY.0, 16] {
+        let mut bad = bytes.clone();
+        bad[second + 4] = owner;
+        reject(&world, &bad);
+    }
+    reject(&world, &bytes[..end - 1]);
+    let mut bad = world.clone();
+    bad.placed_products.as_mut().unwrap().orders.remove(&blue);
+    reject(&bad, &bad.snapshot());
+}
+
+#[test]
 fn placed_orders_preserve_gifts_refunds_and_partial_work() {
     let (mut world, red, blue, _) = opening();
     let opening_ids = world.last_issued();
@@ -117,10 +180,14 @@ fn placed_orders_preserve_gifts_refunds_and_partial_work() {
     assert_eq!(world.credits(RED), 607 - 2 * 137);
     assert_eq!(world.credits(BLUE), 600 - 91);
     let mut world = resume(&world);
+    check_orders(&world, red, RED, 2, 0);
+    check_orders(&world, blue, BLUE, 1, 0);
     for _ in 0..3 {
         world.step().unwrap();
     }
     let mut world = resume(&world);
+    check_orders(&world, red, RED, 2, 1);
+    check_orders(&world, blue, BLUE, 1, 0);
     assert_eq!(world.unit(red).unwrap().production(), Some((1, 3)));
     assert_eq!(world.unit(blue).unwrap().production(), Some((1, 2)));
     for (slot, delta) in [(0, 1), (0, 137), (0, -137), (1, -100), (2, 91)] {
@@ -142,6 +209,121 @@ fn placed_orders_preserve_gifts_refunds_and_partial_work() {
         world.step().unwrap();
     }
     assert_eq!(resume(&world).last_issued(), opening_ids + 3);
+    check_orders(&world, red, RED, 2, 2);
+    check_orders(&world, blue, BLUE, 1, 1);
+}
+
+#[test]
+fn same_owner_cannot_pool_refunds_or_elapsed_work_across_factories() {
+    let (mut w, first, second, _) = blue_pair();
+    let initial = w.clone();
+    for unit in [first, second, second] {
+        w.issue(BLUE, Command::Produce { unit }).unwrap();
+    }
+    for _ in 0..4 {
+        w.step().unwrap();
+    }
+    w.issue(BLUE, Command::CancelProduction { unit: second })
+        .unwrap();
+    w.issue(
+        BLUE,
+        Command::Power {
+            unit: second,
+            enabled: false,
+        },
+    )
+    .unwrap();
+    let mut w = resume(&w);
+    check_orders(&w, first, BLUE, 1, 0);
+    check_orders(&w, second, BLUE, 1, 0);
+    let mut forged = w.clone();
+    forge_orders(&mut forged, first, 2, 0);
+    forge_orders(&mut forged, second, 0, 0);
+    reject(&forged, &forged.snapshot());
+
+    w.step().unwrap();
+    w.issue(BLUE, Command::Produce { unit: first }).unwrap();
+    w.step().unwrap();
+    let w = resume(&w);
+    assert!(w.matches_skirmish_placements(&initial));
+    assert_eq!(w.units[&first].production(), Some((1, 4)));
+    assert_eq!(w.units[&second].production(), Some((1, 1)));
+    check_orders(&w, first, BLUE, 2, 1);
+    check_orders(&w, second, BLUE, 1, 0);
+    // Both queues and the owner's totals still balance after the swap.
+    // The second factory alone would need nine ticks of work in six.
+    let mut forged = w.clone();
+    forge_orders(&mut forged, first, 1, 0);
+    forge_orders(&mut forged, second, 2, 1);
+    reject(&forged, &forged.snapshot());
+}
+
+#[test]
+fn a_first_launch_must_exit_the_factory_that_paid_for_it() {
+    let (mut w, first, second, _) = blue_pair();
+    w.issue(BLUE, Command::Produce { unit: first }).unwrap();
+    for _ in 0..5 {
+        w.step().unwrap();
+    }
+    let mut w = resume(&w);
+    let launched = w.unit_at(Pos { x: 12, y: 3 }).unwrap().id();
+    check_orders(&w, first, BLUE, 1, 1);
+    check_orders(&w, second, BLUE, 0, 0);
+    // The other north exit is dry and unoccupied but its factory was idle.
+    w.units.get_mut(&launched).unwrap().pos = Pos { x: 10, y: 6 };
+    reject(&w, &w.snapshot());
+    forge_orders(&mut w, first, 0, 0);
+    forge_orders(&mut w, second, 1, 1);
+    resume(&w);
+}
+
+#[test]
+fn destruction_precedes_launch_and_neither_casualty_erases_an_order() {
+    let (mut w, first, second, ally) = blue_pair();
+    let initial = w.clone();
+    for unit in [first, second] {
+        w.issue(BLUE, Command::Produce { unit }).unwrap();
+    }
+    for _ in 0..4 {
+        w.step().unwrap();
+    }
+    let attack = |target| Command::Attack { unit: ally, target };
+    w.issue(ALLY, attack(first)).unwrap();
+    w.step().unwrap();
+    let mut w = resume(&w);
+    let launched = w.unit_at(Pos { x: 10, y: 6 }).unwrap().id();
+    assert!(w.unit(first).is_none());
+    check_orders(&w, first, BLUE, 1, 0);
+    check_orders(&w, second, BLUE, 1, 1);
+    // Even a factory killed on the latest possible tick could not have
+    // launched before its fifth tick. Only the surviving factory could.
+    let mut forged = w.clone();
+    forge_orders(&mut forged, first, 2, 1);
+    forge_orders(&mut forged, second, 0, 0);
+    reject(&forged, &forged.snapshot());
+
+    w.issue(ALLY, attack(launched)).unwrap();
+    for _ in 0..5 {
+        w.step().unwrap();
+    }
+    let w = resume(&w);
+    assert!(w.unit(launched).is_none());
+    assert!(w.matches_skirmish_placements(&initial));
+    check_orders(&w, first, BLUE, 1, 0);
+    check_orders(&w, second, BLUE, 1, 1);
+    // The launch still accounts for an issued ID after the vehicle dies.
+    let mut forged = w.clone();
+    forge_orders(&mut forged, first, 2, 0);
+    forge_orders(&mut forged, second, 0, 0);
+    reject(&forged, &forged.snapshot());
+
+    // A changed owner of a dead factory must also fail the opening check.
+    let mut other = w.clone();
+    let orders = &mut other.placed_products.as_mut().unwrap().orders;
+    orders.get_mut(&first).unwrap().owner = RED;
+    other.credits[2] += 91;
+    other.credits[0] -= 137;
+    assert!(!other.matches_skirmish_placements(&initial));
 }
 
 #[test]
@@ -210,7 +392,13 @@ fn destroyed_placed_factory_can_lose_at_most_one_full_queue() {
     world.step().unwrap();
     assert!(world.unit(blue).is_none());
     let mut forged = resume(&world);
+    check_orders(&forged, blue, BLUE, u32::from(QUEUE_LIMIT), 0);
+    // Crediting one forfeited order used to fit the queue capacity bound.
+    forged.credits[2] += 91;
+    reject(&forged, &forged.snapshot());
+    let mut forged = world.clone();
     forged.credits[2] -= 91;
+    forge_orders(&mut forged, blue, u32::from(QUEUE_LIMIT) + 1, 0);
     reject(&forged, &forged.snapshot());
     // Same total number of forfeited orders, but Red lost no factory.
     world.tick = 4;

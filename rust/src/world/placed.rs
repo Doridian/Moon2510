@@ -15,10 +15,32 @@ pub(crate) struct PlacedProduct {
     pub repair: u16,
 }
 
+// Retain the original producer and net purchases after destruction.
+// A lost factory forfeits its queue, including work already performed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) struct FactoryOrders {
+    pub owner: Player,
+    pub paid: u32,
+    pub launched: u32,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) struct PlacedProducts {
+    pub orders: BTreeMap<UnitId, FactoryOrders>,
     pub opening: u32,
     pub by_slot: BTreeMap<u8, PlacedProduct>,
+}
+
+impl PlacedProducts {
+    pub(super) fn same_opening(&self, other: &Self) -> bool {
+        self.opening == other.opening
+            && self.by_slot == other.by_slot
+            && self
+                .orders
+                .iter()
+                .map(|(id, o)| (id, o.owner))
+                .eq(other.orders.iter().map(|(id, o)| (id, o.owner)))
+    }
 }
 
 impl PlacedProduct {
@@ -112,6 +134,20 @@ impl World {
         }
         self.placed_products = Some(Box::new(PlacedProducts {
             opening: self.last_id,
+            orders: self
+                .units()
+                .filter(|u| u.is_factory())
+                .map(|u| {
+                    (
+                        u.id,
+                        FactoryOrders {
+                            owner: u.player,
+                            paid: 0,
+                            launched: 0,
+                        },
+                    )
+                })
+                .collect(),
             by_slot,
         }));
         if self.validate_placed_products().is_err() {
@@ -140,8 +176,22 @@ impl World {
         {
             return Err(Error::InvalidSnapshot);
         }
-        // Missing factories still need distinct IDs in the opening roster.
-        let mut missing: BTreeSet<_> = table.by_slot.keys().copied().collect();
+        let mut owners = 0u16;
+        for (&id, record) in &table.orders {
+            let owner = record.owner;
+            if id.get() > table.opening
+                || !table.by_slot.contains_key(&owner.0)
+                || self
+                    .unit(id)
+                    .map_or(self.tick == 0, |u| !u.is_factory() || u.player != owner)
+            {
+                return Err(Error::InvalidSnapshot);
+            }
+            owners |= owner.bit().map_err(|_| Error::InvalidSnapshot)?;
+        }
+        if owners.count_ones() as usize != table.by_slot.len() {
+            return Err(Error::InvalidSnapshot);
+        }
         for (&slot, &profile) in &table.by_slot {
             if Player(slot)
                 .bit()
@@ -151,21 +201,25 @@ impl World {
                 return Err(Error::InvalidSnapshot);
             }
         }
-        let mut survivors = 0;
+        let mut occupied = table.orders.len();
+        let mut unaccounted = self.participants & !owners;
         // On the earliest possible launch tick the factory must still be
         // alive. Producers launch once in ID order after movement and combat.
         // Consume possible parents in order so one cannot explain two exits.
         let mut factories = self.units().filter(|u| u.is_factory());
         for unit in self.units() {
             if unit.id.get() <= table.opening {
-                survivors += 1;
                 if unit.is_factory() {
-                    if !table.by_slot.get(&unit.player.0).is_some_and(|p| {
-                        crate::parameters::valid_factory_shape(p.side, unit.footprint())
-                    }) {
+                    if !table.orders.contains_key(&unit.id)
+                        || !table.by_slot.get(&unit.player.0).is_some_and(|p| {
+                            crate::parameters::valid_factory_shape(p.side, unit.footprint())
+                        })
+                    {
                         return Err(Error::InvalidSnapshot);
                     }
-                    missing.remove(&unit.player.0);
+                } else {
+                    occupied += 1;
+                    unaccounted &= !(1 << unit.player.0);
                 }
             } else {
                 let design = self
@@ -183,6 +237,7 @@ impl World {
                             || !self.standable(unit.pos)
                             || !factories.any(|f| {
                                 f.player == unit.player
+                                    && table.orders.get(&f.id).is_some_and(|o| o.launched != 0)
                                     && production::exits(f.footprint(), f.pos)
                                         .any(|p| p == unit.pos)
                             })
@@ -196,7 +251,7 @@ impl World {
                 }
             }
         }
-        if table.opening - survivors < missing.len() as u32 {
+        if occupied + unaccounted.count_ones() as usize > table.opening as usize {
             return Err(Error::InvalidSnapshot);
         }
         Ok(())

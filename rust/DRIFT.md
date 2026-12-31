@@ -2,13 +2,22 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 146. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 147. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Production checks at rules 147
+
+Older Rust saves inferred factory launches from the owner's total
+spending. Two factories could appear to share work time. Each opening
+factory now retains its own counts. A refund clears one payment.
+Destruction forfeits outstanding payments, and a destroyed factory
+cannot launch on its final tick. This changes the save and replay
+checks without changing prices or production timing.
 
 ## LC repairs and scenery at rules 146
 

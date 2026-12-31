@@ -1,7 +1,7 @@
 //! Immutable products on public placement maps. The opening ID separates
 //! deployed units from later purchases, including vehicles lost in combat.
 use super::{Error, QUEUE_LIMIT, Reader, World, write_product};
-use crate::world::{PlacedProduct, PlacedProducts};
+use crate::world::{PlacedProduct, PlacedProducts, Player, placed::FactoryOrders};
 use std::collections::BTreeMap;
 
 impl PlacedProducts {
@@ -51,77 +51,95 @@ impl PlacedProducts {
             };
             by_slot.insert(slot, entry);
         }
-        Ok(Self { opening, by_slot })
-    }
-
-    // Only launches create IDs after deployment. Orders paid for but
-    // neither launched nor queued can only belong to destroyed factories.
-    pub(super) fn validate_orders(&self, world: &World, paid: [u32; 16]) -> Result<(), Error> {
-        let mut lost = self.opening;
-        let mut missing_players = world.participants;
-        let mut survivors = [0u64; 16];
-        let mut factories = [false; 16];
-        let mut capacity = [0u64; 16];
-        for unit in world.units() {
-            let slot = usize::from(unit.player.0);
-            if unit.id.get() > self.opening {
-                survivors[slot] += 1;
-                continue;
-            }
-            lost -= 1;
-            missing_players &= !(1 << slot);
-            if let Some((queued, remaining)) = unit.production() {
-                let ticks = world.vehicle_ticks(unit.id);
-                // validate_construction checked each head against the clock.
-                // Even a blocked exit has consumed its full build time.
-                let progress = if queued == 0 { 0 } else { ticks - remaining };
-                let completed = (world.tick - u64::from(progress)) / u64::from(ticks);
-                capacity[slot] = capacity[slot].saturating_add(completed);
-                factories[slot] = true;
-            }
+        let size = u32::from_le_bytes(input.take()?);
+        if size < u32::from(count) || size > opening || size as usize > world.land.points().len() {
+            return Err(Error::InvalidSnapshot);
         }
-        let launches = u64::from(world.last_id - self.opening);
-        let total: u64 = paid.into_iter().map(u64::from).sum();
-        let forfeited = total.checked_sub(launches).ok_or(Error::InvalidSnapshot)?;
-        let limit = u64::from(QUEUE_LIMIT);
-        let mut missing = 0u64;
-        let mut possible_launches = 0u64;
-        let mut possible_forfeits = 0u64;
-        let mut fastest = 0u64;
-        for (&slot, entry) in &self.by_slot {
-            let i = usize::from(slot);
-            missing_players &= !(1 << i);
-            let orders = u64::from(paid[i]);
-            // Destruction precedes launches on each tick. A lost factory
-            // could also have taken a full queue with it.
-            let prior = world.tick.saturating_sub(1) / u64::from(entry.product.ticks);
-            let extra = orders.saturating_sub(capacity[i]);
-            let live_extra = survivors[i].saturating_sub(capacity[i]);
-            if survivors[i] > orders || live_extra > 0 && prior == 0 {
+        let mut orders = BTreeMap::new();
+        for _ in 0..size {
+            let id = input.id()?;
+            let [owner] = input.take()?;
+            if id.get() > opening
+                || !by_slot.contains_key(&owner)
+                || orders.last_key_value().is_some_and(|(&prev, _)| prev >= id)
+            {
                 return Err(Error::InvalidSnapshot);
             }
-            // A factory required to explain one owner's purchases cannot
-            // cover another owner's missing queue.
-            let required = u64::from(!factories[i])
-                .max(extra.div_ceil(prior.saturating_add(limit)))
-                .max(live_extra.div_ceil(prior.max(1)));
-            missing += required;
-            possible_forfeits += (orders - survivors[i]).min(required * limit);
-            possible_launches +=
-                orders.min(capacity[i].saturating_add(required.saturating_mul(prior)));
-            fastest = fastest.max(prior);
+            orders.insert(
+                id,
+                FactoryOrders {
+                    owner: Player(owner),
+                    paid: u32::from_le_bytes(input.take()?),
+                    launched: u32::from_le_bytes(input.take()?),
+                },
+            );
         }
-        // The identities of any other opening casualties are unknown.
-        // Allow each the fastest build time and a full outstanding queue.
-        // An eliminated player without a production profile accounts
-        // for at least one loss that could never have been a factory.
-        let spare = u64::from(lost)
-            .checked_sub(missing + u64::from(missing_players.count_ones()))
-            .ok_or(Error::InvalidSnapshot)?;
-        if forfeited > possible_forfeits + spare * limit
-            || launches > possible_launches.saturating_add(spare.saturating_mul(fastest))
-        {
+        Ok(Self {
+            opening,
+            by_slot,
+            orders,
+        })
+    }
+
+    pub(super) fn write_orders(&self, bytes: &mut Vec<u8>) {
+        bytes.extend((self.orders.len() as u32).to_le_bytes());
+        for (&id, orders) in &self.orders {
+            bytes.extend(id.get().to_le_bytes());
+            bytes.push(orders.owner.0);
+            bytes.extend(orders.paid.to_le_bytes());
+            bytes.extend(orders.launched.to_le_bytes());
+        }
+    }
+
+    // Verify each production clock independently. Neither idle factories
+    // nor unrelated casualties can account for purchases at another site.
+    pub(super) fn validate_orders(&self, world: &World, mut spent: [u32; 16]) -> Result<(), Error> {
+        let mut launched = [0u32; 16];
+        let mut issued = world.last_id - self.opening;
+        for (&id, record) in &self.orders {
+            let slot = usize::from(record.owner.0);
+            let product = self.by_slot[&record.owner.0].product;
+            let outstanding = record
+                .paid
+                .checked_sub(record.launched)
+                .ok_or(Error::InvalidSnapshot)?;
+            if outstanding > u32::from(QUEUE_LIMIT) {
+                return Err(Error::InvalidSnapshot);
+            }
+            let mut work = u64::from(product.ticks) * u64::from(record.launched);
+            if let Some(site) = world.unit(id) {
+                let (queued, remaining) = site.production().ok_or(Error::InvalidSnapshot)?;
+                if outstanding != u32::from(queued) || remaining > product.ticks {
+                    return Err(Error::InvalidSnapshot);
+                }
+                if queued != 0 {
+                    work += u64::from(product.ticks - remaining);
+                }
+            } else {
+                // Combat removes a lost producer before the launch phase.
+                work += 1;
+            }
+            if work > world.tick {
+                return Err(Error::InvalidSnapshot);
+            }
+            let charge = product
+                .price
+                .checked_mul(record.paid)
+                .ok_or(Error::InvalidSnapshot)?;
+            spent[slot] = spent[slot]
+                .checked_sub(charge)
+                .ok_or(Error::InvalidSnapshot)?;
+            issued = issued
+                .checked_sub(record.launched)
+                .ok_or(Error::InvalidSnapshot)?;
+            launched[slot] += record.launched;
+        }
+        if issued != 0 || spent != [0; 16] {
             return Err(Error::InvalidSnapshot);
+        }
+        for unit in world.units().filter(|unit| unit.id.get() > self.opening) {
+            let count = &mut launched[usize::from(unit.player.0)];
+            *count = count.checked_sub(1).ok_or(Error::InvalidSnapshot)?;
         }
         Ok(())
     }

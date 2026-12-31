@@ -170,7 +170,11 @@ impl World {
     pub(crate) fn matches_skirmish_placements(&self, opening: &World) -> bool {
         if self.tunnels_enabled()
             || self.participants != opening.participants
-            || self.placed_products != opening.placed_products
+            || match (&self.placed_products, &opening.placed_products) {
+                (Some(current), Some(initial)) => !current.same_opening(initial),
+                (None, None) => false,
+                _ => true,
+            }
             || self.last_id < opening.last_id
             || !self.matches_placements(opening, None)
         {

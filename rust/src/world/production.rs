@@ -365,6 +365,14 @@ impl World {
             }
             ledger.paid = paid;
         }
+        if let Some(products) = &mut self.placed_products {
+            let orders = products.orders.get_mut(&id).ok_or(Error::InvalidSnapshot)?;
+            orders.paid = orders
+                .paid
+                .checked_sub(1)
+                .filter(|&n| n >= orders.launched)
+                .ok_or(Error::InvalidSnapshot)?;
+        }
         q.queued = queued;
         if queued == 0 {
             q.remaining = 0;
@@ -430,7 +438,11 @@ impl World {
             q.remaining = ticks;
         }
         q.queued += 1;
-        if courier {
+        if let Some(products) = &mut self.placed_products {
+            // Every queued order reserves an ID, so the issued ID limit
+            // bounds this count even after a long repeat-production run.
+            products.orders.get_mut(&id).expect("placed factory").paid += 1;
+        } else if courier {
             self.record_courier_order(id);
         } else if kind == Building::Harbor {
             self.fleet.as_mut().expect("UCS7 harbor").orders.paid += 1;
@@ -545,7 +557,13 @@ impl World {
                             self.ed10_equip(vehicle);
                         }
                     }
-                    if courier {
+                    if let Some(products) = &mut self.placed_products {
+                        products
+                            .orders
+                            .get_mut(&id)
+                            .expect("placed factory")
+                            .launched += 1;
+                    } else if courier {
                         self.record_courier_launch(id, vehicle);
                     } else if kind == Building::Harbor {
                         self.fleet.as_mut().expect("UCS7 harbor").orders.launched += 1;
