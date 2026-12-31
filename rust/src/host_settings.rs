@@ -175,6 +175,9 @@ pub(super) fn apply(opts: &mut Options, settings: &HostSettings) -> Result<()> {
     }
     opts.builders = matches!(settings.map, SkirmishMap::Basin | SkirmishMap::Builders);
     opts.players = Some(settings.count);
+    // Setup previews the new roster locally before adopting the host's
+    // network seats. Keep the local controller only if it still exists.
+    opts.host_slot = opts.host_slot.filter(|&slot| slot < settings.count);
     opts.teams.clone_from(&settings.teams);
     opts.seed = Some(settings.seed);
     opts.fog = settings.fog;

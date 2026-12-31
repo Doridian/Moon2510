@@ -79,6 +79,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Smaller multiplayer rosters at rules 153
+
+[Fetching a host](src/host_settings.rs) clears the local preview seat
+if it falls outside the new player count. Previously a stale P3 could
+block a two-player fetch before the guest form saw the available seats.
+Ten local loopback tests passed, including a P3 reset and a retained P1,
+joining each host and comparing the opening saves.
+
 ### Reviewing recent combat at rules 153
 
 F3 still selects the minimap pulse. Shift+F3 steps through up to three

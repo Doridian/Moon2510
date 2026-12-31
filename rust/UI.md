@@ -55,6 +55,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   covers a changed seat. Two hidden desktop windows completed a fetch,
   join, turn and return on both macOS and Linux using `menu --check-network`.
   Verify join and retry on separate machines, including Windows.
+- [x] **Join a smaller game.** Start with local P3, fetch a two-seat
+  host, check the free seat and join. A still-valid local preference
+  must survive fetching a different host.
 - [x] **Separate bots from guest arrivals.** Verify host counts and
   fetched roles alongside a manual join with unknown guest roles.
 - [x] **Copy a waiting host's invite.** Test the listener address with

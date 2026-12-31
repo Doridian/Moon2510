@@ -283,6 +283,62 @@ fn isolated_guest_can_fetch_a_playable_roster_before_joining() -> Result<()> {
 }
 
 #[test]
+fn fetching_smaller_roster_drops_only_an_absent_local_seat() -> Result<()> {
+    use KeyCode::*;
+    let opening = skirmish::start(Land::arena(), None, 123)?
+        .with_fog()?
+        .save();
+    for (local, retained, host_slot) in [(3, None, 1), (1, Some(1), 0)] {
+        let args = format!(
+            "127.0.0.1:0 --window --arena --players 2 --host-slot {host_slot} --seed 123 --fog"
+        );
+        let mut host = Waiting::new(parse(
+            "host".into(),
+            args.split_whitespace().map(String::from),
+        )?);
+        let guest_slot = 1 - host_slot;
+        let address = until(|| {
+            assert!(host.advance().unwrap().is_none());
+            let status = host.status();
+            (status.open.as_deref() == Some(&[guest_slot])).then_some(status.address)
+        });
+        let mut menu = Setup::new(parse(
+            "skirmish".into(),
+            "--arena --players 4".split_whitespace().map(String::from),
+        )?)?;
+        menu.set_seat(Some(local))?;
+        let mut menu = join_form(menu, &address)?;
+        press(&mut menu, KeyF);
+        until(|| (!menu.poll_fetch()).then_some(()));
+        assert!(menu.error.is_none(), "{:?}", menu.error);
+        assert_eq!(menu.preview_save(), opening);
+        assert_eq!(
+            (menu.opts.players, menu.opts.host_slot),
+            (Some(2), retained)
+        );
+        let opts = menu.network.as_ref().unwrap().options(&menu.opts)?;
+        assert_eq!(
+            (opts.host_slot, opts.slot),
+            (Some(host_slot), Some(guest_slot))
+        );
+        assert!(menu.waiting.is_none());
+        assert_eq!(host.status().open.as_deref(), Some(&[guest_slot][..]));
+
+        press(&mut menu, Enter);
+        let mut guest = menu.into_waiting().expect("Enter starts admission");
+        let joined = until(|| guest.advance().unwrap()).state;
+        let hosted = until(|| host.advance().unwrap()).state;
+        assert_eq!(
+            (hosted.player, joined.player),
+            (Player(host_slot), Player(guest_slot))
+        );
+        assert_eq!(hosted.game.save(), opening);
+        assert_eq!(joined.game.save(), opening);
+    }
+    Ok(())
+}
+
+#[test]
 fn fetching_an_arena_from_builder_setup_leaves_the_last_slot_open_until_enter() -> Result<()> {
     use KeyCode::*;
     let args = "127.0.0.1:0 --window --arena --seed 123 --teams 3,4,3,4 --bots 1,2 --host-slot 3 --turns 42 --fog";
