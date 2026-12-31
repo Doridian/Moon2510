@@ -79,6 +79,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Reviewing recent combat at rules 153
+
+F3 still selects the minimap pulse. Shift+F3 steps through up to three
+distinct [visible locations](src/display/facing.rs). The tests exercise
+four battles with an idle opponent, duplicate alerts, sight loss,
+wraparound and preservation of queued commands. Replay reconstruction
+uses the same observations. No events were added to the simulation.
+
 ### Perspective factory clicks at rules 153
 
 The [sprite hit test](src/display/scene/actor_hit.rs) covers the painted

@@ -46,13 +46,7 @@ impl App {
 
     pub(super) fn show_rally(&mut self, rally: Rally) {
         if let Some(at) = rally.target {
-            self.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
-            self.camera.following = None;
-            self.camera.subject = None;
-            self.drag_start = None;
-            self.panning_map = false;
-            self.grab = None;
-            self.clicks = Default::default();
+            self.center_view([f32::from(at.x) + 0.5, f32::from(at.y) + 0.5]);
         } else {
             self.notice = rally.blocked().map(str::to_owned);
         }

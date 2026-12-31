@@ -43,14 +43,18 @@ impl App {
         // of irregular buildings rather than an unoccupied anchor tile.
         let [x, y] = super::symbol(unit).0;
         let [dx, dy] = self.headings.offset(unit.id(), self.phase);
-        self.camera.focus = [x + dx, y + dy];
+        self.center_view([x + dx, y + dy]);
+        Ok(())
+    }
+
+    pub(in crate::display) fn center_view(&mut self, focus: [f32; 2]) {
+        self.camera.focus = focus;
         self.camera.following = None;
         self.camera.subject = None;
         self.drag_start = None;
         self.panning_map = false;
         self.grab = None;
         self.clicks = Default::default();
-        Ok(())
     }
 
     pub(in crate::display) fn camera_view(&mut self, right: bool) {
@@ -102,13 +106,25 @@ impl App {
         self.drag_start = None;
         self.panning_map = false;
         if key == super::KeyCode::F3 {
-            let (at, _) = self
-                .headings
-                .combat(world, state.player, self.camera.layer)
-                .ok_or("No recent visible shots")?;
-            self.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
-            self.camera.following = None;
-            self.camera.subject = None;
+            let focus = {
+                let mut alerts = self
+                    .headings
+                    .combat_history(world, state.player, self.camera.layer)
+                    .map(|(at, _)| [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5]);
+                let latest = alerts.next().ok_or("No recent visible shots")?;
+                // F3 always returns to the minimap pulse. Shift steps back
+                // from the centered tile, wrapping to the newest location.
+                let mut focus = latest;
+                if self.shift {
+                    let current = self.board_focus(world);
+                    let mut all = std::iter::once(latest).chain(alerts);
+                    if all.any(|at| at == current) {
+                        focus = all.next().unwrap_or(latest);
+                    }
+                }
+                focus
+            };
+            self.center_view(focus);
             return Ok(());
         }
         let active = self.camera.following.and(self.camera.subject);
@@ -550,6 +566,59 @@ mod tests {
         assert_eq!(app.camera.following, None);
         assert_eq!(app.inputs, before);
         assert_eq!(app.selected, selection);
+        Ok(())
+    }
+
+    #[test]
+    fn shift_f3_visits_three_distinct_recent_alerts_without_changing_the_turn() -> crate::Result<()>
+    {
+        use moon2510::{
+            session::Session,
+            world::{Command, Player, Pos, World},
+        };
+        let mut world = World::new(Land::flat(96, 96)?, 7);
+        let mut pairs = vec![];
+        for x in [16, 32, 48, 64] {
+            let unit = world.spawn(Player(0), Pos { x, y: 48 })?;
+            let target = world.spawn(Player(1), Pos { x: x + 2, y: 48 })?;
+            pairs.push((unit, target));
+        }
+        let mut state = open().state.unwrap();
+        state.game = Session::new(world, 2)?.with_fog()?;
+        let mut app = App::new(state);
+        // Leave P1 idle so its bot cannot fire back and replace the alert.
+        use moon2510::turns::{MachineId, OrderNo, OrderSource, Turn};
+        let mut source = OrderSource::new(MachineId(0), OrderNo(0))?;
+        let mut orders = Vec::new();
+        for (unit, target) in pairs {
+            orders.push(source.issue(Command::Attack { unit, target })?);
+            let game = &mut app.state.as_mut().unwrap().game;
+            game.advance(Turn {
+                number: game.next_turn(),
+                orders: std::mem::take(&mut orders),
+            })?;
+            for frame in 0..crate::display::TICKS_PER_TURN {
+                app.show_frame(frame);
+            }
+            orders.push(source.issue(Command::Stop { unit })?);
+        }
+        app.key(KeyCode::KeyS)?;
+        let saved = app.state.as_ref().unwrap().game.save();
+        let inputs = app.inputs.clone();
+        for (shift, x) in [
+            (false, 66.5),
+            (true, 50.5),
+            (true, 34.5),
+            (true, 66.5),
+            (true, 50.5),
+            (false, 66.5),
+        ] {
+            app.shift = shift;
+            app.key(KeyCode::F3)?;
+            close(app.camera.focus, [x, 48.5]);
+        }
+        assert_eq!(app.inputs, inputs);
+        assert_eq!(app.state.as_ref().unwrap().game.save(), saved);
         Ok(())
     }
 

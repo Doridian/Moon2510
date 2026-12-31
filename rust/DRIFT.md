@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Reviewing combat at rules 153
+
+[C++](../src/gamekeys.cpp#L419) cycles the player's three recent event
+positions. Rust keeps three distinct minimap combat alerts on the
+displayed layer. F3 returns to the latest and Shift+F3 cycles older
+locations. Each expires after 60 ticks or as soon as it leaves sight.
+
 ## Picking a factory in perspective at rules 153
 
 Rust uses an upright symbol when F10 is active or a model is unavailable.

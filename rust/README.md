@@ -559,6 +559,7 @@ display effects and stay out of saves and tick checksums.
 | Tab or Shift+Tab | Toggle 8× or 64× playback in a local game or replay. Actual speed depends on simulation load. |
 | F2 in skirmishes | Follow one selected vehicle. Press again to release it or pan to take control. |
 | F3 in skirmishes | Center on the most recent visible shot marked by a coral pulse on the minimap. |
+| Shift+F3 | Step back through the last three distinct combat alerts still in sight. |
 | F1 in manual skirmishes | Open the shortcut guide. Close with F1, Escape or a click. Local games pause and stay paused. Network turns continue. |
 | F6 or Bookmarks | Pause a local game and open or close the three-slot panel. Select a slot with 1, 2 or 3. |
 | F7 or Save As | Pause a local skirmish and name the confirmed turn. Enter saves, Escape cancels. |
@@ -2661,6 +2662,9 @@ tile of a recent visible shot. The minimap alert lasts up to 60 ticks
 (three seconds at normal speed). For direct fire you must see both
 ends of the shot. A projectile impact only requires sight of the hit
 tile. The alert disappears if the impact tile leaves sight.
+Shift+F3 steps back from the centered alert through up to three distinct
+locations. It wraps to the latest alert. The history remembers one
+minimap pulse per tick and clears across a change of viewer or layer.
 
 The minimap draws the visible parts of buildings or a hollow square
 when the footprint is too small. With fog enabled, aim at a visible

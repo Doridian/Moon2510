@@ -229,7 +229,7 @@ pub(super) struct Headings {
     scorches: VecDeque<(Pos, u8)>,
     impacts: Vec<Impact>,
     direct_hits: BTreeMap<Pos, (u8, Option<Beam>)>,
-    combat: Option<(Pos, u64)>,
+    combat: VecDeque<(Pos, u64)>,
 }
 
 fn bearing(from: Pos, to: Pos) -> f32 {
@@ -335,12 +335,26 @@ impl Headings {
     // Like bursts, a marker cannot return after a gap in sight. Keep
     // the original tile even if the target moves after the shot.
     pub fn combat(&self, w: &World, player: Player, layer: Layer) -> Option<(Pos, u64)> {
-        if self.last != Some((player, w.tick(), layer)) {
-            return None;
-        }
-        let (at, tick) = self.combat?;
-        let age = w.tick().checked_sub(tick)?;
-        (age < 60 && w.visible_on(player, layer, at)).then_some((at, age))
+        self.combat_history(w, player, layer).next()
+    }
+
+    pub(super) fn combat_history<'a>(
+        &'a self,
+        w: &'a World,
+        player: Player,
+        layer: Layer,
+    ) -> impl Iterator<Item = (Pos, u64)> + 'a {
+        let current = self.last == Some((player, w.tick(), layer));
+        self.combat.iter().filter_map(move |&(at, tick)| {
+            let age = w.tick().checked_sub(tick)?;
+            (current && age < 60 && w.visible_on(player, layer, at)).then_some((at, age))
+        })
+    }
+
+    fn remember_alert(&mut self, at: Pos, tick: u64) {
+        self.combat.retain(|&(tile, _)| tile != at);
+        self.combat.truncate(2);
+        self.combat.push_front((at, tick));
     }
 
     pub fn bursts(&self) -> &[Burst] {
@@ -503,7 +517,7 @@ impl Headings {
             self.scorches.clear();
             self.impacts.clear();
             self.direct_hits.clear();
-            self.combat = None;
+            self.combat.clear();
         }
         self.trails.retain_mut(|trail| {
             trail.age += 1;
@@ -572,10 +586,13 @@ impl Headings {
         let first_hit = self.observe_direct_hits(world.visual_shots(layer), |tile| {
             world.visible_on(viewer, layer, tile)
         });
+        // Record one minimap alert per tick. Expire every location even
+        // while another battle is keeping the newest marker active.
+        self.combat.retain(|&(tile, tick)| {
+            world.tick() - tick < 60 && world.visible_on(viewer, layer, tile)
+        });
         if let Some(at) = impact.or(first_hit) {
-            self.combat = Some((at, world.tick()));
-        } else if self.combat(world, viewer, layer).is_none() {
-            self.combat = None;
+            self.remember_alert(at, world.tick());
         }
         // A spotter may have opened the whole cell just this tick. Current
         // visibility alone cannot justify drawing the previous fraction or
@@ -1727,6 +1744,14 @@ mod tests {
             );
         }
         assert_eq!(history.combat(&uninterrupted, me, Layer::Surface), None);
+        // A newer alert must not mask a sight gap at the older tile.
+        let mut multiple = h.clone();
+        multiple.remember_alert(at(11, 4), world.tick());
+        multiple.remember_alert(at(11, 4), world.tick());
+        assert_eq!(
+            multiple.combat_history(&world, me, Layer::Surface).count(),
+            2
+        );
         for x in [3, 4] {
             world.issue(
                 me,
@@ -1737,6 +1762,13 @@ mod tests {
             )?;
             world.step()?;
             h.observe(&world, me, Layer::Surface);
+            multiple.observe(&world, me, Layer::Surface);
+            assert!(
+                multiple
+                    .combat_history(&world, me, Layer::Surface)
+                    .map(|(at, _)| at)
+                    .eq([at(11, 4)])
+            );
             assert_eq!(h.combat(&world, me, Layer::Surface), None);
             assert!(h.direct_hits.is_empty());
             assert!(!h.recently_hit(target));
