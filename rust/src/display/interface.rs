@@ -197,6 +197,7 @@ enum Action {
     Key(KeyCode),
     Select(UnitId),
     SelectionPage(usize),
+    Leave,
 }
 
 fn command_area(c: &Canvas) -> [f32; 4] {
@@ -222,6 +223,12 @@ impl App {
         }
     }
 
+    // A decided recording can still be paused before its terminator,
+    // or being reviewed after verification. Keep playback accessible.
+    fn show_time_controls(&self, state: &Match) -> bool {
+        self.watching() || !self.displayed_finished(state)
+    }
+
     pub(super) fn dock_step(&self, c: &Canvas, cursor: [f32; 2]) -> bool {
         !self.dock.menu
             && self.save_dialog.is_none()
@@ -230,10 +237,9 @@ impl App {
             && !self.help_open
             && !self.bookmarks.open
             && self.grab.is_none()
-            && self
-                .state
-                .as_ref()
-                .is_some_and(|state| self.review_back > 0 || !state.finished())
+            && self.state.as_ref().is_some_and(|state| {
+                (self.show_latest() || !state.finished()) && self.show_time_controls(state)
+            })
             && inside(step_rect(c), cursor)
     }
 
@@ -255,7 +261,7 @@ impl App {
         let t = world.tick() / u64::from(super::TICKS_PER_SECOND);
         let timer = format!("{:02}:{:02}:{:02}", t / 3600, t / 60 % 60, t % 60);
         label(c, timer_rect(c), &timer, TEXT);
-        if !self.displayed_finished(state) {
+        if self.show_time_controls(state) {
             if state.peer.is_none() {
                 for (i, (speed, title)) in [
                     (Speed::Normal, "1X"),
@@ -290,13 +296,45 @@ impl App {
                 c,
                 step_rect(c),
                 cursor,
-                if self.review_back > 0 {
-                    "LATEST"
-                } else {
-                    "STEP"
-                },
+                if self.show_latest() { "LATEST" } else { "STEP" },
                 false,
             );
+        } else {
+            // Keep the same area as the time controls so a minimap or
+            // selection-panel toggle cannot hide the way back to setup.
+            let history = self.at_home_replay_end()
+                && state
+                    .playback
+                    .as_ref()
+                    .and_then(|r| r.previous(1))
+                    .is_some();
+            for (i, title, action, enabled) in [
+                (0., "REVIEW", Action::Key(KeyCode::Comma), history),
+                (
+                    1.,
+                    "REPORT",
+                    Action::Key(KeyCode::F4),
+                    self.results_hidden && self.results().is_some(),
+                ),
+                (
+                    2.,
+                    "LEAVE",
+                    Action::Leave,
+                    self.dock.leave == Leave::Playing,
+                ),
+            ] {
+                if enabled
+                    && button(
+                        c,
+                        [c.w - 360. + i * 120., y, 116., 28.],
+                        cursor,
+                        title,
+                        false,
+                    )
+                {
+                    hit = Some(action);
+                }
+            }
         }
         hit
     }
@@ -507,6 +545,7 @@ impl App {
             self.panels(c, state, cursor, None)
         };
         match hit {
+            Some(Action::Leave) => self.ask_leave(),
             Some(Action::Menu) => {
                 self.dock.menu = true;
                 self.dock.resume = self.running && state.peer.is_none();

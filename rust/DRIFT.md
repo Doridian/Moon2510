@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Review after playback at rules 153
+
+Rust Home keeps the [replay window](src/display/review.rs) open after
+checking the terminator and rejecting trailing bytes. The viewer can
+revisit retained turns while the confirmed session stays fixed. This
+is a Rust replay feature. A turn limit, a separate file scan or an
+unverified final frame cannot unlock a Home report. Direct playback
+still exits when finished. No recording format or simulation change.
+
 ## Skirmish vehicle filters and cancellation at rules 153
 
 Rust maps the [visible selection commands](../src/gamekeys.cpp#L1081)

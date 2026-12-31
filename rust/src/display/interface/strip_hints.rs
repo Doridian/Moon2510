@@ -52,13 +52,16 @@ impl App {
             Some(Action::Speed(Speed::Normal)) => "Use normal game speed.",
             Some(Action::Speed(Speed::Fast)) => "Use 8 times normal game speed.",
             Some(Action::Speed(Speed::Turbo)) => "Use 64 times normal game speed.",
+            Some(Action::Key(KeyCode::Comma)) => "Review the previous verified tick.",
+            Some(Action::Key(KeyCode::F4)) => "F4   Show final standings.",
+            Some(Action::Leave) => "Escape   Confirm leaving this match.",
             Some(Action::Key(KeyCode::Enter)) if self.running => "Enter   Pause automatic turns.",
             Some(Action::Key(KeyCode::Enter)) => "Enter   Run turns automatically.",
             None if inside(timer_rect(c), cursor) => {
                 "Elapsed game time in hours, minutes and seconds."
             }
-            None if inside(step_rect(c), cursor) && !self.displayed_finished(state) => {
-                if self.review_back > 0 {
+            None if inside(step_rect(c), cursor) && self.show_time_controls(state) => {
+                if self.show_latest() {
                     "Space   Return to the latest verified tick."
                 } else {
                     "Space   Advance one turn and pause."

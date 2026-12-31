@@ -45,6 +45,26 @@ fn last_frame(game: &Session) -> usize {
 }
 
 impl App {
+    // The reader has consumed its final block. Only the home menu keeps
+    // this window open. History navigation must never read another block.
+    pub(super) fn at_home_replay_end(&self) -> bool {
+        self.frame_index == TICKS_PER_TURN
+            && self.review_back == 0
+            && self.state.as_ref().is_some_and(|s| {
+                self.can_return_to_menu(s)
+                    && s.playback.as_ref().is_some_and(|r| r.at_verified_end())
+            })
+    }
+
+    pub(super) fn show_latest(&self) -> bool {
+        self.review_back != 0
+            || (self.frame_index < TICKS_PER_TURN
+                && self
+                    .state
+                    .as_ref()
+                    .is_some_and(|s| s.playback.as_ref().is_some_and(|r| r.at_verified_end())))
+    }
+
     pub(super) fn review_game<'a>(&self, state: &'a Match) -> &'a Session {
         if self.review_back == 0 {
             return &state.game;
@@ -102,6 +122,16 @@ impl App {
             self.headings.settle();
             return;
         }
+        // At EOF the settled frame and the last captured tick are
+        // identical. Return to the settled HUD, including report access.
+        let frame = if back == 0
+            && frame == LAST
+            && state.playback.as_ref().is_some_and(|r| r.at_verified_end())
+        {
+            TICKS_PER_TURN
+        } else {
+            frame
+        };
         self.review_back = back;
         self.drag_start = None;
         self.panning_map = false;

@@ -79,6 +79,17 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Review after playback at rules 153
+
+The [replay reader](src/replay.rs) now distinguishes a consumed,
+validated terminator from a turn limit or a successful lookahead scan.
+Only a settled Home replay with a verified end can offer final results.
+The dock lets the viewer revisit retained frames, return to Latest,
+reopen a report or leave. The live session stays at the last checkpoint.
+Check [review navigation](src/display/review.rs) and the home_replay
+tests before changing the frame cursor. Nineteen targeted client tests,
+eleven replay library tests and strict client Clippy passed locally.
+
 ### Selection filters and queue refunds at rules 153
 
 Ctrl+A, G, F, M or C selects visible vehicles by role. Ctrl+Home

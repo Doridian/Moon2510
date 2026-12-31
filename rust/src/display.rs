@@ -373,7 +373,10 @@ impl App {
             || self.options.is_some()
             || self.bookmarks.open
             || self.review_back != 0
-            || state.playback.is_some() && (state.remaining != 0 || !self.can_return_to_menu(state))
+            || state
+                .playback
+                .as_ref()
+                .is_some_and(|r| !r.at_verified_end() || !self.can_return_to_menu(state))
             || state.game.objective() != crate::Objective::None
         {
             return None;
@@ -1206,6 +1209,15 @@ impl App {
         if matches!(key, KeyCode::F2 | KeyCode::F3) {
             return self.camera_shortcut(key);
         }
+        if self.at_home_replay_end() && matches!(key, KeyCode::Comma | KeyCode::PageUp) {
+            self.replay_hud_hidden = false;
+            if key == KeyCode::PageUp {
+                self.inspect_turn(false);
+            } else {
+                self.inspect_tick(false);
+            }
+            return Ok(());
+        }
         if self.watching() {
             match key {
                 KeyCode::KeyH => {
@@ -1443,7 +1455,7 @@ impl App {
     }
 
     fn step_once(&mut self) -> Result<()> {
-        if self.review_back != 0 {
+        if self.show_latest() {
             self.review_frame(0, TICKS_PER_TURN - 1);
             return Ok(());
         }
@@ -3761,6 +3773,49 @@ mod tests {
     }
 
     #[test]
+    fn home_replay_review_reuses_verified_frames_and_returns_to_the_final_dock() -> Result<()> {
+        watch_test::replay("home-review", |mut app, saves| {
+            app.dock.leave = interface::Leave::Playing;
+            app.set_speed(Speed::Turbo);
+            app.present(app.next + Duration::from_secs(1))?;
+            assert!(app.at_home_replay_end());
+            let tick = |app: &App| app.visible_world(app.state.as_ref().unwrap()).tick();
+            let mut c = Canvas::new(1200, 740);
+            c.dock = Some(app.dock);
+            app.replay_hud_hidden = true;
+            assert!(app.dock_click(&mut c, [900., 724.], MouseButton::Left)?);
+            assert!(app.watching() && !app.replay_clean());
+            assert_eq!(tick(&app), 14);
+            assert!(app.dock_step(&c, [1150., 724.]));
+            app.step_once()?;
+            assert!(app.at_home_replay_end());
+            assert_eq!(tick(&app), 15);
+            assert!(!app.dock_step(&c, [1150., 724.]));
+            app.key(KeyCode::PageUp)?;
+            assert_eq!(tick(&app), 10);
+            app.key(KeyCode::PageDown)?;
+            assert!(app.at_home_replay_end());
+            app.key(KeyCode::Comma)?;
+            app.key(KeyCode::Period)?;
+            assert!(app.at_home_replay_end());
+            assert!(app.dock_click(&mut c, [1150., 724.], MouseButton::Left)?);
+            assert_eq!(app.dock.leave, interface::Leave::Confirm);
+            app.leave_key(KeyCode::Escape);
+            assert!(app.at_home_replay_end());
+            assert!(!app.running && !app.viewing_results());
+            assert_eq!(
+                &app.state.as_ref().unwrap().game.save(),
+                saves.last().unwrap()
+            );
+            app.dock.leave = interface::Leave::Disabled;
+            app.key(KeyCode::PageUp)?;
+            assert_eq!(tick(&app), 15);
+            assert!(app.next_poll(app.next).is_none());
+            Ok(())
+        })
+    }
+
+    #[test]
     fn home_replay_displays_final_standings_only_after_verifying_eof() -> Result<()> {
         use moon2510::replay::{Recorder, Replay};
         use std::fs::{self, File};
@@ -3784,12 +3839,18 @@ mod tests {
         let mut app = App::new(state);
         app.dock.leave = interface::Leave::Playing;
         assert!(!app.viewing_results());
+        assert!(app.dock_step(&Canvas::new(1200, 740), [1150., 724.]));
+        app.state.as_mut().unwrap().remaining = 0;
+        assert!(!app.viewing_results() && !app.at_home_replay_end());
+        app.state.as_mut().unwrap().remaining = u32::MAX;
         app.present(app.next)?;
         fs::remove_file(path)?;
         assert!(app.viewing_results());
         app.key(KeyCode::F4)?;
         assert!(!app.viewing_results());
-        app.key(KeyCode::F4)?;
+        let mut dock = Canvas::new(1200, 740);
+        dock.dock = Some(app.dock);
+        app.dock_click(&mut dock, [1020., 724.], MouseButton::Left)?;
         assert!(app.viewing_results());
         app.dock.leave = interface::Leave::Disabled;
         assert!(!app.viewing_results());

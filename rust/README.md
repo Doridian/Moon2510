@@ -2453,8 +2453,12 @@ buildings, queued vehicles and credits. Select **Forces** or **Economy**
 to compare bars and exact counts. Tab, Shift+Tab and the left and right
 arrows cycle pages. Click outside the tabs to view the battlefield.
 **F4** toggles the report. A replay launched from Home waits for the
-verified end before showing results. A direct replay still closes
-automatically at the end. Completed matches also print results to
+verified end before showing results. Dismiss the report to see the final dock.
+With history available, choose **Review** or press **comma** to go
+back one tick. **Page Up** goes back one turn. **Latest** or **Space**
+returns to the end without reading the file again. Choose **Report**
+to reopen standings or **Leave** to return to Home after confirmation.
+A direct replay still closes automatically at the end. Completed matches also print results to
 standard error so `--trace` stays machine-readable.
 
 Ore is the income you earned. Net gifts are credits received minus

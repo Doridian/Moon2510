@@ -97,6 +97,7 @@ pub fn header(mut reader: impl Read) -> io::Result<SaveHeader> {
 /// expected tick hashes, including the turn in which the game ended.
 pub struct Replay<R> {
     reader: Option<R>,
+    verified_end: bool,
     checkpoint: Vec<u8>,
     history: Option<VecDeque<Session>>,
 }
@@ -109,10 +110,18 @@ impl<R: Read> Replay<R> {
             session,
             Self {
                 reader: Some(reader),
+                verified_end: false,
                 checkpoint,
                 history: None,
             },
         ))
+    }
+
+    /// True only when playback consumed a valid terminator and found no
+    /// trailing bytes. A stopped reader or a successful lookahead alone
+    /// does not establish that playback reached the end.
+    pub fn at_verified_end(&self) -> bool {
+        self.verified_end
     }
 
     /// Keep up to eight preceding checkpoints, including any captured frames.
@@ -200,6 +209,7 @@ impl<R: Read> Replay<R> {
             if reader.read(&mut [0])? != 0 {
                 return Err(invalid("trailing data after recording"));
             }
+            self.verified_end = true;
             return Ok(None);
         }
         // A bad frame never replaces the last verified state.
@@ -244,6 +254,7 @@ impl<R: Read + Seek> Replay<R> {
         let start = reader.stream_position()?;
         let scan = Replay {
             reader: Some(&mut reader),
+            verified_end: false,
             checkpoint: self.checkpoint.clone(),
             history: None,
         };
@@ -404,9 +415,31 @@ mod tests {
             assert_eq!(replay.verified_end_tick(&game)?, 3 * step);
             assert_eq!(&game.save(), checkpoint);
             assert_eq!(game.frame(0).tick(), frame);
+            assert!(!replay.at_verified_end());
             assert_eq!(replay.advance(&mut game)?.is_some(), turn < 2);
+            assert_eq!(replay.at_verified_end(), turn == 2);
         }
         assert!(replay.verified_end_tick(&game).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_terminators_never_enable_end_of_replay_review() -> io::Result<()> {
+        let (original, _) = recorded_segment()?;
+        for trailing in [false, true] {
+            let mut bytes = original.clone();
+            if trailing {
+                bytes.push(1);
+            } else {
+                bytes.pop();
+            }
+            let (mut game, mut replay) = Replay::open(Land::arena(), Cursor::new(bytes))?;
+            for _ in 0..2 {
+                assert!(replay.advance(&mut game)?.is_some());
+            }
+            assert!(replay.advance(&mut game).is_err());
+            assert!(!replay.at_verified_end());
+        }
         Ok(())
     }
 
