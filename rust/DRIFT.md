@@ -10,6 +10,23 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Front end at rules 153
+
+The new `menu WDFILES` command opens the [game menu](README.md#game-menu).
+The Rust profile file stores local names and preferences only. It has
+eight slots, limited characters, and its own format. It does not import
+C++ profiles or send names across the network. The current directory
+supplies Rust saves, recordings and recovery files. Changing the name of
+an F8 save can lose the controller hint. The saved world is unaffected.
+
+Main menu and setup frames use the installed interface textures. Text
+uses fontdue and local Arial Bold or Liberation Sans Bold where available.
+Differences from the C++ windows include font hinting, keyboard assignments,
+panel sizes, mission selection, network invites and settings. The campaign
+picker retains the previous presentation. Local matches opened from the
+menu return to setup on confirmation. Network clients and direct launches
+keep their earlier exit path.
+
 ## Installed interface at rules 153
 
 The [C++ panel code](../src/panels.cpp) and [game interface](../src/gameinterface.cpp)
@@ -17,8 +34,8 @@ place the minimap and selection controls above the bottom strip. Rust now
 uses this layout for manual installed skirmishes. Local faction dialog
 frames and the compass come from the installation. The command grid still
 uses text, fixed logical sizes and Rust shortcuts. Group details show the
-first 24 owned units on the active layer. Production pages, model portraits,
-profiles, front-end transitions and system fonts remain open. The offline
+first 24 owned units on the active layer. Production pages, model portraits
+and control icons remain open. The offline
 menu restores the prior running state on dismissal. Online it leaves the
 turn clock alone. See [UI.md](UI.md) for checks and scope.
 

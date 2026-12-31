@@ -5,7 +5,7 @@ mod browser;
 mod capture;
 mod effects;
 mod export;
-pub(super) use browser::browse;
+pub(super) use browser::{browse, home_menu};
 mod facing;
 mod gpu;
 mod groups;
@@ -145,6 +145,8 @@ struct Vertex {
     uv: [f32; 2],
 }
 struct Canvas {
+    from_home: bool,
+    menu_cursor: Option<[f32; 2]>,
     dock: Option<interface::Dock>,
     interface: Option<Arc<interface::Interface>>,
     no_hud: bool,
@@ -1033,6 +1035,10 @@ impl App {
                 return Ok(());
             }
             self.close_menu();
+            if key == KeyCode::End {
+                self.ask_leave();
+                return Ok(());
+            }
             if key == KeyCode::Escape {
                 return Ok(());
             }
@@ -1793,6 +1799,40 @@ impl ApplicationHandler for App {
         if !self.accept_pointer(&event, size) {
             return;
         }
+        if self.dock.leave == interface::Leave::Confirm {
+            match &event {
+                WindowEvent::KeyboardInput {
+                    event,
+                    is_synthetic,
+                    ..
+                } => {
+                    if let Some(key) =
+                        shortcut_key(event.physical_key, event.state, event.repeat, *is_synthetic)
+                    {
+                        self.leave_key(key);
+                        window.request_redraw();
+                    }
+                    return;
+                }
+                WindowEvent::MouseInput {
+                    button: MouseButton::Left,
+                    state: ElementState::Pressed,
+                    ..
+                } => {
+                    let mut c = Canvas::new(size.width, size.height);
+                    let point = self.cursor.map(|v| v / c.scale);
+                    if let Some(key) = self.leave_dialog(&mut c, point) {
+                        self.leave_key(key);
+                    }
+                    window.request_redraw();
+                    return;
+                }
+                WindowEvent::MouseInput { .. }
+                | WindowEvent::MouseWheel { .. }
+                | WindowEvent::PinchGesture { .. } => return,
+                _ => {}
+            }
+        }
         let mut key_notice = None;
         let result = match event {
             WindowEvent::CloseRequested => {
@@ -1847,6 +1887,11 @@ impl ApplicationHandler for App {
                     && !self.bookmarks.open
                     && self.advance.is_none()
                 {
+                    if self.dock.leave == interface::Leave::Playing {
+                        self.ask_leave();
+                        window.request_redraw();
+                        return;
+                    }
                     events.exit();
                     return;
                 }

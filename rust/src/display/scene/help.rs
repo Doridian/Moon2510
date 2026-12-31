@@ -1,5 +1,6 @@
 //! Local skirmish reference. The overlay never inspects the match.
 use super::{Canvas, GOLD, INK, MUTED, PAPER};
+use crate::display::interface;
 
 const WIDTH: f32 = 1152.;
 const HEIGHT: f32 = 690.;
@@ -158,6 +159,25 @@ const REPLAY_CARDS: [Card; 3] = [
 ];
 
 fn card(c: &mut Canvas, [x, y]: [f32; 2], card: &Card) {
+    if c.interface.is_some() {
+        interface::frame(c, 35, 0, [x, y, CARD_WIDTH, CARD_HEIGHT]);
+        let head = [x + 6., y + 6., CARD_WIDTH - 12., 32.];
+        interface::frame(c, 23, 0, head);
+        interface::label(c, head, card.title, card.accent);
+        for (i, (key, text)) in card.rows.iter().enumerate() {
+            let top = y + 42. + 28. * i as f32;
+            let keys = [x + 10., top + 1., LABEL - 14., 26.];
+            interface::frame(c, 23, 0, keys);
+            interface::label(c, keys, key, card.accent);
+            interface::label(
+                c,
+                [x + LABEL, top, CARD_WIDTH - LABEL - 8., 28.],
+                text,
+                PAPER,
+            );
+        }
+        return;
+    }
     c.rect(x, y, CARD_WIDTH, CARD_HEIGHT, 0x14242e);
     c.rect(x, y, CARD_WIDTH, 36., 0x203442);
     c.rect(x, y, 4., 36., card.accent);
@@ -182,20 +202,37 @@ fn panel(c: &mut Canvas, height: f32, title: &str, subtitle: &str, cards: &[Card
     }
     let x = (c.w - WIDTH) * 0.5;
     let y = (c.h - height) * 0.5;
-    c.rect(x - 2., y - 2., WIDTH + 4., height + 4., RULE);
-    c.rect(x, y, WIDTH, height, INK);
-    c.rect(x, y, WIDTH, 3., CYAN);
-    c.text(x + 20., y + 17., title, 2.6, PAPER);
-    c.text(x + 21., y + 49., subtitle, 1.32, MUTED);
-    c.rect(x + WIDTH - 316., y + 10., 296., 36., GOLD);
-    c.text(x + WIDTH - 298., y + 23., "F1 OR CLICK TO CLOSE", 1.45, INK);
+    if c.interface.is_some() {
+        interface::frame(c, 0, 0, [x, y, WIDTH, height]);
+        let head = [x + 18., y + 10., WIDTH - 346., 36.];
+        interface::frame(c, 23, 0, head);
+        interface::heading(c, head, title, GOLD);
+        interface::button(
+            c,
+            [x + WIDTH - 316., y + 10., 296., 36.],
+            [f32::NAN; 2],
+            "F1, ESC OR CLICK TO CLOSE",
+            false,
+        );
+        interface::label(c, [x + 18., y + 47., WIDTH - 36., 28.], subtitle, PAPER);
+    } else {
+        c.rect(x - 2., y - 2., WIDTH + 4., height + 4., RULE);
+        c.rect(x, y, WIDTH, height, INK);
+        c.rect(x, y, WIDTH, 3., CYAN);
+        c.text(x + 20., y + 17., title, 2.6, PAPER);
+        c.text(x + 21., y + 49., subtitle, 1.32, MUTED);
+        c.rect(x + WIDTH - 316., y + 10., 296., 36., GOLD);
+        c.text(x + WIDTH - 298., y + 23., "F1 OR CLICK TO CLOSE", 1.45, INK);
+    }
 
     for (i, group) in cards.iter().enumerate() {
         let left = x + 18. + (i % 3) as f32 * (CARD_WIDTH + 12.);
         let top = y + 76. + (i / 3) as f32 * (CARD_HEIGHT + 14.);
         card(c, [left, top], group);
     }
-    c.rect(x + 18., y + height - 40., WIDTH - 36., 1., RULE);
+    if c.interface.is_none() {
+        c.rect(x + 18., y + height - 40., WIDTH - 36., 1., RULE);
+    }
     [x, y]
 }
 
@@ -227,13 +264,42 @@ pub(super) fn draw_replay(c: &mut Canvas) {
 }
 
 pub(super) fn draw(c: &mut Canvas, tower: bool) {
+    let subtitle = if c.interface.is_some() {
+        "MAP and PANEL toggle the dock. Shift-click a member to deselect it. Slash toggles the diagnostic HUD. F4 reopens results."
+    } else {
+        "Groups override 8 AA, 9 aircraft, 0 ships. F10 models/symbols, F11 fullscreen, F12 PNG."
+    };
     let [x, y] = panel(
         c,
         HEIGHT,
         "SKIRMISH SHORTCUTS",
-        "Groups override 8 AA, 9 aircraft, 0 ships. F10 models/symbols, F11 fullscreen, F12 PNG.",
+        subtitle,
         if tower { &TOWER_CARDS } else { &CARDS },
     );
+    if c.interface.is_some() {
+        for (i, (first, second)) in [
+            (
+                "Groups override 8 AA, 9 aircraft, 0 ships",
+                "LMB / RMB    Left / right mouse buttons",
+            ),
+            (
+                "J    Guard idle vehicles and ships",
+                "Mac    Cmd for Ctrl, Option for Alt",
+            ),
+            (
+                "; / '    Rotate map     Backslash    North up",
+                "F10 models   F11 fullscreen   F12 PNG",
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let left = x + 18. + i as f32 * (CARD_WIDTH + 12.);
+            interface::label(c, [left, y + 638., CARD_WIDTH, 22.], first, GOLD);
+            interface::label(c, [left, y + 660., CARD_WIDTH, 22.], second, PAPER);
+        }
+        return;
+    }
     c.text(x + 20., y + 655., "J", TEXT_SIZE, MINT);
     c.text(
         x + 68.,

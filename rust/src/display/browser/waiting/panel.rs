@@ -3,12 +3,21 @@
 use super::super::super::{Canvas, art};
 use super::super::{ACTIVE, CYAN, GOLD, INK, MUTED, PANEL, PAPER};
 use crate::NetworkStatus;
+use crate::display::interface;
 use moon2510::world::Player;
 
 const CANCEL: [f32; 4] = [40., 637., 254., 64.];
 
 fn origin(c: &Canvas) -> [f32; 2] {
     [(c.w - 1200.) / 2., (c.h - 740.) / 2.]
+}
+
+fn pane(c: &mut Canvas, [x, y, w, h]: [f32; 4]) {
+    if c.interface.is_some() {
+        interface::frame(c, 35, 0, [x, y, w, h]);
+    } else {
+        c.rect(x, y, w, h, PANEL);
+    }
 }
 
 pub(super) fn cancel(c: &Canvas, cursor: [f32; 2]) -> bool {
@@ -75,20 +84,23 @@ fn role(status: &NetworkStatus, slot: u8, open: Option<&[u8]>) -> (&'static str,
 
 fn roster(c: &mut Canvas, status: &NetworkStatus, [x, y]: [f32; 2], failed: bool) {
     let count = status.teams.len().min(16);
-    c.rect(x, y, 684., 501., PANEL);
-    c.text(x + 20., y + 22., "PLAYER SLOTS", 1.75, CYAN);
+    pane(c, [x, y, 684., 501.]);
+    if c.interface.is_some() {
+        interface::heading(c, [x + 20., y + 11., 315., 36.], "PLAYER SLOTS", GOLD);
+    } else {
+        c.text(x + 20., y + 22., "PLAYER SLOTS", 1.75, CYAN);
+    }
     if count == 0 {
-        c.text(
-            x + 20.,
-            y + 74.,
-            if failed {
-                "Roster unavailable"
-            } else {
-                "Loading match settings..."
-            },
-            1.6,
-            MUTED,
-        );
+        let message = if failed {
+            "Roster unavailable"
+        } else {
+            "Loading match settings..."
+        };
+        if c.interface.is_some() {
+            interface::label(c, [x + 20., y + 58., 644., 44.], message, MUTED);
+        } else {
+            c.text(x + 20., y + 74., message, 1.6, MUTED);
+        }
         return;
     }
     let open = status.open.as_deref().filter(|_| status.hosting && !failed);
@@ -96,13 +108,17 @@ fn roster(c: &mut Canvas, status: &NetworkStatus, [x, y]: [f32; 2], failed: bool
         Some(ids) => format!("{} OPEN / {count} TOTAL", ids.len()),
         None => format!("{count} TOTAL"),
     };
-    c.text(
-        x + 664. - 13.5 * summary.len() as f32,
-        y + 23.,
-        &summary,
-        1.5,
-        PAPER,
-    );
+    if c.interface.is_some() {
+        interface::label(c, [x + 349., y + 11., 315., 36.], &summary, PAPER);
+    } else {
+        c.text(
+            x + 664. - 13.5 * summary.len() as f32,
+            y + 23.,
+            &summary,
+            1.5,
+            PAPER,
+        );
+    }
     let width = if count > 8 { 315. } else { 644. };
     for (i, &team) in status.teams.iter().take(count).enumerate() {
         let slot = i as u8;
@@ -111,53 +127,77 @@ fn roster(c: &mut Canvas, status: &NetworkStatus, [x, y]: [f32; 2], failed: bool
         let paint = art::team(Player(slot));
         let (label, color) = role(status, slot, open);
         let side = team.map_or_else(|| "FFA".into(), |n| format!("TEAM {n}"));
-        c.rect(
-            left,
-            top,
-            width,
-            44.,
-            if slot == status.local { ACTIVE } else { INK },
-        );
+        if c.interface.is_some() {
+            interface::frame(c, 35, 0, [left, top, width, 44.]);
+            interface::label(c, [left + 10., top, 58., 44.], &format!("P{slot}"), paint);
+            interface::label(c, [left + 68., top, width - 207., 44.], &side, PAPER);
+            interface::label(c, [left + width - 139., top, 130., 44.], label, color);
+        } else {
+            c.rect(
+                left,
+                top,
+                width,
+                44.,
+                if slot == status.local { ACTIVE } else { INK },
+            );
+            c.text(left + 15., top + 15., &format!("P{slot}"), 1.65, paint);
+            c.text(left + width * 0.24, top + 16., &side, 1.43, PAPER);
+            c.text(left + width - 139., top + 16., label, 1.42, color);
+        }
         c.rect(left, top, 4., 44., paint);
-        c.text(left + 15., top + 15., &format!("P{slot}"), 1.65, paint);
-        c.text(left + width * 0.24, top + 16., &side, 1.43, PAPER);
-        c.text(left + width - 139., top + 16., label, 1.42, color);
     }
 }
 
 pub(super) fn draw(c: &mut Canvas, status: &NetworkStatus, error: Option<&str>) {
     let [x, y] = origin(c);
-    c.rect(0., 0., c.w, c.h, INK);
-    c.text(x + 40., y + 35., "NETWORK GAME", 3.4, PAPER);
-    c.text(
-        x + 40.,
-        y + 78.,
-        if status.hosting { "HOSTING" } else { "JOINING" },
-        1.5,
-        CYAN,
-    );
+    interface::backdrop(c);
+    let mode = if status.hosting { "HOSTING" } else { "JOINING" };
     let address_label = if status.hosting {
         "LISTEN ADDRESS"
     } else {
         "HOST ADDRESS"
     };
-    c.text(x + 476., y + 30., address_label, 1.5, CYAN);
-    for (i, row) in lines(&status.address, 50, 2).iter().enumerate() {
-        c.text(x + 476., y + 54. + 22. * i as f32, row, 1.5, PAPER);
+    if c.interface.is_some() {
+        pane(c, [x + 40., y + 16., 412., 80.]);
+        interface::heading(c, [x + 49., y + 23., 394., 36.], "NETWORK GAME", GOLD);
+        interface::label(c, [x + 49., y + 60., 394., 26.], mode, PAPER);
+        pane(c, [x + 476., y + 16., 684., 80.]);
+        interface::label(c, [x + 486., y + 24., 664., 22.], address_label, CYAN);
+    } else {
+        c.text(x + 40., y + 35., "NETWORK GAME", 3.4, PAPER);
+        c.text(x + 40., y + 78., mode, 1.5, CYAN);
+        c.text(x + 476., y + 30., address_label, 1.5, CYAN);
     }
-    c.rect(x + 40., y + 112., 412., 158., PANEL);
+    for (i, row) in lines(&status.address, 50, 2).iter().enumerate() {
+        if c.interface.is_some() {
+            interface::label(
+                c,
+                [x + 486., y + 46. + 21. * i as f32, 664., 21.],
+                row,
+                PAPER,
+            );
+        } else {
+            c.text(x + 476., y + 54. + 22. * i as f32, row, 1.5, PAPER);
+        }
+    }
+    pane(c, [x + 40., y + 112., 412., 158.]);
     for (i, label, value, color) in [
         (0., "YOU", format!("P{}", status.local), GOLD),
         (1., "HOST", format!("P{}", status.host), CYAN),
         (2., "TICK", status.tick.to_string(), PAPER),
     ] {
         let top = y + 139. + 45. * i;
-        c.text(x + 60., top, label, 1.65, MUTED);
         let value = if status.teams.is_empty() {
             "--"
         } else {
             &value
         };
+        if c.interface.is_some() {
+            interface::label(c, [x + 52., top - 10., 118., 32.], label, MUTED);
+            interface::label(c, [x + 170., top - 10., 270., 32.], value, color);
+            continue;
+        }
+        c.text(x + 60., top, label, 1.65, MUTED);
         let scale = if value.len() > 16 { 1.5 } else { 1.9 };
         c.text(
             x + 432. - 9. * scale * value.len() as f32,
@@ -171,11 +211,29 @@ pub(super) fn draw(c: &mut Canvas, status: &NetworkStatus, error: Option<&str>) 
         Some(reason) => ("CONNECTION FAILED", reason, 0xff9281),
         None => ("CONNECTION", status.message.as_str(), CYAN),
     };
-    c.rect(x + 40., y + 288., 412., 325., PANEL);
+    pane(c, [x + 40., y + 288., 412., 325.]);
     c.rect(x + 40., y + 288., 4., 325., color);
-    c.text(x + 60., y + 312., heading, 1.75, color);
+    if c.interface.is_some() {
+        interface::heading(
+            c,
+            [x + 50., y + 301., 392., 36.],
+            heading,
+            if error.is_some() { color } else { GOLD },
+        );
+    } else {
+        c.text(x + 60., y + 312., heading, 1.75, color);
+    }
     for (i, row) in lines(message, 29, 10).iter().enumerate() {
-        c.text(x + 60., y + 350. + 25. * i as f32, row, 1.42, PAPER);
+        if c.interface.is_some() {
+            interface::label(
+                c,
+                [x + 55., y + 344. + 25. * i as f32, 382., 24.],
+                row,
+                PAPER,
+            );
+        } else {
+            c.text(x + 60., y + 350. + 25. * i as f32, row, 1.42, PAPER);
+        }
     }
     roster(c, status, [x + 476., y + 112.], error.is_some());
     let [l, t, w, h] = CANCEL;
@@ -184,14 +242,18 @@ pub(super) fn draw(c: &mut Canvas, status: &NetworkStatus, error: Option<&str>) 
     } else {
         "ESC  CANCEL"
     };
-    c.rect(x + l, y + t, w, h, ACTIVE);
-    c.text(
-        x + l + w / 2. - 9. * label.len() as f32,
-        y + t + 24.,
-        label,
-        2.,
-        PAPER,
-    );
+    if c.interface.is_some() {
+        interface::button(c, [x + l, y + t, w, h], [f32::NAN; 2], label, false);
+    } else {
+        c.rect(x + l, y + t, w, h, ACTIVE);
+        c.text(
+            x + l + w / 2. - 9. * label.len() as f32,
+            y + t + 24.,
+            label,
+            2.,
+            PAPER,
+        );
+    }
 }
 
 #[cfg(test)]

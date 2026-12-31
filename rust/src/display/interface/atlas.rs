@@ -5,9 +5,9 @@ use crate::display::{Canvas, Vertex, models::sheet::image, terrain::Reader};
 use crate::{Archive, Result};
 use std::sync::Arc;
 
-const SIDE: u32 = 512;
+const SIDE: u32 = 1024;
 const TILE: u32 = 64;
-const COLS: u32 = SIDE / TILE;
+const COLS: u32 = 512 / TILE;
 
 #[derive(Debug)]
 pub(in crate::display) struct Sheet {
@@ -143,16 +143,44 @@ impl Interface {
         if textures.is_empty() || compass.len() != 2 {
             return Err("missing interface textures or compass frames".into());
         }
-        let sheet = Arc::new(Sheet {
+        let mut sheet = Sheet {
             size: [SIDE; 2],
             pixels: atlas.pixels,
-        });
+        };
+        let font = super::font::Font::load(&mut sheet);
+        let sheet = Arc::new(sheet);
         Ok(Self {
             dialogs,
             textures,
             sheet,
             compass,
+            font,
+            background: None,
         })
+    }
+}
+
+impl Interface {
+    // Retain the font and controls when a particular screen is unavailable.
+    // The lower half of this atlas is reserved for one menu image.
+    pub(in crate::display) fn page(data: &Archive, page: u8, scheme: &str) -> Result<Self> {
+        let mut ui = Self::load(data, scheme)?;
+        if let Ok(image) = super::backdrop::load(data, page) {
+            let dst = Arc::get_mut(&mut ui.sheet).expect("new interface has no other users");
+            let stride = SIDE as usize * 4;
+            for (i, row) in image.pixels.as_chunks::<{ 640 * 4 }>().0.iter().enumerate() {
+                let offset = (512 + i) * stride;
+                dst.pixels[offset..offset + row.len()].copy_from_slice(row);
+            }
+            ui.background = Some((
+                Sprite {
+                    size: image.size,
+                    origin: [0, 512],
+                },
+                page,
+            ));
+        }
+        Ok(ui)
     }
 }
 
@@ -177,7 +205,10 @@ mod tests {
             .unwrap()
             .copy_from_slice(&[1, 2, 3, 4]);
         let sprites = atlas.texture(&pair)?;
-        assert_eq!(atlas.pixels.last_chunk::<4>(), Some(&[1, 2, 3, 4]));
+        assert_eq!(
+            atlas.pixels[..(511 * SIDE as usize + 512) * 4].last_chunk::<4>(),
+            Some(&[1, 2, 3, 4])
+        );
         assert!(atlas.texture(&page).is_err());
         let corner = sprites[1].crop([60, 62, 64, 64]).unwrap();
         assert!(corner.crop([0, 0, 5, 1]).is_none());
@@ -189,8 +220,14 @@ mod tests {
         assert_eq!(c.vertices.len(), 6);
         assert_eq!(c.vertices[0].pos, [-1., 1.]);
         assert_eq!(c.vertices[2].pos, [0., 0.]);
-        assert_eq!(c.vertices[0].uv, [510.5 / 512., 2. + 511.5 / 512.]);
-        assert_eq!(c.vertices[2].uv, [511.5 / 512., 2. + 511.5 / 512.]);
+        assert_eq!(
+            c.vertices[0].uv,
+            [510.5 / SIDE as f32, 2. + 511.5 / SIDE as f32]
+        );
+        assert_eq!(
+            c.vertices[2].uv,
+            [511.5 / SIDE as f32, 2. + 511.5 / SIDE as f32]
+        );
         Ok(())
     }
 
@@ -228,8 +265,8 @@ mod tests {
         ] {
             let skin = Interface::load(&data, scheme)?;
             assert!(skin.textures.iter().map(Vec::len).eq(pages.iter().copied()));
-            assert_eq!(skin.sheet.size, [512; 2]);
-            assert_eq!(skin.sheet.pixels.len(), 512 * 512 * 4);
+            assert_eq!(skin.sheet.size, [SIDE; 2]);
+            assert_eq!(skin.sheet.pixels.len(), (SIDE * SIDE * 4) as usize);
             assert_eq!(skin.compass.len(), 2);
             assert!(skin.compass.iter().all(|sprite| sprite.size == [64; 2]));
         }

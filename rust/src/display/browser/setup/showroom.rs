@@ -3,7 +3,7 @@
 use super::{
     CYAN, Canvas, GOLD, MUTED, PAPER, maps::List, products::Product, products_view::label,
 };
-use crate::display::{facing::Facing, models::Models};
+use crate::display::{facing::Facing, interface, models::Models};
 use std::sync::Arc;
 
 pub(super) fn load(data: &crate::Archive, entries: &[Product]) -> Option<Arc<Models>> {
@@ -32,7 +32,12 @@ pub(super) fn draw(c: &mut Canvas, [x, y]: [f32; 2], list: &List<Product>, model
         let [l, t, w, h] = panel(list.entries.len(), i);
         let (l, t) = (x + l, y + t);
         let ink = if i == list.cursor { GOLD } else { CYAN };
-        c.rect(l, t, w, h, 0x101f2c);
+        if c.interface.is_some() {
+            interface::frame(c, 35, 0, [l, t, w, h]);
+            c.rect(l + 9., t + 31., w - 18., h - 62., 0x101f2c);
+        } else {
+            c.rect(l, t, w, h, 0x101f2c);
+        }
         c.rect(l, t, w, 3., ink);
         let [hull, gun] = product.name.each_ref().map(|s| label(s));
         let title = if w >= 350. {
@@ -41,6 +46,9 @@ pub(super) fn draw(c: &mut Canvas, [x, y]: [f32; 2], list: &List<Product>, model
             format!("#{:03}  {hull}", product.number)
         };
         let text = |c: &mut Canvas, y, msg: &str, color| {
+            if c.interface.is_some() {
+                return interface::label(c, [l + 10., y - 5., w - 20., 22.], msg, color);
+            }
             let size = ((w - 24.) / (9. * msg.len() as f32)).min(1.6);
             c.text(l + 12., y, msg, size, color);
         };

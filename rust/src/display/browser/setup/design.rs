@@ -3,6 +3,7 @@ use super::{
     ACTIVE, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Options, PANEL, PAPER, Player, Result, Setup,
     maps, products, terrain_id,
 };
+use crate::display::interface;
 pub(super) const OPEN: [f32; 4] = [815., 16., 95., 60.];
 
 pub(super) fn roster_mask(count: u8) -> u16 {
@@ -190,33 +191,47 @@ impl Setup {
         let Some((price, ticks)) = world.factory_terms_for(Player(owner)) else {
             return;
         };
+        let skinned = c.interface.is_some();
         if count != 0 {
             let hint = match count {
                 11 => "0-9 F1   GOLD = CUSTOM".into(),
                 12.. => format!("0-9 F1-F{}  GOLD = CUSTOM", count - 10),
                 _ => format!("0-{}  GOLD = CUSTOM", count - 1),
             };
-            let scale = (240. / (9. * hint.len() as f32)).min(1.34);
-            c.text(
-                x + 920.,
-                y + if count <= 8 { 19. } else { 12. },
-                &hint,
-                scale,
-                CYAN,
-            );
+            if skinned {
+                let top = y + if count <= 8 { 9. } else { 1. };
+                interface::frame(c, 35, 0, [x + 914., top, 252., y + 84. - top]);
+                interface::label(c, [x + 920., top + 6., 240., 21.], &hint, PAPER);
+            } else {
+                let scale = (240. / (9. * hint.len() as f32)).min(1.34);
+                c.text(
+                    x + 920.,
+                    y + if count <= 8 { 19. } else { 12. },
+                    &hint,
+                    scale,
+                    CYAN,
+                );
+            }
             for slot in 0..count {
                 let [l, t, w, h] = slot_button(count, slot);
+                let (label, size) = if count <= 4 {
+                    (format!("P{slot}"), 1.8)
+                } else {
+                    (slot.to_string(), 1.35)
+                };
+                if skinned {
+                    let rect = [x + l, y + t, w, h];
+                    let active = selected(slot);
+                    interface::frame(c, 3, if active { 4 } else { 0 }, rect);
+                    interface::label(c, rect, &label, if active { GOLD } else { PAPER });
+                    continue;
+                }
                 let (bg, fg) = if selected(slot) {
                     (GOLD, INK)
                 } else {
                     (PANEL, PAPER)
                 };
                 c.rect(x + l, y + t, w, h, bg);
-                let (label, size) = if count <= 4 {
-                    (format!("P{slot}"), 1.8)
-                } else {
-                    (slot.to_string(), 1.35)
-                };
                 c.text(
                     x + l + w * 0.5 - 4.5 * size * label.len() as f32,
                     y + t + h * 0.5 - 4. * size,
@@ -228,8 +243,12 @@ impl Setup {
         }
         if !self.designs.is_empty() {
             let [l, t, w, h] = OPEN;
-            c.rect(x + l, y + t, w, h, ACTIVE);
-            c.text(x + l + 10., y + t + 23., "L LIST", 1.4, CYAN);
+            if skinned {
+                interface::button(c, [x + l, y + t, w, h], [f32::NAN; 2], "L LIST", false);
+            } else {
+                c.rect(x + l, y + t, w, h, ACTIVE);
+                c.text(x + l + 10., y + t + 23., "L LIST", 1.4, CYAN);
+            }
         }
         let [l, t, w, h] = self.design_button();
         let (x, y) = (x + l, y + t);
@@ -238,8 +257,6 @@ impl Setup {
         } else {
             (ACTIVE, "D  FACTORY >", CYAN)
         };
-        c.rect(x, y, w, h, bg);
-        c.text(x + 12., y + 11., label, 1.5, accent);
         let name = match &self.opts.factory_design {
             Some([hull, weapon]) => format!("{hull} + {weapon}"),
             None => "Default vehicle".into(),
@@ -251,6 +268,16 @@ impl Setup {
             Some((cost, time)) => format!("{price} CR {ticks}T   DEFAULT {cost} CR {time}T"),
             None => format!("All players   {price} credits   {ticks} ticks"),
         };
+        if skinned {
+            let look = if self.designs.is_empty() { 35 } else { 3 };
+            interface::frame(c, look, 0, [x, y, w, h]);
+            interface::label(c, [x + 8., y + 6., 134., 23.], label, accent);
+            interface::label(c, [x + 145., y + 6., w - 153., 23.], &name, PAPER);
+            interface::label(c, [x + 8., y + 30., w - 16., 23.], &terms, GOLD);
+            return;
+        }
+        c.rect(x, y, w, h, bg);
+        c.text(x + 12., y + 11., label, 1.5, accent);
         let scale = ((w - 200.) / (9. * name.chars().count() as f32)).min(1.6);
         c.text(x + 185., y + 11., &name, scale, PAPER);
         let scale = ((w - 24.) / (9. * terms.len() as f32)).min(1.3);

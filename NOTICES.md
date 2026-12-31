@@ -24,6 +24,7 @@ when it comes in.
 | --- | --- | --- |
 | flate2 1.2.0 and its Rust decompression dependencies | Cargo fetches them for the Rust level reader, pinned in `rust/Cargo.lock` | MIT |
 | unicode-normalization 0.1.26, tinyvec 1.13.3 | Cargo fetches them for Rust archive name ordering, pinned in `rust/Cargo.lock` | unicode-normalization MIT or Apache License 2.0, with Unicode License v3 for the Unicode data. tinyvec zlib, MIT or Apache License 2.0 |
+| fontdue 0.9.5, ttf-parser 0.25.1, core_maths 0.1.1 | Optional Rust graphics dependencies for locally installed fonts. No font files are included in the Rust client. | fontdue MIT, Apache License 2.0 or zlib. ttf-parser MIT or Apache License 2.0. core_maths MIT |
 | png 0.18.1 | Optional Rust graphics dependency fetched by Cargo, pinned in `rust/Cargo.lock` | MIT or Apache License 2.0 |
 | cpal 0.18.2 | Optional Rust device output for local sound effects, pinned in `rust/Cargo.lock` | Apache License 2.0 |
 | wgpu 31.0.1, winit 0.30.13, pollster 0.4.0, font8x8 0.3.1 | Optional Rust graphics dependencies fetched by Cargo, pinned in `rust/Cargo.lock` | wgpu and pollster MIT or Apache License 2.0, winit Apache License 2.0, font8x8 MIT. See the packages' licence files for their dependencies |

@@ -1,39 +1,31 @@
 # Main menu and skirmish UI checklist
 
-This is a proposed work order based on the C++ and Rust sources at rules 153.
-Each box describes a player-visible check. The first milestone is a round trip
-from the main menu through a local skirmish and back in one window.
+Use the [menu launch guide](README.md#game-menu) and the installed
+[round-trip tests](src/display/browser/home/tests.rs). Boxes mark individual
+checks. Matching every screen, interaction and layout is still in progress.
 
 ## 1. Make the front end navigable
 
-- [ ] **Add a home page.** C++ routes pages through
-  [menu_page_procedure](../src/panels.cpp#L1017). Rust currently prints
-  [help without arguments](src/main.rs#L872) and opens a specific
-  [picker](src/display/browser.rs#L1074) from launch options. Provide a
-  graphical entry to Skirmish, Multiplayer, Missions, Resume and Settings.
-  Reach each available page by keyboard and mouse. Back restores focus,
-  Quit asks for confirmation and direct CLI launches still work.
-- [ ] **Connect player selection.** Follow the [C++ input sequence](../tools/replay.py#L436)
-  from S through a player name to setup. Persist the local name and preferred
-  interface scheme across restarts. [C++ profiles](../src/profiles.cpp#L577)
-  default to EDsolid for skirmish. Changing the skin must leave the chosen
-  faction, team and simulation seed untouched.
-- [ ] **Use installed page artwork.** Compare [page images](../src/panels.cpp#L263)
-  with Rust's centered [picker](src/display/browser.rs#L613). Resolve
-  `Interface\Bkg00.tex` and the page-specific backgrounds from local archives,
-  including updates. Use the dialog skins in `Interface.wd` for controls.
-  Test a missing background and an absent installation. The menu must stay
-  legible and built-in maps must remain playable.
+- [x] **Add a home page.** The [home screen](src/display/browser/home.rs)
+  opens skirmish, multiplayer, missions, resume and settings. Back restores
+  focus. Quit asks for confirmation. Direct CLI launches still work.
+- [x] **Connect player selection.** S and M open the local player dialog.
+  Save & play stores up to eight local profiles. The most recently saved
+  one is selected on restart. C++ [profiles](../src/profiles.cpp#L577)
+  remain separate. The interface style does not change owner or team.
+- [x] **Read installed artwork.** Main and setup backgrounds use checked
+  [tiles](src/display/interface/backdrop.rs) from the local installation.
+  Buttons, frames and compass graphics use the installed schemes.
+- [ ] **Check individual page details.** Match [page selection](../src/panels.cpp#L263)
+  during transitions between local, network and waiting-room views, then
+  verify the native window round trip on all three operating systems.
 
 ## 2. Make skirmish setup self-contained
 
-- [ ] **Combine map selection and details.** C++ [lists public maps](../src/setuplists.cpp#L205)
-  and [updates tileset, size and resources](../src/setuppage.cpp#L108).
-  Rust separates the [paged list](src/display/browser/setup/maps.rs) and
-  [start preview](src/display/browser/setup/preview.rs). Show details for
-  the highlighted row before applying it, including dimensions, available
-  starts and a clearly labelled ore total. Keep mission identity separate
-  from localized names. Escape restores the previous map and team settings.
+- [x] **Combine map selection and details.** The [list](src/display/browser/setup/maps.rs)
+  previews the highlighted terrain and shows dimensions, tileset, starts,
+  eligible players and total ore. Cancel preserves the original preview.
+  Keep actual placements and ore markers out of the list.
 - [ ] **Expose starting conditions.** C++ [game types](../src/setuppage.cpp#L157)
   supply script-defined choices. Rust's [setup](src/display/browser/setup.rs)
   starts with stock, builder or placement rules selected at launch. Allow
@@ -46,10 +38,10 @@ from the main menu through a local skirmish and back in one window.
   Show controller, team, start marker and supported faction or fixed map
   assignment together. Verify P0 and P15 retain their independent factory
   choices after changing focus and returning from the design list.
-- [ ] **Check launch and return.** Extend [map tests](src/display/browser/setup/map_tests.rs)
-  with Mare Nectaris, 16 builders, fog and seed 2510. Compare the opening
-  save with a direct Rust launch. Cancel produces no recording. Finishing
-  or leaving a local match returns to the selected setup.
+- [x] **Check launch and return.** The [menu tests](src/display/browser/home/tests.rs)
+  compare Mare Nectaris with 16 builders, fog and seed 2510 against the
+  direct Rust opening. The Aegean Sea path tests leaving and keeping the
+  previous setup for a rematch.
 
 ## 3. Follow through in related screens
 
@@ -64,9 +56,9 @@ from the main menu through a local skirmish and back in one window.
   command grid and in-game menu. Check selection changes, queued orders,
   disabled commands, tooltips and fog. At 1024×768 and 1920×1080, clicks
   on controls must never issue board orders.
-- [ ] **Secondary pages.** Connect [save and replay browsing](../src/savedialog.cpp),
+- [ ] **Secondary pages.** Compare [save and replay browsing](../src/savedialog.cpp),
   [display options](../port/runtime/optionpages.cpp) and
-  [results](../src/statistics.cpp) to the same navigation. Keep saved
+  [results](../src/statistics.cpp) against the existing Rust screens. Keep saved
   settings locked and positions hidden until a seat is chosen. Preserve
   existing tutorial and campaign pickers. Defer remaining campaign, editor,
   video and mod-management screens until after skirmish play is covered.

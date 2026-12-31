@@ -1,8 +1,10 @@
 //! Edit the host's bot slots without changing the match until Apply.
 use super::super::NETWORK;
 use super::{
-    ACTIVE, BACK, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Options, PANEL, PAPER, START, summary,
+    ACTIVE, BACK, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Options, PANEL, PAPER, START, action,
+    heading, notes, panel, summary,
 };
+use crate::display::interface;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::display::browser) enum Edit {
@@ -114,85 +116,99 @@ impl Draft {
     ) {
         let x = (c.w - 1200.) * 0.5;
         let y = (c.h - 740.) * 0.5;
-        c.rect(0., 0., c.w, c.h, INK);
-        c.text(x + 40., y + 35., "EDIT HOST BOTS", 3.4, PAPER);
-        c.text(
-            x + 40.,
-            y + 78.,
+        heading(
+            c,
+            x,
+            y,
+            1120.,
+            "EDIT HOST BOTS",
             "UP/DOWN SLOT    SPACE SWITCH GUEST/BOT",
-            1.5,
-            CYAN,
         );
-        c.rect(x + 40., y + 112., 650., 72., PANEL);
+        panel(c, [x + 40., y + 112., 650., 72.], PANEL);
         let status = if self.slot == self.host {
             "HOST RESERVED"
         } else {
             self.role(self.slot)
         };
-        c.text(
-            x + 58.,
-            y + 139.,
-            &format!("P{}   {status}", self.slot),
-            2.,
-            PAPER,
-        );
+        let selected_slot = format!("P{}   {status}", self.slot);
         let guests = (0..self.players)
             .filter(|&id| id != self.host && !self.ids.contains(&id))
             .count();
         let counts = format!("GUESTS {guests}   BOTS {}", self.ids.len());
-        c.text(
-            x + 672. - 13.5 * counts.len() as f32,
-            y + 141.,
-            &counts,
-            1.5,
-            if guests == 0 { GOLD } else { CYAN },
-        );
+        let color = if guests == 0 { GOLD } else { CYAN };
+        if c.interface.is_some() {
+            interface::heading(c, [x + 50., y + 121., 330., 54.], &selected_slot, GOLD);
+            interface::label(c, [x + 390., y + 121., 290., 54.], &counts, color);
+        } else {
+            c.text(x + 58., y + 139., &selected_slot, 2., PAPER);
+            c.text(
+                x + 672. - 13.5 * counts.len() as f32,
+                y + 141.,
+                &counts,
+                1.5,
+                color,
+            );
+        }
         for id in 0..self.players {
             let [l, t, w, h] = button(id);
-            let (bg, fg, sub) = if self.slot == id {
+            let selected = self.slot == id;
+            let bot = self.ids.contains(&id);
+            let (bg, fg, sub) = if selected {
                 (GOLD, INK, INK)
             } else if self.host == id {
                 (PANEL, MUTED, MUTED)
-            } else if self.ids.contains(&id) {
+            } else if bot {
                 (ACTIVE, PAPER, CYAN)
             } else {
                 (PANEL, PAPER, MUTED)
             };
-            c.rect(x + l, y + t, w, h, bg);
+            let left = x + l;
+            let top = y + t;
+            if c.interface.is_some() {
+                let rect = [left, top, w, h];
+                if self.host == id {
+                    interface::frame(c, 35, 0, rect);
+                } else {
+                    interface::frame(c, 3, if bot { 4 } else { 0 }, rect);
+                }
+                if selected {
+                    c.rect(left, top, 4., h, GOLD);
+                }
+                interface::label(
+                    c,
+                    [left + 10., top + 8., 66., 26.],
+                    &format!("P{id}"),
+                    if selected { GOLD } else { fg },
+                );
+                interface::label(
+                    c,
+                    [left + 10., top + 37., w - 20., 26.],
+                    self.role(id),
+                    if selected { GOLD } else { sub },
+                );
+            } else {
+                c.rect(left, top, w, h, bg);
+                c.text(left + 14., top + 12., &format!("P{id}"), 1.95, fg);
+                c.text(left + 14., top + 44., self.role(id), 1.45, sub);
+            }
             let color = crate::display::art::team(moon2510::world::Player(id));
-            c.rect(x + l + 115., y + t + 14., 24., 14., color);
-            c.text(x + l + 14., y + t + 12., &format!("P{id}"), 1.95, fg);
-            c.text(x + l + 14., y + t + 44., self.role(id), 1.45, sub);
+            c.rect(left + 115., top + 14., 24., 14., color);
         }
         summary(c, opts, terrain_id, x + 730., y + 112.);
-        c.text(
-            x + 40.,
-            y + 565.,
+        notes(
+            c,
+            [x, y],
+            None,
             "Click a slot to switch between a network guest and a bot run by the host.",
-            1.4,
-            PAPER,
-        );
-        let note = error.unwrap_or("The host slot stays fixed. Keep at least one guest slot open.");
-        c.text(
-            x + 40.,
-            y + 596.,
-            note,
-            (1120. / (9. * note.chars().count().max(1) as f32)).min(1.4),
-            if error.is_some() { GOLD } else { MUTED },
+            "The host slot stays fixed. Keep at least one guest slot open.",
+            error,
         );
         for ([l, t, w, h], label, bg, fg) in [
             (BACK, "ESC BACK", ACTIVE, PAPER),
             (NETWORK, "R  CLEAR BOTS", ACTIVE, CYAN),
             (START, "ENTER  APPLY", GOLD, INK),
         ] {
-            c.rect(x + l, y + t, w, h, bg);
-            c.text(
-                x + l + w * 0.5 - 9. * label.len() as f32,
-                y + t + 24.,
-                label,
-                2.,
-                fg,
-            );
+            action(c, [x + l, y + t, w, h], label, bg, fg);
         }
     }
 }

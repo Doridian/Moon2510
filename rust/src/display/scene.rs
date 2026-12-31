@@ -417,6 +417,8 @@ impl Canvas {
             h: h / scale,
             scale,
             no_hud: false,
+            from_home: false,
+            menu_cursor: None,
             dock: None,
             interface: None,
             vertices: Vec::new(),
@@ -1824,6 +1826,9 @@ impl super::App {
             }
         }
         if c.no_hud {
+            if self.dock.leave == super::interface::Leave::Confirm {
+                self.leave_dialog(c, self.cursor.map(|p| p / c.scale));
+            }
             return;
         }
         if c.dock.is_none() || self.bookmarks.open {
@@ -1842,6 +1847,9 @@ impl super::App {
             && let Some(rows) = self.results()
         {
             results::draw(c, state.game.world(), state.player, &rows);
+        }
+        if self.dock.leave == super::interface::Leave::Confirm {
+            self.leave_dialog(c, self.cursor.map(|p| p / c.scale));
         }
     }
 

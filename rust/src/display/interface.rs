@@ -1,9 +1,21 @@
 //! Installed skirmish controls. Layout, styling and pointer state belong to
 //! the local client. Orders still go through the keyboard command handlers.
 mod atlas;
+mod backdrop;
 mod commands;
 mod dialogs;
+mod font;
+mod leave;
 mod menu;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum Leave {
+    #[default]
+    Disabled,
+    Playing,
+    Confirm,
+    Accepted,
+}
 mod selection;
 mod skin;
 #[cfg(test)]
@@ -23,6 +35,8 @@ pub(super) struct Interface {
     textures: Vec<Vec<Sprite>>,
     sheet: Arc<Sheet>,
     compass: Vec<Sprite>,
+    font: Option<font::Font>,
+    background: Option<(Sprite, u8)>,
 }
 
 pub(super) fn load(data: &crate::Archive, state: &Match) -> Option<Arc<Interface>> {
@@ -47,6 +61,7 @@ pub(super) fn load(data: &crate::Archive, state: &Match) -> Option<Arc<Interface
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Dock {
+    pub leave: Leave,
     pub map: bool,
     pub panel: bool,
     pub menu: bool,
@@ -57,6 +72,7 @@ pub(super) struct Dock {
 impl Default for Dock {
     fn default() -> Self {
         Self {
+            leave: Leave::Disabled,
             map: true,
             panel: true,
             menu: false,
@@ -86,8 +102,24 @@ pub(super) fn frame(c: &mut Canvas, look: u8, state: u16, rect: [f32; 4]) {
     c.rect(x, y, w, h, if state == 0 { 0x232d33 } else { 0x4f595d });
 }
 
-fn label(c: &mut Canvas, [x, y, w, h]: [f32; 4], text: &str, color: u32) {
+pub(super) fn heading(c: &mut Canvas, rect: [f32; 4], text: &str, color: u32) {
+    if let Some(ui) = c.interface.clone()
+        && let Some(font) = &ui.font
+        && font.sized(c, rect, text, color, 24.)
+    {
+        return;
+    }
+    label(c, rect, text, color);
+}
+
+pub(super) fn label(c: &mut Canvas, [x, y, w, h]: [f32; 4], text: &str, color: u32) {
     if text.is_empty() || w <= 4. || h <= 2. {
+        return;
+    }
+    if let Some(ui) = c.interface.clone()
+        && let Some(font) = &ui.font
+        && font.label(c, [x, y, w, h], text, color)
+    {
         return;
     }
     let span = text.chars().count() as f32 * 9.;
@@ -98,8 +130,14 @@ fn label(c: &mut Canvas, [x, y, w, h]: [f32; 4], text: &str, color: u32) {
     c.text(left, top, text, s, color);
 }
 
-fn button(c: &mut Canvas, rect: [f32; 4], cursor: [f32; 2], text: &str, pressed: bool) -> bool {
-    let hover = inside(rect, cursor);
+pub(super) fn button(
+    c: &mut Canvas,
+    rect: [f32; 4],
+    cursor: [f32; 2],
+    text: &str,
+    pressed: bool,
+) -> bool {
+    let hover = inside(rect, c.menu_cursor.unwrap_or(cursor));
     let state = if pressed {
         4
     } else if hover {
@@ -142,8 +180,7 @@ impl App {
             return;
         }
         if let Some(ui) = &self.interface {
-            c.interface = Some(ui.clone());
-            c.placements.interface = Some(ui.sheet.clone());
+            c.attach_interface(ui);
             c.dock = Some(self.dock);
         }
     }
@@ -328,7 +365,11 @@ impl App {
                 && let Some(key) = key
                 && key != KeyCode::Escape
             {
-                self.key(key)?;
+                if key == KeyCode::End {
+                    self.ask_leave();
+                } else {
+                    self.key(key)?;
+                }
             }
             return Ok(true);
         }
@@ -376,5 +417,37 @@ impl App {
             None => {}
         }
         Ok(true)
+    }
+}
+
+impl Canvas {
+    pub(super) fn attach_interface(&mut self, ui: &Arc<Interface>) {
+        self.interface = Some(ui.clone());
+        self.placements.interface = Some(ui.sheet.clone());
+    }
+}
+
+pub(super) fn backdrop(c: &mut Canvas) {
+    let (w, h) = (c.w, c.h);
+    if let Some((sprite, page)) = c.interface.as_ref().and_then(|ui| ui.background) {
+        let ratio = w / h;
+        let width = (480. * ratio).min(640.).round().max(1.) as u16;
+        let height = (640. / ratio).min(480.).round().max(1.) as u16;
+        let x = (640 - width) / 2;
+        let y = match page {
+            0 => 0,
+            0x86 | 0x87 => 100,
+            _ => 90,
+        }
+        .min(480 - height);
+        if let Some(region) = sprite.crop([x, y, x + width, y + height]) {
+            region.draw(c, [0., 0., w, h]);
+            return;
+        }
+    }
+    if c.interface.is_some() {
+        frame(c, 0, 0, [0., 0., w, h]);
+    } else {
+        c.rect(0., 0., w, h, super::scene::INK);
     }
 }

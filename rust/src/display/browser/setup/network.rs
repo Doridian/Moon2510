@@ -6,6 +6,7 @@ use super::{
     ACTIVE, BACK, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Options, PANEL, PAPER, Result, START,
     map_label, row,
 };
+use crate::display::interface;
 use config::Config;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -29,6 +30,71 @@ const GUEST: usize = 4;
 const CONTROL: usize = 5;
 const STEP: f32 = 15.;
 const LEFT: f32 = 257.;
+
+// The form uses keyboard focus. Painting a row must never give its
+// embedded controls a different click target from Network::click.
+fn panel(c: &mut Canvas, rect: [f32; 4], fallback: u32) {
+    if c.interface.is_some() {
+        interface::frame(c, 35, 0, rect);
+    } else {
+        let [x, y, w, h] = rect;
+        c.rect(x, y, w, h, fallback);
+    }
+}
+
+fn action(c: &mut Canvas, rect: [f32; 4], text: &str, bg: u32, fg: u32) {
+    if c.interface.is_some() {
+        if bg == GOLD {
+            interface::frame(c, 3, 8, rect);
+            interface::label(c, rect, text, GOLD);
+        } else {
+            interface::button(c, rect, [f32::NAN; 2], text, false);
+        }
+    } else {
+        let [x, y, w, h] = rect;
+        c.rect(x, y, w, h, bg);
+        c.text(x + w * 0.5 - 9. * text.len() as f32, y + 24., text, 2., fg);
+    }
+}
+
+fn heading(c: &mut Canvas, x: f32, y: f32, width: f32, title: &str, subtitle: &str) {
+    interface::backdrop(c);
+    if c.interface.is_some() {
+        super::page_heading(c, [x, y], width, title, subtitle);
+    } else {
+        c.text(x + 40., y + 35., title, 3.4, PAPER);
+        c.text(x + 40., y + 78., subtitle, 1.5, CYAN);
+    }
+}
+
+fn notes(
+    c: &mut Canvas,
+    [x, y]: [f32; 2],
+    advice: Option<&str>,
+    info: &str,
+    help: &str,
+    error: Option<&str>,
+) {
+    let text = error.unwrap_or(help);
+    let color = if error.is_some() { GOLD } else { MUTED };
+    if c.interface.is_some() {
+        interface::frame(c, 35, 0, [x + 40., y + 543., 1120., 84.]);
+        let line = |dy| [x + 52., y + dy, 1096., 22.];
+        if let Some(advice) = advice {
+            interface::label(c, line(552.), advice, GOLD);
+        }
+        let start = if advice.is_some() { 574. } else { 561. };
+        interface::label(c, line(start), info, PAPER);
+        interface::label(c, line(start + 22.), text, color);
+    } else {
+        if let Some(advice) = advice {
+            c.text(x + 40., y + 546., advice, 1.35, GOLD);
+        }
+        c.text(x + 40., y + 565., info, 1.4, PAPER);
+        let scale = (1120. / (9. * text.chars().count().max(1) as f32)).min(1.4);
+        c.text(x + 40., y + 596., text, scale, color);
+    }
+}
 
 pub(super) struct Network {
     config: Config,
@@ -245,26 +311,13 @@ impl Network {
             return draft.draw(c, opts, terrain_id, error);
         }
         let cfg = &self.config;
-        c.rect(0., 0., c.w, c.h, INK);
-        c.text(x + 40., y + 35., "SKIRMISH", 3.4, PAPER);
         let bots = cfg.roster.as_ref().map_or(&opts.bots, |r| &r.bots);
-        if !bots.is_empty() {
-            let slots = bots
-                .iter()
-                .map(|id| format!("P{id}"))
-                .collect::<Vec<_>>()
-                .join(" ");
-            let label = format!("HOST BOTS   {slots}");
-            let scale = (810. / (9. * label.len() as f32)).min(1.6);
-            c.text(x + 350., y + 42., &label, scale, GOLD);
-        }
         let recovery = opts.recover.is_some();
         let mode = if recovery {
             "NETWORK RECOVERY"
         } else {
             "NETWORK MATCH"
         };
-        c.text(x + 40., y + 78., mode, 1.5, CYAN);
         // Recovery negotiates the shared tick during admission. A saved
         // guest can already verify the checkpoint and see available seats.
         let status = match (&cfg.roster, opts.load.is_some()) {
@@ -274,12 +327,44 @@ impl Network {
             (None, false) if recovery => format!("LOCAL TICK {tick}"),
             _ => String::new(),
         };
-        if !status.is_empty() {
-            let scale = (410. / (9. * status.len() as f32)).min(1.4);
-            c.text(x + 300., y + 78., &status, scale, PAPER);
-        }
-        if opts.autosave.is_some() {
-            c.text(x + 730., y + 78., "ROTATING AUTOSAVE ON", 1.5, GOLD);
+        let details = !bots.is_empty() || !status.is_empty() || opts.autosave.is_some();
+        let width = if details { 320. } else { 1120. };
+        heading(c, x, y, width, "SKIRMISH", mode);
+        if details {
+            let slots = bots
+                .iter()
+                .map(|id| format!("P{id}"))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let label = format!("HOST BOTS   {slots}");
+            let save = "ROTATING AUTOSAVE ON";
+            if c.interface.is_some() {
+                interface::frame(c, 35, 0, [x + 380., y + 16., 780., 80.]);
+                let caption = match (status.is_empty(), opts.autosave.is_some()) {
+                    (true, true) => save.to_owned(),
+                    (false, true) => format!("{status}     {save}"),
+                    (_, false) => status,
+                };
+                let line = |dy| [x + 391., y + dy, 758., 30.];
+                if !bots.is_empty() {
+                    let top = if caption.is_empty() { 41. } else { 25. };
+                    interface::label(c, line(top), &label, GOLD);
+                }
+                let top = if bots.is_empty() { 41. } else { 56. };
+                interface::label(c, line(top), &caption, PAPER);
+            } else {
+                if !bots.is_empty() {
+                    let scale = (810. / (9. * label.len() as f32)).min(1.6);
+                    c.text(x + 350., y + 42., &label, scale, GOLD);
+                }
+                if !status.is_empty() {
+                    let scale = (410. / (9. * status.len() as f32)).min(1.4);
+                    c.text(x + 300., y + 78., &status, scale, PAPER);
+                }
+                if opts.autosave.is_some() {
+                    c.text(x + 730., y + 78., save, 1.5, GOLD);
+                }
+            }
         }
         let host = format!("P{}", cfg.host_slot);
         let guest = format!("P{}", cfg.slot);
@@ -310,19 +395,36 @@ impl Network {
             let focus = self.focus == i;
             let accent = if focus { GOLD } else { CYAN };
             let top = y + t;
-            c.rect(x + l, top, w, h, if focus { ACTIVE } else { PANEL });
-            if focus {
-                c.rect(x + l, top, 4., h, GOLD);
+            panel(c, [x + l, top, w, h], if focus { ACTIVE } else { PANEL });
+            if c.interface.is_some() {
+                if focus {
+                    c.rect(x + l + 5., top + 8., 4., h - 16., GOLD);
+                }
+                interface::label(
+                    c,
+                    [x + l + 12., top, 175., h],
+                    label,
+                    if focus { GOLD } else { PAPER },
+                );
+            } else {
+                if focus {
+                    c.rect(x + l, top, 4., h, GOLD);
+                }
+                c.text(
+                    x + l + 20.,
+                    top + 23.,
+                    label,
+                    1.8,
+                    if focus { PAPER } else { MUTED },
+                );
             }
-            c.text(
-                x + l + 20.,
-                top + 23.,
-                label,
-                1.8,
-                if focus { PAPER } else { MUTED },
-            );
             if matches!(i, ADDRESS | PORT) {
-                c.rect(x + 235., top + 7., 330., 48., INK);
+                if c.interface.is_some() {
+                    interface::frame(c, 3, 4, [x + 235., top + 7., 330., 48.]);
+                    c.rect(x + 244., top + 14., 312., 34., INK);
+                } else {
+                    c.rect(x + 235., top + 7., 330., 48., INK);
+                }
                 let selected = focus && self.caret.is_none() && !value.is_empty();
                 if selected {
                     c.rect(
@@ -348,22 +450,59 @@ impl Network {
                     STEP / 9.,
                     if selected { INK } else { PAPER },
                 );
-                c.rect(x + 575., top + 7., 101., 48., INK);
-                c.text(x + 593., top + 25., "CLEAR", 1.45, accent);
+                if c.interface.is_some() {
+                    interface::button(
+                        c,
+                        [x + 575., top + 7., 101., 48.],
+                        [f32::NAN; 2],
+                        "CLEAR",
+                        false,
+                    );
+                } else {
+                    c.rect(x + 575., top + 7., 101., 48., INK);
+                    c.text(x + 593., top + 25., "CLEAR", 1.45, accent);
+                }
             } else {
                 if self.active(i) {
                     for (at, sign) in [(235., "<"), (630., ">")] {
-                        c.rect(x + at, top + 7., 54., 48., INK);
-                        c.text(x + at + 17., top + 22., sign, 2.2, accent);
+                        if c.interface.is_some() {
+                            interface::button(
+                                c,
+                                [x + at, top + 7., 54., 48.],
+                                [f32::NAN; 2],
+                                sign,
+                                false,
+                            );
+                        } else {
+                            c.rect(x + at, top + 7., 54., 48., INK);
+                            c.text(x + at + 17., top + 22., sign, 2.2, accent);
+                        }
                     }
                 }
-                c.text(
-                    x + 460. - 9. * value.len() as f32,
-                    top + 23.,
-                    value,
-                    2.,
-                    if self.active(i) { PAPER } else { MUTED },
-                );
+                if c.interface.is_some() {
+                    let readout = [x + 295., top + 7., 329., 48.];
+                    interface::frame(c, 35, 0, readout);
+                    interface::label(
+                        c,
+                        readout,
+                        value,
+                        if focus {
+                            GOLD
+                        } else if self.active(i) {
+                            PAPER
+                        } else {
+                            MUTED
+                        },
+                    );
+                } else {
+                    c.text(
+                        x + 460. - 9. * value.len() as f32,
+                        top + 23.,
+                        value,
+                        2.,
+                        if self.active(i) { PAPER } else { MUTED },
+                    );
+                }
             }
         }
         summary_with_turns(
@@ -373,16 +512,6 @@ impl Network {
             x + 730.,
             y + 112.,
             cfg.roster.as_ref().map(|r| r.turns),
-        );
-        if let Some(advice) = placement_advice {
-            c.text(x + 40., y + 546., advice, 1.35, GOLD);
-        }
-        c.text(
-            x + 40.,
-            y + 565.,
-            "Play with trusted peers only. Match the terrain ID, settings and host slot.",
-            1.4,
-            PAPER,
         );
         let help = if !cfg.hosting && !opts.bots.is_empty() {
             "Choose Host and clear bots with B, R, Enter before joining."
@@ -399,14 +528,8 @@ impl Network {
         } else {
             "Enter the host's IPv4 address and port. Choose a unique player slot."
         };
-        let text = error.unwrap_or(help);
-        c.text(
-            x + 40.,
-            y + 596.,
-            text,
-            (1120. / (9. * text.chars().count().max(1) as f32)).min(1.4),
-            if error.is_some() { GOLD } else { MUTED },
-        );
+        let info = "Play with trusted peers only. Match the terrain ID, settings and host slot.";
+        notes(c, [x, y], placement_advice, info, help, error);
         let label = if cfg.hosting {
             "ENTER  HOST MATCH"
         } else {
@@ -416,14 +539,7 @@ impl Network {
         for ([l, t, w, h], label, bg, fg) in
             [(BACK, back, ACTIVE, PAPER), (START, label, GOLD, INK)]
         {
-            c.rect(x + l, y + t, w, h, bg);
-            c.text(
-                x + l + w / 2. - 9. * label.len() as f32,
-                y + t + 24.,
-                label,
-                2.,
-                fg,
-            );
+            action(c, [x + l, y + t, w, h], label, bg, fg);
         }
         if cfg.hosting || cfg.can_fetch() {
             let [l, t, w, h] = super::NETWORK;
@@ -432,14 +548,15 @@ impl Network {
             } else {
                 "F  Use host settings"
             };
-            c.rect(x + l, y + t, w, h, ACTIVE);
-            c.text(
-                x + l + w / 2. - 9. * label.len() as f32,
-                y + t + 24.,
-                label,
-                2.,
-                CYAN,
-            );
+            action(c, [x + l, y + t, w, h], label, ACTIVE, CYAN);
+            return;
+        }
+        if c.interface.is_some() {
+            let [l, t, w, h] = super::NETWORK;
+            interface::frame(c, 35, 0, [x + l, y + t, w, h]);
+            let line = |dy| [x + l, y + t + dy, w, 24.];
+            interface::label(c, line(6.), "UP/DOWN SELECT   < > CHANGE", PAPER);
+            interface::label(c, line(32.), "TYPE DIGITS AND DOT   DEL CLEAR", MUTED);
             return;
         }
         c.text(
@@ -471,8 +588,12 @@ fn summary_with_turns(
     y: f32,
     guest_turns: Option<u32>,
 ) {
-    c.rect(x, y, 430., 427., PANEL);
-    c.text(x + 18., y + 19., "MATCH SETTINGS", 1.65, CYAN);
+    panel(c, [x, y, 430., 427.], PANEL);
+    if c.interface.is_some() {
+        interface::heading(c, [x + 9., y + 8., 412., 34.], "MATCH SETTINGS", GOLD);
+    } else {
+        c.text(x + 18., y + 19., "MATCH SETTINGS", 1.65, CYAN);
+    }
     let turns = guest_turns
         .or(opts.turns)
         .unwrap_or(if opts.builders { 4000 } else { 200 });
@@ -492,6 +613,11 @@ fn summary_with_turns(
     ];
     for (i, (name, value)) in rows.into_iter().enumerate() {
         let top = y + 50. + 34. * i as f32;
+        if c.interface.is_some() {
+            interface::label(c, [x + 12., top - 7., 116., 26.], name, MUTED);
+            interface::label(c, [x + 132., top - 7., 284., 26.], &value, PAPER);
+            continue;
+        }
         c.text(x + 18., top, name, 1.5, MUTED);
         let cells = value.chars().count().max(1) as f32;
         let width = 411. - 18. - 16. - 9. * 1.5 * name.len() as f32;
@@ -545,17 +671,30 @@ fn summary_with_turns(
     } else {
         "FREE FOR ALL"
     };
-    c.text(x + 18., y + 265., heading, 1.6, CYAN);
-    if split {
-        c.text(x + 265., y + 267., "GOLD = CUSTOM", 1.25, GOLD);
-    } else if opts.teams.is_none() {
+    if c.interface.is_some() {
+        let width = if split { 248. } else { 398. };
+        interface::heading(c, [x + 16., y + 258., width, 32.], heading, GOLD);
+        if split {
+            interface::label(c, [x + 265., y + 258., 149., 32.], "GOLD = CUSTOM", GOLD);
+        }
+    } else {
+        c.text(x + 18., y + 265., heading, 1.6, CYAN);
+        if split {
+            c.text(x + 265., y + 267., "GOLD = CUSTOM", 1.25, GOLD);
+        }
+    }
+    if !split && opts.teams.is_none() {
         return;
     }
     for i in 0..usize::from(players) {
         let custom = split && opts.factory_slots & (1u16 << i) != 0;
         let left = x + 18. + (i % 4) as f32 * 100.;
         let top = y + 297. + (i / 4) as f32 * 29.;
-        c.rect(left, top, 94., 24., if custom { GOLD } else { ACTIVE });
+        if !custom && c.interface.is_some() {
+            interface::frame(c, 23, 0, [left, top, 94., 24.]);
+        } else {
+            c.rect(left, top, 94., 24., if custom { GOLD } else { ACTIVE });
+        }
         let color = crate::display::art::team(moon2510::world::Player(i as u8));
         c.text(
             left + 5.,
@@ -591,6 +730,52 @@ mod tests {
         for &key in keys {
             form.apply(form.key(key).unwrap());
         }
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_network_controls_keep_their_physical_hitboxes() -> Result<()> {
+        use crate::display::browser::{Picker, waiting::Waiting};
+        let wd = std::env::var_os("MOON_WD").ok_or("missing MOON_WD")?;
+        let archive = crate::Archive::open(std::path::Path::new(&wd))?;
+        let ui = std::sync::Arc::new(interface::Interface::load(&archive, "EDsolid")?);
+        let mut c = Canvas::new(2400, 1480);
+        c.attach_interface(&ui);
+        let framed = |c: &Canvas, rect, state| {
+            let mut frame = Canvas::new(2400, 1480);
+            frame.attach_interface(&ui);
+            interface::frame(&mut frame, 3, state, rect);
+            assert!(frame.vertices.iter().any(|v| v.uv[1] >= 2.));
+            assert!(c.vertices.windows(frame.vertices.len()).any(|row| {
+                row.iter()
+                    .zip(&frame.vertices)
+                    .all(|(a, b)| a.pos == b.pos && a.uv == b.uv)
+            }));
+        };
+        let mut opts = setup();
+        let mut form = Network::new(&opts);
+        form.draw(&mut c, &opts, 7, 0, None, None);
+        framed(&c, START, 8);
+        assert_eq!(form.click(&c, [1600., 1340.]), Some(Input::Start));
+        assert_eq!(form.click(&c, [1280., 432.]), Some(Input::Clear(ADDRESS)));
+        c.vertices.clear();
+        form.edit_bots(&mut opts, bots::Edit::Open)?;
+        form.edit_bots(&mut opts, bots::Edit::Toggle(15))?;
+        form.draw(&mut c, &opts, 7, 0, None, None);
+        framed(&c, [535., 463., 155., 72.], 4);
+        assert_eq!(
+            form.click(&c, [1200., 1000.]),
+            Some(Input::Bots(bots::Edit::Toggle(15)))
+        );
+        form.edit_bots(&mut opts, bots::Edit::Cancel)?;
+        c.vertices.clear();
+        // Drawing the waiting room must not start a network worker.
+        let waiting = Waiting::new(form.options(&opts)?);
+        waiting.draw(&mut c);
+        framed(&c, [40., 637., 254., 64.], 0);
+        assert_eq!(waiting.click(&c, [320., 1320.]), Some(()));
+        assert_eq!(waiting.click(&c, [600., 1320.]), None);
+        Ok(())
     }
 
     #[test]

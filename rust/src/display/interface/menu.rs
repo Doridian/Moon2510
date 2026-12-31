@@ -54,6 +54,7 @@ impl App {
             help.then_some((F1, "F1  CONTROLS")),
             slots.then_some((F6, "F6  BOOKMARKS")),
             save.then_some((F8, "F8  QUICK SAVE")),
+            (self.dock.leave == super::Leave::Playing).then_some((End, "END  LEAVE MATCH")),
         ]
         .into_iter()
         .flatten()

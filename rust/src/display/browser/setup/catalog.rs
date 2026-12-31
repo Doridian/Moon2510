@@ -151,6 +151,16 @@ impl Catalog {
             .collect()
     }
 
+    // Read one directory for the lifetime of the picker. Confirmation
+    // independently reopens the exact member using the active options.
+    pub(super) fn preview_archive(&self) -> Option<crate::Archive> {
+        archive(self.archive_path.as_deref()?).ok()
+    }
+
+    pub(super) fn member(&self, index: usize) -> Option<&Entry> {
+        self.maps.get(index)
+    }
+
     // A list selection names one specific mission, even when another entry
     // shares its terrain or display label. Never cycle past a failed preview.
     pub(super) fn choose(&mut self, opts: &mut Options, index: usize) -> Result<super::Session> {

@@ -28,95 +28,119 @@ impl Setup {
     }
 
     pub(super) fn draw_saved(&self, c: &mut Canvas, x: f32, y: f32) {
-        c.text(x + 40., y + 35., "RESUME SKIRMISH", 3.4, PAPER);
-        c.text(x + 40., y + 78., "SAVED GAME", 1.5, CYAN);
-        network::summary(c, &self.opts, self.terrain, x + 730., y + 112.);
-        c.rect(x + 40., y + 112., 650., 267., PANEL);
-        c.text(
-            x + 62.,
-            y + 137.,
-            &format!("TICK {}", self.game.world().tick()),
-            2.8,
-            PAPER,
-        );
-        c.text(
-            x + 62.,
-            y + 204.,
-            "MAP, TEAMS AND FOG ARE LOCKED",
-            1.65,
-            CYAN,
-        );
-        c.text(
-            x + 62.,
-            y + 257.,
-            "For network play, each peer needs a copy",
-            1.55,
-            PAPER,
-        );
-        c.text(
-            x + 62.,
-            y + 285.,
-            "of the same save and the same terrain.",
-            1.55,
-            PAPER,
-        );
-        c.text(
-            x + 62.,
-            y + 338.,
-            "Current unit positions stay hidden until play.",
-            1.35,
-            MUTED,
-        );
-        if self.start_action() == Action::Start {
-            let [l, t, w, h] = row(4);
-            c.rect(x + l, y + t, w, h, ACTIVE);
-            c.text(x + l + 20., y + t + 23., "Control", 1.8, PAPER);
-            for (left, sign) in [(235., "<"), (630., ">")] {
-                c.rect(x + left, y + t + 7., 54., h - 14., INK);
-                c.text(x + left + 17., y + t + 22., sign, 2.2, GOLD);
-            }
-            let label = if matches!(self.opts.mode, Mode::Demo) {
+        let tick = format!("TICK {}", self.game.world().tick());
+        let controller = (self.start_action() == Action::Start).then(|| {
+            if matches!(self.opts.mode, Mode::Demo) {
                 "Watch bots".to_owned()
             } else {
                 format!("Play as P{}", self.opts.host_slot.unwrap_or(0))
-            };
-            c.text(
-                x + 460. - 9. * label.len() as f32,
-                y + t + 23.,
-                &label,
-                2.,
-                PAPER,
-            );
-            c.text(
-                x + 40.,
-                y + 491.,
-                "Left / Right selects a local player.",
-                1.55,
-                PAPER,
-            );
-            c.text(
-                x + 40.,
-                y + 530.,
-                "Bots take the remaining slots in local play.",
-                1.5,
-                MUTED,
-            );
-        } else {
-            c.text(x + 40., y + 430., "Enter opens network setup.", 1.7, CYAN);
-        }
+            }
+        });
         let message = self.error.as_deref().or_else(|| {
             self.game
                 .finished()
                 .then_some("This saved match has ended.")
         });
-        if let Some(error) = message {
-            c.text(
-                x + 40.,
-                y + 591.,
-                &error.chars().take(52).collect::<String>(),
-                1.35,
-                GOLD,
+        let error = message.map(|s| s.chars().take(52).collect::<String>());
+        network::summary(c, &self.opts, self.terrain, x + 730., y + 112.);
+        let skinned = c.interface.is_some();
+        if skinned {
+            page_heading(c, [x, y], 650., "RESUME SKIRMISH", "SAVED GAME");
+            interface::frame(c, 0, 0, [x + 24., y + 100., 682., 522.]);
+            interface::frame(c, 35, 0, [x + 40., y + 112., 650., 267.]);
+            let banner = [x + 54., y + 126., 622., 49.];
+            interface::frame(c, 23, 0, banner);
+            interface::heading(c, banner, &tick, GOLD);
+        } else {
+            c.text(x + 40., y + 35., "RESUME SKIRMISH", 3.4, PAPER);
+            c.text(x + 40., y + 78., "SAVED GAME", 1.5, CYAN);
+            c.rect(x + 40., y + 112., 650., 267., PANEL);
+            c.text(x + 62., y + 137., &tick, 2.8, PAPER);
+        }
+        let line = |c: &mut Canvas, left, top, text: &str, size, color| {
+            if skinned {
+                interface::label(c, [x + 54., y + top - 10., 622., 32.], text, color);
+            } else {
+                c.text(x + left, y + top, text, size, color);
+            }
+        };
+        line(c, 62., 204., "MAP, TEAMS AND FOG ARE LOCKED", 1.65, CYAN);
+        line(
+            c,
+            62.,
+            257.,
+            "For network play, each peer needs a copy",
+            1.55,
+            PAPER,
+        );
+        line(
+            c,
+            62.,
+            285.,
+            "of the same save and the same terrain.",
+            1.55,
+            PAPER,
+        );
+        line(
+            c,
+            62.,
+            338.,
+            "Current unit positions stay hidden until play.",
+            1.35,
+            MUTED,
+        );
+        if let Some(label) = controller {
+            let [l, t, w, h] = row(4);
+            if skinned {
+                interface::frame(c, 35, 0, [x + l, y + t, w, h]);
+                interface::label(c, [x + 53., y + t, 174., h], "Control", GOLD);
+                interface::label(c, [x + 295., y + t, 329., h], &label, GOLD);
+            } else {
+                c.rect(x + l, y + t, w, h, ACTIVE);
+                c.text(x + l + 20., y + t + 23., "Control", 1.8, PAPER);
+                c.text(
+                    x + 460. - 9. * label.len() as f32,
+                    y + t + 23.,
+                    &label,
+                    2.,
+                    PAPER,
+                );
+            }
+            for (left, sign) in [(235., "<"), (630., ">")] {
+                if skinned {
+                    interface::button(
+                        c,
+                        [x + left, y + t + 7., 54., h - 14.],
+                        [f32::NAN; 2],
+                        sign,
+                        false,
+                    );
+                } else {
+                    c.rect(x + left, y + t + 7., 54., h - 14., INK);
+                    c.text(x + left + 17., y + t + 22., sign, 2.2, GOLD);
+                }
+            }
+            line(
+                c,
+                40.,
+                491.,
+                "Left / Right selects a local player.",
+                1.55,
+                PAPER,
             );
+            line(
+                c,
+                40.,
+                530.,
+                "Bots take the remaining slots in local play.",
+                1.5,
+                MUTED,
+            );
+        } else {
+            line(c, 40., 430., "Enter opens network setup.", 1.7, CYAN);
+        }
+        if let Some(error) = error {
+            line(c, 40., 591., &error, 1.35, GOLD);
         }
     }
 }
@@ -236,6 +260,35 @@ mod tests {
             // The file was frozen, but current local assets still need to match.
             fs::write(&renamed, maps::archive(true))?;
             assert!(menu.launch_data().is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_resume_keeps_controller_clicks_and_hides_the_battlefield() -> Result<()> {
+        let data = crate::archive(std::env::var("MOON_WD")?)?;
+        let mut menu = Setup::new(crate::options::parse(
+            "skirmish".into(),
+            ["--arena", "--players", "4", "--fog"]
+                .into_iter()
+                .map(String::from),
+        )?)?;
+        let before = menu.preview_save();
+        // The setup already holds the game. Painting it must be independent
+        // of the saved file's continued availability.
+        menu.opts.load = Some("unavailable".into());
+        let mut c = Canvas::new(1200, 740);
+        c.interface = Some(interface::Interface::load(&data, "EDsolid")?.into());
+        for (x, next) in [(260., false), (650., true)] {
+            let action = menu.click(&c, [x, row(4)[1] + 30.]);
+            assert_eq!(action, Some(Action::Change(4, next)));
+            assert!(menu.apply(action.unwrap()).is_none());
+            menu.draw_saved(&mut c, 0., 0.);
+            assert!(c.vertices.iter().any(|v| v.uv[1] >= 2.));
+            assert!(c.placements.instances.is_empty() && c.placements.surface.is_empty());
+            assert_eq!(menu.preview_save(), before);
+            c.vertices.clear();
         }
         Ok(())
     }

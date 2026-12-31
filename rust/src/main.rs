@@ -877,6 +877,17 @@ fn run() -> Result<()> {
             writeln!(io::stdout().lock(), "{HELP}")?;
             return Ok(());
         }
+        #[cfg(feature = "graphics")]
+        "menu" => {
+            let dir = args.next().ok_or("menu WDFILES")?;
+            if args.next().is_some() {
+                return Err("menu WDFILES".into());
+            }
+            if let Some(state) = display::home_menu(dir)? {
+                finish_match(state, None)?;
+            }
+            return Ok(());
+        }
         "inspect" => return inspect::run(args),
         "inspect-host" => {
             let addr = args.next().ok_or("inspect-host IP:PORT")?;
@@ -1038,6 +1049,10 @@ fn run() -> Result<()> {
             .ok_or("missing replay")?
             .verify_tail(&state.game)?;
     }
+    finish_match(state, journal)
+}
+
+fn finish_match(state: Match, journal: Option<(PathBuf, String, PathBuf)>) -> Result<()> {
     if let Some(writer) = state.recording {
         writer.finish()?;
     }

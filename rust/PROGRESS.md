@@ -79,6 +79,26 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Home menu and local match round trip at rules 153
+
+The [first native rules 153 run](https://github.com/Doridian/Moon2510/actions/runs/52889270110)
+passed on macOS, Linux and Windows. No simulation or wire changes here.
+Run `menu WDFILES` from a directory suitable for local saves. The [menu
+guide](README.md#game-menu) lists keyboard and mouse entry points. The
+home screen wraps the existing setup, network, replay and mission launch
+paths. A local match can return to the same setup in one window. Settings
+can be stored with a local profile. Optional system fonts fall back to
+the bitmap alphabet. The main menu and setup use local background tiles,
+including update overlays. The active artwork stays out of saves.
+
+Local verification used strict Clippy, headless tests, the graphics client,
+Metal, and installed files. Filter ignored tests by installed_main_menu
+to compare the 16-builder Mare Nectaris opening against direct launch and
+to exercise the Aegean Sea setup, team editor, network form and return.
+Set MOON_MENU_OUTPUT to a fresh directory for individual PNGs. These
+tests exercise the picker and offscreen draw paths. They do not automate
+native window events. See [UI.md](UI.md) for remaining checks.
+
 ### Installed skirmish controls at rules 153
 
 See the [interface checklist](UI.md) for the next milestones. The native

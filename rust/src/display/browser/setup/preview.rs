@@ -4,6 +4,7 @@ use super::super::super::{
     scene::{GOLD, INK, MUTED, PAPER, minimap},
 };
 use super::super::{ACTIVE, CYAN, PANEL};
+use crate::display::interface;
 use moon2510::{session::Session, world::Player};
 
 struct Start {
@@ -103,16 +104,24 @@ pub(super) fn draw(
     let height = legend - y - 48.;
     let center = [x + 215., y + 38. + height / 2.];
     let extent = (height - 16.).min(394.);
-    c.rect(x, y, 430., 530., PANEL);
-    c.text(x + 14., y + 13., "START POSITIONS", 1.65, CYAN);
     let dimensions = format!("{} x {}", land.width(), land.height());
-    c.text(
-        x + 416. - dimensions.len() as f32 * 13.5,
-        y + 14.,
-        &dimensions,
-        1.5,
-        MUTED,
-    );
+    let skinned = c.interface.is_some();
+    if skinned {
+        interface::frame(c, 35, 0, [x, y, 430., 530.]);
+        interface::frame(c, 23, 0, [x + 10., y + 7., 410., 28.]);
+        interface::label(c, [x + 12., y + 7., 228., 28.], "START POSITIONS", GOLD);
+        interface::label(c, [x + 279., y + 7., 132., 28.], &dimensions, PAPER);
+    } else {
+        c.rect(x, y, 430., 530., PANEL);
+        c.text(x + 14., y + 13., "START POSITIONS", 1.65, CYAN);
+        c.text(
+            x + 416. - dimensions.len() as f32 * 13.5,
+            y + 14.,
+            &dimensions,
+            1.5,
+            MUTED,
+        );
+    }
     c.rect(x + 10., y + 38., 410., height, INK);
     minimap::preview(c, land, center, extent);
     let pins = starts(game, center, extent);
@@ -144,19 +153,24 @@ pub(super) fn draw(
     } else {
         "FREE FOR ALL"
     };
-    c.text(x + 14., legend, title, 1.5, CYAN);
     let hint = if draft.is_some() {
         "CLICK A PLAYER"
     } else {
         "T  EDIT TEAMS"
     };
-    c.text(
-        x + 416. - 11.7 * hint.len() as f32,
-        legend + 1.,
-        hint,
-        1.3,
-        GOLD,
-    );
+    if skinned {
+        interface::label(c, [x + 10., legend, 240., 17.], title, GOLD);
+        interface::button(c, [x + 260., legend, 156., 17.], [f32::NAN; 2], hint, false);
+    } else {
+        c.text(x + 14., legend, title, 1.5, CYAN);
+        c.text(
+            x + 416. - 11.7 * hint.len() as f32,
+            legend + 1.,
+            hint,
+            1.3,
+            GOLD,
+        );
+    }
     for (i, slot) in world.players().enumerate() {
         let [l, t, w, h] = slot_box(count, i);
         let (left, top) = (x + l, y + t);
@@ -165,13 +179,25 @@ pub(super) fn draw(
         if active {
             c.rect(left - 2., top - 2., w + 4., h + 4., GOLD);
         }
+        let team = draft
+            .and_then(|(ids, _)| ids.get(i).copied())
+            .or_else(|| world.team(slot));
+        if skinned {
+            interface::frame(c, 3, if active { 4 } else { 0 }, [left, top, w, h]);
+            c.rect(left + 3., top + 3., 4., h - 6., color);
+            let text = format!("P{}", slot.0);
+            if let Some(team) = team {
+                interface::label(c, [left + 8., top, 43., h], &text, color);
+                interface::label(c, [left + 51., top, 43., h], &format!("T{team}"), PAPER);
+            } else {
+                interface::label(c, [left, top, w, h], &text, color);
+            }
+            continue;
+        }
         c.rect(left, top, w, h, if active { INK } else { ACTIVE });
         c.rect(left, top, 4., h, color);
         c.text(left + 10., top + 5., &format!("P{}", slot.0), 1.4, color);
-        if let Some(team) = draft
-            .and_then(|(ids, _)| ids.get(i).copied())
-            .or_else(|| world.team(slot))
-        {
+        if let Some(team) = team {
             c.text(left + 55., top + 5., &format!("T{team}"), 1.4, PAPER);
         }
     }

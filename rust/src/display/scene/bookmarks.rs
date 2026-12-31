@@ -4,7 +4,8 @@ use super::{Camera, Canvas, GOLD, INK, KeyCode, MUTED, PAPER};
 use crate::{
     Match, Result,
     display::{
-        App, MouseButton, TICKS_PER_TURN, facing::Headings, groups::Groups, presentation_time,
+        App, MouseButton, TICKS_PER_TURN, facing::Headings, groups::Groups, interface,
+        presentation_time,
     },
 };
 use moon2510::{replay::MAX_SAVE, session::Session, world::UnitId};
@@ -15,6 +16,7 @@ const WIDTH: f32 = 612.;
 const HEIGHT: f32 = 352.;
 const ACCENT: u32 = 0x79d6f1;
 const BUTTON: u32 = 0x263c4b;
+const SHORTCUTS: &str = "1-3 SELECT   F5 SAVE   F9 LOAD   F6 CLOSE";
 
 struct Bookmark {
     tick: u64,
@@ -243,9 +245,12 @@ impl App {
         if !enabled(state) {
             return;
         }
-        let [x, y, w, h] = launcher(state);
-        c.rect(x, y, w, h, BUTTON);
-        c.text(x + 6., y + (h - 9.) * 0.5, "BOOKMARKS", 1.1, ACCENT);
+        // The installed dock has its own launcher in the game menu.
+        if c.interface.is_none() {
+            let [x, y, w, h] = launcher(state);
+            c.rect(x, y, w, h, BUTTON);
+            c.text(x + 6., y + (h - 9.) * 0.5, "BOOKMARKS", 1.1, ACCENT);
+        }
         let b = &self.bookmarks;
         if !b.open {
             return;
@@ -254,6 +259,17 @@ impl App {
         c.rect(0., 0., c.w, c.h, INK);
         for vertex in &mut c.vertices[start..] {
             vertex.color[3] = 0.72;
+        }
+        let message = if self.frame_index < TICKS_PER_TURN {
+            "Waiting for the end of the turn..."
+        } else {
+            b.message
+                .as_deref()
+                .unwrap_or("Paused. Choose a slot or close to return.")
+        };
+        if c.interface.is_some() {
+            self.skinned_bookmarks(c, message);
+            return;
         }
         let [x, y] = origin(c);
         c.rect(x - 2., y - 2., WIDTH + 4., HEIGHT + 4., 0x426474);
@@ -304,13 +320,6 @@ impl App {
                 c.text(a + 26., b + 13., label, 1.5, color);
             }
         }
-        let message = if self.frame_index < TICKS_PER_TURN {
-            "Waiting for the end of the turn..."
-        } else {
-            b.message
-                .as_deref()
-                .unwrap_or("Paused. Choose a slot or close to return.")
-        };
         c.text(
             x + 24.,
             y + 294.,
@@ -318,13 +327,66 @@ impl App {
             (560. / (message.len() as f32 * 9.)).min(1.3),
             GOLD,
         );
-        c.text(
-            x + 24.,
-            y + 321.,
-            "1-3 SELECT   F5 SAVE   F9 LOAD   F6 CLOSE",
-            1.23,
-            MUTED,
+        c.text(x + 24., y + 321., SHORTCUTS, 1.23, MUTED);
+    }
+
+    fn skinned_bookmarks(&self, c: &mut Canvas, message: &str) {
+        use interface::{button, frame, heading, label};
+
+        let cursor = self.cursor.map(|p| p / c.scale);
+        let [x, y] = origin(c);
+        frame(c, 0, 0, [x, y, WIDTH, HEIGHT]);
+        let header = [x + 22., y + 17., WIDTH - 176., 30.];
+        frame(c, 23, 0, header);
+        heading(c, header, "BOOKMARKS", GOLD);
+        let close = close_button(c);
+        button(c, close, cursor, "ESC  CLOSE", false);
+        let line = |top| [x + 22., y + top, WIDTH - 44., 24.];
+        label(
+            c,
+            line(54.),
+            "Bookmarks last until you leave this match.",
+            PAPER,
         );
+
+        // The close button remains active while the current turn finishes.
+        let b = &self.bookmarks;
+        let cursor = if b.pending.is_some() {
+            [-1.; 2]
+        } else {
+            cursor
+        };
+        for (i, slot) in b.slots.iter().enumerate() {
+            let rect @ [left, top, _, h] = row(c, i);
+            frame(c, 35, 0, rect);
+            let active = i == b.active;
+            let highlight = active || contains(rect, cursor);
+            let title = [left + 10., top + 9., 100., h - 18.];
+            frame(c, 3, if active { 4 } else { 0 }, title);
+            label(
+                c,
+                title,
+                &format!("SLOT {}", i + 1),
+                if highlight { GOLD } else { PAPER },
+            );
+            let status = [left + 118., top + 9., 204., h - 18.];
+            if let Some(mark) = slot {
+                label(c, status, &format!("TICK {}", mark.tick), PAPER);
+            } else {
+                label(c, status, "EMPTY", MUTED);
+            }
+            let [(_, save), (_, load)] = actions(c, i);
+            button(c, save, cursor, "SAVE", false);
+            // Empty slots still explain why loading failed when clicked.
+            if slot.is_some() || contains(load, cursor) {
+                button(c, load, cursor, "LOAD", false);
+            } else {
+                frame(c, 3, 0, load);
+                label(c, load, "LOAD", MUTED);
+            }
+        }
+        label(c, line(285.), message, GOLD);
+        label(c, line(311.), SHORTCUTS, PAPER);
     }
 }
 
@@ -485,6 +547,42 @@ mod tests {
             click(&mut app, &c, size, actions(&c, i)[1].1)?;
             assert!(!app.bookmarks.open && !app.running);
             assert_eq!(&saved(&app), expected);
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires MOON_WD"]
+    fn installed_bookmark_panel_keeps_the_original_slot_targets() -> Result<()> {
+        let data = crate::archive(std::env::var("MOON_WD")?)?;
+        for scheme in ["EDsolid", "LC", "UCSsolid"] {
+            let mut app = client();
+            app.interface = Some(std::sync::Arc::new(interface::Interface::load(
+                &data, scheme,
+            )?));
+            let size = PhysicalSize::new(1920, 1080);
+            let mut c = Canvas::new(size.width, size.height);
+            app.configure_dock(&mut c);
+            app.key(KeyCode::F6)?;
+            let before = saved(&app);
+            let [(_, save), (_, load)] = actions(&c, 2);
+            click(&mut app, &c, size, save)?;
+            assert_eq!(app.bookmarks.active, 2);
+            assert!(app.bookmarks.slots[2].is_some());
+            app.draw_bookmarks(&mut c, app.state.as_ref().unwrap());
+            assert!(c.vertices.iter().any(|v| v.uv[1] >= 2.));
+            let [x, y] = origin(&c);
+            // The dimming quad covers the screen. The rest, including
+            // every action, stays within the panel at any display scale.
+            for v in &c.vertices[6..] {
+                let u = (v.pos[0] + 1.) * c.w * 0.5;
+                let v = (1. - v.pos[1]) * c.h * 0.5;
+                assert!((x - 0.01..=x + WIDTH + 0.01).contains(&u));
+                assert!((y - 0.01..=y + HEIGHT + 0.01).contains(&v));
+            }
+            click(&mut app, &c, size, load)?;
+            assert!(!app.bookmarks.open);
+            assert_eq!(saved(&app), before);
         }
         Ok(())
     }

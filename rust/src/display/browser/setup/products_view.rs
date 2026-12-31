@@ -1,6 +1,6 @@
 //! Compare installed skirmish factory products before changing the preview.
 use super::{
-    ACTIVE, CYAN, Canvas, GOLD, INK, MUTED, PANEL, PAPER,
+    ACTIVE, CYAN, Canvas, GOLD, INK, MUTED, PANEL, PAPER, interface,
     maps::{self, List, ROWS},
     products::Product,
 };
@@ -56,6 +56,25 @@ fn detail(entry: &Product) -> String {
     )
 }
 
+// The sortable cells share the click boundaries in sort::Order::click.
+// Keep each caption and value centered over the same interval.
+fn columns(x: f32, y: f32, h: f32) -> [[f32; 4]; 10] {
+    let mut left = 40.;
+    std::array::from_fn(|i| {
+        let right = match i {
+            0 => 124.,
+            1 => 306.,
+            2 => 488.,
+            3 => 600.,
+            9 => 1160.,
+            _ => STATS[i - 4].0 + 4.,
+        };
+        let rect = [x + left, y, right - left, h];
+        left = right;
+        rect
+    })
+}
+
 pub(super) fn draw(
     c: &mut Canvas,
     [x, y]: [f32; 2],
@@ -63,50 +82,51 @@ pub(super) fn draw(
     error: Option<&str>,
     current: Option<&[String; 2]>,
 ) {
-    c.text(x + 40., y + 18., "FACTORY VEHICLES", 3.4, PAPER);
     let total = list.entries.len();
     let info = format!(
         "{total} DESIGNS    PAGE {}/{}",
         list.cursor / ROWS + 1,
         total.div_ceil(ROWS)
     );
-    right(c, [x + 1160., y + 26.], &info, 1.7, CYAN);
-    if let Some(entry) = list.entries.get(list.cursor) {
-        c.text(x + 40., y + 55., &detail(entry), 1.6, GOLD);
-    }
-    for (left, title) in [
-        (60., "NO."),
-        (134., "HULL"),
-        (313., "WEAPON"),
-        (495., "SETUP"),
-    ] {
-        c.text(x + left, y + 84., title, 1.4, MUTED);
-    }
-    for (end, title) in STATS {
-        right(c, [x + end, y + 84.], title, 1.4, MUTED);
+    let skinned = c.interface.is_some();
+    let names = ["NO.", "HULL", "WEAPON", "SETUP"];
+    if skinned {
+        interface::frame(c, 35, 0, [x + 40., y + 8., 1120., 62.]);
+        interface::heading(c, [x + 60., y + 12., 510., 30.], "FACTORY VEHICLES", GOLD);
+        interface::label(c, [x + 590., y + 12., 550., 30.], &info, PAPER);
+        if let Some(entry) = list.entries.get(list.cursor) {
+            interface::label(c, [x + 60., y + 41., 1080., 24.], &detail(entry), GOLD);
+        }
+        interface::frame(c, 23, 0, [x + 124., y + 74., 476., 36.]);
+        let headings = names.into_iter().chain(STATS.map(|(_, name)| name));
+        for (i, (rect, name)) in columns(x, y + 74., 36.)
+            .into_iter()
+            .zip(headings)
+            .enumerate()
+        {
+            if (1..=3).contains(&i) {
+                interface::label(c, rect, name, GOLD);
+            } else {
+                interface::button(c, rect, [f32::NAN; 2], name, false);
+            }
+        }
+    } else {
+        c.text(x + 40., y + 18., "FACTORY VEHICLES", 3.4, PAPER);
+        right(c, [x + 1160., y + 26.], &info, 1.7, CYAN);
+        if let Some(entry) = list.entries.get(list.cursor) {
+            c.text(x + 40., y + 55., &detail(entry), 1.6, GOLD);
+        }
+        for (left, title) in [60., 134., 313., 495.].into_iter().zip(names) {
+            c.text(x + left, y + 84., title, 1.4, MUTED);
+        }
+        for (end, title) in STATS {
+            right(c, [x + end, y + 84.], title, 1.4, MUTED);
+        }
     }
     for (i, entry) in list.page() {
         let [l, top, w, h] = maps::row(i % ROWS);
         let focused = i == list.cursor;
         let ink = if focused { GOLD } else { PAPER };
-        c.rect(x + l, y + top, w, h, if focused { ACTIVE } else { PANEL });
-        if focused {
-            c.rect(x + l, y + top, 5., h, GOLD);
-        }
-        c.rect(x + 598., y + top + 7., 2., h - 14., INK);
-        let mid = y + top + 15.;
-        c.text(
-            x + 60.,
-            mid,
-            &format!("{:03}", entry.number),
-            1.55,
-            if focused { GOLD } else { MUTED },
-        );
-        for (left, name) in [134., 313.].into_iter().zip(&entry.name) {
-            let text = label(name);
-            let size = (164. / (9. * text.len().max(1) as f32)).min(1.7);
-            c.text(x + left, mid, &text, size, ink);
-        }
         let selected = current.map_or(entry.default, |pair| {
             entry
                 .name
@@ -115,6 +135,43 @@ pub(super) fn draw(
                 .all(|(a, b)| a.eq_ignore_ascii_case(b))
         });
         let offset = if entry.default && selected { 8. } else { 0. };
+        let number = format!("{:03}", entry.number);
+        let number_color = if focused { GOLD } else { MUTED };
+        if skinned {
+            interface::frame(c, 3, if focused { 4 } else { 0 }, [x + l, y + top, w, h]);
+            if focused {
+                c.rect(x + l + 5., y + top + 6., 4., h - 12., GOLD);
+            }
+            let cells = columns(x, y + top, h);
+            interface::label(c, cells[0], &number, number_color);
+            for (&rect, name) in cells[1..3].iter().zip(&entry.name) {
+                interface::label(c, rect, &label(name), ink);
+            }
+            let [left, t, width, height] = cells[3];
+            let marker = |dy| [left, t + (height - 16.) * 0.5 + dy, width, 16.];
+            if selected {
+                interface::label(c, marker(-offset), "CURRENT", CYAN);
+            }
+            if entry.default {
+                interface::label(c, marker(offset), "DEFAULT", MUTED);
+            }
+            for (&rect, value) in cells[4..].iter().zip(values(entry)) {
+                interface::label(c, rect, &value, ink);
+            }
+            continue;
+        }
+        c.rect(x + l, y + top, w, h, if focused { ACTIVE } else { PANEL });
+        if focused {
+            c.rect(x + l, y + top, 5., h, GOLD);
+        }
+        c.rect(x + 598., y + top + 7., 2., h - 14., INK);
+        let mid = y + top + 15.;
+        c.text(x + 60., mid, &number, 1.55, number_color);
+        for (left, name) in [134., 313.].into_iter().zip(&entry.name) {
+            let text = label(name);
+            let size = (164. / (9. * text.len().max(1) as f32)).min(1.7);
+            c.text(x + left, mid, &text, size, ink);
+        }
         if selected {
             c.text(x + 495., mid + 1. - offset, "CURRENT", 1.35, CYAN);
         }
@@ -161,6 +218,27 @@ mod tests {
                 delay: u8::MAX,
                 effect: "ELECTRIC",
             },
+        }
+    }
+
+    #[test]
+    fn product_headings_match_the_sortable_regions() {
+        use super::super::sort::{Column, Order};
+        let expected = [
+            Some(Column::Number),
+            None,
+            None,
+            None,
+            Some(Column::Credits),
+            Some(Column::Ticks),
+            Some(Column::Hp),
+            Some(Column::Armor),
+            Some(Column::Range),
+            Some(Column::Volley),
+        ];
+        for ([x, y, w, h], column) in columns(0., 74., 36.).into_iter().zip(expected) {
+            assert_eq!(Order::click([x, y]), column);
+            assert_eq!(Order::click([x + w - 0.5, y + h - 0.5]), column);
         }
     }
 

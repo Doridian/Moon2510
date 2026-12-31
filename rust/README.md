@@ -37,6 +37,39 @@ Changing the player count resets
 custom teams to alternating sides. Basin caps the count at four. Direct
 `play` and `demo` launches skip this menu.
 
+### Game menu
+
+For the installed interface, set WD to the game's WDFiles directory and run
+
+```sh
+cargo run --locked --release --features sound -- menu "$WD"
+```
+
+Use **S** for local play, **M** for multiplayer, **R** to resume,
+**I** for missions, **O** for settings and **Q** for the quit prompt.
+F11 toggles fullscreen. Settings choose placements or builders, interface
+style, initial camera rotation and, with sound support, effects.
+
+In the local player dialog, type a name or choose one with Up and Down.
+Enter continues without writing a profile. **Save & play** or **F5**
+stores the selected preferences in `moon2510.profile` in the working
+directory. The last saved profile loads first. Up to eight names of 1–24
+ASCII letters, digits, spaces, underscores or hyphens are supported.
+Local names have no effect on peer identity or the simulation.
+
+In setup, **M** opens the map list. Hover or move the highlight to inspect
+dimensions, climate, start count, usable slots and total ore. Enter or
+click chooses the map. Escape leaves the setup unchanged. In a local
+match opened through the game menu, press Escape and confirm to return
+to setup. Press Escape again to return to the main menu.
+
+**Resume** lists Rust skirmish saves (`.save`), recovery files (`.resume`)
+and recordings (`.rec`) in the working directory. F8 quicksave filenames
+can suggest the player slot. Check the controller before launching.
+Resume uses the checked checkpoint or replay data from the selected file.
+Network recovery opens the connection form. Direct command lines still
+work independently of the menu.
+
 ### Perspective camera
 
 With installed terrain and models the surface opens in perspective.

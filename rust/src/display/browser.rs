@@ -1,6 +1,8 @@
 //! Local launch screens share a window with the resulting game.
 mod cargo;
 mod factory;
+mod home;
+pub(crate) use home::home_menu;
 mod research;
 mod setup;
 mod waiting;
@@ -889,6 +891,12 @@ impl Menu {
 trait Picker {
     type Input: PartialEq;
     const QUIT: Self::Input;
+    fn configure(&self, _app: &mut App) {}
+    fn hover(&mut self, _c: &Canvas, _cursor: [f32; 2]) {}
+    fn typed(&self, _text: &str) -> Option<Self::Input> {
+        None
+    }
+    fn returned(&mut self) {}
     fn model(&self) -> Option<&Arc<models::Models>> {
         None
     }
@@ -953,6 +961,7 @@ impl Picker for Menu {
 }
 
 struct Browser<P> {
+    skin: Option<Arc<interface::Interface>>,
     menu: P,
     cursor: [f32; 2],
     cursor_size: Option<PhysicalSize<u32>>,
@@ -974,10 +983,26 @@ impl<P: Picker> Browser<P> {
         let (window, gpu) = self.view.take().ok_or("missing lobby window")?;
         drop(gpu);
         let mut app = with_assets(ready);
+        self.menu.configure(&mut app);
         app.cursor = self.cursor;
         app.cursor_size = self.cursor_size;
         app.attach(window)?;
         self.app = Some(app);
+        Ok(())
+    }
+
+    fn return_to_menu(&mut self) -> Result<()> {
+        let mut app = self.app.take().ok_or("missing game")?;
+        let window = app.window.take().ok_or("missing game window")?;
+        self.cursor = app.cursor;
+        self.cursor_size = app.cursor_size;
+        // Only games launched by the home screen without output files or
+        // peers can come back here. Close the old surface before reuse.
+        drop(result(app)?);
+        self.menu.returned();
+        let gpu = gpu::Gpu::new(window.clone(), None, None)?;
+        window.request_redraw();
+        self.view = Some((window, gpu));
         Ok(())
     }
 
@@ -996,11 +1021,21 @@ impl<P: Picker> Browser<P> {
             }
             WindowEvent::RedrawRequested => {
                 let mut c = canvas();
+                c.menu_cursor = self.cursor_size.map(|_| self.cursor.map(|v| v / c.scale));
                 gpu.set_menu_model(self.menu.model())?;
+                if let Some(ui) = &self.skin {
+                    c.attach_interface(ui);
+                }
                 self.menu.draw(&mut c);
                 return gpu.draw(&c).map(|_| ());
             }
-            WindowEvent::ScaleFactorChanged { .. } => None,
+            WindowEvent::CursorMoved { .. } => {
+                if self.cursor_size.is_some() {
+                    self.menu.hover(&canvas(), self.cursor);
+                }
+                None
+            }
+            WindowEvent::ScaleFactorChanged { .. } | WindowEvent::CursorLeft { .. } => None,
             WindowEvent::MouseInput {
                 button: MouseButton::Left,
                 state: ElementState::Pressed,
@@ -1020,7 +1055,9 @@ impl<P: Picker> Browser<P> {
                     toggle_fullscreen(window);
                     return Ok(());
                 }
-                self.menu.key(key)
+                self.menu
+                    .key(key)
+                    .or_else(|| self.menu.typed(event.text.as_deref()?))
             }
             _ => return Ok(()),
         };
@@ -1051,6 +1088,12 @@ impl<P: Picker> ApplicationHandler for Browser<P> {
     fn window_event(&mut self, events: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
         if let Some(app) = &mut self.app {
             app.window_event(events, id, event);
+            if app.dock.leave == interface::Leave::Accepted
+                && let Err(error) = self.return_to_menu()
+            {
+                self.error = Some(error);
+                events.exit();
+            }
         } else if let Err(e) = self.input(events, event) {
             self.error = Some(e);
             events.exit();
@@ -1072,11 +1115,24 @@ impl<P: Picker> ApplicationHandler for Browser<P> {
 }
 
 pub(crate) fn browse(options: Options) -> Result<Option<Match>> {
+    let skin = if options.setup || matches!(options.mode, Mode::Host(_) | Mode::Join(_)) {
+        let path = match &options.map {
+            Map::Browse(dir) => Some(dir.as_path()),
+            Map::Mission(dir, _) => Some(std::path::Path::new(dir)),
+            _ => None,
+        };
+        let page = if options.setup { 0xa3 } else { 0x85 };
+        path.and_then(|dir| Archive::open(dir).ok())
+            .and_then(|archive| interface::Interface::page(&archive, page, "EDsolid").ok())
+            .map(Arc::new)
+    } else {
+        None
+    };
     if matches!(options.mode, Mode::Host(_) | Mode::Join(_)) {
-        return open_picker(waiting::Waiting::new(options));
+        return open_picker(waiting::Waiting::new(options), skin);
     }
     if options.setup {
-        return open_picker(setup::Setup::new(options)?);
+        return open_picker(setup::Setup::new(options)?, skin);
     }
     let (entries, home) = if let Map::Campaign(dir, name) = &options.map {
         match campaigns::resolve(
@@ -1098,11 +1154,15 @@ pub(crate) fn browse(options: Options) -> Result<Option<Match>> {
     } else {
         (Vec::new(), None)
     };
-    open_picker(Menu::new(options, entries, home)?)
+    open_picker(Menu::new(options, entries, home)?, None)
 }
 
-fn open_picker(menu: impl Picker) -> Result<Option<Match>> {
+fn open_picker(
+    menu: impl Picker,
+    skin: Option<Arc<interface::Interface>>,
+) -> Result<Option<Match>> {
     let mut browser = Browser {
+        skin,
         menu,
         cursor: NO_CURSOR,
         cursor_size: None,

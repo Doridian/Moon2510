@@ -37,6 +37,7 @@ use std::sync::Arc;
 use super::{
     ACTIVE, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Map, Mode, Options, PANEL, PAPER, Picker,
 };
+use crate::display::interface;
 use crate::{Prepared, Result};
 use moon2510::session::Session;
 
@@ -68,6 +69,12 @@ fn row(i: usize) -> [f32; 4] {
     [40., 112. + 73. * i as f32, 650., 62.]
 }
 
+fn page_heading(c: &mut Canvas, [x, y]: [f32; 2], width: f32, title: &str, keys: &str) {
+    interface::frame(c, 35, 0, [x + 40., y + 16., width, 80.]);
+    interface::heading(c, [x + 49., y + 23., width - 18., 36.], title, GOLD);
+    interface::label(c, [x + 49., y + 60., width - 18., 26.], keys, PAPER);
+}
+
 pub(super) struct Setup {
     opts: Options,
     game: Session,
@@ -79,7 +86,7 @@ pub(super) struct Setup {
     error: Option<String>,
     network: Option<Network>,
     draft: Option<teams::Draft>,
-    maps: Option<maps::List>,
+    maps: Option<maps::MapPicker>,
     products: Option<maps::List<products::Product>>,
     product_order: sort::Order,
     product_models: Option<Arc<crate::display::models::Models>>,
@@ -93,7 +100,6 @@ pub(super) struct Setup {
 impl Setup {
     pub(super) fn new(mut opts: Options) -> Result<Self> {
         let input = checkpoint::Input::for_match(&mut opts, &crate::Progress::default())?;
-        let mut catalog = Catalog::open(&mut opts)?;
         if let Some(input) = input {
             let land = if opts.builders && matches!(opts.map, Map::Flat) {
                 Land::basin()
@@ -110,39 +116,9 @@ impl Setup {
                     return Err("A replay cannot enter network setup".into());
                 }
             };
-            let count = game.next_sequences().len() as u8;
-            if count < 2
-                || game.objective() != Objective::None
-                || opts.builders != game.world().builder_skirmish()
-            {
-                return Err("Expected a matching skirmish checkpoint".into());
-            }
-            crate::validate_builder_checkpoint(&opts.map, &game)?;
-            opts.players = Some(count);
-            opts.teams = (0..count)
-                .map(|slot| game.world().team(Player(slot)))
-                .collect();
-            opts.fog = game.world().fog_enabled();
-            return Ok(Self {
-                draft: None,
-                maps: None,
-                products: None,
-                product_order: sort::Order::default(),
-                product_models: None,
-                network: recovery.as_ref().map(|_| Network::new(&opts)),
-                catalog,
-                designs: Vec::new(),
-                terrain: terrain_id(game.world().land()),
-                placement_advice: None,
-                opts,
-                game,
-                focus: 0,
-                error: None,
-                waiting: None,
-                fetch: None,
-                recovery,
-            });
+            return Self::from_checkpoint(opts, game, recovery);
         }
+        let mut catalog = Catalog::open(&mut opts)?;
         opts.players.get_or_insert(2);
         opts.seed.get_or_insert(2510);
         let game = catalog.preview(&mut opts, None)?;
@@ -168,6 +144,45 @@ impl Setup {
             recovery: None,
             waiting: None,
             fetch: None,
+        })
+    }
+
+    pub(super) fn from_checkpoint(
+        mut opts: Options,
+        game: Session,
+        recovery: Option<Arc<[u8]>>,
+    ) -> Result<Self> {
+        let count = game.next_sequences().len() as u8;
+        if count < 2
+            || game.objective() != Objective::None
+            || opts.builders != game.world().builder_skirmish()
+        {
+            return Err("Expected a matching skirmish checkpoint".into());
+        }
+        crate::validate_builder_checkpoint(&opts.map, &game)?;
+        opts.players = Some(count);
+        opts.teams = (0..count)
+            .map(|slot| game.world().team(Player(slot)))
+            .collect();
+        opts.fog = game.world().fog_enabled();
+        Ok(Self {
+            draft: None,
+            maps: None,
+            products: None,
+            product_order: sort::Order::default(),
+            product_models: None,
+            network: recovery.as_ref().map(|_| Network::new(&opts)),
+            catalog: Catalog::default(),
+            designs: Vec::new(),
+            terrain: terrain_id(game.world().land()),
+            placement_advice: None,
+            opts,
+            game,
+            focus: 0,
+            error: None,
+            waiting: None,
+            fetch: None,
+            recovery,
         })
     }
 
@@ -474,6 +489,16 @@ impl Picker for Setup {
         })
     }
 
+    fn hover(&mut self, c: &Canvas, cursor: [f32; 2]) {
+        if self.maps.is_some()
+            && let Some(Action::Maps(maps::Input::Select(index))) = self.click(c, cursor)
+            && let Some(picker) = &mut self.maps
+            && picker.highlight(index, &self.catalog)
+        {
+            self.error = None;
+        }
+    }
+
     fn click(&self, c: &Canvas, [x, y]: [f32; 2]) -> Option<Action> {
         if self.fetch.is_some() {
             return (self.network.as_ref()?.click(c, [x, y]) == Some(network::Input::Back))
@@ -671,7 +696,7 @@ impl Picker for Setup {
         }
         let x = (c.w - 1200.) * 0.5;
         let y = (c.h - 740.) * 0.5;
-        c.rect(0., 0., c.w, c.h, INK);
+        interface::backdrop(c);
         if self.opts.load.is_some() {
             self.draw_saved(c, x, y);
             return self.draw_actions(c, x, y);
@@ -709,11 +734,30 @@ impl Picker for Setup {
         } else {
             "SKIRMISH"
         };
-        c.text(x + 40., y + 35., title, 3.4, PAPER);
+        let instructions = "UP/DOWN SELECT    < > CHANGE";
+        let skinned = c.interface.is_some();
+        if skinned {
+            // Installed builders share the top of this page with the
+            // design picker, which starts at x + 450.
+            let width = if self.game.world().factory_terms_for(Player(0)).is_some() {
+                398.
+            } else {
+                650.
+            };
+            page_heading(c, [x, y], width, title, instructions);
+            interface::frame(c, 0, 0, [x + 24., y + 100., 682., 522.]);
+        } else {
+            c.text(x + 40., y + 35., title, 3.4, PAPER);
+            c.text(x + 40., y + 78., instructions, 1.5, CYAN);
+        }
         self.draw_design(c, x, y);
-        c.text(x + 40., y + 78., "UP/DOWN SELECT    < > CHANGE", 1.5, CYAN);
         let can_cycle = self.catalog.can_cycle(self.opts.players.unwrap_or(2));
         for (i, label) in LABELS.into_iter().enumerate() {
+            let show_arrows = i != 0 || !self.external() || can_cycle;
+            if skinned {
+                self.draw_skinned_row(c, [x, y], i, i == 0 && can_cycle, show_arrows);
+                continue;
+            }
             let [l, t, w, h] = row(i);
             let focus = i == self.focus;
             let highlight = if focus { GOLD } else { CYAN };
@@ -734,7 +778,7 @@ impl Picker for Setup {
                     if focus { PAPER } else { MUTED },
                 );
             }
-            if i != 0 || !self.external() || can_cycle {
+            if show_arrows {
                 for (at, sign) in [(235., "<"), (630., ">")] {
                     c.rect(x + at, y + t + 7., 54., h - 14., INK);
                     c.text(x + at + 17., y + t + 22., sign, 2.2, highlight);
@@ -772,19 +816,20 @@ impl Picker for Setup {
         } else {
             "Start with a factory, a vehicle and 500 credits."
         };
+        let message = |c: &mut Canvas, top, text: &str, color| {
+            if skinned {
+                interface::label(c, [x + 40., y + top - 7., 650., 25.], text, color);
+            } else {
+                c.text(x + 40., y + top, text, 1.35, color);
+            }
+        };
         if let Some(advice) = self.placement_advice {
-            c.text(x + 40., y + 565., advice, 1.35, GOLD);
+            message(c, 565., advice, GOLD);
         } else {
-            c.text(x + 40., y + 565., hint, 1.35, PAPER);
+            message(c, 565., hint, PAPER);
         }
         if let Some(error) = self.error.as_deref().or(isolated.then_some(ISOLATED)) {
-            c.text(
-                x + 40.,
-                y + 596.,
-                &error.chars().take(52).collect::<String>(),
-                1.35,
-                GOLD,
-            );
+            message(c, 596., &error.chars().take(52).collect::<String>(), GOLD);
         } else {
             let note = if self.opts.builders && self.external() {
                 format!(
@@ -822,46 +867,97 @@ impl Picker for Setup {
             } else {
                 "Select Teams for two alternating sides.".to_owned()
             };
-            c.text(x + 40., y + 596., &note, 1.35, MUTED);
+            message(c, 596., &note, MUTED);
         }
         self.draw_actions(c, x, y);
     }
 }
 
 impl Setup {
+    fn draw_skinned_row(
+        &self,
+        c: &mut Canvas,
+        [x, y]: [f32; 2],
+        i: usize,
+        map_list: bool,
+        arrows: bool,
+    ) {
+        let [l, t, w, h] = row(i);
+        let color = if i == self.focus { GOLD } else { PAPER };
+        interface::frame(c, 35, 0, [x + l, y + t, w, h]);
+        if i == self.focus {
+            c.rect(x + l + 5., y + t + 8., 4., h - 16., GOLD);
+        }
+        let [left, top, width, height] = maps::OPEN;
+        if map_list {
+            interface::button(
+                c,
+                [x + left, y + top, width, height],
+                [f32::NAN; 2],
+                "M  MAP LIST",
+                false,
+            );
+        } else {
+            interface::label(c, [x + left, y + t, width, h], LABELS[i], color);
+        }
+        if arrows {
+            for (at, sign) in [(235., "<"), (630., ">")] {
+                let rect = [x + at, y + t + 7., 54., h - 14.];
+                interface::button(c, rect, [f32::NAN; 2], sign, false);
+            }
+        }
+        let readout = [x + 295., y + t + 7., 329., h - 14.];
+        interface::label(c, readout, &self.value(i), color);
+    }
+
     fn draw_actions(&self, c: &mut Canvas, x: f32, y: f32) {
+        let back = if c.from_home {
+            "ESC  BACK"
+        } else {
+            "ESC  EXIT"
+        };
         let start = if self.opts.autosave.is_some() || !self.opts.bots.is_empty() {
             "ENTER  NETWORK"
         } else {
             "ENTER  PLAY LOCAL"
         };
         for ([l, t, w, h], label, bg, fg) in [
-            (BACK, "ESC  EXIT", ACTIVE, PAPER),
+            (BACK, back, ACTIVE, PAPER),
             (NETWORK, "N  NETWORK", ACTIVE, CYAN),
             (START, start, GOLD, INK),
         ] {
-            if l == NETWORK[0] && !self.opts.bots.is_empty() {
+            let rect = [x + l, y + t, w, h];
+            let status = if l == NETWORK[0] && !self.opts.bots.is_empty() {
+                Some(format!("HOST BOTS   {}", self.opts.bots.len()))
+            } else if l == NETWORK[0] && self.opts.autosave.is_some() {
+                Some("RECOVERY AUTOSAVE ON".to_owned())
+            } else {
+                None
+            };
+            if let Some(text) = status {
+                if c.interface.is_some() {
+                    interface::frame(c, 35, 0, rect);
+                    interface::label(c, rect, &text, PAPER);
+                } else {
+                    c.text(x + l + 12., y + t + 22., &text, 1.7, CYAN);
+                }
+            } else if c.interface.is_some() {
+                if l == START[0] {
+                    interface::frame(c, 3, 8, rect);
+                    interface::label(c, rect, label, GOLD);
+                } else {
+                    interface::button(c, rect, [f32::NAN; 2], label, false);
+                }
+            } else {
+                c.rect(x + l, y + t, w, h, bg);
                 c.text(
-                    x + l + 12.,
-                    y + t + 22.,
-                    &format!("HOST BOTS   {}", self.opts.bots.len()),
-                    1.7,
-                    CYAN,
+                    x + l + w * 0.5 - 9. * label.len() as f32,
+                    y + t + 24.,
+                    label,
+                    2.,
+                    fg,
                 );
-                continue;
             }
-            if l == NETWORK[0] && self.opts.autosave.is_some() {
-                c.text(x + l + 12., y + t + 22., "RECOVERY AUTOSAVE ON", 1.7, CYAN);
-                continue;
-            }
-            c.rect(x + l, y + t, w, h, bg);
-            c.text(
-                x + l + w * 0.5 - 9. * label.len() as f32,
-                y + t + 24.,
-                label,
-                2.,
-                fg,
-            );
         }
     }
 }
