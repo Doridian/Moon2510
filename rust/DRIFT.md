@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Ten camera positions at rules 153
+
+[C++ kept views](../src/gamekeys.cpp#L496) store the layer with the
+view. Rust provides ten independent slots on each layer. Recall keeps
+the active layer and the selection. The bracket shortcuts refer to
+the first two slots and still switch viewers during replay.
+
 ## Choosing a team gift at rules 153
 
 The [C++ gift dialog](../src/allies.cpp#L737) offers four amounts.

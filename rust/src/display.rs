@@ -208,7 +208,7 @@ struct App {
     phase: f32,
     camera: scene::Camera,
     // Two fixed views per layer. No unit or player tracking survives a recall.
-    camera_views: [[Option<scene::Camera>; 2]; 2],
+    camera_views: [[Option<scene::Camera>; groups::DIGITS.len()]; 2],
     cursor: [f32; 2],
     cursor_size: Option<PhysicalSize<u32>>,
     focused: bool,
@@ -311,7 +311,7 @@ impl App {
             review_seed: review::Seed::default(),
             phase: 1.,
             camera,
-            camera_views: [[None; 2]; 2],
+            camera_views: [[None; groups::DIGITS.len()]; 2],
             cursor: NO_CURSOR,
             cursor_size: None,
             focused: false,
@@ -1263,7 +1263,7 @@ impl App {
             }
         }
         if matches!(key, KeyCode::BracketLeft | KeyCode::BracketRight) {
-            self.camera_view(key == KeyCode::BracketRight);
+            self.camera_view(usize::from(key == KeyCode::BracketRight), self.assign_group);
             return Ok(());
         }
         if self.group_key(key) {

@@ -79,6 +79,15 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Saved views at rules 153
+
+[Menu → Views](src/display/interface/selection/roster.rs) lists positions
+and zoom for the current layer. Save and Replace hold the rendered
+focus even while following a unit. Go To releases tracking. Alt+digit
+recalls, Ctrl+Alt+digit saves. Keyboard and scaled click tests cover
+all ten positions, control group isolation, tunnels and replay keys.
+Thirty-three focused tests and strict Clippy passed on macOS.
+
 ### Variable team gifts at rules 153
 
 The [team gift controls](src/display/scene/gifts.rs) share the same

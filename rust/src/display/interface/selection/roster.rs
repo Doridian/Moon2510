@@ -15,6 +15,7 @@ enum Tab {
     Vehicles,
     Buildings,
     Production,
+    Views,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -27,6 +28,7 @@ pub(in crate::display::interface) struct Page {
 pub(in crate::display::interface) enum Browse {
     Page(Page),
     Select(UnitId),
+    View { slot: usize, save: bool },
     Stay,
 }
 
@@ -39,6 +41,7 @@ impl App {
                     u.player() == player
                         && u.layer() == self.camera.layer
                         && match tab {
+                            Tab::Views => false,
                             Tab::Vehicles => u.building().is_none(),
                             Tab::Buildings => u.building().is_some(),
                             Tab::Production => {
@@ -89,6 +92,12 @@ impl App {
                 self.roster_select(id)?;
                 self.close_menu();
             }
+            Browse::View { slot, save } => {
+                self.camera_view(slot, save);
+                if !save {
+                    self.close_menu();
+                }
+            }
             Browse::Stay => {}
         }
         Ok(())
@@ -101,7 +110,11 @@ impl App {
     ) -> Option<Browse> {
         let (world, player) = self.selection_frame()?;
         let Page { tab, index } = self.dock.roster;
-        let count = self.roster_units(tab).count();
+        let count = if tab == Tab::Views {
+            0
+        } else {
+            self.roster_units(tab).count()
+        };
         let last = count.saturating_sub(1) / ROWS;
         let index = index.min(last);
         let h = 20. + (ROWS + 3) as f32 * ROW;
@@ -116,6 +129,7 @@ impl App {
             (Tab::Vehicles, "VEHICLES"),
             (Tab::Buildings, "BUILDINGS"),
             (Tab::Production, "PRODUCTION"),
+            (Tab::Views, "VIEWS"),
         ]
         .into_iter()
         .enumerate()
@@ -138,12 +152,56 @@ impl App {
         } else {
             "TUNNELS"
         };
-        label(
-            c,
-            [x + 426., row(0), w - 426., 32.],
-            &format!("{layer}   {count}"),
-            GOLD,
-        );
+        if tab == Tab::Views {
+            label(
+                c,
+                [x, row(1), w, 28.],
+                &format!("{layer}   SAVED CAMERA POSITIONS"),
+                GOLD,
+            );
+            for (slot, view) in self.saved_views().iter().enumerate() {
+                let digit = (slot + 1) % 10;
+                let y = row(slot + 2);
+                let info = view.map_or_else(
+                    || format!("{digit}   EMPTY"),
+                    |v| {
+                        let [a, b] = v.focus.map(|p| p.floor() as i32);
+                        let mode = if v.perspective { "3D" } else { "TOP" };
+                        format!("{digit}   {a}, {b}   {mode}   {:.2}x", v.zoom)
+                    },
+                );
+                label(
+                    c,
+                    [x, y, 300., 32.],
+                    &info,
+                    if view.is_some() { TEXT } else { super::MUTED },
+                );
+                if button(
+                    c,
+                    [x + 304., y, 134., 32.],
+                    cursor,
+                    if view.is_some() { "REPLACE" } else { "SAVE" },
+                    false,
+                ) {
+                    hit = Some(Browse::View { slot, save: true });
+                }
+                if view.is_some() && button(c, [x + 442., y, 134., 32.], cursor, "GO TO", false) {
+                    hit = Some(Browse::View { slot, save: false });
+                }
+            }
+            let modifier = if cfg!(target_os = "macos") {
+                "CMD"
+            } else {
+                "CTRL"
+            };
+            label(
+                c,
+                [x, row(ROWS + 2), w, 32.],
+                &format!("ALT+NUMBER   GO TO     {modifier}+ALT+NUMBER   SAVE"),
+                GOLD,
+            );
+            return hit;
+        }
         let production = tab == Tab::Production;
         let supply = production.then(|| self.grid_supply(world, player));
         let columns = if production {
@@ -213,11 +271,11 @@ impl App {
             }));
         }
         let info = if production {
-            format!("{} / {}   * PLANNED", index + 1, last + 1)
+            format!("{layer}   {} / {}   * PLANNED", index + 1, last + 1)
         } else if last > 0 {
-            format!("PAGE {} / {}", index + 1, last + 1)
+            format!("{layer} {count}   PAGE {} / {}", index + 1, last + 1)
         } else {
-            "N   NEXT VEHICLE".into()
+            format!("{layer}   {count}   N NEXT VEHICLE")
         };
         label(c, [x + 112., bottom, w - 224., 32.], &info, TEXT);
         hit
@@ -286,6 +344,45 @@ mod tests {
             assert_eq!(app.state.as_ref().unwrap().game.save(), before);
             app.key(KeyCode::Backspace)?;
             assert!(app.inputs.is_empty());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn views_tab_saves_and_replaces_positions_without_touching_selection() -> Result<()> {
+        for (w, h) in [(600, 370), (1920, 1080), (1100, 1300)] {
+            let (mut app, _, _, _) = army()?;
+            let before = app.state.as_ref().unwrap().game.save();
+            let selected = app.selected.clone();
+            let inputs = app.inputs.clone();
+            let mut c = Canvas::new(w, h);
+            let top = c.h - 32. - 20. - 13. * ROW + 26.;
+            let last = top + 11. * ROW;
+            let mut click = |app: &mut App, x, y| -> Result<()> {
+                assert!(app.dock_click(&mut c, [x, y], MouseButton::Left)?);
+                Ok(())
+            };
+            app.dock.menu = true;
+            click(&mut app, 1080., top)?;
+            assert_eq!(app.dock.roster.tab, Tab::Views);
+            click(&mut app, 1110., last)?;
+            assert!(app.dock.menu);
+            app.camera.focus = [10., 9.];
+            click(&mut app, 940., last)?;
+            assert_eq!(app.saved_views()[9].unwrap().focus, [10., 9.]);
+            assert!(app.dock.menu);
+            app.camera.focus = [15., 5.];
+            app.camera.yaw = 0.55;
+            click(&mut app, 940., last)?;
+            app.camera.focus = [26., 12.];
+            app.camera.yaw = 0.;
+            click(&mut app, 1110., last)?;
+            assert!(!app.dock.menu);
+            assert_eq!(app.camera.focus, [15., 5.]);
+            assert_eq!(app.camera.yaw, 0.55);
+            assert_eq!(app.inputs, inputs);
+            assert_eq!(app.selected, selected);
+            assert_eq!(app.state.as_ref().unwrap().game.save(), before);
         }
         Ok(())
     }

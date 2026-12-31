@@ -57,7 +57,11 @@ impl App {
         self.clicks = Default::default();
     }
 
-    pub(in crate::display) fn camera_view(&mut self, right: bool) {
+    pub(in crate::display) fn saved_views(&self) -> &[Option<super::Camera>] {
+        &self.camera_views[usize::from(self.camera.layer == moon2510::mission::Layer::Tunnel)]
+    }
+
+    pub(in crate::display) fn camera_view(&mut self, slot: usize, save: bool) {
         let Some(state) = &self.state else { return };
         if state.auto
             || state.playback.is_some()
@@ -66,9 +70,11 @@ impl App {
             return;
         }
         let layer = usize::from(self.camera.layer == moon2510::mission::Layer::Tunnel);
-        let slot = usize::from(right);
-        let key = if right { ']' } else { '[' };
-        if self.assign_group {
+        if slot >= self.camera_views[layer].len() {
+            return;
+        }
+        let key = (slot + 1) % 10;
+        if save {
             // Freeze the rendered position even between two movement ticks.
             self.camera_views[layer][slot] = Some(super::Camera {
                 focus: self.board_focus(self.visible_world(state)),
@@ -83,15 +89,14 @@ impl App {
             self.notice = Some(format!("VIEW {key} SAVED"));
         } else if let Some(view) = self.camera_views[layer][slot] {
             self.camera = view;
-            self.drag_start = None;
-            self.panning_map = false;
+            self.center_view(view.focus);
         } else {
             let modifier = if cfg!(target_os = "macos") {
                 "CMD"
             } else {
                 "CTRL"
             };
-            self.notice = Some(format!("NO VIEW SAVED   {modifier}+{key} TO SAVE"));
+            self.notice = Some(format!("NO VIEW SAVED   {modifier}+ALT+{key} TO SAVE"));
         }
     }
 

@@ -18,18 +18,28 @@ impl App {
         key: KeyCode,
         size: PhysicalSize<u32>,
     ) -> Result<()> {
-        // Handle this only on the keyboard. Holding Ctrl while clicking
-        // a power button must still dispatch the ordinary O action.
-        if self.assign_group
-            && key == KeyCode::KeyO
-            && !self.dock.menu
+        let shortcuts = self.rescue.is_none()
             && !self.help_open
             && !self.bookmarks.open
             && !self.viewing_results()
             && self.options.is_none()
-            && self.save_dialog.is_none()
-            && self.rescue.is_none()
+            && self.save_dialog.is_none();
+        // Alt-number accesses a map position. Never let the same chord
+        // assign or recall a control group, including an empty slot.
+        if self.show_range
+            && !self.dock.menu
+            && shortcuts
+            && self.selection_frame().is_some()
+            && let Some(n) = crate::display::groups::DIGITS
+                .iter()
+                .position(|&digit| digit == key)
         {
+            self.camera_view((n + 9) % 10, self.assign_group);
+            return Ok(());
+        }
+        // Handle this only on the keyboard. Holding Ctrl while clicking
+        // a power button must still dispatch the ordinary O action.
+        if self.assign_group && key == KeyCode::KeyO && !self.dock.menu && shortcuts {
             self.order_display.cycle(!self.shift);
             self.notice = Some(format!(
                 "ORDERS   {}",
@@ -39,11 +49,7 @@ impl App {
         }
         if self.assign_group
             && FILTERS.iter().any(|&(k, _)| k == key)
-            && !self.help_open
-            && !self.bookmarks.open
-            && !self.viewing_results()
-            && self.options.is_none()
-            && self.save_dialog.is_none()
+            && shortcuts
             && self.selection_frame().is_some()
         {
             if self.dock.menu {
@@ -94,6 +100,37 @@ impl App {
 mod tests {
     use super::*;
     use crate::display::{MouseButton, tests::client};
+    #[test]
+    fn alt_digits_are_camera_views_and_never_control_groups() -> Result<()> {
+        let mut app = client();
+        let size = PhysicalSize::new(1200, 740);
+        let digits = crate::display::groups::DIGITS;
+        let initial = app.selected.clone();
+        app.assign_group = true;
+        app.keyboard_action(KeyCode::Digit0, size)?;
+        let groups = app.groups.clone();
+        app.show_range = true;
+        for (digit, key) in digits.into_iter().enumerate() {
+            app.camera.focus = [digit as f32 + 3., 9.];
+            app.keyboard_action(key, size)?;
+        }
+        app.assign_group = false;
+        for (digit, key) in digits.into_iter().enumerate() {
+            app.camera.focus = [44., 11.];
+            app.keyboard_action(key, size)?;
+            assert_eq!(app.camera.focus, [digit as f32 + 3., 9.]);
+        }
+        app.show_range = false;
+        app.key(KeyCode::BracketLeft)?;
+        assert_eq!(app.camera.focus, [4., 9.]);
+        app.key(KeyCode::BracketRight)?;
+        assert_eq!(app.camera.focus, [5., 9.]);
+        assert_eq!(app.groups, groups);
+        assert_eq!(app.selected, initial);
+        assert!(app.inputs.is_empty());
+        Ok(())
+    }
+
     #[test]
     fn selection_menu_and_keyboard_do_not_send_letter_orders() -> Result<()> {
         for (width, height) in [(600, 370), (1200, 740), (1920, 1080)] {

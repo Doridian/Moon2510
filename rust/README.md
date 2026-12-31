@@ -576,8 +576,10 @@ display effects and stay out of saves and tick checksums.
 | F12 | Save a PNG of the current match window |
 | F5 or F9 | Save or restore the selected local bookmark. Restoring leaves the game paused. |
 | Home | Recenter on your side or follow the mission vehicle in a demo |
-| Ctrl + `[` or Ctrl + `]` | Save a fixed view in a manual skirmish. Command also works on macOS. |
-| `[` or `]` | Recall the position and zoom on the current layer. Each layer has two slots for this window. In replays, switch players. |
+| Menu → Views | Save, replace or visit ten camera positions per layer in a manual skirmish. These stay local to this window. |
+| Ctrl + Alt + 1–9 or 0 | Save position, zoom and orientation. Command + Option also works on macOS. |
+| Alt + 1–9 or 0 | Recall a view on the current layer. Control groups are unchanged. |
+| `[` or `]` | Recall view 1 or 2. Hold Ctrl or Command to save. In replays, switch players. |
 | Arrow keys or middle drag | Pan the board |
 | Shift + middle drag | Rotate the surface in perspective view |
 | Wheel or pinch | Zoom toward the pointer up to 5×. While following a unit, keep it centered. |

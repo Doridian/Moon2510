@@ -103,6 +103,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   refund. Test a remote plant shutdown and restart before advancing.
 - [x] **Explain the bottom bar.** [Hover hints](src/display/interface/strip_hints.rs)
   follow the current map, panel, speed and replay controls.
+- [x] **Keep ten camera views per layer.** Use Save, Replace and Go To
+  under Views. Check Alt+0 and both brackets, then return to the same
+  control group and undo a pending order.
 - [x] **Choose team gifts.** Try Shift+G and Shift-click. Check the
   recipient with T and send with G after ordering a building. Confirm
   the remainder and undo the transfer.
