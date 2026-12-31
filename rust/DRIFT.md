@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Recovery host change at rules 153
+
+The Rust recovery form can switch the host between two known network
+peers and transfer bot assignments. This requires both players to
+choose H after exporting from Home. The action is unavailable when
+other seats could belong to either bots or connected players. The
+original manual host and slot controls remain available.
+
 ## HUD preferences at rules 153
 
 Like the [C++ compass preference](../src/options.cpp#L1171), Rust can

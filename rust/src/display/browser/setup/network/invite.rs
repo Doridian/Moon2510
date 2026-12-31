@@ -48,6 +48,9 @@ impl Network {
         let endpoint = Config::parse_endpoint(address, port, false)?;
         // Commit only after both fields pass the same checks as manual
         // guest entry. Even a repeated invite must expire the old roster.
+        if self.config.hosting {
+            self.swap_bots = None;
+        }
         self.config.hosting = false;
         self.config.address = endpoint.ip().to_string();
         self.config.port = endpoint.port().to_string();

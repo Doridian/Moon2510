@@ -3086,9 +3086,18 @@ Use `--autosave` for protection if the entire process closes.
 From a Home match, press **R** after export. Recovery setup uses the
 exact bytes exported on this machine, even if the file later changes.
 Check the address, host, bots and local slot on each computer. Press
-Enter on the host first. For direct launches, press Escape and restart
-with `--recover`. A failed order batch is discarded. Check the agreed
-tick and reissue any orders that rolled back.
+Enter on the host first.
+
+To change hosts when both recovery forms show **H**, press H on both
+computers. The two players keep their original sides. The new host
+takes over the same bots. Enter the new host's address and port on
+each computer and verify the assignments before pressing Enter. This
+shortcut requires exactly two known network seats. With more peers,
+or after editing slots or bots, configure the host and slots manually.
+
+For direct launches, press Escape and restart with `--recover`.
+A failed order batch is discarded. Check the agreed tick and reissue
+any orders that rolled back.
 
 A recovery guest keeps its original machine number. If the host reports
 a bot reservation or duplicate seat, check the slot and the host’s bot

@@ -173,7 +173,10 @@ impl Setup {
     pub(super) fn reopen_recovery(&mut self, export: crate::display::rescue::Export) {
         match self.recovery_preview(export) {
             Ok(mut next) => {
-                next.network = self.network.take().map(Network::into_recovery);
+                next.network = self
+                    .network
+                    .take()
+                    .map(|network| network.into_recovery(&next.opts));
                 next.error = Some(
                     "Check host, slots and address. Press Enter when everyone is ready.".into(),
                 );
@@ -863,6 +866,11 @@ impl Picker for Setup {
                 self.network = Some(Network::new(&self.opts));
                 Ok(None)
             }
+            Action::Edit(network::Input::SwapHost) => self
+                .network
+                .as_mut()?
+                .swap_host(&mut self.opts)
+                .map(|()| None),
             Action::Edit(network::Input::Bots(edit)) => self
                 .network
                 .as_mut()?

@@ -84,6 +84,19 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Two-peer host change at rules 153
+
+H switches host and guest for an identified pair without changing
+the controlled sides. It carries the known bot roster and focuses the
+address for review. A third network seat, unknown bot assignments
+or manual edits to the roster disable this shortcut. The lower-level
+recovery protocol remains unchanged.
+
+Extended the loopback check below. After rejoining P3 at tick 5, both
+clients export again, switch hosts and reconnect to P0 at tick 10.
+Both saves match an independent uninterrupted game through tick 15.
+The test includes a human, an automatic guest and two host-run bots.
+
 ### Recovery in the same window at rules 153
 
 After exporting with F7 from a stopped Home game, R opens recovery

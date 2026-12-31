@@ -594,12 +594,33 @@ fn recovery_setup_preserves_both_controllers_and_rejoins_the_exported_turn() -> 
     }
     drop(listener);
     let mut checkpoint = host.preview_save();
-    for recovering in [false, true] {
+    let mut uninterrupted = crate::Session::restore(Land::arena(), &checkpoint)?;
+    for (recovering, swap) in [(false, false), (true, false), (true, true)] {
+        if swap {
+            for menu in [&mut host, &mut guest] {
+                assert_eq!(menu.key(KeyH), Some(Action::Edit(Input::SwapHost)));
+                for (width, height) in [(600, 370), (2400, 1480), (1800, 740)] {
+                    let c = Canvas::new(width, height);
+                    let point = [(c.w - 1200.) * 0.5 + 390., (c.h - 740.) * 0.5 + 662.]
+                        .map(|x| x * c.scale);
+                    assert_eq!(menu.click(&c, point), menu.key(KeyH));
+                }
+                press(menu, KeyH);
+                assert!(menu.waiting.is_none() && menu.fetch.is_none());
+                assert_eq!(menu.preview_save(), checkpoint);
+            }
+            std::mem::swap(&mut host, &mut guest);
+        }
+        let (host_slot, guest_slot) = if swap { (0, 3) } else { (3, 0) };
+        let host_options = host.network.as_ref().unwrap().options(&host.opts)?;
+        assert_eq!(host_options.host_slot, Some(host_slot));
+        assert_eq!(host_options.auto, swap);
+        assert_eq!(host_options.bots, [1, 2]);
         press(&mut host, Enter);
         let waiting = host.waiting.as_mut().unwrap();
         until(|| {
             assert!(waiting.advance().unwrap().is_none());
-            (waiting.status().open.as_deref() == Some(&[0])).then_some(())
+            (waiting.status().open.as_deref() == Some(&[guest_slot])).then_some(())
         });
         if !recovering {
             press(&mut guest, KeyF);
@@ -607,14 +628,15 @@ fn recovery_setup_preserves_both_controllers_and_rejoins_the_exported_turn() -> 
             assert!(guest.error.is_none(), "{:?}", guest.error);
         }
         let guest_options = guest.network.as_ref().unwrap().options(&guest.opts)?;
-        assert!(guest_options.auto && guest_options.bots.is_empty());
+        assert_eq!(guest_options.auto, !swap);
+        assert!(guest_options.bots.is_empty());
         assert_eq!(
             (
                 guest_options.slot,
                 guest_options.host_slot,
                 guest_options.turns
             ),
-            (Some(0), Some(3), Some(42))
+            (Some(guest_slot), Some(host_slot), Some(42))
         );
         assert!(matches!(guest_options.mode,Mode::Join(addr) if addr==address.to_string()));
         assert_eq!(guest_options.recover.is_some(), recovering);
@@ -623,7 +645,10 @@ fn recovery_setup_preserves_both_controllers_and_rejoins_the_exported_turn() -> 
             |menu: &mut Setup| until(|| menu.waiting.as_mut().unwrap().advance().unwrap()).state;
         let mut joined = next(&mut guest);
         let mut hosted = next(&mut host);
-        assert_eq!((joined.player, hosted.player), (Player(0), Player(3)));
+        assert_eq!(
+            (joined.player, hosted.player),
+            (Player(guest_slot), Player(host_slot))
+        );
         assert_eq!(joined.game.save(), checkpoint);
         assert_eq!(hosted.game.save(), checkpoint);
         let worker = std::thread::spawn(move || {
@@ -632,9 +657,14 @@ fn recovery_setup_preserves_both_controllers_and_rejoins_the_exported_turn() -> 
         });
         hosted.advance(Vec::new())?;
         let joined = worker.join().unwrap();
-        checkpoint = hosted.game.save();
+        // P3 is still the human after the swap. P0 plays automatically
+        // and the host always supplies P1 and P2.
+        uninterrupted.advance(crate::local_turn(&uninterrupted, Player(3), Vec::new())?)?;
+        checkpoint = uninterrupted.save();
         assert_eq!(joined.game.save(), checkpoint);
-        if recovering {
+        assert_eq!(hosted.game.save(), checkpoint);
+        if swap {
+            assert_eq!(uninterrupted.world().tick(), 15);
             break;
         }
 

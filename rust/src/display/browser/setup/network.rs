@@ -3,6 +3,7 @@ mod bots;
 mod config;
 mod invite;
 mod roster;
+mod swap;
 
 use super::{
     ACTIVE, BACK, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Options, PANEL, PAPER, Result, START,
@@ -17,6 +18,7 @@ pub(in crate::display::browser) enum Input {
     Start,
     Fetch,
     SelectGuest(u8),
+    SwapHost,
     Copy,
     Paste,
     Focus(usize),
@@ -108,6 +110,7 @@ fn notes(
 pub(super) struct Network {
     config: Config,
     draft: Option<bots::Draft>,
+    swap_bots: Option<Vec<u8>>,
     focus: usize,
     // None selects the entire field so typing replaces the default.
     caret: Option<usize>,
@@ -195,6 +198,7 @@ impl Network {
         Self {
             config: Config::new(opts),
             draft: None,
+            swap_bots: None,
             focus: ROLE,
             caret: None,
         }
@@ -202,7 +206,8 @@ impl Network {
 
     // Keep the user's endpoint, controller and slots for review. A
     // recovery admission cannot reuse a fresh-game preview or fetch.
-    pub(super) fn into_recovery(mut self) -> Self {
+    pub(super) fn into_recovery(mut self, opts: &Options) -> Self {
+        self.swap_bots = self.known_pair(opts);
         self.config.recovery = true;
         self.config.roster = None;
         self.focus = ROLE;
@@ -249,6 +254,7 @@ impl Network {
             return Some(Input::Insert(ch));
         }
         Some(match key {
+            KeyCode::KeyH if self.swap_bots.is_some() => Input::SwapHost,
             KeyCode::KeyF if self.config.can_fetch() => Input::Fetch,
             KeyCode::KeyB if self.config.hosting => Input::Bots(bots::Edit::Open),
             KeyCode::Escape => Input::Back,
@@ -288,7 +294,14 @@ impl Network {
         {
             return Some(Input::SelectGuest(id));
         }
+        if self.swap_bots.is_some() && hit(self.swap_rect()) {
+            return Some(Input::SwapHost);
+        }
         if self.config.hosting && hit(super::NETWORK) {
+            let [left, _, width, _] = self.swap_rect();
+            if self.swap_bots.is_some() && x < left + width + 6. {
+                return None;
+            }
             return Some(Input::Bots(bots::Edit::Open));
         }
         if self.config.can_fetch() && hit(super::NETWORK) {
@@ -321,6 +334,7 @@ impl Network {
                     return Ok(());
                 };
                 self.config.assign_bots(opts, &draft.ids)?;
+                self.swap_bots = None;
                 self.draft = None;
             }
             _ => {
@@ -358,6 +372,9 @@ impl Network {
             PORT => &mut cfg.port,
             _ => {
                 if let Input::Change(i, next) = input {
+                    if matches!(i, ROLE | HOST | GUEST) {
+                        self.swap_bots = None;
+                    }
                     match i {
                         ROLE => cfg.toggle_role(),
                         HOST | GUEST => cfg.rotate_slot(i == HOST, next),
@@ -549,6 +566,8 @@ impl Network {
             "Choose Host and clear bots with B, R, Enter before joining."
         } else if self.focus == ADDRESS {
             "Type IPv4 or IPv6 without brackets. Use the semicolon key for a colon. Tab moves to Port."
+        } else if self.swap_bots.is_some() {
+            "To swap hosts, press H on both computers and enter the new host's address on each."
         } else if cfg.hosting
             && cfg
                 .endpoint()
@@ -589,6 +608,10 @@ impl Network {
             interface::label(c, rect, "REFRESH BEFORE JOINING", MUTED);
         } else {
             action(c, rect, label, GOLD, INK);
+        }
+        if self.swap_bots.is_some() {
+            self.draw_swap(c, [x, y]);
+            return;
         }
         if cfg.hosting || cfg.can_fetch() {
             let [l, t, w, h] = super::NETWORK;

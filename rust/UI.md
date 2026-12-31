@@ -55,6 +55,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   covers a changed seat. Two hidden desktop windows completed a fetch,
   join, turn and return on both macOS and Linux using `menu --check-network`.
   Verify join and retry on separate machines, including Windows.
+- [x] **Change hosts with two network seats.** Check H on each
+  recovery form with two bots. Verify the same local sides, new host
+  and bot assignments. Compare both saves to an uninterrupted game.
 - [x] **Reopen a stopped match.** Use R and the Recovery Setup button
   after exporting. Verify that both peers review the original slots
   and resume the agreed checkpoint only after confirming.
