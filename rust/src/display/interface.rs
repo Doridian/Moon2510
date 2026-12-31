@@ -17,7 +17,7 @@ mod filters;
 mod groups;
 mod leave;
 mod menu;
-mod options;
+pub(super) mod options;
 mod options_action;
 mod resources;
 

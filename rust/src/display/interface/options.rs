@@ -43,6 +43,15 @@ fn row(c: &Canvas, i: usize) -> [f32; 4] {
     [c.w * 0.5 - 270., top + i as f32 * STEP, 540., STEP - 4.]
 }
 
+/// Where the hidden window check clicks the minimap row and the way back.
+pub(in crate::display) fn check_points(c: &Canvas) -> [[f32; 2]; 2] {
+    [Setting::Map, Setting::Back].map(|setting| {
+        let i = ROWS.iter().position(|&s| s == setting).unwrap_or_default();
+        let [x, y, w, h] = row(c, i);
+        [x + 0.5 * w, y + 0.5 * h]
+    })
+}
+
 #[cfg(feature = "sound")]
 fn volume_buttons([x, y, w, h]: [f32; 4]) -> [[f32; 4]; 2] {
     [[x + w * 0.5, y, 60., h], [x + w - 60., y, 60., h]]

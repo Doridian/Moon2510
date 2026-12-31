@@ -166,20 +166,14 @@ fn match_menu(
     if app.options.is_none() || app.dock.menu {
         return Err("could not open match options".into());
     }
-    let rows = if cfg!(feature = "sound") { 9. } else { 8. };
-    let option = |index: f32| {
-        [
-            c.w * 0.5 - 120.,
-            c.h * 0.5 + 33. + (index - rows * 0.5) * 46.,
-        ]
-    };
+    let [toggle, back] = interface::options::check_points(&c);
     let map = app.dock.map;
-    click(app, option(2.))?;
+    click(app, toggle)?;
     if app.dock.map == map {
         return Err("minimap toggle did not change".into());
     }
-    click(app, option(2.))?;
-    click(app, option(rows - 1.))?;
+    click(app, toggle)?;
+    click(app, back)?;
     if app.options.is_some() || app.dock.map != map {
         return Err("could not restore options and return to menu".into());
     }
