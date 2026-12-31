@@ -1121,7 +1121,11 @@ impl<P: Picker> Browser<P> {
                 self.modifier = false;
                 return Ok(());
             }
-            WindowEvent::ScaleFactorChanged { .. } | WindowEvent::CursorLeft { .. } => None,
+            // Frames are skipped while the window is covered, so draw what
+            // changed meanwhile, such as another player's arrival.
+            WindowEvent::ScaleFactorChanged { .. }
+            | WindowEvent::CursorLeft { .. }
+            | WindowEvent::Occluded(false) => None,
             WindowEvent::MouseInput {
                 button: MouseButton::Left,
                 state: ElementState::Pressed,

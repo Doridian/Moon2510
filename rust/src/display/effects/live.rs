@@ -22,6 +22,7 @@ pub(in crate::display) struct Live {
     _stream: Stream,
     queue: SyncSender<Batch>,
     error: Arc<AtomicBool>,
+    lost: Arc<AtomicBool>,
     requested: Arc<AtomicBool>,
     volume: Arc<AtomicU8>,
     startup: Option<Instant>,
@@ -71,6 +72,8 @@ impl Live {
         let (queue, incoming) = sync_channel(1);
         let error = Arc::new(AtomicBool::new(false));
         let report = Arc::clone(&error);
+        let lost = Arc::new(AtomicBool::new(false));
+        let gone = Arc::clone(&lost);
         let requested = Arc::new(AtomicBool::new(false));
         let started = Arc::clone(&requested);
         let volume = Arc::new(AtomicU8::new(100));
@@ -91,7 +94,13 @@ impl Live {
                     level.load(Ordering::Relaxed),
                 );
             },
-            move |_| report.store(true, Ordering::Relaxed),
+            move |error: cpal::Error| {
+                if needs_new_stream(error.kind()) {
+                    gone.store(true, Ordering::Relaxed);
+                } else {
+                    report.store(true, Ordering::Relaxed);
+                }
+            },
             None,
         )?;
         stream.play()?;
@@ -99,10 +108,17 @@ impl Live {
             _stream: stream,
             queue,
             error,
+            lost,
             requested,
             volume,
             startup: Some(presentation_time()),
         })
+    }
+
+    /// The device was unplugged or changed its format. This stream stays
+    /// silent, so replace it with a new one on the current default device.
+    pub(super) fn lost(&self) -> bool {
+        self.lost.load(Ordering::Relaxed)
     }
 
     pub(super) fn send(&mut self, cues: Cues) {
@@ -123,6 +139,17 @@ impl Live {
             let _ = self.queue.try_send((presentation_time(), cues));
         }
     }
+}
+
+// Dropouts and rerouted streams go on playing. Replacing the stream for
+// each of them would only add more gaps.
+fn needs_new_stream(kind: cpal::ErrorKind) -> bool {
+    matches!(
+        kind,
+        cpal::ErrorKind::DeviceNotAvailable
+            | cpal::ErrorKind::HostUnavailable
+            | cpal::ErrorKind::StreamInvalidated
+    )
 }
 
 fn render<T: SizedSample + FromSample<i16>>(
@@ -182,6 +209,17 @@ mod tests {
             }
         }
         Err("audio callback never consumed the silent cue".into())
+    }
+
+    #[test]
+    fn only_a_dead_stream_is_replaced() {
+        use cpal::ErrorKind::*;
+        for kind in [DeviceNotAvailable, HostUnavailable, StreamInvalidated] {
+            assert!(needs_new_stream(kind), "{kind:?}");
+        }
+        for kind in [DeviceBusy, DeviceChanged, RealtimeDenied, Xrun] {
+            assert!(!needs_new_stream(kind), "{kind:?}");
+        }
     }
 
     fn sample() -> Mixer {

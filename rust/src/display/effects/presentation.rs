@@ -75,7 +75,17 @@ impl App {
     }
 
     pub(in crate::display) fn play_presented_sounds(&mut self, canvas: &Canvas, presented: bool) {
-        if self.take_sound_tick(presented) && self.sound.is_some() {
+        let due = self.take_sound_tick(presented);
+        if due && self.sound.as_ref().is_some_and(|s| s.lost()) {
+            // One attempt per loss. Without any device left the volume
+            // control in Options can try again later.
+            let volume = self.sound.take().map_or(0, |s| s.volume());
+            eprintln!("Sound device lost. Opening the current one");
+            if let Err(error) = self.set_effect_volume(volume) {
+                self.notice = Some(format!("Sound unavailable ({error})"));
+            }
+        }
+        if due && self.sound.is_some() {
             let mut cues = Cues::default();
             gather(&mut cues, self, canvas);
             if let Some(sound) = &mut self.sound {
