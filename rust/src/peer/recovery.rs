@@ -3,7 +3,7 @@
 //! slot. This bounds the skew to one turn. Each guest reconnects on a fresh
 //! TCP stream. Explicitly reserved bots share the host's checkpoint.
 //! Unconfirmed inputs and any rolled-back turn must be submitted again.
-use super::{Guests, Links, Peer, identify, limit_bytes, read_limit, state_checksum};
+use super::{Guests, Links, Peer, await_lobby, identify, limit_bytes, read_limit, state_checksum};
 use crate::land::Land;
 use crate::objective::Objective;
 use crate::replay::MAX_SAVE;
@@ -537,7 +537,7 @@ impl Peer {
         }
         stream.write_all(&own)?;
         let mut offers = vec![[0; OFFER]; count];
-        stream.read_exact(&mut offers[0])?;
+        await_lobby(&mut stream, &mut offers[0])?;
         Rejection::check(&offers[0], slot, challenge, attempt)?;
         stream.read_exact(offers[1..].as_flattened_mut())?;
         if offers[usize::from(slot.0)] != own

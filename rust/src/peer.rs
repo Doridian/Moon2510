@@ -47,6 +47,7 @@ const HOST: MachineId = MachineId(0);
 type Guests = BTreeMap<MachineId, TcpStream>;
 type Report = [Tick; TICKS_PER_TURN];
 const TIMEOUT: Duration = Duration::from_secs(30);
+const KEEPALIVE: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Role {
@@ -166,7 +167,7 @@ impl Peer {
         }
         play_hello(&mut stream, machine, host, session, preview)?;
         let mut ready = [0];
-        stream.read_exact(&mut ready)?;
+        await_lobby(&mut stream, &mut ready)?;
         if ready == [SLOT_TAKEN] {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -397,8 +398,28 @@ fn exchange_header(stream: &mut TcpStream, request: &[u8]) -> io::Result<[u8; HE
     Ok(hello)
 }
 
+/// Read the host's first answer after its greeting. It comes once the last
+/// seat fills, however long that takes, so only the rest of the answer and
+/// the match that follows keep the caller's limit. Closing the socket ends
+/// the wait, and keepalive ends it when the host's machine is gone.
+fn await_lobby(stream: &mut TcpStream, answer: &mut [u8]) -> io::Result<()> {
+    let limit = stream.read_timeout()?;
+    let (first, rest) = answer.split_at_mut(1);
+    stream.set_read_timeout(None)?;
+    stream.read_exact(first)?;
+    stream.set_read_timeout(limit)?;
+    stream.read_exact(rest)
+}
+
 fn configure(stream: &TcpStream) -> io::Result<()> {
     stream.set_nodelay(true)?;
+    // Nobody sends anything while a lobby fills. Probe an idle connection
+    // so a machine that lost power or its network gives up its seat.
+    socket2::SockRef::from(stream).set_tcp_keepalive(
+        &socket2::TcpKeepalive::new()
+            .with_time(KEEPALIVE)
+            .with_interval(KEEPALIVE),
+    )?;
     if stream.read_timeout()?.is_none() {
         stream.set_read_timeout(Some(TIMEOUT))?;
     }

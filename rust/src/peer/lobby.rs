@@ -541,6 +541,63 @@ mod tests {
         );
     }
 
+    // An accepted guest hears nothing until the last seat fills. That can
+    // take longer than any read timeout meant for a running match.
+    #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn accepted_guests_outwait_their_read_timeout_for_the_last_seat() {
+        let short = Duration::from_millis(100);
+        let game = match_for(3);
+        for recovering in [false, true] {
+            let mut lobby = if recovering {
+                Lobby::recovery(MachineId(0), Recovery::new(&game)).unwrap()
+            } else {
+                Lobby::new(MachineId(0), &game).unwrap()
+            };
+            let now = Instant::now();
+            let mut guests = Vec::new();
+            for slot in [1, 2] {
+                let (server, client) = sockets();
+                client.set_read_timeout(Some(short)).unwrap();
+                lobby.enqueue(server, now).unwrap();
+                let accepted = &lobby.pending.last().unwrap().stream;
+                assert!(socket2::SockRef::from(accepted).keepalive().unwrap());
+                guests.push(std::thread::spawn(move || -> io::Result<_> {
+                    let game = match_for(3);
+                    let (slot, host) = (MachineId(slot), MachineId(0));
+                    let mut peer = if recovering {
+                        Peer::rejoin(client, slot, host, Recovery::new(&game))?.0
+                    } else {
+                        Peer::join(client, slot, &game)?
+                    };
+                    // The running match gets its own limit back.
+                    let Links::Guest(stream) = &mut peer.links else {
+                        panic!("expected a guest link")
+                    };
+                    stream.read_timeout()
+                }));
+                while !lobby.guests.contains_key(&MachineId(slot)) {
+                    for result in lobby.poll(now) {
+                        result.unwrap();
+                    }
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+                if slot == 1 {
+                    std::thread::sleep(short * 4);
+                    assert!(lobby.remove_disconnected().is_empty());
+                }
+            }
+            let _host = if recovering {
+                lobby.resume().unwrap().0
+            } else {
+                lobby.start().unwrap()
+            };
+            for guest in guests {
+                assert_eq!(guest.join().unwrap().unwrap(), Some(short));
+            }
+        }
+    }
+
     fn finish_query(lobby: &mut Lobby<'_>, now: Instant) {
         for _ in 0..2000 {
             assert!(lobby.poll(now).is_empty());
