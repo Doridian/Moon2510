@@ -118,10 +118,59 @@ fn installed_sixteen_builders_show_team_and_shared_design_for_slot_fifteen() -> 
             .contains("unknown player unit")
     );
     let error = commands(w, owner, &format!("design {} alternate", unit.get())).unwrap_err();
-    assert!(
-        error.contains("one shared factory design") && !error.contains("--factory-slots"),
-        "{error}"
+    assert!(error.contains("--factory-slots"), "{error}");
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_sixteen_builders_can_switch_slot_fifteen_without_changing_its_ally() -> Result<()> {
+    let data = crate::archive(std::env::var("MOON_WD")?)?;
+    let params = data.parameters()?;
+    let (mission, land) = data.mission("marenectaris")?;
+    let start = skirmish::installed_builders(land, &mission, &params, 16, 12)?;
+    let owner = Player(15);
+    let ally = Player(13);
+    let default = start.world().factory_terms_for(owner).unwrap();
+    let queue = Queue::new(2, Mode::Skirmish)?;
+    let design = params
+        .ground_designs(&queue)?
+        .find(|d| (d.price(), d.ticks()) != default)
+        .unwrap();
+    let teams = std::array::from_fn::<_, 16, _>(|slot| (slot % 2) as u8);
+    let game = start
+        .with_builder_design_slots(&params, design.ids, 0xa001)?
+        .with_teams(&teams)?
+        .with_fog()?;
+    let mut w = game.world().clone();
+    let alternate = format!(
+        "Your factory design is alternate ({} credits, {} powered ticks)",
+        design.price(),
+        design.ticks()
     );
+    for player in [owner, ally, Player(0)] {
+        let text = prompt(&w, player)?;
+        assert!(
+            text.contains(&alternate) && !text.contains("All players share one factory design")
+        );
+    }
+    assert!(prompt(&w, Player(14))?.contains("Your factory design is default"));
+    let unit = build_factory(&mut w, owner)?;
+    assert!(prompt(&w, owner)?.contains("design UNIT alternate"));
+    let line = format!("design {} default", unit.get());
+    assert!(commands(&w, ally, &line).is_err());
+    let orders = commands(&w, owner, &line).unwrap();
+    assert_eq!(
+        orders,
+        [Command::FactoryDesign {
+            unit,
+            alternate: false
+        }]
+    );
+    w.issue(owner, orders[0])?;
+    assert_eq!(w.factory_terms_for(owner), Some(default));
+    assert!(prompt(&w, owner)?.contains("Your factory design is default"));
+    assert!(prompt(&w, ally)?.contains(&alternate));
     Ok(())
 }
 
@@ -613,30 +662,7 @@ fn installed_factory_design_preview_and_build_use_the_same_terms() -> Result<()>
         .unwrap();
     let game = game.with_builder_design_slots(&params, alt.ids, 0b10)?;
     let mut w = game.world().clone();
-    let builder = w
-        .units()
-        .find(|u| u.player() == owner && u.is_builder())
-        .unwrap()
-        .id();
-    for building in [Building::PowerPlant, Building::Factory] {
-        let at = build_sites(&w, builder, building)[0];
-        w.issue(
-            owner,
-            Command::Construct {
-                unit: builder,
-                building,
-                at,
-            },
-        )?;
-        for _ in 0..w.construction_ticks(building).unwrap() {
-            w.step()?;
-        }
-    }
-    let unit = w
-        .units()
-        .find(|u| u.is_factory() && u.player() == owner)
-        .unwrap()
-        .id();
+    let unit = build_factory(&mut w, owner)?;
     let id = unit.get();
     let old = format!(
         "Design default ({} credits, {} powered ticks)",
@@ -685,4 +711,32 @@ fn installed_factory_design_preview_and_build_use_the_same_terms() -> Result<()>
     assert!(view.contains(&old) && view.contains("Alternate design"));
     assert!(!prompt(&w, Player(1))?.contains("Alternate design"));
     Ok(())
+}
+
+fn build_factory(w: &mut World, owner: Player) -> Result<UnitId> {
+    let builder = w
+        .units()
+        .find(|u| u.player() == owner && u.is_builder())
+        .unwrap()
+        .id();
+    for building in [Building::PowerPlant, Building::Factory] {
+        let at = build_sites(w, builder, building)[0];
+        w.issue(
+            owner,
+            Command::Construct {
+                unit: builder,
+                building,
+                at,
+            },
+        )?;
+        for _ in 0..w.construction_ticks(building).unwrap() {
+            w.step()?;
+        }
+    }
+    let unit = w
+        .units()
+        .find(|u| u.is_factory() && u.player() == owner)
+        .unwrap()
+        .id();
+    Ok(unit)
 }

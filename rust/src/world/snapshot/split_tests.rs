@@ -3,7 +3,7 @@ use super::*;
 use crate::world::{Command, tests::builder_recipe};
 
 const IDS: [u32; 2] = [9 << 16, (13 << 16) + 1];
-const SLOTS: u8 = 0b101;
+const SLOTS: u16 = 0b101;
 
 fn opening() -> World {
     let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
@@ -50,9 +50,10 @@ fn split_appends_canonical_opening_and_production_history() {
     assert_eq!(uniform[tag], 2);
     assert_eq!(mixed[tag], 6);
     assert!(restore(&w).split.is_none());
-    let mut extension = vec![SLOTS];
+    let mut extension = SLOTS.to_le_bytes().to_vec();
     write_product(&mut extension, split.original.vehicle);
-    extension.extend([0; 37]); // No switches, orders or launches yet.
+    let history = extension.len();
+    extension.extend([0; 2 + 16 * 8 + 4]); // No switches, orders or launches yet.
     let mask = mixed
         .windows(extension.len())
         .position(|b| b == extension.as_slice())
@@ -89,7 +90,10 @@ fn split_appends_canonical_opening_and_production_history() {
             );
         }
     }
-    for offset in scenario - 37..scenario {
+    for bit in 0..8 {
+        corrupt(mask + 1, 1 << bit);
+    }
+    for offset in mask + history..scenario {
         corrupt(offset, 1);
     }
     for bad in [0, 1, 3] {

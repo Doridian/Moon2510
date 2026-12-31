@@ -907,13 +907,25 @@ impl Models {
         let mut models = Self::default();
         let mut cached = BTreeMap::new();
         let mut remaining = MODEL_BUDGET;
+        // A split builder match can need four mobile and six structure
+        // designs per owner. Keep the smaller lookup limit on map rosters
+        // and the same byte budget for all artwork.
+        let lookup_limit = if roster.is_empty()
+            && products
+                .iter()
+                .all(|(key, _)| matches!(key, Product::Skirmish(..)))
+        {
+            16 * 10
+        } else {
+            64
+        };
         let mut resolve = |design: Appearance, owner: Player| {
             let key = (design, owner.0);
             if let Some(&cached) = cached.get(&key) {
                 return cached;
             }
             // Bound both successful and failed lookups of local resources.
-            if cached.len() >= 64 {
+            if cached.len() >= lookup_limit {
                 return None;
             }
             let index = load(&key.0, owner).ok().and_then(|model| {

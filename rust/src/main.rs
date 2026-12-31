@@ -107,7 +107,7 @@ fn builder_designs(data: &Archive, mut out: impl Write) -> Result<()> {
     writeln!(out, "Default factory   {hull} + {gun}")?;
     writeln!(
         out,
-        "Skirmish choices for --factory-design HULL WEAPON [--factory-slots 0,2]"
+        "Skirmish choices for --factory-design HULL WEAPON [--factory-slots 0,2] (player slots 0 to 15)"
     )?;
     for d in params.ground_designs(&Queue::new(2, Mode::Skirmish)?)? {
         let profile = d.factory_profile();

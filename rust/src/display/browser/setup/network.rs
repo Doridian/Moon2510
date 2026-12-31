@@ -498,13 +498,20 @@ fn summary_with_turns(
         let scale = (width / (9. * cells)).min(1.54);
         c.text(x + 411. - 9. * scale * cells, top, &value, scale, PAPER);
     }
-    // A 16-seat roster uses all four rows. Put its shared factory above
-    // the team heading. Smaller games can show individual assignments.
+    // Larger rosters use the four rows below the heading for assignments.
+    let players = opts.players.unwrap_or(2);
+    let wide = players > 4;
+    let split = wide && opts.builders && opts.factory_slots != 0;
     if opts.builders
         && let Some([hull, weapon]) = &opts.factory_design
     {
-        let wide = opts.players.is_some_and(|n| n > 4);
-        let label = if wide { "All factories" } else { "Factory" };
+        let label = if split {
+            "Custom"
+        } else if wide {
+            "All factories"
+        } else {
+            "Factory"
+        };
         let product = format!("{label}   {hull} + {weapon}");
         let scale = (394. / (9. * product.chars().count() as f32)).min(1.5);
         c.text(
@@ -518,8 +525,8 @@ fn summary_with_turns(
             let slots = if opts.factory_slots == 0 {
                 "All players".to_owned()
             } else {
-                (0..4)
-                    .filter(|&slot| opts.factory_slots & (1u8 << slot) != 0)
+                (0..players)
+                    .filter(|&slot| opts.factory_slots & (1u16 << slot) != 0)
                     .map(|slot| format!("P{slot}"))
                     .collect::<Vec<_>>()
                     .join(" ")
@@ -533,18 +540,39 @@ fn summary_with_turns(
             );
         }
     }
-    let Some(teams) = &opts.teams else {
-        c.text(x + 18., y + 265., "FREE FOR ALL", 1.6, CYAN);
-        return;
+    let heading = if opts.teams.is_some() {
+        "TEAM ASSIGNMENTS"
+    } else {
+        "FREE FOR ALL"
     };
-    c.text(x + 18., y + 265., "TEAM ASSIGNMENTS", 1.6, CYAN);
-    for (i, team) in teams.iter().enumerate() {
+    c.text(x + 18., y + 265., heading, 1.6, CYAN);
+    if split {
+        c.text(x + 265., y + 267., "GOLD = CUSTOM", 1.25, GOLD);
+    } else if opts.teams.is_none() {
+        return;
+    }
+    for i in 0..usize::from(players) {
+        let custom = split && opts.factory_slots & (1u16 << i) != 0;
         let left = x + 18. + (i % 4) as f32 * 100.;
         let top = y + 297. + (i / 4) as f32 * 29.;
-        c.rect(left, top, 94., 24., ACTIVE);
+        c.rect(left, top, 94., 24., if custom { GOLD } else { ACTIVE });
         let color = crate::display::art::team(moon2510::world::Player(i as u8));
-        c.text(left + 5., top + 7., &format!("P{i}"), 1.32, color);
-        c.text(left + 52., top + 7., &format!("T{team}"), 1.32, PAPER);
+        c.text(
+            left + 5.,
+            top + 7.,
+            &format!("P{i}"),
+            1.32,
+            if custom { INK } else { color },
+        );
+        if let Some(team) = opts.teams.as_ref().and_then(|ids| ids.get(i)) {
+            c.text(
+                left + 52.,
+                top + 7.,
+                &format!("T{team}"),
+                1.32,
+                if custom { INK } else { PAPER },
+            );
+        }
     }
 }
 
@@ -815,6 +843,35 @@ mod tests {
             let y = (1. - v.pos[1]) * c.h * 0.5;
             (-0.001..=430.001).contains(&x) && (-0.001..=427.001).contains(&y)
         }));
+    }
+
+    #[test]
+    fn split_factory_identifies_high_custom_slots_with_or_without_teams() {
+        let mut opts = setup();
+        opts.builders = true;
+        opts.map = Map::Mission("Maps.wd".into(), "Wide".into());
+        opts.factory_design = Some(["EDUOH1".into(), "EDWCH1".into()]);
+        opts.factory_slots = 0x8001;
+        for teams in [opts.teams.clone(), None] {
+            opts.teams = teams;
+            let mut c = Canvas::new(1200, 740);
+            summary(&mut c, &opts, 7, 0., 0.);
+            for slot in 0..16 {
+                let left = 18. + (slot % 4) as f32 * 100.;
+                let top = 297. + (slot / 4) as f32 * 29.;
+                let color = if matches!(slot, 0 | 15) { GOLD } else { ACTIVE };
+                let mut tile = Canvas::new(1200, 740);
+                tile.rect(left, top, 94., 24., color);
+                assert!(
+                    c.vertices.windows(tile.vertices.len()).any(|row| {
+                        row.iter()
+                            .zip(&tile.vertices)
+                            .all(|(a, b)| a.pos == b.pos && a.color == b.color)
+                    }),
+                    "slot {slot}"
+                );
+            }
+        }
     }
 
     #[test]

@@ -11,7 +11,7 @@ mod switch;
 
 impl Split {
     pub(super) fn uses_alternate(&self, owner_bit: u16) -> bool {
-        u16::from(self.slots ^ self.flipped) & owner_bit != 0
+        (self.slots ^ self.flipped) & owner_bit != 0
     }
 }
 
@@ -77,7 +77,7 @@ impl World {
     }
 
     /// Opening assignment for the lobby. Zero means a uniform setup.
-    pub fn factory_slots(&self) -> u8 {
+    pub fn factory_slots(&self) -> u16 {
         self.split.as_ref().map_or(0, |split| split.slots)
     }
 
@@ -317,25 +317,22 @@ impl World {
         &mut self,
         params: &Parameters,
         ids: [u32; 2],
-        slots: u8,
+        slots: u16,
     ) -> io::Result<()> {
         if self.scenario != Scenario::InstalledBuilders
             || !self.matches_default_factory_design(params)?
         {
             return Err(invalid("expected the original installed builder recipe"));
         }
-        if u16::from(slots) & !self.participants != 0 {
+        if slots & !self.participants != 0 {
             return Err(invalid("factory slot is outside the match"));
-        }
-        if slots != 0 && self.participants & !0xf != 0 {
-            return Err(invalid("split factory designs require 2 to 4 players"));
         }
         let original = self
             .recipe
             .ok_or_else(|| invalid("missing builder recipe"))?;
         let design = builder_design(params, ids)?;
         let default = params.is_builder_default(&design)?;
-        let split = !default && slots != 0 && u16::from(slots) != self.participants;
+        let split = !default && slots != 0 && slots != self.participants;
         if split && !ground_product(original.vehicle) {
             return Err(invalid("invalid original builder vehicle"));
         }
@@ -401,16 +398,16 @@ impl World {
 
     pub(super) fn validate_factory_design(&self) -> Result<(), Error> {
         if let Some(split) = &self.split {
-            let slots = u16::from(split.slots);
+            let slots = split.slots;
             let original = split.original;
             let selected = self.recipe.ok_or(Error::InvalidSnapshot)?;
             if self.scenario != Scenario::InstalledBuilders
-                || self.participants & !0xf != 0
+                || !self.scenario.accepts_builders(self.participants)
                 || self.factory_design.is_none()
                 || slots == 0
                 || slots == self.participants
                 || slots & !self.participants != 0
-                || u16::from(split.flipped) & !self.participants != 0
+                || split.flipped & !self.participants != 0
                 || !original.valid()
                 || !ground_product(original.vehicle)
                 || (Recipe {
@@ -468,7 +465,7 @@ pub(super) mod tests {
     const HUMAN: Player = Player(1);
     const IDS: [u32; 2] = [9 << 16, (13 << 16) + 1];
 
-    fn builder_params(lock_second: bool) -> Parameters {
+    pub(crate) fn builder_params(lock_second: bool) -> Parameters {
         let mut bytes = crate::parameters::tests::ed_fixture();
         // Make the fixture's first gun fit. Its product costs more but
         // launches sooner. The 37 tags precede the field words.
@@ -503,7 +500,7 @@ pub(super) mod tests {
         w
     }
 
-    pub(crate) fn split_builder_opening(slots: u8) -> crate::session::Session {
+    pub(crate) fn split_builder_opening(slots: u16) -> crate::session::Session {
         let params = builder_params(false);
         let queue = Queue::new(2, Mode::Skirmish).unwrap();
         let selected = params.ground_design(&queue, "hull", "gun").unwrap();
@@ -565,40 +562,84 @@ pub(super) mod tests {
         Ok(())
     }
 
+    fn wide_builder_lobby(params: &Parameters, count: u8) -> World {
+        let mut w = World::new(Land::flat(32, 16).unwrap(), 12);
+        for slot in 0..count {
+            w.spawn(
+                Player(slot),
+                Pos {
+                    x: 3 + 6 * u16::from(slot % 4),
+                    y: 3 + 3 * u16::from(slot / 4),
+                },
+            )
+            .unwrap();
+        }
+        w.set_installed_builders(params.ed_recipe().unwrap())
+            .unwrap();
+        w
+    }
+
+    pub(crate) fn wide_split_opening() -> crate::session::Session {
+        let params = builder_params(false);
+        let queue = Queue::new(2, Mode::Skirmish).unwrap();
+        let ids = params.ground_design(&queue, "hull", "gun").unwrap().ids;
+        crate::session::Session::new(wide_builder_lobby(&params, 16), 16)
+            .unwrap()
+            .with_builder_design_slots(&params, ids, 1 << 15)
+            .unwrap()
+    }
+
     #[test]
-    fn wide_builders_accept_only_a_shared_factory_design() -> io::Result<()> {
+    fn wide_builder_masks_are_canonical_and_confined_to_participants() -> io::Result<()> {
         let params = builder_params(false);
         let queue = Queue::new(2, Mode::Skirmish).unwrap();
         let ids = params.ground_design(&queue, "hull", "gun")?.ids;
-        for count in [5, 8, 16] {
-            let mut w = World::new(Land::flat(32, 16).unwrap(), 12);
-            for slot in 0..count {
-                w.spawn(
-                    Player(slot),
-                    Pos {
-                        x: 2 + u16::from(slot),
-                        y: 4,
-                    },
-                )
-                .unwrap();
-            }
-            let recipe = params.ed_recipe()?;
-            w.set_installed_builders(recipe).unwrap();
+        let default = params.ground_design(&queue, "hull", "wrong_mask")?.ids;
+        for count in [5, 8, 9, 15, 16] {
+            let mut w = wide_builder_lobby(&params, count);
+            let high = 1u16 << (count - 1);
             let before = w.snapshot();
-            for slots in [1, 15, u8::MAX] {
-                assert!(w.select_builder_design(&params, ids, slots).is_err());
-                assert_eq!(before, w.snapshot());
+            if count < 16 {
+                for design in [ids, default] {
+                    assert!(w.select_builder_design(&params, design, high << 1).is_err());
+                    assert_eq!(before, w.snapshot());
+                }
             }
-            w.select_builder_design(&params, ids, 0)?;
-            let mut copy = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+            let mut uniform = w.clone();
+            uniform.select_builder_design(&params, ids, w.participants)?;
+            assert_eq!(uniform.factory_slots(), 0);
+            let mut all = w.clone();
+            all.select_builder_design(&params, ids, 0)?;
+            assert_eq!(uniform.snapshot(), all.snapshot());
+            let mut unchanged = w.clone();
+            unchanged.select_builder_design(&params, default, high)?;
+            assert_eq!(unchanged.snapshot(), before);
+
+            w.select_builder_design(&params, ids, high | 1)?;
+            let copy = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+            assert_eq!(copy.snapshot(), w.snapshot());
+            assert_eq!(copy.factory_slots(), high | 1);
             assert!(copy.matches_factory_economy(&params)?);
-            assert!(
-                copy.players()
-                    .all(|p| copy.factory_design_for(p) == Some(ids))
-            );
-            copy.split = Some(Box::new(Split::new(1, recipe)));
-            assert!(copy.validate_factory_design().is_err());
-            assert!(World::restore(copy.land().clone(), &copy.snapshot()).is_err());
+            for p in copy.players() {
+                let selected = p.0 == 0 || p.0 == count - 1;
+                assert_eq!(copy.factory_design_for(p), selected.then_some(ids));
+            }
+            assert_eq!(copy.factory_choice(Player(count)), None);
+            let reject = |change: fn(&mut Split)| {
+                let mut bad = copy.clone();
+                change(bad.split.as_mut().unwrap());
+                assert!(matches!(
+                    World::restore(bad.land().clone(), &bad.snapshot()),
+                    Err(Error::InvalidSnapshot)
+                ));
+            };
+            reject(|s| s.slots = u16::MAX);
+            // No player has built a factory yet, including slot 16.
+            reject(|s| s.flipped = 1 << 15);
+            if count < 16 {
+                reject(|s| s.slots = 1 << 15);
+                reject(|s| s.alternate[15].paid = 1);
+            }
         }
         Ok(())
     }

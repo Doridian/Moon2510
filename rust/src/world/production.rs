@@ -169,8 +169,9 @@ impl World {
         if busy {
             return Err(Error::Busy);
         }
-        if split.uses_alternate(player.bit()?) != alternate {
-            split.flipped ^= 1 << player.0;
+        let bit = player.bit()?;
+        if split.uses_alternate(bit) != alternate {
+            split.flipped ^= bit;
         }
         Ok(())
     }

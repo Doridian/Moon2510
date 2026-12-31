@@ -6,7 +6,7 @@ use moon2510::replay::Replay;
 use moon2510::research::{Mode, Queue};
 use moon2510::session::{Session, TICKS_PER_TURN, terrain_id};
 use moon2510::skirmish::{installed_builders, start_match};
-use moon2510::world::Pos;
+use moon2510::world::{Player, Pos};
 use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::io;
@@ -246,6 +246,16 @@ fn installed_builder_join_browses_for_terrain() -> Result<(), Box<dyn std::error
 #[test]
 #[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
 fn installed_builder_join_browses_for_sixteen_players() -> Result<(), Box<dyn std::error::Error>> {
+    sixteen_players(false)
+}
+
+#[test]
+#[ignore = "requires MOON_WD pointing to the installed WDFiles directory"]
+fn installed_builder_join_browses_for_sixteen_split() -> Result<(), Box<dyn std::error::Error>> {
+    sixteen_players(true)
+}
+
+fn sixteen_players(split: bool) -> Result<(), Box<dyn std::error::Error>> {
     let wd = fs::canonicalize(std::env::var_os("MOON_WD").ok_or("missing MOON_WD")?)?;
     let data = Archive::open(&wd)?;
     let name = "marenectaris";
@@ -253,9 +263,19 @@ fn installed_builder_join_browses_for_sixteen_players() -> Result<(), Box<dyn st
     // Sixteen builders fit on one connected region despite only five markers.
     assert_eq!(mission.starts().len(), 5);
     let params = data.parameters()?;
-    let mut reference =
-        installed_builders(land.clone(), &mission, &params, 16, SEED)?.with_fog()?;
-    let dir = std::env::temp_dir().join(format!("moon-join-wide-{}", std::process::id()));
+    let mut reference = installed_builders(land.clone(), &mission, &params, 16, SEED)?;
+    let slots = if split { 1u16 << 15 } else { 0 };
+    let alternate = if split {
+        let queue = Queue::new(2, Mode::Skirmish)?;
+        let design = params.ground_design(&queue, "EDUOH1", "EDWCH1")?;
+        assert!(!params.is_builder_default(&design)?);
+        reference = reference.with_builder_design_slots(&params, design.ids, slots)?;
+        Some(design)
+    } else {
+        None
+    };
+    reference = reference.with_fog()?;
+    let dir = std::env::temp_dir().join(format!("moon-join-wide-{split}-{}", std::process::id()));
     fs::create_dir(&dir)?;
     let mut lobby = Lobby {
         wd,
@@ -275,6 +295,15 @@ fn installed_builder_join_browses_for_sixteen_players() -> Result<(), Box<dyn st
         let fresh = reference.world().tick() == 0;
         if fresh {
             flags.extend(["--players", "16", "--fog", "--seed", &seed]);
+            if let Some(design) = alternate {
+                flags.extend([
+                    "--factory-design",
+                    design.hull,
+                    design.weapon,
+                    "--factory-slots",
+                    "15",
+                ]);
+            }
         } else {
             flags.extend(["--load", "guest.save"]);
         }
@@ -309,7 +338,23 @@ fn installed_builder_join_browses_for_sixteen_players() -> Result<(), Box<dyn st
         assert_eq!(game.save(), save);
         reference = Session::restore(land.clone(), &save)?;
         assert_eq!(reference.next_sequences().len(), 16);
-        assert!(reference.world().matches_factory_economy(&params)?);
+        let world = reference.world();
+        assert!(world.matches_factory_economy(&params)?);
+        assert_eq!(world.factory_slots(), slots);
+        if let Some(design) = alternate {
+            for player in world.players() {
+                let selected = player == Player(15);
+                assert_eq!(world.factory_choice(player), Some(selected));
+                assert_eq!(
+                    world.factory_design_for(player),
+                    selected.then_some(design.ids)
+                );
+            }
+            assert_eq!(
+                world.factory_terms_for(Player(15)),
+                Some((design.price(), design.ticks()))
+            );
+        }
     }
     assert_eq!(
         reference.world().tick(),

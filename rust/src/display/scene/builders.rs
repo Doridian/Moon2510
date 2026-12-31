@@ -18,15 +18,59 @@ pub(super) fn shortcut_box(i: usize) -> [f32; 4] {
     [640. + i as f32 * 136., 35., 130., 23.]
 }
 
-/// Fit all sixteen skirmish slots, or four beside builder income and
-/// shortcuts. Player colors stay consistent with the map.
+/// Share the P and T headings across columns to leave the rest of the
+/// builder header free for income and shortcuts, even at sixteen slots.
+fn compact_roster(c: &mut Canvas, world: &World, viewer: Player, count: usize) {
+    let teams = world.team(viewer).is_some();
+    let player_y = if teams { 41. } else { 46.5 };
+    c.text(24., player_y - 4., "P", 1., PAPER);
+    if teams {
+        c.text(24., 47., "T", 1., PAPER);
+    }
+    let step = 276. / count as f32;
+    let scale = ((step - 2.) / 18.).min(if teams { 1. } else { 1.4 });
+    for (i, p) in world.players().enumerate() {
+        let x = 36. + step * i as f32;
+        let color = art::team(p);
+        c.rect(
+            x,
+            35.,
+            step - 1.,
+            23.,
+            if p == viewer { color } else { 0x172833 },
+        );
+        let mut number = |y: f32, value: u8| {
+            let label = value.to_string();
+            c.text(
+                x + (step - 1. - 9. * scale * label.len() as f32) * 0.5,
+                y - 4. * scale,
+                &label,
+                scale,
+                if p == viewer { INK } else { color },
+            );
+        };
+        number(player_y, p.0);
+        if let Some(team) = world.team(p) {
+            number(51., team);
+            if crate::terminal::teammate(world, viewer, p) {
+                c.rect(x, 56., step - 1., 2., art::ALLY);
+            }
+        }
+    }
+}
+
 pub(super) fn team_roster(c: &mut Canvas, world: &World, viewer: Player) {
+    let count = world.players().count();
+    if world.builder_skirmish() && count > 4 {
+        compact_roster(c, world, viewer, count);
+        return;
+    }
     let width = if world.builder_skirmish() {
         288.
     } else {
         c.w - 48.
     };
-    let step = (width / world.players().count() as f32).min(112.);
+    let step = (width / count as f32).min(112.);
     for (i, p) in world.players().enumerate() {
         let Some(team) = world.team(p) else { continue };
         let x = 24. + i as f32 * step;
@@ -749,7 +793,7 @@ impl App {
     }
 
     pub(super) fn builder_header(&self, c: &mut Canvas, world: &World, player: Player) {
-        let (start, stride) = if world.team(player).is_some() {
+        let (start, stride) = if world.team(player).is_some() || world.players().count() > 4 {
             team_roster(c, world, player);
             (320., 160.)
         } else {
@@ -1269,6 +1313,37 @@ mod tests {
         app.cursor = [(x + w / 2.) * canvas.scale, (y + h / 2.) * canvas.scale];
         app.click(PhysicalSize::new(800, 500), MouseButton::Left)
             .unwrap();
+    }
+
+    #[test]
+    fn compact_builder_roster_keeps_sixteen_player_and_team_numbers_inside_header() -> Result<()> {
+        let land = moon2510::land::Land::flat(64, 64)?;
+        let mut teams = [15; 16];
+        teams[0] = 0;
+        let game = skirmish::start_match(land.clone(), 16, None, 12)?;
+        let allied = skirmish::start_match(land, 16, None, 12)?.with_teams(&teams)?;
+        for world in [game.world(), allied.world()] {
+            let mut c = Canvas::new(1200, 740);
+            compact_roster(&mut c, world, Player(15), 16);
+            let mut glyphs = [0; 16];
+            for rect in c.vertices.as_chunks::<6>().0 {
+                let [x, y] = rect[0].pos;
+                let [right, bottom] = rect[2].pos;
+                assert!(right > x && y > bottom);
+                assert!(right <= 2. * 312. / c.w - 1. && bottom >= 1. - 2. * 58. / c.h);
+                let left = (x + 1.) * c.w * 0.5;
+                if left >= 36. && (right - x) * c.w * 0.5 < 2. {
+                    let slot = ((left - 36.) / (276. / 16.)) as usize;
+                    glyphs[slot] |= if (1. - y) * c.h * 0.5 < 46. { 1 } else { 2 };
+                }
+            }
+            if world.team(Player(15)).is_some() {
+                assert_eq!(glyphs, [3; 16]);
+            } else {
+                assert!(glyphs.iter().all(|&pixels| pixels != 0));
+            }
+        }
+        Ok(())
     }
 
     #[test]

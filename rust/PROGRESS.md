@@ -66,7 +66,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 152, world snapshot 152, save format 3 and TCP protocol 10 are in use.
+Rules 153, world snapshot 153, save format 3 and TCP protocol 11 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -78,6 +78,26 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Factory assignments through slot 15 at rules 153
+
+- [Setup](src/display/browser/setup/design.rs) accepts **0–9** for
+  P0–P9 and **F1–F6** for P10–P15. Gold marks the custom vehicle.
+  The command line accepts the same slots through `--factory-slots`.
+- The [host preview](src/peer/settings.rs) carries a 16-bit opening
+  assignment. Saves keep later factory switches separately. Use
+  protocol 11 even for matches without factories.
+- [Browser join tests](tests/join_installed.rs) cover shared designs
+  and slot 15 alone on Mare Nectaris, with a host change from P0 to
+  P15. The live `--wide` check now assigns the alternate to P0 and P15.
+- Local ARM64 Mac and Docker Linux matched through tick 1,100 with
+  both assignments and through tick 205 in a separate 16-client match.
+  All 503 local comparison files were generated. The new `wideproducts`
+  case switches P7 and P15 in opposite directions after launch and
+  resumes both production lines from a mid-order save.
+- Strict Clippy, the headless suite, 652 client tests, 23 Metal readbacks,
+  nine screenshot tests, 68 installed client tests and eight installed
+  joins passed.
 
 ### Sixteen builders at rules 152
 

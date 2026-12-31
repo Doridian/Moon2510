@@ -43,22 +43,19 @@ pub struct HostSettings {
     pub design: Option<[u32; 2]>,
     /// Opening assignment, unchanged by later factory switches. Zero
     /// applies the same design to all slots.
-    pub factory_slots: u8,
+    pub factory_slots: u16,
     pub terrain: u64,
     pub checksum: u64,
 }
 
 impl HostSettings {
-    fn valid_factory_slots(&self) -> bool {
+    fn valid_factory_slots(&self, participants: u16) -> bool {
         if self.map != SkirmishMap::Builders {
             return self.design.is_none() && self.factory_slots == 0;
         }
         // Builder slots are contiguous from zero. The all-slots mask
         // would encode a uniform design a second way.
-        self.factory_slots == 0
-            || self.design.is_some()
-                && (2..=4).contains(&self.count)
-                && self.factory_slots < (1u8 << self.count) - 1
+        self.factory_slots == 0 || self.design.is_some() && self.factory_slots < participants
     }
 
     fn validate(&self) -> io::Result<()> {
@@ -71,7 +68,8 @@ impl HostSettings {
         }
         // All seats may have been claimed since the query started, but
         // bots must leave a guest seat.
-        let guests = (u16::MAX >> (16 - count)) & !(1 << self.host);
+        let participants = u16::MAX >> (16 - count);
+        let guests = participants & !(1 << self.host);
         if (self.bots | self.open) & !guests != 0
             || self.bots & self.open != 0
             || self.bots == guests
@@ -86,7 +84,7 @@ impl HostSettings {
         {
             return Err(invalid("invalid shared save in preview"));
         }
-        if !self.valid_factory_slots()
+        if !self.valid_factory_slots(participants)
             || self
                 .design
                 .is_some_and(|[hull, gun]| hull >> 16 == gun >> 16)
@@ -154,7 +152,7 @@ impl HostSettings {
 }
 
 // A normal hello's length lets older hosts reject the request immediately.
-const FORMAT: [u8; 6] = *b"M25I\x01\x00";
+const FORMAT: [u8; 6] = *b"M25I\x02\x00";
 pub(super) const REQUEST: [u8; HELLO_BYTES] = {
     let mut bytes = [0; HELLO_BYTES];
     bytes.split_at_mut(FORMAT.len()).0.copy_from_slice(&FORMAT);
@@ -164,7 +162,9 @@ const FOG: u8 = 1;
 const TEAMS: u8 = 2;
 const DESIGN: u8 = 4;
 const SAVED: u8 = 8;
-pub(super) const REPLY_BYTES: usize = 66;
+// Version 2 keeps the full team table and appends a little-endian seat
+// mask. The old four assignment bits in the flags byte must stay clear.
+pub(super) const REPLY_BYTES: usize = 68;
 
 pub(super) fn encode(settings: &HostSettings) -> [u8; REPLY_BYTES] {
     let mut bytes = [0; REPLY_BYTES];
@@ -173,13 +173,12 @@ pub(super) fn encode(settings: &HostSettings) -> [u8; REPLY_BYTES] {
     }
     bytes[..6].copy_from_slice(&FORMAT);
     bytes[6] = settings.map as u8;
-    bytes[7] = u8::from(settings.fog) | (settings.factory_slots << 4);
+    bytes[7] = u8::from(settings.fog);
     bytes[8] = settings.count;
     bytes[9] = settings.host;
     bytes[10..12].copy_from_slice(&settings.bots.to_le_bytes());
     bytes[12..14].copy_from_slice(&settings.open.to_le_bytes());
-    // Saves carry the exact PRNG state locally. Reuse the seed field so
-    // fresh packets remain byte-identical and older guests reject SAVED.
+    // Saves carry the exact PRNG state locally. Reuse the seed field.
     let value = if let Some(tick) = settings.saved_tick {
         bytes[7] |= SAVED;
         tick
@@ -199,6 +198,7 @@ pub(super) fn encode(settings: &HostSettings) -> [u8; REPLY_BYTES] {
         bytes[7] |= TEAMS;
         bytes[50..50 + teams.len()].copy_from_slice(teams);
     }
+    bytes[66..].copy_from_slice(&settings.factory_slots.to_le_bytes());
     bytes
 }
 
@@ -227,6 +227,9 @@ fn decode(reply: &[u8; REPLY_BYTES], hello: (u8, u8, u64)) -> io::Result<HostSet
         return Err(unsupported());
     }
     let [map, flags, count, host] = take(&mut input)?;
+    if flags & !(FOG | TEAMS | DESIGN | SAVED) != 0 {
+        return Err(invalid("unknown flags in skirmish preview"));
+    }
     let map = match map {
         0 => SkirmishMap::Flat,
         1 => SkirmishMap::Arena,
@@ -261,7 +264,9 @@ fn decode(reply: &[u8; REPLY_BYTES], hello: (u8, u8, u64)) -> io::Result<HostSet
     } else {
         0
     };
-    let (ids, padding) = input
+    let teams = take::<16>(&mut input)?;
+    let factory_slots = u16::from_le_bytes(take(&mut input)?);
+    let (ids, padding) = teams
         .split_at_checked(used)
         .ok_or_else(|| invalid("too many teams in preview"))?;
     if padding.iter().any(|&byte| byte != 0) {
@@ -279,7 +284,7 @@ fn decode(reply: &[u8; REPLY_BYTES], hello: (u8, u8, u64)) -> io::Result<HostSet
         teams: (used != 0).then(|| ids.to_vec()),
         fog: flags & FOG != 0,
         design,
-        factory_slots: flags >> 4,
+        factory_slots,
         terrain,
         checksum,
     };
@@ -397,7 +402,7 @@ mod tests {
     fn settings_use_fixed_little_endian_fields_and_zero_padding() {
         let mut s = sample();
         let bytes = encode(&s);
-        assert_eq!(&REQUEST[..6], b"M25I\x01\0");
+        assert_eq!(&REQUEST[..6], b"M25I\x02\0");
         assert!(REQUEST[6..].iter().all(|&b| b == 0));
         assert_eq!(&bytes[6..14], &[5, 7, 4, 2, 1, 0, 8, 0]);
         assert_eq!(
@@ -406,7 +411,7 @@ mod tests {
         );
         assert_eq!(&bytes[42..50], &[0, 0, 0x34, 0x12, 1, 0, 0x78, 0x56]);
         assert_eq!(&bytes[50..54], &[15, 0, 15, 2]);
-        assert_eq!(&bytes[54..], &[0; 12]);
+        assert_eq!(&bytes[54..], &[0; 14]);
         assert_eq!(decode(&bytes, greeting(&hello(&s)).unwrap()).unwrap(), s);
         s.design = None;
         s.teams = None;
@@ -425,7 +430,7 @@ mod tests {
             s.map = map;
             let bytes = encode(&s);
             assert_eq!(bytes[6], tag);
-            assert_eq!(&bytes[42..], &[0; 24]);
+            assert_eq!(&bytes[42..], &[0; 26]);
             assert_eq!(decode(&bytes, greeting(&hello(&s)).unwrap()).unwrap(), s);
         }
         s.count = 16;
@@ -443,22 +448,11 @@ mod tests {
 
     #[test]
     fn installed_builder_previews_keep_all_sixteen_seats_across_a_save() {
-        use crate::{
-            parameters::{Parameters, tests::ed_fixture},
-            turns::Host,
-            world::{Pos, World},
-        };
-        let params = Parameters::parse(&ed_fixture()).unwrap();
-        let mut world = World::new(Land::flat(32, 16).unwrap(), 12);
-        for slot in 0..16 {
-            let x = 2 + u16::from(slot);
-            world.spawn(Player(slot), Pos { x, y: 5 }).unwrap();
-        }
-        world
-            .set_installed_builders(params.ed_recipe().unwrap())
-            .unwrap();
+        use crate::turns::Host;
         let teams: Vec<_> = (0..16).rev().collect();
-        let mut game = Session::new(world, 16).unwrap().with_teams(&teams).unwrap();
+        let mut game = crate::world::wide_split_opening()
+            .with_teams(&teams)
+            .unwrap();
         let mut info = HostSettings {
             seed: 12,
             count: 16,
@@ -467,7 +461,8 @@ mod tests {
             open: 0x3fff,
             teams: Some(teams),
             fog: false,
-            design: None,
+            design: game.world().factory_design(),
+            factory_slots: 0x8000,
             terrain: terrain_id(game.world().land()),
             checksum: state_checksum(&game),
             ..sample()
@@ -483,10 +478,16 @@ mod tests {
             }
             let expected = greeting(&hello(&info)).unwrap();
             let mut bytes = encode(&info);
+            assert_eq!(&bytes[64..], &[1, 0, 0, 0x80]);
             let decoded = decode(&bytes, expected).unwrap();
             assert_eq!(decoded, info);
             assert!(decoded.matches(&game));
+            // Losing the high byte would silently select a uniform design.
+            bytes[67] = 0;
+            assert!(!decode(&bytes, expected).unwrap().matches(&game));
             bytes[6] = SkirmishMap::Basin as u8;
+            bytes[7] &= !DESIGN;
+            bytes[42..50].fill(0);
             assert!(decode(&bytes, expected).is_err());
         }
     }
@@ -504,7 +505,8 @@ mod tests {
         for tick in [0, 15, last] {
             s.saved_tick = Some(tick);
             let bytes = encode(&s);
-            assert_eq!(bytes[7], 0xaf);
+            assert_eq!(bytes[7], 0x0f);
+            assert_eq!(&bytes[66..], &[0b1010, 0]);
             assert_eq!(&bytes[14..22], &tick.to_le_bytes());
             assert_eq!(decode(&bytes, expected).unwrap(), s);
         }
@@ -532,7 +534,7 @@ mod tests {
     }
 
     #[test]
-    fn factory_slot_nibble_accepts_only_canonical_builder_assignments() {
+    fn factory_mask_accepts_only_canonical_builder_assignments() {
         for count in 2..=16 {
             let base = HostSettings {
                 count,
@@ -544,16 +546,20 @@ mod tests {
             };
             let expected = greeting(&hello(&base)).unwrap();
             let uniform = encode(&base);
-            // All slots is another encoding of uniform production. Above
-            // four players there is no split assignment at all.
-            let max_mask = if count <= 4 { (1u8 << count) - 2 } else { 0 };
-            for mask in 0u8..16 {
+            // Exercise each bit on both sides of the participant boundary,
+            // including the alternate encoding of a uniform design.
+            let all = ((1u32 << count) - 1) as u16;
+            let masks =
+                (0..16)
+                    .map(|bit| 1u16 << bit)
+                    .chain([0, 0x00ff, 0x8102, all - 1, all, u16::MAX]);
+            for mask in masks {
                 let mut bytes = uniform;
-                bytes[7] |= mask << 4;
+                bytes[66..].copy_from_slice(&mask.to_le_bytes());
                 let mut settings = base.clone();
                 settings.factory_slots = mask;
                 let decoded = decode(&bytes, expected);
-                if mask > max_mask {
+                if mask & !all != 0 || mask == all {
                     assert!(decoded.is_err(), "{count} players, mask {mask}");
                     assert_eq!(encode(&settings), [0; REPLY_BYTES]);
                 } else {
@@ -569,7 +575,8 @@ mod tests {
         assert_eq!(encode(&settings), [0; REPLY_BYTES]);
         settings.factory_slots = 0b1010;
         let mut bytes = encode(&settings);
-        assert_eq!(bytes[7], 0xa7);
+        assert_eq!(bytes[7], FOG | TEAMS | DESIGN);
+        assert_eq!(&bytes[66..], &[0b1010, 0]);
         assert_eq!(decode(&bytes, expected).unwrap(), settings);
         bytes[7] |= SAVED; // The sample seed exceeds the last possible saved tick.
         assert!(decode(&bytes, expected).is_err());
@@ -581,8 +588,9 @@ mod tests {
         ] {
             let mut bytes = encode(&sample());
             bytes[6] = map as u8;
-            bytes[7] = FOG | TEAMS | 0x10;
+            bytes[7] = FOG | TEAMS;
             bytes[42..50].fill(0);
+            bytes[66] = 1;
             assert!(decode(&bytes, expected).is_err());
         }
     }
@@ -598,8 +606,8 @@ mod tests {
         assert_eq!(encode(&settings), [0; REPLY_BYTES]);
         settings.design = None;
         let mut bytes = encode(&settings);
-        assert_eq!(bytes.len(), 66);
-        assert_eq!(&bytes[..7], b"M25I\x01\0\x06");
+        assert_eq!(bytes.len(), 68);
+        assert_eq!(&bytes[..7], b"M25I\x02\0\x06");
         assert_eq!(decode(&bytes, expected).unwrap(), settings);
         bytes[6] = 7;
         assert!(decode(&bytes, expected).is_err());
@@ -620,12 +628,14 @@ mod tests {
         }
         let expected = greeting(&hello(&s)).unwrap();
         for (offset, value) in [
-            (4, 2),
+            (4, 1),
             (6, 6),
             (6, 1),
             (7, 15),
             (7, 3),
             (7, 5),
+            (7, 0x17),
+            (7, 0x87),
             (8, 3),
             (9, 1),
             (34, 0),

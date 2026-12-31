@@ -620,6 +620,29 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
+    fn high_factory_assignment_is_independent_of_admission_masks() {
+        let game = crate::world::wide_split_opening();
+        let host = MachineId(14);
+        let mut lobby = Lobby::new(host, &game)
+            .unwrap()
+            .with_settings(SkirmishMap::Builders, 12, 30)
+            .unwrap()
+            .with_bots(&[MachineId(13)])
+            .unwrap();
+        let (server, guest) = sockets();
+        let now = Instant::now();
+        lobby.enqueue(server, now).unwrap();
+        let query = std::thread::spawn(move || settings::query_settings(guest));
+        finish_query(&mut lobby, now);
+        let info = query.join().unwrap().unwrap();
+        assert_eq!((info.host, info.bots, info.open), (14, 0x2000, 0x9fff));
+        assert_eq!(info.factory_slots, 0x8000);
+        assert!(info.matches(&game));
+        assert!(lobby.open_slots().any(|id| id == MachineId(15)));
+    }
+
+    #[test]
     fn saved_opening_preserves_factory_assignments_and_rejects_mismatched_sources() {
         use SkirmishMap::*;
         let host = MachineId(0);
@@ -767,7 +790,7 @@ mod tests {
             let result = admission(&mut lobby, now);
             if accepted {
                 assert_eq!(result.unwrap(), guest);
-                assert_eq!(lobby.settings_reply().unwrap()[7] >> 4, 0b101);
+                assert_eq!(&lobby.settings_reply().unwrap()[66..], &[0b101, 0]);
             } else {
                 assert!(result.unwrap_err().to_string().contains("starting state"));
                 assert!(lobby.open_slots().eq([guest]));

@@ -43,7 +43,7 @@ impl World {
         {
             return Err(Error::InvalidSnapshot);
         }
-        let mut counts = [[0u32; 2]; 4];
+        let mut counts = [[0u32; 2]; 16];
         for (id, player) in launchers {
             let row = counts
                 .get_mut(usize::from(player.0))

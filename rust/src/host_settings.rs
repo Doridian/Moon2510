@@ -64,7 +64,7 @@ pub(super) fn inspect(addr: &str) -> Result<()> {
         writeln!(out, "Factory  {hull:08x} + {gun:08x}")?;
         if info.factory_slots != 0 {
             let slots = (0..info.count)
-                .filter(|&s| u16::from(info.factory_slots) & (1 << s) != 0)
+                .filter(|&s| info.factory_slots & (1 << s) != 0)
                 .map(|s| format!("P{s}"))
                 .collect::<Vec<_>>()
                 .join(", ");

@@ -26,7 +26,7 @@ mod design;
 mod placed;
 mod public_supply;
 #[cfg(test)]
-pub(crate) use design::tests::split_builder_opening;
+pub(crate) use design::tests::{builder_params, split_builder_opening, wide_split_opening};
 pub(crate) use placed::PlacedProduct;
 use placed::PlacedProducts;
 pub(crate) use public_supply::CourierDesign;
@@ -871,16 +871,16 @@ enum Scenario {
 /// Both recipes share building plans, power limits and the carrier.
 #[derive(Clone, Debug)]
 struct Split {
-    slots: u8,
+    slots: u16,
     original: Recipe,
-    flipped: u8,
-    alternate: [production::Ledger; 4],
+    flipped: u16,
+    alternate: [production::Ledger; 16],
     // Alternate launches survive here until both tank and last shot are gone.
     vehicles: BTreeMap<UnitId, Player>,
 }
 
 impl Split {
-    fn new(slots: u8, original: Recipe) -> Self {
+    fn new(slots: u16, original: Recipe) -> Self {
         Self {
             slots,
             original,

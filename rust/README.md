@@ -292,26 +292,29 @@ table works even when models are missing. Escape leaves the preview
 unchanged. The match starts separately.
 
 Press **D** or click **Factory** to cycle through the same choices.
-By default the choice applies to everyone. With up to four players,
-click **P0–P3** or press the corresponding number keys to change
-individual players. Gold buttons mark players using
-the alternate design. Other players keep the default. The preview shows
+By default the choice applies to everyone. Click a player button to
+toggle that player's design. Use **0–9** for P0–P9 and **F1–F6** for
+P10–P15. Gold buttons mark players using the custom vehicle.
+Other players keep the default. The preview shows
 both prices and build times. Clearing the last gold button restores
 the default for everyone. The built-in Basin keeps its fixed vehicle.
 
 Use `builder-designs` to list eligible hulls and weapons. For example,
-give players 0 and 3 the alternate vehicle in a four-player game.
+give players 0 and 3 the alternate vehicle in a four-player game,
+or players 0 and 15 on Mare Nectaris.
 
 ```sh
 cargo run --locked --release -- builder-designs "$WD"
 cargo run --locked --release -- demo --builders --mission "$WD" 'Every Army' \
   --players 4 --teams 0,1,0,1 --factory-design EDUOH1 EDWCH1 --factory-slots 0,3 --fog
+cargo run --locked --release -- demo --builders --mission "$WD" marenectaris \
+  --players 16 --factory-design EDUOH1 EDWCH1 --factory-slots 0,15 --fog
 ```
 
-Assignments follow player numbers, including bots, regardless of team
-or host. Omit `--factory-slots` to apply the choice to everyone. Matches
-with 5 to 16 players require a shared design. Use
-matching settings on every peer or fetch them from the host. On load,
+List each selected slot once, from 0 through the last player in the
+match. Assignments follow player numbers, including bots, regardless
+of team or host. Omit `--factory-slots` to apply the choice to everyone.
+Use matching settings on every peer or fetch them from the host. On load,
 recovery or replay, use the original map with `--builders` and omit
 both factory options. The checkpoint carries the assignments.
 
@@ -466,8 +469,8 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 152 on every peer. Finish older saves and view older
-recordings with the matching build.
+Use rules 153 and TCP protocol 11 on every peer. Finish older saves
+and view older recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
 while aiming at it. Reloading and magazine replenishment run independently.
@@ -2715,7 +2718,11 @@ target/release/moon2510 join 127.0.0.1:2510 --from-host --load guest.save
 ```
 
 The host preview includes the tick, teams, bot slots and turn limit.
-It sends no file or path. The guest infers Arena, Flat or Basin.
+It sends no file or path. For installed builder games the preview
+shows the opening factory assignments. The save keeps any later
+design changes.
+
+The guest infers Arena, Flat or Basin.
 For installed maps include `--mission` or `--browse`, plus `--builders`
 for a construction game. For a loose map include `--land`. Omit
 `--placements` because the save already contains the roster. Use
@@ -2925,8 +2932,9 @@ Run `python3 -I tests/live_docker.py --roster` for 16 simultaneous
 Arena clients. For an installed match with four clients and 12 bots,
 run `python3 -I tests/live_docker.py --wide "$WD"`. It copies
 `Levels.wd`, `Parameters.wd` and `Meshes.wd` to the temporary container.
-The Mare Nectaris host moves from slot 0 to 15 at tick 400 and to
-slot 2 at tick 800. The comparison runs through tick 1,100.
+Slots 0 and 15 start with the alternate vehicle on Mare Nectaris.
+The host moves from slot 0 to 15 at tick 400 and to slot 2 at tick 800.
+The comparison runs through tick 1,100.
 
 On native x64 Windows, the same harness can pair the MSVC client with
 a static Linux build on WSL 1. Use an existing WSL 1 distribution with

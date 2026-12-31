@@ -334,7 +334,8 @@ def installed_start(folder, container, wd, factory, towers, solar, courier, wide
     if wide:
         return Opening(
             terrain=("--mission", ".", "marenectaris", "--builders"),
-            options=("--players", "16", "--fog", "--seed", "2510"),
+            options=("--players", "16", "--fog", "--seed", "2510",
+                     "--factory-design", "EDUOH1", "EDWCH1", "--factory-slots", "0,15"),
             host=("--bots", ",".join(map(str, range(3, 15)))),
             guest=("--browse", ".", "--builders"),
             slots=(0, 1, 2, 15), legs=((0, 80), (15, 80), (2, 60)),

@@ -5,8 +5,33 @@ use super::{
 };
 pub(super) const OPEN: [f32; 4] = [815., 16., 95., 60.];
 
-pub(super) fn slot_button(slot: u8) -> [f32; 4] {
-    [920. + 61. * f32::from(slot), 40., 56., 36.]
+pub(super) fn roster_mask(count: u8) -> u16 {
+    debug_assert!((2..=16).contains(&count));
+    u16::MAX >> (16 - count)
+}
+
+// Zero means everyone uses the chosen design. Removing the final custom
+// player also clears the design itself, restoring the default for everyone.
+fn toggle(mask: u16, count: u8, slot: u8) -> Option<u16> {
+    let all = roster_mask(count);
+    let selected = if mask == 0 { all } else { mask };
+    match selected ^ (1u16 << slot) {
+        0 => None,
+        updated if updated == all => Some(0),
+        updated => Some(updated),
+    }
+}
+
+pub(super) fn slot_button(count: u8, slot: u8) -> [f32; 4] {
+    if count <= 4 {
+        return [920. + 61. * f32::from(slot), 40., 56., 36.];
+    }
+    let left = 920. + 30. * f32::from(slot % 8);
+    if count <= 8 {
+        [left, 40., 28., 36.]
+    } else {
+        [left, 29. + 25. * f32::from(slot / 8), 28., 23.]
+    }
 }
 
 // Keep the archive order. Map changes within this catalogue use the same PAR.
@@ -87,7 +112,7 @@ impl Setup {
         }
         self.opts
             .players
-            .filter(|&n| (2..=4).contains(&n))
+            .filter(|&n| (2..=16).contains(&n))
             .unwrap_or(0)
     }
 
@@ -103,6 +128,18 @@ impl Setup {
             Digit1 | Numpad1 => 1,
             Digit2 | Numpad2 => 2,
             Digit3 | Numpad3 => 3,
+            Digit4 | Numpad4 => 4,
+            Digit5 | Numpad5 => 5,
+            Digit6 | Numpad6 => 6,
+            Digit7 | Numpad7 => 7,
+            Digit8 | Numpad8 => 8,
+            Digit9 | Numpad9 => 9,
+            F1 => 10,
+            F2 => 11,
+            F3 => 12,
+            F4 => 13,
+            F5 => 14,
+            F6 => 15,
             _ => return None,
         };
         (slot < self.design_slots()).then_some(slot)
@@ -114,17 +151,11 @@ impl Setup {
             return Ok(());
         }
         let mut opts = self.opts.clone();
-        let all = (1u8 << count) - 1;
-        let selected = if opts.factory_slots == 0 {
-            all
-        } else {
-            opts.factory_slots
-        };
-        let updated = selected ^ (1 << slot);
-        if updated == 0 {
+        let updated = toggle(opts.factory_slots, count, slot);
+        if updated.is_none() {
             opts.factory_design = None;
         }
-        opts.factory_slots = if updated == all { 0 } else { updated };
+        opts.factory_slots = updated.unwrap_or_default();
         self.preview_design(opts)
     }
 
@@ -153,33 +184,47 @@ impl Setup {
     pub(super) fn draw_design(&self, c: &mut Canvas, x: f32, y: f32) {
         let world = self.game.world();
         let mask = world.factory_slots();
-        let selected = |slot: u8| mask == 0 || mask & (1u8 << slot) != 0;
+        let selected = |slot: u8| mask == 0 || mask & (1u16 << slot) != 0;
         let count = self.design_slots();
         let owner = (0..count).find(|&slot| selected(slot)).unwrap_or(0);
         let Some((price, ticks)) = world.factory_terms_for(Player(owner)) else {
             return;
         };
         if count != 0 {
+            let hint = match count {
+                11 => "0-9 F1   GOLD = CUSTOM".into(),
+                12.. => format!("0-9 F1-F{}  GOLD = CUSTOM", count - 10),
+                _ => format!("0-{}  GOLD = CUSTOM", count - 1),
+            };
+            let scale = (240. / (9. * hint.len() as f32)).min(1.34);
             c.text(
                 x + 920.,
-                y + 19.,
-                &format!("0-{}  GOLD = CUSTOM", count - 1),
-                1.34,
+                y + if count <= 8 { 19. } else { 12. },
+                &hint,
+                scale,
                 CYAN,
             );
             for slot in 0..count {
-                let [l, t, w, h] = slot_button(slot);
+                let [l, t, w, h] = slot_button(count, slot);
                 let (bg, fg) = if selected(slot) {
                     (GOLD, INK)
                 } else {
                     (PANEL, PAPER)
                 };
                 c.rect(x + l, y + t, w, h, bg);
-                c.text(x + l + 12., y + t + 11., &format!("P{slot}"), 1.8, fg);
+                let (label, size) = if count <= 4 {
+                    (format!("P{slot}"), 1.8)
+                } else {
+                    (slot.to_string(), 1.35)
+                };
+                c.text(
+                    x + l + w * 0.5 - 4.5 * size * label.len() as f32,
+                    y + t + h * 0.5 - 4. * size,
+                    &label,
+                    size,
+                    fg,
+                );
             }
-        } else if !self.designs.is_empty() && self.opts.players.is_some_and(|n| n > 4) {
-            c.text(x + 920., y + 22., "SHARED DESIGN", 1.6, CYAN);
-            c.text(x + 920., y + 51., "Split slots for 2-4", 1.36, MUTED);
         }
         if !self.designs.is_empty() {
             let [l, t, w, h] = OPEN;
@@ -228,6 +273,43 @@ mod tests {
     }
 
     #[test]
+    fn player_tiles_and_shortcuts_cover_every_roster_without_clipping() -> Result<()> {
+        use super::super::{Action, Picker};
+        use KeyCode::*;
+        let keys = [
+            Digit0, Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9, F1, F2,
+            F3, F4, F5, F6,
+        ];
+        let opts = crate::options::parse("skirmish".into(), std::iter::once("--builders".into()))?;
+        let mut menu = Setup::new(opts)?;
+        let product = ["HULL".into(), "GUN".into()];
+        menu.designs.push(product.clone());
+        menu.opts.factory_design = Some(product);
+        let c = Canvas::new(1200, 740);
+        for count in 2..=16 {
+            menu.opts.players = Some(count);
+            for slot in 0..16 {
+                let expected = (slot < count).then_some(Action::FactorySlot(slot));
+                assert_eq!(menu.key(keys[usize::from(slot)]), expected);
+                if slot >= count {
+                    continue;
+                }
+                let [x, y, w, h] = slot_button(count, slot);
+                assert!(x >= OPEN[0] + OPEN[2] && x + w <= 1160. && y + h < 86.);
+                for offset in [1., w - 1.] {
+                    assert_eq!(menu.click(&c, [x + offset, y + h / 2.]), expected);
+                }
+                let bit = 1u16 << slot;
+                let others = roster_mask(count) ^ bit;
+                assert_eq!(toggle(0, count, slot), Some(others));
+                assert_eq!(toggle(others, count, slot), Some(0));
+                assert_eq!(toggle(bit, count, slot), None);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn resizing_preserves_only_valid_partial_assignments() -> Result<()> {
         let mut opts = crate::options::parse(
             "skirmish".into(),
@@ -244,8 +326,14 @@ mod tests {
         assert_eq!(opts.factory_slots, 0);
         opts.factory_slots = 1;
         super::super::resize(&mut opts, 5);
-        assert_eq!(opts.factory_slots, 0);
+        assert_eq!(opts.factory_slots, 1);
         assert!(opts.factory_design.is_some());
+        opts.factory_slots = 0x8001;
+        super::super::resize(&mut opts, 16);
+        assert_eq!(opts.factory_slots, 0x8001);
+        super::super::resize(&mut opts, 15);
+        assert_eq!(opts.factory_slots, 0);
+        opts.factory_slots = u16::MAX;
         super::super::resize(&mut opts, 16);
         assert_eq!(opts.factory_slots, 0);
         assert!(opts.factory_design.is_some());

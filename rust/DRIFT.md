@@ -2,13 +2,25 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 152. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 153. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Factory assignments through slot 15 at rules 153
+
+Setup can now assign any of the 16 installed builder slots the default
+ED vehicle or one alternate. Only mixed starts allow players to
+[switch designs](src/world/design.rs) during play.
+The [host preview](src/peer/settings.rs) carries the
+opening assignment in the last two bytes of its 68-byte reply. Zero
+means everyone starts with the same design. A loaded match can have
+different active designs after players switch products. Both the
+opening assignment and subsequent switches survive a host change.
+All matches require TCP protocol 11.
 
 ## Sixteen builders at rules 152
 

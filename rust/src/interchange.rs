@@ -244,6 +244,7 @@ fn check_recordings(rockets_only: bool) {
             (Land::flat(16, 16).unwrap(), "rankedreach"),
             (Land::flat(16, 16).unwrap(), "veteran"),
             (wide_land(), "widebuilders"),
+            (wide_land(), "wideproducts"),
             (footprint_land(), "footprint"),
             (Land::arena(), "rough"),
             (cliffs::level(180, 3), "cliffs"),

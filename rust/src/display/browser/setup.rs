@@ -406,7 +406,7 @@ fn alternating(ids: &[u8]) -> bool {
 fn resize(opts: &mut Options, count: u8) {
     opts.players = Some(count);
     // A seat may disappear, or a partial assignment may now cover everyone.
-    if count > 4 || opts.factory_slots >= (1u8 << count) - 1 {
+    if opts.factory_slots >= design::roster_mask(count) {
         opts.factory_slots = 0;
     }
     if opts.teams.is_some() {
@@ -511,7 +511,8 @@ impl Picker for Setup {
         if self.draft.is_some() {
             return teams::click([x, y]).map(Action::Team);
         }
-        if let Some(slot) = (0..self.design_slots()).find(|&s| hit(design::slot_button(s))) {
+        let count = self.design_slots();
+        if let Some(slot) = (0..count).find(|&s| hit(design::slot_button(count, s))) {
             return Some(Action::FactorySlot(slot));
         }
         if !self.designs.is_empty() && hit(design::OPEN) {

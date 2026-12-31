@@ -741,6 +741,86 @@ mod tests {
     }
 
     #[test]
+    fn split_catalog_fits_all_sixteen_owners_including_last_tower() -> Result<()> {
+        let game = skirmish::start_match(Land::flat(64, 64)?, 16, None, 12)?;
+        let designs = [
+            (Kind::Constructor, design(ED_BUILDER, None)),
+            (Kind::Vehicle, design("tank", None)),
+            (Kind::AlternateVehicle, design("alternate", None)),
+            (Kind::Carrier, design("carrier", None)),
+            (Kind::Structure(Building::PowerPlant), design("plant", None)),
+            (Kind::Structure(Building::Factory), design("factory", None)),
+            (Kind::Structure(Building::Base), design("base", None)),
+            (Kind::Structure(Building::Mine), design("mine", None)),
+            (
+                Kind::Structure(Building::Refinery),
+                design("refinery", None),
+            ),
+            (Kind::Structure(Building::Tower), design("tower", None)),
+        ];
+        let models = catalog(&game, &designs);
+        assert_eq!(models.meshes.len(), 16 * designs.len());
+        for owner in game.world().players() {
+            for (i, (kind, _)) in designs.iter().enumerate() {
+                if let Kind::Structure(building) = *kind {
+                    assert_eq!(
+                        models.preview_index(owner, building),
+                        Some(i * 16 + usize::from(owner.0))
+                    );
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_split_sixteen_keeps_high_slot_labels_and_art_on_restore() -> Result<()> {
+        use crate::display::scene;
+        use moon2510::research::{Mode, Queue};
+
+        let dir = std::env::var("MOON_WD")?;
+        let data = Archive::open(std::path::Path::new(&dir))?;
+        let (mission, land) = data.mission("marenectaris")?;
+        let params = data.parameters()?;
+        let queue = Queue::new(2, Mode::Skirmish)?;
+        let choice = params.ground_design(&queue, "EDUOH1", "EDWCH1")?;
+        let default = params.ed_vehicle_design(false)?;
+        let game = skirmish::installed_builders(land, &mission, &params, 16, 2510)?
+            .with_builder_design_slots(&params, choice.ids, 0x8001)?
+            .with_fog()?;
+        let saved = game.save();
+        let mut state = client().state.unwrap();
+        state.game = Session::restore(game.world().land().clone(), &saved)?;
+        let models = Models::builders(&data, &state.game)?;
+        let mut app = client();
+        app.factory_keys = scene::factory_keys(&data, &state).unwrap();
+        let mut distinct = std::collections::BTreeSet::new();
+        for owner in state.game.world().players() {
+            state.player = owner;
+            let (hull, gun) = if matches!(owner.0, 0 | 15) {
+                (choice.hull, choice.weapon)
+            } else {
+                default
+            };
+            assert_eq!(
+                app.factory_label(&state).unwrap(),
+                format!("{hull} + {gun}")
+            );
+            for kind in [Kind::Vehicle, Kind::AlternateVehicle] {
+                let key = Product::Skirmish(owner, kind);
+                let index = models.products.iter().find(|(p, _)| *p == key).unwrap().1;
+                assert!(distinct.insert(index));
+            }
+            for building in [Building::Factory, Building::Tower] {
+                assert!(distinct.insert(models.preview_index(owner, building).unwrap()));
+            }
+        }
+        assert_eq!(state.game.save(), saved);
+        Ok(())
+    }
+
+    #[test]
     fn slots_resolve_shared_designs_by_owner_and_kind_even_with_reused_ids() -> Result<()> {
         let game = skirmish::builders(4, 12)?.with_teams(&[0, 1, 0, 1])?;
         let designs = [

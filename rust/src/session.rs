@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 152;
+pub const RULES: u32 = 153;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -279,7 +279,7 @@ impl Session {
         mut self,
         params: &crate::parameters::Parameters,
         ids: [u32; 2],
-        slots: u8,
+        slots: u16,
     ) -> io::Result<Self> {
         if self.objective != Objective::None {
             return Err(invalid("expected a builder skirmish"));

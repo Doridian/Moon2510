@@ -31,7 +31,7 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 replay FILE          Verify a recording, optionally showing a range of ticks.
                                 Use equal --from-tick and --to-tick values with --save FILE
                                 to extract a checkpoint at that tick.
-  moon2510 builder-designs WDFILES   List shared skirmish factory choices
+  moon2510 builder-designs WDFILES   List installed skirmish factory choices
   moon2510 maps ARCHIVE         List missions, starts and terrain fingerprints
   moon2510 scripts ARCHIVE      Validate ECO scripts and list entry points
   moon2510 campaigns WDFILES    Show registered missions and choices
@@ -108,10 +108,9 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
                                 skirmish --builders --browse WDFILES.
                                 Also available with --campaign for ED1-2, ED4-10,
                                 UCS2-10, LC1-2 or LC7-10.
-  --factory-slots 0,2           In a 2 to 4 player installed builder match, apply
-                                --factory-design only to these slots (0 to 3).
-                                Others keep the default vehicle. Omit --factory-slots
-                                for one shared design, including in larger matches.
+  --factory-slots 0,2           Apply --factory-design to these installed builder
+                                slots (0 to 15, including bots). Other slots start
+                                with the default vehicle. Omit for a shared design.
   --tutorial WDFILES                    ED construction, scouting and combat
   --tutorial-ed1 WDFILES                ED bridge, tunnels and airlift lesson
   --tutorial-ed2 WDFILES                ED recycle and capture lesson
@@ -258,14 +257,14 @@ fn bot_slots(value: &str) -> Result<Vec<u8>> {
     Ok(slots)
 }
 
-fn factory_slots(value: &str) -> Result<u8> {
-    let mut mask = 0;
+fn factory_slots(value: &str) -> Result<u16> {
+    let mut mask = 0u16;
     for part in value.split(',') {
         let slot = part
             .parse::<u8>()
             .ok()
-            .filter(|&slot| slot < 4 && part.len() == 1)
-            .ok_or("--factory-slots requires comma-separated slot IDs from 0 to 3")?;
+            .filter(|&slot| slot < 16 && part.len() == 1 + usize::from(slot >= 10))
+            .ok_or("--factory-slots requires comma-separated slot IDs from 0 to 15")?;
         let bit = 1 << slot;
         if mask & bit != 0 {
             return Err(format!("--factory-slots repeats slot {slot}").into());
@@ -334,7 +333,7 @@ pub(super) struct Options {
     pub(super) pad_cargo: Option<u32>,
     pub(super) pad_carriers: u8,
     pub(super) factory_design: Option<[String; 2]>,
-    pub(super) factory_slots: u8,
+    pub(super) factory_slots: u16,
     pub(super) builders: bool,
     pub(super) auto: bool,
     pub(super) detour: bool,
@@ -917,13 +916,8 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
                     .into(),
             );
         }
-        if opts.players.is_some_and(|n| n > 4) {
-            return Err("--factory-slots supports at most 4 players. Use --factory-design alone for a shared vehicle".into());
-        }
-        if opts
-            .players
-            .is_some_and(|n| n < 4 && opts.factory_slots >> n != 0)
-        {
+        let players = opts.players.unwrap_or(2);
+        if players < 16 && opts.factory_slots >> players != 0 {
             return Err("--factory-slots includes a slot outside the player roster".into());
         }
     }
@@ -1724,7 +1718,7 @@ mod tests {
             "--builders --browse data --players 1",
             "--mission data map --builders --players 17",
             "--builders --browse data --players 17",
-            "--builders --browse data --teams 0,1,0,1,0 --factory-design a b --factory-slots 0",
+            "--builders --browse data --teams 0,1,0,1,0 --factory-design a b --factory-slots 5",
         ] {
             let error = parse(
                 "skirmish".into(),
@@ -1757,6 +1751,10 @@ mod tests {
         assert_eq!(wide.players, Some(5));
         assert_eq!(wide.factory_design, Some(["a".into(), "b".into()]));
         assert_eq!(wide.factory_slots, 0);
+        let split = setup(
+            "--builders --browse data --players 16 --factory-design a b --factory-slots 15,8,4",
+        );
+        assert_eq!(split.factory_slots, 0x8110);
         assert_eq!(
             setup("--builders --browse data --players 16").players,
             Some(16)
@@ -2608,7 +2606,7 @@ mod tests {
     }
 
     #[test]
-    fn installed_builders_allow_wide_rosters_with_one_shared_factory_design() {
+    fn installed_builders_allow_wide_rosters_with_shared_or_split_factory_designs() {
         let check = |args: &str| {
             let mut words = args.split_whitespace().map(str::to_owned);
             parse(words.next().unwrap(), words)
@@ -2630,14 +2628,11 @@ mod tests {
             assert_eq!(opts.players, Some(players));
             assert_eq!(opts.factory_design, Some(["a".into(), "b".into()]));
             assert_eq!(opts.factory_slots, 0);
-            let e = check(&format!("{args} --factory-slots 0,3"))
-                .err()
-                .unwrap()
-                .to_string();
-            assert!(
-                e.contains("--factory-slots supports at most 4 players"),
-                "{args}: {e}"
-            );
+            let last = players - 1;
+            let split = check(&format!("{args} --factory-slots 0,{last}")).unwrap();
+            assert_eq!(split.factory_design, opts.factory_design);
+            assert_eq!(split.factory_slots, 1 | (1u16 << last));
+            assert!(check(&format!("{args} --factory-slots {players}")).is_err());
         }
         for args in [
             "demo --builders --players 5 --campaign data name",
@@ -2662,6 +2657,8 @@ mod tests {
         assert_eq!(opts.bots, [2]);
         let all = parse_host("--players 4 --factory-design a b --factory-slots 0,1,2,3").unwrap();
         assert_eq!(all.factory_slots, 0b1111);
+        let all = parse_host("--factory-slots 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 --players 16 --factory-design a b").unwrap();
+        assert_eq!(all.factory_slots, u16::MAX);
     }
 
     #[test]
@@ -2674,6 +2671,12 @@ mod tests {
         for tail in [
             "",
             "4",
+            "16 --players 16",
+            "15 --players 15",
+            "15,15 --players 16",
+            "08 --players 16",
+            "010 --players 16",
+            "+15 --players 16",
             "255",
             "-1",
             "+1",

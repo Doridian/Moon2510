@@ -19,7 +19,7 @@ fn build(w: &mut World, building: Building, at: Pos) -> UnitId {
     w.unit_at(at).unwrap().id()
 }
 
-fn factory(slots: u8) -> (World, UnitId) {
+fn factory(slots: u16) -> (World, UnitId) {
     let mut w = split_builder_opening(slots).world().clone();
     build(&mut w, Building::PowerPlant, Pos { x: 2, y: 6 });
     let unit = build(&mut w, Building::Factory, SITE);
@@ -159,4 +159,69 @@ fn uniform_factory_and_carrier_base_cannot_select_the_alternate() {
     assert!(carrier.is_carrier() && !w.alternate_vehicle(carrier.id()));
     let alternate = w.split.as_ref().unwrap().alternate[0];
     assert_eq!((alternate.paid, alternate.launched), (0, 0));
+}
+
+#[test]
+fn wide_split_keeps_slot_sixteen_launches_across_switch_and_reload() {
+    let owner = Player(15);
+    let mut w = wide_split_opening().world().clone();
+    let builder = w.units().find(|u| u.player() == owner).unwrap();
+    let unit = builder.id();
+    let Pos { x, y } = builder.pos();
+    for (building, x) in [(Building::PowerPlant, x - 1), (Building::Factory, x + 1)] {
+        let at = Pos { x, y };
+        w.issue(owner, Command::Construct { unit, building, at })
+            .unwrap();
+        let ticks = w.construction_ticks(building).unwrap();
+        advance(&mut w, ticks);
+    }
+    let unit = w.unit_at(Pos { x: x + 1, y }).unwrap().id();
+    let buy = Command::Produce { unit };
+    let switch = Command::FactoryDesign {
+        unit,
+        alternate: false,
+    };
+    let before = w.credits(owner);
+    w.issue(owner, buy).unwrap();
+    w.issue(owner, buy).unwrap();
+    w.issue(owner, Command::CancelProduction { unit }).unwrap();
+    assert_eq!(w.issue(owner, switch), Err(Error::Busy));
+    advance(&mut w, 320);
+    let mut resumed = restore(&w);
+    for game in [&mut w, &mut resumed] {
+        advance(game, 1);
+        game.issue(owner, switch).unwrap();
+        game.issue(owner, buy).unwrap();
+        advance(game, 1);
+    }
+    assert_eq!(w.snapshot(), resumed.snapshot());
+    let w = restore(&w);
+    assert!(w.matches_factory_economy(&builder_params(false)).unwrap());
+    assert_eq!(w.credits(owner), before - 73 - 95);
+    assert_eq!(w.factory_slots(), 1 << 15);
+    assert_eq!(w.factory_choice(owner), Some(false));
+    assert_eq!(w.factory_choice(Player(7)), Some(false));
+    let launched = w.units().last().unwrap().id();
+    assert!(w.alternate_vehicle(launched));
+    let split = w.split.as_ref().unwrap();
+    assert_eq!(split.flipped, 1 << 15);
+    assert_eq!(split.vehicles.get(&launched), Some(&owner));
+    let ledger = split.alternate[15];
+    assert_eq!((ledger.paid, ledger.launched), (1, 1));
+
+    let reject = |change: &dyn Fn(&mut Split)| {
+        let mut bad = w.clone();
+        change(bad.split.as_mut().unwrap());
+        assert!(matches!(
+            World::restore(bad.land().clone(), &bad.snapshot()),
+            Err(Error::InvalidSnapshot)
+        ));
+    };
+    reject(&|s| s.alternate.swap(7, 15));
+    reject(&|s| s.flipped = 0);
+    for wrong in [7, 16, 255] {
+        reject(&|s| {
+            s.vehicles.insert(launched, Player(wrong));
+        });
+    }
 }
