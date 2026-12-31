@@ -6,6 +6,7 @@ fn offscreen_triangle_msaa_resolves_the_diagonal_and_clears_after_resize() -> Re
     let instance = wgpu::Instance::default();
     let format = TextureFormat::Rgba8Unorm;
     let triangle = [[-1., 1.], [1., 1.], [-1., -1.]].map(|pos| Vertex {
+        depth_ratio: 1.,
         pos,
         color: [1.; 4],
         uv: [-1.; 2],

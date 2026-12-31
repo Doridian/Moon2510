@@ -34,12 +34,13 @@ pub(super) fn draw(c: &mut Canvas, view: &View, world: &World, player: Player, s
         sources.push(plant.at);
         // Links follow actual allocation, not the nearest visible plant.
         // Use symbol centers for installed buildings with large foundations.
-        let from = view.unit_symbol(source).0;
+        let (from, source_scale) = view.project_at(super::symbol(source).0);
         for &id in &plant.consumers {
             if (all || selected.id() == id)
                 && let Some(consumer) = local(id)
             {
-                link(c, from, view.unit_symbol(consumer).0, view.size);
+                let (to, consumer_scale) = view.project_at(super::symbol(consumer).0);
+                link(c, from, to, (source_scale + consumer_scale) * 0.5);
             }
         }
     }
@@ -69,16 +70,12 @@ fn contour(c: &mut Canvas, view: &View, world: &World, grid: &PowerGrid, sources
     if sources.is_empty() || c.no_hud || view.layer != Layer::Surface || !world.builder_skirmish() {
         return;
     }
-    let size = view.size;
+    let [min_x, min_y, end_x, end_y] = view.bounds(c, world);
     // Keep one neighbor beyond each side so clipping never invents an edge.
-    let left = ((-view.x / size).floor() as u16).saturating_sub(1);
-    let top = (((c.board_top() - view.y) / size).floor() as u16).saturating_sub(1);
-    let right = (((c.w - view.x) / size).floor() as u16)
-        .saturating_add(1)
-        .min(world.land().width() - 1);
-    let bottom = (((c.board_bottom() - view.y) / size).floor() as u16)
-        .saturating_add(1)
-        .min(world.land().height() - 1);
+    let left = min_x.saturating_sub(1);
+    let top = min_y.saturating_sub(1);
+    let right = end_x.min(world.land().width() - 1);
+    let bottom = end_y.min(world.land().height() - 1);
     // Combine overlapping sources before emitting geometry. Only each
     // plant's clipped bounding box needs the simulation's distance test.
     let mut covered = BTreeSet::new();
@@ -99,8 +96,7 @@ fn contour(c: &mut Canvas, view: &View, world: &World, grid: &PowerGrid, sources
         }
     }
     for &at in &covered {
-        let center = view.center(at);
-        if !view.intersects(c, center) {
+        if !(min_x..end_x).contains(&at.x) || !(min_y..end_y).contains(&at.y) {
             continue;
         }
         for (dx, dy) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
@@ -109,7 +105,7 @@ fn contour(c: &mut Canvas, view: &View, world: &World, grid: &PowerGrid, sources
             {
                 continue;
             }
-            reach::edge(c, center, size, [f32::from(dx), f32::from(dy)], RANGE);
+            reach::edge(c, view, at, [f32::from(dx), f32::from(dy)], RANGE);
         }
     }
 }
@@ -129,6 +125,7 @@ mod tests {
             x: 0.,
             y: 100.,
             size: 20.,
+            projection: None,
             minimap: None,
             offsets: Default::default(),
             survivors: Default::default(),

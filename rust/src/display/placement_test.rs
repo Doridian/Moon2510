@@ -73,6 +73,13 @@ fn installed_mare_nectaris_placement_models_survive_replay() -> Result<()> {
     for app in [&original, &restored] {
         let state = app.state.as_ref().unwrap();
         let w = state.game.world();
+        assert!(app.camera.perspective);
+        let c = Canvas::new(1280, 768);
+        let view = app.board_view(&c, w);
+        let selected = w.unit(app.single().unwrap()).unwrap();
+        let (center, span) = view.unit_symbol(selected);
+        assert!(span > 60.);
+        assert_eq!(view.pick(&c, w, center), Some(selected.pos()));
         let review = app.review_headings(state, state.player, app.camera.layer);
         for (x, y, angle) in [(151, 43, 0.), (152, 46, 3. * std::f32::consts::FRAC_PI_2)] {
             let unit = w

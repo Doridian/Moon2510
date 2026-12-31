@@ -59,7 +59,7 @@ const CARDS: [Card; 6] = [
             ("HOME", "Center on side"),
             ("F2 / F3", "Follow / combat"),
             ("MAP LMB/RMB", "Pan / give order"),
-            ("F10", "Models / symbols"),
+            ("BACKQUOTE", "Perspective view"),
         ],
     },
     Card {
@@ -137,8 +137,8 @@ const REPLAY_CARDS: [Card; 3] = [
             ("WHEEL/PINCH", "Zoom at pointer"),
             ("+ / -", "Zoom at focus"),
             ("HOME", "Center on side"),
-            ("F2", "Follow selection"),
-            ("F3", "Recent combat"),
+            ("F2 / F3", "Follow / combat"),
+            ("BACKQUOTE", "Perspective view"),
         ],
     },
     Card {
@@ -223,7 +223,7 @@ pub(super) fn draw(c: &mut Canvas, tower: bool) {
         c,
         HEIGHT,
         "SKIRMISH SHORTCUTS",
-        "Groups override keys. 8 AA, 9 aircraft, 0 ships. F11 fullscreen. F12 screenshot.",
+        "Groups override 8 AA, 9 aircraft, 0 ships. F10 models/symbols, F11 fullscreen, F12 PNG.",
         if tower { &TOWER_CARDS } else { &CARDS },
     );
     c.text(x + 20., y + 655., "J", TEXT_SIZE, MINT);

@@ -20,6 +20,40 @@ use std::ops::Range;
 
 const MODEL_BUDGET: usize = 64 * 1024 * 1024;
 
+// Recover the center of the fitted hull along the map's south axis.
+// Put that point on the ground at the anchor, cancelling the flat
+// view's nine-percent status-bar offset in model_vertex.
+pub(super) fn grounded_bounds(mut bounds: [f32; 4], ground: f32) -> [f32; 4] {
+    let south = SIN * bounds[1] - COS * bounds[2];
+    if bounds[3] > 0. {
+        bounds[1] = SIN * south - COS * ground + 0.09 / bounds[3];
+    }
+    bounds
+}
+
+// Match model_position in the mesh shader. The anchor already includes
+// terrain depth, but the gun and welding torch sit above the ground.
+pub(super) fn model_point(
+    c: &super::Canvas,
+    center: [f32; 2],
+    size: f32,
+    [u, v, elevation]: [f32; 3],
+) -> Option<[f32; 2]> {
+    let point = [center[0] + u * size, center[1] + v * size];
+    let Some([axis, focal, height]) = c.placements.perspective else {
+        return Some(point);
+    };
+    let offset = -(COS * v + elevation) / SIN;
+    let depth = 1. + offset * size * height / (focal * c.h);
+    if !depth.is_finite() || depth <= 0. {
+        return None;
+    }
+    let lens = [0.5 * c.w, 0.5 * (1. - axis) * c.h];
+    Some(std::array::from_fn(|i| {
+        lens[i] + (point[i] - lens[i]) / depth
+    }))
+}
+
 pub(super) struct Model {
     // Hull coordinates, normal, UV, turret offset XY and part tag.
     // 0 hull, 1 gun, -1 factory shutter, -2 factory signal lamp.
@@ -51,6 +85,9 @@ pub(super) enum Stage {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Instance {
     pub rect: [f32; 4],
+    /// Camera depth of the anchor relative to the focus. Independent of
+    /// the mesh's footprint, which is already included in the rectangle.
+    pub depth_ratio: f32,
     pub angles: [f32; 4],
     pub bounds: [f32; 4],
     pub shadow: [f32; 4],
@@ -99,6 +136,8 @@ impl Instance {
 #[derive(Default)]
 pub(super) struct Placements {
     pub light: super::light::Light,
+    /// Board center Y in NDC, focal length and viewport height in pixels.
+    pub perspective: Option<[f32; 3]>,
     pub split: usize,
     pub instances: BTreeMap<usize, Vec<Instance>>,
 }
@@ -186,6 +225,9 @@ impl Foundation {
 #[derive(Default)]
 pub(super) struct Models {
     pub meshes: Vec<Model>,
+    // Populated only for perspective fire, after all replacements and
+    // generated models are in place. Avoid scanning a hull on every hit.
+    armed_grounds: std::sync::OnceLock<Vec<Option<f32>>>,
     pub opening: BTreeMap<UnitId, u8>,
     foliage: Vec<(moon2510::world::Pos, u8, usize)>,
     foundations: BTreeMap<UnitId, Foundation>,
@@ -856,6 +898,45 @@ impl Models {
         }
     }
 
+    pub(super) fn projected_muzzle(
+        &self,
+        c: &super::Canvas,
+        (center, size): ([f32; 2], f32),
+        index: usize,
+        id: UnitId,
+        facing: Facing,
+        number: usize,
+    ) -> Option<[f32; 2]> {
+        // Validate the socket in its original fitted frame first. A tall
+        // grounded tower can legitimately rise past the flat model box.
+        let [u, mut v] = self.board_muzzle(index, id, facing, number)?;
+        let mut elevation = 0.;
+        if c.placements.perspective.is_some() {
+            let grounds = self.armed_grounds.get_or_init(|| {
+                self.meshes
+                    .iter()
+                    .map(|mesh| {
+                        if mesh.muzzles.is_empty() {
+                            return None;
+                        }
+                        mesh.vertices.iter().map(|p| p[2]).reduce(f32::min)
+                    })
+                    .collect()
+            });
+            let ground = grounds.get(index).copied().flatten()?;
+            let mesh = &self.meshes[index];
+            let bounds = self
+                .foundations
+                .get(&id)
+                .map_or(mesh.bounds, |base| base.bounds);
+            let grounded = grounded_bounds(bounds, ground);
+            v += (bounds[1] - grounded[1]) * bounds[3];
+            let muzzle = mesh.muzzles[number % mesh.muzzles.len()];
+            elevation = (muzzle[2] - ground) * bounds[3];
+        }
+        model_point(c, center, size, [u, v, elevation])
+    }
+
     fn load_catalog(
         data: &Archive,
         params: Parameters,
@@ -1352,6 +1433,7 @@ impl Model {
         let (ts, tc) = f.turret.sin_cos();
         Instance {
             rect,
+            depth_ratio: 1.,
             angles: [hs, hc, ts, tc],
             bounds: self.bounds,
             shadow: rect,
@@ -1395,6 +1477,19 @@ fn project([x, y, z, gx, gy]: [f32; 5], f: Facing) -> [f32; 3] {
 mod tests {
     use super::*;
     use crate::geometry::{Node, Vertex};
+
+    #[test]
+    fn grounded_bounds_anchor_the_fitted_center_at_the_base_of_an_offset_mesh() {
+        let (south, z, ground) = (2.25, 3.5, -0.75);
+        let bounds = [-1., SIN * south - COS * z, -COS * south - SIN * z, 0.2];
+        let fitted = grounded_bounds(bounds, ground);
+        assert_eq!(
+            [fitted[0], fitted[2], fitted[3]],
+            [bounds[0], bounds[2], bounds[3]]
+        );
+        let local_y = (SIN * south - COS * ground - fitted[1]) * fitted[3] + 0.09;
+        assert!(local_y.abs() < 1e-6);
+    }
 
     #[test]
     fn shared_mesh_uses_each_placed_units_opening_bearing() -> Result<()> {

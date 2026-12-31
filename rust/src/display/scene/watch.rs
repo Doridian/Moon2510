@@ -61,6 +61,7 @@ impl App {
         };
         let Some(viewer) = viewer else { return };
         let camera = Camera {
+            perspective: self.camera.perspective,
             zoom: self.camera.zoom,
             ..Camera::new(world, viewer)
         };

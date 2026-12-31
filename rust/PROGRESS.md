@@ -15,9 +15,9 @@ verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
 
-Rendering remains a major gap. The wgpu client draws 3D models on a
-top-down tactical map. Matching the original 3D terrain, camera and
-lighting still needs substantial work.
+The installed client now has a perspective surface and depth-tested
+3D models. Camera controls, lighting, effects and the interface still
+differ visibly from C++. The estimate includes the remaining visual work.
 
 | Area | Working | Open |
 | --- | --- | --- |
@@ -78,6 +78,22 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Perspective surface at rules 153
+
+- The [camera](src/display/scene/projection.rs) and [height cache](src/display/scene/heightfield.rs)
+  use map tiles for horizontal distance and 256 height units per tile.
+  Both rendering and pointer rays sample the same visible surface.
+  Keep unknown points out of the cache when adding terrain effects.
+- The [model pass](src/display/gpu/model.rs) shares depth across
+  instances. The terrain pass supplies perspective-correct texture
+  coordinates. Check both with the ignored Metal or Vulkan tests
+  `offscreen_triangle_perspective` and `offscreen_triangle_projected_terrain`.
+- Verified 25 Metal tests, nine screenshot tests, the Mare Nectaris
+  opening and replay, Aegean Sea factory picking and foliage, and the
+  ED bridge deck. The sloped-ground input test checks the issued move
+  at three zooms and verifies the save before committing the turn.
+  The camera does not change rules, TCP or save bytes.
 
 ### Factory assignments through slot 15 at rules 153
 

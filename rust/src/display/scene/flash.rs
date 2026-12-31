@@ -57,6 +57,7 @@ pub(super) fn draw(
             for index in [0, 1, 2, 0, 2, 3] {
                 let [x, y] = corners[index];
                 c.vertices.push(Vertex {
+                    depth_ratio: 1.,
                     pos: [2. * x / c.w - 1., 1. - 2. * y / c.h],
                     color,
                     uv: [
@@ -84,6 +85,7 @@ mod tests {
 
     fn view() -> View {
         View {
+            projection: None,
             layer: Layer::Surface,
             x: 0.,
             y: 100.,

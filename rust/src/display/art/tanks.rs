@@ -31,6 +31,7 @@ fn facet<const N: usize>(s: &mut Sprite<'_>, corners: [(Point, Rgb); N]) {
         for i in [0, end - 1, end] {
             let (pos, color) = points[i];
             canvas.vertices.push(Vertex {
+                depth_ratio: 1.,
                 pos,
                 color,
                 uv: [-1.; 2],

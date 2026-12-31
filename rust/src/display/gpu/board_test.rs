@@ -130,6 +130,7 @@ fn offscreen_triangle_water_is_opaque_animated_and_anchored_to_the_map() -> Resu
             for i in [0, 1, 2, 0, 2, 3] {
                 let [a, b] = corners[i];
                 vertices.push(Vertex {
+                    depth_ratio: 1.,
                     pos: [
                         (x as f32 + 100. * a) / 128. - 1.,
                         1. - (y as f32 + 100. * b) / 128.,

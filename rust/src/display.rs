@@ -138,6 +138,7 @@ impl Speed {
 const MAX_TURNS_PER_POLL: usize = 12;
 
 struct Vertex {
+    depth_ratio: f32,
     pos: [f32; 2],
     color: [f32; 4],
     uv: [f32; 2],
@@ -1050,6 +1051,19 @@ impl App {
         if self.viewing_results() {
             return Ok(());
         }
+        if key == KeyCode::Backquote {
+            self.camera.perspective = !self.camera.perspective;
+            self.drag_start = None;
+            self.notice = Some(
+                if self.camera.perspective {
+                    "PERSPECTIVE"
+                } else {
+                    "OVERHEAD"
+                }
+                .into(),
+            );
+            return Ok(());
+        }
         if key == KeyCode::F10 {
             self.notice = Some(
                 if self.model.is_none() {
@@ -1164,6 +1178,7 @@ impl App {
                         scene::Camera::home(state, self.frame_index)
                     };
                     camera.zoom = self.camera.zoom;
+                    camera.perspective = self.camera.perspective;
                     self.camera = camera;
                     if state.game.world().tunnels_enabled() {
                         self.selected = camera.subject.into_iter().collect();
@@ -2017,6 +2032,18 @@ fn load_assets(ready: crate::Prepared, create: fn(Match) -> App) -> App {
     drop(data);
     let mut app = create(state);
     app.factory_keys = factory_keys;
+    app.camera.perspective = terrain.is_some() && model.is_some();
+    if app.camera.perspective
+        && app.camera.following.is_none()
+        && let Some(state) = &app.state
+        && let Some(unit) = app
+            .selected
+            .first()
+            .and_then(|id| state.game.world().unit(*id))
+        && !crate::terminal::fixed_defense(unit)
+    {
+        app.camera.focus = scene::symbol(unit).0;
+    }
     app.terrain = terrain;
     if let Some(models) = model.as_deref().filter(|m| !m.opening.is_empty())
         && let Some(state) = &app.state

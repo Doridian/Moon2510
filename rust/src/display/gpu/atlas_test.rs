@@ -9,6 +9,7 @@ fn tile(vertices: &mut Vec<Vertex>, [col, row]: [usize; 2], x: f32, y: f32, size
         let [s, t] = corners[i];
         let texel = |index: usize, f: f32| (index * SIDE) as f32 + 0.5 + f * (SIDE - 1) as f32;
         vertices.push(Vertex {
+            depth_ratio: 1.,
             pos: [
                 2. * (x + s * size) / FRAME as f32 - 1.,
                 1. - 2. * (y + t * size) / FRAME as f32,

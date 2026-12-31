@@ -56,6 +56,7 @@ fn shade(depths: [Option<u16>; 4], x: f32, y: f32, lava: bool) -> Color {
 
 fn emit(c: &mut Canvas, [x, y]: [f32; 2], color: Color, uv: [f32; 2]) {
     c.vertices.push(Vertex {
+        depth_ratio: 1.,
         pos: [2. * x / c.w - 1., 1. - 2. * y / c.h],
         color,
         uv,
@@ -504,6 +505,7 @@ mod tests {
         assert!(matches!(depth(&w, player, at, 0, 0), Some(1..=255)));
         let uv = atlas.known_cell(&w, player, at).unwrap();
         let view = View {
+            projection: None,
             layer: Layer::Surface,
             x: -64. * f32::from(at.x),
             y: -64. * f32::from(at.y),

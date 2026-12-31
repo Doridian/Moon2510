@@ -92,6 +92,7 @@ mod tests {
     fn shadow_stays_visible_as_the_plane_crosses_the_top_edge() {
         let mut c = Canvas::new(1200, 740);
         let view = View {
+            projection: None,
             x: 0.,
             y: 0.,
             size: 88.,

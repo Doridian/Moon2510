@@ -32,6 +32,7 @@ fn corner(cells: [Option<Point>; 4], shade: f32) -> [f32; 3] {
 // colors and installed atlas tiles in the shared vertex buffer.
 pub(super) fn vertex(c: &mut Canvas, at: Pos, [x, y]: [f32; 2], [u, v]: [f32; 2], color: [f32; 4]) {
     c.vertices.push(Vertex {
+        depth_ratio: 1.,
         pos: [2. * x / c.w - 1., 1. - 2. * y / c.h],
         color,
         uv: [-2. - (f32::from(at.x) + u), f32::from(at.y) + v],

@@ -1,8 +1,6 @@
 //! Local range inspection. Only the selected gun and map dimensions
 //! affect the outline. No target, terrain or fog queries are needed.
-use super::{
-    BOTTOM, Building, Canvas, GOLD, INK, Layer, MOVE, Player, Pos, TOP, Unit, View, World,
-};
+use super::{Building, Canvas, GOLD, INK, Layer, MOVE, Player, Pos, Unit, View, World};
 use crate::display::selection;
 
 impl View {
@@ -31,26 +29,11 @@ impl View {
         }
         let r = unit.range().max(unit.anti_air_range().unwrap_or(0));
         let land = world.land();
-        let s = self.size;
-        let left = min.x.saturating_sub(r).max((-self.x / s).floor() as u16);
-        let top = min
-            .y
-            .saturating_sub(r)
-            .max(((TOP - self.y) / s).floor() as u16);
-        let right = max
-            .x
-            .saturating_add(r)
-            .min(land.width() - 1)
-            .min(((c.w - self.x) / s).floor() as u16);
-        let bottom = max
-            .y
-            .saturating_add(r)
-            .min(land.height() - 1)
-            .min(((c.h - BOTTOM - self.y) / s).floor() as u16);
-        for y in top..=bottom {
-            for x in left..=right {
+        let [left, top, right, bottom] = self.bounds(c, world);
+        let last = |p: u16| p.saturating_add(r).saturating_add(1);
+        for y in top.max(min.y.saturating_sub(r))..bottom.min(last(max.y)) {
+            for x in left.max(min.x.saturating_sub(r))..right.min(last(max.x)) {
                 let at = Pos { x, y };
-                let center = self.center(at);
                 for (enabled, reaches, color) in [
                     (ground, Unit::ground_reaches as fn(&Unit, Pos) -> bool, GOLD),
                     (air, Unit::anti_air_reaches, MOVE),
@@ -67,7 +50,7 @@ impl View {
                         {
                             continue;
                         }
-                        edge(c, center, s, [f32::from(dx), f32::from(dy)], color);
+                        edge(c, self, at, [f32::from(dx), f32::from(dy)], color);
                     }
                 }
             }
@@ -75,14 +58,20 @@ impl View {
     }
 }
 
-pub(super) fn edge(c: &mut Canvas, [x, y]: [f32; 2], s: f32, [dx, dy]: [f32; 2], color: u32) {
+pub(super) fn edge(c: &mut Canvas, view: &View, at: Pos, [dx, dy]: [f32; 2], color: u32) {
+    let [x, y] = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+    let (_, size) = view.project_at([x, y]);
     // Leave the solid ground contour readable under a shared AA mount.
     let air = color == MOVE;
-    let stroke = (s * 0.06).clamp(1., 2.);
-    let radius = s * 0.5 - if air { 1.8 * stroke } else { 0. };
-    let half = s * if air { 0.27 } else { 0.5 };
-    let start = [x + dx * radius - dy * half, y + dy * radius + dx * half];
-    let end = [x + dx * radius + dy * half, y + dy * radius - dx * half];
+    let stroke = (size * 0.06).clamp(1., 2.);
+    let radius = if air { 0.5 - 1.8 * stroke / size } else { 0.5 };
+    let half = if air { 0.27 } else { 0.5 };
+    let start = view
+        .project_at([x + dx * radius - dy * half, y + dy * radius + dx * half])
+        .0;
+    let end = view
+        .project_at([x + dx * radius + dy * half, y + dy * radius - dx * half])
+        .0;
     c.line(start, end, stroke + 1.25, INK);
     c.line(start, end, stroke, color);
 }
@@ -94,6 +83,34 @@ mod tests {
     use moon2510::land::Land;
 
     #[test]
+    fn perspective_ground_contour_follows_projected_tile_boundaries() -> crate::Result<()> {
+        let mut world = World::new(Land::flat(64, 64)?, 2);
+        let owner = Player(0);
+        let id = world.spawn(owner, Pos { x: 32, y: 32 })?;
+        let mut camera = super::super::Camera::new(&world, owner);
+        camera.perspective = true;
+        let mut c = Canvas::new(1200, 740);
+        let view = camera.view(&c, &world);
+        assert!(view.projection.is_some());
+        view.weapon_reach(&mut c, &world, owner, world.unit(id).unwrap());
+        assert_eq!(c.vertices.len(), 28 * 12);
+        for line in c.vertices.as_chunks::<12>().0 {
+            // Average the two sides of the stroke to recover each endpoint.
+            let endpoint = |a: usize, b: usize| {
+                let [x, y] = std::array::from_fn(|i| (line[a].pos[i] + line[b].pos[i]) * 0.5);
+                view.map_at([(x + 1.) * c.w * 0.5, (1. - y) * c.h * 0.5])
+            };
+            let [x, y] = endpoint(0, 4);
+            let [u, v] = endpoint(1, 2);
+            for coord in [x, y, u, v] {
+                assert!((coord - coord.round()).abs() < 0.001);
+            }
+            assert!(((x - u).hypot(y - v) - 1.).abs() < 0.001);
+        }
+        Ok(())
+    }
+
+    #[test]
     fn diagonal_edge_matches_fire_tolerance() -> crate::Result<()> {
         let mut w = World::new(Land::flat(32, 32)?, 2);
         let id = w.spawn(Player(0), Pos { x: 10, y: 10 })?;
@@ -103,6 +120,7 @@ mod tests {
         assert!(!u.anti_air_reaches(u.pos()));
         let mut c = Canvas::new(1200, 740);
         let mut view = View {
+            projection: None,
             x: 0.,
             y: 100.,
             size: 20.,

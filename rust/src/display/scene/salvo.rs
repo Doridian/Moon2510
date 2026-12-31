@@ -115,6 +115,7 @@ mod tests {
     fn render(w: &World, size: f32, trail: ProjectileSegment, phase: f32) -> Sample {
         let mut c = Canvas::new(1200, 740);
         let view = View {
+            projection: None,
             layer: Layer::Tunnel,
             x: 600. - 10.5 * size,
             y: 370. - 6.5 * size,

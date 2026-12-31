@@ -10,15 +10,13 @@ impl super::Camera {
 }
 
 impl View {
-    fn coords(&self, [x, y]: [f32; 2]) -> [f32; 2] {
-        [(x - self.x) / self.size, (y - self.y) / self.size]
-    }
-
-    fn focus_for(&self, c: &Canvas, [x, y]: [f32; 2], [u, v]: [f32; 2]) -> [f32; 2] {
-        [
-            u + (c.w * 0.5 - x) / self.size,
-            v + ((c.board_top() + c.board_bottom()) * 0.5 - y) / self.size,
-        ]
+    fn focus_for(&self, c: &Canvas, cursor: [f32; 2], [u, v]: [f32; 2]) -> [f32; 2] {
+        // A pixel spans a different distance at each depth. Measure the
+        // cursor's offset from the view center on the map itself.
+        let center = [c.w * 0.5, (c.board_top() + c.board_bottom()) * 0.5];
+        let [cx, cy] = self.map_at(center);
+        let [x, y] = self.map_at(cursor);
+        [u + (cx - x), v + (cy - y)]
     }
 }
 
@@ -39,6 +37,8 @@ impl App {
             self.camera_views[layer][slot] = Some(super::Camera {
                 focus: self.board_focus(self.visible_world(state)),
                 zoom: self.camera.zoom,
+                perspective: self.camera.perspective,
+                viewer: self.camera.viewer,
                 layer: self.camera.layer,
                 following: None,
                 subject: None,
@@ -123,8 +123,8 @@ impl App {
         }
         self.camera.zoom = zoom;
         if self.camera.following.is_none() && before.pick(&c, world, cursor).is_some() {
-            let after = self.camera.view(&c, world);
-            self.anchor(&c, &after, cursor, before.coords(cursor));
+            let after = self.board_view(&c, world);
+            self.anchor(&c, &after, cursor, before.map_at(cursor));
         }
     }
 
@@ -132,6 +132,9 @@ impl App {
         let Some(state) = &self.state else { return };
         let land = state.game.world().land();
         let [x, y] = view.focus_for(c, cursor, point);
+        if !x.is_finite() || !y.is_finite() {
+            return;
+        }
         self.camera.focus = [
             x.clamp(0., f32::from(land.width())),
             y.clamp(0., f32::from(land.height())),
@@ -154,7 +157,7 @@ impl App {
         let w = self.visible_world(state);
         let (c, view, cursor) = self.pointer(size, w);
         if view.pick(&c, w, cursor).is_some() {
-            self.grab = Some((view.layer, view.coords(cursor)));
+            self.grab = Some((view.layer, view.map_at(cursor)));
         }
     }
 
@@ -186,7 +189,7 @@ mod tests {
 
     fn coords(app: &App, size: PhysicalSize<u32>) -> [f32; 2] {
         let (_, view, cursor) = app.pointer(size, app.state.as_ref().unwrap().game.world());
-        view.coords(cursor)
+        view.map_at(cursor)
     }
 
     fn close([x, y]: [f32; 2], [u, v]: [f32; 2]) {
@@ -402,6 +405,45 @@ mod tests {
             app.key(KeyCode::Minus).unwrap();
             assert_eq!(app.camera.focus, focus);
         }
+    }
+
+    #[test]
+    fn perspective_zoom_and_drag_hold_the_projected_ground_point() -> crate::Result<()> {
+        for size in [PhysicalSize::new(800, 500), PhysicalSize::new(2400, 1480)] {
+            let mut app = open();
+            let save = app.state.as_ref().unwrap().game.save();
+            app.camera.perspective = true;
+            save_view(&mut app, KeyCode::BracketLeft)?;
+            app.camera.perspective = false;
+            app.key(KeyCode::BracketLeft)?;
+            assert!(app.camera.perspective);
+            let ground = [65.25, 47.875];
+            let (canvas, view, _) = app.pointer(size, app.state.as_ref().unwrap().game.world());
+            assert!(view.projection.is_some());
+            app.cursor = view.project_at(ground).0.map(|v| v * canvas.scale);
+            close(coords(&app, size), ground);
+            for dy in [3., -1., 0.4] {
+                app.scroll(size, dy);
+                close(coords(&app, size), ground);
+            }
+            assert!(app.camera.zoom > 1.);
+            app.middle_button(size, true);
+            assert!(app.grab.is_some());
+            for [x, y] in [[0.45, 0.55], [0.57, 0.30]] {
+                app.cursor = [size.width as f32 * x, size.height as f32 * y];
+                app.pan_board(size);
+                close(coords(&app, size), ground);
+                let (_, view, cursor) = app.pointer(size, app.state.as_ref().unwrap().game.world());
+                let (projected, _) = view.project_at(ground);
+                for (actual, expected) in projected.into_iter().zip(cursor) {
+                    assert!((actual - expected).abs() < 0.01, "{actual} vs {expected}");
+                }
+            }
+            app.middle_button(size, false);
+            assert!(app.inputs.is_empty());
+            assert_eq!(app.state.as_ref().unwrap().game.save(), save);
+        }
+        Ok(())
     }
 
     #[test]

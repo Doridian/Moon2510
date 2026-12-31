@@ -37,6 +37,25 @@ Changing the player count resets
 custom teams to alternating sides. Basin caps the count at four. Direct
 `play` and `demo` launches skip this menu.
 
+### Perspective camera
+
+With installed terrain and models the surface opens in perspective.
+Press **Backquote** (the key above Tab on a US keyboard) to switch
+between perspective and overhead. **F10** independently switches between
+models and symbols. Tunnels stay overhead. The wheel zooms at the
+pointer and middle drag pans. The minimap outlines the area in view.
+
+For an island base with power, defenses and airfields, use
+
+```sh
+cargo run --locked --release --features sound -- play --window --mission "$WD" aegeansea --placements "$WD" --players 4 --seed 12 --sound "$WD"
+```
+
+For a smaller opening force on land, replace `aegeansea` with
+`marenectaris`. Press **Enter** to run or pause, **Space** to step
+a turn and **F1** for orders. Pick a vehicle with left click, then
+right-click open terrain or an enemy.
+
 ### Veteran vehicles
 
 In skirmishes, vehicles with a fixed weapon profile earn a rank on

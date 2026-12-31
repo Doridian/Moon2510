@@ -1,4 +1,5 @@
 use super::*;
+use crate::display::Canvas;
 use crate::display::facing::{Headings, placed_angle};
 use moon2510::{
     mission::Layer,
@@ -10,8 +11,10 @@ use moon2510::{
 fn tower_muzzle_uses_the_placed_socket_and_bounds_but_live_aim() {
     let id = UnitId::new(1).unwrap();
     let mut models = Models::default();
+    let mut ground = [0.; 11];
+    ground[2] = -1.;
     models.meshes.push(Model {
-        vertices: Vec::new(),
+        vertices: vec![[0.; 11], ground],
         bounds: [0., 0., 0., 1.],
         muzzles: vec![[1., 0., 0., 2., 0.]],
         batches: Vec::new(),
@@ -42,6 +45,25 @@ fn tower_muzzle_uses_the_placed_socket_and_bounds_but_live_aim() {
         for (actual, expected) in muzzle.into_iter().zip(tip) {
             assert!((actual - expected).abs() < 1e-6);
         }
+
+        let mut c = Canvas::new(1200, 740);
+        let symbol = ([800., 420.], 200.);
+        let fire = |c: &Canvas| models.projected_muzzle(c, symbol, 0, id, live, 0).unwrap();
+        let flat = fire(&c);
+        for ((actual, center), offset) in flat.into_iter().zip(symbol.0).zip(tip) {
+            assert!((actual - (center + offset * symbol.1)).abs() < 0.001);
+        }
+        // The barrel is one unit above the lowest vertex. Project it
+        // directly using the placed base's scale and the gun's live aim.
+        c.placements.perspective = Some([0.1, 1000., 740.]);
+        let [x, y] = fire(&c);
+        let south = -2. * turret.cos();
+        let pixels = symbol.1 * bounds[3];
+        let depth = 1. - (COS * south + SIN) * pixels / 1000.;
+        let u = 600. + (200. + pixels * 2. * turret.sin()) / depth;
+        let v = 333. + (87. + pixels * (SIN * south - COS)) / depth;
+        assert!((x - u).abs() < 0.001);
+        assert!((y - v).abs() < 0.001);
     }
 }
 

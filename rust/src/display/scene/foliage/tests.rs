@@ -3,6 +3,34 @@ use crate::display::{App, KeyCode, scene::Camera, tests::client};
 use moon2510::world::{Building, Command};
 
 #[test]
+fn perspective_trees_use_local_scale_and_board_bounds() -> crate::Result<()> {
+    let mut world = World::new(moon2510::land::Land::flat(128, 128)?, 12);
+    let player = Player(0);
+    world.spawn(player, Pos { x: 64, y: 64 })?;
+    let mut camera = Camera::new(&world, player);
+    camera.perspective = true;
+    let c = Canvas::new(1200, 740);
+    // Put the focus just below the tree detail threshold. A nearer
+    // tree is still large enough to show, while a distant one is not.
+    camera.zoom = 15.5 / camera.view(&c, &world).size;
+    let view = camera.view(&c, &world);
+    let far = Pos { x: 64, y: 54 };
+    let near = Pos { x: 64, y: 74 };
+    let clipped = Pos { x: 64, y: 120 };
+    assert!(view.size < 16. && view.tree_symbol(near).1 >= 16.);
+    assert!(view.on_board(&c, view.center(far)));
+    assert!(!view.on_board(&c, view.center(clipped)));
+    let trees = view.foliage_tiles(
+        &c,
+        &world,
+        player,
+        [far, near, clipped].into_iter().map(|at| (at, 0, 0)),
+    );
+    assert!(trees.into_keys().eq([near]));
+    Ok(())
+}
+
+#[test]
 fn trees_yield_to_reservations_ore_and_interpolated_steps() -> crate::Result<()> {
     let mut world = moon2510::skirmish::builders(2, 12)?.world().clone();
     let player = Player(0);
@@ -124,6 +152,24 @@ fn installed_aegeansea_foliage_honors_sight_occupancy_and_f10() -> crate::Result
     assert!(!present(&frame(&app)));
     app.key(KeyCode::F10)?;
     assert!(present(&frame(&app)));
+    app.camera.perspective = true;
+    app.camera.focus = [f32::from(at.x) + 0.5, f32::from(at.y) + 0.5];
+    let state = app.state.as_ref().unwrap();
+    let world = app.visible_world(state);
+    let view = app.board_view(&canvas, world);
+    let models = app.model.as_ref().unwrap();
+    let trees = view.foliage_tiles(&canvas, world, player, models.foliage());
+    assert!(!trees.is_empty());
+    let c = frame(&app);
+    for (at, (_, index)) in trees {
+        let (center, size) = view.tree_symbol(at);
+        let rect = c.model_rect(center, size);
+        assert!(c.placements.instances[&index].iter().any(|instance| {
+            instance.stage == Stage::Foliage
+                && instance.rect == rect
+                && instance.depth_ratio == view.size / size
+        }));
+    }
     assert_eq!(app.state.as_ref().unwrap().game.save(), saved);
     Ok(())
 }

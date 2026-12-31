@@ -31,7 +31,7 @@ use wgpu::{CurrentSurfaceTexture as Frame, TextureFormat};
 use winit::{dpi::PhysicalSize, window::Window};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-const STRIDE: u64 = 8 * 4;
+const STRIDE: u64 = 9 * 4;
 const SHADER: &str = r#"
 @group(0) @binding(0) var atlas: texture_2d<f32>;
 @group(0) @binding(1) var filtering: sampler;
@@ -47,8 +47,12 @@ struct Varyings {
 }
 
 @vertex fn vertex(@location(0) pos: vec2f, @location(1) color: vec4f,
-                  @location(2) uv: vec2f) -> Varyings {
-    return Varyings(vec4f(pos, 0.0, 1.0), color, vec3f(uv, min(uv.x, 0.0)), uv);
+                  @location(2) uv: vec2f, @location(3) depth_ratio: f32) -> Varyings {
+    // The CPU already projected these corners. Restore homogeneous W so
+    // interpolation follows the ground plane across both triangles. Flat
+    // views and UI use W = 1, and the atlas tile stays constant per face.
+    let clip = vec4f(pos * depth_ratio, 0.0, depth_ratio);
+    return Varyings(clip, color, vec3f(uv, min(uv.x, 0.0)), uv);
 }
 
 // Mesh local +X points forward, +Y right. Headings are (sin, cos)
@@ -61,11 +65,31 @@ fn orient(hull: vec3f, gun: vec3f, angles: vec4f) -> vec2f {
     return rotate(hull.xy, angles.xy) + rotate(gun.xy, angles.zw);
 }
 
+const PITCH_SIN = 0.70016196;
+const PITCH_COS = 0.7139841;
+
 fn project(p: vec2f, z: f32, bounds: vec4f) -> vec3f {
-    let s = 0.70016196;
-    let c = 0.7139841;
-    let projected = vec3f(p.x, s * p.y - c * z, -c * p.y - s * z);
+    let projected = vec3f(p.x, PITCH_SIN * p.y - PITCH_COS * z, -PITCH_COS * p.y - PITCH_SIN * z);
     return (projected - bounds.xyz) * bounds.w + vec3f(0.0, 0.09, 0.5);
+}
+
+fn model_position(rect: vec4f, local: vec3f, elevation: f32, lens: vec3f) -> vec4f {
+    let point = rect.xy + local.xy * rect.zw;
+    if lens.y == 0.0 {
+        return vec4f(point, local.z, 1.0);
+    }
+    // local.y = sin(pitch) * south - cos(pitch) * elevation. Recover
+    // the depth offset from the ground contact, in fitted mesh units.
+    // The projected span in pixels divided by focal length converts it
+    // to a fraction of the anchor depth, even for multi-cell buildings.
+    let offset = -(PITCH_COS * local.y + elevation) / PITCH_SIN;
+    let delta = offset * abs(rect.w) * lens.y;
+    // The anchor is already projected. Only the offset changes its divisor
+    // about the board center. Use one near plane for every mesh, measured
+    // in fractions of the camera's focus distance, with an infinite far plane.
+    let depth = (1.0 + delta) * lens.z;
+    let xy = (point + vec2f(0.0, lens.x * delta)) * lens.z;
+    return vec4f(xy, depth - 0.0625, depth);
 }
 
 // Rolling door slats retract under the lintel. Both passes use the
@@ -76,28 +100,30 @@ fn model_height(z: f32, part: f32, opening: f32) -> f32 {
 
 struct Shadow {
     @builtin(position) position: vec4f,
-    @location(0) local: vec3f,
+    @location(0) local: vec4f,
 }
 
 @vertex fn shadow_vertex(@location(0) hull: vec3f, @location(3) gun: vec3f,
                          @location(11) rect: vec4f, @location(5) angles: vec4f,
                          @location(6) bounds: vec4f, @location(7) direction: vec3f,
-                         @location(10) ground: vec2f, @location(13) bay: vec4f) -> Shadow {
+                         @location(10) ground: vec2f, @location(13) bay: vec4f,
+                         @location(14) lens: vec3f) -> Shadow {
     // Cast away from the light onto the mesh's lowest plane. At the
     // horizon limit travel to twice the vertex's height above that plane.
     let slope = direction.xy / max(direction.z, 0.5);
     let height = model_height(hull.z, gun.z, bay.x);
     let xy = orient(hull, gun, angles) - slope * (height - ground.x);
-    let local = project(xy, ground.x, bounds).xy;
+    let local = project(xy, ground.x, bounds);
+    let clip = model_position(rect, local, 0.0, lens);
     // Equal depth and a strict Less test blend the entire silhouette once.
-    // Opaque geometry fits in 0.01..0.99 and always wins over the shadow.
-    let point = rect.xy + local * rect.zw;
-    return Shadow(vec4f(point, 0.99999, 1.0), vec3f(local, ground.y));
+    // Carry reciprocal W separately to keep the fade on the footprint.
+    let inv = 1.0 / max(clip.w, 0.0625);
+    return Shadow(vec4f(clip.xy * inv, 0.99999, 1.0), vec4f(local.xy * inv, ground.y, inv));
 }
 
 @fragment fn shadow_color(v: Shadow) -> @location(0) vec4f {
     // Fade before crossing the unit's tile or a neighbouring fog boundary.
-    let edge = max(abs(v.local.x), abs(v.local.y));
+    let edge = max(abs(v.local.x), abs(v.local.y)) / v.local.w;
     if edge >= 0.5 {
         discard;
     }
@@ -110,21 +136,21 @@ struct Shadow {
                         @location(6) bounds: vec4f, @location(7) direction: vec3f,
                         @location(8) ambient: vec3f, @location(9) sunlight: vec3f,
                         @location(10) ground: vec2f, @location(12) stage: vec3f,
-                        @location(13) bay: vec4f) -> Varyings {
+                        @location(13) bay: vec4f, @location(14) lens: vec3f) -> Varyings {
     let height = model_height(hull.z, gun.z, bay.x);
     let pos = project(orient(hull, gun, angles), height, bounds);
     let heading = select(angles.xy, angles.zw, gun.z > 0.0);
     let n = vec3f(rotate(normal.xy, heading), normal.z);
     let light = ambient + sunlight * clamp(dot(n, direction), 0.0, 1.0);
-    let point = rect.xy + pos.xy * rect.zw;
+    let clip = model_position(rect, pos, (height - ground.x) * bounds.w, lens);
     if gun.z == -2.0 && any(bay.yzw > vec3f(0.0)) {
         // Signal lamps emit the same color by day and night.
-        return Varyings(vec4f(point, pos.z, 1.0), vec4f(bay.yzw, 1.0), vec3f(uv, 0.5), uv);
+        return Varyings(clip, vec4f(bay.yzw, 1.0), vec3f(uv, 0.5), uv);
     }
     // Measure roof height in model coordinates. The cut follows the
     // actual geometry as the camera moves, including sloping faces.
     let below_cut = stage.y - (hull.z - ground.x) / stage.z;
-    return Varyings(vec4f(point, pos.z, 1.0), vec4f(light, below_cut), vec3f(uv, stage.x), uv);
+    return Varyings(clip, vec4f(light, below_cut), vec3f(uv, stage.x), uv);
 }
 
 // Generated terrain uses map coordinates. Neither the camera position
@@ -493,7 +519,9 @@ impl Renderer {
                 buffers: &[Some(wgpu::VertexBufferLayout {
                     array_stride: STRIDE,
                     step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x4, 2 => Float32x2],
+                    attributes: &wgpu::vertex_attr_array![
+                        0 => Float32x2, 1 => Float32x4, 2 => Float32x2, 3 => Float32
+                    ],
                 })],
             },
             fragment: Some(wgpu::FragmentState {
@@ -508,7 +536,10 @@ impl Renderer {
             }),
             primitive: Default::default(),
             depth_stencil: None,
-            multisample: wgpu::MultisampleState { count: samples, ..Default::default() },
+            multisample: wgpu::MultisampleState {
+                count: samples,
+                ..Default::default()
+            },
             multiview_mask: None,
             cache: None,
         });
@@ -682,6 +713,7 @@ impl Renderer {
                 .extend_from_slice(v.color.map(f32::to_ne_bytes).as_flattened());
             self.packed
                 .extend_from_slice(v.uv.map(f32::to_ne_bytes).as_flattened());
+            self.packed.extend_from_slice(&v.depth_ratio.to_ne_bytes());
         }
         if count > 0 {
             self.queue.write_buffer(&self.vertices, 0, &self.packed);
@@ -810,6 +842,139 @@ fn offscreen_triangle_menu_model_switch_and_clear() -> Result<()> {
 
 #[test]
 #[ignore = "requires a working GPU adapter or software Vulkan"]
+fn offscreen_triangle_projected_terrain_keeps_uvs_across_either_diagonal() -> Result<()> {
+    use terrain::{HEIGHT, SIDE, WIDTH};
+    // Put independent red and green gradients in one tile. Sampling a
+    // neighboring tile would introduce blue at the seam.
+    let mut atlas = [0, 0, 255, 255].repeat(WIDTH * HEIGHT);
+    for y in 0..SIDE {
+        for x in 0..SIDE {
+            let offset = 4 * (y * WIDTH + x);
+            atlas[offset..offset + 3].copy_from_slice(&[4 * x as u8, 4 * y as u8, 0]);
+        }
+    }
+    let gpu = wgpu::Instance::default();
+    let adapter = block_on(gpu.request_adapter(&Default::default()))?;
+    let format = TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::with_samples(&adapter, format, Some(&atlas), None, 1)?;
+    let target = renderer.capture_target(128, 128, format)?;
+    // The far edge is twice as distant and half as wide. At vertical
+    // screen fraction t the texture fraction is 2t / (1 + t).
+    let corners = [[0., 0.], [1., 0.], [1., 1.], [0., 1.]];
+    let texel = |v: f32| 0.5 + v * (SIDE - 1) as f32;
+    for order in [[0, 1, 2, 0, 2, 3], [0, 1, 3, 1, 2, 3]] {
+        let vertices = order.map(|index| {
+            let [u, v] = corners[index];
+            let depth_ratio = 2. - v;
+            Vertex {
+                pos: [(2. * u - 1.) / depth_ratio, 1. - 2. * v],
+                color: [1.; 4],
+                uv: [texel(u) / WIDTH as f32, texel(v) / HEIGHT as f32],
+                depth_ratio,
+            }
+        });
+        renderer.draw(&target, &vertices, None)?;
+        let frame = read_frame(&renderer, &target)?;
+        for y in [40, 64, 88] {
+            let t = (y as f32 + 0.5) / 128.;
+            for x in 35..93 {
+                let u = 0.5 + ((x as f32 + 0.5) / 64. - 1.) / (1. + t);
+                let v = 2. * t / (1. + t);
+                let pixel = frame.as_chunks::<4>().0[y * 128 + x];
+                for (value, expected) in pixel.into_iter().zip([252. * u, 252. * v, 0., 255.]) {
+                    assert!(
+                        (f32::from(value) - expected).abs() < 2.,
+                        "{x},{y}: {pixel:?}"
+                    );
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
+fn offscreen_triangle_perspective_shares_depth_across_meshes() -> Result<()> {
+    use super::facing::{COS, Facing, SIN};
+    // A flat red pad and a green ramp. Offset the ramp south by its
+    // foreshortening so their silhouettes coincide in the tactical view.
+    let pad = |color, rise: f32, depth| models::Model {
+        vertices: [
+            [-0.25, -0.4],
+            [0.25, -0.4],
+            [0.25, 0.4],
+            [0.25, 0.4],
+            [-0.25, 0.4],
+            [-0.25, -0.4],
+        ]
+        .map(|[x, y]| {
+            let z = rise * (x + 0.25);
+            [x, y + COS * z / SIN, z, 0., 0., 1., 0., 0., 0., 0., 0.]
+        })
+        .to_vec(),
+        bounds: [0., 0.09, depth, 1.],
+        muzzles: vec![],
+        damage: Default::default(),
+        batches: vec![(0..6, models::Picture::new([1, 1], color))],
+    };
+    let meshes = [
+        pad(vec![255, 0, 0, 255], 0., 0.1),
+        pad(vec![0, 255, 0, 255], 0.25, -0.1),
+        pad(vec![255, 0, 0, 255], 0., 0.1),
+    ];
+    let gpu = wgpu::Instance::default();
+    let adapter = block_on(gpu.request_adapter(&Default::default()))?;
+    let format = TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::with_samples(&adapter, format, None, Some(&meshes), 1)?;
+    renderer.clear = wgpu::Color::BLACK;
+    let target = renderer.capture_target(128, 128, format)?;
+    let [red, mut green, _] = meshes.each_ref().map(|mesh| {
+        mesh.instance(
+            [0.25, 0.125, 1., -1.],
+            Facing {
+                hull: std::f32::consts::FRAC_PI_2,
+                turret: 0.,
+            },
+        )
+        .with_shadow([0.; 4])
+    });
+    green.depth_ratio = 1.095;
+    let mut draws = models::Placements {
+        instances: [(0, vec![red]), (1, vec![green])].into(),
+        ..Default::default()
+    };
+    let mut render = |draws: &models::Placements| {
+        renderer.draw(&target, &[], Some(draws))?;
+        read_frame(&renderer, &target)
+    };
+    let pixel = |frame: &[u8], x: usize, y: usize| frame.as_chunks::<4>().0[y * 128 + x];
+    let flat = render(&draws)?;
+    for x in [70, 91] {
+        assert!(pixel(&flat, x, 56)[0] > 128);
+    }
+    // With a common near plane the ramp starts behind the pad, then
+    // crosses through it. Neither mesh order nor anchor sorting suffices.
+    draws.perspective = Some([0.125, 64., 128.]);
+    for index in [0, 2] {
+        draws.instances.remove(&0);
+        draws.instances.insert(index, vec![red]);
+        let crossing = render(&draws)?;
+        assert!(pixel(&crossing, 70, 56)[0] > 128);
+        assert!(pixel(&crossing, 91, 56)[1] > 128);
+    }
+    // The pad's off-axis right edge widens toward the camera. Its
+    // center row still passes through the original screen-space anchor.
+    draws.instances.remove(&1);
+    let projected = render(&draws)?;
+    assert_eq!(pixel(&projected, 96, 46), [0, 0, 0, 255]);
+    assert!(pixel(&projected, 94, 56)[0] > 128);
+    assert!(pixel(&projected, 96, 66)[0] > 128);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a working GPU adapter or software Vulkan"]
 fn offscreen_triangle() -> Result<()> {
     // A nearer red triangle submitted before a farther green one.
     let mut faces = Vec::new();
@@ -890,7 +1055,12 @@ fn offscreen_triangle() -> Result<()> {
         };
         for (color, uv) in [base, ([1.0, 0.0, 0.0, 0.0], [-1.; 2])] {
             for pos in [[-1.0, -1.0], [1.0, -1.0], [0.0, 1.0]] {
-                vertices.push(Vertex { pos, color, uv });
+                vertices.push(Vertex {
+                    pos,
+                    color,
+                    uv,
+                    depth_ratio: 1.,
+                });
             }
         }
         renderer.draw(&target, &vertices, None)?;
@@ -906,6 +1076,7 @@ fn offscreen_triangle() -> Result<()> {
         }
         let mut draws = models::Placements {
             light: Default::default(),
+            perspective: None,
             split: 3,
             instances: [(
                 0,
@@ -958,6 +1129,7 @@ fn offscreen_triangle() -> Result<()> {
                 pos: [x, y],
                 color: [0.5, 0.5, 0.5, 1.],
                 uv: [-4. - offset - (x + 1.) * 0.125, 3. + (1. - y) * 0.125],
+                depth_ratio: 1.,
             });
             renderer.draw(&target, &surface, None)?;
             read_frame(&renderer, &target)

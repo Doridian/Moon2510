@@ -10,6 +10,16 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Perspective surface at rules 153
+
+Installed Rust matches use an inclined camera with a fixed north-up
+view, local terrain heights, raised bridge decks and a shared depth
+buffer for model geometry. The overhead camera is still available.
+The terrain is drawn before the models, so a ridge cannot fully hide a
+unit behind it. The model projection fits each hull to its tactical
+footprint. Scales, shadows, lighting, water, and status markers still
+differ from the C++ renderer. The tunnels use the overhead view.
+
 ## Factory assignments through slot 15 at rules 153
 
 Setup can now assign any of the 16 installed builder slots the default

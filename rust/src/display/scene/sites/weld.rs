@@ -2,12 +2,12 @@ use super::{Canvas, Facing};
 use crate::display::{
     Vertex,
     facing::{COS, SIN},
-    models::Model,
+    models::{Model, grounded_bounds, model_point},
 };
 
 // Slice the mesh through the middle of the shader's amber band. Follow
 // the frontmost segment at the moving torch's X, or its nearest endpoint.
-fn seam(model: &Model, progress: f32, target: f32) -> Option<[f32; 2]> {
+fn seam(model: &Model, progress: f32, target: f32, perspective: bool) -> Option<[f32; 3]> {
     let (lo, hi) = model
         .vertices
         .iter()
@@ -15,7 +15,11 @@ fn seam(model: &Model, progress: f32, target: f32) -> Option<[f32; 2]> {
             (lo.min(v[2]), hi.max(v[2]))
         });
     let z = lo + (hi - lo) * (progress - 0.0175).max(progress * 0.5);
-    let [cx, cy, _, scale] = model.bounds;
+    let [cx, cy, _, scale] = if perspective {
+        grounded_bounds(model.bounds, lo)
+    } else {
+        model.bounds
+    };
     let (sin, cos) = Facing::default().hull.sin_cos();
     let mut best: Option<[f32; 2]> = None;
     let mut distance = f32::INFINITY;
@@ -52,7 +56,7 @@ fn seam(model: &Model, progress: f32, target: f32) -> Option<[f32; 2]> {
             distance = dx;
         }
     }
-    best
+    best.map(|[x, y]| [x, y, (z - lo) * scale])
 }
 
 pub(super) fn draw(
@@ -67,21 +71,27 @@ pub(super) fn draw(
         return;
     }
     let t = (tick % 56) as f32;
-    let Some([u, v]) = seam(
+    let perspective = c.placements.perspective.is_some();
+    let Some([u, v, elevation]) = seam(
         model,
         progress,
         0.21 * (t * std::f32::consts::TAU / 56.).sin(),
+        perspective,
     ) else {
         return;
     };
-    // The model square is wholly inside the visible, solid part of the pad.
-    let radius = (size * (0.5 - u.abs().max(v.abs())))
-        .min(size * 0.11)
-        .min(12.);
+    // Flat view fits the entire building inside its pad. In perspective
+    // the roof of a tall structure can project above that square.
+    let mut radius = (size * 0.11).min(12.);
+    if !perspective {
+        radius = radius.min(size * (0.5 - u.abs().max(v.abs())));
+    }
     if radius < 4. {
         return;
     }
-    let [x, y] = [center[0] + u * size, center[1] + v * size];
+    let Some([x, y]) = model_point(c, center, size, [u, v, elevation]) else {
+        return;
+    };
     let pulse = 0.84 + 0.16 * (t * 2.4).sin();
     for (r, color) in [
         (radius, [0.22, 0.73, 1., 0.68 * pulse]),
@@ -91,6 +101,7 @@ pub(super) fn draw(
         for i in [0, 1, 2, 0, 2, 3] {
             let [dx, dy] = corners[i];
             c.vertices.push(Vertex {
+                depth_ratio: 1.,
                 pos: [2. * (x + r * dx) / c.w - 1., 1. - 2. * (y + r * dy) / c.h],
                 uv: [0.5 + dx * 0.5, -2.5 + dy * 0.5],
                 color,
@@ -137,10 +148,29 @@ mod tests {
     #[test]
     fn light_tracks_the_front_surface_and_stays_on_a_tapering_roof() {
         for (height, expected_x) in [(0.5, 0.15), (0.75, 0.0875)] {
-            let [x, y] = seam(&fins(), height + 0.0175, 0.15).unwrap();
+            let [x, y, z] = seam(&fins(), height + 0.0175, 0.15, false).unwrap();
             assert!((x - expected_x).abs() < 0.0001);
             assert!((y - (0.09 + 0.1 * SIN - height * 0.3 * COS)).abs() < 0.0001);
+            assert!((z - height * 0.3).abs() < 0.0001);
         }
+    }
+
+    #[test]
+    fn perspective_light_follows_the_raised_seam_about_the_board_center() {
+        let light = |lens| {
+            let mut c = Canvas::new(1200, 740);
+            c.placements.perspective = lens;
+            draw(&mut c, &fins(), [860., 490.], 180., 0.6, 0);
+            let [a, b] = [0, 2].map(|i| c.vertices[i].pos);
+            [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]
+        };
+        let [x, y] = light(None);
+        let [u, v] = light(Some([0.1, 1000., 740.]));
+        assert!(u > x);
+        // The synthetic hull's origin is already at ground level. Remove
+        // the flat status-bar offset before comparing perspective ratios.
+        let grounded = y + 2. * 180. * 0.09 / 740.;
+        assert!((u / x - (v - 0.1) / (grounded - 0.1)).abs() < 0.0001);
     }
 
     #[test]

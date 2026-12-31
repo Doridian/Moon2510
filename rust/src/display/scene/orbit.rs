@@ -92,11 +92,12 @@ impl App {
                     .is_ok();
             let color = if ok { 0x75efff } else { 0xff7964 };
             for tile in w.orbital_tiles(building, at) {
-                view.site_cell(c, view.center(tile), color);
+                view.site_cell(c, tile, color);
             }
             if !ok {
-                let [x, y] = view.center(at);
-                let r = view.size * 0.3;
+                let ([x, y], size) =
+                    view.project_at([f32::from(at.x) + 0.5, f32::from(at.y) + 0.5]);
+                let r = size * 0.3;
                 for dx in [-r, r] {
                     c.line([x - dx, y - r], [x + dx, y + r], 2., color);
                 }

@@ -9,8 +9,8 @@ use std::sync::Arc;
 use wgpu::TextureFormat;
 
 pub(super) const DEPTH: TextureFormat = TextureFormat::Depth24Plus;
-// Hull, angles, bounds, shadow, three light vectors, ground, build stage and bay signal.
-const INSTANCE_STRIDE: u64 = (16 + 9 + 2 + 3 + 4) * 4;
+// Hull, angles, bounds, shadow, lights, ground, build stage, bay signal and camera.
+const INSTANCE_STRIDE: u64 = (16 + 9 + 2 + 3 + 4 + 3) * 4;
 
 struct Batch {
     ground: f32,
@@ -105,7 +105,7 @@ impl Pass {
                 attributes: &wgpu::vertex_attr_array![
                     4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 11 => Float32x4,
                     7 => Float32x3, 8 => Float32x3, 9 => Float32x3, 10 => Float32x2, 12 => Float32x3,
-                    13 => Float32x4
+                    13 => Float32x4, 14 => Float32x3
                 ],
             }),
         ];
@@ -286,6 +286,9 @@ impl Pass {
         placements: &Placements,
     ) -> Result<()> {
         let light = placements.light;
+        let [center, scale] = placements
+            .perspective
+            .map_or([0.; 2], |[y, focal, height]| [y, height / (2. * focal)]);
         // The warm component falls from 0.65 in daylight to 0.25 at night.
         // Compensate for blending in linear space on sRGB attachments.
         let mut opacity = light.sun[0] * 0.5;
@@ -312,16 +315,22 @@ impl Pass {
                     Stage::Constructing(fraction) => (3., fraction),
                 };
                 let sky = [light.direction, ambient, light.sun];
+                let bounds = if placements.perspective.is_some() {
+                    crate::display::models::grounded_bounds(instance.bounds, batch.ground)
+                } else {
+                    instance.bounds
+                };
                 bytes.extend(
                     instance
                         .rect
                         .iter()
                         .chain(&instance.angles)
-                        .chain(&instance.bounds)
+                        .chain(&bounds)
                         .chain(&instance.shadow)
                         .chain(sky.as_flattened())
                         .chain(&[batch.ground, opacity, tag, progress, batch.height])
                         .chain(&instance.signal)
+                        .chain(&[center, scale, instance.depth_ratio])
                         .flat_map(|n| n.to_ne_bytes()),
                 );
             }

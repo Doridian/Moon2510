@@ -16,6 +16,7 @@ fn offscreen_triangle_flash() -> Result<()> {
         [-1., -1.],
     ] {
         canvas.vertices.push(Vertex {
+            depth_ratio: 1.,
             pos: [x, y],
             color,
             uv: [0.5 + 0.5 * x, -2.5 - 0.5 * y],

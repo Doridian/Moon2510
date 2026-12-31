@@ -433,6 +433,45 @@ mod tests {
         app.select_button(SIZE, ElementState::Released).unwrap();
     }
 
+    #[test]
+    fn perspective_orders_land_on_slopes_and_keep_the_same_turn() -> crate::Result<()> {
+        let mut data = b"LD\0\x03".to_vec();
+        for n in [32_u32, 16, 0, 0, 0] {
+            data.extend(n.to_le_bytes());
+        }
+        for y in 0..16 {
+            for x in 0..32 {
+                let z = 1500_u16 + 19 * x + 30 * y;
+                data.extend(z.to_le_bytes());
+            }
+        }
+        data.extend([0; 5 * 32 * 16 + 4]);
+        let mut w = World::new(Land::parse(&data, None)?, 4);
+        let unit = w.spawn(Player(0), Pos { x: 13, y: 6 })?;
+        w.spawn(Player(1), Pos { x: 24, y: 6 })?;
+        let mut state = client().state.unwrap();
+        state.game = Session::new(w, 2)?;
+        let saved = state.game.save();
+        let mut app = App::new(state);
+        app.camera.focus = [14.5, 7.5];
+        let to = Pos { x: 15, y: 8 };
+        for zoom in [0.4, 1., 1.8] {
+            app.camera.zoom = zoom;
+            for _ in 0..2 {
+                app.key(KeyCode::Backquote)?;
+                app.selected.clear();
+                left_click(&mut app, 13, 6);
+                assert_eq!(app.single(), Some(unit));
+                point(&mut app, to.x, to.y);
+                app.click(SIZE, MouseButton::Right)?;
+                assert_eq!(app.inputs, [Command::Move { unit, to }]);
+                app.key(KeyCode::Backspace)?;
+                assert_eq!(app.state.as_ref().unwrap().game.save(), saved);
+            }
+        }
+        Ok(())
+    }
+
     fn squad() -> (App, [UnitId; 2], UnitId) {
         let mut w = World::new(Land::flat(32, 16).unwrap(), 4);
         let a = w.spawn(Player(0), Pos { x: 3, y: 5 }).unwrap();

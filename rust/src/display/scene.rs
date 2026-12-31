@@ -33,6 +33,7 @@ pub(super) mod gifts;
 mod grid;
 mod ground;
 mod ground_shadow;
+mod heightfield;
 mod help;
 mod hover;
 mod lc;
@@ -41,6 +42,7 @@ pub(super) mod minimap;
 mod navigation;
 pub(super) mod orbit;
 mod ore;
+mod projection;
 mod reach;
 mod relief;
 mod results;
@@ -448,6 +450,7 @@ impl Canvas {
         ];
         for [x, y] in [a, b, c] {
             self.vertices.push(Vertex {
+                depth_ratio: 1.,
                 pos: [2. * x / self.w - 1., 1. - 2. * y / self.h],
                 color,
                 uv: [-1.; 2],
@@ -467,6 +470,7 @@ impl Canvas {
         for i in [0, 1, 2, 0, 2, 3] {
             let [u, v] = corners[i];
             self.vertices.push(Vertex {
+                depth_ratio: 1.,
                 pos: [2. * u / self.w - 1., 1. - 2. * v / self.h],
                 color: colors[i],
                 uv: uv[i],
@@ -509,6 +513,8 @@ impl Canvas {
 
 #[derive(Clone, Copy)]
 pub(super) struct Camera {
+    pub perspective: bool,
+    pub viewer: Player,
     pub layer: Layer,
     pub focus: [f32; 2],
     pub zoom: f32,
@@ -534,6 +540,8 @@ impl Camera {
                 w.land().height() as f32 * 0.5,
             ]);
         Self {
+            viewer: player,
+            perspective: false,
             layer: first.map_or(Layer::Surface, Unit::layer),
             focus,
             zoom: 1.,
@@ -616,7 +624,12 @@ impl Camera {
         let [pad_x, pad_y] = if c.no_hud { [0., 0.] } else { [20., 12.] };
         let width = c.w - 2. * pad_x;
         let height = c.board_bottom() - c.board_top() - 2. * pad_y;
-        let size = (width / cols).min(height / rows).clamp(22., 64.) * self.zoom;
+        let perspective = self.perspective && self.layer == Layer::Surface;
+        let size = if perspective {
+            c.h * 0.104 * self.zoom
+        } else {
+            (width / cols).min(height / rows).clamp(22., 64.) * self.zoom
+        };
         let minimap = (!c.no_hud && (size * cols > width + 0.01 || size * rows > height + 0.01))
             .then(|| Minimap::new(c, w.land()));
         // Allow scrolling far enough to uncover even the north-east tile.
@@ -630,6 +643,8 @@ impl Camera {
         };
         let reserve = minimap.as_ref().map_or(0., Minimap::frame_width);
         View {
+            projection: perspective
+                .then(|| projection::Projection::new(c, w, self.viewer, focus, size)),
             layer: self.layer,
             x: pad_x + offset(width, cols, focus[0], reserve),
             y: c.board_top() + pad_y + offset(height, rows, focus[1], 0.),
@@ -642,6 +657,7 @@ impl Camera {
 }
 
 pub(super) struct View {
+    projection: Option<projection::Projection>,
     layer: Layer,
     x: f32,
     y: f32,
@@ -746,6 +762,7 @@ fn large_meshes_stay_visible_at_the_edge_and_under_minimap_corners() {
     let map = Minimap::new(&c, &land);
     let center = map.center(Pos { x: 48, y: 48 });
     let view = View {
+        projection: None,
         x: 0.,
         y: 0.,
         size: 32.,
@@ -893,15 +910,17 @@ impl View {
         Some((start, end, a.min(b)))
     }
 
-    pub(super) fn unit_symbol(&self, unit: &Unit) -> ([f32; 2], f32) {
+    fn model_anchor(&self, unit: &Unit) -> ([f32; 2], f32) {
         let ([x, y], scale) = symbol(unit);
         let [dx, dy] = self.offsets.get(&unit.id()).copied().unwrap_or_default();
-        let (x, y) = (x + dx, y + dy);
+        ([x + dx, y + dy], scale)
+    }
+
+    pub(super) fn unit_symbol(&self, unit: &Unit) -> ([f32; 2], f32) {
+        let (anchor, scale) = self.model_anchor(unit);
         let lift = f32::from(unit.altitude()) / 64.;
-        (
-            [self.x + x * self.size, self.y + (y - lift) * self.size],
-            (scale - 2. * lift) * self.size,
-        )
+        let ([px, py], size) = self.project_at(anchor);
+        ([px, py - lift * size], (scale - 2. * lift) * size)
     }
 
     fn foundations(&self, c: &mut Canvas, world: &World, player: Player) {
@@ -950,10 +969,7 @@ impl View {
     }
 
     pub(super) fn center(&self, p: Pos) -> [f32; 2] {
-        [
-            self.x + self.size * (p.x as f32 + 0.5),
-            self.y + self.size * (p.y as f32 + 0.5),
-        ]
+        self.project_at([p.x as f32 + 0.5, p.y as f32 + 0.5]).0
     }
 
     pub(super) fn on_board(&self, c: &Canvas, [x, y]: [f32; 2]) -> bool {
@@ -977,7 +993,7 @@ impl View {
 
     // Keep partially visible status bars and construction frames at the edge.
     fn intersects(&self, c: &Canvas, [x, y]: [f32; 2]) -> bool {
-        let r = self.size * 0.5 + 2.;
+        let r = self.size * if self.projection.is_some() { 1. } else { 0.5 } + 2.;
         x + r >= 0. && x - r < c.w && y + r >= c.board_top() && y - r < c.board_bottom()
     }
 
@@ -1070,13 +1086,16 @@ impl View {
     }
 
     pub fn pick(&self, c: &Canvas, world: &World, at: [f32; 2]) -> Option<Pos> {
-        let [x, y] = at;
-        if !self.on_board(c, at) || x < self.x || y < self.y {
+        if !self.on_board(c, at) {
+            return None;
+        }
+        let [x, y] = self.map_at(at);
+        if x < 0. || y < 0. {
             return None;
         }
         let p = Pos {
-            x: ((x - self.x) / self.size) as u16,
-            y: ((y - self.y) / self.size) as u16,
+            x: x as u16,
+            y: y as u16,
         };
         world.land().point(p.x, p.y).map(|_| p)
     }
@@ -1096,18 +1115,11 @@ impl View {
         };
         c.placements.light = light;
         let mut relief = relief::Relief::new(w, player, light);
-        let first_x = (-self.x / s).floor() as u16;
-        let first_y = ((c.board_top() - self.y) / s).floor() as u16;
-        for y in first_y..w.land().height() {
+        let [first_x, first_y, last_x, last_y] = self.bounds(c, w);
+        for y in first_y..last_y {
             let top = self.y + s * y as f32;
-            if top >= c.board_bottom() {
-                break;
-            }
-            for x in first_x..w.land().width() {
+            for x in first_x..last_x {
                 let left = self.x + s * x as f32;
-                if left >= c.w {
-                    break;
-                }
                 let at = Pos { x, y };
                 let visibility = Visibility::on(w, player, self.layer, at);
                 if visibility == Visibility::Unseen {
@@ -1942,7 +1954,9 @@ impl super::App {
         let team = art::team(state.player);
         let view = self.board_view(c, world);
         c.rect(0., 0., c.w, c.h, INK);
+        let ground_start = c.vertices.len();
         view.terrain(c, world, player, self.terrain.as_deref());
+        view.project_ground(c, ground_start);
         self.ground_marks(c, &view, world, player);
         self.combat_light(c, &view, world, player);
         if !c.no_hud
@@ -1987,7 +2001,7 @@ impl super::App {
                     .is_some_and(|o| matches!(o.order, Command::Shaft { .. }))
             {
                 for at in world.shaft_tiles(unit) {
-                    view.site_cell(c, view.center(at), tunnels::ACCESS);
+                    view.site_cell(c, at, tunnels::ACCESS);
                 }
             }
         }
@@ -2051,6 +2065,7 @@ impl super::App {
                 let mesh = &models.meshes[index];
                 let mut instance =
                     models.board_instance(index, unit.id(), c.model_rect(at, size), facing());
+                instance.depth_ratio = view.size / view.project_at(view.model_anchor(unit).0).1;
                 instance.heat_glow =
                     super::light::heat_glow(unit.player(), player, unit.temperature());
                 if !mesh.damage.is_empty() {
@@ -2266,9 +2281,14 @@ impl super::App {
                     if let Some(&index) = meshes.get(&unit.id())
                         && let Some(models) = models
                     {
-                        muzzle = models
-                            .board_muzzle(index, unit.id(), facing, next_muzzle(unit.id()))
-                            .map(|[x, y]| [center[0] + x * size, center[1] + y * size]);
+                        muzzle = models.projected_muzzle(
+                            c,
+                            (center, size),
+                            index,
+                            unit.id(),
+                            facing,
+                            next_muzzle(unit.id()),
+                        );
                     } else if crate::terminal::fixed_defense(unit)
                         && size >= 16.
                         && partial_contact(world, player, unit).is_none()

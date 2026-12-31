@@ -4,23 +4,33 @@ use super::{Canvas, Footprint, Player, Pos, View, World, art, structure_visible}
 impl View {
     pub(super) fn concrete_foundations(&self, c: &mut Canvas, world: &World, player: Player) {
         let start = c.vertices.len();
+        let [left, top, right, bottom] = self.bounds(c, world);
         for unit in world
             .visible_units_on(player, self.layer)
             .filter(|u| u.building().is_some())
         {
             let known = |at| structure_visible(world, player, unit.player(), self.layer, at);
             for tile in unit.tiles().filter(|&at| known(at)) {
-                let center = self.center(tile);
-                if self.intersects(c, center) {
-                    pad(
-                        c,
-                        center,
-                        self.size,
-                        tile,
-                        exposed(unit.footprint(), unit.pos(), tile, known),
-                        art::unit_color(unit),
-                    );
+                if !(left..right).contains(&tile.x) || !(top..bottom).contains(&tile.y) {
+                    continue;
                 }
+                let [x, y] = [tile.x, tile.y].map(|v| f32::from(v) + 0.5);
+                let (center, size) = self.project_at([x, y]);
+                let project = |[dx, dy]: [f32; 2]| {
+                    if self.projection.is_some() {
+                        self.project_at([x + dx / size, y + dy / size]).0
+                    } else {
+                        [center[0] + dx, center[1] + dy]
+                    }
+                };
+                pad(
+                    c,
+                    project,
+                    size,
+                    tile,
+                    exposed(unit.footprint(), unit.pos(), tile, known),
+                    art::unit_color(unit),
+                );
             }
         }
         // Terrain has already set the light for this visible frame.
@@ -42,14 +52,28 @@ fn exposed(shape: Footprint, anchor: Pos, tile: Pos, known: impl Fn(Pos) -> bool
     })
 }
 
-fn pad(c: &mut Canvas, [cx, cy]: [f32; 2], size: f32, tile: Pos, edges: [bool; 4], team: u32) {
+fn pad(
+    c: &mut Canvas,
+    project: impl Fn([f32; 2]) -> [f32; 2],
+    size: f32,
+    tile: Pos,
+    edges: [bool; 4],
+    team: u32,
+) {
+    // Work in tile-local pixels for the existing level-of-detail thresholds,
+    // then put every corner (even a drain or curb) on the same ground plane.
+    let rect = |c: &mut Canvas, x, y, w, h, color| {
+        let [nw, ne, se, sw] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(&project);
+        c.tri(nw, ne, se, color);
+        c.tri(nw, se, sw, color);
+    };
     let [north, east, south, west] = edges;
     let gap = (size * 0.025).min(1.8);
     let inset = |outer| if outer { gap } else { 0. };
-    let left = cx - size * 0.5 + inset(west);
-    let top = cy - size * 0.5 + inset(north);
-    let w = cx + size * 0.5 - inset(east) - left;
-    let h = cy + size * 0.5 - inset(south) - top;
+    let left = -size * 0.5 + inset(west);
+    let top = -size * 0.5 + inset(north);
+    let w = size * 0.5 - inset(east) - left;
+    let h = size * 0.5 - inset(south) - top;
 
     // Let a little of the original surface texture show through the
     // weathered slab. Keep the variation fixed to the tile during pans.
@@ -57,7 +81,7 @@ fn pad(c: &mut Canvas, [cx, cy]: [f32; 2], size: f32, tile: Pos, edges: [bool; 4
     let noise = (key ^ key.rotate_left(9)).wrapping_mul(0x9e37_79b9);
     let stone = [0x827e71, 0x79786d, 0x838073, 0x7e7b70][(noise >> 30) as usize];
     let slab = c.vertices.len();
-    c.rect(left, top, w, h, stone);
+    rect(c, left, top, w, h, stone);
     for v in &mut c.vertices[slab..] {
         v.color[3] = 0.79;
     }
@@ -66,25 +90,25 @@ fn pad(c: &mut Canvas, [cx, cy]: [f32; 2], size: f32, tile: Pos, edges: [bool; 4
     // divided into four smaller cast panels with a recessed seam.
     let seam = (size * 0.018).clamp(0.75, 1.4);
     if !north {
-        c.rect(left, top, w, seam, 0x565549);
+        rect(c, left, top, w, seam, 0x565549);
     }
     if !west {
-        c.rect(left, top, seam, h, 0x565549);
+        rect(c, left, top, seam, h, 0x565549);
     }
     if size >= 36. {
-        c.rect(left, cy - seam, w, seam, 0x615f54);
-        c.rect(left, cy, w, seam, 0x8b877b);
-        c.rect(cx - seam, top, seam, h, 0x615f54);
-        c.rect(cx, top, seam, h, 0x8b877b);
+        rect(c, left, -seam, w, seam, 0x615f54);
+        rect(c, left, 0., w, seam, 0x8b877b);
+        rect(c, -seam, top, seam, h, 0x615f54);
+        rect(c, 0., top, seam, h, 0x8b877b);
         // Recessed drain cover, inset on an alternating side of the slab.
         if noise & 1 == 0 {
             let u = size / 64.;
-            let x = cx + if noise & 2 == 0 { -20. } else { 8. } * u;
-            let y = cy + if noise & 4 == 0 { -22. } else { 16. } * u;
-            c.rect(x, y, 12. * u, 7. * u, 0x939083);
-            c.rect(x, y, 12. * u, 6. * u, 0x494b45);
+            let x = if noise & 2 == 0 { -20. } else { 8. } * u;
+            let y = if noise & 4 == 0 { -22. } else { 16. } * u;
+            rect(c, x, y, 12. * u, 7. * u, 0x939083);
+            rect(c, x, y, 12. * u, 6. * u, 0x494b45);
             for i in [2., 5., 8.] {
-                c.rect(x + i * u, y + u, 1.5 * u, 4. * u, 0x76786d);
+                rect(c, x + i * u, y + u, 1.5 * u, 4. * u, 0x76786d);
             }
         }
     }
@@ -109,7 +133,7 @@ fn pad(c: &mut Canvas, [cx, cy]: [f32; 2], size: f32, tile: Pos, edges: [bool; 4
                 ),
                 _ => (left + depth, top + h - a - span, thickness, span),
             };
-            c.rect(x, y, width, height, color);
+            rect(c, x, y, width, height, color);
         };
         let lip = if side == 0 || side == 3 {
             0xa39e8e
@@ -187,7 +211,14 @@ mod tests {
         for tile in [anchor, right, below] {
             for size in [8., 22., 36., 64., 160.] {
                 c.vertices.clear();
-                pad(&mut c, [600., 370.], size, tile, edges(tile), 0x48e6f4);
+                pad(
+                    &mut c,
+                    |[x, y]| [600. + x, 370. + y],
+                    size,
+                    tile,
+                    edges(tile),
+                    0x48e6f4,
+                );
                 assert!(!c.vertices.is_empty());
                 assert!(c.vertices.iter().all(|v| {
                     v.pos[0].abs() * c.w <= size + 0.001 && v.pos[1].abs() * c.h <= size + 0.001
@@ -303,6 +334,28 @@ mod tests {
         app.state.as_mut().unwrap().player = Player(1);
         app.frame(&mut owner, app.state.as_ref().unwrap());
         assert!(owner.placements.instances.contains_key(&mesh));
+        Ok(())
+    }
+
+    #[test]
+    fn projected_slab_and_all_its_details_stay_on_the_factory_tile() -> crate::Result<()> {
+        let mut w = World::new(Land::flat(64, 64)?, 0);
+        let tile = Pos { x: 32, y: 32 };
+        w.spawn_factory(Player(0), tile)?;
+        let mut c = Canvas::new(1200, 740);
+        let mut camera = Camera::new(&w, Player(0));
+        camera.perspective = true;
+        let view = camera.view(&c, &w);
+        view.concrete_foundations(&mut c, &w, Player(0));
+        assert!(c.vertices.len() > 6);
+        let slab = &c.vertices[..6];
+        let far = slab[1].pos[0] - slab[0].pos[0];
+        let near = slab[4].pos[0] - slab[5].pos[0];
+        assert!(near > far);
+        for v in &c.vertices {
+            let [x, y] = view.map_at([(1. + v.pos[0]) * c.w * 0.5, (1. - v.pos[1]) * c.h * 0.5]);
+            assert!((32. ..33.).contains(&x) && (32. ..33.).contains(&y));
+        }
         Ok(())
     }
 

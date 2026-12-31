@@ -370,6 +370,66 @@ impl Minimap {
         [x(0.), y(TOP), x(c.w), y(c.h - BOTTOM)]
     }
 
+    // Clip the whole camera footprint. Clamping each corner individually
+    // moves the diagonal edges and loses intersections along the map sides.
+    fn frustum(&self, corners: [[f32; 2]; 4]) -> Vec<[f32; 2]> {
+        let mut points = Vec::with_capacity(8);
+        points.extend(corners.map(|[x, y]| [self.x + x * self.scale, self.y + y * self.scale]));
+        let mut clipped = Vec::with_capacity(8);
+        for (axis, limit, sign) in [
+            (0, self.x, 1.),
+            (0, self.x + self.w, -1.),
+            (1, self.y, 1.),
+            (1, self.y + self.h, -1.),
+        ] {
+            let Some(mut prev) = points.last().copied() else {
+                break;
+            };
+            clipped.clear();
+            for &next in &points {
+                let a = (prev[axis] - limit) * sign;
+                let b = (next[axis] - limit) * sign;
+                // A corner on the boundary is included once, on its own.
+                if a * b < 0. {
+                    let other = 1 - axis;
+                    let t = a / (a - b);
+                    let mut intersection = prev;
+                    intersection[axis] = limit;
+                    intersection[other] += t * (next[other] - prev[other]);
+                    clipped.push(intersection);
+                }
+                if b >= 0. {
+                    clipped.push(next);
+                }
+                prev = next;
+            }
+            std::mem::swap(&mut points, &mut clipped);
+        }
+        points
+    }
+
+    fn draw_viewport(&self, c: &mut Canvas, view: &View) {
+        if view.projection.is_some() {
+            let (top, bottom) = (c.board_top(), c.board_bottom());
+            let corners = [[0., top], [c.w, top], [c.w, bottom], [0., bottom]];
+            let points = self.frustum(corners.map(|p| view.map_at(p)));
+            let count = points.len();
+            if count >= 3 {
+                for i in 0..count {
+                    c.line(points[i], points[(i + 1) % count], 1.6, PAPER);
+                }
+            }
+            return;
+        }
+        let [left, top, right, bottom] = self.viewport(c, view);
+        for y in [top, bottom] {
+            c.line([left, y], [right, y], 1.6, PAPER);
+        }
+        for x in [left, right] {
+            c.line([x, top], [x, bottom], 1.6, PAPER);
+        }
+    }
+
     // Use the occupied cells themselves, so a vehicle in a cutout stays
     // visible. At long range the whole visible mask can be smaller than a dot.
     fn structure(
@@ -544,13 +604,7 @@ impl Minimap {
                 c.rect(x - 2., y - 2., 4., 4., super::tunnels::ACCESS);
             }
         }
-        let [left, top, right, bottom] = self.viewport(c, view);
-        for y in [top, bottom] {
-            c.line([left, y], [right, y], 1.6, PAPER);
-        }
-        for x in [left, right] {
-            c.line([x, top], [x, bottom], 1.6, PAPER);
-        }
+        self.draw_viewport(c, view);
         // Back every selected vehicle before painting any team dots. Even
         // on a corner tile the outer square fits in the frame's padding.
         for (radius, color) in [(PAD, INK), (PAD - 1., PAPER)] {
@@ -1197,6 +1251,64 @@ mod tests {
             );
             assert_eq!(squares(&c, PAPER).len(), count);
         }
+    }
+
+    #[test]
+    fn trapezoid_clips_to_map_sides_at_the_actual_intersections() {
+        let map = Minimap {
+            x: 12.,
+            y: 20.,
+            w: 100.,
+            h: 100.,
+            scale: 2.,
+        };
+        let points = map.frustum([[-10., 0.], [60., 0.], [30., 60.], [20., 60.]]);
+        assert_eq!(points.len(), 6);
+        for [x, y] in [
+            [12., 20.],
+            [112., 20.],
+            [12., 60.],
+            [112., 60.],
+            [42., 120.],
+            [82., 120.],
+        ] {
+            assert!(
+                points
+                    .iter()
+                    .any(|&[u, v]| (x - u).abs() < 0.001 && (y - v).abs() < 0.001)
+            );
+        }
+        let outside = map.frustum([[60., 0.], [90., 0.], [80., 30.], [70., 30.]]);
+        assert!(outside.is_empty());
+    }
+
+    #[test]
+    fn perspective_minimap_tracks_the_wider_far_edge_and_clips_at_corners() -> crate::Result<()> {
+        let world = World::new(Land::flat(128, 128)?, 0);
+        let mut camera = Camera::new(&world, Player(0));
+        camera.perspective = true;
+        let mut c = Canvas::new(1200, 740);
+        let map = Minimap::new(&c, world.land());
+        for focus in [[64., 64.], [0.5, 127.5], [127.5, 0.5]] {
+            camera.focus = focus;
+            let view = camera.view(&c, &world);
+            c.vertices.clear();
+            map.draw_viewport(&mut c, &view);
+            let lines = c.vertices.as_chunks::<6>().0;
+            assert!(lines.len() >= 3);
+            if focus == [64., 64.] {
+                assert_eq!(lines.len(), 4);
+                let width = |i: usize| (lines[i][1].pos[0] - lines[i][0].pos[0]).abs();
+                assert!(width(0) > width(2));
+            }
+            for v in &c.vertices {
+                let x = (v.pos[0] + 1.) * c.w * 0.5;
+                let y = (1. - v.pos[1]) * c.h * 0.5;
+                assert!((map.x - 1. ..=map.x + map.w + 1.).contains(&x));
+                assert!((map.y - 1. ..=map.y + map.h + 1.).contains(&y));
+            }
+        }
+        Ok(())
     }
 
     #[test]

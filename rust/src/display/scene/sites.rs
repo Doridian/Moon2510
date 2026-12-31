@@ -11,6 +11,10 @@ use moon2510::world::{Building, Player, Pos, Unit};
 const VALID: u32 = 0x75efff;
 const BLOCKED: u32 = 0xff7964;
 
+fn tile_center(p: Pos) -> [f32; 2] {
+    [f32::from(p.x) + 0.5, f32::from(p.y) + 0.5]
+}
+
 impl App {
     pub(in crate::display) fn sites(&self, state: &Match) -> Vec<Pos> {
         let (Some(unit), Some(building)) = (self.single(), self.placing) else {
@@ -62,8 +66,8 @@ impl App {
             if preview && hover.is_some_and(|(at, shape, _)| shape.contains(at, site)) {
                 continue;
             }
-            let [x, y] = view.center(site);
-            let r = view.size * 0.33;
+            let [x, y] = tile_center(site);
+            let point = |dx: f32, dy: f32| view.project_at([x + 0.33 * dx, y + 0.33 * dy]).0;
             let paint = if building == Building::Mine
                 && world.preview_mine_deposit(player, site).is_some()
             {
@@ -72,24 +76,21 @@ impl App {
                 GOLD
             };
             for [dx, dy] in [[1., 1.], [1., -1.], [-1., 1.], [-1., -1.]] {
-                let corner = [x + r * dx, y + r * dy];
-                c.line(corner, [x + r * dx * 0.4, corner[1]], 1.6, paint);
-                c.line(corner, [corner[0], y + r * dy * 0.4], 1.6, paint);
+                let corner = point(dx, dy);
+                c.line(corner, point(dx * 0.4, dy), 1.6, paint);
+                c.line(corner, point(dx, dy * 0.4), 1.6, paint);
             }
         }
 
         let (anchor, shape, valid) = hover?;
         let paint = if valid { VALID } else { BLOCKED };
-        let [x, y] = view.center(anchor);
-        // Hover is allowed over clipped masks. Project signed offsets in
-        // screen space, never convert an invalid tile to a world index.
+        let [ax, ay] = tile_center(anchor);
+        let ([x, y], size) = view.project_at([ax, ay]);
+        // Allow clipped masks. Project signed offsets without ever
+        // converting an invalid tile to a world index.
         for (dx, dy) in shape.offsets() {
-            let at = [x + f32::from(dx) * view.size, y + f32::from(dy) * view.size];
-            if preview {
-                view.site_rim(c, at, paint);
-            } else {
-                view.site_cell(c, at, paint);
-            }
+            let at = [ax + f32::from(dx), ay + f32::from(dy)];
+            view.site_pad(c, at, paint, !preview);
         }
         // A single-cell preview already marks its anchor. Retain a
         // compact cross on larger pads to identify the placement tile.
@@ -97,9 +98,9 @@ impl App {
             return view.site_power(c, world, player, building, anchor);
         }
         let r = if preview {
-            (view.size * 0.24).min(6.)
+            (size * 0.24).min(6.)
         } else {
-            view.size * 0.24
+            size * 0.24
         };
         for (stroke, color) in [(4., INK), (2., paint)] {
             if valid {
@@ -165,8 +166,8 @@ impl App {
             return false;
         };
         let ([x, y], span) = foundation_symbol(anchor, shape);
-        let center = [view.x + x * view.size, view.y + y * view.size];
-        let size = span * view.size;
+        let (center, tile_size) = view.project_at([x, y]);
+        let size = span * tile_size;
         if size < 16. || !view.symbol_visible(c, (center, size)) {
             return false;
         }
@@ -189,10 +190,11 @@ impl App {
             return false;
         }
         let model = &models.meshes[index];
-        let instance = model.instance(c.model_rect(center, size), Facing::default());
+        let mut instance = model.instance(c.model_rect(center, size), Facing::default());
+        instance.depth_ratio = view.size / tile_size;
         let instance = if let Some(progress) = progress {
             view.construction_edge(c, anchor, shape, art::team(player));
-            if view.size >= 32. {
+            if tile_size >= 32. {
                 weld::draw(c, model, center, size, progress, world.tick());
             }
             if !c.no_hud {
@@ -221,22 +223,23 @@ impl App {
 impl View {
     // Only outline exposed edges, leaving the mesh clear of internal grid lines.
     fn construction_edge(&self, c: &mut Canvas, anchor: Pos, shape: Footprint, color: u32) {
-        let [x, y] = self.center(anchor);
-        let r = self.size * 0.5;
-        let stroke = (self.size * 0.04).clamp(1., 2.);
+        let [x, y] = tile_center(anchor);
         for (dx, dy) in shape.offsets() {
-            let cx = x + f32::from(dx) * self.size;
-            let cy = y + f32::from(dy) * self.size;
-            if !self.intersects(c, [cx, cy]) {
+            let cx = x + f32::from(dx);
+            let cy = y + f32::from(dy);
+            let (center, size) = self.project_at([cx, cy]);
+            if !self.intersects(c, center) {
                 continue;
             }
+            let stroke = (size * 0.04).clamp(1., 2.);
+            let point = |u: f32, v: f32| self.project_at([cx + u, cy + v]).0;
             for d in [-1, 1] {
-                let edge = f32::from(d) * r;
+                let edge = f32::from(d) * 0.5;
                 if !shape.offsets().any(|p| p == (dx + d, dy)) {
-                    c.line([cx + edge, cy - r], [cx + edge, cy + r], stroke, color);
+                    c.line(point(edge, -0.5), point(edge, 0.5), stroke, color);
                 }
                 if !shape.offsets().any(|p| p == (dx, dy + d)) {
-                    c.line([cx - r, cy + edge], [cx + r, cy + edge], stroke, color);
+                    c.line(point(-0.5, edge), point(0.5, edge), stroke, color);
                 }
             }
         }
@@ -285,22 +288,25 @@ impl View {
         }
     }
 
-    pub(super) fn site_cell(&self, c: &mut Canvas, [x, y]: [f32; 2], color: u32) {
-        let r = self.size * 0.46;
-        let start = c.vertices.len();
-        c.rect(x - r, y - r, 2. * r, 2. * r, color);
-        for v in &mut c.vertices[start..] {
-            v.color[3] = 0.28;
-        }
-        self.site_rim(c, [x, y], color);
+    pub(super) fn site_cell(&self, c: &mut Canvas, at: Pos, color: u32) {
+        self.site_pad(c, tile_center(at), color, true);
     }
 
-    fn site_rim(&self, c: &mut Canvas, [x, y]: [f32; 2], color: u32) {
-        let r = self.size * 0.46;
-        let stroke = (self.size * 0.07).clamp(1., 3.);
-        for d in [-r, r] {
-            c.line([x + d, y - r], [x + d, y + r], stroke, color);
-            c.line([x - r, y + d], [x + r, y + d], stroke, color);
+    fn site_pad(&self, c: &mut Canvas, [x, y]: [f32; 2], color: u32, fill: bool) {
+        let size = self.project_at([x, y]).1;
+        let stroke = (size * 0.07).clamp(1., 3.);
+        let [nw, ne, se, sw] = [[-1., -1.], [1., -1.], [1., 1.], [-1., 1.]]
+            .map(|[u, v]| self.project_at([x + u * 0.46, y + v * 0.46]).0);
+        if fill {
+            let start = c.vertices.len();
+            c.tri(nw, ne, se, color);
+            c.tri(nw, se, sw, color);
+            for v in &mut c.vertices[start..] {
+                v.color[3] = 0.28;
+            }
+        }
+        for (from, to) in [(nw, sw), (nw, ne), (ne, se), (sw, se)] {
+            c.line(from, to, stroke, color);
         }
     }
 
@@ -315,13 +321,13 @@ impl View {
             if !self.intersects(c, at) {
                 continue;
             }
-            self.site_cell(c, at, art::team(player));
-            let [x, y] = at;
-            let r = self.size * 0.3;
+            let [x, y] = tile_center(cell);
+            self.site_pad(c, [x, y], art::team(player), true);
+            let r = 0.3_f32;
             for d in [-r, 0., r] {
                 c.line(
-                    [x - r + d.max(0.), y + r + d.min(0.)],
-                    [x + r + d.min(0.), y - r + d.max(0.)],
+                    self.project_at([x - r + d.max(0.), y + r + d.min(0.)]).0,
+                    self.project_at([x + r + d.min(0.), y - r + d.max(0.)]).0,
                     1.5,
                     GOLD,
                 );
@@ -338,6 +344,32 @@ mod tests {
         display::{MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client},
     };
     use std::collections::BTreeSet;
+
+    #[test]
+    fn perspective_reservation_keeps_all_four_corners_on_its_tile() -> Result<()> {
+        let game = moon2510::skirmish::builders(2, 12)?;
+        let world = game.world();
+        let owner = Player(0);
+        let at = Pos { x: 30, y: 30 };
+        let mut camera = super::super::Camera::new(world, owner);
+        camera.perspective = true;
+        camera.focus = [32., 32.];
+        let mut c = Canvas::new(1200, 740);
+        let view = camera.view(&c, world);
+        view.reservation(&mut c, owner, std::iter::once(at));
+        let mut corners = BTreeSet::new();
+        for v in c.vertices.iter().filter(|v| v.color[3] == 0.28) {
+            let pixel = [(v.pos[0] + 1.) * c.w * 0.5, (1. - v.pos[1]) * c.h * 0.5];
+            assert_eq!(view.pick(&c, world, pixel), Some(at));
+            let [x, y] = view.map_at(pixel);
+            let [cx, cy] = tile_center(at);
+            assert!(((x - cx).abs() - 0.46).abs() < 0.001);
+            assert!(((y - cy).abs() - 0.46).abs() < 0.001);
+            corners.insert((x > cx, y > cy));
+        }
+        assert_eq!(corners.len(), 4);
+        Ok(())
+    }
 
     #[test]
     fn construction_edge_follows_the_footprint_without_lines_across_the_model() {
