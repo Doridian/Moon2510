@@ -79,6 +79,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Match health and shield options at rules 153
+
+[Unit indicators](src/display/art.rs) can stay visible over damaged
+or all owned units, use the existing automatic behavior or turn off.
+Tests check a damaged vehicle, a different viewer, clean frames,
+symbols and models. Fifteen focused tests, three installed-data tests
+and strict Clippy passed locally.
+
 ### Saved views at rules 153
 
 [Menu → Views](src/display/interface/selection/roster.rs) lists positions

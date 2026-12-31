@@ -11,6 +11,7 @@ enum Setting {
     Map,
     Panel,
     Orders,
+    Health,
     Tips,
     Cursor,
     Edge,
@@ -25,6 +26,7 @@ const ROWS: &[Setting] = &[
     Setting::Map,
     Setting::Panel,
     Setting::Orders,
+    Setting::Health,
     Setting::Tips,
     Setting::Cursor,
     Setting::Edge,
@@ -90,6 +92,7 @@ impl App {
             Setting::Map => ("Minimap", toggle(self.dock.map)),
             Setting::Panel => ("Selection panel", toggle(self.dock.panel)),
             Setting::Orders => ("Order markers", self.order_display.label()),
+            Setting::Health => ("Health and shields", self.health_bars.label()),
             Setting::Tips => ("Command hints", toggle(!self.dock.no_tips)),
             Setting::Cursor => (
                 "Pointer",
@@ -203,6 +206,7 @@ impl App {
             Setting::Map => self.dock.map = !self.dock.map,
             Setting::Panel => self.dock.panel = !self.dock.panel,
             Setting::Orders => self.order_display.cycle(_forward),
+            Setting::Health => self.health_bars.cycle(_forward),
             Setting::Tips => self.dock.no_tips = !self.dock.no_tips,
             Setting::Cursor => self.dock.system_cursor = !self.dock.system_cursor,
             Setting::Edge => self.edge.enabled = !self.edge.enabled,
@@ -333,6 +337,7 @@ mod tests {
             for setting in [
                 Setting::Panel,
                 Setting::Orders,
+                Setting::Health,
                 Setting::Tips,
                 Setting::Cursor,
                 Setting::Edge,
@@ -342,6 +347,12 @@ mod tests {
             }
             assert!(!app.dock.panel && app.dock.no_tips);
             assert_eq!(app.order_display, crate::display::scene::OrderDisplay::All);
+            assert_eq!(app.health_bars, crate::display::art::HealthBars::Damaged);
+            app.options = Some(index(Setting::Health));
+            app.options_key(ArrowLeft)?;
+            assert_eq!(app.health_bars, crate::display::art::HealthBars::Context);
+            app.options_key(ArrowLeft)?;
+            assert_eq!(app.health_bars, crate::display::art::HealthBars::Hidden);
             assert!(app.dock.system_cursor && app.edge.enabled);
             app.notice = Some("Device unavailable\n".repeat(16));
             app.draw_options(&mut c, [0., 0.]);

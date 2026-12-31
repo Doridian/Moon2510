@@ -103,6 +103,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   refund. Test a remote plant shutdown and restart before advancing.
 - [x] **Explain the bottom bar.** [Hover hints](src/display/interface/strip_hints.rs)
   follow the current map, panel, speed and replay controls.
+- [x] **Choose health and shield bars.** Check a damaged vehicle at
+  close and distant zoom. The two persistent modes only add bars on
+  the viewer's side. Check the Off setting with ammo and clean frames.
 - [x] **Keep ten camera views per layer.** Use Save, Replace and Go To
   under Views. Check Alt+0 and both brackets, then return to the same
   control group and undo a pending order.

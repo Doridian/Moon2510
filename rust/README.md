@@ -2565,7 +2565,13 @@ logical pixels uses a symbol. A large factory can keep its model
 as nearby vehicles switch to symbols. Two units sharing a tile
 switch sooner because each gets half the space.
 
-Select a unit or point at it to see its hull and shield bars. They
+In **Match options → Health and shields**, choose **Automatic**,
+**Also damaged units**, **All owned units** or **Off**. Extra bars only
+appear on your units. Missing hull points or shield charge count as
+damage. The Off setting keeps team markers and inspected ammunition.
+Clean captures still hide all bars.
+
+With Automatic, select a unit or point at it to see its hull and shield bars. They
 also appear for three seconds of game time after a visible loss of
 health or shield charge. At close zoom a shield hit lights a cyan rim for six ticks. The rim
 breaks into arcs when the last charge is lost. The effect also appears

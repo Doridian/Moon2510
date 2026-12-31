@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Hull and shield bars at rules 153
+
+C++ tracks [separate hull and shield switches](../src/pages.h#L273).
+Rust uses one match-local setting for both. The default shows them
+during selection, inspection and recent damage. The options for
+permanent or damaged bars only add information for your own side.
+The team tag and ammunition remain independent.
+
 ## Ten camera positions at rules 153
 
 [C++ kept views](../src/gamekeys.cpp#L496) store the layer with the

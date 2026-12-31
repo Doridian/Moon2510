@@ -870,8 +870,39 @@ pub(super) fn site(
     }
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub(super) enum HealthBars {
+    #[default]
+    Context,
+    Damaged,
+    Owned,
+    Hidden,
+}
+
+impl HealthBars {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Context => "Automatic",
+            Self::Damaged => "Also damaged units",
+            Self::Owned => "All owned units",
+            Self::Hidden => "Off",
+        }
+    }
+
+    pub(super) fn cycle(&mut self, forward: bool) {
+        use HealthBars::*;
+        *self = match (*self, forward) {
+            (Context, true) | (Owned, false) => Damaged,
+            (Damaged, true) | (Hidden, false) => Owned,
+            (Owned, true) | (Context, false) => Hidden,
+            (Hidden, true) | (Damaged, false) => Context,
+        };
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 pub(super) struct UnitStyle {
+    pub health_bars: HealthBars,
     pub selected: bool,
     pub hovered: bool,
     pub recently_hit: bool,
@@ -960,7 +991,19 @@ pub(super) fn unit(
     } else if unit.is_aircraft() {
         icon.box_at(6, 28, 20, 2, 0xffcd71);
     }
-    if selected || style.hovered || style.recently_hit {
+    // Permanent bars are an owner aid. Changing the setting cannot
+    // reveal damage on any additional ally or enemy.
+    let pinned = own
+        && match style.health_bars {
+            HealthBars::Owned => true,
+            HealthBars::Damaged => {
+                unit.hp() < unit.max_hp() || unit.shield().is_some_and(|(charge, max)| charge < max)
+            }
+            _ => false,
+        };
+    if style.health_bars != HealthBars::Hidden
+        && (pinned || selected || style.hovered || style.recently_hit)
+    {
         let hp = f32::from(unit.hp()) / f32::from(unit.max_hp());
         let health = if hp < 0.33 {
             0xff6545
@@ -973,18 +1016,18 @@ pub(super) fn unit(
         if let Some((charge, max)) = unit.shield() {
             icon.shield(charge, max, modeled);
         }
-        if style.show_ammo(viewer, unit.player(), size) {
-            if let Some(belt) = unit.placed_ammo() {
-                // Linked guns fire together, so a single bar represents
-                // their common volley count. ED heavy flanks are separate.
-                let primary = ammo::volleys(belt, unit.placed_ammo_cost().unwrap_or(1));
-                icon.magazines(Some(primary), unit.flank_ammo(), false);
-            } else {
-                icon.magazines(unit.ammo(), unit.anti_air_ammo(), unit.shared_anti_air());
-            }
-        }
     } else if modeled {
         icon.owner_chip(unit_color(unit));
+    }
+    if style.show_ammo(viewer, unit.player(), size) {
+        if let Some(belt) = unit.placed_ammo() {
+            // Linked guns fire together, so a single bar represents
+            // their common volley count. ED heavy flanks are separate.
+            let primary = ammo::volleys(belt, unit.placed_ammo_cost().unwrap_or(1));
+            icon.magazines(Some(primary), unit.flank_ammo(), false);
+        } else {
+            icon.magazines(unit.ammo(), unit.anti_air_ammo(), unit.shared_anti_air());
+        }
     }
     if crate::terminal::teammate(world, viewer, unit.player()) {
         let offset = size * 0.28;
@@ -1802,6 +1845,67 @@ mod tests {
     }
 
     #[test]
+    fn pinned_health_respects_ownership_damage_and_clean_frames() -> crate::Result<()> {
+        let mut w = World::new(moon2510::land::Land::flat(16, 16)?, 12);
+        let id = w.spawn(OWNER, Pos { x: 3, y: 3 })?;
+        let gun = w.spawn(Player(1), Pos { x: 4, y: 3 })?;
+        let intact = w.clone();
+        w.issue(
+            Player(1),
+            Command::Attack {
+                unit: gun,
+                target: id,
+            },
+        )?;
+        w.step()?;
+        for (modeled, size) in [(false, 12.), (false, 48.), (true, 96.)] {
+            let draw = |world: &World, viewer, health_bars, hovered, clean| {
+                let mut c = Canvas::new(1200, 740);
+                c.no_hud = clean;
+                unit(
+                    &mut c,
+                    world,
+                    world.unit(id).unwrap(),
+                    viewer,
+                    ([120., 120.], size),
+                    UnitStyle {
+                        health_bars,
+                        modeled,
+                        hovered,
+                        ..Default::default()
+                    },
+                );
+                c.vertices
+                    .into_iter()
+                    .map(|v| (v.pos, v.color))
+                    .collect::<Vec<_>>()
+            };
+            use HealthBars::*;
+            let idle = draw(&intact, OWNER, Context, false, false);
+            assert_eq!(idle, draw(&intact, OWNER, Damaged, false, false));
+            assert_ne!(idle, draw(&intact, OWNER, Owned, false, false));
+            assert_ne!(idle, draw(&w, OWNER, Damaged, false, false));
+            assert_eq!(
+                draw(&w, OWNER, Owned, false, false),
+                draw(&w, OWNER, Damaged, false, false)
+            );
+            assert_eq!(
+                draw(&w, Player(1), Owned, false, false),
+                draw(&w, Player(1), Context, false, false)
+            );
+            assert_eq!(
+                draw(&w, Player(1), Hidden, true, false),
+                draw(&w, Player(1), Context, false, false)
+            );
+            assert_eq!(
+                draw(&w, OWNER, Owned, true, true),
+                draw(&w, OWNER, Context, false, true)
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
     fn idle_units_keep_their_team_color_without_permanent_health_bars() -> crate::Result<()> {
         let mut w = World::new(moon2510::land::Land::flat(16, 16)?, 12);
         let target = w.spawn(OWNER, Pos { x: 3, y: 3 })?;
@@ -1855,6 +1959,7 @@ mod tests {
                         modeled,
                         facing: None,
                         grid_power: None,
+                        health_bars: HealthBars::Context,
                     },
                 );
                 assert!(c.vertices.iter().any(|v| v.color == health));

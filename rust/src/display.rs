@@ -195,6 +195,7 @@ struct App {
     model: Option<Arc<models::Models>>,
     symbols_only: bool,
     order_display: scene::OrderDisplay,
+    health_bars: art::HealthBars,
     replay_hud_hidden: bool,
     factory_keys: BTreeMap<scene::FactoryLabel, String>,
     #[cfg(feature = "sound")]
@@ -299,6 +300,7 @@ impl App {
             model: None,
             symbols_only: false,
             order_display: scene::OrderDisplay::Selection,
+            health_bars: art::HealthBars::default(),
             replay_hud_hidden: false,
             factory_keys: BTreeMap::new(),
             #[cfg(feature = "sound")]

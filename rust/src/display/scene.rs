@@ -2306,6 +2306,7 @@ impl super::App {
                     selected: !c.no_hud && self.selected.contains(&unit.id()),
                     hovered: hovered.is_some_and(|target| target.id() == unit.id()),
                     recently_hit: self.headings.recently_hit(unit.id()),
+                    health_bars: self.health_bars,
                     modeled,
                     facing: (matches!(unit.building(), None | Some(Building::Tower))
                         || crate::terminal::fixed_defense(unit)
