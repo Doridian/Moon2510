@@ -1103,7 +1103,7 @@ impl App {
             } else if !enabled && !can_order_courier {
                 "NEED CREDITS"
             } else if courier.is_some() && total == 0 {
-                "COURIER MOVE ONLY"
+                "LOAD AT SUPPLY CENTER"
             } else if courier.is_some() {
                 "C NEEDS EMPTY QUEUE"
             } else if u.is_factory() {

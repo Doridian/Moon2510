@@ -187,8 +187,16 @@ takes 300 powered ticks and costs 400 credits in the base game. Update 21
 charges 800. Gather ore or have an ally transfer the difference if the
 opening 600 credits fall short. **X** cancels and refunds the purchase.
 LC shares one queue between vehicles and couriers. Empty the vehicle
-queue and disable repeat before ordering a courier. Aircraft can fly
-after launch. Loading and delivery are still in progress.
+queue and disable repeat before ordering a courier.
+
+Land the courier on a clear tile within two tiles of your powered
+supply center. Keep it idle for 40 ticks to load 500 rounds. Then land
+within two tiles of one of your depleted defenses. After 30 stationary
+ticks it transfers ammunition, charging one round per barrel. A quad
+tower needs two trips from empty. The nearest eligible defense takes
+priority over a depot. Moving away interrupts service. A power cut
+restarts loading, but a loaded courier can still deliver. Select the
+courier to see your cargo, nearby sites and service progress.
 
 On public maps with the original artwork, **F10** also toggles trees.
 Zoom in to see them on dry, visible surface tiles. A tree disappears
@@ -426,7 +434,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 148 on every peer. Finish older saves and view older
+Use rules 149 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2916,7 +2924,9 @@ The test uses the same two local archives as Mare Nectaris.
 
 Run `python3 -I tests/live_docker.py --courier "$WD"` to verify ED
 and LC launches at tick 300 and UCS at tick 320 after a power cut.
-The match uses four peers and two host changes.
+The four peers change hosts four times. UCS lands beside its supply
+center and hands off at 21 of 40 loading ticks. The last host checks
+the full 500 rounds at tick 440.
 
 Run `python3 -I tests/live_docker.py --solar "$WD"` to use the three
 local update archives too. This match starts at tick 7,300 after dark.

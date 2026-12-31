@@ -21,6 +21,7 @@ pub use construction::{Building, FactoryProfile, PlantLoad, PowerGrid};
 pub(crate) use construction::{Plan, Product, Recipe};
 mod defense;
 mod defense_air;
+mod delivery;
 mod design;
 mod placed;
 mod public_supply;
@@ -2187,6 +2188,7 @@ impl World {
             }
             self.move_and_repair();
             self.deliver_ammo();
+            self.service_defenses();
             if self.tutorial_ed1() {
                 self.tick_passage(destination);
             }
@@ -2569,6 +2571,7 @@ impl World {
                 }
                 if let Some(products) = &mut self.placed_products {
                     products.couriers.remove(id);
+                    products.deliveries.remove(*id);
                 }
                 dead.insert(*id);
                 return false;

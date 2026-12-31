@@ -210,7 +210,7 @@ impl World {
         let mut producer = false;
         let mut grid = None;
         for u in self.units() {
-            if u.belt_empty()
+            if u.belt_empty() && !self.can_resupply(u)
                 || u.grid_kind().is_some_and(|k| k.guns() != 0)
                     && !grid
                         .get_or_insert_with(|| self.potential_grid_power(None))

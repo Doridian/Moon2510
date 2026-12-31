@@ -215,7 +215,7 @@ impl World {
     // A mobile enemy can enter the firing lane later. If only structures
     // remain, a tower with no possible shot must not prevent a draw.
     pub(super) fn tower_can_engage(&self, tower: &Unit) -> bool {
-        if tower.belt_empty() {
+        if tower.belt_empty() && !self.can_resupply(tower) {
             return false;
         }
         self.units().any(|target| {

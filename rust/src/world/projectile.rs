@@ -672,8 +672,8 @@ impl World {
             // Each live rocket path represents a paid volley, including
             // paired launchers and ground/air switches on the same mount.
             if source
-                .and_then(|unit| unit.belt)
-                .is_some_and(|b| b.spent() < launcher.outstanding)
+                .and_then(|unit| self.primary_shots(unit))
+                .is_some_and(|shots| shots < launcher.outstanding)
             {
                 return Err(Error::InvalidSnapshot);
             }

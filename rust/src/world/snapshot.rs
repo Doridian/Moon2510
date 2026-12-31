@@ -19,7 +19,7 @@ use crate::mesh::Footprint;
 mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x94";
+const VERSION: &[u8; 4] = b"M25\x95";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;

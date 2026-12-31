@@ -193,8 +193,12 @@ fn installed_placed_courier_controls_and_queues_are_private() -> Result<()> {
                 } else {
                     "courier FACTORY_ID"
                 };
-                assert!(text.contains(help) && text.contains("Deliveries are unavailable"));
-                assert!(!text.contains("move COURIER_ID"));
+                assert!(text.contains(help) && text.contains("Couriers launch empty"));
+                assert!(text.contains("move COURIER_ID X Y"));
+                assert!(
+                    text.contains("40 powered ticks")
+                        && text.contains("30 ticks near your depleted tower")
+                );
                 assert!(
                     row.contains(&format!("COURIER ({price} credits, 300 ticks)")),
                     "{row}"
@@ -221,16 +225,38 @@ fn installed_placed_courier_controls_and_queues_are_private() -> Result<()> {
             factory_row(&prompt(&w, owner)?, unit).contains("Repeat off"),
             !airfield
         );
-        if airfield {
-            w.issue(owner, Command::PauseProduction { paused: false })?;
-            w.issue(owner, buy[0])?;
-            for _ in 0..ticks {
-                w.step()?;
-            }
-            let courier = w.units().find(|u| w.placed_courier(u.id())).unwrap().id();
-            assert!(factory_row(&prompt(&w, owner)?, courier).ends_with("Deliveries unavailable"));
-            assert!(factory_row(&prompt(&w, ally)?, courier).ends_with("Courier"));
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_courier_load_target_and_progress_stay_private() -> Result<()> {
+    let (mut w, courier) = loading_courier()?;
+    let owner = Player(0);
+    assert!(!w.fog_enabled());
+    let (center, elapsed, ticks) = w.courier_service(courier).unwrap();
+    assert!(w.unit(center).unwrap().is_supply_center());
+    assert_eq!(ticks, 40);
+    let status = format!("COURIER LOAD 0/500  LOAD #{} {elapsed}/40T", center.get());
+    for viewer in w.players() {
+        let text = prompt(&w, viewer)?;
+        let row = factory_row(&text, courier);
+        if viewer == owner {
+            assert!(row.contains(&status), "{row}");
+        } else {
+            assert!(row.ends_with("Courier") && !row.contains("LOAD"), "{row}");
         }
+    }
+    for _ in 0..ticks {
+        w.step()?;
+    }
+    assert_eq!(w.courier_service(courier), None);
+    for viewer in w.players() {
+        assert_eq!(
+            supply_status(&w, w.unit(courier).unwrap(), viewer),
+            (viewer == owner).then(|| "COURIER LOAD 500/500".to_owned())
+        );
     }
     Ok(())
 }

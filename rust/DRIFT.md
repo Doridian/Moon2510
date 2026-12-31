@@ -2,13 +2,31 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 148. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 149. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Public deliveries at rules 149
+
+[C++ supply centers](../src/building.cpp#L3090) dispatch an idle
+courier against a list of requests. The Rust player chooses where to
+land. Each grounded courier checks its own side's sites within two
+tiles, nearest first with ID ties. A defense with room takes priority
+over a depot. The [C++ service sequence](../src/supply.cpp#L467)
+includes turns and animations. Rust counts 40 uninterrupted powered
+ticks to load and 30 stationary ticks to deliver.
+
+The supported rounds are free and weigh one. Rust treats cargo as a
+shared stock and replenishes synchronized guns in complete volleys.
+The ED heavy cannon gets first claim, then its paired guns. The
+[C++ loader](../src/buildingloads.cpp#L154) reserves ammunition for
+individual mounts. Rust keeps accumulated refills per barrel to
+validate cooldowns and projectiles even after an aircraft is lost.
+Campaign couriers still use their mission-specific rules.
 
 ## Public courier production at rules 148
 
@@ -198,7 +216,7 @@ Rust allows immediate opening fire. C++ requests deliveries at half
 capacity and on depletion. Its [dispatch logic](../src/building.cpp#L3090)
 requires an available courier. Neither supported defense map starts
 with one. Rules 145 added the eight Aegean Sea centers and their 50 power
-demand each. Public deliveries remain open.
+demand each. Rules 149 added manual courier deliveries.
 Builder towers retain unlimited ammunition. ED campaign deliveries
 and timed self-replenishing weapons have their own rules.
 

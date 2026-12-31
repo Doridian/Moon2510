@@ -8,6 +8,20 @@ fn prompt(w: &World, viewer: Player) -> Result<String> {
 }
 
 #[test]
+fn public_courier_reports_stock_target_and_elapsed_ticks() {
+    let site = UnitId::new(26).unwrap();
+    assert_eq!(courier_line(0, None), "COURIER LOAD 0/500");
+    assert_eq!(
+        courier_line(110, Some((site, true, 39, World::COURIER_LOAD_TICKS))),
+        "COURIER LOAD 110/500  LOAD #26 39/40T"
+    );
+    assert_eq!(
+        courier_line(500, Some((site, false, 5, World::COURIER_DELIVERY_TICKS))),
+        "COURIER LOAD 500/500  DELIVER #26 5/30T"
+    );
+}
+
+#[test]
 #[ignore = "set MOON_WD to local WDFiles"]
 fn installed_mare_nectaris_offers_supply_switches_without_factories() -> Result<()> {
     let data = crate::archive(std::env::var("MOON_WD")?)?;
@@ -92,10 +106,7 @@ fn installed_supply_center_loads_and_switches_are_private_even_without_fog() -> 
             let text = prompt(&w, viewer)?;
             let owns = centers.iter().any(|&(p, _)| p == viewer);
             assert_eq!(text.contains("switch a supply center"), owns);
-            assert_eq!(
-                text.contains("Supply centers do not refill nearby weapons"),
-                owns
-            );
+            assert_eq!(text.contains("Supply centers load landed couriers"), owns);
             assert_eq!(
                 text.contains(&format!("Spare power {}", spare + released)),
                 viewer == solar

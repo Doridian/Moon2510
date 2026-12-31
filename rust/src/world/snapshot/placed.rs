@@ -111,6 +111,7 @@ impl PlacedProducts {
             couriers.insert(id, (source, tick));
         }
         Ok(Self {
+            deliveries: crate::world::delivery::Deliveries::read(input, world)?,
             couriers,
             opening,
             by_slot,
@@ -144,11 +145,13 @@ impl PlacedProducts {
             bytes.extend(source.get().to_le_bytes());
             bytes.extend(tick.to_le_bytes());
         }
+        self.deliveries.write(bytes);
     }
 
     // Verify each production clock independently. Neither idle factories
     // nor unrelated casualties can account for purchases at another site.
     pub(super) fn validate_orders(&self, world: &World, mut spent: [u32; 16]) -> Result<(), Error> {
+        self.deliveries.validate(world, self)?;
         let mut live = BTreeMap::new();
         for &(source, birth) in self.couriers.values() {
             let (n, previous) = live.entry(source).or_insert((0u32, 0u64));

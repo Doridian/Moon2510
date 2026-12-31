@@ -14,6 +14,8 @@ mod conquest;
 mod contact;
 mod damage;
 mod defense;
+mod delivery;
+pub(super) use delivery::defense_help;
 mod ed1;
 mod ed2;
 mod ed3;
@@ -2159,11 +2161,15 @@ impl super::App {
             }
         }
         let supply = ed7::marks(world, player, selected);
+        let courier = delivery::Guide::new(world, player, selected);
         let mut site_power = None;
         let mut blocked_shots = fire::Warnings::default();
         let board_hint =
             self.board_hint(state, hover_tile.filter(|_| view.layer == Layer::Surface));
         if !c.no_hud {
+            if let Some(guide) = &courier {
+                guide.board(c, &view);
+            }
             for mark in &supply {
                 let [x, y] = view.center(mark.at);
                 if view.on_board(c, [x, y]) {
@@ -2355,6 +2361,11 @@ impl super::App {
             }
             for mark in &supply {
                 mark.draw(c, map.center(mark.at), 0.85);
+            }
+            if view.layer == Layer::Surface
+                && let Some(guide) = &courier
+            {
+                guide.minimap(c, map);
             }
             for &at in &guns {
                 c.waypoint_ring(map.center(at), 3.5);
@@ -2616,6 +2627,9 @@ impl super::App {
             details
         };
         let warning = blocked_shots.status(&self.selected);
+        // The replay strip covers the normal cargo line. Use the travel
+        // row there and whenever the stationary service timer is running.
+        let service = courier.as_ref().filter(|g| g.active() || self.watching());
         if !group && let Some(text) = &warning {
             details.push_str("  ");
             details.push_str(text);
@@ -2668,6 +2682,9 @@ impl super::App {
                 (600. / (9. * line.len() as f32)).min(1.37),
                 GOLD,
             );
+        } else if let Some(guide) = service {
+            c.text(24., y + 8., &details, scale, PAPER);
+            guide.progress(c, y + 26.);
         } else if let Some(unit) = selected.and_then(|id| world.unit(id))
             && unit.building().is_none()
             && world.step_ticks(unit) > 1
@@ -2863,7 +2880,9 @@ impl super::App {
             );
             return;
         }
-        if let Some(status) = supply_or_sales(world, player, selected) {
+        if service.is_none()
+            && let Some(status) = supply_or_sales(world, player, selected)
+        {
             let scale = (600. / (9. * status.len() as f32)).min(1.25);
             c.text(24., y + 40., &status, scale, GOLD);
         }
@@ -2905,6 +2924,8 @@ impl super::App {
                 Advance::Patrol => "PATROL   RMB ENDPOINT   MOVE BACK AND FORTH   Q OR ESC CANCEL",
             }
             .into()
+        } else if let Some(guide) = &courier {
+            guide.hint(action)
         } else if stack_help
             && armed == 0
             && (group || selected.is_some_and(|u| u.building().is_none()))
@@ -3075,7 +3096,7 @@ impl super::App {
             selected.filter(|u| u.player() == player && world.is_airfield(u.id()))
         {
             format!(
-                "C COURIER {} CR / {} TICKS   MOVE ONLY",
+                "C COURIER {} CR / {} TICKS   LOAD AT SUPPLY CENTER",
                 world.vehicle_cost(u.id()),
                 world.vehicle_ticks(u.id())
             )
@@ -3096,8 +3117,6 @@ impl super::App {
                 world.vehicle_cost(u.id()),
                 world.vehicle_ticks(u.id())
             )
-        } else if selected.is_some_and(|u| world.placed_courier(u.id())) {
-            "COURIER   RMB MOVE   S STOP   DELIVERY UNAVAILABLE".into()
         } else if selected.is_some_and(|u| u.is_aircraft() && crate::terminal::unarmed(u)) {
             "RMB MOVE   S STOP   BLUE ALTITUDE   GOLD LANDED".into()
         } else if selected.is_some_and(Unit::is_aircraft) {
@@ -3112,14 +3131,14 @@ impl super::App {
             .is_some_and(|u| matches!(u.building(), Some(Building::Mine | Building::Refinery)))
         {
             "SELECT CARRIER   RMB MINE   POWER MINE AND REFINERY TO TRANSFER".into()
-        } else if selected.is_some_and(|u| crate::terminal::empty_defense(u, player)) {
-            "OUT OF AMMO   NO RESUPPLY   ALT RANGE".into()
+        } else if let Some(site) =
+            selected.filter(|u| u.player() == player && delivery::needs_ammo(u))
+        {
+            defense_help(world, site)
         } else if let Some(kind) = selected.and_then(Unit::grid_kind) {
             match kind {
                 GridKind::EdPlant => "FIXED GRID   ED PLANTS POWER NEARBY BUILDINGS",
-                GridKind::EdSupply | GridKind::UcsSupply => {
-                    "O TOGGLE POWER   NO AUTOMATIC RESUPPLY"
-                }
+                GridKind::EdSupply | GridKind::UcsSupply => delivery::CENTER_HELP,
                 GridKind::UcsPlant => "FIXED GRID   REACTORS BOOST SUPPLY   RELAYS EXTEND REACH",
                 GridKind::UcsReactor => "FIXED GRID   REACTOR REQUIRES ITS ORIGINAL PLANT",
                 GridKind::UcsRelay => "FIXED GRID   RELAY EXTENDS REACH WHILE CONNECTED",
@@ -3135,7 +3154,7 @@ impl super::App {
         } else if selected.is_some_and(|u| u.lc_kind() == Some(0)) {
             "AUTO FIRE WHEN POWERED   GROUND + AIR   ALT RANGE".into()
         } else if selected.is_some_and(Unit::is_supply_center) {
-            "O TOGGLE POWER   NO AUTOMATIC RESUPPLY".into()
+            delivery::CENTER_HELP.into()
         } else if selected.is_some_and(|u| u.lc_kind().is_some()) {
             "FIXED SOLAR GRID   CONTROLLERS LINK PANELS AND BATTERIES".into()
         } else if selected.is_some_and(|u| u.building() == Some(Building::Tower)) {
@@ -3156,7 +3175,8 @@ impl super::App {
         } else {
             "LMB CLICK/DRAG   SHIFT TOGGLE   RMB MOVE/ATTACK/HARVEST   S STOP   ARROWS PAN   +/- ZOOM".into()
         };
-        if view.layer == Layer::Surface
+        if courier.is_none()
+            && view.layer == Layer::Surface
             && self.placing.is_none()
             && world
                 .units()
@@ -3164,7 +3184,9 @@ impl super::App {
         {
             help.push_str("   8 NEXT AA");
         }
-        if !state.auto && self.placing.is_none() && self.orbital.is_none() {
+        if courier.is_some() && !state.auto {
+            help.push_str("   S STOP   9 NEXT AIRCRAFT");
+        } else if !state.auto && self.placing.is_none() && self.orbital.is_none() {
             if self.advance.is_none() && state.game.objective() == crate::Objective::None {
                 help.push_str("   I NEXT IDLE");
             }
@@ -3615,7 +3637,11 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             format!("SHIP  {task}")
         } else if w.placed_courier(u.id()) {
             let phase = crate::terminal::flight_status(u).unwrap_or_default();
-            format!("COURIER  {phase}  {task}")
+            if order.is_none() && w.courier_service(u.id()).is_some() {
+                format!("COURIER  {phase}")
+            } else {
+                format!("COURIER  {phase}  {task}")
+            }
         } else if let Some(phase) = crate::terminal::flight_status(u) {
             format!("{phase}  {task}")
         } else if (u.ion_weapon() || u.anti_air_damage().is_some()) && u.cargo() == 0 {

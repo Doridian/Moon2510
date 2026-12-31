@@ -31,6 +31,7 @@ pub(super) struct FactoryOrders {
 pub(super) struct PlacedProducts {
     pub orders: BTreeMap<UnitId, FactoryOrders>,
     pub couriers: BTreeMap<UnitId, (UnitId, u64)>,
+    pub deliveries: delivery::Deliveries,
     pub opening: u32,
     pub by_slot: BTreeMap<u8, PlacedProduct>,
 }
@@ -139,6 +140,7 @@ impl World {
         self.placed_products = Some(Box::new(PlacedProducts {
             opening: self.last_id,
             couriers: BTreeMap::new(),
+            deliveries: delivery::Deliveries::default(),
             orders: self
                 .units()
                 .filter(|u| u.is_factory())

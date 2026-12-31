@@ -4,8 +4,11 @@ use crate::turns::{Host, MachineId, OrderSource};
 
 const LC: Player = Player(0);
 const EXIT: Pos = Pos { x: 3, y: 3 };
+const DEPOT: Pos = Pos { x: 0, y: 1 };
+const TOWER: Pos = Pos { x: 5, y: 1 };
+const TARGET: Pos = Pos { x: 8, y: 1 };
 
-fn opening() -> (World, UnitId, UnitId) {
+fn opening(delivery: bool) -> (World, UnitId, UnitId) {
     let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
     let shape = crate::parameters::placed_factory_shape("LCBBF", 64).unwrap();
     let first = w
@@ -29,7 +32,7 @@ fn opening() -> (World, UnitId, UnitId) {
         footprint: Footprint::SINGLE,
         kind: 23,
         panels: 0,
-        generation: 200,
+        generation: if delivery { 265 } else { 200 },
         ..controller
     };
     w.spawn_lc_site(LC, Pos { x: 2, y: 12 }, controller, Combat::STOCK, 100)
@@ -41,8 +44,49 @@ fn opening() -> (World, UnitId, UnitId) {
         travel: Travel::vehicle(2),
         ..Combat::STOCK
     };
-    w.spawn_profile(Player(1), Pos { x: 14, y: 14 }, combat, 100)
+    if delivery {
+        // The depot anchor is three tiles away, but its right edge is
+        // two from the exit. The tower is also in reach, diagonally.
+        let depot = LcSite {
+            footprint: Footprint::decode(0xccc0).unwrap(),
+            kind: 8,
+            panels: 0,
+            demand: 50,
+            ..controller
+        };
+        let tower = LcSite {
+            footprint: Footprint::SINGLE,
+            kind: 0,
+            guns: 2,
+            demand: 15,
+            ..depot
+        };
+        let defense = Combat {
+            weapon: Some(Weapon {
+                effect: Effect::Traced,
+                burst_hold: Some(0),
+                delay: 20,
+                ..Weapon::test_gun()
+            }),
+            ..Combat::STOCK
+        };
+        w.spawn_lc_site(LC, DEPOT, depot, Combat::STOCK, 100)
+            .unwrap();
+        w.spawn_lc_site(LC, TOWER, tower, defense, 100).unwrap();
+        w.spawn_profile(
+            Player(1),
+            TARGET,
+            Combat {
+                max_hp: 2000,
+                ..combat
+            },
+            100,
+        )
         .unwrap();
+    } else {
+        w.spawn_profile(Player(1), Pos { x: 14, y: 14 }, combat, 100)
+            .unwrap();
+    }
     let ground = PlacedProduct {
         side: 3,
         ids: [0x30001, 0x40001],
@@ -80,7 +124,7 @@ fn reject(mut w: World, change: impl FnOnce(&mut PlacedProducts)) {
 
 #[test]
 fn tower_interchange_courierflight() {
-    let (opening, unit, other) = opening();
+    let (opening, unit, other) = opening(false);
     let plane = UnitId::new(opening.last_issued() + 1).unwrap();
     let game = Session::new(opening.clone(), 2)
         .unwrap()
@@ -162,4 +206,246 @@ fn tower_interchange_courierflight() {
     reject(w.clone(), |p| {
         p.orders.get_mut(&unit).unwrap().courier_paid = 0
     });
+}
+
+#[test]
+fn tower_interchange_resupply() {
+    let (opening, unit, _) = opening(true);
+    let depot = opening.unit_at(DEPOT).unwrap().id();
+    let gun = opening.unit_at(TOWER).unwrap().id();
+    let plane = UnitId::new(opening.last_issued() + 1).unwrap();
+    let game = Session::new(opening.clone(), 2)
+        .unwrap()
+        .with_fog()
+        .unwrap();
+    let end = crate::interchange::mission_with_orders(game, "resupply", 365, |game| {
+        let mut host = Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        let w = game.world();
+        assert!(w.matches_skirmish_placements(&opening));
+        match w.tick() {
+            0 => {
+                let mut source =
+                    OrderSource::new(MachineId(LC.0), game.next_sequences()[0]).unwrap();
+                let order = source.issue(Command::ProduceCourier { unit }).unwrap();
+                assert!(host.submit(order).unwrap());
+            }
+            300 => {
+                assert_eq!(w.units[&plane].pos(), EXIT);
+                assert_eq!(w.courier_load(plane), Some(0));
+                assert_eq!(w.courier_service(plane), None);
+            }
+            t @ 301..=339 => {
+                assert_eq!(w.courier_load(plane), Some(0));
+                assert_eq!(w.courier_service(plane), Some((depot, (t - 300) as u8, 40)));
+            }
+            340 => assert_eq!(resume(game).world().courier_load(plane), Some(500)),
+            t @ 341..=369 => {
+                assert_eq!(w.courier_load(plane), Some(500));
+                assert_eq!(w.courier_service(plane), Some((gun, (t - 340) as u8, 30)));
+            }
+            370 => {
+                let restored = resume(game);
+                let w = restored.world();
+                // Both barrels fired on ticks 1, 23, ... 353. The
+                // seventeenth volley occurred while unloading.
+                assert_eq!(w.unit_at(TARGET).unwrap().hp(), 2000 - 17 * 50);
+                assert_eq!(w.courier_load(plane), Some(500 - 17 * 2));
+                assert_eq!(w.units[&gun].placed_ammo(), Some((200, 200)));
+                assert_eq!(w.units[&gun].reload_ticks(), 3);
+            }
+            375 => {
+                assert_eq!(w.units[&gun].placed_ammo(), Some((199, 200)));
+                assert_eq!(w.unit_at(TARGET).unwrap().hp(), 2000 - 18 * 50);
+                // Service precedes combat. The gun was still full when
+                // the courier chose to continue topping up at the depot.
+                assert_eq!(w.courier_service(plane), Some((depot, 5, 40)));
+            }
+            380 => {
+                // A new deficit takes priority even with the earlier
+                // depot in reach and space left for supplies.
+                assert_eq!(w.courier_service(plane), Some((gun, 5, 30)));
+            }
+            _ => {}
+        }
+        host.seal().unwrap()
+    });
+    let end = resume(&end);
+    assert_eq!(end.world().courier_load(plane), Some(466));
+    assert_eq!(
+        end.world().units[&plane].flight_phase(),
+        Some(FlightPhase::Grounded)
+    );
+}
+
+fn restored_world(w: &World) -> World {
+    let save = w.snapshot();
+    let copy = World::restore(w.land().clone(), &save).unwrap();
+    assert_eq!(copy.snapshot(), save);
+    copy
+}
+
+#[test]
+fn losing_power_restarts_loading_and_takeoff_cancels_delivery() {
+    let (mut w, unit, _) = opening(true);
+    let depot = w.unit_at(DEPOT).unwrap().id();
+    let gun = w.unit_at(TOWER).unwrap().id();
+    let plane = UnitId::new(w.last_issued() + 1).unwrap();
+    w.issue(LC, Command::ProduceCourier { unit }).unwrap();
+    while w.tick() < 301 {
+        w.step().unwrap();
+    }
+    assert_eq!(w.courier_service(plane), Some((depot, 1, 40)));
+    while w.tick() < 339 {
+        w.step().unwrap();
+    }
+    let mut w = restored_world(&w);
+    assert_eq!(w.courier_service(plane), Some((depot, 39, 40)));
+    let power = |enabled| Command::Power {
+        unit: depot,
+        enabled,
+    };
+    w.issue(LC, power(false)).unwrap();
+    w.step().unwrap();
+    assert_eq!(w.courier_load(plane), Some(0));
+    assert_eq!(w.courier_service(plane), None);
+    w.issue(LC, power(true)).unwrap();
+    w.step().unwrap();
+    assert_eq!(w.courier_service(plane), Some((depot, 1, 40)));
+    while w.tick() < 409 {
+        w.step().unwrap();
+    }
+    let mut w = restored_world(&w);
+    assert_eq!(w.courier_service(plane), Some((gun, 29, 30)));
+    let mut uninterrupted = w.clone();
+    uninterrupted.step().unwrap();
+    assert_eq!(uninterrupted.units[&gun].placed_ammo(), Some((200, 200)));
+    assert_eq!(uninterrupted.courier_load(plane), Some(500 - 19 * 2));
+    w.issue(
+        LC,
+        Command::Move {
+            unit: plane,
+            to: Pos { x: 13, y: 3 },
+        },
+    )
+    .unwrap();
+    w.step().unwrap();
+    let w = restored_world(&w);
+    assert!(w.units[&plane].airborne());
+    assert_eq!(w.courier_service(plane), None);
+    assert_eq!(w.courier_load(plane), Some(500));
+    assert_eq!(w.units[&gun].placed_ammo(), Some((181, 200)));
+}
+
+#[test]
+fn courier_history_checks_depot_time_both_barrels_and_rearm_potential() {
+    let (mut world, unit, other) = opening(true);
+    let depot = world.unit_at(DEPOT).unwrap().id();
+    let gun = world.unit_at(TOWER).unwrap().id();
+    let plane = UnitId::new(world.last_issued() + 1).unwrap();
+    world.issue(LC, Command::ProduceCourier { unit }).unwrap();
+    for _ in 0..339 {
+        world.step().unwrap();
+    }
+    assert_eq!(world.courier_load(plane), Some(0));
+    reject(world.clone(), |p| p.deliveries.alter_hold(plane, 500, None));
+    reject(world.clone(), |p| {
+        p.deliveries.alter_hold(plane, 0, Some((depot, 40)))
+    });
+    reject(world.clone(), |p| {
+        p.deliveries.alter_hold(plane, 0, Some((gun, 1)))
+    });
+    reject(world.clone(), |p| {
+        p.deliveries.alter_hold(unit, 0, Some((depot, 1)))
+    });
+    world.step().unwrap();
+    let mut full = restored_world(&world);
+    assert_eq!(full.courier_load(plane), Some(500));
+    for _ in 0..30 {
+        world.step().unwrap();
+    }
+    let delivered = restored_world(&world);
+    assert_eq!(delivered.courier_load(plane), Some(466));
+    reject(delivered.clone(), |p| {
+        p.deliveries.alter_hold(plane, 467, None)
+    });
+    reject(delivered.clone(), |p| {
+        p.deliveries.alter_hold(plane, 501, None)
+    });
+    reject(delivered.clone(), |p| p.deliveries.alter_refill(gun, 16, 1));
+    reject(delivered.clone(), |p| {
+        p.deliveries.alter_refill(gun, u64::MAX, 0)
+    });
+    reject(delivered.clone(), |p| {
+        p.deliveries.alter_refill(other, 1, 0)
+    });
+
+    // Even after losing the depot and factories, a full aircraft can
+    // bring an otherwise dry defense back into the fight.
+    for id in [depot, unit, other] {
+        full.units.remove(&id);
+    }
+    full.units
+        .get_mut(&gun)
+        .unwrap()
+        .belt
+        .as_mut()
+        .unwrap()
+        .remaining = 0;
+    let enemy = full.unit_at(TARGET).unwrap().id;
+    full.units.get_mut(&enemy).unwrap().combat.weapon = None;
+    assert!(!full.aviation_stalemate());
+    full.placed_products
+        .as_mut()
+        .unwrap()
+        .deliveries
+        .alter_hold(plane, 1, None);
+    assert!(full.aviation_stalemate());
+}
+
+#[test]
+fn reloading_twin_rockets_does_not_erase_the_last_volley_in_flight() {
+    let (mut w, unit, _) = opening(true);
+    let gun = w.unit_at(TOWER).unwrap().id();
+    let depot = w.unit_at(DEPOT).unwrap().id();
+    let tower = w.units.get_mut(&gun).unwrap();
+    let weapon = tower.combat.weapon.as_mut().unwrap();
+    weapon.effect = Effect::PointRocket(RocketKind::Updated);
+    weapon.delay = 5;
+    tower.load_placed_belt();
+    let plane = UnitId::new(w.last_issued() + 1).unwrap();
+    w.issue(LC, Command::ProduceCourier { unit }).unwrap();
+    // Let the aircraft start loading on tick 307. The tower fires on
+    // ticks 1, 12, ..., 375, one tick before the completed handoff.
+    w.issue(
+        LC,
+        Command::Power {
+            unit: depot,
+            enabled: false,
+        },
+    )
+    .unwrap();
+    for _ in 0..306 {
+        w.step().unwrap();
+    }
+    w.issue(
+        LC,
+        Command::Power {
+            unit: depot,
+            enabled: true,
+        },
+    )
+    .unwrap();
+    for _ in 0..70 {
+        w.step().unwrap();
+    }
+    assert_eq!(w.tick(), 376);
+    assert_eq!(w.courier_load(plane), Some(430));
+    assert_eq!(w.units[&gun].placed_ammo(), Some((90, 90)));
+    assert_eq!(w.projectile_trails().count(), 1);
+    let mut copy = restored_world(&w);
+    for _ in 0..10 {
+        copy.step().unwrap();
+        w.step().unwrap();
+        assert_eq!(copy.snapshot(), w.snapshot());
+    }
 }

@@ -278,11 +278,35 @@ pub(crate) fn refinery_status(world: &World, site: &Unit, viewer: Player) -> Opt
     ))
 }
 
+fn courier_line(load: u16, service: Option<(UnitId, bool, u8, u8)>) -> String {
+    let mut line = format!("COURIER LOAD {load}/{}", World::COURIER_ROOM);
+    if let Some((target, center, elapsed, required)) = service {
+        let action = if center { "LOAD" } else { "DELIVER" };
+        line.push_str(&format!(
+            "  {action} #{} {elapsed}/{required}T",
+            target.get()
+        ));
+    }
+    line
+}
+
 pub(crate) fn supply_status(world: &World, u: &Unit, viewer: Player) -> Option<String> {
-    if viewer != Player(1) || u.player() != viewer || !(world.ed7() || world.ed10()) {
+    if u.player() != viewer {
         return None;
     }
     let id = u.id();
+    if let Some(load) = world.courier_load(id) {
+        let service = world
+            .courier_service(id)
+            .and_then(|(target, elapsed, required)| {
+                let site = world.unit(target).filter(|u| u.player() == viewer)?;
+                Some((target, site.is_supply_center(), elapsed, required))
+            });
+        return Some(courier_line(load, service));
+    }
+    if viewer != Player(1) || !(world.ed7() || world.ed10()) {
+        return None;
+    }
     if u.is_outpost() && world.supply_depots().contains(&id) {
         let state = if world.powered(id) {
             "POWERED"
@@ -1754,7 +1778,31 @@ fn read_at(
             "Use power UNIT off or power UNIT on to switch a supply center. Each draws {} power while supplied.",
             GridKind::EdSupply.demand()
         )?;
-        writeln!(out, "Supply centers do not refill nearby weapons.")?;
+        writeln!(
+            out,
+            "Supply centers load landed couriers. Towers need a courier delivery."
+        )?;
+    }
+    if courier.is_some_and(|(id, _)| world.skirmish_producer(id))
+        || world
+            .units()
+            .any(|u| u.player() == player && world.placed_courier(u.id()))
+    {
+        writeln!(
+            out,
+            "Couriers launch empty. Use move COURIER_ID X Y to land on a clear tile within 2 tiles of your building, including diagonals."
+        )?;
+        writeln!(
+            out,
+            "Leave the courier idle for {} powered ticks near your supply center to fill its load to {}.",
+            World::COURIER_LOAD_TICKS,
+            World::COURIER_ROOM
+        )?;
+        writeln!(
+            out,
+            "Land and wait {} ticks near your depleted tower to deliver complete ammunition sets automatically.",
+            World::COURIER_DELIVERY_TICKS
+        )?;
     }
     if world
         .units()
@@ -1788,10 +1836,6 @@ fn read_at(
                     "Empty the queue and turn repeat off first. A courier occupies the whole queue."
                 )?;
             }
-            writeln!(
-                out,
-                "Couriers can move. Deliveries are unavailable in skirmishes."
-            )?;
         }
         writeln!(
             out,
@@ -2211,7 +2255,7 @@ fn commands_on(
                 && preview.unit(unit).is_some_and(|u| empty_defense(u, player))
             {
                 return Err(format!(
-                    "Command {n}, tower out of ammunition. No resupply available"
+                    "Command {n}, tower out of ammunition. Land a loaded courier within 2 tiles to resupply it"
                 ));
             }
             if let Command::Attack { unit, .. } = order
@@ -2853,12 +2897,8 @@ fn draw_on(
             }
             None if u.is_ship() && unarmed(u) => writeln!(out, "Unarmed ship")?,
             None if u.is_ship() => writeln!(out, "Armed ship")?,
-            None if world.placed_courier(u.id()) => {
-                if u.player() == player {
-                    writeln!(out, "Courier, move or stop. Deliveries unavailable")?
-                } else {
-                    writeln!(out, "Courier")?
-                }
+            None if u.player() != player && world.placed_courier(u.id()) => {
+                writeln!(out, "Courier")?
             }
             None if u.is_aircraft() => writeln!(out, "Aircraft")?,
             None if (world.lc2()
@@ -3051,6 +3091,56 @@ pub(crate) fn placed_solar_fixture() -> crate::Result<crate::Session> {
             .start(4)?
             .with_teams(&[1, 2, 1, 3])?,
     )
+}
+
+/// Start a UCS courier loading on Aegean Sea, with both ally and enemy
+/// observers. Both front ends exercise real movement and landing.
+#[cfg(test)]
+pub(crate) fn loading_courier() -> crate::Result<(World, UnitId)> {
+    let mut w = placed_solar_fixture()?.world().clone();
+    let owner = Player(0);
+    let unit = w
+        .units()
+        .find(|u| u.player() == owner && w.is_airfield(u.id()))
+        .unwrap()
+        .id();
+    let (price, ticks) = w.courier_terms(unit).unwrap();
+    if price > w.credits(owner) {
+        w.issue(
+            Player(2),
+            Command::Give {
+                to: owner,
+                amount: price - w.credits(owner),
+            },
+        )?;
+    }
+    w.issue(owner, Command::ProduceCourier { unit })?;
+    for _ in 0..ticks {
+        w.step()?;
+    }
+    let courier = w.units().find(|u| w.placed_courier(u.id())).unwrap().id();
+    assert_eq!(w.courier_load(courier), Some(0));
+    let from = w.unit(courier).unwrap().pos();
+    let to = w
+        .units()
+        .filter(|u| u.player() == owner && u.is_supply_center() && w.powered(u.id()))
+        .flat_map(Unit::tiles)
+        .flat_map(|p| {
+            (p.y.saturating_sub(2)..=p.y + 2)
+                .flat_map(move |y| (p.x.saturating_sub(2)..=p.x + 2).map(move |x| Pos { x, y }))
+        })
+        .filter(|&at| w.standable(at) && !w.units().any(|u| u.occupies(at)))
+        .min_by_key(|at| at.x.abs_diff(from.x) + at.y.abs_diff(from.y))
+        .unwrap();
+    let order = format!("move {} {} {}", courier.get(), to.x, to.y);
+    w.issue(owner, commands(&w, owner, &order).unwrap()[0])?;
+    for _ in 0..1000 {
+        w.step()?;
+        if w.courier_service(courier).is_some() {
+            return Ok((w, courier));
+        }
+    }
+    panic!("courier from {from:?} failed to start loading at {to:?}");
 }
 
 /// Move a landed aircraft over a friendly dual-purpose tank using ordinary

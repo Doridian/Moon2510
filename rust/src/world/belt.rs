@@ -102,16 +102,18 @@ impl World {
         }
         // Before the flanks run dry, every shot also spends a chain-gun
         // round. Aircraft alone can account for any excess flank use.
+        let primary = self.primary_shots(u).expect("fixed magazine");
         let spent = if let Some((left, capacity)) = u.flank_ammo() {
             let Some(used) = capacity.checked_sub(left) else {
                 return false;
             };
-            if u64::from(used) < belt.spent() {
+            let twins = u64::from(used).saturating_add(self.delivered_rounds(u.id).1);
+            if twins < primary.min(u64::from(capacity)) {
                 return false;
             }
-            u64::from(used)
+            primary.max(twins)
         } else {
-            belt.spent()
+            primary
         };
         let reload = u.reload_ticks();
         if spent == 0 {
@@ -122,6 +124,7 @@ impl World {
         // the target or the grid. A zero timer includes a whole delay.
         let delay = u.fire_delay();
         reload <= delay
-            && self.tick >= 1 + (spent - 1) * u64::from(delay) + u64::from(delay - reload)
+            && u128::from(self.tick)
+                >= 1 + u128::from(spent - 1) * u128::from(delay) + u128::from(delay - reload)
     }
 }

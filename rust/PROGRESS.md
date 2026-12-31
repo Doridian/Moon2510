@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 148, world snapshot 148, save format 3 and TCP protocol 10 are in use.
+Rules 149, world snapshot 149, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,20 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Defense resupply at rules 149
+
+- [Service](src/world/delivery.rs) runs before fire and visits couriers
+  in ID order. The [resupply recording](src/world/public_supply/tests.rs)
+  restores a handoff at 25 of 30 ticks, spends 34 rounds on a twin
+  tower and preserves its three-tick cooldown. Another test restores
+  a full launcher with a rocket still flying.
+- Four Mac and Linux ARM64 peers matched through four host changes
+  to tick 440 on Aegean Sea. The UCS courier handed over with 21 of
+  40 loading ticks and finished with 500 rounds. Mac generated 479
+  comparison files. Local checks passed 1,332 headless tests, strict
+  Clippy, 634 client tests, 23 Metal readbacks, nine screenshots,
+  56 installed client checks and six joins.
 
 ### Public couriers at rules 148
 
@@ -94,9 +108,7 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   Clippy, 23 Metal readbacks, nine screenshots, 54 installed client
   tests and six joins. Mac verified 475 comparison files. The bot fix
   also passed all nine funding tests and another strict Clippy run.
-- Next, load supplies at a powered center and deliver them to an
-  eligible defense. Preserve the weapon's reload and validate its
-  ammunition after a refill. Keep campaign supply logic separate.
+- Rules 149 added loading and delivery for fixed defenses.
 
 ### Per-factory orders at rules 147
 
