@@ -55,6 +55,7 @@ impl App {
             slots.then_some((F6, "F6  BOOKMARKS")),
             save.then_some((F8, "F8  QUICK SAVE")),
             (save && !online).then_some((F7, "F7  SAVE AS")),
+            Some((KeyO, "O  OPTIONS")),
             (self.dock.leave == super::Leave::Playing).then_some((End, "END  LEAVE MATCH")),
         ]
         .into_iter()
@@ -114,7 +115,7 @@ mod tests {
         let app = client();
         let before = app.state.as_ref().unwrap().game.save();
         let keys = [
-            Escape, Slash, Home, Backquote, Semicolon, Quote, F1, F6, F8, F7,
+            Escape, Slash, Home, Backquote, Semicolon, Quote, F1, F6, F8, F7, KeyO,
         ];
         for (i, key) in keys.into_iter().enumerate() {
             assert_eq!(row(&app, i as u8), Some(key));
@@ -145,7 +146,7 @@ mod tests {
         app.inputs.push(Command::Stop { unit });
         assert!(!app.menu_key(KeyCode::F6));
         assert!(!app.menu_key(KeyCode::F8));
-        assert_eq!(row(&app, 4), None);
+        assert_eq!(row(&app, 4), Some(KeyCode::KeyO));
         assert_eq!(row(&app, 0), Some(KeyCode::Escape));
         assert_eq!(app.inputs, [Command::Stop { unit }]);
     }

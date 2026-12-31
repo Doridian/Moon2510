@@ -62,6 +62,7 @@ impl App {
             || self.rescue.is_some()
             || self.dock.menu
             || self.save_dialog.is_some()
+            || self.options.is_some()
             || !matches!(self.dock.leave, Leave::Disabled | Leave::Playing)
             || self.help_open
             || self.bookmarks.open

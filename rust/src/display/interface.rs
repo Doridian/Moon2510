@@ -16,6 +16,8 @@ pub(super) use save::{SaveAction, SaveDialog};
 mod groups;
 mod leave;
 mod menu;
+mod options;
+mod options_action;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Leave {
@@ -213,6 +215,7 @@ impl App {
     pub(super) fn dock_step(&self, c: &Canvas, cursor: [f32; 2]) -> bool {
         !self.dock.menu
             && self.save_dialog.is_none()
+            && self.options.is_none()
             && !self.replay_clean()
             && !self.help_open
             && !self.bookmarks.open
@@ -359,7 +362,7 @@ impl App {
         cursor: [f32; 2],
         grid: Option<&crate::terminal::PlacedGrid>,
     ) {
-        let mouse = if self.dock.menu || self.save_dialog.is_some() {
+        let mouse = if self.dock.menu || self.save_dialog.is_some() || self.options.is_some() {
             [f32::NAN; 2]
         } else {
             cursor
@@ -405,6 +408,7 @@ impl App {
             self.menu(c, cursor);
         } else if self.dock.panel
             && self.save_dialog.is_none()
+            && self.options.is_none()
             && !self.dock.no_tips
             && !state.auto
             && state.playback.is_none()
@@ -431,6 +435,10 @@ impl App {
     ) -> Result<bool> {
         if self.dock.menu {
             let key = self.menu(c, cursor);
+            if which == MouseButton::Left && key == Some(KeyCode::KeyO) {
+                self.open_options();
+                return Ok(true);
+            }
             self.close_menu();
             if which == MouseButton::Left
                 && let Some(key) = key

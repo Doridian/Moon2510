@@ -10,7 +10,7 @@ use std::{
     path::Path,
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU8, Ordering},
         mpsc::{Receiver, SyncSender, sync_channel},
     },
     time::{Duration, Instant},
@@ -23,12 +23,21 @@ pub(in crate::display) struct Live {
     queue: SyncSender<Batch>,
     error: Arc<AtomicBool>,
     requested: Arc<AtomicBool>,
+    volume: Arc<AtomicU8>,
     startup: Option<Instant>,
 }
 
 impl Live {
     pub(in crate::display) fn open(dir: &Path) -> Result<Self> {
         Self::connect(load_mixer(dir)?)
+    }
+
+    pub(in crate::display) fn volume(&self) -> u8 {
+        self.volume.load(Ordering::Relaxed)
+    }
+
+    pub(in crate::display) fn set_volume(&self, percent: u8) {
+        self.volume.store(percent.min(100), Ordering::Relaxed);
     }
 
     fn connect(mixer: Mixer) -> Result<Self> {
@@ -64,6 +73,8 @@ impl Live {
         let report = Arc::clone(&error);
         let requested = Arc::new(AtomicBool::new(false));
         let started = Arc::clone(&requested);
+        let volume = Arc::new(AtomicU8::new(100));
+        let level = Arc::clone(&volume);
         let channels = usize::from(config.channels);
         let hz = config.sample_rate;
         let stream = device.build_output_stream(
@@ -77,6 +88,7 @@ impl Live {
                     channels,
                     hz,
                     presentation_time(),
+                    level.load(Ordering::Relaxed),
                 );
             },
             move |_| report.store(true, Ordering::Relaxed),
@@ -88,6 +100,7 @@ impl Live {
             queue,
             error,
             requested,
+            volume,
             startup: Some(presentation_time()),
         })
     }
@@ -119,6 +132,7 @@ fn render<T: SizedSample + FromSample<i16>>(
     channels: usize,
     hz: u32,
     now: Instant,
+    percent: u8,
 ) {
     if let Ok((sent, cues)) = incoming.try_recv()
         && now.saturating_duration_since(sent) < Duration::from_millis(150)
@@ -127,14 +141,17 @@ fn render<T: SizedSample + FromSample<i16>>(
             mixer.play(sound, pan);
         }
     }
+    // One level per callback. Scale signed PCM before device conversion
+    // so unsigned silence stays centered. Muting still advances every voice.
+    let sample = |value: i32| T::from_sample((value * i32::from(percent) / 100) as i16);
     let mut frames = output.chunks_exact_mut(channels);
     for frame in &mut frames {
         let [left, right] = mixer.next_frame(hz);
         if channels == 1 {
-            frame[0] = T::from_sample(((i32::from(left) + i32::from(right)) / 2) as i16);
+            frame[0] = sample((i32::from(left) + i32::from(right)) / 2);
         } else {
-            frame[0] = T::from_sample(left);
-            frame[1] = T::from_sample(right);
+            frame[0] = sample(i32::from(left));
+            frame[1] = sample(i32::from(right));
             frame[2..].fill(T::EQUILIBRIUM);
         }
     }
@@ -149,6 +166,12 @@ mod tests {
     #[ignore = "requires a working local output device or ALSA null sink"]
     fn silent_output_device_consumes_cues() -> Result<()> {
         let live = Live::connect(Mixer::new(std::array::from_fn(|_| vec![0; 16])))?;
+        assert_eq!(live.volume(), 100);
+        live.set_volume(30);
+        assert_eq!(live.volume(), 30);
+        live.set_volume(u8::MAX);
+        assert_eq!(live.volume(), 100);
+        live.set_volume(0);
         let queued = || live.queue.try_send(batch(presentation_time())).is_ok();
         assert!(queued());
         // Only a real callback can free the single slot. No audible samples.
@@ -179,11 +202,64 @@ mod tests {
         tx.try_send(batch(now)).unwrap();
         assert!(tx.try_send(batch(now)).is_err());
         let mut first = [1i16; 13];
-        render(&mut mixer, &rx, &mut first, 6, 44_100, now);
+        render(&mut mixer, &rx, &mut first, 6, 44_100, now, 100);
         assert_eq!(first, [4096, 0, 0, 0, 0, 0, 4096, 0, 0, 0, 0, 0, 0]);
         let mut tail = [1f32; 7];
-        render(&mut mixer, &rx, &mut tail, 1, 44_100, now);
+        render(&mut mixer, &rx, &mut tail, 1, 44_100, now, 100);
         assert_eq!(tail, [0.0625, 0.0625, 0.0625, 0.0625, 0.0625, 0.03125, 0.]);
+    }
+
+    #[test]
+    fn changing_volume_preserves_pan_and_scales_the_mono_downmix() {
+        let mut mixer = Mixer::new(std::array::from_fn(|_| vec![8192, -8192, -8192, 8192]));
+        mixer.play(0, 0.5);
+        let (_tx, rx) = sync_channel(1);
+        let now = presentation_time();
+        let mut stereo = [0i16; 4];
+        render(&mut mixer, &rx, &mut stereo, 2, 22_050, now, 50);
+        assert_eq!(stereo, [512, 1536, -512, -1536]);
+        let mut mono = [0i16; 2];
+        render(&mut mixer, &rx, &mut mono, 1, 22_050, now, 25);
+        assert_eq!(mono, [-512, 512]);
+    }
+
+    #[test]
+    fn muted_unsigned_output_consumes_the_cue_before_unmute() {
+        let mut mixer = sample();
+        let (tx, rx) = sync_channel(1);
+        let now = presentation_time();
+        tx.try_send(batch(now)).unwrap();
+        let mut stereo = [0u16; 9];
+        render(&mut mixer, &rx, &mut stereo, 2, 22_050, now, 0);
+        assert_eq!(stereo, [32768; 9]);
+        tx.try_send(batch(now)).unwrap();
+        render(&mut mixer, &rx, &mut stereo, 2, 22_050, now, 100);
+        assert_eq!(
+            stereo,
+            [
+                36864, 32768, 36864, 32768, 36864, 32768, 36864, 32768, 32768
+            ]
+        );
+    }
+
+    #[test]
+    fn full_volume_preserves_signed_extremes() {
+        let mut mixer = Mixer::new(std::array::from_fn(|_| vec![i16::MIN, i16::MAX]));
+        for _ in 0..4 {
+            mixer.play(0, 0.);
+        }
+        let (_tx, rx) = sync_channel(1);
+        let mut stereo = [0i16; 4];
+        render(
+            &mut mixer,
+            &rx,
+            &mut stereo,
+            2,
+            22_050,
+            presentation_time(),
+            100,
+        );
+        assert_eq!(stereo, [i16::MIN, i16::MIN, i16::MAX, i16::MAX]);
     }
 
     #[test]
@@ -202,6 +278,7 @@ mod tests {
                 2,
                 48_000,
                 now + Duration::from_millis(150),
+                100,
             );
             assert_eq!(buffer, [32768; 11]);
         }

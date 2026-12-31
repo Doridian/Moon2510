@@ -65,6 +65,9 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [x] **Name a local save and recall groups by mouse.** [Save As](src/display/interface/save.rs)
   accepts keyboard labels and preserves existing files. The [group strip](src/display/interface/groups.rs)
   exposes all ten slots and keeps vacant slots available as shortcuts.
+- [x] **Change view and audio in play.** [Options](src/display/interface/options.rs)
+  returns to the match menu and keeps the previous pause state. Verify
+  the same shortcuts in the game and inside the menu.
 - [ ] **Secondary pages.** Compare [save and replay browsing](../src/savedialog.cpp),
   [display options](../port/runtime/optionpages.cpp) and
   [results](../src/statistics.cpp) against the existing Rust screens. Keep saved

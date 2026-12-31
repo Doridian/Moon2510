@@ -190,6 +190,10 @@ impl Picker for Home {
 
     fn configure(&self, app: &mut App) {
         self.prefs.apply_display(app);
+        #[cfg(feature = "sound")]
+        if app.sound_dir.is_none() {
+            app.sound_dir = Some(self.dir.clone());
+        }
         if let Some(state) = app.state.as_ref()
             && state.game.objective() == crate::Objective::None
             && (state.auto || state.playback.is_some())

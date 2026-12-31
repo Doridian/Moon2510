@@ -180,6 +180,7 @@ struct App {
     pointer_style: interface::Pointer,
     dock: interface::Dock,
     save_dialog: Option<interface::SaveDialog>,
+    options: Option<usize>,
     interface: Option<Arc<interface::Interface>>,
     window: Option<Arc<Window>>,
     gpu: Option<gpu::Gpu>,
@@ -190,6 +191,8 @@ struct App {
     factory_keys: BTreeMap<scene::FactoryLabel, String>,
     #[cfg(feature = "sound")]
     sound: Option<effects::Live>,
+    #[cfg(feature = "sound")]
+    sound_dir: Option<String>,
     #[cfg(feature = "sound")]
     sound_gate: effects::presentation::Gate,
     headings: facing::Headings,
@@ -279,6 +282,7 @@ impl App {
             pointer_style: interface::Pointer::default(),
             dock: interface::Dock::default(),
             save_dialog: None,
+            options: None,
             interface: None,
             terrain: None,
             model: None,
@@ -287,6 +291,8 @@ impl App {
             factory_keys: BTreeMap::new(),
             #[cfg(feature = "sound")]
             sound: None,
+            #[cfg(feature = "sound")]
+            sound_dir: None,
             #[cfg(feature = "sound")]
             sound_gate: effects::presentation::Gate::new(world.tick()),
             headings,
@@ -1052,6 +1058,10 @@ impl App {
             return Ok(());
         }
         if self.dock.menu {
+            if key == KeyCode::KeyO {
+                self.open_options();
+                return Ok(());
+            }
             if !self.menu_key(key) {
                 return Ok(());
             }
@@ -1912,7 +1922,7 @@ impl ApplicationHandler for App {
         if !self.accept_pointer(&event, size) {
             return;
         }
-        if self.save_event(&event, size) {
+        if self.options_event(&event, size) || self.save_event(&event, size) {
             window.request_redraw();
             return;
         }
@@ -2198,10 +2208,15 @@ pub(super) fn run(ready: crate::Prepared, view: ReplayView) -> Result<Match> {
 
 fn with_assets(mut ready: crate::Prepared) -> App {
     let dir = ready.sound.take();
+    #[cfg(feature = "sound")]
+    let effects_dir = dir
+        .clone()
+        .or_else(|| ready.wd_dir.as_ref()?.to_str().map(String::from));
     let app = load_assets(ready, App::new);
     #[cfg(feature = "sound")]
     let app = {
         let mut app = app;
+        app.sound_dir = effects_dir;
         if let Some(dir) = dir {
             match effects::Live::open(std::path::Path::new(&dir)) {
                 Ok(sound) => app.sound = Some(sound),

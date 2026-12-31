@@ -79,6 +79,15 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Match options at rules 153
+
+Choose Options from the installed dock menu or use O while the menu
+is open. The [input handler](src/display/interface/options_action.rs)
+consumes changes locally, including pointer events. Sound builds start
+live output on demand. Linux ARM64 Xvfb presented the one-window
+round trip and passed 13 save, option and group tests. macOS passed
+779 client tests with sound and strict graphics and all-feature Clippy.
+
 ### Named skirmish saves and control groups at rules 153
 
 F7 opens Save As in a live local skirmish. The [writer](src/display/quicksave.rs)

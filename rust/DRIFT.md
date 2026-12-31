@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Match options at rules 153
+
+Rust has a subset of the C++ [options](../port/runtime/optionpages.cpp).
+In-game changes leave the saved player profile alone. Volume affects
+the local effects mix, including pending sounds. Muting keeps consuming
+cues. Exported audio and network turns are unaffected. No music or
+speech controls are exposed.
+
 ## Local saves and control groups at rules 153
 
 Rust creates new saves in the working directory. The C++ [save dialog](../src/savedialog.cpp)

@@ -66,6 +66,7 @@ impl App {
             || self.dock.menu
             || self.dock.leave == Leave::Confirm
             || self.save_dialog.is_some()
+            || self.options.is_some()
             || !self.shows_dock_commands(c, state)
         {
             return false;

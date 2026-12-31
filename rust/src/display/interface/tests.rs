@@ -42,6 +42,24 @@ fn installed_skirmish_dock_draw_and_pick() -> Result<()> {
     if let Some(path) = std::env::var_os("MOON_UI_OUTPUT") {
         crate::recovery_file::write_new(std::path::Path::new(&path), &png)?;
     }
+    let mut menu = gpu::board_canvas();
+    app.configure_dock(&mut menu);
+    let bottom = menu.h - 15.;
+    assert!(app.dock_click(&mut menu, [20., bottom], MouseButton::Left)?);
+    assert!(app.dock.menu);
+    app.key(KeyCode::KeyO)?;
+    assert_eq!(app.options, Some(0));
+    let mut options = gpu::board_canvas();
+    app.frame(&mut options, app.state.as_ref().unwrap());
+    if let Some(dir) = std::env::var_os("MOON_MENU_OUTPUT") {
+        crate::recovery_file::write_new(
+            &std::path::Path::new(&dir).join("options.png"),
+            &gpu::board_png(&app, &options)?,
+        )?;
+    }
+    app.options_key(KeyCode::Escape)?;
+    app.key(KeyCode::Escape)?;
+    assert!(app.options.is_none() && !app.dock.menu && app.inputs.is_empty());
     app.key(KeyCode::F7)?;
     let field = app.save_dialog.as_mut().ok_or("missing Save As dialog")?;
     assert!(field.key(KeyCode::KeyA, Some("Aegean Harbor")).is_none());

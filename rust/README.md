@@ -147,6 +147,12 @@ remove it. The buttons on the right change with the selection. **Menu**
 opens the available save, help and camera actions. Opening it pauses a
 running offline match. Escape closes the menu and restores play.
 
+Choose **Options** or press **O** while the menu is open. Use the arrow
+keys or mouse to switch camera, models, map, selection panel, hints,
+pointer or edge scrolling. With sound support, adjust effects in 10%
+steps. Escape returns to the match menu. Use Settings on Home for
+changes you want to keep in a player profile.
+
 Hover a command for its shortcut or effect. Disabled purchases show
 the reason and ignore clicks. A factory shows progress on the current
 job, the queue and pending changes. A builder shows the site, price or

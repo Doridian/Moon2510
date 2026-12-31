@@ -1847,6 +1847,10 @@ impl super::App {
             }
             return;
         }
+        if self.options.is_some() {
+            self.draw_options(c, self.cursor.map(|v| v / c.scale));
+            return;
+        }
         if let Some(dialog) = &self.save_dialog {
             dialog.draw(c, self.cursor.map(|v| v / c.scale));
             return;
