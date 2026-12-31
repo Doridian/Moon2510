@@ -217,7 +217,17 @@ impl Profiles {
         // The exclusive temporary name serializes menu writers. Recheck
         // the exact canonical file while holding it, just before rotation.
         let part = self.path.with_extension("profile.part");
-        write_new(&part, bytes)?;
+        write_new(&part, bytes).map_err(|e| {
+            // Another menu may be writing. After a crash nobody is.
+            if e.kind() == std::io::ErrorKind::AlreadyExists {
+                format!(
+                    "Another save is unfinished. If no other menu is open, delete {}",
+                    part.display()
+                )
+            } else {
+                e.to_string()
+            }
+        })?;
         let result = read(&self.path).and_then(|previous| {
             if previous != self.source {
                 return Err("Profiles changed on disk. Reopen the menu to reload them.".into());
@@ -497,7 +507,8 @@ mod tests {
         assert_eq!(Profiles::open(&dir.0)?.entries(), one.entries());
         assert!(!part.exists());
         fs::write(&part, b"unrelated")?;
-        assert!(one.save("B", &prefs).is_err());
+        let error = one.save("B", &prefs).unwrap_err().to_string();
+        assert!(error.contains("moon2510.profile.part"), "{error}");
         assert_eq!(fs::read(&part)?, b"unrelated");
         fs::remove_file(&part)?;
         fs::write(&path, b"unrelated")?;
