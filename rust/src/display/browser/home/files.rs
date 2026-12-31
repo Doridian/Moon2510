@@ -119,15 +119,18 @@ fn size(bytes: u64) -> String {
 }
 
 // A presentation hint only. Compare the full timestamps when opening.
-fn age(modified: SystemTime) -> String {
-    let Ok(elapsed) = modified.elapsed() else {
-        return "Future timestamp".into();
+fn age(now: SystemTime, modified: Option<SystemTime>) -> String {
+    let Some(time) = modified else {
+        return "Unknown age".into();
+    };
+    let Ok(elapsed) = now.duration_since(time) else {
+        return "Future date".into();
     };
     match elapsed.as_secs() {
-        0..60 => "Modified just now".into(),
-        s @ 60..3600 => format!("Modified {}m ago", s / 60),
-        s @ 3600..86400 => format!("Modified {}h ago", s / 3600),
-        s => format!("Modified {}d ago", s / 86400),
+        0..60 => "Just now".into(),
+        s @ 60..3600 => format!("{}m ago", s / 60),
+        s @ 3600..86400 => format!("{}h ago", s / 3600),
+        s => format!("{}d ago", s / 86400),
     }
 }
 
@@ -396,6 +399,16 @@ impl Files {
         None
     }
 
+    fn preview_name(&self, c: &Canvas) -> Option<String> {
+        let index = match c.menu_cursor.and_then(|p| self.click(c, p)) {
+            Some(Input::Select(index)) => index,
+            _ => self.selected,
+        };
+        let entry = &self.entries[*self.order.get(index)?];
+        let name = entry.path.file_name()?.to_string_lossy();
+        (name.chars().count() > 40).then(|| compact(&name, 72))
+    }
+
     pub(super) fn draw(&self, c: &mut Canvas, error: Option<&str>) {
         let [x, y] = origin(c);
         frame(c, 0, 0, [x, y, 720., 560.]);
@@ -407,11 +420,16 @@ impl Files {
             "Saved games and replays",
             GOLD,
         );
-        if let Some(&i) = self.order.get(self.selected)
-            && let Some(time) = self.entries[i].modified
-        {
-            label(c, [x + 522., y + 14., 174., 34.], &age(time), PAPER);
-        }
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "File age labels share one wall clock reading per redraw"
+        )]
+        let now = SystemTime::now();
+        let count = match self.order.len() {
+            1 => "1 file".to_owned(),
+            n => format!("{n} files"),
+        };
+        label(c, [x + 522., y + 14., 174., 34.], &count, PAPER);
         let cursor = [f32::NAN; 2];
         for (rect, title, input) in self.tabs(c) {
             button(c, rect, cursor, title, input == Input::Filter(self.filter));
@@ -448,7 +466,18 @@ impl Files {
                 PAPER
             };
             label(c, [left + 104., top, 438., h], &compact(&name, 40), color);
-            label(c, [left + 546., top, 116., h], &size(entry.bytes), MUTED);
+            label(
+                c,
+                [left + 546., top + 2., 116., 18.],
+                &age(now, entry.modified),
+                color,
+            );
+            label(
+                c,
+                [left + 546., top + 20., 116., 18.],
+                &size(entry.bytes),
+                MUTED,
+            );
         }
         if let Some(message) = error.or(self.notice) {
             label(c, line(448.), &compact(message, 72), 0xffab83);
@@ -460,7 +489,12 @@ impl Files {
                 format!("Page {} of {pages}", self.selected / ROWS + 1)
             };
             let hint = format!("{status}    /    Tab  Filter    S  Sort");
-            label(c, line(448.), &hint, PAPER);
+            if let Some(name) = self.preview_name(c) {
+                label(c, [x + 24., y + 440., 672., 24.], &name, GOLD);
+                label(c, [x + 24., y + 464., 672., 24.], &hint, PAPER);
+            } else {
+                label(c, line(448.), &hint, PAPER);
+            }
         }
         for (rect, text, input) in self.controls(c) {
             if input.is_some() {
@@ -634,6 +668,23 @@ mod tests {
     }
 
     #[test]
+    fn each_row_uses_the_same_clock_and_handles_missing_or_future_times() {
+        let now = UNIX_EPOCH + Duration::from_secs(90_000);
+        assert_eq!(age(now, None), "Unknown age");
+        assert_eq!(age(now, Some(now + Duration::from_secs(1))), "Future date");
+        for (seconds, label) in [
+            (59, "Just now"),
+            (60, "1m ago"),
+            (3599, "59m ago"),
+            (3600, "1h ago"),
+            (86399, "23h ago"),
+            (86400, "1d ago"),
+        ] {
+            assert_eq!(age(now, Some(now - Duration::from_secs(seconds))), label);
+        }
+    }
+
+    #[test]
     fn sizes_use_binary_units_even_for_large_recordings() {
         assert_eq!(size(0), "0 B");
         assert_eq!(size(1023), "1023 B");
@@ -731,6 +782,39 @@ mod tests {
         let next = center(files.controls(&c)[1].0);
         assert_eq!(files.press(&c, next, late), Some(Input::Select(ROWS)));
         assert!(files.previous.is_none());
+    }
+
+    #[test]
+    fn hovering_a_long_name_keeps_the_open_target_and_exposes_the_suffix() {
+        let first = "A long checkpoint name with the same prefix--p1-t1500-1.save";
+        let second = "A long checkpoint name with the same prefix--p1-t1500-2.save";
+        let files = Files::new(
+            Path::new("."),
+            [first, second]
+                .into_iter()
+                .map(|path| Entry {
+                    path: path.into(),
+                    modified: None,
+                    kind: Filter::Saves,
+                    bytes: 72,
+                })
+                .collect(),
+        );
+        for (w, h) in [(600, 370), (1280, 800), (2400, 1480)] {
+            let mut c = Canvas::new(w, h);
+            assert_eq!(files.preview_name(&c).as_deref(), Some(first));
+            c.menu_cursor = Some(center(row(&c, 1)));
+            assert_eq!(files.preview_name(&c).as_deref(), Some(second));
+            files.draw(&mut c, None);
+            assert!(
+                c.vertices
+                    .iter()
+                    .all(|v| v.pos.iter().all(|p| p.abs() <= 1.))
+            );
+            c.menu_cursor = Some(center(files.controls(&c)[4].0));
+            assert_eq!(files.preview_name(&c).as_deref(), Some(first));
+            assert_eq!(files.selected, 0);
+        }
     }
 
     #[test]

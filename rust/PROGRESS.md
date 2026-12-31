@@ -9,7 +9,7 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 31 December 2026
 
-Estimated completion is **81–83%** for the full port and about **73%**
+Estimated completion is **82–84%** for the full port and about **75%**
 for UI equivalence. The overall estimate weighs shared systems,
 campaign coverage and verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
@@ -83,6 +83,32 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+The latest estimate reflects improvements to skirmish controls, player
+settings, replay review and multiplayer setup. It still includes the
+deferred campaign work. The estimates are judgments about remaining
+work, independent of the percentage of tests passing.
+
+1. Compare the installed Windows UI against [the checklist](UI.md).
+   Run both hidden menu checks first. Inspect physical pointer targets,
+   especially the dock, mixed queues and scaled host and guest forms.
+2. Test two native machines over a LAN. Use two humans and two bots,
+   interrupt a turn, export on both sides with F7 and open R. Switch
+   hosts with H on both machines and check who gets the rollback warning.
+   Reissue the lost turn and compare saves against a control game.
+3. Continue skirmish UI work on save and replay browsing, display
+   options and results. Review the perspective renderer with the same
+   map, camera and selection in each client. Keep visuals local and
+   preserve the same simulation outputs with graphics disabled.
+
+### Resume file details at rules 153
+
+[Resume](src/display/browser/home/files.rs) shows each file's size
+and age. All rows share one clock reading during drawing. Hovering a
+long name temporarily expands it below the list without changing the
+Open target. Selection, warnings and decoding still use the checked file.
+Nine file list tests cover paging, timestamps, opening a rotated file,
+double clicks and long names at three scales.
 
 ### Recovery with unequal checkpoints at rules 153
 
@@ -465,19 +491,9 @@ The optimized Mac build passed `menu --check "$WD"` and
 11 targeted client tests including group paging. The installed Windows
 UI and a physical LAN remain unverified.
 
-Next skirmish UI tasks, in suggested order
-
-1. Add visible vehicle filters and one-shot centering from
-   [C++ game keys](../src/gamekeys.cpp#L1067). Preserve the viewer's
-   fog, layer, camera orientation and unsent orders.
-2. Match [right-click production cancellation](../src/pages.cpp#L2828).
-   Check the last queued product, including mixed LC queues, before
-   reusing the refund action. The current Rust button uses X.
-3. Offer mouse access to the report again after dismissal and review
-   at the end of a Home replay. Keep direct replay exit and final
-   balance visibility gated on verification.
-4. Compare installed menus and controls on Windows. Keep campaign
-   work deferred. See [UI.md](UI.md) for the outstanding checks.
+The vehicle filters, one-shot centering, right-click refunds and Home
+replay review from this handoff are implemented. See the [current work
+order](#work-order) and [UI checklist](UI.md) for what remains.
 
 Separate worktree edits to replacement models and art were excluded.
 The local mixed-model test needs `Picture::installed` for stock textures.

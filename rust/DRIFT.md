@@ -313,7 +313,9 @@ Fullscreen is a live F11 toggle. The C++ video mode, filtering, texture
 detail and audio mixers do not have matching settings pages yet.
 
 Resume lists the three Rust file types together, with filters, file
-sizes and sorting. It deliberately reads no match or replay data until
+sizes, relative ages and sorting. Age comes from the filesystem. The
+[C++ dialog](../src/savedialog.cpp#L653) reads time from the save.
+Rust reads no match or replay data until
 Open. The observer panel steps through verified Rust frames only.
 Switching viewers resets selection and recomputes fogged poses. Bot
 viewing keeps the original player. The menu can keep a completed game

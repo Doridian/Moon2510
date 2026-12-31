@@ -125,7 +125,10 @@ reopen the exported file through Resume.
 
 **Resume** lists Rust skirmish saves (`.save`), recovery files (`.resume`)
 and recordings (`.rec`) in the working directory. Tab cycles filters and
-S sorts by time, name or size. F5 or **Refresh** rescans the folder,
+S sorts by time, name or size. Each row shows age and size. Select a
+long name or hover over it to see up to 72 characters below the list.
+Hovering leaves the selection for Open unchanged.
+F5 or **Refresh** rescans the folder,
 keeping the selected path when possible. Enter or a double-click opens
 the selection. If its size or modification time changed, review the
 updated list and open again. Filtering and sorting read only metadata. F8 quicksaves and named saves

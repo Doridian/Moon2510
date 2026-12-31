@@ -108,6 +108,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   Next to reach later members. Shift-click removes just that member.
   [The test](src/display/interface/selection.rs) exercises page boundaries
   and verifies that the game state and queued orders are unchanged.
+- [x] **Distinguish long save names.** Compare the age and size on each
+  row. Hover a similar name and confirm the selected Open target stays
+  put. The warning about a changed file takes precedence over previews.
 - [x] **Refresh Resume.** F5 keeps the selected path through a reorder.
   A rolling save replaced between clicks requires a fresh Open when
   its metadata changes. The decoder uses the checked file handle.
