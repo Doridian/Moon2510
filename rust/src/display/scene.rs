@@ -4,6 +4,7 @@ mod advance_test;
 mod air_shadow;
 #[cfg(test)]
 mod air_test;
+mod air_wash;
 #[cfg(test)]
 mod blind_test;
 pub(super) mod bookmarks;
@@ -2021,13 +2022,16 @@ impl super::App {
             }
             let (at, size) = placement(unit);
             let hull_visible = view.symbol_visible(c, (at, size));
-            let ground = if solo_mobile && unit.airborne() && world.visible(player, unit.pos()) {
+            let ground = if solo_mobile && unit.is_aircraft() && world.visible(player, unit.pos()) {
                 view.air_ground(c, at, unit.altitude())
             } else {
                 None
             };
             if !hull_visible && ground.is_none() {
                 continue;
+            }
+            if let (Some(pad), Some(phase)) = (ground, unit.flight_phase()) {
+                air_wash::draw(c, pad, view.size, phase, unit.altitude(), world.tick());
             }
             let facing = || self.headings.sample(unit.id(), self.phase);
             if size >= 16.

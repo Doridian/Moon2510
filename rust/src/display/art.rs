@@ -17,7 +17,7 @@ use super::{
     Canvas,
     facing::{Facing, SIN},
 };
-use moon2510::world::{Building, GridKind, Player, Unit, World};
+use moon2510::world::{Building, FlightPhase, GridKind, Player, Unit, World};
 
 const INK: u32 = 0x09171e;
 pub(super) const SHIELD: u32 = 0x55bbff;
@@ -949,6 +949,14 @@ pub(super) fn unit(
         icon.box_at(0, 6, 4, 23, INK);
         icon.box_at(1, y, 2, 28 - y, 0x70deff);
         icon.stroke([1, y], [5, y + 4], 0x70deff);
+        // The top four rows stay clear even at full altitude.
+        if size >= 16. {
+            match unit.flight_phase() {
+                Some(FlightPhase::Rising) => icon.face([0, 10], [2, 6], [4, 10], 0xbff7ff),
+                Some(FlightPhase::Landing) => icon.face([0, 6], [4, 6], [2, 10], 0xffcd71),
+                _ => {}
+            }
+        }
     } else if unit.is_aircraft() {
         icon.box_at(6, 28, 20, 2, 0xffcd71);
     }

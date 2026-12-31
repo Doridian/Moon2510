@@ -618,7 +618,9 @@ first supported opening factory for their model. Incompatible rosters fall back 
 
 Try `demo --mission "$WD" '!ds_lcmission2' --placements "$WD" --fog --seed 12`
 for aircraft and anti-air combat. Move an aircraft to take off. Rotors
-spin up for 22 ticks. Climbing and landing each take eight ticks. An idle
+spin up for 22 ticks. Climbing and landing each take eight ticks. Zoom
+in to see dust beneath the aircraft and a direction arrow on the altitude
+strip. Blue points up during ascent and amber points down on descent. An idle
 aircraft lands on clear ground and hovers over water or an occupied tile.
 An airborne unit can fly over a ground unit. Click the upper half for the
 aircraft or the lower half for the ground unit. In the terminal, `a1^b2`

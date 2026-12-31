@@ -306,6 +306,62 @@ fn installed_air_stack_selection_models_and_attacks() -> Result<()> {
     Ok(())
 }
 
+fn check_wash(app: &App, id: UnitId, pad: Pos, ascending: bool) {
+    use moon2510::world::FlightPhase::{Landing, Rising};
+
+    let state = app.state.as_ref().unwrap();
+    let w = app.visible_world(state);
+    let plane = w.unit(id).unwrap();
+    let phase = if ascending { Rising } else { Landing };
+    assert_eq!(plane.flight_phase(), Some(phase));
+    assert_eq!(plane.pos(), pad);
+    for clean in [false, true] {
+        let mut c = Canvas::new(1200, 740);
+        c.no_hud = clean;
+        let view = app.board_view(&c, w);
+        app.frame(&mut c, state);
+        let mut wash = Canvas::new(1200, 740);
+        wash.placements.light = c.placements.light;
+        air_wash::draw(
+            &mut wash,
+            view.center(pad),
+            view.size,
+            phase,
+            plane.altitude(),
+            w.tick(),
+        );
+        assert!(!wash.vertices.is_empty());
+        assert!(
+            c.vertices[..c.placements.split]
+                .windows(wash.vertices.len())
+                .any(|row| {
+                    row.iter().zip(&wash.vertices).all(|(a, b)| {
+                        a.color == b.color
+                            && (a.pos[0] - b.pos[0]).abs() < 1e-5
+                            && (a.pos[1] - b.pos[1]).abs() < 1e-5
+                    })
+                })
+        );
+        let ([x, y], size) = view.unit_symbol(plane);
+        let rgb = if ascending {
+            [191., 247., 255.]
+        } else {
+            [255., 205., 113.]
+        };
+        let marker = c.vertices[c.placements.split..]
+            .iter()
+            .filter(|v| {
+                let u = (1. + v.pos[0]) * c.w * 0.5;
+                let t = (1. - v.pos[1]) * c.h * 0.5;
+                v.color[..3] == rgb.map(|k| k / 255.)
+                    && (u - x + size * 0.44).abs() < size * 0.08
+                    && (t - y + size * 0.25).abs() < size * 0.08
+            })
+            .count();
+        assert_eq!(marker, if clean { 0 } else { 3 });
+    }
+}
+
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
 fn installed_aircraft_shadow_stays_on_the_pad_during_liftoff() -> Result<()> {
@@ -373,6 +429,21 @@ fn installed_aircraft_shadow_stays_on_the_pad_during_liftoff() -> Result<()> {
             }
             assert!(placed.shadow[1] < ground[1] && ground[1] < placed.rect[1]);
             assert!(placed.rect[2] < placed.shadow[2] && placed.shadow[2] < ground[2]);
+            check_wash(&app, unit, pad, true);
+            // Stop before horizontal movement. The aircraft finishes
+            // climbing, then descends onto the same pad in symbol mode.
+            host.submit(source.issue(Command::Stop { unit })?)?;
+            app.symbols_only = true;
+            for _ in 0..2 {
+                let game = &mut app.state.as_mut().unwrap().game;
+                game.advance(host.seal()?)?;
+                if game.world().unit(unit).unwrap().flight_phase()
+                    == Some(moon2510::world::FlightPhase::Landing)
+                {
+                    break;
+                }
+            }
+            check_wash(&app, unit, pad, false);
             return Ok(());
         }
         assert_eq!(placed.shadow, placed.rect);
