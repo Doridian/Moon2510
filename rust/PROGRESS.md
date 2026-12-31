@@ -79,6 +79,22 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Native window check, portrait details and scrolling at rules 153
+
+Run `menu --check "$WD"` in the installed desktop environment. The
+[check](src/display/browser/home/desktop.rs) creates one hidden window,
+presents each page and the 3D skirmish, then verifies the rematch
+preview after recreating the surface. Passed on Apple silicon with
+Metal and Linux ARM64 under Xvfb with Mesa. Windows remains to verify.
+A hidden window exercises the window and graphics APIs. Native pointer
+feel and physical keyboard input still need a person at a desktop.
+
+The portrait switches between model and stats. Optional edge scrolling
+uses the local presentation clock. Profile version 3 loads versions 1
+and 2 with scrolling off. Strict Clippy, 760 graphical client tests, 56
+installed and GPU checks and 10 screenshot tests passed. Linux also
+passed 18 tests for network return, scrolling, replay and profiles.
+
 ### Multiplayer return and recovery at rules 153
 
 A game launched from the home menu can return to the network form.

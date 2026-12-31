@@ -2,7 +2,7 @@
 mod cargo;
 mod factory;
 mod home;
-pub(crate) use home::home_menu;
+pub(crate) use home::{check_menu, home_menu};
 mod research;
 mod setup;
 mod waiting;

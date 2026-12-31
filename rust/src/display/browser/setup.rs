@@ -215,7 +215,6 @@ impl Setup {
         self.waiting
     }
 
-    #[cfg(test)]
     pub(super) fn preview_save(&self) -> Vec<u8> {
         self.game.save()
     }

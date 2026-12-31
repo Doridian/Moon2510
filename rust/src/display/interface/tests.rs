@@ -73,7 +73,30 @@ fn installed_skirmish_dock_draw_and_pick() -> Result<()> {
         // pending order must be issued by keyboard and mouse at every DPI.
         let selected = app.selected.clone();
         let portrait = if app.dock.map { 168. } else { 0. } + 64.;
+        let focus = app.camera.focus;
+        let following = app.camera.following;
+        let inputs = app.inputs.clone();
+        app.shift = true;
         click(&mut app, portrait, 120.)?;
+        assert!(app.dock.portrait_stats);
+        let mut stats = Canvas::new(size.width, size.height);
+        app.frame(&mut stats, app.state.as_ref().unwrap());
+        assert!(stats.placements.portrait.is_none());
+        if size.width == 1200
+            && let Some(dir) = std::env::var_os("MOON_MENU_OUTPUT")
+        {
+            crate::recovery_file::write_new(
+                &std::path::Path::new(&dir).join("stats.png"),
+                &gpu::board_png(&app, &stats)?,
+            )?;
+        }
+        assert_eq!(app.selected, selected);
+        assert_eq!(app.camera.focus, focus);
+        assert_eq!(app.camera.following, following);
+        assert_eq!(app.inputs, inputs);
+        app.shift = false;
+        click(&mut app, portrait, 120.)?;
+        assert!(!app.dock.portrait_stats);
         assert_eq!(app.selected, selected);
         app.key(KeyCode::KeyB)?;
         let order = app.inputs.clone();

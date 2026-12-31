@@ -18,7 +18,8 @@ checks. Matching every screen, interaction and layout is still in progress.
   Buttons, frames and compass graphics use the installed schemes.
 - [ ] **Check individual page details.** Match [page selection](../src/panels.cpp#L263)
   during transitions between local, network and waiting-room views, then
-  verify the native window round trip on all three operating systems.
+  verify the native window round trip on Windows. The hidden-window
+  check passed on macOS and Linux. Physical controls remain to test.
 
 ## 2. Make skirmish setup self-contained
 
@@ -56,7 +57,7 @@ checks. Matching every screen, interaction and layout is still in progress.
   command grid and in-game menu. Single-selection portraits, tooltips and
   four cursor families are wired. The dock includes map and panel icons,
   blocked purchases with explanations and production progress. Tests
-  cover board boundaries at five sizes. Check portrait interaction,
+  cover board boundaries and portrait toggling at five sizes. Check
   fog, secondary controls and usability on native desktops.
 - [x] **Cover replay navigation.** The [observer panel](src/display/interface/watch.rs)
   supports the viewer, camera, turn and tick controls through the game menu.

@@ -80,6 +80,7 @@ pub(super) struct Dock {
     pub diagnostic: bool,
     pub no_tips: bool,
     pub system_cursor: bool,
+    pub portrait_stats: bool,
     resume: bool,
 }
 
@@ -93,6 +94,7 @@ impl Default for Dock {
             diagnostic: false,
             no_tips: false,
             system_cursor: false,
+            portrait_stats: false,
             resume: false,
         }
     }
@@ -177,7 +179,9 @@ pub(super) fn button(
     hover
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Action {
+    Portrait,
     Menu,
     Map,
     Panel,
@@ -339,8 +343,7 @@ impl App {
                 hit = Some(Action::Key(key));
             }
         }
-        hit.or_else(|| unit.map(Action::Select))
-            .or_else(|| key.map(Action::Key))
+        hit.or(unit).or_else(|| key.map(Action::Key))
     }
 
     pub(super) fn draw_dock(
@@ -464,6 +467,7 @@ impl App {
             Some(Action::Panel) => self.dock.panel = !self.dock.panel,
             Some(Action::Speed(speed)) => self.set_speed(speed),
             Some(Action::Key(key)) => self.key(key)?,
+            Some(Action::Portrait) => self.dock.portrait_stats = !self.dock.portrait_stats,
             Some(Action::Select(id)) => {
                 if self.shift {
                     self.selected.remove(&id);

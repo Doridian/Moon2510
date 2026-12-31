@@ -2,6 +2,10 @@
 //! validated when the player enters setup.
 use super::{App, Canvas, Home, Preferences, STYLES, Screen, button, frame, interface, label};
 
+// Even with sound and profile saving enabled, keep the hint above the
+// bottom error banner at the minimum logical height of 740 pixels.
+const ROW_STEP: f32 = 40.;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Setting {
     Start,
@@ -13,6 +17,7 @@ enum Setting {
     Panel,
     Tips,
     Cursor,
+    EdgeScroll,
     #[cfg(feature = "sound")]
     Sound,
     Save,
@@ -29,14 +34,24 @@ impl Preferences {
         app.dock.panel = !self.hide_panel;
         app.dock.no_tips = self.no_tips;
         app.dock.system_cursor = self.system_cursor;
+        app.edge.enabled = self.edge_scroll;
     }
 
     pub(super) fn rect(c: &Canvas, i: usize) -> [f32; 4] {
         [
             c.w * 0.5 - 300.,
-            c.h * 0.5 - 274. + i as f32 * 46.,
+            c.h * 0.5 - 290. + i as f32 * ROW_STEP,
             600.,
-            42.,
+            ROW_STEP - 4.,
+        ]
+    }
+
+    fn frame_and_hint(c: &Canvas, rows: usize) -> [[f32; 4]; 2] {
+        let [x, y, w, _] = Self::rect(c, 0);
+        let h = rows as f32 * ROW_STEP;
+        [
+            [x - 22., y - 64., w + 44., h + 120.],
+            [x, y + h + 4., w, 30.],
         ]
     }
 
@@ -69,6 +84,7 @@ impl Preferences {
                 "Pointer",
                 if self.system_cursor { "System" } else { "Game" },
             ),
+            Setting::EdgeScroll => ("Edge scrolling", toggle(self.edge_scroll)),
             #[cfg(feature = "sound")]
             Setting::Sound => ("Sound effects", toggle(self.sound)),
             Setting::Save | Setting::Back => unreachable!("actions have no value"),
@@ -88,6 +104,7 @@ impl Preferences {
             Setting::Panel => self.hide_panel = !self.hide_panel,
             Setting::Tips => self.no_tips = !self.no_tips,
             Setting::Cursor => self.system_cursor = !self.system_cursor,
+            Setting::EdgeScroll => self.edge_scroll = !self.edge_scroll,
             #[cfg(feature = "sound")]
             Setting::Sound => self.sound = !self.sound,
             Setting::Save | Setting::Back => unreachable!("actions have no value"),
@@ -108,6 +125,7 @@ impl Home {
             Panel,
             Tips,
             Cursor,
+            EdgeScroll,
             #[cfg(feature = "sound")]
             Sound,
         ]
@@ -156,8 +174,8 @@ impl Home {
 
     pub(super) fn draw_settings(&self, c: &mut Canvas, focus: usize) {
         let [x, y, w, _] = Preferences::rect(c, 0);
-        let h = self.settings_count() as f32 * 46.;
-        frame(c, 0, 0, [x - 22., y - 64., w + 44., h + 120.]);
+        let [panel, footer] = Preferences::frame_and_hint(c, self.settings_count());
+        frame(c, 0, 0, panel);
         interface::heading(c, [x, y - 52., w, 40.], "Settings", 0xffd066);
         for (i, row) in self.settings_rows().enumerate() {
             let rect = Preferences::rect(c, i);
@@ -194,7 +212,7 @@ impl Home {
         } else {
             "Left / Right changes the value. F5 saves this profile."
         };
-        label(c, [x, y + h + 4., w, 30.], hint, 0xfff3ce);
+        label(c, footer, hint, 0xfff3ce);
     }
 }
 
@@ -208,6 +226,7 @@ mod tests {
         let mut app = client();
         let before = app.state.as_ref().unwrap().game.save();
         let mut p = Preferences::default();
+        assert!(!p.edge_scroll);
         for setting in [
             Setting::Rotation,
             Setting::Scheme,
@@ -217,6 +236,7 @@ mod tests {
             Setting::Panel,
             Setting::Tips,
             Setting::Cursor,
+            Setting::EdgeScroll,
         ] {
             p.change(setting, false);
         }
@@ -225,9 +245,24 @@ mod tests {
         p.apply_display(&mut app);
         assert!(!app.camera.perspective && app.symbols_only);
         assert!(!app.dock.map && !app.dock.panel && app.dock.no_tips && app.dock.system_cursor);
+        assert!(app.edge.enabled);
+        p.change(Setting::EdgeScroll, true);
+        p.apply_display(&mut app);
+        assert!(!app.edge.enabled);
         assert_eq!(before, app.state.as_ref().unwrap().game.save());
         p.change(Setting::Rotation, true);
         p.change(Setting::Scheme, true);
         assert_eq!((p.style, p.yaw), (0, 0));
+    }
+
+    #[test]
+    fn full_settings_frame_clears_the_error_banner() {
+        let c = Canvas::new(1200, 740);
+        let [[_, top, _, panel], [_, hint, _, text]] = Preferences::frame_and_hint(&c, 13);
+        let [_, last, _, height] = Preferences::rect(&c, 12);
+        assert!(top >= 0.);
+        assert!(last + height < hint);
+        assert!(hint + text <= top + panel);
+        assert!(top + panel < c.h - 74.);
     }
 }

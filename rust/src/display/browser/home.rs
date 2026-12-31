@@ -1,6 +1,8 @@
 //! Navigation belongs to this window. Reuse the existing setup and mission
 //! pickers so starting here cannot create a different simulation.
+mod desktop;
 mod files;
+pub(crate) use desktop::check_menu;
 mod page;
 mod player;
 mod profiles;
@@ -51,6 +53,7 @@ struct Preferences {
     hide_panel: bool,
     no_tips: bool,
     system_cursor: bool,
+    edge_scroll: bool,
 }
 
 const STYLES: [&str; 4] = ["Automatic", "EDsolid", "UCSsolid", "LC"];

@@ -1,7 +1,8 @@
 //! Local menu preferences only. Names are labels, never file paths.
-//! Both versions store a count, then each name length, flags, style, yaw
+//! All versions store a count, then each name length, flags, style, yaw
 //! in 30-degree steps and ASCII name. A little-endian CRC covers it all.
 //! Version 2 uses the six previously reserved flag bits for display choices.
+//! Version 3 inserts an edge scrolling flag before each name.
 use super::Preferences;
 use crate::{Result, recovery_file::write_new};
 use std::{
@@ -11,11 +12,11 @@ use std::{
 };
 
 const FILE: &str = "moon2510.profile";
-const V1: &[u8] = b"Moon2510Profile\x01";
-const MAGIC: &[u8] = b"Moon2510Profile\x02";
+const MAGIC: &[u8] = b"Moon2510Profile";
+const VERSION: u8 = 3;
 const LIMIT: usize = 8;
 const NAME: usize = 24;
-const MAX_BYTES: usize = MAGIC.len() + 1 + LIMIT * (4 + NAME) + 4;
+const MAX_BYTES: usize = MAGIC.len() + 2 + LIMIT * (5 + NAME) + 4;
 type Entry = (String, Preferences);
 
 pub(super) struct Profiles {
@@ -41,7 +42,7 @@ fn checksum(bytes: &[u8]) -> [u8; 4] {
 
 fn encode(entries: &[Entry]) -> Vec<u8> {
     let mut bytes = MAGIC.to_vec();
-    bytes.push(entries.len() as u8);
+    bytes.extend([VERSION, entries.len() as u8]);
     for (name, p) in entries {
         let flags = u8::from(p.builders)
             | (u8::from(p.sound) << 1)
@@ -51,7 +52,13 @@ fn encode(entries: &[Entry]) -> Vec<u8> {
             | (u8::from(p.hide_panel) << 5)
             | (u8::from(p.no_tips) << 6)
             | (u8::from(p.system_cursor) << 7);
-        bytes.extend([name.len() as u8, flags, p.style as u8, (p.yaw / 30) as u8]);
+        bytes.extend([
+            name.len() as u8,
+            flags,
+            p.style as u8,
+            (p.yaw / 30) as u8,
+            u8::from(p.edge_scroll),
+        ]);
         bytes.extend(name.as_bytes());
     }
     bytes.extend(checksum(&bytes));
@@ -60,25 +67,32 @@ fn encode(entries: &[Entry]) -> Vec<u8> {
 
 fn decode(bytes: &[u8]) -> Option<Vec<Entry>> {
     let (data, crc) = bytes.split_last_chunk::<4>()?;
-    let (legacy, records) = if let Some(records) = data.strip_prefix(V1) {
-        (true, records)
-    } else {
-        (false, data.strip_prefix(MAGIC)?)
-    };
-    let (&count, mut rest) = records.split_first()?;
-    if !(1..=LIMIT).contains(&usize::from(count)) || checksum(data) != *crc {
+    let (&[version, count], mut rest) = data.strip_prefix(MAGIC)?.split_first_chunk::<2>()?;
+    if !(1..=VERSION).contains(&version)
+        || !(1..=LIMIT).contains(&usize::from(count))
+        || checksum(data) != *crc
+    {
         return None;
     }
     let mut entries: Vec<Entry> = Vec::new();
     for _ in 0..count {
         let (&[len, flags, style, yaw], data) = rest.split_first_chunk::<4>()?;
+        let (edge_scroll, data) = if version >= 3 {
+            match data.split_first()? {
+                (&0, name) => (false, name),
+                (&1, name) => (true, name),
+                _ => return None,
+            }
+        } else {
+            (false, data)
+        };
         let (raw, next) = data.split_at_checked(usize::from(len))?;
         let name = std::str::from_utf8(raw).ok()?;
         if !valid_name(name)
             || entries
                 .iter()
                 .any(|(other, _)| other.eq_ignore_ascii_case(name))
-            || (legacy && flags & !3 != 0)
+            || (version == 1 && flags & !3 != 0)
             || style >= 4
             || yaw >= 12
         {
@@ -97,6 +111,7 @@ fn decode(bytes: &[u8]) -> Option<Vec<Entry>> {
                 hide_panel: flags & 32 != 0,
                 no_tips: flags & 64 != 0,
                 system_cursor: flags & 128 != 0,
+                edge_scroll,
             },
         ));
         rest = next;
@@ -238,11 +253,12 @@ mod tests {
         // Even when every preference is identical, the file version changed.
         profiles.save("A", &first)?;
         let upgraded = fs::read(&path)?;
-        assert!(upgraded.starts_with(b"Moon2510Profile\x02"));
+        assert!(upgraded.starts_with(b"Moon2510Profile\x03"));
         assert!(stale.save("C", &first).is_err());
         assert_eq!(fs::read(&path)?, upgraded);
         let second = Preferences {
             system_cursor: true,
+            edge_scroll: true,
             ..Default::default()
         };
         profiles.save("B", &second)?;
@@ -269,9 +285,13 @@ mod tests {
             };
             let entries = vec![("P".into(), prefs)];
             let bytes = encode(&entries);
-            assert_eq!(bytes[MAGIC.len() + 2], flags);
+            assert_eq!(bytes[MAGIC.len() + 3], flags);
+            let mut previous = b"Moon2510Profile\x02".to_vec();
+            previous.extend([1, 1, flags, 0, 0, b'P']);
+            previous.extend(checksum(&previous));
+            assert_eq!(decode(&previous).as_ref(), Some(&entries));
             assert_eq!(decode(&bytes), Some(entries));
-            let mut legacy = V1.to_vec();
+            let mut legacy = b"Moon2510Profile\x01".to_vec();
             legacy.extend([1, 1, flags, 0, 0, b'P']);
             legacy.extend(checksum(&legacy));
             assert_eq!(decode(&legacy).is_some(), flags < 4);
@@ -291,6 +311,7 @@ mod tests {
                 style: i % 4,
                 yaw: i as u16 * 30,
                 sound: i & 2 != 0,
+                edge_scroll: i & 4 != 0,
                 ..Default::default()
             };
             profiles.save(&format!(" {name} "), &prefs)?;
@@ -354,7 +375,7 @@ mod tests {
             assert!(decode(&bytes[..n]).is_none());
         }
         let mut broken = bytes.clone();
-        broken[MAGIC.len() + 5] = b'B';
+        broken[MAGIC.len() + 7] = b'B';
         for bad in [
             broken,
             vec![0; MAX_BYTES + 1],
@@ -366,8 +387,16 @@ mod tests {
             assert_eq!(fs::read(&path)?, bad);
         }
         // Even correctly checksummed records must have canonical fields.
-        let n = MAGIC.len();
-        for (index, value) in [(n - 1, 3), (n, 9), (n + 1, 0), (n + 3, 4), (n + 4, 12)] {
+        let n = MAGIC.len() + 1;
+        for (index, value) in [
+            (n - 1, 0),
+            (n - 1, 4),
+            (n, 9),
+            (n + 1, 0),
+            (n + 3, 4),
+            (n + 4, 12),
+            (n + 5, 2),
+        ] {
             let mut bad = bytes[..bytes.len() - 4].to_vec();
             bad[index] = value;
             bad.extend(checksum(&bad));

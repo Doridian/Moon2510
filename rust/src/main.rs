@@ -879,9 +879,17 @@ fn run() -> Result<()> {
         }
         #[cfg(feature = "graphics")]
         "menu" => {
-            let dir = args.next().ok_or("menu WDFILES")?;
+            let usage = "menu [--check] WDFILES";
+            let mut dir = args.next().ok_or(usage)?;
+            let check = dir == "--check";
+            if check {
+                dir = args.next().ok_or(usage)?;
+            }
             if args.next().is_some() {
-                return Err("menu WDFILES".into());
+                return Err(usage.into());
+            }
+            if check {
+                return display::check_menu(dir);
             }
             if let Some(state) = display::home_menu(dir)? {
                 finish_match(state, None)?;

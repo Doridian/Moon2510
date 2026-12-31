@@ -3,6 +3,7 @@ use super::{PathBuf, Result, Surface, host_settings::Source};
 
 pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   moon2510 menu WDFILES         Open the game menu (requires graphics)
+  moon2510 menu --check WDFILES Exercise a hidden native window from menu to game and back
   moon2510 skirmish             Set up local or network play (requires graphics)
                                 Defaults to --arena. Builders default to the basin.
                                 Choose terrain with --browse, --mission or --land.

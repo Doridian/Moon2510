@@ -3,9 +3,10 @@
 mod art;
 mod browser;
 mod capture;
+mod edge;
 mod effects;
 mod export;
-pub(super) use browser::{browse, home_menu};
+pub(super) use browser::{browse, check_menu, home_menu};
 mod facing;
 mod gpu;
 mod groups;
@@ -197,6 +198,9 @@ struct App {
     camera_views: [[Option<scene::Camera>; 2]; 2],
     cursor: [f32; 2],
     cursor_size: Option<PhysicalSize<u32>>,
+    focused: bool,
+    edge: edge::Scroll,
+    edge_wake: Option<Instant>,
     selected: BTreeSet<UnitId>,
     groups: groups::Groups,
     assign_group: bool,
@@ -289,6 +293,9 @@ impl App {
             camera_views: [[None; 2]; 2],
             cursor: NO_CURSOR,
             cursor_size: None,
+            focused: false,
+            edge: edge::Scroll::default(),
+            edge_wake: None,
             selected: selected.into_iter().collect(),
             groups: Default::default(),
             assign_group: false,
@@ -1705,17 +1712,48 @@ impl App {
             return Ok(());
         }
         self.present(presentation_time())?;
-        let (phase, deadline) = self.motion_sample(presentation_time());
-        if phase != self.phase
+        let now = presentation_time();
+        let (phase, deadline) = self.motion_sample(now);
+        let moving = self.poll_edge(now);
+        if (moving || phase != self.phase)
             && let Some(window) = &self.window
         {
             window.request_redraw();
         }
         match self.next_poll(deadline) {
-            Some(flow) => events.set_control_flow(flow),
+            Some(flow) => events.set_control_flow(self.with_edge_wake(flow)),
             None => events.exit(),
         }
         Ok(())
+    }
+
+    // Wake the window for camera motion even on a paused frame. A redraw
+    // event alone must never trigger an unbounded redraw loop.
+    fn poll_edge(&mut self, now: Instant) -> bool {
+        if !self.edge.enabled {
+            self.edge.reset();
+            self.edge_wake = None;
+            return false;
+        }
+        if self.edge_wake.is_some_and(|due| now < due) {
+            return false;
+        }
+        self.edge_wake = None;
+        if let Some(size) = self.cursor_size
+            && self.edge_scroll(now, size)
+        {
+            self.edge_wake = Some(now + Duration::from_millis(16));
+            return true;
+        }
+        false
+    }
+
+    fn with_edge_wake(&self, flow: ControlFlow) -> ControlFlow {
+        match (flow, self.edge_wake) {
+            (ControlFlow::Wait, Some(t)) => ControlFlow::WaitUntil(t),
+            (ControlFlow::WaitUntil(due), Some(t)) => ControlFlow::WaitUntil(due.min(t)),
+            _ => flow,
+        }
     }
 
     // Games opened from the home menu keep the final frame. Standalone
@@ -1757,6 +1795,7 @@ impl App {
     }
 
     fn attach(&mut self, window: Arc<Window>) -> Result<()> {
+        self.focused = window.has_focus();
         self.gpu = Some(gpu::Gpu::new(
             window.clone(),
             self.terrain.clone(),
@@ -1779,7 +1818,12 @@ impl App {
         ) {
             self.clicks = selection::Clicks::default();
         }
+        if let WindowEvent::Focused(focused) = event {
+            self.focused = *focused;
+        }
         if update_cursor(event, size, &mut self.cursor, &mut self.cursor_size) {
+            self.edge_wake = None;
+            self.edge.reset();
             self.clicks = selection::Clicks::default();
             self.panning_map = false;
             self.grab = None;

@@ -179,7 +179,8 @@ fn installed_main_menu_replay_controls_and_profile_hitboxes() -> Result<()> {
     home.prefs = Preferences::default();
     press(&mut home, KeyO);
     let last = home.settings_count() - 1;
-    for (w, h) in [(1024, 768), (1920, 1080), (2560, 1080)] {
+    assert_eq!(last, 11 + usize::from(cfg!(feature = "sound")));
+    for (w, h) in [(1200, 740), (1024, 768), (1920, 1080), (2560, 1080)] {
         let c = Canvas::new(w, h);
         for i in 0..=last {
             let [x, y, w, h] = Preferences::rect(&c, i);
@@ -192,10 +193,19 @@ fn installed_main_menu_replay_controls_and_profile_hitboxes() -> Result<()> {
     press(&mut home, ArrowUp);
     assert!(home.key(ArrowRight).is_none());
     assert!(matches!(home.key(KeyCode::F5), Some(Input::Set(i,true)) if i==last - 1));
+    let c = Canvas::new(1200, 740);
+    let [x, y, w, h] = Preferences::rect(&c, 9);
+    let toggle = home.click(&c, [x + w / 2., y + h / 2.]).unwrap();
+    home.apply(toggle);
+    assert!(home.prefs.edge_scroll);
+    press(&mut home, ArrowLeft);
+    assert!(!home.prefs.edge_scroll);
+    press(&mut home, ArrowRight);
     render(&home, "profile-settings")?;
     press(&mut home, Escape);
     crate::display::watch_test::replay("menu", |mut app, saves| {
         home.configure(&mut app);
+        assert!(app.edge.enabled);
         assert!(app.interface.is_some());
         app.submit()?;
         let mut c = gpu::board_canvas();

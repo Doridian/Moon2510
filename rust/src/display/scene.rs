@@ -429,7 +429,7 @@ impl Canvas {
 
     // The offline battlefield view renders into the whole target. Terrain,
     // unit culling and effect clipping must agree on the same extents.
-    fn board_top(&self) -> f32 {
+    pub(super) fn board_top(&self) -> f32 {
         if self.no_hud || self.dock.is_some() {
             0.
         } else {
@@ -437,7 +437,7 @@ impl Canvas {
         }
     }
 
-    fn board_bottom(&self) -> f32 {
+    pub(super) fn board_bottom(&self) -> f32 {
         if self.no_hud {
             self.h
         } else if let Some(dock) = self.dock {

@@ -45,11 +45,17 @@ For the installed interface, set WD to the game's WDFiles directory and run
 cargo run --locked --release --features sound -- menu "$WD"
 ```
 
+To check native window support without opening a visible game, use
+`menu --check "$WD"` on a desktop with a GPU or software Vulkan.
+This presents the menu, setup and a local 3D match on one hidden
+window and checks the opening after returning. It needs window system
+access and installed game data. It leaves profiles and saves untouched.
+
 Use **S** for local play, **M** for multiplayer, **R** to resume,
 **I** for missions, **O** for settings and **Q** for the quit prompt.
 F11 toggles fullscreen. Settings choose initial rules, interface style,
 camera heading and view, models or symbols, map and panel visibility,
-command hints, pointer style and, with sound support, effects. Use Left
+command hints, pointer style, edge scrolling and, with sound support, effects. Use Left
 or Right to change the focused row. F5 saves to the named profile.
 Until saved, changes apply to this window only. Existing profiles keep
 their original preferences and gain the new defaults on load.
@@ -109,7 +115,9 @@ models and symbols. Tunnels stay overhead. The wheel zooms at the
 pointer and middle drag pans. Press **Semicolon** and **Apostrophe**
 to rotate by 15 degrees at a time and **Backslash** to reset north.
 The minimap stays north up. Its gold arrow points toward the top
-of the rotated view. The arrow keys pan in screen directions.
+of the rotated view. The arrow keys pan in screen directions. Enable edge
+scrolling in Settings to pan near the outer four logical pixels of the
+playable area, including while paused. Menu and drag gestures suspend it.
 
 Set `--yaw 330` for a clockwise starting angle, including on Arena
 and Basin. Windows, screenshots and frame exports accept whole
@@ -141,7 +149,9 @@ Hover a command for its shortcut or effect. Disabled purchases show
 the reason and ignore clicks. A factory shows progress on the current
 job, the queue and pending changes. A builder shows the site, price or
 refund. The compass covers its patch of terrain and blocks orders there. A single owned unit with a loaded model has a 3D portrait. Its
-view stays fixed as you rotate the map. The pointer uses local artwork
+view stays fixed as you rotate the map. Click the portrait for statistics
+and click again for the model. Damage is per mount before armor. Symbol
+mode and units without a model show statistics directly. The pointer uses local artwork
 to indicate movement, attack and unavailable targets. It does not
 guarantee a route through unexplored terrain.
 

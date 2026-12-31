@@ -1,6 +1,7 @@
 //! Owner-only details for the displayed tick. Group buttons follow stable unit order.
+mod stats;
 mod work;
-use super::{GOLD, TEXT, button, frame, label};
+use super::{Action, GOLD, TEXT, button, frame, inside, label};
 use crate::{
     Match,
     display::{
@@ -208,21 +209,36 @@ impl App {
         state: &Match,
         u: &Unit,
         [x, y, w, h]: [f32; 4],
-    ) -> Option<f32> {
+        cursor: [f32; 2],
+    ) -> (f32, bool) {
         let side = (w - 244.).min(h).min(144.);
-        if self.symbols_only || c.no_hud || side < 96. {
-            return None;
+        if c.no_hud || side < 96. {
+            return (0., false);
         }
         let world = self.visible_world(state);
-        let models = self.model.as_deref()?;
-        let index = models.visible_index(u, world, state.player)?;
-        let mesh = models.meshes.get(index)?;
+        let model = self
+            .model
+            .as_deref()
+            .filter(|_| !self.symbols_only)
+            .and_then(|models| {
+                let index = models.visible_index(u, world, state.player)?;
+                Some((models, index, models.meshes.get(index)?))
+            });
         let top = y + (h - side) * 0.5;
         let left = x + 6.;
         let inner = side - 12.;
-        frame(c, 35, 0, [x, top, side, side]);
+        let card = [x, top, side, side];
+        let hit = model.is_some() && inside(card, cursor);
+        let hint = hit && !self.dock.no_tips;
+        frame(c, 35, 0, card);
         let top = top + 6.;
         c.rect(left, top, inner, inner, 0x101f2c);
+        // The same area switches back to the model (SelectionPage command
+        // 0x6000). Without a model the readout remains useful on its own.
+        let Some((models, index, mesh)) = model.filter(|_| !self.dock.portrait_stats) else {
+            stats::draw(c, u, [left, top, inner, inner], hint);
+            return (side, hit);
+        };
         for n in 1..8 {
             let offset = n as f32 * inner / 8.;
             let color = if n == 4 { 0x284152 } else { 0x1b3140 };
@@ -267,7 +283,12 @@ impl App {
                 );
             }
         }
-        Some(side)
+        if hint {
+            let y = top + inner - 23.;
+            c.rect(left + 8., y, inner - 16., 19., INK);
+            label(c, [left + 8., y, inner - 16., 19.], "SHOW STATS", GOLD);
+        }
+        (side, hit)
     }
 
     pub(super) fn dock_selection(
@@ -276,7 +297,7 @@ impl App {
         state: &Match,
         [x, y, w, h]: [f32; 4],
         cursor: [f32; 2],
-    ) -> Option<UnitId> {
+    ) -> Option<Action> {
         let world = self.visible_world(state);
         c.placements.portrait = None;
         let units: Vec<_> = self
@@ -292,9 +313,7 @@ impl App {
         match units.as_slice() {
             [] => label(c, [x, y, w, h], "NO SELECTION", MUTED),
             [u] => {
-                let reserved = self
-                    .dock_portrait(c, state, u, [x, y, w, h])
-                    .unwrap_or_default();
+                let (reserved, hit) = self.dock_portrait(c, state, u, [x, y, w, h], cursor);
                 let (x, w) = (x + reserved, w - reserved);
                 let title = if world.factory_choice(state.player).is_some()
                     && u.building().is_none()
@@ -319,6 +338,7 @@ impl App {
                 health(c, [x + 8., y + 27., w - 16., 4.], u);
                 self.dock_details(state, u)
                     .draw(c, [x + 6., y + 33., w - 12., h - 36.]);
+                return hit.then_some(Action::Portrait);
             }
             group => {
                 let count = group.len();
@@ -351,7 +371,7 @@ impl App {
                         title = format!("{} {title}", name(world, u));
                     }
                     if button(c, [left, top, dx - 4., dy - 4.], cursor, &title, false) {
-                        hit = Some(u.id());
+                        hit = Some(Action::Select(u.id()));
                     }
                     health(c, [left + 3., top + dy - 8., dx - 10., 2.], u);
                 }
@@ -381,7 +401,65 @@ mod tests {
     fn hit(app: &App, cursor: [f32; 2]) -> Option<UnitId> {
         let mut c = Canvas::new(1200, 740);
         let state = app.state.as_ref().unwrap();
-        app.dock_selection(&mut c, state, [100., 100., 340., 144.], cursor)
+        match app.dock_selection(&mut c, state, [100., 100., 340., 144.], cursor) {
+            Some(Action::Select(id)) => Some(id),
+            None => None,
+            _ => panic!("unexpected selection action"),
+        }
+    }
+
+    #[test]
+    fn portrait_hit_is_reversible_and_requires_a_displayable_owned_model() {
+        let mut app = client();
+        let state = app.state.as_ref().unwrap();
+        let world = state.game.world();
+        let tank = world
+            .units()
+            .find(|u| u.player() == state.player && u.can_attack_ground())
+            .unwrap()
+            .id();
+        let other = world
+            .units()
+            .find(|u| u.player() != state.player)
+            .unwrap()
+            .id();
+        let mut catalog = models::Models::default();
+        catalog.add_skirmish_models(world);
+        let mut c = Canvas::new(1200, 740);
+        let draw = |app: &App, c: &mut Canvas, point| {
+            c.vertices.clear();
+            app.dock_selection(
+                c,
+                app.state.as_ref().unwrap(),
+                [100., 100., 340., 144.],
+                point,
+            )
+        };
+        // At this width the 96px square is vertically centered.
+        let hit = [101., 125.];
+        app.selected = [tank].into();
+        assert_eq!(draw(&app, &mut c, hit), None);
+        let fallback = c.vertices.len();
+        app.model = Some(catalog.into());
+        for stats in [false, true] {
+            app.dock.portrait_stats = stats;
+            assert_eq!(draw(&app, &mut c, hit), Some(Action::Portrait));
+            assert_eq!(c.placements.portrait.is_none(), stats);
+            assert_eq!(draw(&app, &mut c, [101., 123.]), None);
+            assert_eq!(draw(&app, &mut c, [196., 125.]), None);
+            if stats {
+                assert_eq!(c.vertices.len(), fallback);
+            }
+        }
+        app.symbols_only = true;
+        assert_eq!(draw(&app, &mut c, hit), None);
+        assert_eq!(c.vertices.len(), fallback);
+        app.symbols_only = false;
+        app.camera.layer = moon2510::mission::Layer::Tunnel;
+        assert_eq!(draw(&app, &mut c, hit), None);
+        app.camera.layer = moon2510::mission::Layer::Surface;
+        app.selected = [other].into();
+        assert_eq!(draw(&app, &mut c, hit), None);
     }
 
     #[test]

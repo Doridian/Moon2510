@@ -10,6 +10,18 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Portrait interaction and scrolling at rules 153
+
+The [C++ portrait](../src/selectedpage.cpp#L445) switches between a
+rotating model and stats. Rust toggles a fixed pose and a stats card.
+Weapon damage is rated per mount before armor. C++ can sum expected
+damage over 20 ticks. Missing models show the stats directly.
+
+[Edge movement](../src/gameinterface.cpp#L2008) in C++ activates at the
+outer pixel of the screen. Rust uses a four-pixel logical zone at the
+board boundary and excludes the dock. It is opt-in and runs entirely
+on the client, including while play is paused.
+
 ## Returning to multiplayer setup at rules 153
 
 Rust allows a home-menu network game to return to the same form.
