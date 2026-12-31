@@ -79,6 +79,20 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Order feedback and multiplayer seats at rules 153
+
+The dock now draws the map and panel toggle icons, paid and pending
+queue changes, progress and blocked commands. Tests exercise power
+changes, cancellations and replacement, hover reasons and the boundary
+between board drags and bar buttons. A local notice survives mouse
+release. The guest form shows the last fetched seat list for 2–16
+players and explains how to refresh after a failed claim.
+
+The local suite passed with 737 graphical client tests, 47 installed
+and GPU checks, two additional installed factory checks, 10 screenshot
+tests and strict Clippy. The [earlier dock checkpoint](https://github.com/Doridian/Moon2510/actions/runs/52891893583)
+passed on the three native platforms including comparison.
+
 ### Starting rules, seats and invites at rules 153
 
 Use B on a fresh installed map to cycle the supported rules and P to

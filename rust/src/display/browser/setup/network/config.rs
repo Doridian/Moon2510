@@ -5,6 +5,7 @@ use std::net::{Ipv4Addr, SocketAddr};
 
 // Remote seats are a snapshot for this endpoint, never local bot orders.
 pub(super) struct Roster {
+    pub(super) count: u8,
     pub(super) bots: Vec<u8>,
     pub(super) open: Vec<u8>,
     pub(super) turns: u32,
@@ -94,6 +95,7 @@ impl Config {
             self.slot = first;
         }
         self.roster = Some(Roster {
+            count,
             bots: slots(bots),
             open,
             turns,

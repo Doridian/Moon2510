@@ -1773,6 +1773,14 @@ impl App {
         Ok(())
     }
 
+    // A HUD click can set a notice through the same handlers as a shortcut.
+    // Keep that feedback through the corresponding mouse release.
+    fn finish_input(&mut self, result: Result<()>) {
+        if let Err(error) = result {
+            self.notice = Some(error.to_string());
+        }
+    }
+
     fn fail(&mut self, events: &ActiveEventLoop, error: Box<dyn std::error::Error>) {
         self.error = Some(error);
         events.exit();
@@ -1839,7 +1847,15 @@ impl ApplicationHandler for App {
                 _ => {}
             }
         }
-        let mut key_notice = None;
+        if matches!(
+            &event,
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                ..
+            }
+        ) {
+            self.notice = None;
+        }
         let result = match event {
             WindowEvent::CloseRequested => {
                 events.exit();
@@ -1901,6 +1917,10 @@ impl ApplicationHandler for App {
                     events.exit();
                     return;
                 }
+                // Preserve the current HUD through the capture draw.
+                if key != KeyCode::F12 {
+                    self.notice = None;
+                }
                 // Invalid input can be corrected. A failed turn can include
                 // a desync or a recording I/O error and must stop the match.
                 if key == KeyCode::Space
@@ -1914,13 +1934,7 @@ impl ApplicationHandler for App {
                     }
                     Ok(())
                 } else {
-                    // Preserve the current HUD through the capture draw.
-                    if key != KeyCode::F12 {
-                        self.notice = None;
-                    }
-                    let result = self.key(key);
-                    key_notice = self.notice.take();
-                    result
+                    self.key(key)
                 }
             }
             WindowEvent::ScaleFactorChanged { .. } => {
@@ -2011,7 +2025,7 @@ impl ApplicationHandler for App {
             }
             _ => return,
         };
-        self.notice = result.err().map(|e| e.to_string()).or(key_notice);
+        self.finish_input(result);
         window.request_redraw();
     }
 
@@ -2263,6 +2277,28 @@ mod tests {
             detour: false,
             trace: crate::Trace::Off,
         })
+    }
+
+    #[test]
+    fn dock_feedback_survives_mouse_release() -> Result<()> {
+        let mut app = client();
+        let size = PhysicalSize::new(1200, 740);
+        let mut canvas = Canvas::new(size.width, size.height);
+        app.assign_group = true;
+        app.cursor = [780., 680.]; // First group button.
+        assert!(app.dock_click(&mut canvas, app.cursor, MouseButton::Left)?);
+        app.finish_input(Ok(()));
+        let message = app.notice.clone().unwrap();
+        assert!(message.starts_with("GROUP 0 SAVED"));
+        let release = app.select_button(size, ElementState::Released);
+        app.finish_input(release);
+        assert_eq!(app.notice.as_ref(), Some(&message));
+
+        app.finish_input(Err("Order rejected".into()));
+        let release = app.select_button(size, ElementState::Released);
+        app.finish_input(release);
+        assert_eq!(app.notice.as_deref(), Some("Order rejected"));
+        Ok(())
     }
 
     #[test]

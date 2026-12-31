@@ -1,4 +1,5 @@
 //! Owner-only details for the displayed tick. Group buttons follow stable unit order.
+mod work;
 use super::{GOLD, TEXT, button, frame, label};
 use crate::{
     Match,
@@ -8,7 +9,8 @@ use crate::{
     },
     terminal,
 };
-use moon2510::world::{Building, Command, Unit, UnitId, World};
+use moon2510::world::{Command, Unit, UnitId, World};
+use work::Details;
 
 fn health(c: &mut Canvas, [x, y, w, h]: [f32; 4], unit: &Unit) {
     let fraction = f32::from(unit.hp()) / f32::from(unit.max_hp());
@@ -49,10 +51,10 @@ fn name(world: &World, u: &Unit) -> &'static str {
     }
 }
 
-fn power(world: &World, id: UnitId) -> &'static str {
+fn power(world: &World, id: UnitId, powered: bool) -> &'static str {
     if world.can_switch_power(id) && !world.power_enabled(id) {
         "SWITCHED OFF"
-    } else if world.powered(id) {
+    } else if powered {
         "POWERED"
     } else {
         "NO POWER"
@@ -114,7 +116,7 @@ fn action(u: &Unit, order: Option<Command>) -> String {
 }
 
 impl App {
-    fn dock_details(&self, state: &Match, u: &Unit) -> [String; 4] {
+    fn dock_details(&self, state: &Match, u: &Unit) -> Details {
         let world = self.visible_world(state);
         let id = u.id();
         let viewer = state.player;
@@ -127,72 +129,36 @@ impl App {
         if let Some(rank) = terminal::rank_status(u, viewer) {
             hull.push_str(&format!("   {rank}"));
         }
-        if let Some(left) = u.sale_ticks()
-            && let Some(price) = world.sale_price(id)
-        {
-            return [
-                format!("SELLING IN {left} TICKS"),
-                format!("REFUND {price}"),
-                balance(),
-                hull,
-            ];
-        }
-        if let Some((queued, left)) = u.production() {
-            let plan = self.queue_preview(id, usize::from(queued));
-            let repeat = plan.repeat.unwrap_or_else(|| world.repeat_production(id));
-            let courier = world.is_airfield(id) || Self::courier_after(world, id, &self.inputs);
-            let (product, price, ticks) =
-                if courier && let Some((price, ticks)) = world.courier_terms(id) {
-                    ("COURIER", price, ticks)
-                } else {
-                    let product = if u.building() == Some(Building::Base) {
-                        "CARRIER"
-                    } else {
-                        self.factory_label(state).unwrap_or("VEHICLE")
-                    };
-                    (product, world.vehicle_cost(id), world.vehicle_ticks(id))
-                };
-            let mut status = power(world, id).to_string();
-            if world.production_paused(viewer) {
-                status.push_str("  PAUSED");
+        if let Some(price) = world.sale_price(id) {
+            let pending = self.inputs.iter().rev().find_map(|cmd| match *cmd {
+                Command::Sell { unit, enabled } if unit == id => Some(enabled),
+                _ => None,
+            });
+            let line = match (pending, u.sale_ticks()) {
+                (Some(true), _) => Some("SALE PLANNED".into()),
+                (None, Some(left)) => Some(format!("SELLING IN {left} TICKS")),
+                _ => None,
+            };
+            if let Some(line) = line {
+                return Details::plain([line, format!("ON SALE +{price} CR"), balance(), hull]);
             }
-            if repeat {
-                status.push_str("  REPEAT");
-            }
-            let progress = self
-                .planned_queue_line(world, viewer, id, None)
-                .unwrap_or_else(|| match (queued, left) {
-                    (0, _) => format!("IDLE   {ticks} TICKS EACH"),
-                    (_, 0) => "EXIT BLOCKED".into(),
-                    _ => format!("PROGRESS {}/{ticks} TICKS", ticks.saturating_sub(left)),
-                });
-            let term = if plan.total > 0 { "REFUND" } else { "COST" };
-            return [
-                format!("{product}   QUEUE {}", plan.total),
-                progress,
-                status,
-                format!("{}   {term} {price}", balance()),
-            ];
         }
+        if let Some(details) = self.work_details(state, u) {
+            return details;
+        }
+
         let order = scene::dock_order(world, viewer, id, &self.displayed_inputs(world));
         let mut task = action(u, order);
         if u.is_builder() {
-            let mut clock = format!("POSITION {},{}", pos.x, pos.y);
-            let mut funds = balance();
-            if let Some((kind, _, left)) = u.construction()
-                && let Some(total) = world.construction_ticks(kind)
-            {
-                clock = format!("PROGRESS {}/{total} TICKS", total.saturating_sub(left));
-                if !matches!(order, Some(Command::CancelConstruction { .. }))
-                    && let Some(cost) = world.construction_refund(id)
-                {
-                    funds.push_str(&format!("   REFUND {cost}"));
-                }
-            }
-            return [task, clock, funds, hull];
+            return Details::plain([
+                task,
+                format!("POSITION {},{}", pos.x, pos.y),
+                balance(),
+                hull,
+            ]);
         }
         if u.building().is_some() {
-            task = power(world, id).into();
+            task = power(world, id, world.powered(id)).into();
             if !terminal::unarmed(u) {
                 task.push_str("  AUTO FIRE");
             }
@@ -231,7 +197,7 @@ impl App {
                 balance()
             };
         }
-        [task, info, stock, hull]
+        Details::plain([task, info, stock, hull])
     }
 
     // Only a single owned unit gets a portrait. Resolve its displayed
@@ -351,15 +317,8 @@ impl App {
                     TEXT,
                 );
                 health(c, [x + 8., y + 27., w - 16., 4.], u);
-                let dy = (h - 36.) / 4.;
-                for (i, line) in self.dock_details(state, u).iter().enumerate() {
-                    label(
-                        c,
-                        [x + 6., y + 33. + dy * i as f32, w - 12., dy],
-                        line,
-                        [TEXT, TEXT, GOLD, MUTED][i],
-                    );
-                }
+                self.dock_details(state, u)
+                    .draw(c, [x + 6., y + 33., w - 12., h - 36.]);
             }
             group => {
                 let count = group.len();
@@ -416,6 +375,7 @@ mod tests {
     fn details(app: &App, id: UnitId) -> [String; 4] {
         let state = app.state.as_ref().unwrap();
         app.dock_details(state, app.visible_world(state).unit(id).unwrap())
+            .lines
     }
 
     fn hit(app: &App, cursor: [f32; 2]) -> Option<UnitId> {

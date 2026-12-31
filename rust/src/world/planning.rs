@@ -84,6 +84,11 @@ impl OrderPreview<'_> {
             .issue_with_sight(self.viewer, command, self.sight)
     }
 
+    /// Show how queued power switches affect the viewer's own buildings.
+    pub fn powered(&self, id: UnitId) -> bool {
+        self.unit(id).is_some_and(|u| u.player() == self.viewer) && self.draft.powered(id)
+    }
+
     pub fn unit(&self, id: UnitId) -> Option<&Unit> {
         self.draft.unit(id)
     }

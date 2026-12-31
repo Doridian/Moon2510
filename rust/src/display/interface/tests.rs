@@ -97,6 +97,16 @@ fn installed_skirmish_dock_draw_and_pick() -> Result<()> {
             v.on_board(&c, [x, canvas.h - y])
         };
         assert!(on_board(&app, 300., 110.));
+        let compass = [canvas.w - 60., 56.];
+        assert!(!on_board(&app, compass[0], canvas.h - compass[1]));
+        assert!(on_board(&app, compass[0] - 43., canvas.h - compass[1]));
+        let focus = app.camera.focus;
+        app.cursor = compass.map(|v| v * canvas.scale);
+        app.click(size, MouseButton::Right)?;
+        app.click(size, MouseButton::Left)?;
+        assert_eq!(app.camera.focus, focus);
+        assert_eq!(app.selected, selected);
+        assert!(app.inputs.is_empty());
         assert!(!on_board(&app, 84., 110.));
         click(&mut app, 118., 15.)?;
         assert!(on_board(&app, 84., 110.));

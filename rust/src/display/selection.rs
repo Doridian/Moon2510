@@ -269,6 +269,12 @@ impl App {
         let rect = self.selection_box(&c);
         self.drag_start = None;
         let Some([left, top, right, bottom]) = rect else {
+            // A press on the board can only become a board click. Even a
+            // sub-threshold drag can end over a button on the collapsed dock.
+            if !view.on_board(&c, cursor) {
+                self.clicks = Clicks::default();
+                return Ok(());
+            }
             return self.click(size, MouseButton::Left);
         };
         self.clicks = Clicks::default();
@@ -431,6 +437,34 @@ mod tests {
         point(app, x, y);
         app.select_button(SIZE, ElementState::Pressed).unwrap();
         app.select_button(SIZE, ElementState::Released).unwrap();
+    }
+
+    #[test]
+    #[ignore = "requires installed interface assets"]
+    fn short_board_drag_onto_run_does_not_start_play() -> Result<()> {
+        let mut app = client();
+        let data = crate::archive(std::env::var("MOON_WD")?)?;
+        app.interface = crate::display::interface::load(&data, app.state.as_ref().unwrap());
+        assert!(app.interface.is_some());
+        app.dock.panel = false;
+        for size in [PhysicalSize::new(1200, 740), SIZE] {
+            let scale = Canvas::new(size.width, size.height).scale;
+            let running = app.running;
+            app.cursor = [1060. * scale, 707. * scale];
+            app.select_button(size, ElementState::Pressed)?;
+            assert!(app.drag_start.is_some());
+            app.cursor[1] = 711. * scale;
+            app.select_button(size, ElementState::Released)?;
+            assert_eq!(app.running, running);
+            assert!(app.drag_start.is_none() && app.clicks.pressed.is_none());
+
+            // A new press on the same control must still toggle it exactly once.
+            app.select_button(size, ElementState::Pressed)?;
+            assert_ne!(app.running, running);
+            app.select_button(size, ElementState::Released)?;
+            assert_ne!(app.running, running);
+        }
+        Ok(())
     }
 
     #[test]

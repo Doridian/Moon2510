@@ -24,6 +24,10 @@ pub(super) struct Waiting {
 }
 
 impl Waiting {
+    pub(super) fn draw_in_setup(&self, c: &mut Canvas, can_fetch: bool) {
+        panel::draw(c, &self.shown, self.error.as_deref(), Some(can_fetch));
+    }
+
     pub(super) fn new(options: Options) -> Self {
         Self::from_setup(options, None)
     }
@@ -105,7 +109,7 @@ impl Picker for Waiting {
     }
 
     fn draw(&self, canvas: &mut Canvas) {
-        panel::draw(canvas, &self.shown, self.error.as_deref());
+        panel::draw(canvas, &self.shown, self.error.as_deref(), None);
     }
 
     fn apply(&mut self, (): ()) -> Option<Prepared> {

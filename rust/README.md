@@ -75,6 +75,9 @@ port. **Paste** fills the guest form and clears the previous host preview.
 Ctrl+C/V or Command+C/V also work. Fetch with **F** or connect with
 **Enter**. Use an address the guest can reach. A wildcard bind address
 cannot be copied, and loopback only works on the same machine.
+After a fetch, choose a seat marked **Open**. This list reflects the
+last reply. If another guest gets there first, use Escape to return to
+the form and F to refresh before choosing again.
 
 **Resume** lists Rust skirmish saves (`.save`), recovery files (`.resume`)
 and recordings (`.rec`) in the working directory. F8 quicksave filenames
@@ -113,15 +116,17 @@ right-click open terrain or an enemy.
 ### Installed skirmish interface
 
 Manual skirmishes with an installed interface open with a bottom bar.
-Use **Map** and **Panel** independently. Click the map to pan or right-click
+The two icons next to Menu toggle the map and panel independently. Click the map to pan or right-click
 a destination with a vehicle selected. The selection panel shows health,
 orders and production. Click a group member to select it or Shift-click to
 remove it. The buttons on the right change with the selection. **Menu**
 opens the available save, help and camera actions. Opening it pauses a
 running offline match. Escape closes the menu and restores play.
 
-Hover a command to see its shortcut, requirements or effect above the
-panel. A single owned unit with a loaded model has a 3D portrait. Its
+Hover a command for its shortcut or effect. Disabled purchases show
+the reason and ignore clicks. A factory shows progress on the current
+job, the queue and pending changes. A builder shows the site, price or
+refund. The compass covers its patch of terrain and blocks orders there. A single owned unit with a loaded model has a 3D portrait. Its
 view stays fixed as you rotate the map. The pointer uses local artwork
 to indicate movement, attack and unavailable targets. It does not
 guarantee a route through unexplored terrain.

@@ -148,7 +148,12 @@ fn roster(c: &mut Canvas, status: &NetworkStatus, [x, y]: [f32; 2], failed: bool
     }
 }
 
-pub(super) fn draw(c: &mut Canvas, status: &NetworkStatus, error: Option<&str>) {
+pub(super) fn draw(
+    c: &mut Canvas,
+    status: &NetworkStatus,
+    error: Option<&str>,
+    setup: Option<bool>,
+) {
     let [x, y] = origin(c);
     interface::backdrop(c);
     let mode = if status.hosting { "HOSTING" } else { "JOINING" };
@@ -237,10 +242,20 @@ pub(super) fn draw(c: &mut Canvas, status: &NetworkStatus, error: Option<&str>) 
     }
     roster(c, status, [x + 476., y + 112.], error.is_some());
     let [l, t, w, h] = CANCEL;
-    let label = if error.is_some() {
-        "ESC  EXIT"
-    } else {
-        "ESC  CANCEL"
+    let label = match (error, setup) {
+        (None, _) => "ESC  CANCEL",
+        (Some(_), None) => "ESC  EXIT",
+        (Some(_), Some(refresh)) => {
+            if refresh {
+                let tip = "Back in setup, press F to refresh seats before retrying.";
+                if c.interface.is_some() {
+                    interface::label(c, [x + 308., y + t, 846., h], tip, GOLD);
+                } else {
+                    c.text(x + 324., y + t + 23., tip, 1.5, GOLD);
+                }
+            }
+            "ESC  SETUP"
+        }
     };
     if c.interface.is_some() {
         interface::button(c, [x + l, y + t, w, h], [f32::NAN; 2], label, false);
@@ -277,7 +292,7 @@ mod tests {
     fn only_admitting_hosts_show_remote_availability() {
         let render = |s: &NetworkStatus, error| {
             let mut c = Canvas::new(1200, 740);
-            draw(&mut c, s, error);
+            draw(&mut c, s, error, None);
             c.vertices
                 .into_iter()
                 .map(|v| (v.pos, v.color))
@@ -310,7 +325,7 @@ mod tests {
         assert!(rows.last().unwrap().ends_with("..."));
         for (w, h) in [(800, 500), (2400, 1480), (1920, 900)] {
             let mut c = Canvas::new(w, h);
-            draw(&mut c, &status(), Some(&error));
+            draw(&mut c, &status(), Some(&error), Some(true));
             assert!(!c.vertices.is_empty());
             assert!(
                 c.vertices

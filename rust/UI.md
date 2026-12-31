@@ -45,15 +45,17 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [ ] **Multiplayer.** The [C++ port](../port/net/pages.cpp) has copyable
   invites. Rust's [network form](src/display/browser/setup/network.rs)
   takes an address and can fetch host settings. [Copy and paste](src/display/browser/setup/network/invite.rs)
-  handle numeric IPv4 addresses and ports. Show open and occupied seats, retry a stale claim,
-  and verify a cross-platform join produces matching tick hashes.
+  handle numeric IPv4 addresses and ports. The [guest list](src/display/browser/setup/network/roster.rs)
+  shows open and occupied seats. F refreshes the list after a conflict.
+  Verify the complete window join and retry on separate machines.
 - [ ] **In-game HUD.** Compare [bar controls](../src/panels.cpp#L506),
   [map, selection and production panels](../src/gameinterface.cpp#L754)
   and [command buttons](../src/selectedtext.cpp#L660) against the Rust
   command grid and in-game menu. Single-selection portraits, tooltips and
-  four cursor families are wired. Check disabled commands, icon coverage
-  and fog. At 1024×768 and 1920×1080, clicks
-  on controls must never issue board orders.
+  four cursor families are wired. The dock includes map and panel icons,
+  blocked purchases with explanations and production progress. Tests
+  cover board boundaries at five sizes. Check portrait interaction,
+  fog, secondary controls and usability on native desktops.
 - [ ] **Secondary pages.** Compare [save and replay browsing](../src/savedialog.cpp),
   [display options](../port/runtime/optionpages.cpp) and
   [results](../src/statistics.cpp) against the existing Rust screens. Keep saved

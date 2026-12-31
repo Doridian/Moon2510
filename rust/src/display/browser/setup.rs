@@ -770,7 +770,11 @@ impl Picker for Setup {
 
     fn draw(&self, c: &mut Canvas) {
         if let Some(waiting) = &self.waiting {
-            return waiting.draw(c);
+            let can_fetch = self
+                .network
+                .as_ref()
+                .is_some_and(|network| network.key(KeyCode::KeyF) == Some(network::Input::Fetch));
+            return waiting.draw_in_setup(c, can_fetch);
         }
         if let Some(network) = &self.network {
             return network.draw(

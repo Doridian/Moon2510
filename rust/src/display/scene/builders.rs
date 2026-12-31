@@ -111,9 +111,9 @@ fn construction_cancel_box(c: &Canvas) -> [f32; 4] {
 #[derive(Default)]
 pub(in crate::display) struct QueuePlan {
     pub(in crate::display) total: usize,
-    pending: usize,
-    cancelled: usize,
-    lost_head: bool,
+    pub(in crate::display) pending: usize,
+    pub(in crate::display) cancelled: usize,
+    pub(in crate::display) lost_head: bool,
     pub(in crate::display) repeat: Option<bool>,
 }
 

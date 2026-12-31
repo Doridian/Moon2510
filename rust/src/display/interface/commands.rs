@@ -1,11 +1,14 @@
 //! The dock selects a shortcut. Only App::key may actually change an order.
 mod tooltip;
-use super::button;
+use super::{GOLD, button, frame, inside, label};
 use crate::{
     Match, Objective,
     display::{Advance, App, Canvas, KeyCode, scene},
 };
-use moon2510::world::{Building, Command, Unit, World};
+use moon2510::{
+    turns::ORDERS_PER_MACHINE,
+    world::{Building, Command, QUEUE_LIMIT, Unit, World},
+};
 use std::borrow::Cow;
 
 const SIDE: usize = 4;
@@ -33,6 +36,67 @@ struct Choice {
     key: KeyCode,
     label: Cow<'static, str>,
     pressed: bool,
+    blocked: Option<Cow<'static, str>>,
+}
+
+impl Choice {
+    fn block_if(&mut self, blocked: bool, reason: &'static str) -> &mut Self {
+        if blocked && self.blocked.is_none() {
+            self.blocked = Some(reason.into());
+        }
+        self
+    }
+
+    fn price(&mut self, balance: u32, cost: u32) {
+        if self.blocked.is_none() && balance < cost {
+            self.blocked = Some(format!("Need {} more credits.", cost - balance).into());
+        }
+    }
+
+    fn draw(&self, c: &mut Canvas, rect: [f32; 4], cursor: [f32; 2]) -> bool {
+        if self.blocked.is_none() {
+            return button(c, rect, cursor, &self.label, self.pressed);
+        }
+        // A recessed panel can still be inspected, but never dispatches a key.
+        frame(c, 35, 0, rect);
+        let color = if inside(rect, cursor) {
+            GOLD
+        } else {
+            scene::MUTED
+        };
+        label(c, rect, &self.label, color);
+        false
+    }
+}
+
+// A switch on another site can release capacity or disconnect this producer.
+// Only copy the displayed world when we have a grid change to resolve.
+fn purchase_power(app: &App, world: &World, site: &Unit) -> Option<&'static str> {
+    let id = site.id();
+    let pending = app.pending_power(id);
+    if pending == Some(false) {
+        return Some("POWER OFF QUEUED");
+    }
+    if world.can_switch_power(id) && !pending.unwrap_or_else(|| world.power_enabled(id)) {
+        return Some("Power is off. Press O to turn it on.");
+    }
+    let mut switches = app
+        .inputs
+        .iter()
+        .filter(|cmd| matches!(cmd, Command::Power { .. }))
+        .peekable();
+    let powered = if switches.peek().is_some() {
+        let mut preview = world.preview_orders(site.player(), world);
+        for &switch in switches {
+            if preview.push(switch).is_err() {
+                return Some("Power order unavailable. Undo or advance the turn.");
+            }
+        }
+        preview.powered(id)
+    } else {
+        world.powered(id)
+    };
+    (!powered).then_some("No power supply. Check your grid and other loads.")
 }
 
 #[derive(Default)]
@@ -45,12 +109,13 @@ impl Grid {
         key: KeyCode,
         label: impl Into<Cow<'static, str>>,
         pressed: bool,
-    ) {
-        self.0[slot] = Some(Choice {
+    ) -> &mut Choice {
+        self.0[slot].insert(Choice {
             key,
             label: label.into(),
             pressed,
-        });
+            blocked: None,
+        })
     }
 
     fn cell([x, y, width, height]: [f32; 4], slot: usize) -> [f32; 4] {
@@ -67,23 +132,13 @@ impl Grid {
     fn builder(&mut self, app: &App, world: &World, builder: &Unit) {
         use KeyCode::*;
         let unit = builder.id();
-        if app
+        let pending = app
             .inputs
             .iter()
-            .any(|cmd| matches!(cmd, Command::Construct { unit: id, .. } if *id == unit))
-        {
-            return;
-        }
-        if builder.construction().is_some()
-            && !app.inputs.contains(&Command::CancelConstruction { unit })
-        {
-            if app.placing.is_none()
-                && let Some(refund) = world.construction_refund(unit)
-            {
-                self.set(0, KeyX, format!("X ABORT +{refund}"), false);
-            }
-            return;
-        }
+            .any(|cmd| matches!(cmd, Command::Construct { unit: id, .. } if *id == unit));
+        let active = builder.construction().is_some()
+            && !app.inputs.contains(&Command::CancelConstruction { unit });
+        let balance = app.available(world, builder.player());
         for (slot, (key, name)) in [
             (KeyP, "P PLANT"),
             (KeyF, "F FACTORY"),
@@ -98,18 +153,34 @@ impl Grid {
             let Some(kind) = scene::build_key(world, key) else {
                 continue;
             };
-            if let Some(price) = world.construction_cost(kind)
-                && !scene::already_built(world, builder.player(), kind)
-            {
+            if let Some(price) = world.construction_cost(kind) {
                 self.set(
                     slot,
                     key,
                     format!("{name} {price}"),
                     app.placing == Some(kind),
-                );
+                )
+                .block_if(pending, "Site queued. Backspace undoes the last order.")
+                .block_if(active, "Builder busy. Wait or press X to abort.")
+                .block_if(
+                    scene::already_built(world, builder.player(), kind),
+                    "You already have this building.",
+                )
+                .price(balance, price);
             }
         }
-        self.set(9, KeyS, "S STOP", false);
+        if active
+            && !pending
+            && let Some(refund) = world.construction_refund(unit)
+        {
+            self.set(0, KeyX, format!("X ABORT +{refund}"), false)
+                .block_if(
+                    app.placing.is_some(),
+                    "Backspace cancels the placement preview.",
+                );
+        } else if !pending {
+            self.set(9, KeyS, "S STOP", false);
+        }
     }
 
     fn building(&mut self, app: &App, world: &World, site: &Unit) {
@@ -132,59 +203,88 @@ impl Grid {
                 !power,
             );
         }
+        let queued = site.production().map_or(0, |(n, _)| usize::from(n));
+        let plan = app.queue_preview(id, queued);
+        let repeat = plan.repeat.unwrap_or_else(|| world.repeat_production(id));
         if let Some(refund) = world.sale_price(id) {
             if selling {
                 self.set(5, KeyY, "Y KEEP", true);
             } else {
-                self.set(5, KeyY, format!("Y SELL +{refund}"), false);
+                self.set(5, KeyY, format!("Y SELL +{refund}"), false)
+                    .block_if(
+                        plan.total != 0,
+                        "X cancels one paid order. Clear the queue first.",
+                    )
+                    .block_if(repeat, "Turn off repeat production with V first.");
             }
         }
-        if !world.skirmish_producer(id) {
+        if !world.skirmish_producer(id) || site.production().is_none() {
             return;
         }
-        let Some((queued, _)) = site.production() else {
-            return;
-        };
-        let plan = app.queue_preview(id, usize::from(queued));
-        let repeat = plan.repeat.unwrap_or_else(|| world.repeat_production(id));
         let courier = App::courier_after(world, id, &app.inputs);
         let airfield = world.is_airfield(id);
+        let balance = app.available(world, site.player());
+        let switching = site.is_factory()
+            && app
+                .inputs
+                .iter()
+                .any(|cmd| matches!(cmd, Command::FactoryDesign { .. }));
+        let purchase = if switching {
+            Some("Confirm the design change before ordering.")
+        } else if selling {
+            Some("Cancel the sale with Y first.")
+        } else if courier {
+            Some("Courier in production. X cancels the order.")
+        } else if plan.total >= usize::from(QUEUE_LIMIT) {
+            Some("Queue full. X cancels the last order.")
+        } else {
+            purchase_power(app, world, site)
+        };
         if !airfield {
             let product = if site.is_factory() {
                 "VEHICLE"
             } else {
                 "CARRIER"
             };
-            self.set(
-                0,
-                KeyB,
-                format!("B {product} {}", world.vehicle_cost(id)),
-                false,
-            );
-            if !courier {
-                self.set(3, KeyV, "V REPEAT", repeat);
-            }
+            let price = world.vehicle_cost(id);
+            let buy = self.set(0, KeyB, format!("B {product} {price}"), false);
+            buy.blocked = purchase.map(Into::into);
+            buy.price(balance, price);
+            self.set(3, KeyV, "V REPEAT", repeat)
+                .block_if(courier, "Couriers cannot repeat. X cancels the order.")
+                .block_if(selling && !repeat, "Cancel the sale with Y first.");
         }
         if let Some((price, _)) = world.courier_terms(id) {
-            self.set(
+            let buy = self.set(
                 usize::from(!airfield),
                 KeyC,
                 format!("C COURIER {price}"),
                 courier,
             );
+            buy.blocked = purchase.map(Into::into);
+            buy.block_if(repeat, "Turn off repeat with V before ordering a courier.")
+                .block_if(plan.total != 0, "A courier requires an empty queue.")
+                .price(balance, price);
         }
-        if plan.total != 0 {
-            self.set(2, KeyX, "X CANCEL ONE", false);
-        } else if site.is_factory()
+        if let Some(switch) = app.factory_switch(world, site)
             && let Some(alternate) = world.factory_choice(site.player())
             && let Some((cost, _)) = world.factory_choice_terms(!alternate)
         {
-            let pending = app
-                .inputs
-                .iter()
-                .any(|cmd| matches!(cmd, Command::FactoryDesign { .. }));
             let line = if alternate { "DEFAULT" } else { "ALT" };
-            self.set(2, KeyD, format!("D {line} {cost}"), pending);
+            let design = self.set(2, KeyD, format!("D {line} {cost}"), switching);
+            design.blocked = switch.blocked.map(Into::into);
+            // App::preview also isolates changes from priced orders at any
+            // other vehicle factory. Carrier production is independent.
+            let priced = app.inputs.iter().any(|order| {
+                matches!(*order,
+                Command::Produce { unit } | Command::CancelProduction { unit }
+                if world.unit(unit).is_some_and(Unit::is_factory))
+            });
+            design.block_if(priced, "Confirm vehicle orders before changing design.");
+        } else {
+            self.set(2, KeyX, "X CANCEL ONE", false)
+                .block_if(plan.total == 0, "No paid orders in this queue.")
+                .block_if(switching, "Confirm the design change before cancelling.");
         }
     }
 
@@ -290,7 +390,8 @@ impl App {
                 KeyG,
                 format!("G TO P{} +{}", gift.to.0, gift.amount()),
                 false,
-            );
+            )
+            .block_if(gift.amount() == 0, "No credits available to send.");
             if gift.next != gift.to {
                 grid.set(7, KeyT, format!("T TO P{} >", gift.to.0), false);
             }
@@ -313,6 +414,28 @@ impl App {
                 },
                 paused,
             );
+        }
+        if self.inputs.len() >= ORDERS_PER_MACHINE as usize {
+            for choice in grid.0.iter_mut().flatten() {
+                let sends_order = matches!(
+                    choice.key,
+                    KeyB | KeyC
+                        | KeyD
+                        | KeyG
+                        | KeyJ
+                        | KeyO
+                        | KeyS
+                        | KeyU
+                        | KeyV
+                        | KeyW
+                        | KeyX
+                        | KeyY
+                ) || scene::build_key(world, choice.key).is_some();
+                choice.block_if(
+                    sends_order,
+                    "Order limit reached. Undo or advance the turn.",
+                );
+            }
         }
         grid
     }
@@ -361,13 +484,7 @@ impl App {
         let mut hit = None;
         for (slot, choice) in self.dock_grid(state).0.into_iter().enumerate() {
             if let Some(choice) = choice
-                && button(
-                    c,
-                    Grid::cell(area, slot),
-                    cursor,
-                    &choice.label,
-                    choice.pressed,
-                )
+                && choice.draw(c, Grid::cell(area, slot), cursor)
             {
                 hit = Some(choice.key);
             }
@@ -379,7 +496,10 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Result, display::tests::client};
+    use crate::{
+        Result,
+        display::{TICKS_PER_TURN, tests::client},
+    };
     use KeyCode::*;
     use moon2510::{skirmish, world::Player};
 
@@ -410,6 +530,155 @@ mod tests {
             .as_ref()
             .unwrap()
             .pressed
+    }
+
+    fn blocked(app: &App, slot: usize, expected: KeyCode, reason: &str) {
+        let state = app.state.as_ref().unwrap();
+        let grid = app.dock_grid(state);
+        let choice = grid.0[slot].as_ref().unwrap();
+        assert_eq!(choice.key, expected);
+        let [_, hint] = tooltip::explain(app, state, choice).unwrap();
+        assert!(hint.contains(reason), "{hint}");
+        assert_eq!(key(app, slot), None);
+    }
+
+    #[test]
+    fn paused_purchases_and_refunds_use_the_last_free_queue_slot() -> Result<()> {
+        let mut app = client();
+        let state = app.state.as_ref().unwrap();
+        let world = state.game.world();
+        let id = world
+            .units()
+            .find(|u| u.player() == state.player && u.is_factory())
+            .unwrap()
+            .id();
+        app.selected = [id].into();
+        blocked(&app, 2, KeyX, "No paid orders");
+        click(&mut app, 11, KeyU)?;
+        for _ in 0..QUEUE_LIMIT {
+            click(&mut app, 0, KeyB)?;
+        }
+        blocked(&app, 0, KeyB, "Queue full");
+        assert!(app.key(KeyB).is_err());
+        click(&mut app, 3, KeyV)?;
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        blocked(&app, 0, KeyB, "Queue full");
+        click(&mut app, 2, KeyX)?;
+        assert!(pressed(&app, 3));
+        click(&mut app, 0, KeyB)?;
+        blocked(&app, 0, KeyB, "Queue full");
+        app.key(Backspace)?;
+        assert_eq!(key(&app, 0), Some(KeyB));
+        app.key(Backspace)?;
+        blocked(&app, 0, KeyB, "Queue full");
+        Ok(())
+    }
+
+    fn construct(app: &mut App, building: Building) -> Result<()> {
+        let state = app.state.as_ref().unwrap();
+        let ticks = state.game.world().construction_ticks(building).unwrap();
+        let unit = app.single().unwrap();
+        let at = app.sites(state)[0];
+        app.queue(&[Command::Construct { unit, building, at }])?;
+        app.placing = None;
+        blocked(app, 1, KeyF, "Site queued");
+        for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        app.show_frame(TICKS_PER_TURN);
+        Ok(())
+    }
+
+    #[test]
+    fn base_checks_plant_switch_sale_and_refund_before_rebuying() -> Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = skirmish::builders(4, 12)?.with_teams(&[0, 0, 1, 1])?;
+        let mut app = App::new(state);
+        app.key(Digit1)?;
+        click(&mut app, 0, KeyP)?;
+        construct(&mut app, Building::PowerPlant)?;
+        blocked(&app, 0, KeyP, "already have");
+        click(&mut app, 2, KeyH)?;
+        construct(&mut app, Building::Base)?;
+        let state = app.state.as_ref().unwrap();
+        let world = state.game.world();
+        let plant = world
+            .units()
+            .find(|u| u.player() == state.player && u.is_power_plant())
+            .unwrap()
+            .id();
+        app.selected = [plant].into();
+        click(&mut app, 4, KeyO)?;
+        app.key(Digit2)?;
+        blocked(&app, 0, KeyB, "No power");
+        assert!(app.key(KeyB).is_err());
+        click(&mut app, 3, KeyV)?;
+        blocked(&app, 5, KeyY, "repeat");
+        click(&mut app, 3, KeyV)?;
+        click(&mut app, 5, KeyY)?;
+        blocked(&app, 3, KeyV, "sale");
+        blocked(&app, 0, KeyB, "sale");
+        click(&mut app, 5, KeyY)?;
+        app.selected = [plant].into();
+        click(&mut app, 4, KeyO)?;
+        app.key(Digit2)?;
+        click(&mut app, 0, KeyB)?;
+        let gift = app.gift(app.state.as_ref().unwrap()).unwrap();
+        let state = app.state.as_ref().unwrap();
+        let balance = app.available(state.game.world(), state.player);
+        app.queue(&[Command::Give {
+            to: gift.to,
+            amount: balance,
+        }])?;
+        blocked(&app, 0, KeyB, "Need 75 more");
+        blocked(&app, 6, KeyG, "No credits");
+        click(&mut app, 4, KeyO)?;
+        click(&mut app, 2, KeyX)?;
+        blocked(&app, 0, KeyB, "POWER OFF");
+        click(&mut app, 4, KeyO)?;
+        click(&mut app, 0, KeyB)?;
+        blocked(&app, 0, KeyB, "Need 75 more");
+        Ok(())
+    }
+
+    #[test]
+    fn no_advance_notice_of_completed_construction_and_refund_funds_replacement() -> Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = skirmish::builders(4, 12)?.with_teams(&[0, 0, 1, 1])?;
+        state.game.capture_frames();
+        let mut app = App::new(state);
+        app.key(Digit1)?;
+        let unit = app.single().unwrap();
+        let building = Building::Factory;
+        click(&mut app, 1, KeyF)?;
+        let state = app.state.as_ref().unwrap();
+        let ticks = state.game.world().construction_ticks(building).unwrap();
+        let at = app.sites(state)[0];
+        app.queue(&[Command::Construct { unit, building, at }])?;
+        app.placing = None;
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        blocked(&app, 1, KeyF, "Builder busy");
+        app.queue(&[Command::Give {
+            to: Player(1),
+            amount: 1300,
+        }])?;
+        click(&mut app, 0, KeyX)?;
+        click(&mut app, 1, KeyF)?;
+        app.key(Backspace)?;
+        click(&mut app, 6, KeyG)?;
+        blocked(&app, 1, KeyF, "Need 100 more");
+        for _ in 0..3 {
+            app.key(Backspace)?;
+        }
+        for _ in (TICKS_PER_TURN..usize::from(ticks)).step_by(TICKS_PER_TURN) {
+            app.submit()?;
+        }
+        blocked(&app, 1, KeyF, "Builder busy");
+        app.show_frame(TICKS_PER_TURN);
+        blocked(&app, 1, KeyF, "already have");
+        Ok(())
     }
 
     #[test]
@@ -513,26 +782,104 @@ mod tests {
     #[test]
     #[ignore = "set MOON_WD to local WDFiles"]
     fn placed_airfields_and_mixed_factories_offer_different_jobs() -> Result<()> {
-        let mut state = client().state.unwrap();
-        state.game = crate::terminal::placed_solar_fixture()?;
-        let mut app = App::new(state);
+        let game = crate::terminal::placed_solar_fixture()?;
         for airfield in [true, false] {
-            let state = app.state.as_mut().unwrap();
-            let world = state.game.world();
-            let site = world
+            let mut state = client().state.unwrap();
+            let mut world = game.world().clone();
+            let owner = if airfield { Player(0) } else { Player(2) };
+            let id = world
                 .units()
                 .find(|u| {
-                    world.is_airfield(u.id()) == airfield && world.courier_terms(u.id()).is_some()
+                    u.player() == owner
+                        && world.powered(u.id())
+                        && world.is_airfield(u.id()) == airfield
+                        && world.courier_terms(u.id()).is_some()
                 })
-                .unwrap();
-            state.player = site.player();
-            app.selected = [site.id()].into();
+                .unwrap()
+                .id();
+            let (price, _) = world.courier_terms(id).unwrap();
+            let short = price.saturating_sub(world.credits(owner));
+            state.player = owner;
+            state.game = crate::Session::new(world.clone(), 4)?;
+            let mut app = App::new(state);
+            app.selected = [id].into();
+            let slot = usize::from(!airfield);
+            if short > 0 {
+                blocked(&app, slot, KeyC, &format!("Need {short} more"));
+                assert!(app.key(KeyC).is_err());
+                let donor = if airfield { Player(2) } else { Player(0) };
+                world.issue(
+                    donor,
+                    Command::Give {
+                        to: owner,
+                        amount: short,
+                    },
+                )?;
+                app.state.as_mut().unwrap().game = crate::Session::new(world, 4)?;
+            }
             assert_eq!(key(&app, 0), Some(if airfield { KeyC } else { KeyB }));
             assert_eq!(key(&app, 1), (!airfield).then_some(KeyC));
             assert_eq!(key(&app, 3), (!airfield).then_some(KeyV));
             assert_eq!(key(&app, 4), Some(KeyO));
             assert_eq!(key(&app, 5), None);
+            if !airfield {
+                click(&mut app, 3, KeyV)?;
+                blocked(&app, slot, KeyC, "repeat");
+                click(&mut app, 3, KeyV)?;
+                click(&mut app, 0, KeyB)?;
+                blocked(&app, slot, KeyC, "empty queue");
+                click(&mut app, 2, KeyX)?;
+            }
+            click(&mut app, slot, KeyC)?;
+            blocked(&app, slot, KeyC, "Courier in production");
+            if !airfield {
+                blocked(&app, 0, KeyB, "Courier in production");
+                blocked(&app, 3, KeyV, "cannot repeat");
+            }
+            click(&mut app, 2, KeyX)?;
+            click(&mut app, slot, KeyC)?;
         }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_design_switch_waits_for_confirmed_vehicle_refunds() -> Result<()> {
+        use moon2510::research::{Mode, Queue};
+        let data = crate::archive(std::env::var("MOON_WD")?)?;
+        let params = data.parameters()?;
+        let queue = Queue::new(2, Mode::Skirmish)?;
+        let alternate = params
+            .ground_designs(&queue)?
+            .find(|d| !params.is_builder_default(d).unwrap())
+            .unwrap();
+        let (map, land) = data.mission("Every Army")?;
+        let mut state = client().state.unwrap();
+        state.remaining = 4000;
+        state.game = skirmish::installed_builders(land, &map, &params, 2, 12)?
+            .with_builder_design_slots(&params, alternate.ids, 0b10)?;
+        let mut app = App::new(state);
+        app.key(Digit1)?;
+        click(&mut app, 0, KeyP)?;
+        construct(&mut app, Building::PowerPlant)?;
+        click(&mut app, 1, KeyF)?;
+        construct(&mut app, Building::Factory)?;
+        app.key(Digit3)?;
+        click(&mut app, 3, KeyV)?;
+        blocked(&app, 2, KeyD, "AUTO OFF");
+        app.key(Backspace)?;
+        click(&mut app, 5, KeyY)?;
+        blocked(&app, 2, KeyD, "CANCEL SALE");
+        app.key(Backspace)?;
+        click(&mut app, 0, KeyB)?;
+        click(&mut app, 2, KeyX)?;
+        blocked(&app, 2, KeyD, "REFUND FIRST");
+        app.key(Backspace)?;
+        app.key(Backspace)?;
+        click(&mut app, 2, KeyD)?;
+        blocked(&app, 2, KeyD, "DESIGN QUEUED");
+        blocked(&app, 0, KeyB, "design change");
+        assert!(app.key(KeyB).is_err());
         Ok(())
     }
 }

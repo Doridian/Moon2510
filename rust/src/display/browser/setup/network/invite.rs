@@ -69,61 +69,10 @@ impl Network {
         opts: &Options,
         tick: u64,
     ) {
-        let cfg = &self.config;
-        let bots = cfg.roster.as_ref().map_or(&opts.bots, |r| &r.bots);
-        let recovery = opts.recover.is_some();
-        let mode = if recovery {
-            "NETWORK RECOVERY"
+        if let Some(roster) = self.fetched() {
+            roster.draw(c, [x, y], &self.config, opts, tick);
         } else {
-            "NETWORK MATCH"
-        };
-        // Recovery negotiates the shared tick during admission. A saved
-        // guest can already verify the checkpoint and see available seats.
-        let status = match (&cfg.roster, opts.load.is_some()) {
-            (Some(roster), true) => format!("SAVED TICK {tick}   {} OPEN", roster.open.len()),
-            (Some(roster), false) => format!("HOST SETTINGS   {} OPEN", roster.open.len()),
-            (None, true) => format!("SAVED TICK {tick}"),
-            (None, false) if recovery => format!("LOCAL TICK {tick}"),
-            _ => String::new(),
-        };
-        let details = !bots.is_empty() || !status.is_empty() || opts.autosave.is_some();
-        let width = if details { 320. } else { 950. };
-        heading(c, x, y, width, "SKIRMISH", mode);
-        if details {
-            let slots = bots
-                .iter()
-                .map(|id| format!("P{id}"))
-                .collect::<Vec<_>>()
-                .join(" ");
-            let label = format!("HOST BOTS   {slots}");
-            let save = "ROTATING AUTOSAVE ON";
-            if c.interface.is_some() {
-                interface::frame(c, 35, 0, [x + 380., y + 16., 610., 80.]);
-                let caption = match (status.is_empty(), opts.autosave.is_some()) {
-                    (true, true) => save.to_owned(),
-                    (false, true) => format!("{status}     {save}"),
-                    (_, false) => status,
-                };
-                let line = |dy| [x + 391., y + dy, 588., 30.];
-                if !bots.is_empty() {
-                    let top = if caption.is_empty() { 41. } else { 25. };
-                    interface::label(c, line(top), &label, GOLD);
-                }
-                let top = if bots.is_empty() { 41. } else { 56. };
-                interface::label(c, line(top), &caption, PAPER);
-            } else {
-                if !bots.is_empty() {
-                    let scale = (640. / (9. * label.len() as f32)).min(1.6);
-                    c.text(x + 350., y + 42., &label, scale, GOLD);
-                }
-                if !status.is_empty() {
-                    let scale = (410. / (9. * status.len() as f32)).min(1.4);
-                    c.text(x + 300., y + 78., &status, scale, PAPER);
-                }
-                if opts.autosave.is_some() {
-                    c.text(x + 730., y + 78., save, 1.5, GOLD);
-                }
-            }
+            manual_header(c, [x, y], opts, tick);
         }
         for ([l, t, w, h], label, _) in self.invite_buttons() {
             let rect = [x + l, y + t, w, h];
@@ -132,6 +81,63 @@ impl Network {
             } else {
                 c.rect(x + l, y + t, w, h, ACTIVE);
                 interface::label(c, rect, label, PAPER);
+            }
+        }
+    }
+}
+
+fn manual_header(c: &mut Canvas, [x, y]: [f32; 2], opts: &Options, tick: u64) {
+    let bots = &opts.bots;
+    let recovery = opts.recover.is_some();
+    let mode = if recovery {
+        "NETWORK RECOVERY"
+    } else {
+        "NETWORK MATCH"
+    };
+    // Recovery negotiates the shared tick during admission.
+    let status = if opts.load.is_some() {
+        format!("SAVED TICK {tick}")
+    } else if recovery {
+        format!("LOCAL TICK {tick}")
+    } else {
+        String::new()
+    };
+    let details = !bots.is_empty() || !status.is_empty() || opts.autosave.is_some();
+    let width = if details { 320. } else { 950. };
+    heading(c, x, y, width, "SKIRMISH", mode);
+    if details {
+        let slots = bots
+            .iter()
+            .map(|id| format!("P{id}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let label = format!("HOST BOTS   {slots}");
+        let save = "ROTATING AUTOSAVE ON";
+        if c.interface.is_some() {
+            interface::frame(c, 35, 0, [x + 380., y + 16., 610., 80.]);
+            let caption = match (status.is_empty(), opts.autosave.is_some()) {
+                (true, true) => save.to_owned(),
+                (false, true) => format!("{status}     {save}"),
+                (_, false) => status,
+            };
+            let line = |dy| [x + 391., y + dy, 588., 30.];
+            if !bots.is_empty() {
+                let top = if caption.is_empty() { 41. } else { 25. };
+                interface::label(c, line(top), &label, GOLD);
+            }
+            let top = if bots.is_empty() { 41. } else { 56. };
+            interface::label(c, line(top), &caption, PAPER);
+        } else {
+            if !bots.is_empty() {
+                let scale = (640. / (9. * label.len() as f32)).min(1.6);
+                c.text(x + 350., y + 42., &label, scale, GOLD);
+            }
+            if !status.is_empty() {
+                let scale = (410. / (9. * status.len() as f32)).min(1.4);
+                c.text(x + 300., y + 78., &status, scale, PAPER);
+            }
+            if opts.autosave.is_some() {
+                c.text(x + 730., y + 78., save, 1.5, GOLD);
             }
         }
     }

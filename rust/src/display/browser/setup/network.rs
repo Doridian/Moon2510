@@ -2,6 +2,7 @@
 mod bots;
 mod config;
 mod invite;
+mod roster;
 
 use super::{
     ACTIVE, BACK, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Options, PANEL, PAPER, Result, START,
@@ -15,6 +16,7 @@ pub(in crate::display::browser) enum Input {
     Back,
     Start,
     Fetch,
+    SelectGuest(u8),
     Copy,
     Paste,
     Focus(usize),
@@ -206,6 +208,11 @@ impl Network {
                 return Some(input);
             }
         }
+        if let Some(roster) = self.fetched()
+            && let Some(&id) = roster.open.iter().find(|&&id| hit(roster.rect(id)))
+        {
+            return Some(Input::SelectGuest(id));
+        }
         if self.config.hosting && hit(super::NETWORK) {
             return Some(Input::Bots(bots::Edit::Open));
         }
@@ -251,6 +258,19 @@ impl Network {
     }
 
     pub(super) fn apply(&mut self, input: Input) {
+        if let Input::SelectGuest(id) = input {
+            // Recheck the current reply in case a refresh or manual edit
+            // invalidated a click on an earlier roster.
+            if self
+                .fetched()
+                .is_some_and(|roster| roster.open.contains(&id))
+            {
+                self.config.slot = id;
+                self.focus = GUEST;
+                self.caret = None;
+            }
+            return;
+        }
         if let Input::Focus(i) | Input::Clear(i) | Input::Change(i, _) = input {
             if i != self.focus || matches!(input, Input::Focus(_)) {
                 self.caret = None;
@@ -476,7 +496,7 @@ impl Network {
         } else if cfg.hosting {
             "Give each guest a different slot. Share your reachable IPv4 address and port."
         } else if cfg.roster.is_some() {
-            "Choose an open guest slot. F refreshes availability. Enter requests the slot."
+            "Click an open seat. Enter requests it. If taken, press Esc, then F to refresh."
         } else if cfg.can_fetch() && opts.load.is_some() {
             "Press F to verify the loaded save against the host and show open guest slots."
         } else if cfg.can_fetch() {
@@ -484,7 +504,11 @@ impl Network {
         } else {
             "Enter the host's IPv4 address and port. Choose a unique player slot."
         };
-        let info = "Play with trusted peers only. Match the terrain ID, settings and host slot.";
+        let info = if cfg.roster.is_some() {
+            "Play with trusted peers only. Seats can change after the last fetch."
+        } else {
+            "Play with trusted peers only. Match the terrain ID, settings and host slot."
+        };
         notes(c, [x, y], placement_advice, info, help, error);
         let label = if cfg.hosting {
             "ENTER  HOST MATCH"
@@ -501,6 +525,8 @@ impl Network {
             let [l, t, w, h] = super::NETWORK;
             let label = if cfg.hosting {
                 "B  EDIT BOTS"
+            } else if cfg.roster.is_some() {
+                "F  REFRESH SEATS"
             } else {
                 "F  Use host settings"
             };
@@ -735,6 +761,15 @@ mod tests {
         framed(&c, [40., 637., 254., 64.], 0);
         assert_eq!(waiting.click(&c, [320., 1320.]), Some(()));
         assert_eq!(waiting.click(&c, [600., 1320.]), None);
+        c.vertices.clear();
+        form.paste("192.0.2.1:2510")?;
+        form.config.adopt(16, 0, 1 << 2, (1 << 1) | (1 << 15), 100);
+        form.draw(&mut c, &opts, 7, 0, None, None);
+        let roster = form.fetched().unwrap();
+        framed(&c, roster.rect(1), 4);
+        framed(&c, roster.rect(15), 0);
+        assert_eq!(form.click(&c, [1900., 156.]), Some(Input::SelectGuest(15)));
+        assert_eq!(form.click(&c, [1900., 68.]), None);
         Ok(())
     }
 

@@ -1,14 +1,30 @@
 # Where Rust and C++ behave differently
 
-Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
+Reviewed 30 December 2026 against [C++ main at 22fd7c3b](https://github.com/Doridian/Moon2510/tree/22fd7c3b)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 153. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 153. The Rust branch includes this revision via merge `6407f9e3`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Order controls, roster and artwork at rules 153
+
+C++ uses [text commands](../src/selectedtext.cpp#L716) and dedicated
+[bar looks](../src/panels.cpp#L540). The Rust dock uses looks 27 and 28
+for the map and panel, plus text with keyboard shortcuts in a fixed
+grid. Purchase and construction hints account for planned costs and
+power changes. Final validation stays with the order handler. A short
+drag from the board cannot activate a bar control on release. The
+compass reserves a fixed square, including on inclined terrain.
+
+A guest can pick from the last fetched list of open seats. Admission
+still checks the host's current roster. Rust uses explicit refresh.
+[Main #272](https://github.com/Doridian/Moon2510/pull/272) added unit art,
+materials and review tools without changing C++ simulation or UI.
+Generated draft packs are separate from the default installation.
 
 ## Setup choices and invites at rules 153
 

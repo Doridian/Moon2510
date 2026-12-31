@@ -9,6 +9,7 @@ pub(super) use cursors::Kind;
 pub(super) use pointer::Pointer;
 mod dialogs;
 mod font;
+mod icons;
 mod leave;
 mod menu;
 
@@ -209,7 +210,7 @@ impl App {
             (164., 90., "PANEL", self.dock.panel, Action::Panel),
             (258., 78., "HOME", false, Action::Key(KeyCode::Home)),
         ] {
-            if button(c, [x, y, width, 28.], cursor, title, pressed) {
+            if icons::toggle(c, [x, y, width, 28.], cursor, title, pressed) {
                 hit = Some(action);
             }
         }
@@ -360,8 +361,7 @@ impl App {
             let flat = if perspective { facing::SIN } else { 1. };
             let angle = if perspective { self.camera.yaw } else { 0. };
             let (sin, cos) = angle.sin_cos();
-            let [x, y] = [c.w - 60., 56.];
-            let r = 42.;
+            let ([x, y], r) = c.compass_geometry();
             base.draw(c, [x - r, y - r * flat, 2. * r, 2. * r * flat]);
             let corners = [[-r, -r], [r, -r], [r, r], [-r, r]]
                 .map(|[dx, dy]| [x + cos * dx - sin * dy, y + flat * (sin * dx + cos * dy)]);
@@ -451,6 +451,22 @@ impl App {
 }
 
 impl Canvas {
+    fn compass_geometry(&self) -> ([f32; 2], f32) {
+        ([self.w - 60., 56.], 42.)
+    }
+
+    // The needle rotates within this square. Keep a stable input boundary
+    // as the camera tilts and only reserve it while the art is visible.
+    pub(super) fn over_compass(&self, point: [f32; 2]) -> bool {
+        let ([x, y], r) = self.compass_geometry();
+        self.dock.is_some()
+            && self
+                .interface
+                .as_ref()
+                .is_some_and(|ui| ui.compass.len() >= 2)
+            && inside([x - r, y - r, 2. * r, 2. * r], point)
+    }
+
     pub(super) fn attach_interface(&mut self, ui: &Arc<Interface>) {
         self.interface = Some(ui.clone());
         self.placements.interface = Some(ui.sheet.clone());

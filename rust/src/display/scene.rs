@@ -997,6 +997,7 @@ impl View {
         (0. ..c.w).contains(&x)
             && (c.board_top()..c.board_bottom()).contains(&y)
             && !self.over_minimap([x, y])
+            && !c.over_compass([x, y])
     }
 
     // Use the actual projected footprint for both the mesh and its

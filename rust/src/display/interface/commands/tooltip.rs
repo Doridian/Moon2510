@@ -34,7 +34,10 @@ pub(super) fn draw(app: &App, c: &mut Canvas, state: &Match, area: [f32; 4], cur
     for (i, (line, ink)) in [
         (choice.label.as_ref(), GOLD),
         (action.as_str(), TEXT),
-        (hint.as_str(), TEXT),
+        (
+            hint.as_str(),
+            if choice.blocked.is_some() { GOLD } else { TEXT },
+        ),
     ]
     .into_iter()
     .enumerate()
@@ -48,7 +51,13 @@ pub(super) fn draw(app: &App, c: &mut Canvas, state: &Match, area: [f32; 4], cur
     }
 }
 
-fn explain(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
+pub(super) fn explain(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
+    let [action, hint] = describe(app, state, choice)?;
+    let hint = choice.blocked.as_deref().map_or(hint, str::to_owned);
+    Some([action, hint])
+}
+
+fn describe(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
     use KeyCode::*;
     let world = app.visible_world(state);
     let owned = || {
@@ -64,14 +73,11 @@ fn explain(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
         }
         let cost = world.construction_cost(kind)?;
         let ticks = world.construction_ticks(kind)?;
-        let balance = app.available(world, state.player);
         let action = format!(
             "{}   {cost} credits   {ticks} ticks",
             scene::building_name(kind)
         );
-        let hint = if balance < cost {
-            format!("Need {} more credits to build.", cost - balance)
-        } else if kind == Building::PowerPlant {
+        let hint = if kind == Building::PowerPlant {
             let grid = world.builder_power(state.player)?;
             format!(
                 "Right-click to place. Output {}   Range {} tiles",
@@ -135,14 +141,10 @@ fn explain(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
             let available = app.available(world, state.player);
             lines(
                 format!("Send {amount} credits to teammate P{}.", gift.to.0),
-                if amount == 0 {
-                    "No credits available to send.".into()
-                } else {
-                    format!(
-                        "You will have {} credits left.",
-                        available.saturating_sub(amount)
-                    )
-                },
+                format!(
+                    "You will have {} credits left.",
+                    available.saturating_sub(amount)
+                ),
             )
         }
         KeyT => {
@@ -171,7 +173,6 @@ fn explain(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
             )
         }
         KeyD => {
-            let switch = app.factory_switch(world, owned()?)?;
             let alternate = !world.factory_choice(state.player)?;
             let (_, ticks) = world.factory_choice_terms(alternate)?;
             lines(
@@ -179,9 +180,7 @@ fn explain(app: &App, state: &Match, choice: &Choice) -> Option<Lines> {
                     "{}   {ticks} ticks per vehicle",
                     app.product_label(alternate)
                 ),
-                switch
-                    .blocked
-                    .unwrap_or("Change future production. Existing units keep their design."),
+                "Change future production. Existing units keep their design.",
             )
         }
         KeyX if owned()?.is_builder() => {
@@ -229,22 +228,14 @@ fn producer(
     let id = site.id();
     let queued = site.production().map_or(0, |(n, _)| usize::from(n));
     let plan = app.queue_preview(id, queued);
-    let repeat = plan.repeat.unwrap_or_else(|| world.repeat_production(id));
-    let selling = app.sale_control(state).is_some_and(|sale| sale.running());
     if choice.key == KeyY {
         return Some(lines(
-            if selling {
+            if choice.pressed {
                 "Cancel the sale and keep this building."
             } else {
                 "Sell this building for half its construction cost."
             },
-            if plan.total != 0 {
-                "X cancels one paid order. Clear the queue first."
-            } else if repeat {
-                "Turn off repeat production with V first."
-            } else {
-                "Payment arrives only when the sale completes."
-            },
+            "Payment arrives only when the sale completes.",
         ));
     }
     let making_courier = App::courier_after(world, id, &app.inputs);
@@ -254,6 +245,9 @@ fn producer(
         (world.vehicle_cost(id), world.vehicle_ticks(id))
     };
     if choice.key == KeyX {
+        if plan.total == 0 {
+            return Some(lines("Cancel the last paid order for a full refund.", ""));
+        }
         let action = format!("Cancel the last order. Refund {cost} credits.");
         return Some(lines(
             action,
@@ -267,14 +261,12 @@ fn producer(
     let paused = app.planned_production_pause(world, state.player);
     if choice.key == KeyV {
         return Some(lines(
-            if repeat {
+            if choice.pressed {
                 "Stop automatic purchases. Keep paid orders.".into()
             } else {
                 format!("Buy for {cost} credits whenever this queue is empty.")
             },
-            if selling {
-                "Cancel the sale with Y first."
-            } else if paused {
+            if paused {
                 "Production is paused. U resumes all queues."
             } else {
                 "Repeat waits for power and enough credits."
@@ -291,33 +283,7 @@ fn producer(
         "{ticks} ticks   Queue {}/{limit}   {balance} credits available",
         plan.total
     );
-    let advice = if selling {
-        "Cancel the sale with Y first."
-    } else if app
-        .inputs
-        .iter()
-        .any(|cmd| matches!(cmd, super::Command::FactoryDesign { .. }))
-        && site.is_factory()
-    {
-        "Confirm the design change before ordering."
-    } else if making_courier {
-        "Courier in production. X cancels the order."
-    } else if choice.key == KeyC && repeat {
-        "Turn off repeat with V before ordering a courier."
-    } else if choice.key == KeyC && plan.total != 0 {
-        "A courier requires an empty queue."
-    } else if plan.total >= limit {
-        "Queue full. X cancels the last order."
-    } else if balance < cost {
-        return Some(lines(
-            stats,
-            format!("Need {} more credits.", cost - balance),
-        ));
-    } else if (app.pending_power(id).is_some() || !world.powered(id))
-        && let Some(power) = app.power_switch(state)
-    {
-        power.status
-    } else if paused {
+    let advice = if paused {
         "Production paused. U resumes all queues."
     } else if choice.key == KeyC {
         "After launch, right-click your supply center to load."
@@ -430,7 +396,7 @@ mod tests {
         assert!(tip(&app, KeyX).unwrap()[0].contains(&format!("Refund {price}")));
         assert!(tip(&app, KeyY).unwrap()[1].contains("Clear the queue"));
         app.key(KeyX)?;
-        assert!(tip(&app, KeyX).is_none());
+        assert!(tip(&app, KeyX).unwrap()[1].contains("No paid orders"));
         assert_eq!(before, app.state.as_ref().unwrap().game.save());
         app.state.as_mut().unwrap().player = Player(1);
         for key in [KeyB, KeyX, KeyO, KeyY] {
