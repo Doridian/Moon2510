@@ -16,6 +16,9 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [x] **Read installed artwork.** Main and setup backgrounds use checked
   [tiles](src/display/interface/backdrop.rs) from the local installation.
   Buttons, frames and compass graphics use the installed schemes.
+- [ ] **Check fullscreen with a dialog open.** Use F11 in Save As after
+  typing a name, on a highlighted Options row and at leave confirmation.
+  Verify focus and the pending orders after returning to windowed mode.
 - [ ] **Check individual page details.** Match [page selection](../src/panels.cpp#L263)
   during transitions between local, network and waiting-room views, then
   verify the native window round trip on Windows. The hidden-window

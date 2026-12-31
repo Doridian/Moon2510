@@ -2015,20 +2015,28 @@ impl ApplicationHandler for App {
         if !self.accept_pointer(&event, size) {
             return;
         }
+        // Fullscreen belongs to the window. Save As, Options and the
+        // leave prompt must keep their state when the surface resizes.
+        let shortcut = match &event {
+            WindowEvent::KeyboardInput {
+                event,
+                is_synthetic,
+                ..
+            } => shortcut_key(event.physical_key, event.state, event.repeat, *is_synthetic),
+            _ => None,
+        };
+        if shortcut == Some(KeyCode::F11) {
+            toggle_fullscreen(&window);
+            return;
+        }
         if self.options_event(&event, size) || self.save_event(&event, size) {
             window.request_redraw();
             return;
         }
         if self.dock.leave == interface::Leave::Confirm {
             match &event {
-                WindowEvent::KeyboardInput {
-                    event,
-                    is_synthetic,
-                    ..
-                } => {
-                    if let Some(key) =
-                        shortcut_key(event.physical_key, event.state, event.repeat, *is_synthetic)
-                    {
+                WindowEvent::KeyboardInput { .. } => {
+                    if let Some(key) = shortcut {
                         self.leave_key(key);
                         window.request_redraw();
                     }
@@ -2085,20 +2093,10 @@ impl ApplicationHandler for App {
                 }
                 return;
             }
-            WindowEvent::KeyboardInput {
-                event,
-                is_synthetic,
-                ..
-            } => {
-                let Some(key) =
-                    shortcut_key(event.physical_key, event.state, event.repeat, is_synthetic)
-                else {
+            WindowEvent::KeyboardInput { .. } => {
+                let Some(key) = shortcut else {
                     return;
                 };
-                if key == KeyCode::F11 {
-                    toggle_fullscreen(&window);
-                    return;
-                }
                 if let Some(rescue) = &mut self.rescue {
                     match key {
                         KeyCode::Escape if self.dock.leave != interface::Leave::Disabled => {

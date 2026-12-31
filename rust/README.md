@@ -2574,8 +2574,9 @@ builder dies give no construction refund.
 ## Reading the tactical view
 
 Press **F11** to toggle borderless fullscreen on the current display.
-This works in the picker, during play and in replays. The window keeps
-its fullscreen setting when a match starts.
+This works in the picker, during play and in replays, including while
+Save As, Options or the leave prompt is open. The window keeps its
+fullscreen setting when a match starts.
 
 Press **F10** to compare the installed models with tactical symbols
 without changing the camera or selection. Press it again to use models

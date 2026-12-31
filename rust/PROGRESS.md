@@ -101,6 +101,13 @@ work, independent of the percentage of tests passing.
    map, camera and selection in each client. Keep visuals local and
    preserve the same simulation outputs with graphics disabled.
 
+### Fullscreen input at rules 153
+
+The match window handles a fresh physical F11 press before Save As,
+Options or leave confirmation can consume it. The resize goes through
+the existing surface and pointer reset code. Verify this with a real
+window on each native desktop. See [UI.md](UI.md).
+
 ### Replay frame checks after elimination at rules 153
 
 The existing Arena check assumed every 3D frame contains at least
