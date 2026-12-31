@@ -161,6 +161,7 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
             assert_eq!(guns().count(), 10);
             assert!(guns().all(|u| !game.world().powered(u.id())));
         } else {
+            assert_eq!(occupied.len(), 870);
             assert_eq!(grid_counts, BTreeMap::from([(0, 125), (1, 116), (3, 59)]));
             // Nine ED/UCS factories join the same networks as the 293
             // powered grid sites. The four LC factories use solar power.

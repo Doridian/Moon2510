@@ -22,6 +22,76 @@ fn expected(params: &Parameters, player: Player) -> io::Result<GroundDesign<'_>>
 
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_factory_rotations_preserve_their_occupied_tiles() -> io::Result<()> {
+    use crate::mission::tests::fixture_with_body;
+    let params = installed("Update21.wd")?.parameters()?;
+    let land = Land::flat(32, 64).unwrap();
+    for (key, cells) in [("UCSBFA", 5), ("EDBFA", 4), ("LCBBF", 9)] {
+        let objects = [0, 64, 128, 192].map(|facing| {
+            let y = 10 + (facing / 64) * 10;
+            let owner = if facing < 128 { 2 } else { 15 };
+            format!("12,{y},0,{facing},{owner},100,0,0,-1 {key}")
+        });
+        let bytes = fixture_with_body(false, &[], &objects.each_ref().map(String::as_bytes));
+        let mission = Mission::from_member(&bytes, 0, "Maps\\factory.mis")?;
+        let load = || Deployment::read(land.clone(), &mission, &params, 12);
+        let game = load()?.start(2)?;
+        let saved = game.save();
+        let restored = Session::restore(land.clone(), &saved)?;
+        assert_eq!(restored.save(), saved);
+        let (roster, bearings) = load()?.matching_placements(&restored)?;
+        assert_eq!(roster.len(), 4);
+        for ((id, _, _), facing) in roster.into_iter().zip([0, 64, 128, 192]) {
+            let w = restored.world();
+            let u = w.unit(id).unwrap();
+            assert_eq!(bearings[&id], facing);
+            assert_eq!(
+                u.footprint(),
+                crate::parameters::placed_factory_shape(key, facing)?
+            );
+            assert_eq!(u.tiles().count(), cells);
+            assert!(u.tiles().all(|p| w.unit_at(p).unwrap().id() == id));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_factory_collision_does_not_choose_the_owners_product() -> io::Result<()> {
+    use crate::mission::tests::fixture_with_body;
+    let params = installed("Update21.wd")?.parameters()?;
+    let objects = fixture_with_body(
+        false,
+        &[],
+        &[
+            b"10,10,0,0,2,100,0,0,-1 EDBST", // tower loses to the LC footprint
+            b"12,11,0,0,2,100,0,0,-1 EDUBU1",
+            b"10,10,0,64,15,100,0,0,-1 UCSBFA", // fifth tile overlaps the builder
+            b"10,8,0,64,15,100,0,0,-1 LCBBF",
+            b"15,10,0,64,15,100,0,0,-1 EDBFA", // uses the earlier LC product
+            b"18,18,0,64,2,100,0,0,-1 EDBFA",
+        ],
+    );
+    let mission = Mission::from_member(&objects, 0, "Maps\\factory.mis")?;
+    let land = Land::flat(32, 64).unwrap();
+    let load = || Deployment::read(land.clone(), &mission, &params, 12);
+    let game = load()?.start(2)?;
+    let restored = Session::restore(land.clone(), &game.save())?;
+    let roster = load()?.matching_roster(&restored)?;
+    let hulls: Vec<_> = roster.iter().map(|(_, _, a)| a.hull.as_str()).collect();
+    assert_eq!(hulls, ["EDUBU1", "LCBBF", "EDBFA", "EDBFA"]);
+    let w = restored.world();
+    assert_eq!(w.placed_faction(Player(1)), Some(3));
+    assert_eq!(w.unit_at(Pos { x: 10, y: 10 }).unwrap().id(), roster[1].0);
+    assert_eq!(w.unit(roster[2].0).unwrap().footprint(), Footprint::SINGLE);
+    assert_eq!(w.placed_factory_demand(roster[2].0), Some(100));
+    assert_eq!(w.unit(roster[3].0).unwrap().tiles().count(), 4);
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
 fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
     let (mission, land) = installed("Levels.wd")?.mission("aegeansea")?;
     for (name, lc_terms) in [("Parameters.wd", (300, 400)), ("Update21.wd", (400, 500))] {

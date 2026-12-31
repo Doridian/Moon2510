@@ -96,7 +96,7 @@ fn structure_shapes<'a>(
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SpawnKind {
     Vehicle,
-    Factory,
+    Factory(Footprint),
     Tower,
     Lc(LcSite),
     Grid(GridSite),
@@ -104,10 +104,11 @@ enum SpawnKind {
 
 impl SpawnKind {
     fn tutorial(self) -> bool {
-        matches!(self, Self::Vehicle | Self::Factory)
+        matches!(self, Self::Vehicle | Self::Factory(_))
     }
 }
 
+#[derive(Clone)]
 struct Spawn {
     owner: u8,
     at: Pos,
@@ -166,8 +167,22 @@ pub struct Deployment {
     world: World,
     slots: Vec<u8>,
     spawns: Vec<Spawn>,
+    tutorial_spawns: Option<Vec<Spawn>>,
     products: BTreeMap<u8, io::Result<Option<PlacedProduct>>>,
     slot_one_start: Option<Pos>,
+}
+
+fn reserve_site(world: &World, used: &mut BTreeSet<Pos>, at: Pos, shape: Footprint) -> bool {
+    let land = world.land();
+    if !shape.fits(at, land.width(), land.height(), land.border())
+        || shape
+            .tiles(at)
+            .any(|p| used.contains(&p) || !world.standable(p) || land.bridge(p.x, p.y).is_some())
+    {
+        return false;
+    }
+    used.extend(shape.tiles(at));
+    true
 }
 
 impl Deployment {
@@ -189,6 +204,9 @@ impl Deployment {
             World::new(land, seed)
         };
         let mut spawns = Vec::new();
+        let mut tutorial_spawns = None;
+        let mut products = BTreeMap::new();
+        let public = campaign.is_none() && !mission.is_hidden();
         let mut aircraft = Vec::new();
         let mut structures = Vec::new();
         let mut used = BTreeSet::new();
@@ -207,7 +225,7 @@ impl Deployment {
             let rotor = params.aircraft_rotor(&object.entry);
             let factory = match kind {
                 PlacementKind::Building if params.is_factory(&object.entry) => true,
-                PlacementKind::Building if campaign.is_none() && !mission.is_hidden() => {
+                PlacementKind::Building if public => {
                     structures.push(object);
                     continue;
                 }
@@ -226,7 +244,7 @@ impl Deployment {
             };
             // A generic vehicle may start in water if its actual hull can
             // traverse that depth. Keep scripted ground deployments dry.
-            if used.contains(&at)
+            if tutorial_spawns.is_none() && used.contains(&at)
                 || (factory || campaign.is_some() || rotor.is_some()) && !world.standable(at)
                 || factory && world.land().bridge(at.x, at.y).is_some()
             {
@@ -249,12 +267,12 @@ impl Deployment {
             } else {
                 (AirWeapon::None, 1)
             };
-            let spawn = Spawn {
+            let mut spawn = Spawn {
                 owner: object.player,
                 at,
                 facing: object.facing,
                 kind: if factory {
-                    SpawnKind::Factory
+                    SpawnKind::Factory(Footprint::SINGLE)
                 } else {
                     SpawnKind::Vehicle
                 },
@@ -277,15 +295,53 @@ impl Deployment {
             };
             if rotor.is_some() {
                 aircraft.push(spawn);
-            } else {
-                used.insert(at);
-                owners.insert(object.player);
-                spawns.push(spawn);
+                continue;
             }
+            // Only the first accepted factory sets a slot's product. Later
+            // factories of a different faction still use that product and
+            // keep their legacy single tile, as do synthetic catalogs.
+            let mut first = None;
+            let mut shape = Footprint::SINGLE;
+            if factory && public {
+                let product = products
+                    .get(&spawn.owner)
+                    .unwrap_or_else(|| first.insert(params.placed_product(&object.entry)));
+                if let Ok(Some(product)) = product {
+                    let candidate =
+                        crate::parameters::placed_factory_shape(&object.entry, object.facing)?;
+                    if crate::parameters::valid_factory_shape(product.side, candidate) {
+                        shape = candidate;
+                    }
+                }
+            }
+            // A tutorial may be selected after reading a public mission.
+            // Preserve its original candidates before any wide reservation.
+            if shape != Footprint::SINGLE && tutorial_spawns.is_none() {
+                tutorial_spawns = Some(spawns.clone());
+            }
+            if let Some(original) = &mut tutorial_spawns {
+                original.push(spawn.clone());
+            }
+            if shape != Footprint::SINGLE {
+                if !reserve_site(&world, &mut used, at, shape) {
+                    continue;
+                }
+                spawn.kind = SpawnKind::Factory(shape);
+            } else if !used.insert(at) {
+                continue;
+            }
+            if let Some(product) = first {
+                products.insert(spawn.owner, product);
+            }
+            owners.insert(object.player);
+            spawns.push(spawn);
         }
         // Aircraft start landed. Give existing ground placements priority
         // even if a plane comes first in the file.
         for plane in aircraft {
+            if let Some(original) = &mut tutorial_spawns {
+                original.push(plane.clone());
+            }
             if used.insert(plane.at) {
                 owners.insert(plane.owner);
                 spawns.push(plane);
@@ -294,18 +350,7 @@ impl Deployment {
         // Preserve the vehicle, factory and ED/UCS tower ID ranges and the
         // original player compaction. LC sites take precedence over the
         // additional ED and UCS grid sites. Each group keeps file order.
-        spawns.sort_by_key(|s| s.kind == SpawnKind::Factory);
-        let mut products = BTreeMap::new();
-        if campaign.is_none() && !mission.is_hidden() {
-            // The first accepted factory fixes the owner's product, even
-            // after that factory is destroyed. Only selected slots need
-            // their result below, and tutorials discard this table.
-            for factory in spawns.iter().filter(|s| s.kind == SpawnKind::Factory) {
-                products
-                    .entry(factory.owner)
-                    .or_insert_with(|| params.placed_product(&factory.design.hull));
-            }
-        }
+        spawns.sort_by_key(|s| matches!(s.kind, SpawnKind::Factory(_)));
         let mut sites = Vec::new();
         let mut grids = Vec::new();
         for object in structures {
@@ -338,18 +383,7 @@ impl Deployment {
                 [Some(gun.into()), None, None, None],
             )?);
         }
-        let land = world.land();
-        let mut reserve = |at, shape: Footprint| {
-            if !shape.fits(at, land.width(), land.height(), land.border())
-                || shape.tiles(at).any(|p| {
-                    used.contains(&p) || !world.standable(p) || land.bridge(p.x, p.y).is_some()
-                })
-            {
-                return false;
-            }
-            used.extend(shape.tiles(at));
-            true
-        };
+        let mut reserve = |at, shape| reserve_site(&world, &mut used, at, shape);
         // Reserve whole defenses first, including unpowered ones. A
         // factory can be its owner's only consumer of a particular grid.
         let mut defenders = BTreeSet::new();
@@ -426,6 +460,7 @@ impl Deployment {
             world,
             slots: owners.into_iter().collect(),
             spawns,
+            tutorial_spawns,
             products,
             slot_one_start: mission
                 .starts()
@@ -442,8 +477,24 @@ impl Deployment {
         self.spawns.len()
     }
 
+    fn select_tutorial(&mut self) {
+        if let Some(mut spawns) = self.tutorial_spawns.take() {
+            let mut used = BTreeSet::new();
+            spawns.retain(|s| used.insert(s.at));
+            spawns.sort_by_key(|s| matches!(s.kind, SpawnKind::Factory(_)));
+            self.slots = spawns
+                .iter()
+                .map(|s| s.owner)
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            self.spawns = spawns;
+        }
+    }
+
     // The ED construction tutorial uses only ground vehicles.
     fn ground_scenario(&mut self) {
+        self.select_tutorial();
         self.spawns.retain_mut(|spawn| {
             spawn.air = AirWeapon::None;
             spawn.rotor.is_none() && spawn.kind.tutorial()
@@ -523,6 +574,7 @@ impl Deployment {
         tunnels: bool,
     ) -> io::Result<(Session, Roster)> {
         let mut deployment = Self::read(land, mission, params, seed)?;
+        deployment.select_tutorial();
         if deployment.slot_one_start.is_none() || !deployment.slots.contains(&3) {
             return Err(invalid("expected UCS mission 1 human and opponent slots"));
         }
@@ -672,6 +724,7 @@ impl Deployment {
     // These tutorials reuse generic placement selection before attaching
     // their scripts. Keep skirmish repair and linked guns out of their opening state.
     fn deploy_tutorial(mut self) -> io::Result<(World, Roster)> {
+        self.select_tutorial();
         self.products.clear();
         self.spawns.retain(|s| s.kind.tutorial());
         for spawn in &mut self.spawns {
@@ -706,8 +759,11 @@ impl Deployment {
             let player = Player(slot as u8);
             let setup = |e: crate::world::Error| invalid(e.to_string());
             let id = match spawn.kind {
-                SpawnKind::Factory => {
-                    let id = self.world.spawn_factory(player, spawn.at).map_err(setup)?;
+                SpawnKind::Factory(shape) => {
+                    let id = self
+                        .world
+                        .spawn_placed_factory(player, spawn.at, shape)
+                        .map_err(setup)?;
                     self.world
                         .set_initial_profile(id, spawn.combat, spawn.hp)
                         .map_err(setup)?;
@@ -810,16 +866,71 @@ mod tests {
     use super::*;
     use crate::{mission::tests::fixture_with_body, parameters::tests::fixture};
 
+    fn rename(bytes: &mut Vec<u8>, old: &[u8], new: &[u8]) {
+        let at = bytes.windows(old.len()).position(|s| s == old).unwrap();
+        bytes[at - 4..at].copy_from_slice(&(new.len() as u32).to_le_bytes());
+        bytes.splice(at..at + old.len(), new.iter().copied());
+    }
+
+    #[test]
+    fn placed_factory_reservations_are_atomic_and_exclude_tutorials() -> io::Result<()> {
+        let mut bytes = crate::parameters::tests::ed_table_with_demand(false, 50);
+        rename(&mut bytes, b"factory", b"EDBFA");
+        let objects = fixture_with_body(
+            false,
+            &[],
+            &[
+                b"6,6,0,0,2,100,0,0,-1 builder",
+                b"5,5,0,64,15,100,0,0,-1 EDBFA", // last tile overlaps the builder
+                b"5,4,0,64,15,100,0,0,-1 EDBFA", // takes the rejected anchor
+                b"6,4,0,0,2,100,0,0,-1 builder", // inside the accepted footprint
+                b"31,8,0,64,2,100,0,0,-1 EDBFA", // extends beyond the map
+                b"31,8,0,0,2,100,0,0,-1 builder", // same anchor remains free
+            ],
+        );
+        let read = |bytes: &[u8], name, slots| {
+            Deployment::read_for(
+                Land::flat(32, 64).unwrap(),
+                &Mission::from_member(&objects, 0, name)?,
+                &Parameters::parse(bytes)?,
+                1,
+                slots,
+            )
+        };
+        let public = "Maps\\public.mis";
+        let single = |w: &World| w.units().all(|u| u.footprint() == Footprint::SINGLE);
+        // A matching factory name alone is insufficient without a profile.
+        assert!(single(&read(&bytes, public, None)?.into_world(2)?));
+        rename(&mut bytes, b"hull", b"EDUST1");
+        rename(&mut bytes, b"gun", b"EDWCA1");
+        let load = || read(&bytes, public, None);
+        let w = load()?.into_world(2)?;
+        assert_eq!(w.units().count(), 3);
+        assert_eq!(w.placed_faction(Player(0)), None);
+        assert_eq!(w.placed_faction(Player(1)), Some(2));
+        let factory = w.unit_at(Pos { x: 5, y: 5 }).unwrap();
+        assert_eq!(factory.pos(), Pos { x: 5, y: 4 });
+        assert_eq!(factory.tiles().count(), 4);
+        assert!(factory.occupies(Pos { x: 6, y: 4 }));
+        assert!(!w.unit_at(Pos { x: 31, y: 8 }).unwrap().is_factory());
+        let (tutorial, roster) = load()?.deploy_tutorial()?;
+        assert_eq!(roster.len(), 5);
+        assert!(single(&tutorial));
+        assert!(tutorial.unit_at(Pos { x: 31, y: 8 }).unwrap().is_factory());
+        assert!(single(
+            &read(&bytes, "Maps\\!hidden.mis", None)?.into_world(2)?
+        ));
+        assert!(single(
+            &read(&bytes, public, Some(&[2, 15]))?.into_world(2)?
+        ));
+        Ok(())
+    }
+
     #[test]
     fn placed_factories_share_the_first_accepted_design_and_reject_partial_catalogs()
     -> io::Result<()> {
         // Substitute the opening ED keys in the small builder catalog.
         let mut bytes = crate::parameters::tests::ed_table_with_demand(false, 50);
-        let rename = |bytes: &mut Vec<u8>, old: &[u8], new: &[u8]| {
-            let at = bytes.windows(old.len()).position(|s| s == old).unwrap();
-            bytes[at - 4..at].copy_from_slice(&(new.len() as u32).to_le_bytes());
-            bytes.splice(at..at + old.len(), new.iter().copied());
-        };
         let fixture = fixture_with_body(
             false,
             &[],

@@ -12,11 +12,11 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
     let data = Archive::open(&folder)?;
     let (mission, land) = data.mission("aegeansea")?;
     let params = data.parameters()?;
-    for (leg, tick, expected, lost) in [
-        (0, 390, [0, 0, 0, 0], [0; 4]),
-        (1, 690, [0, 0, 2, 0], [0; 4]),
-        // Both LC vehicles launched under host 3. One falls under host 2.
-        (2, 1210, [1, 1, 1, 1], [0, 0, 1, 0]),
+    for (leg, tick, expected) in [
+        (0, 390, [0, 0, 0, 0]),
+        (1, 690, [0, 0, 2, 0]),
+        // Both LC vehicles launch outside their bays under host 3 and survive host 2.
+        (2, 1210, [1, 1, 2, 1]),
     ] {
         let bytes = fs::read(folder.join(format!("{leg}-0.save")))?;
         let game = Session::restore(land.clone(), &bytes)?;
@@ -38,6 +38,11 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
                     world.placed_factory_demand(unit.id()),
                     Some(if slot == 2 { 100 } else { 50 })
                 );
+                assert_eq!(unit.tiles().count(), [5, 4, 9, 5][slot]);
+                assert!(
+                    unit.tiles()
+                        .all(|p| world.unit_at(p).is_some_and(|u| u.id() == unit.id()))
+                );
                 factories[slot] += 1;
                 orders[slot] += u32::from(count);
             }
@@ -49,12 +54,9 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
         }
         assert_eq!(factories, [3, 3, 4, 3], "tick {tick}");
         assert_eq!(survivors, expected, "tick {tick}");
-        assert_eq!(
-            world.last_issued(),
-            first + survivors.iter().chain(&lost).sum::<u32>()
-        );
+        assert_eq!(world.last_issued(), first + survivors.iter().sum::<u32>());
         for (slot, paid) in [1, 1, 2, 1].into_iter().enumerate() {
-            assert_eq!(orders[slot] + survivors[slot] + lost[slot], paid);
+            assert_eq!(orders[slot] + survivors[slot], paid);
             assert!(world.placed_design(Player(slot as u8)).is_some());
         }
     }

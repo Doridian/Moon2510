@@ -2,13 +2,28 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 142. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 143. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Placed factory footprints at rules 143
+
+The 13 factories on Aegean Sea used to block just one tile. A vehicle
+could launch inside the visible building. The [factory masks](src/parameters/production.rs)
+now follow the occupied cells of each rotated mesh, including the
+asymmetric extension on the UCS model. The simulation needs no graphics
+archive. Saves keep one mask per surviving factory, validated against
+the owner's faction and checked against the map on rejoining.
+
+Rust still searches the perimeter in a fixed order instead of animating
+a designated door. This changes launch positions and can affect survival.
+Synthetic factories, tutorial deployments and a later factory of another
+faction sharing an owner's first design retain the single-tile fallback.
+No mixed-faction factory owner appeared in either Aegean revision.
 
 ## Placed factory power at rules 142
 

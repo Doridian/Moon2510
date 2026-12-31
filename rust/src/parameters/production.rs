@@ -2,12 +2,40 @@
 //! selection uses the research report for the same catalog. The complete
 //! product is frozen at launch. Saved entry IDs alone do not imply grants.
 use super::{
-    AIR, DesignKind, GROUND, Object, Parameters, Product, Stats, VEHICLE, WEAPON, Weapon, invalid,
-    io,
+    AIR, DesignKind, Footprint, GROUND, Object, Parameters, Product, Stats, UCS_FACTORY, VEHICLE,
+    WEAPON, Weapon, invalid, io,
 };
 use crate::research::Queue;
 use crate::world::{FactoryProfile, PlacedProduct};
 use std::collections::{BTreeMap, BTreeSet};
+
+// Keep the rotated collision masks independent of local artwork. Each entry
+// identifies the factory by its PAR key at placement and faction on restore.
+const FACTORIES: [(&str, u8, [u32; 4]); 3] = [
+    (
+        UCS_FACTORY,
+        1,
+        [0x3000_04cc, 0xce00, 0xc000_3320, 0xf000_0073],
+    ),
+    ("EDBFA", 2, [0x3000_00cc, 0xcc00, 0xc000_3300, 0xf000_0033]),
+    ("LCBBF", 3, [0x3000_0eee, 0xeee0, 0xc000_7770, 0xf000_0777]),
+];
+
+pub(crate) fn placed_factory_shape(key: &str, facing: u8) -> io::Result<Footprint> {
+    let Some((_, _, masks)) = FACTORIES
+        .iter()
+        .find(|(name, _, _)| key.eq_ignore_ascii_case(name))
+    else {
+        return Ok(Footprint::SINGLE);
+    };
+    Footprint::decode(masks[usize::from(facing >> 6)])
+}
+
+pub(crate) fn valid_factory_shape(side: u8, shape: Footprint) -> bool {
+    FACTORIES.iter().any(|&(_, faction, masks)| {
+        side == faction && (shape == Footprint::SINGLE || masks.contains(&shape.raw()))
+    })
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct GroundDesign<'a> {

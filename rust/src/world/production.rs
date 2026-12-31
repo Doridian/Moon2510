@@ -228,6 +228,23 @@ impl World {
     }
 
     pub fn spawn_factory(&mut self, player: Player, at: Pos) -> Result<UnitId, Error> {
+        self.spawn_placed_factory(player, at, super::Footprint::SINGLE)
+    }
+
+    pub(crate) fn spawn_placed_factory(
+        &mut self,
+        player: Player,
+        at: Pos,
+        shape: super::Footprint,
+    ) -> Result<UnitId, Error> {
+        if shape != super::Footprint::SINGLE
+            && (self.tick != 0
+                || !self.generic_skirmish()
+                || self.script_placement
+                || self.tunnels_enabled())
+        {
+            return Err(Error::InvalidProfile);
+        }
         if self.tutorial_ed2()
             || self.tutorial_ed1()
             || self.lc()
@@ -248,11 +265,7 @@ impl World {
         let id = self.place(
             player,
             at,
-            Role::Producer(
-                Building::Factory,
-                Production::default(),
-                super::Footprint::SINGLE,
-            ),
+            Role::Producer(Building::Factory, Production::default(), shape),
         )?;
         self.refresh_vision();
         Ok(id)

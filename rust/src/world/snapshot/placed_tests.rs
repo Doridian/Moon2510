@@ -228,3 +228,27 @@ fn an_eliminated_nonproducer_cannot_hide_another_slots_spending() {
     forged.credits[usize::from(RED.0)] -= 137;
     reject(&w, &forged.snapshot());
 }
+
+#[test]
+fn factory_masks_must_fit_the_owner_and_match_the_opening_rotation() {
+    let (world, red, _, _) = opening();
+    let shaped = |hull, angle| {
+        let mut game = world.clone();
+        let Role::Producer(_, _, footprint) = &mut game.units.get_mut(&red).unwrap().role else {
+            unreachable!()
+        };
+        *footprint = crate::parameters::placed_factory_shape(hull, angle).unwrap();
+        game.refresh_vision();
+        game
+    };
+    let original = shaped("UCSBFA", 64);
+    let copy = resume(&original);
+    assert!(copy.matches_skirmish_placements(&original));
+    assert!(!copy.matches_skirmish_placements(&world));
+    let rotated = resume(&shaped("UCSBFA", 192));
+    assert!(!rotated.matches_skirmish_placements(&original));
+    for other in ["EDBFA", "LCBBF"] {
+        let bad = shaped(other, 64);
+        reject(&bad, &bad.snapshot());
+    }
+}

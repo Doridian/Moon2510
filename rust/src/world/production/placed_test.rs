@@ -1,3 +1,4 @@
+use crate::parameters::placed_factory_shape;
 use crate::world::*;
 use std::collections::BTreeMap;
 
@@ -43,6 +44,26 @@ fn product(owner: Player) -> PlacedProduct {
     }
 }
 
+fn corner_factories(w: &mut World) -> (UnitId, UnitId) {
+    // Both anchors lie in the southeast corner. The first exit is north
+    // of the northwest tile, outside the anchor's immediate neighbors.
+    let red = w
+        .spawn_placed_factory(
+            ED,
+            Pos { x: 3, y: 4 },
+            placed_factory_shape("EDBFA", 192).unwrap(),
+        )
+        .unwrap();
+    let blue = w
+        .spawn_placed_factory(
+            LC,
+            Pos { x: 12, y: 4 },
+            placed_factory_shape("LCBBF", 192).unwrap(),
+        )
+        .unwrap();
+    (red, blue)
+}
+
 fn install(w: &mut World) {
     let plant = GridSite {
         kind: GridKind::EdPlant,
@@ -75,7 +96,7 @@ fn install(w: &mut World) {
         .unwrap();
     w.set_placed_products(BTreeMap::from([(ED.0, product(ED)), (LC.0, product(LC))]))
         .unwrap();
-    for u in w.units() {
+    for u in w.units().filter(|u| u.building().is_some()) {
         assert_eq!(w.can_switch_power(u.id()), u.is_factory());
         assert!(w.powered(u.id()));
     }
@@ -271,12 +292,33 @@ fn sunlight_interrupts_a_paid_queue_without_changing_the_owner_switch() {
 }
 
 #[test]
+fn an_occupied_factory_corner_can_be_hit_beyond_anchor_range() {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    let (_, target) = corner_factories(&mut w);
+    let corner = Pos { x: 10, y: 2 };
+    let from = Pos { x: 7, y: 2 };
+    let gun = product(ED).product.combat;
+    assert_eq!(w.spawn_profile(ED, corner, gun, 100), Err(Error::Occupied));
+    let unit = w.spawn_profile(ED, from, gun, 100).unwrap();
+    install(&mut w);
+    let mut w = restore(&w);
+    let factory = w.unit_at(corner).unwrap();
+    assert_eq!(factory.id(), target);
+    assert!(!gun.weapon.unwrap().range.includes(from, factory.pos()));
+    let hp = factory.hp();
+    w.issue(ED, Command::Attack { unit, target }).unwrap();
+    w.step().unwrap();
+    assert_eq!(w.shots(), &[(from, corner)]);
+    assert!(w.unit(target).unwrap().hp() < hp);
+    restore(&w);
+}
+
+#[test]
 fn placed_factory_design_interchange() {
     use crate::session::Session;
     use crate::turns::{Host, MachineId, OrderSource};
     let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
-    let red = w.spawn_factory(ED, Pos { x: 3, y: 4 }).unwrap();
-    let blue = w.spawn_factory(LC, Pos { x: 12, y: 4 }).unwrap();
+    let (red, blue) = corner_factories(&mut w);
     install(&mut w);
     assert!(w.spawn(ED, Pos { x: 7, y: 5 }).is_err());
     assert!(w.spawn_factory(ED, Pos { x: 8, y: 5 }).is_err());
@@ -320,13 +362,25 @@ fn placed_factory_design_interchange() {
         }
         host.seal().unwrap()
     });
-    let world = end.world();
-    for owner in [ED, LC] {
+    let world = restore(end.world());
+    for (owner, id, cells, exit) in [
+        (ED, red, 4, Pos { x: 2, y: 2 }),
+        (LC, blue, 9, Pos { x: 10, y: 1 }),
+    ] {
+        let factory = world.unit(id).unwrap();
+        assert_eq!(factory.tiles().count(), cells);
+        let corner = factory.tiles().next().unwrap();
+        assert_eq!(world.unit_at(corner).unwrap().id(), id);
+        assert!(!factory.occupies(exit));
         let launched = world
             .units()
             .find(|u| u.player == owner && u.building().is_none())
             .unwrap();
         assert!(product(owner).matches(launched));
+        assert_eq!(launched.pos(), exit);
+        let mut overlap = world.clone();
+        overlap.units.get_mut(&launched.id).unwrap().pos = corner;
+        assert!(World::restore(world.land().clone(), &overlap.snapshot()).is_err());
         let mut forged = world.clone();
         forged.units.get_mut(&launched.id).unwrap().self_repair ^= 1;
         assert!(World::restore(world.land().clone(), &forged.snapshot()).is_err());

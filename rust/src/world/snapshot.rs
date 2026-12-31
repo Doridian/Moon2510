@@ -19,7 +19,7 @@ use crate::mesh::Footprint;
 mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x8e";
+const VERSION: &[u8; 4] = b"M25\x8f";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -457,6 +457,11 @@ impl World {
         });
         if let Some(products) = &self.placed_products {
             products.write(&mut bytes);
+            // The profile is per player, but individual factories may
+            // face different directions. Encode live sites in ID order.
+            for u in self.units().filter(|u| u.is_factory()) {
+                bytes.extend(u.footprint().raw().to_le_bytes());
+            }
         }
         if let Some(t) = self.training {
             t.write(&mut bytes);
@@ -1040,7 +1045,14 @@ impl World {
         }
         self.scenario = match scenario {
             [46] if flags == 0 => {
-                self.placed_products = Some(Box::new(super::PlacedProducts::read(input, self)?));
+                let products = super::PlacedProducts::read(input, self)?;
+                for unit in self.units.values_mut() {
+                    if let Role::Producer(Building::Factory, _, shape) = &mut unit.role {
+                        *shape = Footprint::decode(u32::from_le_bytes(input.take()?))
+                            .map_err(|_| Error::InvalidSnapshot)?;
+                    }
+                }
+                self.placed_products = Some(Box::new(products));
                 Scenario::Skirmish
             }
             [45] if self.recipe.is_none() => Scenario::Skirmish,

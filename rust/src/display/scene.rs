@@ -474,7 +474,15 @@ impl Camera {
     pub fn new(w: &World, player: Player) -> Self {
         let first = w.units().find(|u| u.player() == player);
         let focus = first
-            .map(|u| [u.pos().x as f32 + 0.5, u.pos().y as f32 + 0.5])
+            .map(|u| {
+                // A placed factory can be the player's only starting unit.
+                // Its anchor is a corner, not the center of the working bay.
+                if u.is_factory() {
+                    symbol(u).0
+                } else {
+                    [f32::from(u.pos().x) + 0.5, f32::from(u.pos().y) + 0.5]
+                }
+            })
             .unwrap_or([
                 w.land().width() as f32 * 0.5,
                 w.land().height() as f32 * 0.5,
@@ -669,6 +677,14 @@ fn irregular_models_use_the_solid_pad_without_covering_an_exit() {
         (0xc800, [5., 4.5], 1.),
         (0xeee8, [5.5, 5.5], 3.),
         (0xf000_0033, [4., 4.], 2.),
+        // Rotated UCS factories have a fifth cell beyond the 2x2 bay.
+        (0x3000_04cc, [5., 4.], 2.),
+        (0xce00, [5., 5.], 2.),
+        (0xc000_3320, [4., 5.], 2.),
+        (0xf000_0073, [4., 4.], 2.),
+        // Aegean Sea's ED and LC factories face north and west.
+        (0x3000_00cc, [5., 4.], 2.),
+        (0xf000_0777, [3.5, 3.5], 3.),
     ] {
         assert_eq!(
             foundation_symbol(p, Footprint::decode(mask).unwrap()),

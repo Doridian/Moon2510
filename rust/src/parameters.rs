@@ -13,6 +13,7 @@ mod grid;
 mod lc;
 mod production;
 pub use production::GroundDesign;
+pub(crate) use production::{placed_factory_shape, valid_factory_shape};
 mod research;
 mod supply;
 mod tower;

@@ -160,7 +160,9 @@ impl World {
             if unit.id.get() <= table.opening {
                 survivors += 1;
                 if unit.is_factory() {
-                    if !table.by_slot.contains_key(&unit.player.0) {
+                    if !table.by_slot.get(&unit.player.0).is_some_and(|p| {
+                        crate::parameters::valid_factory_shape(p.side, unit.footprint())
+                    }) {
                         return Err(Error::InvalidSnapshot);
                     }
                     missing.remove(&unit.player.0);

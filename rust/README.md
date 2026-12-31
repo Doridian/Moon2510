@@ -137,6 +137,10 @@ work without cancelling the order. Once power returns, work resumes at
 the same cost and with the same number of ticks left. Placed factories
 cannot be sold.
 
+On Aegean Sea, a factory occupies four ED, five UCS or nine LC tiles.
+Click any occupied tile to select it. A new vehicle leaves from a free
+tile on the perimeter. Blocking every exit holds the completed order.
+
 | Side | Vehicle and gun | Update 21 credits | Ticks | Targets |
 | --- | --- | ---: | ---: | --- |
 | UCS | UCSUSL1 with UCSWTCH1 | 400 | 700 | Ground and air |
@@ -403,7 +407,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 142 on every peer. Finish older saves and view older
+Use rules 143 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks

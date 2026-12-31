@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 142, world snapshot 142, save format 3 and TCP protocol 10 are in use.
+Rules 143, world snapshot 143, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,26 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Public factory footprints at rules 143
+
+- [Deployment](src/deployment.rs) now reserves the occupied tiles before
+  accepting an installed factory. The four-player Aegean opening keeps
+  all 686 IDs and occupies 870 cells. [Shape checks](src/parameters/production/tests.rs)
+  compare all four rotations to the installed meshes.
+- [The live production test](tests/production_live.rs) changed at tick
+  1,210. Both LC hovercraft now survive, so all five vehicles remain.
+  Mac and Linux ARM64 matched after both host changes, including the
+  occupied tiles of all 13 factories.
+- The [replay](src/world/production/placed_test.rs) checks launch cells
+  and firing at the corner of a building when the anchor is out of range.
+  [Client checks](src/display/placement_test.rs) cover hover, selection,
+  partial visibility and restoring the correct models.
+
+- Local verification passed 1,304 headless tests, 198 installed library
+  tests, strict Clippy, 627 client tests, 22 Metal readbacks, nine
+  screenshots, 41 installed client checks and six joins. The native
+  comparison produced 459 files on Mac.
 
 ### Placed factory power at rules 142
 

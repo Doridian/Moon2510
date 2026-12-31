@@ -131,6 +131,92 @@ fn installed_mare_nectaris_placement_models_survive_replay() -> Result<()> {
 
 #[test]
 #[ignore = "set MOON_WD to the installed WDFiles directory"]
+fn installed_aegeansea_factory_bays_match_hover_selection_and_fog() -> Result<()> {
+    use super::{MouseButton, scene::symbol};
+    use moon2510::{deployment::Deployment, world::Player};
+    let dir = std::env::var("MOON_WD")?;
+    let data = crate::Archive::open(std::path::Path::new(&dir))?;
+    let (mission, land) = data.mission("aegeansea")?;
+    let mut state = super::tests::client().state.unwrap();
+    state.game = Deployment::read(land, &mission, &data.parameters()?, 12)?
+        .start(4)?
+        .with_fog()?;
+    let models = Models::load(&data, &state.game, &mission)?;
+    let mut app = App::new(state);
+    app.model = Some(std::sync::Arc::new(models));
+    app.selected.clear();
+    app.camera.zoom = 2.;
+    for (slot, count, tiles, dx, dy, scale) in [
+        (0, 3, 5, 1., 0., 2.),
+        (1, 3, 4, 1., 0., 2.),
+        (2, 4, 9, -0.5, -0.5, 3.),
+        (3, 3, 5, 0., 1., 2.),
+    ] {
+        let owner = Player(slot);
+        let enemy = Player((slot + 1) % 4);
+        app.state.as_mut().unwrap().player = owner;
+        let state = app.state.as_ref().unwrap();
+        let w = state.game.world();
+        let factories = w.units().filter(|u| u.player() == owner && u.is_factory());
+        let mut seen = 0;
+        for unit in factories {
+            seen += 1;
+            assert_eq!(unit.tiles().count(), tiles);
+            let at = unit.pos();
+            let focus = [f32::from(at.x) + dx, f32::from(at.y) + dy];
+            assert_eq!(symbol(unit), (focus, scale));
+            app.camera.focus = focus;
+            let mut c = Canvas::new(1200, 740);
+            let view = app.camera.view(&c, w);
+            let (center, size) = view.unit_symbol(unit);
+            let mesh = app
+                .model
+                .as_ref()
+                .unwrap()
+                .visible_index(unit, w, owner)
+                .unwrap();
+            assert!(!w.visible_unit(enemy, unit));
+            for tile in unit.tiles() {
+                let cursor = view.center(tile);
+                assert_eq!(view.pick(&c, w, cursor), Some(tile));
+                let pick = |player| {
+                    app.click_unit(w, player, tile, false, MouseButton::Left)
+                        .map(|u| u.id())
+                };
+                assert_eq!(pick(owner), Some(unit.id()));
+                assert_eq!(pick(enemy), None);
+                assert!(app.hover_unit(w, enemy, tile, false).is_none());
+            }
+            // Hover a non-anchor tile, including the spur on the UCS bay.
+            let tip = unit
+                .tiles()
+                .max_by_key(|p| p.x.abs_diff(at.x) + p.y.abs_diff(at.y))
+                .unwrap();
+            app.cursor = view.center(tip).map(|v| v * c.scale);
+            app.frame(&mut c, state);
+            let rect = c.model_rect(center, size);
+            assert!(
+                c.placements.instances[&mesh]
+                    .iter()
+                    .any(|i| i.rect == rect && i.shadow == rect)
+            );
+            let health = [118_f32, 233., 172.].map(|n| n / 255.);
+            let bars = c.vertices[c.placements.split..].iter().filter(|v| {
+                let x = (1. + v.pos[0]) * c.w * 0.5;
+                let y = (1. - v.pos[1]) * c.h * 0.5;
+                v.color[..3] == health
+                    && (x - center[0]).abs() < size * 0.5
+                    && (center[1] - y - size * 0.45).abs() < size * 0.1
+            });
+            assert_eq!(bars.count(), 6);
+        }
+        assert_eq!(seen, count);
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to the installed WDFiles directory"]
 fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
     use moon2510::{
         deployment::Deployment,
@@ -219,14 +305,29 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
         let restored = Session::restore(land.clone(), &saved)?;
         let reloaded = Models::load(&data, &restored, &mission)?;
         let w = restored.world();
-        // The LC factory bays face west and the second UCS base faces
-        // south. Check both even when the other players cannot see them.
-        for (slot, sin, cos) in [(2, -1., 0.), (3, 0., -1.)] {
-            let owner = moon2510::world::Player(slot);
-            let factory = w
-                .visible_units(owner)
-                .find(|u| u.player() == owner && u.is_factory())
-                .expect("surviving placed factory");
+        // Match every restored factory to its original mesh and orientation,
+        // including two UCS owners with the same design but opposite bearings.
+        for factory in w.units().filter(|u| u.is_factory()) {
+            let owner = factory.player();
+            let at = factory.pos();
+            let original = mission
+                .placements()
+                .iter()
+                .find(|p| (p.at.x, p.at.y) == (at.x, at.y) && params.is_factory(&p.entry))
+                .expect("placed factory");
+            let name = params
+                .mesh_name(&original.entry)
+                .expect("factory mesh name");
+            assert_eq!(
+                factory.footprint(),
+                data.mesh(name)?.footprint(original.facing)?
+            );
+            let (sin, cos) = match original.facing {
+                0 => (0., 1.),
+                128 => (0., -1.),
+                192 => (-1., 0.),
+                _ => panic!("unexpected Aegean Sea factory orientation"),
+            };
             let pose = |catalog: &Models| {
                 let index = catalog
                     .visible_index(factory, w, owner)

@@ -2,6 +2,56 @@ use super::*;
 use crate::{archive::Archive, parameters::tests::ed_fixture, research::Mode};
 
 #[test]
+fn placed_factory_shapes_are_specific_to_the_faction() -> io::Result<()> {
+    let single = placed_factory_shape("factory", 128)?;
+    assert_eq!(single, Footprint::SINGLE);
+    for side in 0..=4 {
+        assert_eq!(valid_factory_shape(side, single), (1..=3).contains(&side));
+    }
+    for (facing, extra) in [(0, (1, -2)), (64, (2, 1)), (128, (-1, 2)), (192, (-2, -1))] {
+        for (key, faction, cells) in [("ucsbfa", 1, 5), ("edbfa", 2, 4), ("lcbbf", 3, 9)] {
+            let shape = placed_factory_shape(key, facing)?;
+            assert_eq!(shape.offsets().count(), cells);
+            assert_eq!(shape, placed_factory_shape(key, facing + 63)?);
+            if faction == 1 {
+                assert!(shape.offsets().any(|p| p == extra));
+            }
+            for side in 0..=4 {
+                assert_eq!(valid_factory_shape(side, shape), side == faction);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_factory_shapes_match_each_mesh_rotation() -> io::Result<()> {
+    let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+    let data = Archive::open(&dir)?;
+    for version in [
+        "Parameters.wd",
+        "Update001.wd",
+        "update002.wd",
+        "Update21.wd",
+    ] {
+        let p = Archive::parse(std::fs::read(dir.join(version))?)?.parameters()?;
+        for (key, side, _) in FACTORIES {
+            assert_eq!(p.factory_side(key), Some(u32::from(side)));
+            let mesh = data.mesh(p.mesh_name(key).unwrap())?;
+            for facing in [0, 64, 128, 192] {
+                assert_eq!(
+                    placed_factory_shape(key, facing)?,
+                    mesh.footprint(facing)?,
+                    "{version} {key} facing {facing}"
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn factory_demand_requires_an_opening_product() -> io::Result<()> {
     let mut bytes = ed_fixture();
     let p = Parameters::parse(&bytes)?;
