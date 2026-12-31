@@ -353,6 +353,8 @@ impl Deployment {
         spawns.sort_by_key(|s| matches!(s.kind, SpawnKind::Factory(_)));
         let mut sites = Vec::new();
         let mut grids = Vec::new();
+        let mut centers = Vec::new();
+        let grid_side = |kind: GridKind| if kind.ed() { 2 } else { 1 };
         for object in structures {
             let at = Pos {
                 x: object.at.x,
@@ -366,11 +368,41 @@ impl Deployment {
                 continue;
             }
             let Some((combat, gun)) = params.placed_tower(object)? else {
-                if let Some(design) = params.placed_lc(object)? {
-                    sites.push((object, at, design));
-                } else if let Some(design) = params.placed_grid(object)? {
-                    grids.push((object, at, design));
-                }
+                let (side, shape, kind, combat, parts) =
+                    if let Some(design) = params.placed_lc(object)? {
+                        let site = design.site;
+                        if site.kind != 8 {
+                            sites.push((object, at, design));
+                            continue;
+                        }
+                        (
+                            3,
+                            site.footprint,
+                            SpawnKind::Lc(site),
+                            design.combat,
+                            design.parts,
+                        )
+                    } else if let Some(design) = params.placed_grid(object)? {
+                        let site = design.site;
+                        if !matches!(site.kind, GridKind::EdSupply | GridKind::UcsSupply) {
+                            grids.push((object, at, design));
+                            continue;
+                        }
+                        (
+                            grid_side(site.kind),
+                            site.footprint,
+                            SpawnKind::Grid(site),
+                            design.combat,
+                            design.parts,
+                        )
+                    } else {
+                        continue;
+                    };
+                centers.push((
+                    side,
+                    shape,
+                    Spawn::structure(params, object, at, kind, combat, parts)?,
+                ));
                 continue;
             };
             used.insert(at);
@@ -386,15 +418,11 @@ impl Deployment {
         let mut reserve = |at, shape| reserve_site(&world, &mut used, at, shape);
         // Reserve whole defenses first, including unpowered ones. A
         // factory can be its owner's only consumer of a particular grid.
-        let mut defenders = BTreeSet::new();
+        let mut unused = Vec::new();
         let mut networks = BTreeSet::new();
         for (&owner, product) in &products {
             if let Ok(Some(product)) = product {
-                if product.side == 3 {
-                    defenders.insert(owner);
-                } else {
-                    networks.insert((owner, product.side == 2));
-                }
+                networks.insert((owner, product.side));
             }
         }
         sites.retain(|(object, at, design)| {
@@ -404,23 +432,24 @@ impl Deployment {
             if !reserve(*at, design.site.footprint) {
                 return false;
             }
-            defenders.insert(object.player);
+            networks.insert((object.player, 3));
             true
         });
         for (object, at, design) in sites {
-            if design.site.guns == 0
-                && (!defenders.contains(&object.player) || !reserve(at, design.site.footprint))
-            {
-                continue;
-            }
-            spawns.push(Spawn::structure(
+            let site = design.site;
+            let spawn = Spawn::structure(
                 params,
                 object,
                 at,
-                SpawnKind::Lc(design.site),
+                SpawnKind::Lc(site),
                 design.combat,
                 design.parts,
-            )?);
+            )?;
+            if !networks.contains(&(object.player, 3)) {
+                unused.push((3, site.footprint, spawn));
+            } else if site.guns != 0 || reserve(at, site.footprint) {
+                spawns.push(spawn);
+            }
         }
         // Keep ED and UCS grids separate even under one owner.
         // Heavy towers cannot displace an existing gun but still take
@@ -435,27 +464,43 @@ impl Deployment {
                 if !reserve(*at, site.footprint) {
                     return false;
                 }
-                networks.insert((object.player, site.kind.ed()));
+                networks.insert((object.player, grid_side(site.kind)));
                 true
             });
         }
         for (object, at, design) in grids {
             let site = design.site;
-            if site.kind.guns() == 0
-                && (!networks.contains(&(object.player, site.kind.ed()))
-                    || !reserve(at, site.footprint))
-            {
-                continue;
-            }
-            spawns.push(Spawn::structure(
+            let side = grid_side(site.kind);
+            let spawn = Spawn::structure(
                 params,
                 object,
                 at,
                 SpawnKind::Grid(site),
                 design.combat,
                 design.parts,
-            )?);
+            )?;
+            if !networks.contains(&(object.player, side)) {
+                unused.push((side, site.footprint, spawn));
+            } else if site.kind.guns() != 0 || reserve(at, site.footprint) {
+                spawns.push(spawn);
+            }
         }
+        // Supply cannot displace an existing defense or its power source.
+        // Only an accepted center can bring an otherwise unused grid into
+        // play. Assign the centers the last IDs in original mission order.
+        centers.retain(|(side, shape, spawn)| {
+            if !reserve(spawn.at, *shape) {
+                return false;
+            }
+            networks.insert((spawn.owner, *side));
+            true
+        });
+        for (side, shape, spawn) in unused {
+            if networks.contains(&(spawn.owner, side)) && reserve(spawn.at, shape) {
+                spawns.push(spawn);
+            }
+        }
+        spawns.extend(centers.into_iter().map(|(_, _, spawn)| spawn));
         Ok(Self {
             world,
             slots: owners.into_iter().collect(),
@@ -838,6 +883,8 @@ mod production_test;
 mod repair_test;
 #[cfg(test)]
 mod roster_test;
+#[cfg(test)]
+mod supply_test;
 #[cfg(test)]
 mod tower_test;
 #[cfg(test)]

@@ -2,13 +2,27 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 144. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 145. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Public supply centers at rules 145
+
+Aegean Sea includes all eight supply centers and Mare Nectaris all
+four. They reserve land, take damage and draw 50 power. Switching a
+center off releases its allocation. Rust does not yet produce couriers.
+The [C++ dispatch loop](../src/building.cpp#L3090) looks for an
+available courier. A supply center alone does not refill ground
+weapons. Direct docking by aircraft also remains open.
+
+The [deployment rules](src/deployment.rs) reserve existing placements
+before adding a center and its otherwise unused power sources. On
+Mare Nectaris three UCS plants and an LC solar grid now have consumers.
+The second LC network still has no supported consumer.
 
 ## Idle vehicle fire at rules 144
 

@@ -17,6 +17,7 @@ pub(crate) use production::{placed_factory_shape, valid_factory_shape};
 mod research;
 mod supply;
 mod tower;
+pub(crate) use lc::valid_lc_supply_shape;
 pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN, LC8_DEFENDER, LC8_GUN};
 pub use research::{DesignKind, DesignStatus, Research};
 pub use supply::{ED_COURIER, ED_SUPPLY_CENTER, EdSupply, SupplyAmmo, SupplyLoad};

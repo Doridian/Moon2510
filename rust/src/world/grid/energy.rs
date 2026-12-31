@@ -107,6 +107,9 @@ impl World {
             let Some(site) = unit.grid_site() else {
                 continue;
             };
+            if unit.is_supply_center() && !enabled(unit) {
+                continue;
+            }
             let network = networks.entry((unit.player.0, site.kind.ed())).or_default();
             match site.kind {
                 GridKind::UcsReactor => {
@@ -117,7 +120,9 @@ impl World {
                 GridKind::EdPlant | GridKind::UcsPlant | GridKind::UcsRelay => {
                     network.sources.push((unit.id, unit.pos, site.kind));
                 }
-                GridKind::EdTower
+                GridKind::EdSupply
+                | GridKind::UcsSupply
+                | GridKind::EdTower
                 | GridKind::EdHeavy
                 | GridKind::UcsTower
                 | GridKind::UcsTriple

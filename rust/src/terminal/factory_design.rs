@@ -144,7 +144,7 @@ fn installed_placed_factory_switches_preserve_paid_work_and_show_released_power(
         .map(|u| (u.player(), u.id()))
         .collect();
     assert_eq!(factories.len(), 13);
-    assert_eq!(w.grid_power().len(), 302);
+    assert_eq!(w.grid_power().len(), 308);
     let unit = factories
         .iter()
         .find(|(owner, _)| *owner == solar)
@@ -179,7 +179,7 @@ fn installed_placed_factory_switches_preserve_paid_work_and_show_released_power(
         );
         w.issue(owner, off[0])?;
     }
-    assert_eq!(w.grid_power().len(), 293);
+    assert_eq!(w.grid_power().len(), 299);
     assert_eq!(w.spare_power(solar), Some(spare + 400));
     for viewer in w.players() {
         let text = prompt(&w, viewer)?;

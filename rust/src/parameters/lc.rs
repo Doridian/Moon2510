@@ -88,6 +88,11 @@ pub(crate) struct FacilityDesign {
 // The twin turret stands across the tile axis of the power buildings.
 const TWIN: [u32; 4] = [0x3000_000c, 0x8800, 0xc000_3000, 0xf000_0011];
 const POWER: [u32; 4] = [0x3000_0088, 0xc000, 0xc000_1100, 0xf000_0003];
+const SUPPLY: [u32; 4] = [0x3000_00ee, 0xccc0, 0xc000_7700, 0xf000_0333];
+
+pub(crate) fn valid_lc_supply_shape(shape: Footprint) -> bool {
+    SUPPLY.contains(&shape.raw())
+}
 
 impl Parameters {
     /// Public skirmishes support the stock LC grid and its integral
@@ -102,6 +107,7 @@ impl Parameters {
             "LCBDE" => (0, TWIN[heading], &["LCCCH1", "LCCCH1"]),
             "LCBPP" => (2, POWER[heading], &[]),
             "LCBBA" => (4, POWER[heading], &[]),
+            "LCBAB" => (8, SUPPLY[heading], &[]),
             "LCBSB" => (23, single, &["LCCSB"]),
             _ => return Ok(None),
         };
@@ -131,7 +137,12 @@ impl Parameters {
         if site.kind != kind
             || !mounts_match
             || !site.valid_placed(design.combat)
-            || (kind != 0 && site.demand != 0)
+            || (!matches!(kind, 0 | 8) && site.demand != 0)
+            || (kind == 8
+                && (site.demand != 50
+                    || object.links != [None, None]
+                    || (power.carries, power.output, power.reach, power.source_reach)
+                        != (0, 0, 0, 0)))
             || (kind == 2 && !matches!((power.reach, power.source_reach), (80, 80) | (500, 500)))
         {
             return Err(invalid("invalid LC placement purpose, mounts or power"));

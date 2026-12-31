@@ -144,6 +144,7 @@ impl World {
         for unit in self.units().filter(|u| owner.is_none_or(|p| u.player == p)) {
             let id = unit.id;
             let need = match unit.role {
+                Role::Lc(_, _) if unit.power_off => continue,
                 Role::Lc(site, _) => u64::from(site.demand),
                 Role::Producer(Building::Factory, ..)
                     if owner.is_some()

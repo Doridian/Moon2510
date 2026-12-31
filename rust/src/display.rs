@@ -620,7 +620,9 @@ impl App {
         }
         if button == MouseButton::Left
             && (world.builder_skirmish()
-                || self.single().is_some_and(|id| world.skirmish_producer(id))
+                || self
+                    .single()
+                    .is_some_and(|id| world.skirmish_producer(id) || world.can_switch_power(id))
                 || world.tutorial_ucs() && state.player == crate::Player(1)
                 || self.mission_guide(state).is_some())
             && let Some(key) = self.builder_hud_hit(&c, state, cursor)

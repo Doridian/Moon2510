@@ -137,7 +137,8 @@ work without cancelling the order. Once power returns, work resumes at
 the same cost and with the same number of ticks left. Placed factories
 cannot be sold.
 
-On Aegean Sea, a factory occupies four ED, five UCS or nine LC tiles.
+On Aegean Sea, an ED factory occupies four tiles, a UCS factory five
+and an LC factory nine.
 Click any occupied tile to select it. A new vehicle leaves from a free
 tile on the perimeter. Blocking every exit holds the completed order.
 
@@ -175,6 +176,11 @@ spare power and charge. Allies share sight but keep independent grids.
 On Mare Vaporum the ten LC towers have no grid. In Update 21 they
 remain offline. In the base archives the same guns need no power.
 All peers must use the same archive versions.
+
+Aegean Sea has eight supply centers and Mare Nectaris has four. Each
+draws 50 power while switched on. Press **O** to free that power.
+Supply centers cannot be sold. They have no couriers on these maps
+and do not refill nearby towers automatically.
 
 Select one of your fixed defenses to see the rounds left per gun.
 Each firing barrel spends one round. The ED heavy tower has a
@@ -408,7 +414,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 144 on every peer. Finish older saves and view older
+Use rules 145 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2890,7 +2896,7 @@ separate run of the same orders.
 
 To check a fortified map with all four players, run
 `python3 -I tests/live_docker.py --towers "$WD"`. The peers load their
-own 686 placements on Aegean Sea, including all three power networks.
+own 694 placements on Aegean Sea, including all three power networks.
 The base archives let LC buy two hovercraft. Change hosts at ticks
 390 and 690 and check all three factions' products at tick 1,210.
 The test uses the same two local archives as Mare Nectaris.
@@ -2898,7 +2904,8 @@ The test uses the same two local archives as Mare Nectaris.
 Run `python3 -I tests/live_docker.py --solar "$WD"` to use the three
 local update archives too. This match starts at tick 7,300 after dark.
 The test checks the final battery charge against the power drawn by
-all 80 guns and four LC factories through two host changes.
+all 80 guns, four LC factories and two supply centers through two host
+changes.
 
 For an installed builder match, run
 `python3 -I tests/live_docker.py --factory "$WD"`. It also copies

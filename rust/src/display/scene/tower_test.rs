@@ -175,6 +175,81 @@ fn installed_placed_defense_ammo_follows_the_selected_viewer() -> crate::Result<
 
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
+fn installed_supply_centers_only_offer_power_to_the_owner() -> crate::Result<()> {
+    let mut state = client().state.unwrap();
+    state.game = crate::terminal::placed_solar_fixture()?;
+    let mut app = App::new(state);
+    let canvas = Canvas::new(800, 500);
+    let [x, y, w, h] = power_box(&canvas);
+    let point = [x + w / 2., y + h / 2.];
+    for (kind, name) in [
+        (Some(GridKind::EdSupply), "ED SUPPLY CENTER"),
+        (Some(GridKind::UcsSupply), "UCS SUPPLY CENTER"),
+        (None, "LC SUPPLY CENTER"),
+    ] {
+        let world = app.state.as_ref().unwrap().game.world();
+        let center = world
+            .units()
+            .find(|u| u.is_supply_center() && u.grid_kind() == kind)
+            .unwrap();
+        let unit = center.id();
+        let owner = center.player();
+        let details = selected_text(world, Some(unit), None);
+        assert!(details.ends_with(name), "{details}");
+        assert!(center.production().is_none() && center.placed_ammo().is_none());
+        app.selected = [unit].into();
+        for viewer in [Player(0), Player(1), Player(2), Player(3)] {
+            app.state.as_mut().unwrap().player = viewer;
+            let state = app.state.as_ref().unwrap();
+            assert!(app.sale_control(state).is_none());
+            assert_eq!(app.power_switch(state).is_some(), owner == viewer);
+            assert_eq!(
+                app.builder_hud_hit(&canvas, state, point),
+                (owner == viewer).then_some(KeyCode::KeyO)
+            );
+        }
+        app.state.as_mut().unwrap().player = owner;
+        app.cursor = point.map(|v| v * canvas.scale);
+        app.click(PhysicalSize::new(800, 500), MouseButton::Left)?;
+        assert_eq!(
+            app.inputs,
+            [Command::Power {
+                unit,
+                enabled: false
+            }]
+        );
+        let state = app.state.as_ref().unwrap();
+        assert_eq!(app.power_switch(state).unwrap().status, "POWER OFF QUEUED");
+        let mut frame = Canvas::new(800, 500);
+        app.frame(&mut frame, state);
+        let mut expected = Canvas::new(800, 500);
+        let details = format!("{details}  50 PWR  POWER OFF QUEUED");
+        let scale = (600. / (9. * details.len() as f32)).min(1.65);
+        expected.text(24., frame.h - BOTTOM + 19., &details, scale, PAPER);
+        assert!(
+            frame
+                .vertices
+                .windows(expected.vertices.len())
+                .any(|row| row
+                    .iter()
+                    .zip(&expected.vertices)
+                    .all(|(a, b)| a.pos == b.pos && a.color == b.color)),
+            "{details}"
+        );
+        app.key(KeyCode::Backspace)?;
+        assert!(app.inputs.is_empty());
+        assert_eq!(
+            app.power_switch(app.state.as_ref().unwrap())
+                .unwrap()
+                .status,
+            "POWERED"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
 fn installed_placed_grid_uses_the_owners_power_and_weapon_reach() -> crate::Result<()> {
     let mut state = client().state.unwrap();
     state.game = crate::terminal::placed_solar_fixture()?;

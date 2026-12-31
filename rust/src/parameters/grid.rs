@@ -18,7 +18,10 @@ impl GridKind {
     pub(crate) fn footprint(self, facing: u8) -> io::Result<Footprint> {
         let shapes = match self {
             Self::EdPlant => [0x3000_0088, 0xc000, 0xc000_1100, 0xf000_0003],
-            Self::UcsPlant | Self::UcsQuad => [0x3000_00cc, 0xcc00, 0xc000_3300, 0xf000_0033],
+            Self::EdSupply => [0x3000_004c, 0x8c00, 0xc000_3200, 0xf000_0031],
+            Self::UcsPlant | Self::UcsQuad | Self::UcsSupply => {
+                [0x3000_00cc, 0xcc00, 0xc000_3300, 0xf000_0033]
+            }
             _ => return Ok(Footprint::SINGLE),
         };
         Footprint::decode(shapes[usize::from(facing >> 6)])
@@ -30,10 +33,12 @@ fn stock(key: &str) -> Option<(GridKind, u32)> {
     use GridKind::*;
     Some(match key {
         "edbpp" => (EdPlant, 0),
+        "edbab" => (EdSupply, 0),
         "edbbt" => (EdTower, 1),
         "edbpb" => (EdTower, 2),
         "edbht" => (EdHeavy, 1),
         "ucsbpp" => (UcsPlant, 0),
+        "ucsbab" => (UcsSupply, 0),
         "ucsbpr" => (UcsReactor, 0),
         "ucsbet" => (UcsRelay, 0),
         "ucsbbt" => (UcsTower, 1),
@@ -147,6 +152,7 @@ impl Parameters {
             GridKind::UcsPlant => (1, 4, 400, 8, 16),
             GridKind::UcsReactor => (22, 0, 200, 0, 0),
             GridKind::UcsRelay => (3, 0, 0, 8, 16),
+            GridKind::EdSupply | GridKind::UcsSupply => (8, 0, 0, 0, 0),
             _ => (0, 0, 0, 0, 0),
         };
         if power.demand != kind.demand()
@@ -211,9 +217,9 @@ mod tests {
     use crate::archive::Archive;
 
     #[test]
-    fn generator_and_fortress_rotate_around_the_anchor() -> io::Result<()> {
+    fn grid_structures_rotate_around_the_anchor() -> io::Result<()> {
         for (facing, dx, dy) in [(0, 1, -1), (64, 1, 1), (128, -1, 1), (192, -1, -1)] {
-            for kind in [GridKind::UcsPlant, GridKind::UcsQuad] {
+            for kind in [GridKind::UcsPlant, GridKind::UcsQuad, GridKind::UcsSupply] {
                 let cells: Vec<_> = kind.footprint(facing)?.offsets().collect();
                 assert_eq!(cells.len(), 4);
                 for corner in [(0, 0), (dx, 0), (0, dy), (dx, dy)] {
@@ -228,6 +234,11 @@ mod tests {
                 (dx, 0)
             };
             assert!(plant.offsets().any(|cell| cell == other));
+            // The ED depot leaves the plant's second cell unoccupied.
+            let depot = GridKind::EdSupply.footprint(facing)?;
+            assert_eq!(depot.offsets().count(), 3);
+            assert!(!depot.offsets().any(|cell| cell == other));
+            assert!(depot.offsets().any(|cell| cell == (dx, dy)));
         }
         Ok(())
     }
@@ -310,14 +321,17 @@ mod tests {
                 }
             }
         }
-        assert_eq!(placements.len(), 310);
-        assert_eq!(
-            placements
-                .iter()
-                .filter(|(_, p)| p.entry.eq_ignore_ascii_case("EDBHT"))
-                .count(),
-            33
-        );
+        assert_eq!(placements.len(), 319);
+        for (key, count) in [("EDBHT", 33), ("EDBAB", 2), ("UCSBAB", 7)] {
+            assert_eq!(
+                placements
+                    .iter()
+                    .filter(|(_, p)| p.entry.eq_ignore_ascii_case(key))
+                    .count(),
+                count,
+                "{key}"
+            );
+        }
         for version in [
             "Parameters.wd",
             "Update001.wd",
@@ -348,6 +362,11 @@ mod tests {
                     assert_eq!(mount.damage, if kind.ed() { 30 } else { 15 }, "{at}");
                     assert_eq!((mount.delay, mount.range.tiles()), (20, 8), "{at}");
                 }
+                if matches!(kind, GridKind::EdSupply | GridKind::UcsSupply) {
+                    assert_eq!((kind.demand(), kind.guns()), (50, 0), "{at}");
+                    assert_eq!(design.combat.max_hp, 2400, "{at}");
+                    assert!(design.combat.weapon.is_none(), "{at}");
+                }
                 if kind == GridKind::EdHeavy {
                     assert_eq!(design.site.footprint, Footprint::SINGLE, "{at}");
                     assert_eq!(kind.demand(), 20, "{at}");
@@ -376,7 +395,7 @@ mod tests {
                     }
                 }
             }
-            assert_eq!(checked.len(), 10, "{version}");
+            assert_eq!(checked.len(), 12, "{version}");
             let mut reactor = placements
                 .iter()
                 .find(|(_, p)| p.entry.eq_ignore_ascii_case("UCSBPR"))

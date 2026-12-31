@@ -1546,10 +1546,7 @@ impl super::App {
             || state.playback.is_some()
             || state.finished()
             || (!world.builder_skirmish()
-                && self
-                    .single()
-                    .and_then(|id| world.placed_factory_demand(id))
-                    .is_none())
+                && !self.single().is_some_and(|id| world.can_switch_power(id)))
         {
             return Ok(());
         }
@@ -2581,7 +2578,9 @@ impl super::App {
         } else {
             let mut details = selected_text(world, selected, action);
             if let Some(unit) = selected.and_then(|id| world.unit(id)) {
-                if let Some(powered) = grid.as_ref().and_then(|g| g.power_for(unit)) {
+                if switch.is_none()
+                    && let Some(powered) = grid.as_ref().and_then(|g| g.power_for(unit))
+                {
                     details.push_str(if powered { "  POWERED" } else { "  OFFLINE" });
                 }
                 for status in [
@@ -2599,7 +2598,12 @@ impl super::App {
                 m.describe(&mut details);
             }
             if let Some(site) = &switch {
-                if let Some(demand) = world.placed_factory_demand(site.unit) {
+                if let Some(demand) = world.placed_factory_demand(site.unit).or_else(|| {
+                    world
+                        .unit(site.unit)?
+                        .is_supply_center()
+                        .then(|| GridKind::EdSupply.demand())
+                }) {
                     details.push_str(&format!("  {demand} PWR"));
                 }
                 details.push_str("  ");
@@ -3092,7 +3096,10 @@ impl super::App {
             "OUT OF AMMO   NO RESUPPLY   ALT RANGE".into()
         } else if let Some(kind) = selected.and_then(Unit::grid_kind) {
             match kind {
-                GridKind::EdPlant => "FIXED GRID   ED PLANTS POWER NEARBY TOWERS",
+                GridKind::EdPlant => "FIXED GRID   ED PLANTS POWER NEARBY BUILDINGS",
+                GridKind::EdSupply | GridKind::UcsSupply => {
+                    "O TOGGLE POWER   NO AUTOMATIC RESUPPLY"
+                }
                 GridKind::UcsPlant => "FIXED GRID   REACTORS BOOST SUPPLY   RELAYS EXTEND REACH",
                 GridKind::UcsReactor => "FIXED GRID   REACTOR REQUIRES ITS ORIGINAL PLANT",
                 GridKind::UcsRelay => "FIXED GRID   RELAY EXTENDS REACH WHILE CONNECTED",
@@ -3107,6 +3114,8 @@ impl super::App {
             .into()
         } else if selected.is_some_and(|u| u.lc_kind() == Some(0)) {
             "AUTO FIRE WHEN POWERED   GROUND + AIR   ALT RANGE".into()
+        } else if selected.is_some_and(Unit::is_supply_center) {
+            "O TOGGLE POWER   NO AUTOMATIC RESUPPLY".into()
         } else if selected.is_some_and(|u| u.lc_kind().is_some()) {
             "FIXED SOLAR GRID   CONTROLLERS LINK PANELS AND BATTERIES".into()
         } else if selected.is_some_and(|u| u.building() == Some(Building::Tower)) {
@@ -3442,12 +3451,14 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     } else if let Some(kind) = u.grid_kind() {
         crate::terminal::grid_site_name(kind).into()
     } else if let Some(kind) = u.lc_kind() {
-        let status = if w.powered(u.id()) {
-            "POWERED"
+        let name = crate::terminal::lc_site_name(kind);
+        if w.can_switch_power(u.id()) {
+            name.into()
+        } else if w.powered(u.id()) {
+            format!("{name}  POWERED")
         } else {
-            "OFFLINE"
-        };
-        format!("{}  {status}", crate::terminal::lc_site_name(kind))
+            format!("{name}  OFFLINE")
+        }
     } else if u.is_outpost() {
         if w.ed4() && u.player() == Player(1) {
             "LANDING ZONE"
@@ -3736,7 +3747,7 @@ mod tests {
         app.selected = [id].into();
         let state = app.state.as_ref().unwrap();
         let world = app.visible_world(state);
-        assert_eq!(world.units().count(), 435);
+        assert_eq!(world.units().count(), 439);
         assert_eq!(build_key(world, KeyCode::KeyK), None);
         assert!(app.power_switch(state).is_none());
         assert!(app.sale_control(state).is_none());

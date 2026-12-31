@@ -12,10 +12,12 @@ fn grid_kind_tags_are_unique_and_closed() {
         GridKind::UcsTriple,
         GridKind::UcsQuad,
         GridKind::EdHeavy,
+        GridKind::EdSupply,
+        GridKind::UcsSupply,
     ] {
         assert_eq!(GridKind::decode(kind as u8), Some(kind));
     }
-    assert!((9..=u8::MAX).all(|tag| GridKind::decode(tag).is_none()));
+    assert!((11..=u8::MAX).all(|tag| GridKind::decode(tag).is_none()));
 }
 
 #[test]

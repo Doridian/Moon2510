@@ -105,6 +105,17 @@ fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
         assert_eq!(restored.save(), bytes);
         let w = restored.world();
         let roster = load()?.matching_roster(&restored)?;
+        assert_eq!(roster.len(), 694);
+        assert_eq!(
+            w.spare_power(Player(2)),
+            Some(if name == "Parameters.wd" { 2975 } else { 2260 })
+        );
+        assert_eq!(
+            w.units()
+                .filter(|u| u.is_supply_center() && w.powered(u.id()))
+                .count(),
+            8
+        );
         for (slot, factory, count, terms) in [
             (0, "UCSBFA", 3, (400, 700)),
             (1, "EDBFA", 3, (600, 1200)),
@@ -185,7 +196,7 @@ fn installed_aegeansea_placed_factory_switches_hold_paid_orders()
     let bytes = w.snapshot();
     let mut w = World::restore(land, &bytes)?;
     assert_eq!(w.snapshot(), bytes);
-    assert_eq!(w.grid_power().len(), 293);
+    assert_eq!(w.grid_power().len(), 299);
     for &(unit, owner) in &factories {
         assert!(!w.power_enabled(unit) && !w.powered(unit));
         assert_eq!(
@@ -211,7 +222,7 @@ fn installed_aegeansea_placed_factory_switches_hold_paid_orders()
         )?;
     }
     w.step()?;
-    assert_eq!(w.grid_power().len(), 302);
+    assert_eq!(w.grid_power().len(), 308);
     for (owner, unit) in paid {
         assert!(w.power_enabled(unit) && w.powered(unit));
         assert_eq!(

@@ -19,7 +19,7 @@ use crate::mesh::Footprint;
 mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x90";
+const VERSION: &[u8; 4] = b"M25\x91";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -60,6 +60,8 @@ impl GridKind {
             6 => Self::UcsTriple,
             7 => Self::UcsQuad,
             8 => Self::EdHeavy,
+            9 => Self::EdSupply,
+            10 => Self::UcsSupply,
             _ => return None,
         })
     }

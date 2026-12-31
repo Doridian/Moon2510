@@ -23,15 +23,21 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
         assert_eq!(bytes, game.save());
         let opening = Deployment::read(land.clone(), &mission, &params, 12)?;
         let first = opening.unit_count() as u32;
-        assert_eq!(first, 686);
+        assert_eq!(first, 694);
         opening.matching_roster(&game)?;
         let world = game.world();
         assert_eq!(world.tick(), tick);
         let mut survivors = [0u32; 4];
         let mut orders = [0u32; 4];
         let mut factories = [0u32; 4];
+        let mut centers = [0u32; 4];
         for unit in world.units() {
             let slot = usize::from(unit.player().0);
+            if unit.is_supply_center() {
+                assert!(world.power_enabled(unit.id()) && world.powered(unit.id()));
+                assert_eq!(unit.tiles().count(), [4, 3, 6, 4][slot]);
+                centers[slot] += 1;
+            }
             if let Some((count, _)) = unit.production() {
                 assert!(world.power_enabled(unit.id()) && world.powered(unit.id()));
                 assert_eq!(
@@ -53,6 +59,7 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         assert_eq!(factories, [3, 3, 4, 3], "tick {tick}");
+        assert_eq!(centers, [2; 4], "tick {tick}");
         assert_eq!(survivors, expected, "tick {tick}");
         assert_eq!(world.last_issued(), first + survivors.iter().sum::<u32>());
         for (slot, paid) in [1, 1, 2, 1].into_iter().enumerate() {

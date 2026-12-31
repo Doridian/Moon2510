@@ -86,7 +86,7 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
     let data = Archive::open(std::path::Path::new(&dir))?;
     let params = data.parameters()?;
     for (name, original, lc_start, grid_start, total) in [
-        ("aegeansea", 19, 260, 386, 686),
+        ("aegeansea", 19, 260, 386, 694),
         ("marevaporum", 26, 32, 42, 46),
     ] {
         let (mission, land) = data.mission(name)?;
@@ -110,8 +110,24 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
             assert_eq!(u.player(), *owner);
             assert!(u.tiles().all(|tile| occupied.insert(tile)));
             let tower = (original..lc_start).contains(&i);
-            assert_eq!(u.lc_kind().is_some(), (lc_start..grid_start).contains(&i));
-            assert_eq!(u.grid_site().is_some(), i >= grid_start);
+            let solar = (lc_start..grid_start).contains(&i) || (688..690).contains(&i);
+            assert_eq!(u.lc_kind().is_some(), solar);
+            assert_eq!(u.grid_site().is_some(), i >= grid_start && !solar);
+            assert_eq!(u.is_supply_center(), i >= 686);
+            if u.is_supply_center() {
+                let (expected, hull, cells) = [
+                    (1, "EDBAB", 3),
+                    (2, "LCBAB", 6),
+                    (0, "UCSBAB", 4),
+                    (3, "UCSBAB", 4),
+                ][(i - 686) / 2];
+                assert_eq!(*owner, Player(expected));
+                assert_eq!(design.hull, hull);
+                assert_eq!(u.tiles().count(), cells);
+                assert_eq!(u.lc_kind(), solar.then_some(8));
+                assert!(game.world().power_enabled(*id) && game.world().powered(*id));
+                assert!(u.production().is_none() && u.weapon_damage().is_none());
+            }
             if let Some(site) = u.grid_site() {
                 *grid_counts.entry(owner.0).or_insert(0) += 1;
                 assert_eq!(u.footprint(), site.footprint);
@@ -161,11 +177,18 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
             assert_eq!(guns().count(), 10);
             assert!(guns().all(|u| !game.world().powered(u.id())));
         } else {
-            assert_eq!(occupied.len(), 870);
-            assert_eq!(grid_counts, BTreeMap::from([(0, 125), (1, 116), (3, 59)]));
-            // Nine ED/UCS factories join the same networks as the 293
+            assert_eq!(occupied.len(), 904);
+            assert_eq!(grid_counts, BTreeMap::from([(0, 127), (1, 118), (3, 61)]));
+            assert_eq!(
+                game.world()
+                    .units()
+                    .filter(|u| u.lc_kind().is_some())
+                    .count(),
+                128
+            );
+            // Nine ED/UCS factories join the same networks as the 299
             // powered grid sites. The four LC factories use solar power.
-            assert_eq!(powered.len(), 302);
+            assert_eq!(powered.len(), 308);
             for factory in game.world().units().filter(|u| u.is_factory()) {
                 assert_eq!(
                     powered.contains(&factory.id()),

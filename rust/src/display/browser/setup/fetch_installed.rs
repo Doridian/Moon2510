@@ -188,6 +188,44 @@ fn installed_placement_setup_counts_usable_owners_and_verifies_mare_nectaris() -
     assert_eq!(single.opts.players, Some(2));
 
     let name = "marenectaris";
+    // Keep the earlier roster ahead of the added grid sites so its
+    // IDs and opening bearings stay stable.
+    let mut preview = setup(&[
+        "--mission",
+        &dir,
+        name,
+        "--placements",
+        &dir,
+        "--players",
+        "2",
+    ])?;
+    for (players, count) in [(2, 16), (3, 21), (4, 29), (5, 43)] {
+        if players != 2 {
+            preview.change(1, true)?;
+        }
+        assert_eq!(preview.opts.players, Some(players));
+        assert_eq!(preview.game.world().units().count(), count);
+    }
+    let mut roster = preview.game.world().units();
+    assert!(
+        roster
+            .by_ref()
+            .take(29)
+            .all(|u| u.lc_kind().is_none() && u.grid_kind().is_none())
+    );
+    let mut solar = 0;
+    let mut ucs_owners = std::collections::BTreeSet::new();
+    for site in roster {
+        if site.lc_kind().is_some() {
+            assert_eq!(site.player().0, 4);
+            solar += 1;
+        } else {
+            assert!(!site.grid_kind().unwrap().ed());
+            ucs_owners.insert(site.player().0);
+        }
+    }
+    assert_eq!(solar, 8);
+    assert!(ucs_owners.into_iter().eq([0, 1, 3]));
     let host = setup(&[
         "--mission",
         &dir,
@@ -204,7 +242,7 @@ fn installed_placement_setup_counts_usable_owners_and_verifies_mare_nectaris() -
     ])?;
     assert!(host.value(0).ends_with(" / Placements"));
     let expected = host.game.save();
-    assert_eq!(host.game.world().units().count(), 29);
+    assert_eq!(host.game.world().units().count(), 43);
     assert_eq!(host.launch_data()?.unwrap().game().save(), expected);
     let settings = HostSettings {
         map: SkirmishMap::Placements,

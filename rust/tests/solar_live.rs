@@ -7,19 +7,23 @@ use moon2510::world::{Player, World};
 use std::{env, fs, path::PathBuf};
 
 // Update 21. Each NE draws 10, GA draws 25 and DE draws 15. All four
-// factories stay on, including when their production queues are empty.
-const NIGHT_LOAD: u64 = 46 * 10 + 17 * 25 + 17 * 15 + 4 * 100;
+// factories and both supply centers stay on, even when idle.
+const NIGHT_LOAD: u64 = 46 * 10 + 17 * 25 + 17 * 15 + 4 * 100 + 2 * 50;
 
 fn check_night(w: &World) {
     assert_eq!(w.solar_percent(), 0);
     assert_eq!(w.units().filter(|u| u.discharging()).count(), 3);
     let mut factories = 0;
     let mut towers = 0;
+    let mut centers = 0;
     for unit in w.units().filter(|u| u.player() == Player(2)) {
         if unit.is_factory() {
             assert_eq!(w.placed_factory_demand(unit.id()), Some(100));
             assert!(w.power_enabled(unit.id()));
             factories += 1;
+        } else if unit.is_supply_center() {
+            assert!(w.power_enabled(unit.id()));
+            centers += 1;
         } else if unit.lc_guns() != 0 {
             towers += 1;
         } else {
@@ -27,7 +31,7 @@ fn check_night(w: &World) {
         }
         assert!(w.powered(unit.id()));
     }
-    assert_eq!((factories, towers), (4, 80));
+    assert_eq!((factories, towers, centers), (4, 80, 2));
 }
 
 #[test]
@@ -62,9 +66,9 @@ fn solar_handoff() -> Result<(), Box<dyn std::error::Error>> {
     check_night(w);
     let (charge, capacity) = w.lc_energy();
     assert_eq!(capacity, 3 * (500 << 14));
-    // The first shortfall occurs at phase 199. The 39 panels produce
+    // The first shortfall occurs at phase 198. The 39 panels produce
     // floor((210 - phase) * 100 / 30) each until phase 210.
-    let dusk: u64 = (199..210)
+    let dusk: u64 = (198..210)
         .map(|phase| 64 * (NIGHT_LOAD - 39 * ((210 - phase) * 100 / 30)))
         .sum();
     let dark_ticks = w.tick() - (210 - 96) * 64 + 1;

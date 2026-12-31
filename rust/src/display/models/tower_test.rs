@@ -175,10 +175,10 @@ fn check_lc_foundations(
             _ => 0,
         };
         assert_eq!(u.lc_guns(), guns);
-        let cells = if matches!(key.as_str(), "LCBSB" | "LCBNE") {
-            1
-        } else {
-            2
+        let cells = match key.as_str() {
+            "LCBSB" | "LCBNE" => 1,
+            "LCBAB" => 6,
+            _ => 2,
         };
         assert_eq!(u.tiles().count(), cells);
         let (center, _) = scene::symbol(u);
@@ -211,11 +211,9 @@ fn check_lc_foundations(
         }
         checked.insert(key);
     }
-    assert!(
-        checked
-            .into_iter()
-            .eq(["LCBBA", "LCBDE", "LCBGA", "LCBNE", "LCBPP", "LCBSB"])
-    );
+    assert!(checked.into_iter().eq([
+        "LCBAB", "LCBBA", "LCBDE", "LCBGA", "LCBNE", "LCBPP", "LCBSB"
+    ]));
 }
 
 #[test]

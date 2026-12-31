@@ -472,6 +472,22 @@ impl Sprite<'_> {
         }
     }
 
+    fn supply_center(&mut self, color: u32) {
+        // A banded ammunition crate. The stenciled shells identify the
+        // building, independent of stock, power or the viewer's team.
+        self.box_at(2, 5, 28, 23, INK);
+        self.box_at(4, 7, 24, 19, color);
+        self.box_at(8, 7, 16, 19, 0x243743);
+        self.box_at(4, 9, 24, 2, INK);
+        for x in [11, 17] {
+            self.face([x, 16], [x + 2, 12], [x + 4, 16], 0xffcd71);
+            self.box_at(x, 16, 4, 7, 0xffcd71);
+            if self.scale >= 1. {
+                self.box_at(x, 20, 4, 1, 0x855b2c);
+            }
+        }
+    }
+
     fn builder(&mut self, color: u32, bearing: f32) {
         // Keep the raised boom and bucket clear of the cab at every zoom.
         let center = self.at([16, 16]);
@@ -902,6 +918,7 @@ pub(super) fn unit(
                     icon.tower(color, facing.unwrap_or_default(), guns);
                 }
             }
+            _ if unit.is_supply_center() => icon.supply_center(color),
             _ if unit.grid_kind() == Some(GridKind::UcsRelay) => icon.relay(color),
             _ if unit.grid_kind() == Some(GridKind::UcsReactor) => icon.generator(color),
             _ if unit.grid_kind().is_some() => icon.power_plant(color),
@@ -965,6 +982,7 @@ pub(super) fn unit(
     if !details
         || !own
             && (solar
+                || unit.is_supply_center()
                 || unit.grid_kind().is_some()
                 || unit.is_factory() && world.placed_factory_demand(unit.id()).is_some())
     {
@@ -973,7 +991,7 @@ pub(super) fn unit(
     let no_power = unit
         .building()
         .is_some_and(|kind| kind != Building::PowerPlant)
-        && (!solar || unit.lc_guns() > 0)
+        && (!solar || unit.lc_guns() > 0 || unit.is_supply_center())
         && !style.grid_power.unwrap_or_else(|| world.powered(unit.id()));
     // Clear sight can expose an outage, but only the owner sees the
     // switch setting, including whether a plant was turned off.
@@ -1135,6 +1153,43 @@ mod tests {
             },
         );
         c.vertices.into_iter().map(|v| (v.pos, v.color)).collect()
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to the installed WDFiles directory"]
+    fn installed_supply_center_badges_stay_private_when_power_is_cut() -> crate::Result<()> {
+        let game = crate::terminal::placed_solar_fixture()?;
+        let world = game.world();
+        let mut off = world.clone();
+        let mut count = 0;
+        for center in world.units().filter(|u| u.is_supply_center()) {
+            let unit = center.id();
+            let owner = center.player();
+            assert!(world.powered(unit));
+            off.issue(
+                owner,
+                Command::Power {
+                    unit,
+                    enabled: false,
+                },
+            )?;
+            assert!(!off.powered(unit));
+            for viewer in world.players() {
+                for modeled in [true, false] {
+                    let before = picture(world, unit, viewer, 48., modeled);
+                    let after = picture(&off, unit, viewer, 48., modeled);
+                    assert_eq!(before != after, viewer == owner);
+                }
+            }
+            count += 1;
+        }
+        assert_eq!(count, 8);
+        let solar = Player(2);
+        assert_eq!(
+            off.spare_power(solar),
+            Some(world.spare_power(solar).unwrap() + 100)
+        );
+        Ok(())
     }
 
     #[test]

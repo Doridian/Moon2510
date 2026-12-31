@@ -74,7 +74,7 @@ fn installed_mare_nectaris_repair_survives_flight_and_restore()
         assert_eq!(unit.self_repair(), expected, "{}", design.hull);
         rates[usize::from(expected)] += 1;
     }
-    assert_eq!(rates, [18, 8, 0, 3]);
+    assert_eq!(rates, [32, 8, 0, 3]);
     assert_eq!(planes.len(), 2);
     let (unit, owner, _) = planes[0];
     world.issue(

@@ -9,15 +9,15 @@ differences, open gaps and the scenarios that exercise them.
 
 ## Completion estimate, 30 December 2026
 
-About **77%** of the full port is playable and tested, with a rough range
-of **66–82%**. This estimate weighs shared systems, campaign coverage and
+About **78%** of the full port is playable and tested, with a rough range
+of **67–83%**. This estimate weighs shared systems, campaign coverage and
 verification. A mission counts here once the Rust client can play its
 objectives and check the result against the installed script. It may still
 use simplified mechanics. Running a skirmish on its map does not count.
 
 | Area | Working | Open |
 | --- | --- | --- |
-| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 137 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52872231234) at `2847881a` including all 439 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
+| Multiplayer | Deterministic turns, recordings, saves, rollback, host changes, host-controlled bots, team vision and credit transfers. Rules 139 passed on [native Apple silicon, Linux and Windows](https://github.com/Doridian/Moon2510/actions/runs/52874114927) at `fc127d9c` including all 451 comparison files. | A separate Windows machine over a LAN. Recheck the native matrix after every rules change. |
 | Campaign | All 30 numbered missions, all six tutorials, home research, selectable factory designs on nine ED, nine UCS and six LC maps, credit shipments on eleven maps and two shared home carriers on seven ED maps. | Other factories, base logistics and general transfers. |
 | Simulation | Fog, land, tunnels, ships, construction, combat and aircraft in generic placements and selected campaign missions. | General campaign flight, more weapon combinations, projectile timing and supply. |
 | Client | Terminal and wgpu tactical view, map and team selection, network setup, in-game saves, control groups, built-in 3D skirmish models, local models and terrain and optional live combat sounds. | Complete menus, more production choices, rendering and audio. |
@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 144, world snapshot 144, save format 3 and TCP protocol 10 are in use.
+Rules 145, world snapshot 145, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,23 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Supply centers at rules 145
+
+- [Placement tests](src/deployment/supply_test.rs) cover 694 units
+  occupying 904 tiles on Aegean Sea and 43 units on 68 tiles on Mare
+  Nectaris. The latter retains four grids whose only consumer is a
+  supply center. Existing deployments keep their IDs.
+- [Power tests](src/world/grid/supply_test.rs) include a native
+  `depots` recording. Turning off a center frees 50 power, which can
+  bring a defense back online. Courier production remains open.
+- Mac and Linux ARM64 matched both host changes through tick 1,210
+  on base Aegean Sea. With Update 21 the grid draws 1,640 power per
+  night tick. Three batteries provided 508,400 over the 310-tick test.
+- The local suite passed 1,320 headless tests, 200 installed library
+  checks across two runs, strict Clippy, 631 client tests, 22 Metal
+  readbacks, nine screenshots, 47 installed client checks and six
+  joins. Mac generated and verified 467 comparison files.
 
 ### Idle guard at rules 144
 
@@ -132,6 +149,9 @@ in [DRIFT.md](DRIFT.md) as shared mechanics change.
   screenshots, 40 installed client checks and six joins.
 
 ### Mixed ED towers at rules 141
+
+- Both [Windows and Linux artifacts](https://github.com/Doridian/Moon2510/actions/runs/52876083162)
+  at `f1895712` matched the 459 local Apple silicon files.
 
 - [Four-player Aegean Sea](src/deployment/tower_test.rs) opens with
   686 units. There are 543 armed sites with 809 barrels. They start

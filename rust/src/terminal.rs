@@ -1122,6 +1122,7 @@ pub(crate) fn lc_site_name(kind: i32) -> &'static str {
         0 => "DEFENSE TOWER",
         2 => "SOLAR CONTROLLER",
         4 => "BATTERY",
+        8 => "LC SUPPLY CENTER",
         12 => "RESEARCH CENTER",
         23 => "SOLAR PANEL",
         27 => "LASER WALL",
@@ -1136,9 +1137,11 @@ pub(crate) fn grid_site_name(kind: GridKind) -> &'static str {
         GridKind::EdPlant => "ED POWER PLANT",
         GridKind::EdTower => "ED TOWER",
         GridKind::EdHeavy => "ED HEAVY TOWER",
+        GridKind::EdSupply => "ED SUPPLY CENTER",
         GridKind::UcsPlant => "UCS POWER PLANT",
         GridKind::UcsReactor => "UCS REACTOR",
         GridKind::UcsRelay => "UCS RELAY",
+        GridKind::UcsSupply => "UCS SUPPLY CENTER",
         GridKind::UcsTower => "UCS TOWER",
         GridKind::UcsTriple => "UCS TRIPLE TOWER",
         GridKind::UcsQuad => "UCS QUAD TOWER",
@@ -1147,6 +1150,12 @@ pub(crate) fn grid_site_name(kind: GridKind) -> &'static str {
 
 pub(crate) fn fixed_defense(unit: &Unit) -> bool {
     unit.lc_kind() == Some(0) || unit.grid_kind().is_some_and(|k| k.guns() != 0)
+}
+
+fn owns_supply_center(world: &World, player: Player) -> bool {
+    world
+        .units()
+        .any(|u| u.player() == player && u.is_supply_center() && world.can_switch_power(u.id()))
 }
 
 pub(crate) struct PlacedGrid {
@@ -1449,10 +1458,15 @@ fn read_at(
             "Solar {}%    Spare power {spare}    Storage {stored}/{capacity}",
             world.solar_percent()
         )?;
-        writeln!(
-            out,
-            "Fixed solar sites run automatically. Powered defense towers engage ground and air targets."
-        )?;
+        if world
+            .units()
+            .any(|u| u.player() == player && u.lc_guns() > 0)
+        {
+            writeln!(
+                out,
+                "Powered defense towers engage ground and air targets automatically."
+            )?;
+        }
     } else if let Some(spare) = world.spare_power(player) {
         writeln!(
             out,
@@ -1717,6 +1731,17 @@ fn read_at(
         writeln!(
             out,
             "Use guard off to disable idle fire. Both settings leave existing orders intact."
+        )?;
+    }
+    if owns_supply_center(world, player) {
+        writeln!(
+            out,
+            "Use power UNIT off or power UNIT on to switch a supply center. Each draws {} power while supplied.",
+            GridKind::EdSupply.demand()
+        )?;
+        writeln!(
+            out,
+            "Supply centers have no couriers and do not refill nearby weapons."
         )?;
     }
     if world
@@ -2207,11 +2232,11 @@ fn commands_on(
             if e == moon2510::world::Error::WrongUnitType
                 && matches!(order, Command::Power { .. } | Command::Sell { .. })
             {
-                if world.placed_design(player).is_some() {
+                if world.placed_design(player).is_some() || owns_supply_center(world, player) {
                     let reason = if matches!(order, Command::Sell { .. }) {
                         "placed buildings cannot be sold"
                     } else {
-                        "use the ID of a placed factory you own"
+                        "use the ID of a placed factory or supply center you own"
                     };
                     return Err(format!("Command {n}, {reason}"));
                 }
@@ -2560,7 +2585,7 @@ fn draw_on(
         }
         let powered = || {
             grid.as_ref()
-                .and_then(|g| g.factory_power(u))
+                .and_then(|g| g.power_for(u).or_else(|| g.factory_power(u)))
                 .unwrap_or_else(|| world.powered(u.id()))
         };
         if u.player() == player && world.can_switch_power(u.id()) {
@@ -2572,7 +2597,10 @@ fn draw_on(
                 "on"
             };
             write!(out, "Power switch {state}  ")?;
-            if let Some(demand) = world.placed_factory_demand(u.id()) {
+            if let Some(demand) = world
+                .placed_factory_demand(u.id())
+                .or_else(|| u.is_supply_center().then(|| GridKind::EdSupply.demand()))
+            {
                 write!(out, "Demand {demand} PWR  ")?;
             }
         }
@@ -2623,7 +2651,7 @@ fn draw_on(
             continue;
         }
         if let Some(kind) = u.lc_kind()
-            && (!details || !world.lc() && u.player() != player)
+            && (!details || (!world.lc() || u.is_supply_center()) && u.player() != player)
         {
             writeln!(out, "{}", lc_site_name(kind))?;
             continue;
@@ -2896,6 +2924,8 @@ mod factory_design;
 mod fleet;
 #[cfg(test)]
 mod guard;
+#[cfg(test)]
+mod supply;
 #[cfg(test)]
 pub(crate) use fleet::{promoted_tank, repair_fleet, ship_fixture};
 
@@ -5097,7 +5127,7 @@ mod tests {
             .units()
             .filter(|u| u.grid_kind() == Some(GridKind::EdHeavy))
             .collect();
-        assert_eq!(world.units().count(), 686);
+        assert_eq!(world.units().count(), 694);
         assert_eq!(towers.len(), 33);
         assert!(towers.iter().all(|u| u.player() == owner));
         assert_eq!(

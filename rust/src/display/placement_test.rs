@@ -239,17 +239,17 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
         .units()
         .map(|u| (u.id(), models.resolve(u, opening.world())))
         .collect();
-    assert_eq!(initial.len(), 686);
+    assert_eq!(initial.len(), 694);
     assert_eq!(
         opening
             .world()
             .units()
             .filter(|u| u.grid_kind().is_some())
             .count(),
-        300
+        306
     );
     let power = opening.world().grid_power();
-    assert_eq!(power.len(), 302);
+    assert_eq!(power.len(), 308);
     assert_eq!(
         opening
             .world()
@@ -259,7 +259,7 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
         9
     );
     let solar = opening.world().units().filter(|u| u.lc_kind().is_some());
-    assert_eq!(solar.count(), 126);
+    assert_eq!(solar.count(), 128);
     let last = initial.iter().map(|&(id, _)| id).max().unwrap();
 
     // Resolve the public map's opening designs by name, independently

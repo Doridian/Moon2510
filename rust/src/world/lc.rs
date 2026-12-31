@@ -60,6 +60,11 @@ impl LcSite {
                         )
                 }
                 2 | 4 | 23 => self.guns == 0,
+                8 => {
+                    self.guns == 0
+                        && self.demand == 50
+                        && crate::parameters::valid_lc_supply_shape(self.footprint)
+                }
                 _ => false,
             }
     }

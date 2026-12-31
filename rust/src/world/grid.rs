@@ -19,11 +19,16 @@ pub enum GridKind {
     UcsTriple = 6,
     UcsQuad = 7,
     EdHeavy = 8,
+    EdSupply = 9,
+    UcsSupply = 10,
 }
 
 impl GridKind {
     pub fn ed(self) -> bool {
-        matches!(self, Self::EdPlant | Self::EdTower | Self::EdHeavy)
+        matches!(
+            self,
+            Self::EdPlant | Self::EdTower | Self::EdHeavy | Self::EdSupply
+        )
     }
 
     pub fn guns(self) -> u8 {
@@ -38,7 +43,7 @@ impl GridKind {
     pub fn demand(self) -> u16 {
         match self {
             Self::EdTower | Self::UcsTower | Self::UcsTriple | Self::EdHeavy => 20,
-            Self::UcsQuad => 50,
+            Self::UcsQuad | Self::EdSupply | Self::UcsSupply => 50,
             _ => 0,
         }
     }
@@ -98,6 +103,14 @@ impl GridSite {
 }
 
 impl Unit {
+    /// A supply center needs power but has neither a gun nor a production queue.
+    pub fn is_supply_center(&self) -> bool {
+        matches!(
+            self.grid_kind(),
+            Some(GridKind::EdSupply | GridKind::UcsSupply)
+        ) || self.lc_kind() == Some(8)
+    }
+
     pub fn grid_kind(&self) -> Option<GridKind> {
         self.grid_site().map(|site| site.kind)
     }
@@ -168,5 +181,7 @@ impl World {
 
 #[cfg(test)]
 mod heavy_test;
+#[cfg(test)]
+mod supply_test;
 #[cfg(test)]
 mod tests;

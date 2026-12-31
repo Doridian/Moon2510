@@ -592,7 +592,9 @@ impl World {
     }
 
     pub(super) fn switchable_building(&self, id: UnitId) -> Option<&Unit> {
-        if self.placed_factory_demand(id).is_some() {
+        if self.placed_factory_demand(id).is_some()
+            || self.generic_skirmish() && self.unit(id).is_some_and(Unit::is_supply_center)
+        {
             return self.unit(id);
         }
         if !self.builder_skirmish() {
@@ -604,7 +606,7 @@ impl World {
         })
     }
 
-    /// Completed builder sites and profiled skirmish factories have a switch.
+    /// Builder sites, deployed factories and supply centers have a switch.
     pub fn can_switch_power(&self, id: UnitId) -> bool {
         self.switchable_building(id).is_some()
     }
