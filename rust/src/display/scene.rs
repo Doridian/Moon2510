@@ -165,14 +165,36 @@ fn production_pause_box(world: &World, player: Player) -> Option<[f32; 4]> {
     Some([
         793.,
         if compact { 17. } else { 33. },
-        383.,
+        if world.can_guard_idle(player) {
+            208.
+        } else {
+            383.
+        },
         if compact { 16. } else { 21. },
     ])
 }
 
-pub(super) fn production_pause_hit(world: &World, player: Player, [u, v]: [f32; 2]) -> bool {
-    production_pause_box(world, player)
-        .is_some_and(|[x, y, w, h]| (x..x + w).contains(&u) && (y..y + h).contains(&v))
+fn idle_guard_box(world: &World, player: Player) -> Option<[f32; 4]> {
+    let [x, y, w, h] = production_pause_box(world, player)?;
+    world
+        .can_guard_idle(player)
+        .then_some([x + w + 6., y, 169., h])
+}
+
+pub(super) fn skirmish_switch_hit(
+    world: &World,
+    player: Player,
+    [u, v]: [f32; 2],
+) -> Option<KeyCode> {
+    [
+        (KeyCode::KeyU, production_pause_box(world, player)),
+        (KeyCode::KeyJ, idle_guard_box(world, player)),
+    ]
+    .into_iter()
+    .find_map(|(key, bounds)| {
+        let [x, y, w, h] = bounds?;
+        ((x..x + w).contains(&u) && (y..y + h).contains(&v)).then_some(key)
+    })
 }
 
 // Below the queued order count, before the speed buttons and above the
@@ -1267,6 +1289,7 @@ impl View {
                 | Command::CancelProduction { .. }
                 | Command::FactoryDesign { .. }
                 | Command::PauseProduction { .. }
+                | Command::GuardIdle { .. }
                 | Command::Power { .. }
                 | Command::Sell { .. }
                 | Command::RepeatProduction { .. }
@@ -1457,6 +1480,7 @@ fn visible_orders(
             | Command::CancelProduction { .. }
             | Command::FactoryDesign { .. }
             | Command::PauseProduction { .. }
+            | Command::GuardIdle { .. }
             | Command::Power { .. }
             | Command::Sell { .. }
             | Command::RepeatProduction { .. }
@@ -1552,21 +1576,23 @@ impl super::App {
 
     fn production_pause_label(&self, world: &World, player: Player) -> (&'static str, u32) {
         match self.pending_production_pause() {
-            Some(true) => ("PRODUCTION PAUSE QUEUED   U RESUME", GOLD),
-            Some(false) => ("PRODUCTION RESUME QUEUED   U PAUSE", GOLD),
-            None if world.production_paused(player) => ("PRODUCTION PAUSED   U RESUME", GOLD),
-            None => ("PRODUCTION ON   U PAUSE", PAPER),
+            Some(true) => ("U  PAUSE QUEUED", GOLD),
+            Some(false) => ("U  RESUME QUEUED", GOLD),
+            None if world.production_paused(player) => ("U  RESUME PRODUCTION", GOLD),
+            None => ("U  PAUSE PRODUCTION", PAPER),
         }
     }
 
-    fn draw_production_pause(
-        &self,
-        c: &mut Canvas,
-        world: &World,
-        player: Player,
-        [x, y, w, h]: [f32; 4],
-    ) {
-        let (label, color) = self.production_pause_label(world, player);
+    fn idle_guard_label(&self, world: &World, player: Player) -> (&'static str, u32) {
+        match self.pending_idle_guard() {
+            Some(true) => ("J GUARD ON QUEUED", GOLD),
+            Some(false) => ("J GUARD OFF QUEUED", GOLD),
+            None if world.guard_idle(player) => ("J IDLE GUARD ON", MOVE),
+            None => ("J IDLE GUARD OFF", MUTED),
+        }
+    }
+
+    fn draw_skirmish_switch(c: &mut Canvas, (label, color): (&str, u32), [x, y, w, h]: [f32; 4]) {
         let scale = ((w - 14.) / (9. * label.len() as f32)).min(1.35);
         c.rect(x, y, w, h, 0x203342);
         c.rect(x, y, 3., h, color);
@@ -2429,7 +2455,10 @@ impl super::App {
             && !done
             && let Some(bounds) = production_pause_box(world, player)
         {
-            self.draw_production_pause(c, world, player, bounds);
+            Self::draw_skirmish_switch(c, self.production_pause_label(world, player), bounds);
+            if let Some(guard) = idle_guard_box(world, player) {
+                Self::draw_skirmish_switch(c, self.idle_guard_label(world, player), guard);
+            }
             (bounds[1] - 14., 1.6)
         } else {
             (title, 2.)
@@ -4116,6 +4145,57 @@ mod tests {
     }
 
     #[test]
+    fn idle_guard_is_private_undoable_and_keeps_vehicles_idle() -> crate::Result<()> {
+        use crate::display::{App, MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client};
+        let mut state = client().state.unwrap();
+        state.game = crate::terminal::team_fixture()?;
+        let before = state.game.save();
+        let owner = state.player;
+        let [x, y, w, h] = idle_guard_box(state.game.world(), owner).unwrap();
+        let mut app = App::new(state);
+        let label = |app: &App| {
+            let state = app.state.as_ref().unwrap();
+            app.idle_guard_label(app.visible_world(state), state.player)
+                .0
+        };
+        app.selected.clear();
+        assert_eq!(label(&app), "J IDLE GUARD OFF");
+        app.key(KeyCode::KeyJ)?;
+        assert_eq!(app.inputs, [Command::GuardIdle { enabled: true }]);
+        assert_eq!(label(&app), "J GUARD ON QUEUED");
+        let scale = Canvas::new(800, 500).scale;
+        app.cursor = [(x + w / 2.) * scale, (y + h / 2.) * scale];
+        app.click(PhysicalSize::new(800, 500), MouseButton::Left)?;
+        assert_eq!(label(&app), "J GUARD OFF QUEUED");
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(label(&app), "J GUARD ON QUEUED");
+        app.key(KeyCode::KeyI)?;
+        let first = app.single().unwrap();
+        let world = app.state.as_ref().unwrap().game.world();
+        assert!(visible_orders(world, owner, [first], &app.inputs).is_empty());
+        assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        assert_eq!(label(&app), "J IDLE GUARD ON");
+        app.key(KeyCode::KeyI)?;
+        assert_ne!(app.single(), Some(first));
+        app.key(KeyCode::KeyI)?;
+        assert_eq!(app.single(), Some(first));
+        app.key(KeyCode::KeyJ)?;
+        assert_eq!(app.inputs, [Command::GuardIdle { enabled: false }]);
+        app.key(KeyCode::Backspace)?;
+        assert_eq!(label(&app), "J IDLE GUARD ON");
+        for viewer in [Player(1), Player(2)] {
+            app.state.as_mut().unwrap().player = viewer;
+            assert_eq!(label(&app), "J IDLE GUARD OFF");
+        }
+        app.state.as_mut().unwrap().auto = true;
+        app.key(KeyCode::KeyJ)?;
+        assert!(app.inputs.is_empty());
+        Ok(())
+    }
+
+    #[test]
     fn production_pause_tracks_my_last_toggle_and_undo_without_selection() -> crate::Result<()> {
         use crate::display::{App, MouseButton, PhysicalSize, TICKS_PER_TURN, tests::client};
         let mut app = client();
@@ -4129,7 +4209,7 @@ mod tests {
         let [x, y, w, h] = production_pause_box(app.visible_world(state), state.player).unwrap();
         let canvas = Canvas::new(800, 500);
         app.cursor = [(x + w / 2.) * canvas.scale, (y + h / 2.) * canvas.scale];
-        assert_eq!(label(&app), "PRODUCTION ON   U PAUSE");
+        assert_eq!(label(&app), "U  PAUSE PRODUCTION");
         app.click(PhysicalSize::new(800, 500), MouseButton::Left)?;
         assert_eq!(app.inputs, [Command::PauseProduction { paused: true }]);
         assert!(label(&app).contains("PAUSE QUEUED"));
@@ -4139,13 +4219,13 @@ mod tests {
         assert!(label(&app).contains("PAUSE QUEUED"));
         app.submit()?;
         app.show_frame(TICKS_PER_TURN);
-        assert_eq!(label(&app), "PRODUCTION PAUSED   U RESUME");
+        assert_eq!(label(&app), "U  RESUME PRODUCTION");
         app.key(KeyCode::KeyU)?;
         assert_eq!(app.inputs, [Command::PauseProduction { paused: false }]);
         app.key(KeyCode::Backspace)?;
-        assert_eq!(label(&app), "PRODUCTION PAUSED   U RESUME");
+        assert_eq!(label(&app), "U  RESUME PRODUCTION");
         app.state.as_mut().unwrap().player = Player(1);
-        assert_eq!(label(&app), "PRODUCTION ON   U PAUSE");
+        assert_eq!(label(&app), "U  PAUSE PRODUCTION");
         Ok(())
     }
 
@@ -4164,15 +4244,23 @@ mod tests {
             let p = state.player;
             let bounds @ [x, y, w, h] = production_pause_box(world, p).unwrap();
             assert!(x > 782. && y + h < 35.);
-            assert!(!production_pause_hit(world, p, [781., y]));
-            assert!(!production_pause_hit(world, p, [x, 35.]));
-            assert!(!production_pause_hit(world, Player(12), [x, y]));
+            assert_eq!(skirmish_switch_hit(world, p, [781., y]), None);
+            assert_eq!(skirmish_switch_hit(world, p, [x, 35.]), None);
+            assert_eq!(skirmish_switch_hit(world, Player(12), [x, y]), None);
+            let guard = idle_guard_box(world, p).unwrap();
+            assert!(guard[0] > x + w && guard[0] + guard[2] <= 1176.);
+            assert_eq!(
+                skirmish_switch_hit(world, p, [guard[0], y]),
+                Some(KeyCode::KeyJ)
+            );
             let mut c = Canvas::new(2400, 1480);
             app.cursor = [(x + w / 2.) * c.scale, (y + h / 2.) * c.scale];
             app.click(PhysicalSize::new(2400, 1480), MouseButton::Left)?;
             assert_eq!(app.inputs, [Command::PauseProduction { paused: true }]);
             let state = app.state.as_ref().unwrap();
-            app.draw_production_pause(&mut c, app.visible_world(state), p, bounds);
+            let world = app.visible_world(state);
+            App::draw_skirmish_switch(&mut c, app.production_pause_label(world, p), bounds);
+            App::draw_skirmish_switch(&mut c, app.idle_guard_label(world, p), guard);
             assert!(!c.vertices.is_empty());
             assert!(c.vertices.iter().all(|v| {
                 let px = (v.pos[0] + 1.) * c.w / 2.;

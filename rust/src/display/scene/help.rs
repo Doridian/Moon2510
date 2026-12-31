@@ -226,13 +226,21 @@ pub(super) fn draw(c: &mut Canvas, tower: bool) {
         "Groups override keys. 8 AA, 9 aircraft, 0 ships. F11 fullscreen. F12 screenshot.",
         if tower { &TOWER_CARDS } else { &CARDS },
     );
-    c.text(x + 20., y + 666., "LMB", TEXT_SIZE, CYAN);
-    c.text(x + 68., y + 666., "Left mouse button", TEXT_SIZE, PAPER);
-    c.text(x + 312., y + 666., "RMB", TEXT_SIZE, CYAN);
-    c.text(x + 360., y + 666., "Right mouse button", TEXT_SIZE, PAPER);
+    c.text(x + 20., y + 655., "J", TEXT_SIZE, MINT);
+    c.text(
+        x + 68.,
+        y + 655.,
+        "Toggle idle guard. Idle ground vehicles and ships fire in range without pursuit.",
+        TEXT_SIZE,
+        PAPER,
+    );
+    c.text(x + 20., y + 674., "LMB", TEXT_SIZE, CYAN);
+    c.text(x + 68., y + 674., "Left mouse button", TEXT_SIZE, PAPER);
+    c.text(x + 312., y + 674., "RMB", TEXT_SIZE, CYAN);
+    c.text(x + 360., y + 674., "Right mouse button", TEXT_SIZE, PAPER);
     c.text(
         x + 616.,
-        y + 666.,
+        y + 674.,
         "On Mac use Cmd for Ctrl and Option for Alt.",
         1.30,
         MUTED,

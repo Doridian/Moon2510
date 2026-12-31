@@ -3,7 +3,7 @@
 //! skip ten ticks after each check, even a failed ammunition or reload check.
 //! Turret alignment is instantaneous. The world advances shots separately.
 use super::{
-    Beam, Building, Effect, Order, Role, Unit, UnitId, Weapon, WeaponRange, World,
+    Beam, Building, Effect, Error, Order, Player, Role, Unit, UnitId, Weapon, WeaponRange, World,
     veterancy::earliest_kills,
 };
 
@@ -268,6 +268,59 @@ impl World {
         check.after_tick()
     }
 
+    pub fn can_guard_idle(&self, player: Player) -> bool {
+        self.skirmish_participant(player)
+    }
+
+    /// An owner's standing order also applies to future reinforcements.
+    pub fn guard_idle(&self, player: Player) -> bool {
+        player.bit().is_ok_and(|bit| self.guard_idle & bit != 0)
+    }
+
+    pub(super) fn set_guard_idle(&mut self, player: Player, enabled: bool) -> Result<(), Error> {
+        let bit = player.bit()?;
+        if self.participants & bit == 0 {
+            return Err(Error::InvalidPlayer);
+        }
+        if !self.can_guard_idle(player) {
+            return Err(Error::WrongUnitType);
+        }
+        if enabled {
+            self.guard_idle |= bit;
+        } else if self.guard_idle & bit != 0 {
+            self.guard_idle &= !bit;
+            // An explicit hold, patrol or attack keeps its current aim.
+            // Interrupting an automatic beam removes its remaining pulses.
+            for unit in self.units.values_mut() {
+                if unit.player == player
+                    && matches!(
+                        unit.role,
+                        Role::Vehicle {
+                            order: Order::Idle,
+                            ..
+                        }
+                    )
+                {
+                    unit.interrupt_fire();
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn seeks_targets(&self, u: &Unit) -> bool {
+        match u.role {
+            Role::Vehicle {
+                order: Order::AttackMove(_) | Order::Patrol { .. },
+                ..
+            } => true,
+            Role::Vehicle {
+                order: Order::Idle, ..
+            } => self.guard_idle(u.player) && self.eligible_to_advance(u),
+            _ => false,
+        }
+    }
+
     // Evaluate again after movement and visibility refresh. No target ID
     // travels with the route, so an unseen or retreating unit cannot pull
     // a column away from its destination. Preserve a valid firing cycle.
@@ -387,10 +440,10 @@ impl World {
                 order: Order::Attack(id),
                 ..
             } if id == check.target => self.first_vehicle_fire_tick(u),
-            Role::Vehicle {
-                order: Order::AttackMove(_) | Order::Patrol { .. },
-                ..
-            } if self.hostile(u.player, target.player) && u.can_attack(target) => {
+            _ if self.seeks_targets(u)
+                && self.hostile(u.player, target.player)
+                && u.can_attack(target) =>
+            {
                 self.first_vehicle_fire_tick(u)
             }
             Role::Building(Building::Tower, _)

@@ -237,6 +237,10 @@ pub enum Command {
     PauseProduction {
         paused: bool,
     },
+    /// Let idle armed ground and naval vehicles fire without pursuing.
+    GuardIdle {
+        enabled: bool,
+    },
     Give {
         to: Player,
         amount: u32,
@@ -946,6 +950,7 @@ pub struct World {
     remaining: BTreeMap<Pos, u8>,
     teams: Option<teams::Teams>,
     production_paused: u16,
+    guard_idle: u16,
     participants: u16, // includes eliminated players, even after a save
     units: BTreeMap<UnitId, Unit>,
     projectiles: Vec<projectile::Shot>,
@@ -1024,6 +1029,7 @@ impl World {
             remaining: BTreeMap::new(),
             teams: None,
             production_paused: 0,
+            guard_idle: 0,
             participants: 0,
             units: BTreeMap::new(),
             projectiles: Vec::new(),
@@ -1095,6 +1101,7 @@ impl World {
         if self.tick != 0
             || self.scenario != Scenario::Skirmish
             || self.production_paused != 0
+            || self.guard_idle != 0
             || self.participants != 3
             || self.credits[..2] != [STARTING_CREDITS; 2]
         {
@@ -1111,7 +1118,7 @@ impl World {
     }
 
     pub(crate) fn set_ucs(&mut self) -> Result<(), Error> {
-        if self.production_paused != 0 {
+        if self.production_paused != 0 || self.guard_idle != 0 {
             return Err(Error::WrongUnitType);
         }
         self.scenario = Scenario::Ucs;
@@ -1121,6 +1128,10 @@ impl World {
 
     /// A player may set this before building a factory or after losing one.
     pub fn can_pause_production(&self, player: Player) -> bool {
+        self.skirmish_participant(player)
+    }
+
+    fn skirmish_participant(&self, player: Player) -> bool {
         (self.generic_skirmish() || self.builder_skirmish())
             && player.bit().is_ok_and(|bit| self.participants & bit != 0)
     }
@@ -1922,6 +1933,7 @@ impl World {
             Command::CancelProduction { unit } => return self.cancel_production(player, unit),
             Command::CancelConstruction { unit } => return self.cancel_construction(player, unit),
             Command::Rally { unit, to } => return self.set_rally(player, unit, to, sight),
+            Command::GuardIdle { enabled } => return self.set_guard_idle(player, enabled),
             Command::PauseProduction { paused } => {
                 return self.set_production_paused(player, paused);
             }
@@ -2267,11 +2279,9 @@ impl World {
                     order: Order::Attack(target),
                     ..
                 } => (target, unit.pos, 1),
-                Role::Vehicle {
-                    order: Order::AttackMove(_) | Order::Patrol { .. },
-                    ..
-                }
-                | Role::Building(Building::Tower, _) => {
+                _ if self.seeks_targets(unit)
+                    || matches!(unit.role, Role::Building(Building::Tower, _)) =>
+                {
                     let Some(target) = self.advance_target(unit) else {
                         continue;
                     };
@@ -2652,6 +2662,8 @@ mod abort_tests;
 mod advance_fire_tests;
 #[cfg(test)]
 mod advance_tests;
+#[cfg(test)]
+mod guard_tests;
 #[cfg(test)]
 mod patrol_tests;
 #[cfg(test)]

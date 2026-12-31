@@ -306,6 +306,7 @@ display effects and stay out of saves and tick checksums.
 | A, then right click | Attack-move selected skirmish combat vehicles and guard their destinations |
 | Q, then right click | Patrol between the starting position and the selected tile |
 | W | Hold position with the selected skirmish combat vehicles |
+| J | Toggle idle guard for your ground vehicles and ships in a skirmish |
 | S | Stop selected vehicles |
 | Backspace | Cancel placement or undo the last unsent gesture, including a whole group order |
 | Space | Commit one turn and pause |
@@ -407,7 +408,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 143 on every peer. Finish older saves and view older
+Use rules 144 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2126,6 +2127,15 @@ when loading or replaying. Omit `--placements` because the starting units are
 already in the file. Rules and formats are versioned independently of C++.
 The Rust client cannot join C++ peers or read their saves and recordings.
 
+## Idle guard
+
+Press **J** or click **IDLE GUARD** in a skirmish to let your idle armed
+ground vehicles and ships fire at visible enemies in range. They stay
+where they are. The setting starts off and applies to future vehicles
+as well. They remain eligible for idle-unit cycling. A new order takes
+priority. Turning guard off leaves explicit attacks, holds and patrols
+intact. In the terminal use `guard on` and `guard off`.
+
 ## Skirmish attack-move
 
 Select an armed ground vehicle or ship, press **A** and right click
@@ -2872,6 +2882,11 @@ Run `python3 -I tests/live_docker.py --belt` for a four-player match
 with no installed assets. The ED tower has three rounds at tick 2,120.
 Host two spends the last one. Host three must keep the target alive
 at one HP through tick 2,430.
+
+Run `python3 -I tests/live_docker.py --guard` for a four-player test
+on a generated arena. Switch guard on, off and back on through two host
+changes. The test compares target HP, guard positions and saves to a
+separate run of the same orders.
 
 To check a fortified map with all four players, run
 `python3 -I tests/live_docker.py --towers "$WD"`. The peers load their

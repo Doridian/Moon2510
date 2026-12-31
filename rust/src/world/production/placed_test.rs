@@ -386,3 +386,29 @@ fn placed_factory_design_interchange() {
         assert!(World::restore(world.land().clone(), &forged.snapshot()).is_err());
     }
 }
+
+#[test]
+fn idle_guard_applies_to_reinforcements_only_after_the_launch_tick() {
+    let mut w = World::new(Land::flat(16, 16).unwrap(), 12);
+    let (factory, _) = corner_factories(&mut w);
+    let target = w
+        .spawn_profile(LC, Pos { x: 4, y: 2 }, Combat::STOCK, 100)
+        .unwrap();
+    install(&mut w);
+    w.issue(ED, Command::GuardIdle { enabled: true }).unwrap();
+    w.issue(ED, Command::Produce { unit: factory }).unwrap();
+    let mut w = restore(&w);
+    let full = w.unit(target).unwrap().hp();
+    for _ in 0..4 {
+        w.step().unwrap();
+        assert!(w.shots().is_empty());
+        assert_eq!(w.unit(target).unwrap().hp(), full);
+    }
+    let exit = Pos { x: 2, y: 2 };
+    let vehicle = w.unit_at(exit).unwrap().id();
+    let mut w = restore(&w);
+    w.step().unwrap();
+    assert_eq!(w.shots(), [(exit, Pos { x: 4, y: 2 })]);
+    assert_eq!(w.unit(target).unwrap().hp(), full - 35);
+    assert_eq!(restore(&w).unit(vehicle).unwrap().pos(), exit);
+}

@@ -34,9 +34,15 @@ class Opening:
     # None means manual slots. An empty tuple still fetches the preview.
     guest: Optional[tuple] = None
     tick: int = 0
-    # A manual slot 0 sends this one order line, then passes each turn.
-    order: Optional[bytes] = None
+    # Manual slot 0 sends one line per turn, then passes any remaining turns.
+    orders: tuple = ()
     legs: tuple = tuple(LEGS)
+
+    def script(self, leg):
+        first = sum(turns for _, turns in self.legs[:leg])
+        turns = self.legs[leg][1]
+        lines = self.orders[first:first + turns]
+        return b"".join(line + b"\n" for line in lines) + b"\n" * (turns - len(lines))
 
 
 def terminal_trace(data):
@@ -156,7 +162,7 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
                 args.extend(["--turns", str(turns)])
             elif slot == (host + 1) % 4:
                 args.extend(["--turns", str(turns + 1)])
-        manual = slot == 0 and opening.order is not None
+        manual = slot == 0 and bool(opening.orders)
         if not manual:
             args.append("--auto")
         args.extend(["--trace", "--record", stem + ".rec",
@@ -168,7 +174,7 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
                                      stdout=out, stderr=err)
         jobs.append((child, log))
         if manual:
-            child.stdin.write((opening.order if leg == 0 else b"") + b"\n" * turns)
+            child.stdin.write(opening.script(leg))
             child.stdin.close()
         return child, log
 
@@ -193,7 +199,7 @@ def play_leg(folder, clients, published, leg, host, turns, opening):
         if any(job.poll() != 0 for job, _ in jobs):
             details = "\n".join(f"{p.name}: {p.read_text(errors='replace')}" for _, p in jobs)
             raise RuntimeError(f"Leg {leg} failed or timed out\n{details}")
-        if opening.order is not None:
+        if opening.orders:
             trace = folder / f"{leg}-0.trace"
             trace.write_bytes(terminal_trace(trace.read_bytes()))
         if auto_join:
@@ -220,15 +226,19 @@ def trace_for(client, folder, terrain, args, script=None):
     return terminal_trace(result.stdout) if script is not None else result.stdout
 
 
-def checkpoint_start(folder, container, remote, belt):
+def checkpoint_start(folder, container, remote, args):
     # Only generated state crosses into the container.
-    if belt:
-        test, output, name, tick = "belt_live_checkpoint", "MOON_BELT_OUTPUT", "belt-2120.save", 2120
+    if args.guard:
+        test, output = ["--test", "guard_live"], "MOON_GUARD_OUTPUT"
+        name, tick = "guard-0.save", 0
+    elif args.belt:
+        test, output = ["--lib", "belt_live_checkpoint"], "MOON_BELT_OUTPUT"
+        name, tick = "belt-2120.save", 2120
     else:
-        test, output = "timed_movement_interchange_repair", "MOON_TEST_OUTPUT"
+        test, output = ["--lib", "timed_movement_interchange_repair"], "MOON_TEST_OUTPUT"
         name, tick = "repair-mid.save", 15
     subprocess.run(
-        ["cargo", "test", "--locked", "--lib", test],
+        ["cargo", "test", "--locked", *test],
         cwd=ROOT, env={**os.environ, output: str(folder)},
         check=True, timeout=900,
     )
@@ -239,6 +249,9 @@ def checkpoint_start(folder, container, remote, belt):
         subprocess.run(["docker", "cp", str(start), f"{container}:/game/{start.name}"],
                        check=True, timeout=30)
     load = ("--load", start.name)
+    if args.guard:
+        return Opening(options=load, guest=load, legs=((0, 1), (3, 2), (2, 1)),
+                       orders=(b"guard on", b"", b"guard off", b"guard on"))
     return Opening(options=load, guest=load, tick=tick)
 
 
@@ -278,7 +291,7 @@ def installed_start(folder, container, wd, factory, towers, solar):
         load = ("--load", start.name)
         return Opening(terrain=terrain, options=load, guest=(*load, *terrain),
                        tick=int((folder / "factory-start.tick").read_text()),
-                       order=(folder / "factory.order").read_bytes(), legs=tuple(FACTORY_LEGS))
+                       orders=((folder / "factory.order").read_bytes(),), legs=tuple(FACTORY_LEGS))
     if solar:
         solar_checkpoint(folder)
         subprocess.run(["docker", "cp", str(folder / "sunset.save"), f"{container}:/game/sunset.save"],
@@ -304,7 +317,7 @@ def verify(folder, clients, published_address, opening):
     native, linux = clients
     legs = opening.legs
     budget = sum(turns for _, turns in legs)
-    script = None if opening.order is None else opening.order + b"\n" * budget
+    script = b"".join(opening.script(i) for i in range(len(legs))) if opening.orders else None
     mode = ["demo"] if script is None else ["play", "--slot", "0"]
     reference = trace_for(native, folder, opening.terrain, [
         *mode, *opening.options, "--turns", str(budget), "--save", "whole.save",
@@ -352,6 +365,8 @@ if __name__ == "__main__":
                       help="join the shared four-player repair checkpoint automatically at tick 15")
     mode.add_argument("--belt", action="store_true",
                       help="spend the last ED round between host changes and check the survivor")
+    mode.add_argument("--guard", action="store_true",
+                      help="toggle idle guard across two host changes on a generated fogged arena")
     mode.add_argument("--auto-join", action="store_true",
                       help="open with three concurrent join --from-host guests")
     mode.add_argument("--mare", type=Path, metavar="WDFILES",
@@ -384,11 +399,17 @@ if __name__ == "__main__":
                 opening = installed_start(Path(work), container, wd,
                                           args.factory is not None, args.towers is not None,
                                           args.solar is not None)
-            elif args.repair or args.belt:
-                opening = checkpoint_start(Path(work), container, remote, args.belt)
+            elif args.repair or args.belt or args.guard:
+                opening = checkpoint_start(Path(work), container, remote, args)
             else:
                 opening = Opening(guest=() if args.auto_join else None)
             verify(Path(work), ([local], remote), published_address, opening)
+            if args.guard:
+                for leg, tick in enumerate((5, 15, 20)):
+                    expected = (Path(work) / f"guard-{tick}.save").read_bytes()
+                    if (Path(work) / f"{leg}-0.save").read_bytes() != expected:
+                        raise RuntimeError(f"Unexpected idle guard checkpoint at tick {tick}")
+                print("Idle guard fired across the handoff, paused and resumed without pursuit.")
             if args.belt:
                 for leg, tick in enumerate((2160, 2200, 2430)):
                     if (Path(work) / f"{leg}-0.save").read_bytes() != (Path(work) / f"belt-{tick}.save").read_bytes():

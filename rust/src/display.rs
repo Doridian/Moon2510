@@ -590,9 +590,9 @@ impl App {
             && !state.auto
             && state.playback.is_none()
             && !state.finished()
-            && scene::production_pause_hit(world, state.player, cursor)
+            && let Some(key) = scene::skirmish_switch_hit(world, state.player, cursor)
         {
-            return self.key(KeyCode::KeyU);
+            return self.key(key);
         }
         if button == MouseButton::Left
             && state.peer.is_none()
@@ -1158,6 +1158,7 @@ impl App {
             KeyCode::KeyA => self.begin_advance(Advance::AttackMove)?,
             KeyCode::KeyQ => self.begin_advance(Advance::Patrol)?,
             KeyCode::KeyI => self.next_idle()?,
+            KeyCode::KeyJ => self.toggle_idle_guard()?,
             KeyCode::KeyO => self.toggle_power()?,
             KeyCode::KeyY => self.toggle_sale()?,
             KeyCode::KeyU => {
@@ -2044,6 +2045,7 @@ mod tests {
             KeyCode::Enter,
             KeyCode::Space,
             KeyCode::KeyU,
+            KeyCode::KeyJ,
         ] {
             let key = PhysicalKey::Code(code);
             assert_eq!(shortcut_key(key, Pressed, false, false), Some(code));

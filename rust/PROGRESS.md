@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 143, world snapshot 143, save format 3 and TCP protocol 10 are in use.
+Rules 144, world snapshot 144, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,23 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Idle guard at rules 144
+
+- Press J in a skirmish or issue `guard on` from the terminal. This
+  player setting defaults to off. [Tests](src/world/guard_tests.rs)
+  cover fog, ground and naval combat, dry ammunition, explicit orders
+  and the new native `idlefire` scenario. Replays use command 35.
+- [Live guard](tests/guard_live.rs) checks two handoffs and scripted
+  input. A stationary guard reduces its target to 171 HP and then 143,
+  leaves it at 143 while off, and resumes fire to reach 119. Four Mac
+  and Linux ARM64 peers matched through ticks 5, 15 and 20.
+
+- The same live guard checks passed between Apple silicon and an emulated
+  Linux x86-64 guest. The local suite passed 1,317 headless tests, strict
+  Clippy, 631 client tests, 22 Metal readbacks, nine screenshots, 41
+  installed client checks and six joins. The native matrix produced 463
+  files for comparison.
 
 ### Public factory footprints at rules 143
 

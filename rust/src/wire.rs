@@ -29,6 +29,10 @@ pub fn encode(turn: &Turn<Command>) -> io::Result<Vec<u8>> {
                 data.push(27);
                 data.extend(u32::from(paused).to_le_bytes());
             }
+            Command::GuardIdle { enabled } => {
+                data.push(35);
+                data.extend(u32::from(enabled).to_le_bytes());
+            }
             // Orbit is a player order. There may be no units yet.
             Command::Orbit { building, at } => {
                 data.extend([12, building as u8]);
@@ -128,6 +132,14 @@ fn id(data: &mut &[u8]) -> io::Result<UnitId> {
     UnitId::new(u32::from_le_bytes(take(data)?)).ok_or_else(|| invalid("zero unit ID"))
 }
 
+fn player_setting(data: &mut &[u8], name: &str) -> io::Result<bool> {
+    match u32::from_le_bytes(take(data)?) {
+        0 => Ok(false),
+        1 => Ok(true),
+        _ => Err(invalid(format!("invalid {name} setting"))),
+    }
+}
+
 pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
     if data.len() > MAX_FRAME {
         return Err(invalid("oversized turn"));
@@ -163,12 +175,13 @@ pub fn decode(mut data: &[u8]) -> io::Result<Turn<Command>> {
                 amount: u32::from_le_bytes(take(&mut data)?),
             }
         } else if kind == 27 {
-            let paused = match u32::from_le_bytes(take(&mut data)?) {
-                0 => false,
-                1 => true,
-                _ => return Err(invalid("invalid production pause setting")),
-            };
-            Command::PauseProduction { paused }
+            Command::PauseProduction {
+                paused: player_setting(&mut data, "production pause")?,
+            }
+        } else if kind == 35 {
+            Command::GuardIdle {
+                enabled: player_setting(&mut data, "idle guard")?,
+            }
         } else {
             let unit = id(&mut data)?;
             match kind {
@@ -404,7 +417,7 @@ mod tests {
         }
         let mut unknown = bytes.clone();
         let tag = unknown.len() - 9;
-        unknown[tag] = 35;
+        unknown[tag] = 36;
         assert!(decode(&unknown).is_err());
         bytes.push(0);
         assert!(decode(&bytes).is_err());
@@ -513,16 +526,21 @@ mod tests {
     }
 
     #[test]
-    fn production_pause_accepts_only_canonical_player_settings() {
+    fn production_pause_and_idle_guard_accept_only_canonical_player_settings() {
         let mut source = OrderSource::new(MachineId(1), OrderNo(0)).unwrap();
-        for paused in [false, true] {
+        for (tag, enabled, command) in [false, true].into_iter().flat_map(|enabled| {
+            [
+                (27, enabled, Command::PauseProduction { paused: enabled }),
+                (35, enabled, Command::GuardIdle { enabled }),
+            ]
+        }) {
             let turn = Turn {
                 number: TurnNo(0),
-                orders: vec![source.issue(Command::PauseProduction { paused }).unwrap()],
+                orders: vec![source.issue(command).unwrap()],
             };
             let mut bytes = encode(&turn).unwrap();
             assert_eq!(bytes.len(), HEADER + 10);
-            assert_eq!(&bytes[HEADER + 5..], &[27, u8::from(paused), 0, 0, 0]);
+            assert_eq!(&bytes[HEADER + 5..], &[tag, u8::from(enabled), 0, 0, 0]);
             assert_eq!(decode(&bytes).unwrap(), turn);
             for end in 0..bytes.len() {
                 assert!(decode(&bytes[..end]).is_err());

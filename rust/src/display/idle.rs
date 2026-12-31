@@ -24,11 +24,36 @@ fn issuer(command: &Command) -> Option<UnitId> {
         | Command::FactoryDesign { unit, .. }
         | Command::CancelProduction { unit }
         | Command::Rally { unit, .. } => Some(unit),
-        Command::Give { .. } | Command::Orbit { .. } | Command::PauseProduction { .. } => None,
+        Command::Give { .. }
+        | Command::Orbit { .. }
+        | Command::PauseProduction { .. }
+        | Command::GuardIdle { .. } => None,
     }
 }
 
 impl App {
+    pub(super) fn pending_idle_guard(&self) -> Option<bool> {
+        self.inputs.iter().rev().find_map(|cmd| match *cmd {
+            Command::GuardIdle { enabled } => Some(enabled),
+            _ => None,
+        })
+    }
+
+    pub(super) fn toggle_idle_guard(&mut self) -> Result<()> {
+        if let Some(state) = &self.state
+            && !state.auto
+            && state.playback.is_none()
+            && !state.finished()
+            && state.game.world().can_guard_idle(state.player)
+        {
+            let current = self
+                .pending_idle_guard()
+                .unwrap_or_else(|| state.game.world().guard_idle(state.player));
+            self.queue(&[Command::GuardIdle { enabled: !current }])?;
+        }
+        Ok(())
+    }
+
     pub(super) fn next_idle(&mut self) -> Result<()> {
         let Some(state) = &self.state else {
             return Ok(());

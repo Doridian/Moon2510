@@ -19,10 +19,11 @@ use crate::mesh::Footprint;
 mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x8f";
+const VERSION: &[u8; 4] = b"M25\x90";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
+const GUARD_IDLE: u32 = 1 << 23;
 const SPLIT_RECIPE: u8 = 6;
 const TOWER_PLAN: u8 = 0x20;
 const POWER_OFF: u8 = 0x80;
@@ -93,7 +94,8 @@ impl World {
         // 30 puts mutable passage terrain before the occupancy checks.
         // Bit 29 introduces a nonempty table of projectiles.
         // Bit 28 adds team IDs and net credit transfers before the unit data.
-        // Bit 27 inserts a nonzero production pause mask before the team table.
+        // Bits 27 and 23 insert nonzero production pause and idle guard
+        // masks, in that order, before the team table.
         // Bits 26, 25 and 24 include per-unit repair rates, primary mount
         // counts and kills. Omit each column when all values are default.
         let kills = self.units().any(|u| u.kills != 0);
@@ -102,6 +104,7 @@ impl World {
         let layered = self.tunnels_enabled();
         bytes.extend(
             (self.units.len() as u32
+                | if self.guard_idle != 0 { GUARD_IDLE } else { 0 }
                 | if kills { KILLS } else { 0 }
                 | if linked { LINKED_GUNS } else { 0 }
                 | if repairs { REPAIR_RATES } else { 0 }
@@ -114,6 +117,9 @@ impl World {
         );
         if self.production_paused != 0 {
             bytes.extend(self.production_paused.to_le_bytes());
+        }
+        if self.guard_idle != 0 {
+            bytes.extend(self.guard_idle.to_le_bytes());
         }
         if let Some(teams) = &self.teams {
             teams.write(&mut bytes, self.participants);
@@ -737,12 +743,10 @@ impl World {
         world.participants = u16::from_le_bytes(input.take()?);
         let tagged = u32::from_le_bytes(input.take()?);
         if tagged & (1 << 27) != 0 {
-            let paused = u16::from_le_bytes(input.take()?);
-            // Preserve eliminated slots, even after the last producer dies.
-            if paused == 0 || paused & !world.participants != 0 {
-                return Err(Error::InvalidSnapshot);
-            }
-            world.production_paused = paused;
+            world.production_paused = input.player_mask(world.participants)?;
+        }
+        if tagged & GUARD_IDLE != 0 {
+            world.guard_idle = input.player_mask(world.participants)?;
         }
         if tagged & (1 << 28) != 0 {
             world.teams = Some(super::teams::Teams::read(world.participants, &mut input)?);
@@ -753,7 +757,7 @@ impl World {
         }
         let repairs = tagged & REPAIR_RATES != 0;
         let linked = tagged & LINKED_GUNS != 0;
-        let count = tagged & (KILLS - 1);
+        let count = tagged & (GUARD_IDLE - 1);
         if layered {
             let n = u32::from_le_bytes(input.take()?) as usize;
             if n > world.land.points().len() {
@@ -828,7 +832,7 @@ impl World {
         if repairs && (!world.generic_skirmish() || !world.units().any(|u| u.self_repair != 0)) {
             return Err(Error::InvalidSnapshot);
         }
-        if (world.has_teams() || world.production_paused != 0)
+        if (world.has_teams() || world.production_paused != 0 || world.guard_idle != 0)
             && !(world.generic_skirmish() || world.builder_skirmish())
             || layered != world.tunnels_enabled()
             || layered
@@ -1726,6 +1730,15 @@ impl Reader<'_> {
         }
     }
 
+    // Eliminated players retain their settings. Empty masks must be omitted.
+    fn player_mask(&mut self, participants: u16) -> Result<u16, Error> {
+        let mask = u16::from_le_bytes(self.take()?);
+        if mask == 0 || mask & !participants != 0 {
+            return Err(Error::InvalidSnapshot);
+        }
+        Ok(mask)
+    }
+
     fn shaft(&mut self) -> Result<Shaft, Error> {
         let builder = self.id()?;
         let state = match self.take()? {
@@ -2419,6 +2432,9 @@ mod belt_tests;
 
 #[cfg(test)]
 mod grid_tests;
+
+#[cfg(test)]
+mod guard_tests;
 
 #[cfg(test)]
 mod kills_tests;

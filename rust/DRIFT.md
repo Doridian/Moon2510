@@ -2,13 +2,28 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 143. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 144. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Idle vehicle fire at rules 144
+
+[C++ target seeking](../src/weapon.cpp#L906) can be set per weapon.
+Buildings normally seek targets and vehicle behavior can depend on
+scripts. Rust adds one opt-in setting per skirmish player. It applies
+to idle ground and naval combatants including later launches, with
+no pursuit or flight orders. Idle guards use the same visible targets
+and firing checks as a stationary hold. The separate C++ scan timer
+and per-mount script switches remain outside this mode.
+
+[Switching off](src/world/firing/beam_test.rs) interrupts automatic
+beam pulses while preserving the base reload. Explicit attacks and
+patrols continue. An idle unit can still receive movement orders.
+Campaigns and tutorials reject this player setting.
 
 ## Placed factory footprints at rules 143
 

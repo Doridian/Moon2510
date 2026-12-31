@@ -1293,6 +1293,10 @@ pub(crate) fn build_sites(world: &World, unit: UnitId, building: Building) -> Ve
         .collect()
 }
 
+fn guard_setting(enabled: bool) -> &'static str {
+    if enabled { "ON" } else { "OFF" }
+}
+
 fn read_turn(
     world: &World,
     player: Player,
@@ -1705,6 +1709,16 @@ fn read_at(
             "Use stop UNIT or move UNIT X Y to end any of these orders."
         )?;
     }
+    if world.can_guard_idle(player) {
+        writeln!(
+            out,
+            "guard on lets your idle armed ground vehicles and ships fire at visible enemies in range without pursuit."
+        )?;
+        writeln!(
+            out,
+            "Use guard off to disable idle fire. Both settings leave existing orders intact."
+        )?;
+    }
     if world
         .units()
         .any(|u| u.player() == player && world.skirmish_producer(u.id()))
@@ -1793,7 +1807,20 @@ fn read_at(
             continue;
         }
         match commands_on(world, player, layer, line.trim()) {
-            Ok(turn) => return Ok(Some(turn)),
+            Ok(turn) => {
+                // Only announce the final setting once the entire batch is valid.
+                if let Some(enabled) = turn.iter().rev().find_map(|command| match command {
+                    Command::GuardIdle { enabled } => Some(*enabled),
+                    _ => None,
+                }) {
+                    writeln!(
+                        out,
+                        "Queued idle guard {} for the next turn.",
+                        guard_setting(enabled)
+                    )?;
+                }
+                return Ok(Some(turn));
+            }
             Err(error) => writeln!(out, "{error}. Re-enter the whole turn.")?,
         }
     }
@@ -1844,6 +1871,10 @@ fn parse_command(
                 enabled: *setting == "on",
             },
             ["power", ..] => return Err("expected power UNIT on or power UNIT off"),
+            ["guard", setting @ ("on" | "off")] => Command::GuardIdle {
+                enabled: *setting == "on",
+            },
+            ["guard", ..] => return Err("expected guard on or guard off"),
             ["production", action @ ("pause" | "resume")] => Command::PauseProduction {
                 paused: *action == "pause",
             },
@@ -2052,9 +2083,10 @@ fn commands_on(
                 | Command::FactoryDesign { unit, .. }
                 | Command::ProduceCourier { unit }
                 | Command::Construct { unit, .. } => Some(unit),
-                Command::Orbit { .. } | Command::Give { .. } | Command::PauseProduction { .. } => {
-                    None
-                }
+                Command::Orbit { .. }
+                | Command::Give { .. }
+                | Command::GuardIdle { .. }
+                | Command::PauseProduction { .. } => None,
             };
             if let Some(unit) = unit
                 && preview
@@ -2081,6 +2113,11 @@ fn commands_on(
             }
         }
         if let Err(e) = preview.push(order) {
+            if matches!(order, Command::GuardIdle { .. }) && !world.can_guard_idle(player) {
+                return Err(format!(
+                    "Command {n}, idle guard is available only in skirmishes"
+                ));
+            }
             if let Command::Attack { unit, .. } = order
                 && preview.unit(unit).is_some_and(|u| empty_defense(u, player))
             {
@@ -2316,6 +2353,10 @@ fn draw_on(
         map.width(),
         map.height()
     )?;
+    let guard = world.guard_idle(player);
+    if world.can_guard_idle(player) {
+        writeln!(out, "Idle guard {}", guard_setting(guard))?;
+    }
     let production_paused = world.production_paused(player);
     if production_paused {
         writeln!(
@@ -2476,6 +2517,9 @@ fn draw_on(
         }
         if u.player() == player {
             match u.command() {
+                None if guard && world.can_attack_move(u.id()) && !u.electronics_offline() => {
+                    write!(out, "Guarding while idle  ")?;
+                }
                 Some(Command::Attack { target, .. })
                     if let Some(block) = world.fire_obstruction(player, u.id(), target) =>
                 {
@@ -2850,6 +2894,8 @@ pub(crate) fn tunnel_fixture() -> World {
 mod factory_design;
 #[cfg(test)]
 mod fleet;
+#[cfg(test)]
+mod guard;
 #[cfg(test)]
 pub(crate) use fleet::{promoted_tank, repair_fleet, ship_fixture};
 

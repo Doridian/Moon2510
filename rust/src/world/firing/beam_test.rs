@@ -685,3 +685,29 @@ fn restore_checks_the_whole_ammunition_cost_of_a_live_beam() {
     }
     assert_eq!(fast.unit(unit).unwrap().ammo(), Some((2, 2)));
 }
+
+#[test]
+fn disabling_idle_guard_interrupts_only_automatic_beams() {
+    for idle in [true, false] {
+        let (mut w, unit, target) = duel(None);
+        if idle {
+            w.issue(LC, Command::Stop { unit }).unwrap();
+        }
+        w.issue(LC, Command::GuardIdle { enabled: true }).unwrap();
+        for _ in 0..5 {
+            step(&mut w);
+        }
+        assert_eq!(w.unit(target).unwrap().hp(), 228);
+        let before = w.snapshot();
+        w.issue(LC, Command::GuardIdle { enabled: true }).unwrap();
+        assert_eq!(w.snapshot(), before);
+        w.issue(LC, Command::GuardIdle { enabled: false }).unwrap();
+        if idle {
+            assert_eq!(w.unit(unit).unwrap().fire_check_ticks(), 0);
+            assert_eq!(w.unit(unit).unwrap().reload_ticks(), 8);
+        }
+        step(&mut w);
+        assert_eq!(w.unit(target).unwrap().hp(), if idle { 228 } else { 156 });
+        assert_eq!(w.unit(unit).unwrap().ammo(), Some((0, 2)));
+    }
+}
