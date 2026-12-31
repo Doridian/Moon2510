@@ -310,6 +310,8 @@ class Review:
             if len(every) != 15 or [len(one) if isinstance(one, list) else 0 for one in places] != [3, 3, 6] or not isinstance(pin.get("texture"), str):
                 return "that is no place on a model"
             node, state, frame = (round(n) for n in every[:3])
+            if isinstance(pin.get("hideGround"), bool):
+                said["hideGround"] = pin["hideGround"]
             x, y, z, *rest = (round(n, 4) for n in every[3:])
             return {**said, "node": node, "state": state, "frame": frame, "texture": pin["texture"][:100], "place": [x, y, z],
                     "local": rest[:3], "camera": dict(zip(names, rest[3:]))}
@@ -629,7 +631,10 @@ def main() -> int:
         of_model.add_argument(f"--{key}")
     of_model.add_argument("--label", action="append", default=[])
     of_model.add_argument("--side", type=float, default=45, metavar="DEGREES")
+    parser.add_argument("--root", type=Path, help="game directory containing WDFiles for original models")
     arguments = parser.parse_args()
+    if arguments.root:
+        game.ORIG = arguments.root.resolve()
     words = list(arguments.words)
     command = words.pop(0) if words and words[0] in ("again", "add", "model", "take") else "serve"
     if command in ("add", "model") and len(words) < 2 or command == "take" and not arguments.to:

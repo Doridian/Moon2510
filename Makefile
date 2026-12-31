@@ -274,6 +274,7 @@ selftest: guard names-check symbols-check objects-check
 	python3 -I tools/shown_test.py
 	python3 -I tools/netplay_test.py
 	python3 -I tools/review_test.py
+	python3 -I tools/unit_pack_test.py
 	python3 -I tools/objcache_test.py
 	python3 -I tools/lint_test.py
 	python3 -I tools/eco_machine_test.py

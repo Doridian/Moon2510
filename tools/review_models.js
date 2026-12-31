@@ -14,7 +14,7 @@ const FAR_OFF = .04, STEP = .025;                       // the mirror check: how
 const KEPT = 8;                                         // models in memory
 
 const camera = { turn: 45, tilt: GAME_TILT, zoom: 1, x: 0, y: 0, z: 0 };
-const set = { state: 0, wires: false, plain: false, mirror: false, night: false, frame: null, playing: false };
+const set = { state: 0, hideGround: false, wires: false, plain: false, mirror: false, night: false, frame: null, playing: false };
 const loaded = new Map();                               // name -> the model, or what it's waited for by
 let canvas, gl, solid, lines, dots, white, player = 0, failed = "";
 
@@ -207,9 +207,19 @@ function to_card(node) {
     gl.bindVertexArray(null);
 }
 
+function image_number(about, state) {
+    // The high bits of damage select the image (Texture::image in src/mesh.h).
+    // A two-image hull changes halfway through the four steps on the page.
+    return (about.players ? player * about.states : 0) + Math.floor(state * about.states / 4);
+}
+
+function texture_shift(about, time) {
+    return about.quarters ? (time >> 3 & 3) * .25 : about.moves ? (time & 63) / 64 : 0;
+}
+
 // The image of a texture that's shown now, or what's there until it has come
 function picture(model, texture, state) {
-    const about = model.textures[texture], number = about.states ? state : about.players ? player : 0;
+    const about = model.textures[texture], number = image_number(about, state);
     if (!about.images) return white;
     const key = texture + " " + number;
     let one = model.pictures.get(key);
@@ -228,6 +238,13 @@ function picture(model, texture, state) {
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             if (finest) gl.texParameterf(gl.TEXTURE_2D, finest.TEXTURE_MAX_ANISOTROPY_EXT, 8);
             one.texture = made;
+            if (about.clear) {
+                const surface = document.createElement("canvas");
+                surface.width = image.width; surface.height = image.height;
+                const ctx = surface.getContext("2d");
+                ctx.drawImage(image, 0, 0);
+                one.mask = ctx.getImageData(0, 0, image.width, image.height);
+            }
             image.close();
         })().catch(() => {}).then(() => api.changed());
     }
@@ -248,6 +265,7 @@ function shape(model, frame) {
     let n = 0;
     model.nodes.forEach((node, i) => {
         model.faces_camera ||= !!(node.flags & FACES_CAMERA);
+        node.first_corner = n;
         for (let f = 0; f < node.faces.length; f++) {
             const c = node.faces[f] * 8, p = put(at[i], node.corners[c], node.corners[c + 1], node.corners[c + 2]);
             if (f % 3 === 0) nodes[n / 3 | 0] = i;
@@ -325,7 +343,7 @@ function draw_one(model, x, y, width, height, how) {
     // (points here are in the mesh's own axes, y negated)
     look_with(lines, width, height, c, middle, focus);
     gl.uniform1f(lines.nearer, 0);
-    if (all) {
+    if (all && !how.hideGround) {
         const x0 = Math.floor(all.from[0] - .1) - .5, x1 = Math.ceil(all.to[0] + .1) + .5, y0 = Math.floor(-all.to[1] - .1) - .5, y1 = Math.ceil(-all.from[1] + .1) + .5, g = light.ground;
         const tile = (a, b, k, d, z = 0) => [a, b, z, k, b, z, k, d, z, a, b, z, k, d, z, a, d, z], grid = [];
         for (let i = x0; i <= x1; i++) grid.push(i, y0, 0, i, y1, 0);
@@ -352,7 +370,7 @@ function draw_one(model, x, y, width, height, how) {
         gl.uniformMatrix4fv(solid.node, false, at[i]);
         gl.uniform1i(solid.unlit, about.unlit && !plain); gl.uniform1i(solid.clear, clear); gl.uniform1i(solid.plain, plain);
         gl.uniform3fv(solid.colour, clear ? [.55, .7, .95] : about.players ? [.8, .72, .4] : [.72, .74, .77]);
-        gl.uniform1f(solid.moved, about.quarters ? (time >> 3 & 3) * .25 : about.moves ? (time & 63) / 64 : 0);
+        gl.uniform1f(solid.moved, texture_shift(about, time));
         gl.bindTexture(gl.TEXTURE_2D, plain ? white : picture(model, node.texture, how.state));
         // From behind a face isn't drawn, as in the game; without its texture it's shown, in red: there's a hole
         gl.frontFace(gl.CCW);
@@ -418,6 +436,21 @@ function project(p, width, height) {
     return [width / 2 + f * dot(q, right) / away, height / 2 - f * dot(q, up) / away, away];
 }
 
+// A rotor spans the whole disc. A pin through clear space belongs to the surface below.
+function transparent_at(model, node, corner, u, v, frame) {
+    const about = model.textures[node.texture];
+    if (!about.clear || set.plain || set.mirror) return false;
+    const mask = model.pictures.get(node.texture + " " + image_number(about, set.state))?.mask;
+    if (!mask) return false;
+    const first = corner - node.first_corner;
+    const value = (i, axis) => node.corners[node.faces[first + i] * 8 + axis];
+    const uv = axis => (1 - u - v) * value(0, axis) + u * value(1, axis) + v * value(2, axis);
+    const repeat = (x, size) => Math.floor((x - Math.floor(x)) * size);
+    const x = repeat(uv(6) + texture_shift(about, clock(model, node.animation, frame)), mask.width);
+    const y = repeat(uv(7), mask.height);
+    return mask.data[4 * (y * mask.width + x) + 3] === 0;
+}
+
 // The first face of a model on a line, only those that look back at where it's from, as only they're drawn
 function first_hit(model, from, way, frame) {
     const { corners, nodes, at } = shape(model, frame);
@@ -431,7 +464,9 @@ function first_hit(model, from, way, frame) {
         const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (way[0] * qx + way[1] * qy + way[2] * qz) / det;
         if (v < 0 || u + v > 1) continue;
         const t = (e2x * qx + e2y * qy + e2z * qz) / det;
-        if (t > 1e-6 && t < best) { best = t; face = i / 9; }
+        if (t > 1e-6 && t < best && !transparent_at(model, model.nodes[nodes[i / 9]], i / 3, u, v, frame)) {
+            best = t; face = i / 9;
+        }
     }
     return face < 0 ? null : { away: best, node: nodes[face], at: at[nodes[face]], place: [0, 1, 2].map(i => from[i] + way[i] * best) };
 }
@@ -443,7 +478,7 @@ function hit(model, x, y, width, height) {
     const eye = [0, 1, 2].map(i => middle[i] + [camera.x, camera.y, camera.z][i] + back[i] * DISTANCE), way = [0, 1, 2].map(i => u * right[i] + v * up[i] - back[i]);
     const found = first_hit(model, eye, way, frame_of(model));
     if (!found) return null;
-    return { node: found.node, texture: model.nodes[found.node].texture, place: found.place, local: inside(found.at, found.place), state: set.state, frame: frame_of(model),
+    return { node: found.node, texture: model.nodes[found.node].texture, place: found.place, local: inside(found.at, found.place), state: set.state, frame: frame_of(model), hideGround: set.hideGround,
              camera: { turn: (camera.turn % 360 + 360) % 360, tilt: camera.tilt, zoom: camera.zoom, x: camera.x, y: camera.y, z: camera.z } };
 }
 
@@ -538,7 +573,7 @@ async function small(name, stamp, turn) {
 async function of_pin(models, pin, side = 700) {
     for (const model of models) await all_there(model, pin.state);
     const base = fit(models, side, side), c = { ...pin.camera, x: 0, y: 0, z: 0, zoom: Math.max(pin.camera.zoom, 2.5) };
-    const out = drawn(models.map(model => ({ model })), side, c, { state: pin.state, frame: pin.frame, fit: { middle: pin.place, focus: base.focus } }), onto = out.getContext("2d");
+    const out = drawn(models.map(model => ({ model })), side, c, { state: pin.state, frame: pin.frame, hideGround: true, fit: { middle: pin.place, focus: base.focus } }), onto = out.getContext("2d");
     onto.strokeStyle = "#ff3df2"; onto.lineWidth = 3;
     models.forEach((_, i) => { onto.beginPath(); onto.arc((i + .5) * side, side / 2, 60, 0, 7); onto.stroke(); });
     return as_file(out);
