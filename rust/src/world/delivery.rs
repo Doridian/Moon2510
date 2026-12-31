@@ -201,6 +201,17 @@ impl World {
             .map(|(_, _, id)| id)
     }
 
+    /// Which friendly unit would receive service at a courier's destination?
+    /// A bot uses this to avoid assigning a second courier to the same gun.
+    pub(crate) fn planned_service(&self, courier: UnitId, at: Pos) -> Option<UnitId> {
+        self.service_at(
+            self.unit(courier)?.player,
+            at,
+            self.courier_load(courier)?,
+            None,
+        )
+    }
+
     /// Resolve the client's supply shortcut to a normal move. Prefer
     /// the shortest trip, then the tile nearest the intended recipient.
     /// A later turn can change reservations, power or service priority.

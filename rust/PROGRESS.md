@@ -75,6 +75,21 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Takeover logistics at rules 150
+
+- The [bot](src/skirmish/supply.rs) reserves inherited flights and
+  keeps recipients in place through service. The new fogged takeover
+  recording restores an ongoing load at tick 390. The Mac suite now
+  produces 487 comparison files.
+- Found two ways takeover could strand a side. Bots now switch on a
+  disabled center for a waiting courier when power permits. Without
+  a depot, an empty tank no longer prevents a refund that would
+  pay for its replacement. Both cases have save and restore tests.
+- Passed 1,343 headless tests, the installed takeover regression,
+  strict Clippy and 639 client tests. All 207 installed library tests
+  passed before the two recovery fixes. Aegean Sea remained identical
+  across four Mac and Linux ARM64 peers during courier handoffs.
+
 ### Aircraft visibility at rules 150
 
 - [Rotor wash](src/display/scene/air_wash.rs) stays over the visible

@@ -65,6 +65,7 @@ mod patrol;
 mod relief;
 mod resume;
 mod split;
+mod supply;
 #[cfg(test)]
 mod targeting;
 pub use conquest::conquest_orders;
@@ -490,6 +491,11 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     if let Some(reserved) = split::fallback(world, player, budget, &mut commands) {
         budget -= reserved;
     }
+    let deliveries = if check_routes {
+        supply::route(world, player, &mut commands, &mut claimed)
+    } else {
+        Default::default()
+    };
     let patrolling = check_routes && world.fog_enabled() && patrol::explored(world, player);
     let mut scouts = Vec::new();
     let mut regions = std::collections::BTreeMap::new();
@@ -503,6 +509,10 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
             continue;
         }
         let unit = actor.id();
+        // A scout order interrupts a flight or resets a partly paid refill.
+        if world.placed_courier(unit) || deliveries.contains(&unit) {
+            continue;
+        }
         if actor.is_builder() {
             if let Some((cmd, cost)) = resume::build(world, actor, budget, priority) {
                 if (waiting(5) || objective.is_ed1())

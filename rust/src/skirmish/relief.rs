@@ -15,6 +15,7 @@ pub(super) fn funding(world: &World, player: Player) -> Option<(Command, u32)> {
         // The only player with credits may have just an unarmed scout.
         // Keep the reserve while any teammate can fight.
         if unit.building().is_none()
+            && !unit.placed_ammo().is_some_and(|(left, _)| left == 0)
             && (unit.can_attack_ground() || unit.anti_air_damage().is_some())
         {
             return None;

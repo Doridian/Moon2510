@@ -1,3 +1,5 @@
+mod refund;
+mod takeover;
 use super::*;
 use crate::session::Session;
 use crate::turns::{Host, MachineId, OrderSource};
@@ -285,6 +287,116 @@ fn restored_world(w: &World) -> World {
     copy
 }
 
+fn takeover_turn(w: &mut World) -> Vec<Command> {
+    assert!(w.fog_enabled());
+    let orders = crate::skirmish::bot(w, LC);
+    *w = restored_world(w);
+    assert_eq!(crate::skirmish::bot(w, LC), orders);
+    for &command in &orders {
+        w.issue(LC, command).unwrap();
+    }
+    for _ in 0..crate::session::TICKS_PER_TURN {
+        w.step().unwrap();
+    }
+    orders
+}
+
+#[test]
+fn takeover_restores_depot_power_before_departure() {
+    let (mut w, _, unit) = opening(true);
+    // No ground purchase is affordable after the courier.
+    w.placed_products
+        .as_mut()
+        .unwrap()
+        .by_slot
+        .get_mut(&LC.0)
+        .unwrap()
+        .product
+        .price = 250;
+    let plane = UnitId::new(w.last_issued() + 1).unwrap();
+    let depot = w.unit_at(DEPOT).unwrap().id();
+    let switch = |enabled| Command::Power {
+        unit: depot,
+        enabled,
+    };
+    w.enable_fog().unwrap();
+    w.issue(LC, switch(false)).unwrap();
+    w.issue(LC, Command::ProduceCourier { unit }).unwrap();
+    while w.tick() < 300 {
+        w.step().unwrap();
+    }
+    assert_eq!(w.courier_load(plane), Some(0));
+    assert_eq!(w.supply_landing(LC, plane, depot), None);
+    assert_eq!(takeover_turn(&mut w), [switch(true)]);
+    assert!(w.powered(depot));
+    let to = w.supply_landing(LC, plane, depot).unwrap();
+    assert_ne!(to, w.units[&plane].pos());
+    assert!(w.visible(LC, to));
+    assert_eq!(takeover_turn(&mut w), [Command::Move { unit: plane, to }]);
+    assert_eq!(w.units[&plane].flight_phase(), Some(FlightPhase::Rising));
+}
+
+#[test]
+fn takeover_sends_the_load_past_a_partial_tower_to_a_dry_tank() {
+    let (mut w, first, second) = opening(true);
+    let gun = w.unit_at(TOWER).unwrap().id();
+    let target = w.unit_at(TARGET).unwrap().id();
+    // Keep the opponent alive while the distant tank spends all 100 shots.
+    w.units
+        .get_mut(&gun)
+        .unwrap()
+        .combat
+        .weapon
+        .as_mut()
+        .unwrap()
+        .delay = 100;
+    let ground = w
+        .placed_products
+        .as_mut()
+        .unwrap()
+        .by_slot
+        .get_mut(&LC.0)
+        .unwrap();
+    ground.capacity = Some(100);
+    ground.product.combat.weapon = Some(Weapon {
+        effect: Effect::Traced,
+        burst_hold: Some(0),
+        damage: 1,
+        ..Weapon::test_gun()
+    });
+    w.enable_fog().unwrap();
+    let tank = UnitId::new(w.last_issued() + 1).unwrap();
+    let plane = UnitId::new(w.last_issued() + 2).unwrap();
+    let attack = Command::Attack { unit: tank, target };
+    w.issue(LC, Command::Produce { unit: second }).unwrap();
+    while w.tick() < 1140 {
+        match w.tick() {
+            10 => w.issue(LC, attack).unwrap(),
+            800 => w
+                .issue(LC, Command::ProduceCourier { unit: first })
+                .unwrap(),
+            _ => {}
+        }
+        w.step().unwrap();
+    }
+    assert_eq!(w.courier_load(plane), Some(500));
+    assert_eq!(w.supply_landing(LC, plane, gun), Some(EXIT));
+    assert!(!w.units[&gun].belt_empty());
+    assert!(w.units[&tank].belt_empty());
+    let to = w.supply_landing(LC, plane, tank).unwrap();
+    assert_ne!(to, EXIT);
+    assert!(w.visible(LC, to));
+    let orders = takeover_turn(&mut w);
+    assert!(orders.contains(&Command::Move { unit: plane, to }));
+    while w.tick() < 1300 && w.courier_load(plane) == Some(500) {
+        assert!(takeover_turn(&mut w).iter().all(|&cmd| cmd == attack));
+    }
+    assert_eq!(w.courier_load(plane), Some(400));
+    assert_eq!(w.units[&plane].pos(), to);
+    assert!(!w.units[&tank].belt_empty());
+    assert_eq!(w.units[&tank].command(), Some(attack));
+}
+
 #[test]
 fn landing_uses_the_depot_edge_and_the_same_priority_as_service() {
     let (mut w, unit, _) = opening(true);
@@ -345,6 +457,14 @@ fn losing_power_restarts_loading_and_takeoff_cancels_delivery() {
     w.step().unwrap();
     assert_eq!(w.courier_load(plane), Some(0));
     assert_eq!(w.courier_service(plane), None);
+    let mut takeover = restored_world(&w);
+    let orders = crate::skirmish::bot(&takeover, LC);
+    assert!(orders.contains(&power(true)));
+    for command in orders {
+        takeover.issue(LC, command).unwrap();
+    }
+    takeover.step().unwrap();
+    assert_eq!(takeover.courier_service(plane), Some((depot, 1, 40)));
     w.issue(LC, power(true)).unwrap();
     w.step().unwrap();
     assert_eq!(w.courier_service(plane), Some((depot, 1, 40)));
@@ -579,6 +699,14 @@ fn tower_interchange_mobileammo() {
                 assert_eq!(now.units[&tank].placed_ammo(), Some((97, 100)));
                 assert_eq!(now.courier_load(plane), Some(500));
                 assert_eq!(now.courier_service(plane), Some((tank, 25, 30)));
+                // A takeover on the last turn of service must preserve
+                // both the transfer and the tank's active attack.
+                let mut taken = now.clone();
+                assert!(takeover_turn(&mut taken).iter().all(|&cmd| cmd == attack));
+                assert_eq!(taken.units[&tank].command(), Some(attack));
+                assert_eq!(taken.units[&tank].placed_ammo(), Some((100, 100)));
+                assert_eq!(taken.units[&tank].reload_ticks(), 5);
+                assert_eq!(taken.courier_load(plane), Some(497));
                 interrupt_tank_service(now, tank, plane);
                 None
             }

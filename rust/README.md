@@ -204,6 +204,11 @@ priority over a depot. Moving away interrupts service. A power cut
 restarts loading, but a loaded courier can still deliver. Select the
 courier to see your cargo, nearby sites and service progress.
 
+A takeover bot routes inherited couriers to your own units. It keeps
+existing flights and active transfers, sends idle couriers to empty
+guns first and can turn a supply center back on to load. It does
+not buy new couriers.
+
 New ED factory vehicles carry 60 rounds. UCS and LC carry 100 and
 draw from the same magazine against ground and air targets. Empty
 vehicles can still move. Select your vehicle to check its ammunition.

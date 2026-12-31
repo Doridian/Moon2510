@@ -10,6 +10,15 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Takeover routing at rules 150
+
+A Rust bot routes idle public couriers using the same visible landing
+search as the two clients. Only the host submits those moves. Empty
+guns take priority over partial magazines for dispatch. Once landed,
+every courier still follows the local service rules below. A bot can
+restore power to a center for an inherited aircraft. It makes no new
+courier purchases and maintains no persistent request queue.
+
 ## Vehicle ammunition at rules 150
 
 The [C++ weapon](../src/weapon.cpp#L1668-L1677) signals low ammunition
