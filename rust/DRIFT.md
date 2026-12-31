@@ -22,8 +22,10 @@ leaves the menu open. Recalling an occupied slot closes it.
 [C++ transport controls](../src/gamekeys.cpp#L549) look through the
 selection for a transporter. Rust requires a single selected harvester
 and also previews queued orders. The delivery shortcut follows the
-mine's current powered refinery. A regular collector with several
-eligible factories has no fixed destination to show.
+mine's chosen refinery, preferring one with power. If none have power
+the marker still identifies the building selected by the simulation.
+A regular collector with several eligible factories has no fixed
+destination to show. Both maps keep the ordered source visible then.
 
 ## Fog height in perspective at rules 153
 

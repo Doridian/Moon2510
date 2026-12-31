@@ -1,5 +1,7 @@
 //! Tactical view and minimap share the same owner and visibility checks.
-use super::{BTreeMap, Canvas, OrderMarker, Player, Unit, UnitId, World, visible_orders};
+use super::{
+    BTreeMap, Canvas, Command, OrderMarker, Player, Pos, Unit, UnitId, World, visible_orders,
+};
 use crate::display::App;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,7 +76,7 @@ impl App {
         player: Player,
     ) -> BTreeMap<UnitId, OrderMarker> {
         let pending = self.displayed_inputs(world);
-        if self.order_display == OrderDisplay::All {
+        let mut markers = if self.order_display == OrderDisplay::All {
             let own = world
                 .units()
                 .filter(|u| u.player() == player && u.layer() == self.camera.layer)
@@ -82,7 +84,39 @@ impl App {
             visible_orders(world, player, own, &pending)
         } else {
             visible_orders(world, player, self.selected.iter().copied(), &pending)
+        };
+        if self.order_display != OrderDisplay::Off {
+            return_sites(world, player, &mut markers);
         }
+        markers
+    }
+}
+
+// Resolve once for both maps, after merging unsent commands and filtering
+// other players. The mine's own resource tile need never be inspected.
+fn return_sites(world: &World, player: Player, markers: &mut BTreeMap<UnitId, OrderMarker>) {
+    let mut docks = None;
+    let mut factory = None;
+    for (&id, marker) in markers {
+        let Command::Harvest { at, .. } = marker.order else {
+            continue;
+        };
+        let Some(unit) = world.unit(id) else { continue };
+        if unit.cargo() == 0 || unit.player() != player {
+            continue;
+        }
+        marker.delivery = if unit.is_carrier() && !world.tutorial_ucs() {
+            docks
+                .get_or_insert_with(|| {
+                    world
+                        .carrier_refineries(player)
+                        .collect::<BTreeMap<Pos, Pos>>()
+                })
+                .get(&at)
+                .copied()
+        } else {
+            *factory.get_or_insert_with(|| world.sole_unloader(player))
+        };
     }
 }
 

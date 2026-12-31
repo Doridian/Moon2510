@@ -30,7 +30,7 @@ See [current work](#current-work) for the rules version and recent checks.
 Run `campaigns "$WD"` to inspect the registered maps. Each main campaign
 has ten numbered missions plus separate bases.
 
-The [complete native run at `fb31c257`](https://github.com/Doridian/Moon2510/actions/runs/52993483263)
+The [complete native run at `56799ed2`](https://github.com/Doridian/Moon2510/actions/runs/52995181197)
 passed on Windows MSVC, Linux and Apple silicon. Graphics, Windows
 live loopback and the native comparison also passed. Changes after
 that run are recorded below. The C++ baseline remains `22fd7c3b`.
@@ -83,6 +83,14 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Harvest markers at rules 153
+
+The minimap and main view now share each loaded harvester's return
+destination. A collector with one eligible factory points home while
+loaded. Multiple factories leave the original source marked. Tests
+check pending, confirmed, loaded and stopped states, including another
+player's view and the other layer.
 
 ### Skirmish controls at rules 153
 

@@ -578,13 +578,14 @@ impl Minimap {
                 {
                     continue;
                 }
-                // Only player-specified coordinates. Never resolve a combat
-                // target or inspect the terrain or occupants under the fog.
+                // Only player-specified coordinates or own delivery sites.
+                // Never inspect a target or the terrain under the fog.
                 let (to, color) = match marker.order {
                     Command::Move { to, .. } | Command::Waypoint { to, .. } => (to, MOVE),
                     Command::Patrol { to, .. } => (to, PATROL),
                     Command::AttackMove { to, .. } => (to, ATTACK_MOVE),
                     Command::Rally { to: Some(to), .. } => (to, GOLD),
+                    Command::Harvest { at, .. } => (marker.delivery.unwrap_or(at), GOLD),
                     _ => continue,
                 };
                 let stops = if marker.route.is_empty() {
@@ -1015,6 +1016,71 @@ mod tests {
         let stale =
             BTreeMap::from([(unit, OrderMarker::pending(Command::Attack { unit, target }))]);
         check_orders(&w, owner, Layer::Surface, &stale, &[]);
+        Ok(())
+    }
+
+    #[test]
+    fn harvest_markers_switch_with_cargo_and_never_guess_an_unloader() -> crate::Result<()> {
+        use crate::display::tests::client;
+        let owner = Player(0);
+        let other = Player(1);
+        let source = Pos { x: 3, y: 5 };
+        let factory = Pos { x: 1, y: 4 };
+        let mut w = World::new(Land::arena(), 9);
+        w.spawn_factory(owner, factory)?;
+        let unit = w.spawn(owner, source)?;
+        w.spawn(other, Pos { x: 6, y: 4 })?;
+        w.enable_fog()?;
+        let mut app = client();
+        app.selected = [unit].into();
+        let harvest = Command::Harvest { unit, at: source };
+        app.inputs.push(harvest);
+        let pending = app.order_markers(&w, owner);
+        check_orders(&w, owner, Layer::Surface, &pending, &[(source, GOLD, true)]);
+        check_orders(&w, other, Layer::Surface, &pending, &[]);
+        check_orders(&w, owner, Layer::Tunnel, &pending, &[]);
+
+        app.inputs.clear();
+        w.issue(owner, harvest)?;
+        check_orders(
+            &w,
+            owner,
+            Layer::Surface,
+            &app.order_markers(&w, owner),
+            &[(source, GOLD, false)],
+        );
+        w.step()?;
+        assert!(w.unit(unit).unwrap().cargo() > 0);
+        let returning = app.order_markers(&w, owner);
+        assert_eq!(returning[&unit].delivery, Some(factory));
+        assert_eq!(returning[&unit].order, harvest);
+        check_orders(
+            &w,
+            owner,
+            Layer::Surface,
+            &returning,
+            &[(factory, GOLD, false)],
+        );
+        check_orders(&w, other, Layer::Surface, &returning, &[]);
+        app.inputs.push(Command::Stop { unit });
+        check_orders(
+            &w,
+            owner,
+            Layer::Surface,
+            &app.order_markers(&w, owner),
+            &[],
+        );
+        app.inputs.clear();
+        w.spawn_factory(owner, Pos { x: 3, y: 3 })?;
+        let ambiguous = app.order_markers(&w, owner);
+        assert_eq!(ambiguous[&unit].delivery, None);
+        check_orders(
+            &w,
+            owner,
+            Layer::Surface,
+            &ambiguous,
+            &[(source, GOLD, false)],
+        );
         Ok(())
     }
 

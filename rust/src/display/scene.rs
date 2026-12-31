@@ -1308,8 +1308,6 @@ impl View {
         stacks: &BTreeSet<Pos>,
     ) -> fire::Warnings {
         let mut blocked = fire::Warnings::default();
-        // Compute routes once per owner, even with all orders visible.
-        let mut docks = BTreeMap::new();
         for (&id, marker) in orders {
             let Some(unit) = world.unit(id) else { continue };
             if unit.layer() != self.layer {
@@ -1332,22 +1330,7 @@ impl View {
                 Command::Rally { to: Some(to), .. } => (to, GOLD),
                 Command::Rally { to: None, .. } => continue,
                 Command::Enter { to, .. } => (to, tunnels::ACCESS),
-                Command::Harvest { at, .. } if returning && unit.is_carrier() => {
-                    let owner = unit.player();
-                    let routes = docks.entry(owner.0).or_insert_with(|| {
-                        world.carrier_refineries(owner).collect::<BTreeMap<_, _>>()
-                    });
-                    let destination = if world.tutorial_ucs() {
-                        world.sole_unloader(owner)
-                    } else {
-                        routes.get(&at).copied()
-                    };
-                    let Some(refinery) = destination else {
-                        continue;
-                    };
-                    (refinery, GOLD)
-                }
-                Command::Harvest { at, .. } => (at, GOLD),
+                Command::Harvest { at, .. } => (marker.delivery.unwrap_or(at), GOLD),
                 Command::Construct { at, building, .. } => {
                     if unit.construction().is_none()
                         && let Some(cells) = world.site_tiles(building, at)
@@ -1398,9 +1381,9 @@ impl View {
                 }
                 _ => (self.center(to), self.size),
             };
-            // Skirmish vehicles can choose among several factories. Keep
-            // their deposit highlighted without predicting a return path.
-            if !returning || unit.is_carrier() {
+            // When several unloaders are eligible, keep the source
+            // highlighted without drawing a false return path.
+            if !returning || marker.delivery.is_some() {
                 order_display::dashed_order(c, [a, b], [x, y], self.size * 0.5, color);
             }
             let margin = size.max(self.size).max(12.) + 2.;
@@ -1461,6 +1444,8 @@ impl View {
 
 struct OrderMarker {
     order: Command,
+    // Only a loaded harvester with a known return site has this override.
+    delivery: Option<Pos>,
     // Include the active destination whenever a route is numbered.
     route: Vec<Pos>,
     confirmed: usize,
@@ -1470,6 +1455,7 @@ impl OrderMarker {
     fn pending(order: Command) -> Self {
         Self {
             order,
+            delivery: None,
             route: Vec::new(),
             confirmed: 0,
         }
@@ -1534,6 +1520,7 @@ fn visible_orders(
         if let Some(order) = order {
             orders.entry(id).or_insert_with(|| OrderMarker {
                 order,
+                delivery: None,
                 route: u.waypoints().to_vec(),
                 confirmed: u.waypoints().len().max(1),
             });

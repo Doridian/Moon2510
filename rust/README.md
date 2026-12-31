@@ -188,7 +188,9 @@ changes you want to keep in a player profile.
 Under **Order markers**, choose **Selection + pending**, **All owned
 units** or **Off**. During play press Ctrl+O (Command+O on macOS) to
 cycle forward. Hold Shift as well to reverse direction. The tactical
-map and minimap use the same setting. Order details remain available
+map and minimap use the same setting. Both mark the ordered source of
+an empty harvester. With cargo they show its delivery site if known,
+otherwise the source stays marked without a return line. Order details remain available
 with markers hidden. O by itself still switches power on a selected site.
 
 Hover over the credits on the bottom bar to compare the displayed
