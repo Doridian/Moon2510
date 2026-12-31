@@ -79,6 +79,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Production roster at rules 153
+
+The [in-game list](src/display/interface/selection/roster.rs) has a
+Production tab for the current layer. It reuses dock calculations for
+paid work, pending cancellations, sales, progress, power and Auto.
+When there are switches to preview the page copies the world once
+for the grid. Tests check opening a site at four window sizes with
+unsent orders, a pending pause, repeat and undo. Twenty-nine focused
+tests and strict Clippy passed on macOS.
+
 ### Power labels outside factories at rules 153
 
 [Selection details](src/display/interface/selection.rs) now use the

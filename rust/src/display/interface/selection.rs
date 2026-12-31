@@ -121,9 +121,14 @@ impl App {
 
     // Resolve switches against the displayed grid. A switch on another
     // site can change this building's supply without changing its setting.
-    fn dock_power(&self, world: &World, u: &Unit, work_change: bool) -> (String, bool) {
+    fn dock_power(
+        &self,
+        world: &World,
+        u: &Unit,
+        work_change: bool,
+        supply: Option<bool>,
+    ) -> (String, bool) {
         let id = u.id();
-        let supply = self.planned_supply(world, u);
         let toggle = self.pending_power(id);
         let mut status = match (toggle, supply) {
             (Some(false), _) => "POWER OFF",
@@ -147,6 +152,15 @@ impl App {
     }
 
     fn dock_details(&self, state: &Match, u: &Unit) -> Details {
+        let supply = if u.player() == state.player && u.building().is_some() {
+            self.planned_supply(self.visible_world(state), u)
+        } else {
+            None
+        };
+        self.details_with_supply(state, u, supply)
+    }
+
+    fn details_with_supply(&self, state: &Match, u: &Unit, supply: Option<bool>) -> Details {
         if u.player() != state.player {
             return Details::plain(Default::default());
         }
@@ -176,7 +190,7 @@ impl App {
                 return Details::plain([line, format!("ON SALE +{price} CR"), balance(), hull]);
             }
         }
-        if let Some(details) = self.work_details(state, u) {
+        if let Some(details) = self.work_details(state, u, supply) {
             return details;
         }
 
@@ -191,7 +205,7 @@ impl App {
             ]);
         }
         if u.building().is_some() {
-            task = self.dock_power(world, u, false).0;
+            task = self.dock_power(world, u, false, supply).0;
             if !terminal::unarmed(u) {
                 task.push_str("  AUTO FIRE");
             }

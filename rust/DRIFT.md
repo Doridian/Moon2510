@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Production overview at rules 153
+
+Rust groups production sites on a third tab in the match menu. It
+uses the local player's displayed layer and a shared queue preview
+with the dock. The row opens the site for individual commands. There
+is no automatic spending or shared queue across sites.
+
 ## Showing orders at rules 153
 
 [C++](../src/marks.cpp#L1269) has distinct switches for order visibility

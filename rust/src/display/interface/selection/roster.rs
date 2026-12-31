@@ -10,8 +10,16 @@ const WIDTH: f32 = 600.;
 const ROW: f32 = 36.;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum Tab {
+    #[default]
+    Vehicles,
+    Buildings,
+    Production,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub(in crate::display::interface) struct Page {
-    buildings: bool,
+    tab: Tab,
     index: usize,
 }
 
@@ -23,14 +31,20 @@ pub(in crate::display::interface) enum Browse {
 }
 
 impl App {
-    fn roster_units(&self, buildings: bool) -> impl Iterator<Item = &Unit> {
+    fn roster_units(&self, tab: Tab) -> impl Iterator<Item = &Unit> {
         self.selection_frame()
             .into_iter()
             .flat_map(move |(world, player)| {
                 world.units().filter(move |u| {
                     u.player() == player
                         && u.layer() == self.camera.layer
-                        && u.building().is_some() == buildings
+                        && match tab {
+                            Tab::Vehicles => u.building().is_none(),
+                            Tab::Buildings => u.building().is_some(),
+                            Tab::Production => {
+                                world.skirmish_producer(u.id()) && u.production().is_some()
+                            }
+                        }
                 })
             })
     }
@@ -40,7 +54,7 @@ impl App {
             return Ok(());
         }
         let current = self.single();
-        let units = self.roster_units(false).map(Unit::id);
+        let units = self.roster_units(Tab::Vehicles).map(Unit::id);
         let id = if self.shift {
             units.max_by_key(|&id| (current.is_some_and(|n| id < n), id))
         } else {
@@ -85,9 +99,9 @@ impl App {
         c: &mut Canvas,
         cursor: [f32; 2],
     ) -> Option<Browse> {
-        let (world, _) = self.selection_frame()?;
-        let Page { buildings, index } = self.dock.roster;
-        let count = self.roster_units(buildings).count();
+        let (world, player) = self.selection_frame()?;
+        let Page { tab, index } = self.dock.roster;
+        let count = self.roster_units(tab).count();
         let last = count.saturating_sub(1) / ROWS;
         let index = index.min(last);
         let h = 20. + (ROWS + 3) as f32 * ROW;
@@ -98,17 +112,23 @@ impl App {
         let w = WIDTH - 20.;
         let mut hit = inside(area, cursor).then_some(Browse::Stay);
         frame(c, 0, 0, area);
-        for (i, text) in ["VEHICLES", "BUILDINGS"].into_iter().enumerate() {
-            let tab = i == 1;
+        for (i, (choice, text)) in [
+            (Tab::Vehicles, "VEHICLES"),
+            (Tab::Buildings, "BUILDINGS"),
+            (Tab::Production, "PRODUCTION"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
             if button(
                 c,
-                [x + 180. * i as f32, row(0), 176., 32.],
+                [x + 142. * i as f32, row(0), 138., 32.],
                 cursor,
                 text,
-                buildings == tab,
+                tab == choice,
             ) {
                 hit = Some(Browse::Page(Page {
-                    buildings: tab,
+                    tab: choice,
                     index: 0,
                 }));
             }
@@ -120,23 +140,31 @@ impl App {
         };
         label(
             c,
-            [x + 360., row(0), w - 360., 32.],
+            [x + 426., row(0), w - 426., 32.],
             &format!("{layer}   {count}"),
             GOLD,
         );
-        let columns = [(4., 260.), (268., 150.), (422., 154.)];
+        let production = tab == Tab::Production;
+        let supply = production.then(|| self.grid_supply(world, player));
+        let columns = if production {
+            [(4., 160.), (168., 170.), (342., 234.)]
+        } else {
+            [(4., 260.), (268., 150.), (422., 154.)]
+        };
+        let titles = if production {
+            ["SITE", "QUEUE / TICKS", "STATUS"]
+        } else {
+            ["SELECT AND CENTER", "POSITION", "HEALTH"]
+        };
         let column = |i: usize, y| [x + columns[i].0, y, columns[i].1, 28.];
-        for (i, text) in ["SELECT AND CENTER", "POSITION", "HEALTH"]
-            .into_iter()
-            .enumerate()
-        {
+        for (i, text) in titles.into_iter().enumerate() {
             label(c, column(i, row(1)), text, GOLD);
         }
         if count == 0 {
             label(c, [x, row(2), w, 32.], "NONE ON THIS LAYER", TEXT);
         }
         for (i, u) in self
-            .roster_units(buildings)
+            .roster_units(tab)
             .skip(index * ROWS)
             .take(ROWS)
             .enumerate()
@@ -155,6 +183,13 @@ impl App {
                 &format!("{} #{}", self.selection_title(world, u), id.get()),
                 color,
             );
+            if let Some(supply) = &supply {
+                let details = self.details_with_supply(self.state.as_ref()?, u, supply(id));
+                let [work, status] = details.production_summary();
+                label(c, column(1, y), &work, color);
+                label(c, column(2, y), &status, color);
+                continue;
+            }
             label(c, column(1, y), &format!("{}, {}", pos.x, pos.y), color);
             label(
                 c,
@@ -167,17 +202,19 @@ impl App {
         let bottom = row(ROWS + 2);
         if index > 0 && button(c, [x, bottom, 110., 32.], cursor, "PREV", false) {
             hit = Some(Browse::Page(Page {
-                buildings,
+                tab,
                 index: index - 1,
             }));
         }
         if index < last && button(c, [x + w - 110., bottom, 110., 32.], cursor, "NEXT", false) {
             hit = Some(Browse::Page(Page {
-                buildings,
+                tab,
                 index: index + 1,
             }));
         }
-        let info = if last > 0 {
+        let info = if production {
+            format!("{} / {}   * PLANNED", index + 1, last + 1)
+        } else if last > 0 {
             format!("PAGE {} / {}", index + 1, last + 1)
         } else {
             "N   NEXT VEHICLE".into()
@@ -254,14 +291,69 @@ mod tests {
     }
 
     #[test]
+    fn production_tab_centers_only_owned_sites_and_preserves_the_order_plan() -> Result<()> {
+        for (width, height) in [(600, 370), (1200, 740), (2400, 1480), (1100, 1300)] {
+            let mut app = client();
+            let factory = app.roster_units(Tab::Production).next().unwrap().id();
+            assert_eq!(app.roster_units(Tab::Production).count(), 1);
+            app.selected = [factory].into();
+            app.key(KeyCode::KeyB)?;
+            app.key(KeyCode::KeyV)?;
+            app.submit()?;
+            let work = |app: &App| {
+                let state = app.state.as_ref().unwrap();
+                let world = app.visible_world(state);
+                let supply = app.grid_supply(world, state.player);
+                app.details_with_supply(state, world.unit(factory).unwrap(), supply(factory))
+                    .production_summary()
+            };
+            let [jobs, status] = work(&app);
+            assert_eq!(jobs, "1/5   1/20");
+            assert!(status.contains("REPEAT"));
+            app.key(KeyCode::KeyB)?;
+            app.key(KeyCode::KeyU)?;
+            let [jobs, status] = work(&app);
+            assert_eq!(jobs, "*2/5   1/20");
+            assert!(status.contains("PAUSED") && status.contains("REPEAT"));
+            let original = app.inputs.clone();
+            let world = app.state.as_ref().unwrap().game.world();
+            let pos = world.unit(factory).unwrap().pos();
+            let saved = app.state.as_ref().unwrap().game.save();
+            app.selected.clear();
+            app.camera.focus = [0., 0.];
+            app.dock.menu = true;
+            let mut c = Canvas::new(width, height);
+            let tab_y = c.h - 32. - 20. - 13. * ROW + 26.;
+            assert!(app.dock_click(&mut c, [935., tab_y], MouseButton::Left)?);
+            assert_eq!(app.dock.roster.tab, Tab::Production);
+            assert!(app.dock_click(&mut c, [935., tab_y + 2. * ROW], MouseButton::Left)?);
+            assert_eq!(app.single(), Some(factory));
+            assert_eq!(
+                app.camera.focus,
+                [f32::from(pos.x) + 0.5, f32::from(pos.y) + 0.5]
+            );
+            assert!(!app.dock.menu);
+            assert_eq!(app.inputs, original);
+            assert_eq!(app.state.as_ref().unwrap().game.save(), saved);
+            app.key(KeyCode::Backspace)?;
+            assert!(!work(&app)[1].contains("PAUSED"));
+        }
+        Ok(())
+    }
+
+    #[test]
     fn roster_skips_foreign_sites_and_cycles_only_current_layer_vehicles() -> Result<()> {
         let (mut app, units, factory, enemy) = army()?;
         assert_eq!(
-            app.roster_units(true).map(Unit::id).collect::<Vec<_>>(),
+            app.roster_units(Tab::Buildings)
+                .map(Unit::id)
+                .collect::<Vec<_>>(),
             [factory]
         );
         assert_eq!(
-            app.roster_units(false).map(Unit::id).collect::<Vec<_>>(),
+            app.roster_units(Tab::Vehicles)
+                .map(Unit::id)
+                .collect::<Vec<_>>(),
             units
         );
         app.roster_select(enemy)?;
@@ -278,7 +370,7 @@ mod tests {
         app.roster_select(factory)?;
         assert_eq!(app.single(), Some(units[0]));
         assert!(app.next_vehicle().is_err());
-        assert_eq!(app.roster_units(false).count(), 0);
+        assert_eq!(app.roster_units(Tab::Vehicles).count(), 0);
         app.camera.layer = Layer::Surface;
         app.state.as_mut().unwrap().auto = true;
         let mut c = Canvas::new(1200, 740);

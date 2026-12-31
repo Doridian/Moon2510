@@ -92,19 +92,32 @@ impl App {
     // Only copy the displayed world when we have a grid change to resolve.
     // None means a pending switch could not be applied to this frame.
     pub(super) fn planned_supply(&self, world: &World, site: &Unit) -> Option<bool> {
+        self.grid_supply(world, site.player())(site.id())
+    }
+
+    // A roster with several plants needs just one copy of the displayed
+    // world, even when every row previews a pending power change.
+    pub(super) fn grid_supply<'a>(
+        &self,
+        world: &'a World,
+        player: moon2510::world::Player,
+    ) -> impl Fn(moon2510::world::UnitId) -> Option<bool> + use<'a> {
         let mut switches = self
             .inputs
             .iter()
             .filter(|cmd| matches!(cmd, Command::Power { .. }))
             .peekable();
-        if switches.peek().is_none() {
-            return Some(world.powered(site.id()));
+        let preview = switches.peek().is_some().then(|| {
+            let mut plan = world.preview_orders(player, world);
+            for &switch in switches {
+                plan.push(switch).ok()?;
+            }
+            Some(plan)
+        });
+        move |id| match &preview {
+            Some(plan) => plan.as_ref().map(|p| p.powered(id)),
+            None => Some(world.powered(id)),
         }
-        let mut preview = world.preview_orders(site.player(), world);
-        for &switch in switches {
-            preview.push(switch).ok()?;
-        }
-        Some(preview.powered(site.id()))
     }
 
     pub(in crate::display) fn purchase_power(

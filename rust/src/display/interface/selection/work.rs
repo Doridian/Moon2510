@@ -30,6 +30,24 @@ impl Details {
         }
     }
 
+    pub(super) fn production_summary(&self) -> [String; 2] {
+        let (Some(q), Some(p)) = (&self.queue, &self.progress) else {
+            return [String::from("-"), self.lines[0].clone()];
+        };
+        let planned = if q.pending { "*" } else { "" };
+        let work = if q.count == 0 {
+            "IDLE".into()
+        } else if p.done == p.ticks {
+            "BLOCKED".into()
+        } else {
+            format!("{}/{}", p.done, p.ticks)
+        };
+        [
+            format!("{planned}{}/{}   {work}", q.count, q.limit),
+            self.lines[2].clone(),
+        ]
+    }
+
     pub(super) fn draw(&self, c: &mut Canvas, [x, mut y, w, h]: [f32; 4]) {
         let strips = u8::from(self.queue.is_some()) + u8::from(self.progress.is_some());
         let dy = (h - f32::from(strips) * 9.) * 0.25;
@@ -66,7 +84,12 @@ impl Details {
 }
 
 impl App {
-    pub(super) fn work_details(&self, state: &Match, u: &Unit) -> Option<Details> {
+    pub(super) fn work_details(
+        &self,
+        state: &Match,
+        u: &Unit,
+        supply: Option<bool>,
+    ) -> Option<Details> {
         let world = self.visible_world(state);
         let id = u.id();
         let owner = state.player;
@@ -102,7 +125,7 @@ impl App {
         let repeating = world.repeat_production(id);
         let repeat = plan.repeat.unwrap_or(repeating);
         let work_change = paused != world.production_paused(owner) || repeat != repeating;
-        let (mut status, supplied) = self.dock_power(world, u, work_change);
+        let (mut status, supplied) = self.dock_power(world, u, work_change, supply);
         if paused {
             status.push_str("  PAUSED");
         } else if world.production_paused(owner) {
