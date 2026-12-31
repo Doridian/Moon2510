@@ -86,7 +86,7 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
     let data = Archive::open(std::path::Path::new(&dir))?;
     let params = data.parameters()?;
     for (name, original, lc_start, grid_start, total) in [
-        ("aegeansea", 19, 260, 386, 694),
+        ("aegeansea", 19, 260, 386, 700),
         ("marevaporum", 26, 32, 42, 46),
     ] {
         let (mission, land) = data.mission(name)?;
@@ -112,8 +112,20 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
             let tower = (original..lc_start).contains(&i);
             let solar = (lc_start..grid_start).contains(&i) || (688..690).contains(&i);
             assert_eq!(u.lc_kind().is_some(), solar);
-            assert_eq!(u.grid_site().is_some(), i >= grid_start && !solar);
-            assert_eq!(u.is_supply_center(), i >= 686);
+            assert_eq!(
+                u.grid_site().is_some(),
+                (grid_start..694).contains(&i) && !solar
+            );
+            assert_eq!(u.is_supply_center(), (686..694).contains(&i));
+            assert_eq!(game.world().is_airfield(*id), i >= 694);
+            if i >= 694 {
+                let (expected, hull, cells) =
+                    [(1, "EDBBA", 4), (0, "UCSBBA", 6), (3, "UCSBBA", 6)][(i - 694) / 2];
+                assert_eq!(*owner, Player(expected));
+                assert_eq!(design.hull, hull);
+                assert_eq!(u.tiles().count(), cells);
+                assert!(u.is_factory() && powered.contains(id));
+            }
             if u.is_supply_center() {
                 let (expected, hull, cells) = [
                     (1, "EDBAB", 3),
@@ -177,7 +189,7 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
             assert_eq!(guns().count(), 10);
             assert!(guns().all(|u| !game.world().powered(u.id())));
         } else {
-            assert_eq!(occupied.len(), 904);
+            assert_eq!(occupied.len(), 936);
             assert_eq!(grid_counts, BTreeMap::from([(0, 127), (1, 118), (3, 61)]));
             assert_eq!(
                 game.world()
@@ -186,9 +198,9 @@ fn installed_public_towers_follow_existing_ids_and_survive_restore()
                     .count(),
                 128
             );
-            // Nine ED/UCS factories join the same networks as the 299
-            // powered grid sites. The four LC factories use solar power.
-            assert_eq!(powered.len(), 308);
+            // Nine ED/UCS vehicle factories and six airfields draw from
+            // the same networks as the 299 powered grid sites.
+            assert_eq!(powered.len(), 314);
             for factory in game.world().units().filter(|u| u.is_factory()) {
                 assert_eq!(
                     powered.contains(&factory.id()),

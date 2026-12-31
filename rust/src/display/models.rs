@@ -104,6 +104,8 @@ pub(super) struct Placements {
 }
 
 mod builders;
+#[cfg(test)]
+mod courier_test;
 mod damage;
 mod foliage;
 #[cfg(test)]
@@ -116,6 +118,7 @@ mod tower_test;
 enum Product {
     Setup(usize),
     Skirmish(Player, builders::Kind),
+    PlacedCourier(Player),
     Structure(Building),
     Raider(Raider),
     Escort(usize),
@@ -935,6 +938,7 @@ impl Models {
         for (product, design) in products {
             let owner = match product {
                 Product::Skirmish(owner, _)
+                | Product::PlacedCourier(owner)
                 | Product::Ucs6(_, owner)
                 | Product::Golan(_, owner) => owner,
                 Product::Ucs7(0..=2) | Product::Ed6(2) | Product::Ed7(3..) | Product::Ucs5(2..) => {
@@ -987,6 +991,11 @@ impl Models {
             .ed3_arrival(unit)
             .or_else(|| world.siege_escort(unit.id()).map(|n| (n % 4) / 2))
             .map(Product::Escort)
+            .or_else(|| {
+                world
+                    .placed_courier(unit.id())
+                    .then_some(Product::PlacedCourier(unit.player()))
+            })
             .or_else(|| {
                 // Read the launch design from the frame being displayed.
                 // The factory may already be producing a different tank.

@@ -522,6 +522,9 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
             continue;
         }
         if let Some((queued, _)) = actor.production() {
+            if world.is_airfield(unit) {
+                continue;
+            }
             if priority != resume::Priority::Normal && actor.building() == Some(Building::Base) {
                 // An inherited repeat can spend the reserve as
                 // soon as the existing carrier leaves the queue.

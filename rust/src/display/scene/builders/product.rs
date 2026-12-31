@@ -392,7 +392,7 @@ mod tests {
             let w = app.visible_world(state);
             let factory = w
                 .units()
-                .find(|u| u.is_factory() && u.player() == owner)
+                .find(|u| u.is_factory() && u.player() == owner && !w.is_airfield(u.id()))
                 .unwrap();
             let other = w
                 .units()

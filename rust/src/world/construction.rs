@@ -536,6 +536,9 @@ impl World {
 
     pub(super) fn production_plan(&self, id: UnitId) -> Option<Product> {
         let unit = self.unit(id)?;
+        if self.is_airfield(id) {
+            return Some(self.placed_courier_design(id)?.product);
+        }
         if unit.is_factory()
             && let Some(placed) = self.placed_product(unit.player)
         {
@@ -1106,12 +1109,24 @@ impl World {
             if let Some((queued, remaining)) = unit.production() {
                 let base = unit.building() == Some(Building::Base);
                 let courier = self.courier_queued(unit.id);
+                if self.is_airfield(unit.id)
+                    && (self.repeat_production(unit.id) || queued != 0 && !courier)
+                {
+                    return Err(Error::InvalidSnapshot);
+                }
                 let ticks = if courier {
-                    if !shared_base || !base || queued != 1 {
+                    if queued != 1 || self.repeat_production(unit.id) {
                         return Err(Error::InvalidSnapshot);
                     }
-                    queued_couriers += 1;
-                    supply::COURIER_TICKS
+                    if shared_base && base {
+                        queued_couriers += 1;
+                        supply::COURIER_TICKS
+                    } else {
+                        self.placed_courier_design(unit.id)
+                            .ok_or(Error::InvalidSnapshot)?
+                            .product
+                            .ticks
+                    }
                 } else {
                     self.vehicle_ticks(unit.id)
                 };

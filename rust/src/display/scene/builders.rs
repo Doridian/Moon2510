@@ -1,4 +1,6 @@
 //! Local shortcuts and queue controls shared by builder modes.
+#[cfg(test)]
+mod courier;
 mod product;
 mod sale;
 use super::{Canvas, GOLD, INK, KeyCode, MUTED, PAPER, art};
@@ -102,11 +104,41 @@ fn repeat_button(c: &mut Canvas, repeat: bool, pending: bool, note: &str) {
     c.text(x + 12., y + 24., note, 1.08, MUTED);
 }
 
-fn courier_offer(w: &World, u: &Unit) -> Option<(u32, u16)> {
-    if u.player() != Player(1) || u.building() != Some(Building::Base) || u.production().is_none() {
-        return None;
+struct ProductionLayout {
+    airfield: bool,
+    courier: Option<(u32, u16)>,
+    making_courier: bool,
+    queue_slot: usize,
+}
+
+impl ProductionLayout {
+    fn new(world: &World, id: UnitId, inputs: &[Command]) -> Self {
+        let airfield = world.is_airfield(id);
+        let courier = world.courier_terms(id);
+        // Keep X and V in slots 2 and 3 for skirmishes. Mixed LC factories
+        // have no sale button, leaving slot 4 free for their queue.
+        let queue_slot = if airfield || courier.is_none() {
+            1
+        } else if world.skirmish_producer(id) {
+            4
+        } else {
+            2
+        };
+        Self {
+            airfield,
+            courier,
+            making_courier: App::courier_after(world, id, inputs),
+            queue_slot,
+        }
     }
-    Some((w.courier_cost()?, w.courier_ticks()?))
+
+    fn courier_slot(&self) -> usize {
+        usize::from(!self.airfield)
+    }
+
+    fn allows_repeat(&self) -> bool {
+        !self.airfield && !self.making_courier
+    }
 }
 
 fn production_button(
@@ -290,22 +322,22 @@ impl App {
             return Ok(());
         };
         let world = state.game.world();
-        if state.auto
-            || state.finished()
-            || state.player != Player(1)
-            || world.courier_cost().is_none()
-        {
+        if state.auto || state.finished() || state.playback.is_some() {
+            return Ok(());
+        }
+        let eligible =
+            |u: &Unit| u.player() == state.player && world.courier_terms(u.id()).is_some();
+        if !world.units().any(eligible) {
             return Ok(());
         }
         let unit = self
             .single()
-            .filter(|&id| {
-                world
-                    .unit(id)
-                    .and_then(|u| courier_offer(world, u))
-                    .is_some()
-            })
-            .ok_or("Select a base with 3 to order a courier")?;
+            .filter(|&id| world.unit(id).is_some_and(eligible))
+            .ok_or(if world.ed_campaign() {
+                "Select a base with 3 to order a courier"
+            } else {
+                "Select your airfield or LC factory to order a courier"
+            })?;
         self.queue(&[Command::ProduceCourier { unit }])
     }
 
@@ -539,10 +571,12 @@ impl App {
         if unit.production().is_none() && world.lc4_lz() != Some(id) {
             return None;
         }
-        let courier = courier_offer(world, unit).is_some();
-        if contains(producer_box(c, 0), cursor) {
+        let layout = ProductionLayout::new(world, id, &self.inputs);
+        if !layout.airfield && contains(producer_box(c, 0), cursor) {
             Some(KeyCode::KeyB)
-        } else if courier && contains(producer_box(c, 1), cursor) {
+        } else if layout.courier.is_some()
+            && contains(producer_box(c, layout.courier_slot()), cursor)
+        {
             Some(KeyCode::KeyC)
         } else if world.skirmish_producer(id) && contains(producer_box(c, 2), cursor) {
             Some(if self.factory_switch(world, unit).is_some() {
@@ -550,10 +584,13 @@ impl App {
             } else {
                 KeyCode::KeyX
             })
-        } else if world.skirmish_producer(id) && contains(producer_box(c, 3), cursor) {
+        } else if world.skirmish_producer(id)
+            && layout.allows_repeat()
+            && contains(producer_box(c, 3), cursor)
+        {
             Some(KeyCode::KeyV)
         } else if self.can_undo_production(id)
-            && contains(producer_box(c, 1 + usize::from(courier)), cursor)
+            && contains(producer_box(c, layout.queue_slot), cursor)
         {
             Some(KeyCode::Backspace)
         } else {
@@ -623,10 +660,15 @@ impl App {
         if plan.pending == 0 && plan.cancelled == 0 {
             return None;
         }
+        let courier = Self::courier_after(world, id, &self.inputs);
         let status = if plan.total == 0 {
             "PLAN EMPTY".into()
         } else {
-            let ticks = world.vehicle_ticks(id);
+            let ticks = if courier {
+                world.courier_terms(id)?.1
+            } else {
+                world.vehicle_ticks(id)
+            };
             let (action, done) = if plan.lost_head {
                 ("RESTART", 0)
             } else if queued == 0 {
@@ -636,7 +678,14 @@ impl App {
             };
             format!("PLAN {action} {done}/{ticks} TICKS")
         };
-        Some(match design.filter(|_| unit.is_factory()) {
+        let label = if courier || world.is_airfield(id) {
+            Some("COURIER")
+        } else if plan.total == 0 && world.courier_terms(id).is_some() {
+            None
+        } else {
+            design.filter(|_| unit.is_factory())
+        };
+        Some(match label {
             Some(key) => format!("{key}   {status}"),
             None => status,
         })
@@ -677,6 +726,9 @@ impl App {
             }
             KeyCode::KeyX => Command::CancelProduction { unit },
             KeyCode::KeyV => {
+                if !ProductionLayout::new(world, unit, &self.inputs).allows_repeat() {
+                    return Err("Courier production cannot repeat".into());
+                }
                 let (queued, _) = world
                     .unit(unit)
                     .and_then(Unit::production)
@@ -917,10 +969,18 @@ impl App {
     ) {
         let id = u.id();
         let landing = world.lc4_lz() == Some(id);
+        let layout = ProductionLayout::new(world, id, &self.inputs);
         let (queued, limit) = if landing {
             (usize::from(world.lc4_requisition().is_some()), 1)
         } else if let Some((queued, _)) = u.production() {
-            (usize::from(queued), usize::from(QUEUE_LIMIT))
+            (
+                usize::from(queued),
+                if layout.airfield {
+                    1
+                } else {
+                    usize::from(QUEUE_LIMIT)
+                },
+            )
         } else {
             return;
         };
@@ -939,9 +999,8 @@ impl App {
         } else {
             "CARRIER"
         };
-        let courier = courier_offer(world, u);
-        let planned = self.inputs.contains(&Command::ProduceCourier { unit: id });
-        let making_courier = planned || world.courier_queued(id);
+        let courier = layout.courier;
+        let making_courier = layout.making_courier;
         let QueuePlan {
             total,
             pending,
@@ -949,6 +1008,7 @@ impl App {
             repeat: plan,
             ..
         } = self.queue_preview(id, queued);
+        let repeat = plan.unwrap_or_else(|| world.repeat_production(id));
         let price = world.vehicle_cost(id);
         let power = self.pending_power(id);
         let switched_off = world.can_switch_power(id) && !world.power_enabled(id);
@@ -961,34 +1021,42 @@ impl App {
         let selling = sale.is_some_and(sale::Sale::running);
         let switch = self.factory_switch(world, u);
         let switching = switch.as_ref().is_some_and(|s| s.pending);
-        let enabled = !switching
+        let enabled = !layout.airfield
+            && !switching
             && !selling
             && !making_courier
             && total < limit
             && available
             && credits >= price;
-        production_button(
-            c,
-            0,
-            &format!("B  ADD {item}"),
-            price,
-            world.vehicle_ticks(id),
-            u.player(),
-            enabled,
-        );
-        product::draw(self, c, world, id);
+        if !layout.airfield {
+            production_button(
+                c,
+                0,
+                &format!("B  ADD {item}"),
+                price,
+                world.vehicle_ticks(id),
+                u.player(),
+                enabled,
+            );
+            product::draw(self, c, world, id);
+        }
+        let can_order_courier = !selling
+            && total == 0
+            && !repeat
+            && available
+            && courier.is_some_and(|(cost, _)| credits >= cost);
         if let Some((cost, ticks)) = courier {
             production_button(
                 c,
-                1,
+                layout.courier_slot(),
                 "C  ADD COURIER",
                 cost,
                 ticks,
                 u.player(),
-                total == 0 && available && credits >= cost,
+                can_order_courier,
             );
         }
-        let [x, y, w, h] = producer_box(c, 1 + usize::from(courier.is_some()));
+        let [x, y, w, h] = producer_box(c, layout.queue_slot);
         let undo = self.can_undo_production(id);
         c.rect(x, y, w, h, 0x172833);
         let skirmish = world.skirmish_producer(id);
@@ -1026,10 +1094,18 @@ impl App {
                 "U RESUME PRODUCTION"
             } else if !available {
                 "POWER NEEDED"
+            } else if making_courier {
+                "COURIER ONLY   X CANCEL"
+            } else if repeat && courier.is_some() {
+                "V OFF FOR COURIER"
             } else if total >= limit {
                 "QUEUE FULL"
-            } else if !enabled {
+            } else if !enabled && !can_order_courier {
                 "NEED CREDITS"
+            } else if courier.is_some() && total == 0 {
+                "COURIER MOVE ONLY"
+            } else if courier.is_some() {
+                "C NEEDS EMPTY QUEUE"
             } else if u.is_factory() {
                 "RMB SET RALLY"
             } else {
@@ -1073,9 +1149,9 @@ impl App {
             }
         };
         let text = self.notice.as_deref().unwrap_or(hint);
-        // The sale control uses the fifth slot. Keep producer feedback
-        // under the queue count when that slot is occupied.
-        let note = if sale.is_some() && (self.notice.is_some() || !undo) {
+        // A sale control or mixed queue can occupy the fifth slot.
+        let compact = sale.is_some() || layout.queue_slot == 4;
+        let note = if compact && (self.notice.is_some() || !undo) {
             text
         } else {
             &note
@@ -1093,12 +1169,16 @@ impl App {
         );
         let left = if skirmish {
             // Cancelling the latest paid item needs neither power nor a
-            // clear exit. The queue to its left undoes a pending gesture.
-            let repeat = plan.unwrap_or_else(|| world.repeat_production(id));
+            // clear exit. The queue count undoes a pending gesture.
             if let Some(switch) = switch {
                 switch.draw(c);
             } else {
-                cancel_button(c, price, total > 0, repeat && total == 1);
+                let refund = if making_courier || layout.airfield {
+                    courier.map_or(0, |(cost, _)| cost)
+                } else {
+                    price
+                };
+                cancel_button(c, refund, total > 0, repeat && total == 1);
             }
             let note = if selling {
                 "CANCEL SALE FIRST"
@@ -1127,11 +1207,13 @@ impl App {
             } else {
                 "TRY NEXT TICK"
             };
-            repeat_button(c, repeat, plan.is_some(), note);
-            if sale.is_some() {
+            if layout.allows_repeat() {
+                repeat_button(c, repeat, plan.is_some(), note);
+            }
+            if compact {
                 return;
             }
-            let [x, _, w, _] = producer_box(c, 3);
+            let [x, _, w, _] = producer_box(c, if layout.allows_repeat() { 3 } else { 2 });
             x + w + 20.
         } else {
             x + w + 20.

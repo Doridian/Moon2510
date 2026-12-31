@@ -881,6 +881,14 @@ pub(super) struct UnitStyle {
     pub grid_power: Option<bool>,
 }
 
+fn production_ticks(world: &World, id: moon2510::world::UnitId) -> u16 {
+    if world.courier_queued(id) {
+        world.courier_terms(id).map_or(0, |(_, ticks)| ticks)
+    } else {
+        world.vehicle_ticks(id)
+    }
+}
+
 pub(super) fn unit(
     canvas: &mut Canvas,
     world: &World,
@@ -1021,11 +1029,7 @@ pub(super) fn unit(
         );
     } else if let Some((queued, ticks)) = unit.production()
         && queued > 0
-        && let total @ 1.. = if world.courier_queued(unit.id()) {
-            world.courier_ticks().unwrap_or_default()
-        } else {
-            world.vehicle_ticks(unit.id())
-        }
+        && let total @ 1.. = production_ticks(world, unit.id())
     {
         icon.bar(
             29,
@@ -1228,7 +1232,7 @@ mod tests {
             }
             count += 1;
         }
-        assert_eq!(count, 13);
+        assert_eq!(count, 19);
         assert_eq!(
             off.spare_power(solar),
             Some(world.spare_power(solar).unwrap() + 400)

@@ -2626,7 +2626,7 @@ impl super::App {
             .and_then(|id| {
                 let key = self.factory_label(state);
                 let mut line = self.planned_queue_line(world, player, id, key)
-                    .or_else(|| factory_line(world, player, id, key?))?;
+                    .or_else(|| factory_line(world, player, id, key.unwrap_or_default()))?;
                 if world.can_rally(id) {
                     match action {
                         Some(Command::Rally { to: Some(p), .. }) => {
@@ -2645,7 +2645,11 @@ impl super::App {
                     Some(Command::Rally { to: None, .. }) => "CLEAR QUEUED".into(),
                     _ => "NONE".into(),
                 };
-                let name = building_name(world.unit(site)?.building()?);
+                let name = if world.is_airfield(site) {
+                    "AIRFIELD"
+                } else {
+                    building_name(world.unit(site)?.building()?)
+                };
                 Some(if done || at_limit || state.auto {
                     format!("RALLY {point}")
                 } else if matches!(self.inputs.last(), Some(Command::Rally { unit, .. }) if *unit == site) {
@@ -3067,7 +3071,17 @@ impl super::App {
             "SHIFT CLICK TOGGLE   RMB MOVE   S STOP   BACKSPACE UNDO".into()
         } else if group {
             "SHIFT CLICK TOGGLE   RMB MOVE/ATTACK   S STOP   BACKSPACE UNDO".into()
-        } else if let Some(u) = selected.filter(|u| u.production().is_some()) {
+        } else if let Some(u) =
+            selected.filter(|u| u.player() == player && world.is_airfield(u.id()))
+        {
+            format!(
+                "C COURIER {} CR / {} TICKS   MOVE ONLY",
+                world.vehicle_cost(u.id()),
+                world.vehicle_ticks(u.id())
+            )
+        } else if let Some(u) =
+            selected.filter(|u| u.player() == player && u.production().is_some())
+        {
             let product = if u.is_harbor() {
                 "SHIP"
             } else if world.ucs7_airfield() == Some(u.id()) {
@@ -3082,6 +3096,8 @@ impl super::App {
                 world.vehicle_cost(u.id()),
                 world.vehicle_ticks(u.id())
             )
+        } else if selected.is_some_and(|u| world.placed_courier(u.id())) {
+            "COURIER   RMB MOVE   S STOP   DELIVERY UNAVAILABLE".into()
         } else if selected.is_some_and(|u| u.is_aircraft() && crate::terminal::unarmed(u)) {
             "RMB MOVE   S STOP   BLUE ALTITUDE   GOLD LANDED".into()
         } else if selected.is_some_and(Unit::is_aircraft) {
@@ -3255,7 +3271,9 @@ pub(super) fn factory_keys(
                 .filter_map(|(owner, ids)| {
                     let factory = world
                         .units()
-                        .find(|u| u.player() == owner && u.is_factory())?
+                        .find(|u| {
+                            u.player() == owner && u.is_factory() && !world.is_airfield(u.id())
+                        })?
                         .id();
                     let profile = world.factory_profile(owner, factory)?;
                     let faction = world.placed_faction(owner)?;
@@ -3324,13 +3342,20 @@ fn factory_line(world: &World, viewer: Player, id: UnitId, key: &str) -> Option<
     if unit.player() != viewer || !unit.is_factory() {
         return None;
     }
-    if world.placed_design(viewer).is_none()
-        && (world.factory_race().is_none() || !world.builder_skirmish() && viewer != Player(1))
+    let courier = world.is_airfield(id) || world.courier_queued(id);
+    if !courier
+        && (key.is_empty()
+            || world.placed_design(viewer).is_none()
+                && (world.factory_race().is_none()
+                    || !world.builder_skirmish() && viewer != Player(1)))
     {
         return None;
     }
     let (queued, left) = unit.production()?;
-    let (cost, ticks) = if world.builder_skirmish() {
+    let key = if courier { "COURIER" } else { key };
+    let (cost, ticks) = if courier {
+        world.courier_terms(id)?
+    } else if world.builder_skirmish() {
         world.factory_terms_for(viewer)?
     } else {
         (world.vehicle_cost(id), world.vehicle_ticks(id))
@@ -3413,7 +3438,15 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
     } else if let Some((building, _, left)) = u.construction() {
         format!("BUILDING {}  {left} TICKS LEFT", building_name(building))
     } else if let Some((queue, left)) = u.production() {
-        let name = if w.courier_queued(u.id()) {
+        let name = if w.is_airfield(u.id()) {
+            if w.courier_queued(u.id()) {
+                "AIRFIELD  COURIER"
+            } else {
+                "AIRFIELD"
+            }
+        } else if w.courier_queued(u.id()) && u.is_factory() {
+            "FACTORY  COURIER"
+        } else if w.courier_queued(u.id()) {
             "BASE  COURIER"
         } else if u.is_harbor() {
             "HARBOR"
@@ -3580,6 +3613,9 @@ fn selected_text(w: &World, selected: Option<UnitId>, order: Option<Command>) ->
             )
         } else if u.is_ship() {
             format!("SHIP  {task}")
+        } else if w.placed_courier(u.id()) {
+            let phase = crate::terminal::flight_status(u).unwrap_or_default();
+            format!("COURIER  {phase}  {task}")
         } else if let Some(phase) = crate::terminal::flight_status(u) {
             format!("{phase}  {task}")
         } else if (u.ion_weapon() || u.anti_air_damage().is_some()) && u.cargo() == 0 {
@@ -3751,7 +3787,7 @@ mod tests {
         app.selected = [id].into();
         let state = app.state.as_ref().unwrap();
         let world = app.visible_world(state);
-        assert_eq!(world.units().count(), 439);
+        assert_eq!(world.units().count(), 443);
         assert_eq!(build_key(world, KeyCode::KeyK), None);
         assert!(app.power_switch(state).is_none());
         assert!(app.sale_control(state).is_none());

@@ -223,7 +223,7 @@ impl World {
             if u.can_attack_ground() && !u.ion_weapon() {
                 return false;
             }
-            producer |= u.production().is_some();
+            producer |= self.combat_production(u).is_some();
             let owner = 1u16 << self.team(u.player).unwrap_or(u.player.0);
             if u.is_aircraft() {
                 aircraft |= owner;
@@ -241,7 +241,7 @@ impl World {
         }
         let mut mineable = None;
         !self.units().any(|u| {
-            let Some((queued, _)) = u.production() else {
+            let Some((queued, _)) = self.combat_production(u) else {
                 return false;
             };
             if u.electronics_permanent()
@@ -268,7 +268,7 @@ impl World {
         let collectors = self.team_mask(player)
             & self
                 .units()
-                .filter(|u| u.is_factory())
+                .filter(|u| u.is_factory() && !self.is_airfield(u.id))
                 .fold(0u16, |mask, u| mask | 1 << u.player.0);
         let mut available = None;
         for u in self.units().filter(|u| {

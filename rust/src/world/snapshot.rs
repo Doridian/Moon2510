@@ -19,7 +19,7 @@ use crate::mesh::Footprint;
 mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x93";
+const VERSION: &[u8; 4] = b"M25\x94";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -466,6 +466,7 @@ impl World {
         if let Some(products) = &self.placed_products {
             products.write(&mut bytes);
             products.write_orders(&mut bytes);
+            products.write_couriers(&mut bytes);
             // The profile is per player, but individual factories may
             // face different directions. Encode live sites in ID order.
             for u in self.units().filter(|u| u.is_factory()) {
@@ -1529,7 +1530,7 @@ impl World {
                 receivers[slot] |= unit.building() == Some(Building::Refinery);
                 vehicles[slot] |= unit.is_carrier();
             } else {
-                receivers[slot] |= unit.is_factory();
+                receivers[slot] |= unit.is_factory() && !self.is_airfield(unit.id);
                 vehicles[slot] |= matches!(unit.role, Role::Vehicle { .. });
             }
             if unit.cargo() != 0 {

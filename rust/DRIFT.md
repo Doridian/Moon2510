@@ -2,13 +2,29 @@
 
 Reviewed 30 December 2026 against [C++ main at 26706288](https://github.com/Doridian/Moon2510/tree/26706288)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 147. The Rust branch includes this revision via merge `7f6f99e6`.
+simulation rules 148. The Rust branch includes this revision via merge `7f6f99e6`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Public courier production at rules 148
+
+The [C++ factory filter](../src/building.cpp#L604) routes unarmed
+couriers to bases or LC factories. Rust now reads the ED and UCS bases
+on Aegean Sea as airfields. They draw 50 power each and accept courier
+orders only. They do not receive ore. The four LC factories accept
+either a vehicle queue or one courier. Mixed queues, other aircraft
+and the [dispatch loop](../src/building.cpp#L3090) remain open.
+
+The [courier catalog](src/parameters/airfield.rs) checks 500 cargo
+space and the installed price and build time. Update 21 raised the price
+from 400 to 800. Opening funds stay at 600. Unlike the C++ progressive
+charge, Rust requires the full amount when ordering. The [flight checks](src/world/public_supply.rs)
+bind each surviving courier to its producer and launch tick. ED helicopters
+spin up before taking off. UCS and LC aircraft rise immediately.
 
 ## Production checks at rules 147
 
@@ -39,7 +55,7 @@ load first, then trees, optional replacements and damage images.
 
 Aegean Sea includes all eight supply centers and Mare Nectaris all
 four. They reserve land, take damage and draw 50 power. Switching a
-center off releases its allocation. Rust does not yet produce couriers.
+center off releases its allocation. Rules 148 added courier production on Aegean Sea.
 The [C++ dispatch loop](../src/building.cpp#L3090) looks for an
 available courier. A supply center alone does not refill ground
 weapons. Direct docking by aircraft also remains open.
@@ -182,7 +198,7 @@ Rust allows immediate opening fire. C++ requests deliveries at half
 capacity and on depletion. Its [dispatch logic](../src/building.cpp#L3090)
 requires an available courier. Neither supported defense map starts
 with one. Rules 145 added the eight Aegean Sea centers and their 50 power
-demand each. Public courier production remains open.
+demand each. Public deliveries remain open.
 Builder towers retain unlimited ammunition. ED campaign deliveries
 and timed self-replenishing weapons have their own rules.
 

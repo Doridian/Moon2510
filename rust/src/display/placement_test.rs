@@ -146,18 +146,23 @@ fn installed_aegeansea_factory_bays_match_hover_selection_and_fog() -> Result<()
     app.model = Some(std::sync::Arc::new(models));
     app.selected.clear();
     app.camera.zoom = 2.;
-    for (slot, count, tiles, dx, dy, scale) in [
-        (0, 3, 5, 1., 0., 2.),
-        (1, 3, 4, 1., 0., 2.),
-        (2, 4, 9, -0.5, -0.5, 3.),
-        (3, 3, 5, 0., 1., 2.),
+    for (slot, airfield, count, tiles, dx, dy, scale) in [
+        (0, false, 3, 5, 1., 0., 2.),
+        (1, false, 3, 4, 1., 0., 2.),
+        (2, false, 4, 9, -0.5, -0.5, 3.),
+        (3, false, 3, 5, 0., 1., 2.),
+        (0, true, 2, 6, 1.5, 0., 2.),
+        (1, true, 2, 4, 1., 0., 2.),
+        (3, true, 2, 6, 1.5, 0., 2.),
     ] {
         let owner = Player(slot);
         let enemy = Player((slot + 1) % 4);
         app.state.as_mut().unwrap().player = owner;
         let state = app.state.as_ref().unwrap();
         let w = state.game.world();
-        let factories = w.units().filter(|u| u.player() == owner && u.is_factory());
+        let factories = w
+            .units()
+            .filter(|u| u.player() == owner && u.is_factory() && w.is_airfield(u.id()) == airfield);
         let mut seen = 0;
         for unit in factories {
             seen += 1;
@@ -239,7 +244,7 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
         .units()
         .map(|u| (u.id(), models.resolve(u, opening.world())))
         .collect();
-    assert_eq!(initial.len(), 694);
+    assert_eq!(initial.len(), 700);
     assert_eq!(
         opening
             .world()
@@ -249,14 +254,14 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
         306
     );
     let power = opening.world().grid_power();
-    assert_eq!(power.len(), 308);
+    assert_eq!(power.len(), 314);
     assert_eq!(
         opening
             .world()
             .units()
             .filter(|u| u.is_factory() && power.contains(&u.id()))
             .count(),
-        9
+        15
     );
     let solar = opening.world().units().filter(|u| u.lc_kind().is_some());
     assert_eq!(solar.count(), 128);
@@ -288,7 +293,9 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
             let unit = game
                 .world()
                 .units()
-                .find(|u| u.player() == player && u.is_factory())
+                .find(|u| {
+                    u.player() == player && u.is_factory() && !game.world().is_airfield(u.id())
+                })
                 .expect("placed factory")
                 .id();
             let design = reference[usize::from(player.0)].0;
@@ -313,7 +320,14 @@ fn installed_aegeansea_placed_factory_models_survive_restore() -> Result<()> {
             let original = mission
                 .placements()
                 .iter()
-                .find(|p| (p.at.x, p.at.y) == (at.x, at.y) && params.is_factory(&p.entry))
+                .find(|p| {
+                    (p.at.x, p.at.y) == (at.x, at.y)
+                        && if w.is_airfield(factory.id()) {
+                            matches!(p.entry.as_str(), "EDBBA" | "UCSBBA")
+                        } else {
+                            params.is_factory(&p.entry)
+                        }
+                })
                 .expect("placed factory");
             let name = params
                 .mesh_name(&original.entry)

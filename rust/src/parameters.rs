@@ -9,6 +9,7 @@ use crate::world::{
 };
 use std::{collections::BTreeMap, io, sync::Arc};
 
+mod airfield;
 mod grid;
 mod lc;
 mod production;
@@ -17,6 +18,7 @@ pub(crate) use production::{placed_factory_shape, valid_factory_shape};
 mod research;
 mod supply;
 mod tower;
+pub(crate) use airfield::valid_airfield_shape;
 pub(crate) use lc::valid_lc_supply_shape;
 pub use lc::{LC_DEFENDER, LC_DEFENDER_GUN, LC7_DEFENDER, LC7_GUN, LC8_DEFENDER, LC8_GUN};
 pub use research::{DesignKind, DesignStatus, Research};
@@ -552,11 +554,12 @@ impl<'a> Reader<'a> {
             _ => None,
         };
         Ok(Some(Object {
-            // Placed defenses include locked ED designs absent from the
-            // opening construction catalog. Keep their integral layout here.
+            // Check integral slots before discarding the raw layout, including
+            // locked ED designs absent from the opening construction catalog.
             grid_layout: group == 4
                 && kind == BUILDING
-                && grid::stock_layout(name, integral, plant_link, values[32], values[33]),
+                && (grid::stock_layout(name, integral, plant_link, values[32], values[33])
+                    || airfield::stock_layout(name, integral, plant_link, &values)),
             transport,
             supply: supply::Part::read(group, kind, &values),
             side,

@@ -200,7 +200,7 @@ impl World {
         if self.tutorial_ucs() {
             u.building() == Some(Building::Refinery)
         } else {
-            u.is_factory()
+            u.is_factory() && !self.is_airfield(u.id)
         }
     }
     pub(super) fn factories(&self) -> [Vec<Pos>; 16] {

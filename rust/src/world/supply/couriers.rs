@@ -165,7 +165,25 @@ impl World {
     pub fn courier_ticks(&self) -> Option<u16> {
         self.supply.as_ref().map(|_| COURIER_TICKS)
     }
+    pub fn courier_terms(&self, id: UnitId) -> Option<(u32, u16)> {
+        if let Some(d) = self.placed_courier_design(id) {
+            return Some((d.product.price, d.product.ticks));
+        }
+        let site = self.unit(id)?;
+        (self.supply.is_some()
+            && site.player == HUMAN
+            && matches!(site.role, Role::Producer(Building::Base, ..)))
+        .then_some((COURIER_PRICE, COURIER_TICKS))
+    }
+
     pub fn courier_queued(&self, id: UnitId) -> bool {
+        if let Some(orders) = self
+            .placed_products
+            .as_ref()
+            .and_then(|t| t.orders.get(&id))
+        {
+            return orders.courier_paid > orders.courier_launched && self.unit(id).is_some();
+        }
         self.supply
             .as_ref()
             .is_some_and(|s| s.shop.pending.contains(&id))

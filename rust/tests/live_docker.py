@@ -24,6 +24,9 @@ FACTORY_LEGS = [*LEGS[:2], (2, 86)]
 # Change hosts ten ticks before the LC and UCS products emerge. The
 # final host also launches the slower ED tank at tick 1200.
 TOWER_LEGS = [(0, 78), (3, 60), (2, 104)]
+# Start at tick 5. ED and LC launch under the second host at tick 300.
+# The final host restores power for the last 20 ticks of the UCS order.
+COURIER_LEGS = ((0, 57), (3, 2), (2, 4))
 
 
 @dataclass(frozen=True)
@@ -263,7 +266,16 @@ def solar_checkpoint(folder):
     )
 
 
-def installed_start(folder, container, wd, factory, towers, solar):
+def production_checkpoint(folder, test):
+    subprocess.run(
+        ["cargo", "test", "--locked", "--release", "--test", "production_live",
+         "--", "--ignored", "--exact", test],
+        cwd=ROOT, env={**os.environ, "MOON_TEST_OUTPUT": str(folder)},
+        check=True, timeout=900,
+    )
+
+
+def installed_start(folder, container, wd, factory, towers, solar, courier):
     # Builder checkpoints revalidate the occupied tiles from mesh headers.
     names = ["Levels.wd", "Parameters.wd"]
     if factory:
@@ -298,6 +310,18 @@ def installed_start(folder, container, wd, factory, towers, solar):
                        check=True, timeout=30)
         return Opening(terrain=("--mission", ".", "aegeansea"),
                        options=("--load", "sunset.save"), tick=7300)
+    if courier:
+        production_checkpoint(folder, "courier_handoff")
+        start = folder / "courier-start.save"
+        subprocess.run(["docker", "cp", str(start), f"{container}:/game/{start.name}"],
+                       check=True, timeout=30)
+        orders = [b""] * sum(n for _, n in COURIER_LEGS)
+        orders[0] = b"courier 697"
+        orders[56] = b"power 697 off"
+        orders[59] = b"power 697 on"
+        return Opening(terrain=("--mission", "Levels.wd", "aegeansea"),
+                       options=("--load", start.name), tick=5,
+                       legs=COURIER_LEGS, orders=tuple(orders))
     if towers:
         return Opening(
             terrain=("--mission", "Levels.wd", "aegeansea"), legs=tuple(TOWER_LEGS),
@@ -372,7 +396,9 @@ if __name__ == "__main__":
     mode.add_argument("--mare", type=Path, metavar="WDFILES",
                       help="use local Levels.wd and Parameters.wd for five sides on Mare Nectaris")
     mode.add_argument("--towers", type=Path, metavar="WDFILES",
-                      help="play four sides on Aegean Sea with 694 units and all three power networks")
+                      help="play four sides on Aegean Sea with 700 units and all three power networks")
+    mode.add_argument("--courier", type=Path, metavar="WDFILES",
+                      help="launch three couriers across host changes using Levels.wd and Parameters.wd")
     mode.add_argument("--solar", type=Path, metavar="WDFILES",
                       help="resume Aegean Sea after dark using Update 21, checking battery drain")
     mode.add_argument("--factory", type=Path, metavar="WDFILES",
@@ -380,7 +406,7 @@ if __name__ == "__main__":
                            "designs using local Levels.wd, "
                            "Parameters.wd and Meshes.wd")
     args = parser.parse_args()
-    wd = args.mare or args.factory or args.towers or args.solar
+    wd = args.mare or args.factory or args.towers or args.solar or args.courier
     if args.wsl and wd:
         parser.error("--wsl supports only the synthetic arena")
     if wd:
@@ -398,7 +424,7 @@ if __name__ == "__main__":
             if wd:
                 opening = installed_start(Path(work), container, wd,
                                           args.factory is not None, args.towers is not None,
-                                          args.solar is not None)
+                                          args.solar is not None, args.courier is not None)
             elif args.repair or args.belt or args.guard:
                 opening = checkpoint_start(Path(work), container, remote, args)
             else:
@@ -416,11 +442,12 @@ if __name__ == "__main__":
                         raise RuntimeError(f"Unexpected ED ammunition checkpoint at tick {tick}")
                 print("The second host spent the last round. The target survived with one HP.")
             if args.towers:
-                subprocess.run(
-                    ["cargo", "test", "--locked", "--release", "--test", "production_live", "--", "--ignored"],
-                    cwd=ROOT, env={**os.environ, "MOON_TEST_OUTPUT": work}, check=True, timeout=900,
-                )
+                production_checkpoint(Path(work), "production_handoff")
                 print("LC, UCS and ED vehicles emerged from the inherited production queues.")
+            if args.courier:
+                production_checkpoint(Path(work), "courier_handoff")
+                print("ED and LC couriers launched at tick 300. UCS resumed its paid order "
+                      "and launched at tick 320.")
             if args.solar:
                 solar_checkpoint(Path(work))
                 print("Three batteries supplied 1,640 power per tick to 80 towers, "

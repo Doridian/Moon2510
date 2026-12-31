@@ -179,8 +179,16 @@ All peers must use the same archive versions.
 
 Aegean Sea has eight supply centers and Mare Nectaris has four. Each
 draws 50 power while switched on. Press **O** to free that power.
-Supply centers cannot be sold. They have no couriers on these maps
-and do not refill nearby towers automatically.
+Supply centers cannot be sold. They do not refill nearby towers automatically.
+
+On Aegean Sea, select an ED or UCS airfield or an LC factory and press
+**C** (terminal `courier ID`) to order one unarmed aircraft. A courier
+takes 300 powered ticks and costs 400 credits in the base game. Update 21
+charges 800. Gather ore or have an ally transfer the difference if the
+opening 600 credits fall short. **X** cancels and refunds the purchase.
+LC shares one queue between vehicles and couriers. Empty the vehicle
+queue and disable repeat before ordering a courier. Aircraft can fly
+after launch. Loading and delivery are still in progress.
 
 On public maps with the original artwork, **F10** also toggles trees.
 Zoom in to see them on dry, visible surface tiles. A tree disappears
@@ -191,8 +199,7 @@ Select one of your fixed defenses to see the rounds left per gun.
 Each firing barrel spends one round. The ED heavy tower has a
 ground-only cannon with 100 rounds and twin guns with 200 rounds
 each. The twins engage ground and air targets. Either group can keep
-firing when the other runs dry. On these maps no couriers are present
-to deliver more, so an empty tower stays silent. Towers placed by a
+firing when the other runs dry. An empty tower stays silent. Towers placed by a
 builder still have unlimited ammunition.
 
 For a construction game with two to four players, add `--builders` to
@@ -419,7 +426,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 147 on every peer. Finish older saves and view older
+Use rules 148 on every peer. Finish older saves and view older
 recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2902,10 +2909,14 @@ separate run of the same orders.
 
 To check a fortified map with all four players, run
 `python3 -I tests/live_docker.py --towers "$WD"`. The peers load their
-own 694 placements on Aegean Sea, including all three power networks.
+own 700 placements on Aegean Sea, including all three power networks.
 The base archives let LC buy two hovercraft. Change hosts at ticks
 390 and 690 and check all three factions' products at tick 1,210.
 The test uses the same two local archives as Mare Nectaris.
+
+Run `python3 -I tests/live_docker.py --courier "$WD"` to verify ED
+and LC launches at tick 300 and UCS at tick 320 after a power cut.
+The match uses four peers and two host changes.
 
 Run `python3 -I tests/live_docker.py --solar "$WD"` to use the three
 local update archives too. This match starts at tick 7,300 after dark.

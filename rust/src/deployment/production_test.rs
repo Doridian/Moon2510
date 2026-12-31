@@ -105,7 +105,7 @@ fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
         assert_eq!(restored.save(), bytes);
         let w = restored.world();
         let roster = load()?.matching_roster(&restored)?;
-        assert_eq!(roster.len(), 694);
+        assert_eq!(roster.len(), 700);
         assert_eq!(
             w.spare_power(Player(2)),
             Some(if name == "Parameters.wd" { 2975 } else { 2260 })
@@ -130,7 +130,7 @@ fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
             assert_eq!(w.placed_aa(player), Some(slot != 1));
             let factories: Vec<_> = w
                 .units()
-                .filter(|u| u.player() == player && u.is_factory())
+                .filter(|u| u.player() == player && u.is_factory() && !w.is_airfield(u.id()))
                 .collect();
             assert_eq!(factories.len(), count);
             for u in factories {
@@ -147,6 +147,28 @@ fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
                 assert_eq!(u.production(), Some((0, 0)));
             }
         }
+        let mut airfields = [0; 4];
+        let courier = if name == "Parameters.wd" { 400 } else { 800 };
+        // Check the wrong production order while the owner still has all
+        // starting credits, including enough for a base-catalog courier.
+        let mut checked = w.clone();
+        let before = checked.snapshot();
+        for u in w.units().filter(|u| w.is_airfield(u.id())) {
+            let id = u.id();
+            airfields[usize::from(u.player().0)] += 1;
+            assert!(u.is_factory());
+            assert_eq!((w.vehicle_cost(id), w.vehicle_ticks(id)), (courier, 300));
+            assert_eq!(w.placed_factory_demand(id), Some(50));
+            assert!(w.can_switch_power(id) && w.power_enabled(id) && w.powered(id));
+            assert_eq!(u.production(), Some((0, 0)));
+            assert!(
+                checked
+                    .issue(u.player(), Command::Produce { unit: id })
+                    .is_err()
+            );
+            assert_eq!(checked.snapshot(), before);
+        }
+        assert_eq!(airfields, [2, 2, 0, 2]);
         assert_eq!(w.placed_design(Player(4)), None);
         // A different product alone must invalidate an otherwise identical
         // opening, even before any factory has accepted its first order.
@@ -156,7 +178,17 @@ fn installed_aegeansea_placed_production_opening() -> io::Result<()> {
         let smaller = load()?.start(2)?;
         assert_eq!(smaller.world().placed_design(Player(2)), None);
         assert_eq!(smaller.world().placed_design(Player(3)), None);
-        load()?.matching_roster(&smaller)?;
+        assert_eq!(load()?.matching_roster(&smaller)?.len(), 443);
+        let w = smaller.world();
+        assert_eq!(w.units().flat_map(|u| u.tiles()).count(), 544);
+        for owner in [Player(0), Player(1)] {
+            assert_eq!(
+                w.units()
+                    .filter(|u| u.player() == owner && w.is_airfield(u.id()))
+                    .count(),
+                2
+            );
+        }
     }
     Ok(())
 }
@@ -173,9 +205,12 @@ fn installed_aegeansea_placed_factory_switches_hold_paid_orders()
         .filter(|u| u.is_factory())
         .map(|u| (u.id(), u.player()))
         .collect();
-    assert_eq!(factories.len(), 13);
+    assert_eq!(factories.len(), 19);
     let mut paid = BTreeMap::new();
     for &(unit, owner) in &factories {
+        if w.is_airfield(unit) {
+            continue;
+        }
         if let std::collections::btree_map::Entry::Vacant(first) = paid.entry(owner.0) {
             w.issue(owner, Command::Produce { unit })?;
             first.insert(unit);
@@ -203,10 +238,16 @@ fn installed_aegeansea_placed_factory_switches_hold_paid_orders()
             w.placed_factory_demand(unit),
             Some(if owner == Player(2) { 100 } else { 50 })
         );
-        assert_eq!(
-            w.issue(owner, Command::Produce { unit }),
-            Err(Error::NoPower)
-        );
+        if w.is_airfield(unit) {
+            let before = w.snapshot();
+            assert!(w.issue(owner, Command::ProduceCourier { unit }).is_err());
+            assert_eq!(w.snapshot(), before);
+        } else {
+            assert_eq!(
+                w.issue(owner, Command::Produce { unit }),
+                Err(Error::NoPower)
+            );
+        }
         if paid[&owner.0] == unit {
             assert_eq!(
                 w.unit(unit).unwrap().production(),
@@ -222,7 +263,7 @@ fn installed_aegeansea_placed_factory_switches_hold_paid_orders()
         )?;
     }
     w.step()?;
-    assert_eq!(w.grid_power().len(), 308);
+    assert_eq!(w.grid_power().len(), 314);
     for (owner, unit) in paid {
         assert!(w.power_enabled(unit) && w.powered(unit));
         assert_eq!(
@@ -288,7 +329,7 @@ fn installed_aegeansea_placed_production_launches() -> Result<(), Box<dyn std::e
         let unit = game
             .world()
             .units()
-            .find(|u| u.player() == player && u.is_factory())
+            .find(|u| u.player() == player && u.is_factory() && !game.world().is_airfield(u.id()))
             .unwrap()
             .id();
         let mut source = OrderSource::new(

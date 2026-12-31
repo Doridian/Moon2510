@@ -191,6 +191,9 @@ impl World {
                 return false;
             }
             if u.id.get() > opening.last_id {
+                if self.placed_courier(u.id) {
+                    return self.valid_placed_courier(u);
+                }
                 return producers[usize::from(u.player.0)]
                     && self
                         .placed_product(u.player)

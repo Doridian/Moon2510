@@ -79,8 +79,8 @@ pub(super) fn placed_products(
 ) -> Vec<(Product, Appearance)> {
     // The recorded design survives the loss of every factory. Resolve
     // only those exact IDs, even if a local asset is missing.
-    if world.players().any(|p| world.placed_design(p).is_some()) {
-        return world
+    if world.players().any(|p| world.placed_faction(p).is_some()) {
+        let mut catalog: Vec<_> = world
             .players()
             .filter_map(|owner| {
                 let (hull, gun) = params.ground_names(world.placed_design(owner)?).ok()?;
@@ -90,6 +90,20 @@ pub(super) fn placed_products(
                 ))
             })
             .collect();
+        // LC can launch both products from one bay. Use the saved side
+        // even when the last airfield or factory has since been lost.
+        for owner in world.players() {
+            let hull = match world.placed_faction(owner) {
+                Some(1) => "UCSUAS1",
+                Some(2) => moon2510::parameters::ED_COURIER,
+                Some(3) => "LCUAS1",
+                _ => continue,
+            };
+            if params.kind(hull) == Some(0x01c0_0101) {
+                catalog.push((Product::PlacedCourier(owner), design(hull, None)));
+            }
+        }
+        return catalog;
     }
     // Legacy placements use stock tanks. Take each compacted owner's
     // first factory in the opening roster, including any since destroyed.

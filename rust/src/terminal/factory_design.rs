@@ -72,7 +72,7 @@ fn installed_placed_factory_terms_and_queue_are_private() -> Result<()> {
         let owner = Player(slot);
         let factory = w
             .units()
-            .find(|u| u.player() == owner && u.is_factory())
+            .find(|u| u.player() == owner && u.is_factory() && !w.is_airfield(u.id()))
             .unwrap()
             .id();
         let id = factory.get();
@@ -133,6 +133,110 @@ fn installed_placed_factory_terms_and_queue_are_private() -> Result<()> {
 
 #[test]
 #[ignore = "set MOON_WD to local WDFiles"]
+fn installed_placed_courier_controls_and_queues_are_private() -> Result<()> {
+    let game = placed_solar_fixture()?;
+    // UCS and LC share a team so either can fund the other's Update 21 order.
+    for (owner, ally, airfield) in [(Player(0), Player(2), true), (Player(2), Player(0), false)] {
+        let mut w = game.world().clone();
+        let unit = w
+            .units()
+            .find(|u| u.player() == owner && w.courier_terms(u.id()).is_some())
+            .unwrap()
+            .id();
+        assert_eq!(w.is_airfield(unit), airfield);
+        let (price, ticks) = w.courier_terms(unit).unwrap();
+        assert!(matches!(price, 400 | 800));
+        assert_eq!(ticks, 300);
+        let id = unit.get();
+        let order = format!("courier {id}");
+        if price > w.credits(owner) {
+            assert!(commands(&w, owner, &order).is_err());
+        }
+        w.issue(
+            ally,
+            Command::Give {
+                to: owner,
+                amount: 600,
+            },
+        )?;
+        let credits = w.credits(owner);
+        for action in [format!("build {id}"), format!("repeat {id} on")] {
+            if airfield {
+                assert!(
+                    commands(&w, owner, &action)
+                        .unwrap_err()
+                        .contains("use courier")
+                );
+            } else {
+                assert!(commands(&w, owner, &action).is_ok());
+                let err = commands(&w, owner, &format!("{action}, {order}")).unwrap_err();
+                assert!(err.contains("turn repeat off"), "{err}");
+                assert!(commands(&w, owner, &format!("{order}, {action}")).is_err());
+            }
+        }
+        let buy = commands(&w, owner, &order).unwrap();
+        assert_eq!(buy, [Command::ProduceCourier { unit }]);
+        w.issue(owner, buy[0])?;
+        assert_eq!(w.credits(owner), credits - price);
+        assert!(w.courier_queued(unit));
+        assert!(
+            commands(&w, owner, &order)
+                .unwrap_err()
+                .contains("empty the")
+        );
+        for viewer in w.players() {
+            let text = prompt(&w, viewer)?;
+            let row = factory_row(&text, unit);
+            if viewer == owner {
+                let help = if airfield {
+                    "courier AIRFIELD_ID"
+                } else {
+                    "courier FACTORY_ID"
+                };
+                assert!(text.contains(help) && text.contains("Deliveries are unavailable"));
+                assert!(!text.contains("move COURIER_ID"));
+                assert!(
+                    row.contains(&format!("COURIER ({price} credits, 300 ticks)")),
+                    "{row}"
+                );
+                assert!(
+                    row.contains("building, courier queued, 300 ticks left"),
+                    "{row}"
+                );
+                assert_eq!(row.contains("VEHICLE"), !airfield, "{row}");
+                assert!(!row.contains("Repeat"), "{row}");
+            } else {
+                let label = if airfield { "Airfield" } else { "Factory" };
+                assert!(row.ends_with(label), "{row}");
+                assert!(!row.contains("queued") && !row.contains("COURIER"), "{row}");
+            }
+        }
+        w.issue(owner, Command::PauseProduction { paused: true })?;
+        assert!(factory_row(&prompt(&w, owner)?, unit).contains("paused, courier queued"));
+        let cancel = commands(&w, owner, &format!("cancel {id}")).unwrap();
+        w.issue(owner, cancel[0])?;
+        assert!(!w.courier_queued(unit));
+        assert_eq!(w.credits(owner), credits);
+        assert_eq!(
+            factory_row(&prompt(&w, owner)?, unit).contains("Repeat off"),
+            !airfield
+        );
+        if airfield {
+            w.issue(owner, Command::PauseProduction { paused: false })?;
+            w.issue(owner, buy[0])?;
+            for _ in 0..ticks {
+                w.step()?;
+            }
+            let courier = w.units().find(|u| w.placed_courier(u.id())).unwrap().id();
+            assert!(factory_row(&prompt(&w, owner)?, courier).ends_with("Deliveries unavailable"));
+            assert!(factory_row(&prompt(&w, ally)?, courier).ends_with("Courier"));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
 fn installed_placed_factory_switches_preserve_paid_work_and_show_released_power() -> Result<()> {
     let game = placed_solar_fixture()?;
     let mut w = game.world().clone();
@@ -143,8 +247,8 @@ fn installed_placed_factory_switches_preserve_paid_work_and_show_released_power(
         .filter(|u| u.is_factory())
         .map(|u| (u.player(), u.id()))
         .collect();
-    assert_eq!(factories.len(), 13);
-    assert_eq!(w.grid_power().len(), 308);
+    assert_eq!(factories.len(), 19);
+    assert_eq!(w.grid_power().len(), 314);
     let unit = factories
         .iter()
         .find(|(owner, _)| *owner == solar)

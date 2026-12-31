@@ -421,15 +421,36 @@ impl App {
         Ok(())
     }
 
+    // A courier occupies the entire line. Once cancelled, any remaining
+    // jobs must be ordinary products. Ignore other factories' gestures.
+    fn courier_after(world: &World, id: UnitId, inputs: &[Command]) -> bool {
+        for &input in inputs.iter().rev() {
+            match input {
+                Command::ProduceCourier { unit } if unit == id => return true,
+                Command::CancelProduction { unit } | Command::Produce { unit } if unit == id => {
+                    return false;
+                }
+                _ => {}
+            }
+        }
+        world.courier_queued(id)
+    }
+
     // Apply refunds and charges in gesture order. A refund may pay for
     // the very next command without touching the live wallet.
     fn available(&self, world: &World, player: moon2510::world::Player) -> u32 {
         self.inputs
             .iter()
-            .fold(world.credits(player), |balance, input| {
+            .enumerate()
+            .fold(world.credits(player), |balance, (index, input)| {
                 let price = match *input {
                     Command::CancelProduction { unit } => {
-                        return balance.saturating_add(world.vehicle_cost(unit));
+                        let refund = if Self::courier_after(world, unit, &self.inputs[..index]) {
+                            world.courier_terms(unit).map_or(0, |(cost, _)| cost)
+                        } else {
+                            world.vehicle_cost(unit)
+                        };
+                        return balance.saturating_add(refund);
                     }
                     Command::CancelConstruction { unit } => {
                         return balance
@@ -439,7 +460,9 @@ impl App {
                     Command::Dispatch { .. } => 5000,
                     Command::Give { amount, .. } => amount,
                     Command::Produce { unit } => world.vehicle_cost(unit),
-                    Command::ProduceCourier { .. } => world.courier_cost().unwrap_or_default(),
+                    Command::ProduceCourier { unit } => {
+                        world.courier_terms(unit).map_or(0, |(cost, _)| cost)
+                    }
                     Command::Shaft { .. } => World::SHAFT_PRICE,
                     Command::Orbit { building, .. } => {
                         world.orbital_cost(building).unwrap_or_default()
@@ -1216,6 +1239,9 @@ impl App {
                         } else {
                             "Select a factory or base first"
                         })?;
+                    if world.is_airfield(unit) {
+                        return Err("Press C to order a courier at this airfield".into());
+                    }
                     self.queue(&[Command::Produce { unit }])?;
                 }
             }

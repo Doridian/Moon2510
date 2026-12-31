@@ -2,7 +2,8 @@
 use moon2510::archive::Archive;
 use moon2510::deployment::Deployment;
 use moon2510::session::Session;
-use moon2510::world::Player;
+use moon2510::turns::{Host, MachineId, OrderNo, OrderSource};
+use moon2510::world::{Command, FlightPhase, Player};
 use std::{env, fs, path::PathBuf};
 
 #[test]
@@ -23,13 +24,14 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
         assert_eq!(bytes, game.save());
         let opening = Deployment::read(land.clone(), &mission, &params, 12)?;
         let first = opening.unit_count() as u32;
-        assert_eq!(first, 694);
+        assert_eq!(first, 700);
         opening.matching_roster(&game)?;
         let world = game.world();
         assert_eq!(world.tick(), tick);
         let mut survivors = [0u32; 4];
         let mut orders = [0u32; 4];
         let mut factories = [0u32; 4];
+        let mut airfields = [0u32; 4];
         let mut centers = [0u32; 4];
         for unit in world.units() {
             let slot = usize::from(unit.player().0);
@@ -44,13 +46,19 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
                     world.placed_factory_demand(unit.id()),
                     Some(if slot == 2 { 100 } else { 50 })
                 );
-                assert_eq!(unit.tiles().count(), [5, 4, 9, 5][slot]);
                 assert!(
                     unit.tiles()
                         .all(|p| world.unit_at(p).is_some_and(|u| u.id() == unit.id()))
                 );
-                factories[slot] += 1;
-                orders[slot] += u32::from(count);
+                if world.is_airfield(unit.id()) {
+                    assert_eq!(unit.tiles().count(), if slot == 1 { 4 } else { 6 });
+                    assert_eq!(unit.production(), Some((0, 0)));
+                    airfields[slot] += 1;
+                } else {
+                    assert_eq!(unit.tiles().count(), [5, 4, 9, 5][slot]);
+                    factories[slot] += 1;
+                    orders[slot] += u32::from(count);
+                }
             }
             if unit.id().get() > first {
                 survivors[slot] += 1;
@@ -59,12 +67,105 @@ fn production_handoff() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         assert_eq!(factories, [3, 3, 4, 3], "tick {tick}");
+        assert_eq!(airfields, [2, 2, 0, 2], "tick {tick}");
         assert_eq!(centers, [2; 4], "tick {tick}");
         assert_eq!(survivors, expected, "tick {tick}");
         assert_eq!(world.last_issued(), first + survivors.iter().sum::<u32>());
         for (slot, paid) in [1, 1, 2, 1].into_iter().enumerate() {
             assert_eq!(orders[slot] + survivors[slot], paid);
             assert!(world.placed_design(Player(slot as u8)).is_some());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "tests/live_docker.py --courier WDFILES"]
+fn courier_handoff() -> Result<(), Box<dyn std::error::Error>> {
+    let folder = PathBuf::from(env::var_os("MOON_TEST_OUTPUT").unwrap());
+    let data = Archive::open(&folder)?;
+    let (mission, land) = data.mission("aegeansea")?;
+    let params = data.parameters()?;
+    let load = || Deployment::read(land.clone(), &mission, &params, 12);
+    let mut opening = load()?.start(4)?.with_fog()?;
+    let sites = [0, 1, 2].map(|slot| {
+        let w = opening.world();
+        let site = w
+            .units()
+            .find(|u| u.player() == Player(slot) && w.courier_terms(u.id()).is_some())
+            .unwrap();
+        assert_eq!(w.courier_terms(site.id()), Some((400, 300)));
+        assert_eq!(w.is_airfield(site.id()), slot != 2);
+        site.id()
+    });
+    assert_eq!(sites[0].get(), 697); // Slot 0 orders this airfield through the terminal.
+    assert_eq!(opening.world().last_issued(), 700);
+    if !folder.join("whole.save").exists() {
+        // ED and LC pay in the opening turn. The live UCS order arrives
+        // five ticks later and loses fifteen ticks to a power outage.
+        let mut host = Host::new(4)?;
+        for slot in [1, 2] {
+            let mut source = OrderSource::new(MachineId(slot), OrderNo(0))?;
+            let unit = sites[usize::from(slot)];
+            assert!(host.submit(source.issue(Command::ProduceCourier { unit })?)?);
+        }
+        opening.advance(host.seal()?)?;
+        assert_eq!(opening.world().tick(), 5);
+        for &id in &sites[1..] {
+            assert!(opening.world().courier_queued(id));
+            assert_eq!(
+                opening.world().unit(id).unwrap().production(),
+                Some((1, 295))
+            );
+        }
+        fs::write(folder.join("courier-start.save"), opening.save())?;
+        return Ok(());
+    }
+
+    for (leg, tick, remaining, launched) in [
+        (0, 290, [20, 10, 10], 0),
+        (1, 300, [20, 0, 0], 2),
+        (2, 320, [0, 0, 0], 3),
+    ] {
+        let bytes = fs::read(folder.join(format!("{leg}-0.save")))?;
+        let game = Session::restore(land.clone(), &bytes)?;
+        assert_eq!(game.save(), bytes);
+        load()?.matching_roster(&game)?;
+        let w = game.world();
+        assert_eq!(w.tick(), tick);
+        for (slot, (&id, left)) in sites.iter().zip(remaining).enumerate() {
+            assert_eq!(w.credits(Player(slot as u8)), 200);
+            assert_eq!(w.power_enabled(id), slot != 0 || tick == 320);
+            assert_eq!(w.powered(id), w.power_enabled(id));
+            assert_eq!(w.courier_queued(id), left != 0);
+            assert_eq!(
+                w.unit(id).unwrap().production(),
+                Some((u8::from(left != 0), left))
+            );
+        }
+        // The shared LC factory has a lower ID than the dedicated ED
+        // airfield. It launches first on the same tick.
+        let craft: Vec<_> = w.units().filter(|u| w.placed_courier(u.id())).collect();
+        assert_eq!(craft.len(), launched);
+        assert_eq!(w.last_issued(), 700 + launched as u32);
+        for (unit, (slot, birth)) in craft.into_iter().zip([(2, 300), (1, 300), (0, 320)]) {
+            assert_eq!(unit.player(), Player(slot));
+            assert!(unit.is_aircraft());
+            assert_eq!((unit.weapon_damage(), unit.anti_air_damage()), (None, None));
+            assert_eq!(
+                (unit.max_hp(), unit.self_repair()),
+                (900, u16::from(slot == 2))
+            );
+            if tick == birth {
+                let at = unit.pos();
+                let producer = w.unit(sites[usize::from(slot)]).unwrap();
+                assert_eq!(unit.flight_phase(), Some(FlightPhase::Grounded));
+                assert!(
+                    producer
+                        .tiles()
+                        .any(|p| p.x.abs_diff(at.x) <= 1 && p.y.abs_diff(at.y) <= 1)
+                );
+            }
         }
     }
     Ok(())

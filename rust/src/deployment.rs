@@ -8,7 +8,8 @@ use crate::mission::{Layer, Mission, Placement, PlacementKind};
 use crate::parameters::Parameters;
 use crate::session::{Session, invalid};
 use crate::world::{
-    AirWeapon, Combat, GridKind, GridSite, LcSite, PlacedProduct, Player, Pos, UnitId, World,
+    AirWeapon, Combat, CourierDesign, GridKind, GridSite, LcSite, PlacedProduct, Player, Pos,
+    UnitId, World,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
@@ -97,6 +98,7 @@ fn structure_shapes<'a>(
 enum SpawnKind {
     Vehicle,
     Factory(Footprint),
+    Airfield(Footprint),
     Tower,
     Lc(LcSite),
     Grid(GridSite),
@@ -119,6 +121,7 @@ struct Spawn {
     self_repair: u16,
     linked_guns: u8,
     belt: Option<u8>,
+    courier: Option<CourierDesign>,
     combat: Combat,
     rotor: Option<bool>,
     air: AirWeapon,
@@ -152,6 +155,7 @@ impl Spawn {
             self_repair: params.self_repair(&object.entry)?,
             linked_guns: 1,
             belt,
+            courier: None,
             combat,
             rotor: None,
             air: AirWeapon::None, // The world installs shared AA on armed sites.
@@ -288,6 +292,7 @@ impl Deployment {
                 air,
                 linked_guns,
                 belt: None,
+                courier: None,
                 design: Appearance {
                     hull: object.entry.clone(),
                     parts: std::array::from_fn(|i| object.parts.get(i).cloned()),
@@ -327,6 +332,14 @@ impl Deployment {
                     continue;
                 }
                 spawn.kind = SpawnKind::Factory(shape);
+                // Only an accepted LC factory with a matching ground product
+                // shares its queue. Synthetic catalogs can omit the aircraft.
+                if object.entry.eq_ignore_ascii_case("LCBBF")
+                    && params.factory_side(&object.entry) == Some(3)
+                    && params.prerequisites("LCUAS1").is_some()
+                {
+                    spawn.courier = Some(params.courier_design(3)?);
+                }
             } else if !used.insert(at) {
                 continue;
             }
@@ -354,6 +367,7 @@ impl Deployment {
         let mut sites = Vec::new();
         let mut grids = Vec::new();
         let mut centers = Vec::new();
+        let mut airfields = Vec::new();
         let grid_side = |kind: GridKind| if kind.ed() { 2 } else { 1 };
         for object in structures {
             let at = Pos {
@@ -365,6 +379,13 @@ impl Deployment {
                 || !world.standable(at)
                 || world.land().bridge(at.x, at.y).is_some()
             {
+                continue;
+            }
+            if let Some(Ok(Some(product))) = products.get(&object.player)
+                && let Some((side, shape, combat)) = params.airfield(object)?
+                && product.side == side
+            {
+                airfields.push((object, at, side, shape, combat));
                 continue;
             }
             let Some((combat, gun)) = params.placed_tower(object)? else {
@@ -487,7 +508,7 @@ impl Deployment {
         }
         // Supply cannot displace an existing defense or its power source.
         // Only an accepted center can bring an otherwise unused grid into
-        // play. Assign the centers the last IDs in original mission order.
+        // play. Keep center IDs in mission order, ahead of airfields.
         centers.retain(|(side, shape, spawn)| {
             if !reserve(spawn.at, *shape) {
                 return false;
@@ -501,6 +522,20 @@ impl Deployment {
             }
         }
         spawns.extend(centers.into_iter().map(|(_, _, spawn)| spawn));
+        for (object, at, side, shape, combat) in airfields {
+            if reserve(at, shape) {
+                let mut spawn = Spawn::structure(
+                    params,
+                    object,
+                    at,
+                    SpawnKind::Airfield(shape),
+                    combat,
+                    [const { None }; 4],
+                )?;
+                spawn.courier = Some(params.courier_design(side)?);
+                spawns.push(spawn);
+            }
+        }
         Ok(Self {
             world,
             slots: owners.into_iter().collect(),
@@ -775,6 +810,7 @@ impl Deployment {
         for spawn in &mut self.spawns {
             spawn.self_repair = 0;
             spawn.linked_guns = 1;
+            spawn.courier = None;
         }
         self.deploy(2)
     }
@@ -797,6 +833,7 @@ impl Deployment {
         self.slots.truncate(usize::from(players));
         // The world accepts all initial placements before enforcing a terminal result.
         let mut roster = Roster::new();
+        let mut eligible = BTreeMap::new();
         for spawn in self.spawns {
             let Some(slot) = self.slots.iter().position(|&owner| owner == spawn.owner) else {
                 continue;
@@ -804,7 +841,7 @@ impl Deployment {
             let player = Player(slot as u8);
             let setup = |e: crate::world::Error| invalid(e.to_string());
             let id = match spawn.kind {
-                SpawnKind::Factory(shape) => {
+                SpawnKind::Factory(shape) | SpawnKind::Airfield(shape) => {
                     let id = self
                         .world
                         .spawn_placed_factory(player, spawn.at, shape)
@@ -850,6 +887,9 @@ impl Deployment {
                 self.world.set_placed_belt(id, capacity).map_err(setup)?;
             }
             placed(id, &spawn);
+            if let Some(design) = spawn.courier {
+                eligible.insert(id, design);
+            }
             roster.push((id, player, spawn.design));
         }
         let mut products = BTreeMap::new();
@@ -870,6 +910,11 @@ impl Deployment {
             self.world
                 .set_placed_products(products)
                 .map_err(|e| invalid(e.to_string()))?;
+            if !eligible.is_empty() {
+                self.world
+                    .set_placed_couriers(eligible)
+                    .map_err(|e| invalid(e.to_string()))?;
+            }
         }
         Ok((self.world, roster))
     }
@@ -917,6 +962,48 @@ mod tests {
         let at = bytes.windows(old.len()).position(|s| s == old).unwrap();
         bytes[at - 4..at].copy_from_slice(&(new.len() as u32).to_le_bytes());
         bytes.splice(at..at + old.len(), new.iter().copied());
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_airfields_follow_matching_ground_factories_and_depots() -> io::Result<()> {
+        let dir = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let params = crate::archive::Archive::open(&dir)?.parameters()?;
+        let objects = fixture_with_body(
+            false,
+            &[],
+            &[
+                b"7,8,0,64,2,100,0,0,-1 EDBBA", // last tile lost to the depot
+                b"8,9,0,64,2,100,0,0,-1 EDBAB",
+                b"12,12,0,64,2,100,0,0,-1 UCSBBA", // ED product
+                b"9,17,0,64,2,100,0,0,-1 EDBBA",
+                b"14,17,0,64,15,100,0,0,-1 UCSBBA", // LC product
+                b"5,5,0,64,2,100,0,0,-1 EDBFA",
+                b"20,20,0,64,15,100,0,0,-1 LCBBF",
+            ],
+        );
+        let mission = Mission::from_member(&objects, 0, "Maps\\airfield.mis")?;
+        let load = || Deployment::read(Land::flat(32, 64).unwrap(), &mission, &params, 1);
+        let deployment = load()?;
+        let entries: Vec<_> = deployment
+            .spawns
+            .iter()
+            .map(|s| (s.design.hull.as_str(), s.courier.map(|c| c.side)))
+            .collect();
+        assert_eq!(
+            entries,
+            [
+                ("EDBFA", None),
+                ("LCBBF", Some(3)),
+                ("EDBAB", None),
+                ("EDBBA", Some(2)),
+            ]
+        );
+        let (world, roster) = deployment.deploy(2)?;
+        assert!(world.is_airfield(roster[3].0));
+        assert!(world.unit_at(Pos { x: 7, y: 8 }).is_none());
+        assert_eq!(load()?.deploy_tutorial()?.1.len(), 2);
+        Ok(())
     }
 
     #[test]
@@ -1494,3 +1581,6 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod courier_test;

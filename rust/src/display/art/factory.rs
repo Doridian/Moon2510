@@ -18,7 +18,7 @@ impl Door {
         let Some((1.., left)) = unit.production() else {
             return Self::default();
         };
-        let total = world.vehicle_ticks(unit.id());
+        let total = super::production_ticks(world, unit.id());
         let Some(elapsed) = total.checked_sub(left).filter(|_| total > 0) else {
             return Self::default();
         };

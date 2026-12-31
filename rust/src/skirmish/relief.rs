@@ -7,6 +7,7 @@ pub(super) fn funding(world: &World, player: Player) -> Option<(Command, u32)> {
     let team = world.team(player);
     let mut best = None;
     let mut refund = None;
+    let mut shared = None;
     for unit in world
         .visible_units(player)
         .filter(|u| u.player() == player || team.is_some() && world.team(u.player()) == team)
@@ -21,17 +22,44 @@ pub(super) fn funding(world: &World, player: Player) -> Option<(Command, u32)> {
         if !unit.is_factory() {
             continue;
         }
-        let (queued, _) = unit.production()?;
-        if !world.factory_exit_possible(unit.id(), Some(player)) {
-            if queued > 0 {
-                refund.get_or_insert((unit.player(), unit.id()));
+        let id = unit.id();
+        let airfield = world.is_airfield(id);
+        if world.courier_queued(id) {
+            // A dedicated airfield can release credits. An LC factory
+            // can also switch to a combat vehicle on the following turn.
+            // A takeover must not dismantle an active defense's supply
+            // chain just because no mobile gun has left the factory yet.
+            let owner = unit.player();
+            if world
+                .units()
+                .any(|u| u.player() == owner && u.is_supply_center())
+                && world
+                    .units()
+                    .any(|u| u.player() == owner && u.placed_ammo().is_some())
+            {
+                continue;
+            }
+            let purchase = (owner, id, world.courier_terms(id)?.0);
+            refund.get_or_insert(purchase);
+            if !airfield && world.powered(id) && world.factory_exit_possible(id, Some(player)) {
+                shared.get_or_insert(purchase);
             }
             continue;
         }
-        if !world.powered(unit.id()) {
+        if airfield {
             continue;
         }
-        let cost = world.vehicle_cost(unit.id());
+        let (queued, _) = unit.production()?;
+        if !world.factory_exit_possible(id, Some(player)) {
+            if queued > 0 {
+                refund.get_or_insert((unit.player(), id, world.vehicle_cost(id)));
+            }
+            continue;
+        }
+        if !world.powered(id) {
+            continue;
+        }
+        let cost = world.vehicle_cost(id);
         let balance = world.credits(unit.player());
         if queued != 0 || balance >= cost {
             return None;
@@ -42,9 +70,17 @@ pub(super) fn funding(world: &World, player: Player) -> Option<(Command, u32)> {
         }
     }
 
+    let cash = world.credits(player);
+    let cancel = |(owner, unit, price)| {
+        (owner == player).then(|| (Command::CancelProduction { unit }, cash + price))
+    };
+    // If every usable combat factory is making a courier, free one
+    // queue before asking allies for credits.
+    let Some((mut shortfall, slot)) = best else {
+        return cancel(shared?);
+    };
     // Break equal shortfalls by slot, then split the bill in slot order.
     // Never transfer a partial payment the team cannot finish funding.
-    let (mut shortfall, slot) = best?;
     let to = Player(slot);
     let mut amount = 0;
     for donor in world.players().filter(|&p| world.can_give(p, to)) {
@@ -57,7 +93,6 @@ pub(super) fn funding(world: &World, player: Player) -> Option<(Command, u32)> {
             break;
         }
     }
-    let cash = world.credits(player);
     if shortfall == 0 {
         return (amount > 0).then_some((Command::Give { to, amount }, cash - amount));
     }
@@ -65,13 +100,7 @@ pub(super) fn funding(world: &World, player: Player) -> Option<(Command, u32)> {
     // No launch can be funded from cash alone. Refund one stranded
     // purchase in factory ID order. Its owner can spend it immediately,
     // or the team can allocate the actual balance on the next turn.
-    let (owner, unit) = refund?;
-    (owner == player).then(|| {
-        (
-            Command::CancelProduction { unit },
-            cash + world.vehicle_cost(unit),
-        )
-    })
+    cancel(refund?)
 }
 
 #[cfg(test)]
@@ -101,6 +130,57 @@ mod tests {
             weapon: None,
         };
         w.spawn_profile(player, at, hull, 100).unwrap()
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_takeover_recovers_couriers_without_arming_airfields()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use crate::archive::Archive;
+        use crate::deployment::Deployment;
+        use crate::mission::{Mission, tests::fixture_with_body};
+
+        let wd = std::path::PathBuf::from(std::env::var_os("MOON_WD").unwrap());
+        let params = Archive::parse(std::fs::read(wd.join("Parameters.wd"))?)?.parameters()?;
+        let bytes = fixture_with_body(
+            false,
+            &[],
+            &[
+                b"8,9,0,64,2,100,0,0,-1 EDBFA",
+                b"12,9,0,64,2,100,0,0,-1 EDBBA",
+                b"10,13,0,64,2,100,0,0,-1 EDBPP",
+                b"8,44,0,64,15,100,0,0,-1 LCBBF",
+                b"10,48,0,64,15,100,0,0,-1 LCBPP",
+                b"10,50,0,64,15,100,0,0,-1 LCBSB",
+            ],
+        );
+        let mission = Mission::from_member(&bytes, 0, "Maps\\couriers.mis")?;
+        let land = Land::flat(32, 64)?;
+        let game = Deployment::read(land.clone(), &mission, &params, 12)?.start(2)?;
+        let mut w = game.world().clone();
+        let at = |x, y| w.unit_at(Pos { x, y }).unwrap().id();
+        let (factory, airfield, shared) = (at(8, 9), at(12, 9), at(8, 44));
+        let tank = Command::Produce { unit: factory };
+        let hover = Command::Produce { unit: shared };
+        assert_eq!(bot(&w, FIRST), [tank]);
+        w.issue(FIRST, Command::ProduceCourier { unit: airfield })?;
+        w.issue(SECOND, Command::ProduceCourier { unit: shared })?;
+        w.step()?;
+        let mut w = World::restore(land, &w.snapshot())?;
+        let refund = |unit| Command::CancelProduction { unit };
+        assert_eq!(funding(&w, FIRST), Some((refund(airfield), 600)));
+        assert_eq!(funding(&w, SECOND), Some((refund(shared), 600)));
+        assert_eq!(bot(&w, FIRST), [refund(airfield), tank]);
+        assert_eq!(bot(&w, SECOND), [refund(shared)]);
+        for player in [FIRST, SECOND] {
+            for command in bot(&w, player) {
+                w.issue(player, command)?;
+            }
+        }
+        assert_eq!(w.credits(FIRST), 0);
+        assert_eq!(w.credits(SECOND), 600);
+        assert_eq!(bot(&w, SECOND), [hover]);
+        Ok(())
     }
 
     #[test]

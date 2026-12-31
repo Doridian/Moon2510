@@ -3,7 +3,6 @@
 //! on subsequent powered ticks without another payment.
 use super::{
     Building, Error, Player, Pos, Role, Scenario, Split, Unit, UnitId, World, path::DIRECTIONS,
-    supply,
 };
 
 pub(super) const STARTING_CREDITS: u32 = 500;
@@ -90,6 +89,20 @@ impl World {
         self.skirmish_producer(id)
     }
 
+    /// An airfield cannot arm its owner. A courier in an LC factory can
+    /// be refunded before ordering a combat vehicle at the same site.
+    pub(super) fn combat_production(&self, producer: &Unit) -> Option<(u8, u16)> {
+        let queue = producer.production()?;
+        if self.is_airfield(producer.id) {
+            return None;
+        }
+        Some(if self.courier_queued(producer.id) {
+            (0, 0)
+        } else {
+            queue
+        })
+    }
+
     /// A pause holds automatic purchases, work and launches across all of
     /// this player's producers. Paid orders and queue controls stay available.
     pub fn production_paused(&self, player: Player) -> bool {
@@ -168,7 +181,11 @@ impl World {
         id: UnitId,
         enabled: bool,
     ) -> Result<(), Error> {
-        if self.owned_producer(player, id)?.sell_ticks != 0 && enabled {
+        let producer = self.owned_producer(player, id)?;
+        if self.is_airfield(id) {
+            return Err(Error::WrongUnitType);
+        }
+        if enabled && (producer.sell_ticks != 0 || self.courier_queued(id)) {
             return Err(Error::Busy);
         }
         let (_, q) = self
@@ -300,6 +317,14 @@ impl World {
         })
     }
 
+    fn queue_refund(&self, id: UnitId) -> u32 {
+        if self.courier_queued(id) {
+            self.courier_terms(id).expect("paid courier design").0
+        } else {
+            self.vehicle_cost(id)
+        }
+    }
+
     // A draw is final. Count cash a living teammate could send and
     // prepaid orders they could cancel, even behind a blocked exit.
     // Only the actual commands can turn that potential into a purchase.
@@ -323,7 +348,7 @@ impl World {
                 && queued > 0
                 && self.skirmish_producer(u.id)
             {
-                available += u64::from(queued) * u64::from(self.vehicle_cost(u.id));
+                available += u64::from(queued) * u64::from(self.queue_refund(u.id));
             }
         }
         available
@@ -344,7 +369,8 @@ impl World {
     pub(super) fn cancel_production(&mut self, player: Player, id: UnitId) -> Result<(), Error> {
         self.owned_producer(player, id)?;
         let slot = usize::from(player.0);
-        let refund = self.vehicle_cost(id);
+        let courier = self.courier_queued(id);
+        let refund = self.queue_refund(id);
         let tracked = self.has_account(player);
         let (kind, q) = self
             .units
@@ -367,10 +393,14 @@ impl World {
         }
         if let Some(products) = &mut self.placed_products {
             let orders = products.orders.get_mut(&id).ok_or(Error::InvalidSnapshot)?;
-            orders.paid = orders
-                .paid
+            let (paid, launched) = if courier {
+                (&mut orders.courier_paid, orders.courier_launched)
+            } else {
+                (&mut orders.paid, orders.launched)
+            };
+            *paid = paid
                 .checked_sub(1)
-                .filter(|&n| n >= orders.launched)
+                .filter(|&n| n >= launched)
                 .ok_or(Error::InvalidSnapshot)?;
         }
         q.queued = queued;
@@ -390,11 +420,13 @@ impl World {
     }
 
     pub(super) fn queue_courier(&mut self, player: Player, id: UnitId) -> Result<(), Error> {
-        if self.courier_profile().is_none() {
-            return Err(Error::WrongUnitType);
-        }
-        if player != Player(1) {
-            return Err(Error::WrongOwner);
+        if self.placed_products.is_none() {
+            if self.courier_profile().is_none() {
+                return Err(Error::WrongUnitType);
+            }
+            if player != Player(1) {
+                return Err(Error::WrongOwner);
+            }
         }
         self.enqueue(player, id, true)
     }
@@ -402,8 +434,14 @@ impl World {
     fn enqueue(&mut self, player: Player, id: UnitId, courier: bool) -> Result<(), Error> {
         self.require_spare_id()?;
         self.reserve_ucs6_space(1)?;
+        let site = self.unit(id).ok_or(Error::UnknownUnit)?;
+        if site.player != player {
+            return Err(Error::WrongOwner);
+        }
         let (price, ticks) = if courier {
-            (supply::COURIER_PRICE, supply::COURIER_TICKS)
+            self.courier_terms(id).ok_or(Error::WrongUnitType)?
+        } else if self.is_airfield(id) {
+            return Err(Error::WrongUnitType);
         } else {
             (self.vehicle_cost(id), self.vehicle_ticks(id))
         };
@@ -411,22 +449,23 @@ impl World {
         let powered = self.powered(id);
         let tracked = self.has_account(player);
         let unit = self.units.get_mut(&id).ok_or(Error::UnknownUnit)?;
-        if unit.player != player {
-            return Err(Error::WrongOwner);
-        }
         if unit.sell_ticks != 0 {
             return Err(Error::Busy);
         }
         let Some((kind, q)) = unit.producer_mut() else {
             return Err(Error::WrongUnitType);
         };
-        if courier && kind != Building::Base {
+        if courier && self.placed_products.is_none() && kind != Building::Base {
             return Err(Error::WrongUnitType);
         }
         if !powered {
             return Err(Error::NoPower);
         }
-        // A helicopter occupies the base's entire queue until launch.
+        // A courier occupies the entire queue. Repeating a ground order
+        // would silently switch the product on the tick after launch.
+        if courier && q.repeat {
+            return Err(Error::Busy);
+        }
         if making_courier || courier && q.queued != 0 || q.queued >= QUEUE_LIMIT {
             return Err(Error::QueueFull);
         }
@@ -441,7 +480,12 @@ impl World {
         if let Some(products) = &mut self.placed_products {
             // Every queued order reserves an ID, so the issued ID limit
             // bounds this count even after a long repeat-production run.
-            products.orders.get_mut(&id).expect("placed factory").paid += 1;
+            let orders = products.orders.get_mut(&id).expect("placed factory");
+            if courier {
+                orders.courier_paid += 1;
+            } else {
+                orders.paid += 1;
+            }
         } else if courier {
             self.record_courier_order(id);
         } else if kind == Building::Harbor {
@@ -516,53 +560,70 @@ impl World {
                     self.place_vehicle(player, exit, carrier && !bomber && !courier)
                 };
                 if let Ok(vehicle) = launch {
-                    if bomber || courier {
-                        self.units.get_mut(&vehicle).expect("new aircraft").flight =
-                            Some(super::Flight::new(courier));
-                    }
                     let ticks = self.vehicle_ticks(id);
                     if courier {
-                        let profile = self.courier_profile().expect("queued supply helicopter");
+                        let (profile, rotor, repair) = match self.placed_courier_design(id) {
+                            Some(design) => (design.product.combat, design.rotor, design.repair),
+                            None => (
+                                self.courier_profile().expect("queued supply helicopter"),
+                                true,
+                                0,
+                            ),
+                        };
                         self.apply_production_profile(vehicle, profile);
-                    } else if let Some(product) = self.production_plan(id) {
-                        self.apply_production_profile(vehicle, product.combat);
-                    }
-                    // One primary shares rounds and cooldown. Only default
-                    // ED tanks carry an independent launcher.
-                    if kind == Building::Harbor {
-                        self.units.get_mut(&vehicle).expect("new ship").air.weapon =
-                            super::AirWeapon::Shared;
-                    } else if kind == Building::Factory
-                        && let Some(placed) = self.placed_product(player)
-                    {
-                        let unit = self.units.get_mut(&vehicle).expect("new factory vehicle");
-                        unit.self_repair = placed.repair;
-                        if placed.dual {
-                            unit.air.weapon = super::AirWeapon::Shared;
+                        let unit = self.units.get_mut(&vehicle).expect("new courier");
+                        unit.flight = Some(super::Flight::new(rotor));
+                        unit.self_repair = repair;
+                    } else {
+                        if bomber {
+                            self.units.get_mut(&vehicle).expect("new aircraft").flight =
+                                Some(super::Flight::new(false));
                         }
-                    } else if !carrier {
-                        if self.factory_design.is_some() || self.ucs3() || self.lc1() || self.lc2()
+                        if let Some(product) = self.production_plan(id) {
+                            self.apply_production_profile(vehicle, product.combat);
+                        }
+                        // One primary shares rounds and cooldown. Only default
+                        // ED tanks carry an independent launcher.
+                        if kind == Building::Harbor {
+                            self.units.get_mut(&vehicle).expect("new ship").air.weapon =
+                                super::AirWeapon::Shared;
+                        } else if kind == Building::Factory
+                            && let Some(placed) = self.placed_product(player)
                         {
-                            let gun = self.production_gun();
-                            self.units
-                                .get_mut(&vehicle)
-                                .expect("new factory vehicle")
-                                .air
-                                .weapon = gun;
-                        } else if self.ed7() {
-                            self.ed7_equip(vehicle);
-                        } else if self.ed8() {
-                            self.ed8_equip(vehicle);
-                        } else if self.ed10() {
-                            self.ed10_equip(vehicle);
+                            let unit = self.units.get_mut(&vehicle).expect("new factory vehicle");
+                            unit.self_repair = placed.repair;
+                            if placed.dual {
+                                unit.air.weapon = super::AirWeapon::Shared;
+                            }
+                        } else if !carrier {
+                            if self.factory_design.is_some()
+                                || self.ucs3()
+                                || self.lc1()
+                                || self.lc2()
+                            {
+                                let gun = self.production_gun();
+                                self.units
+                                    .get_mut(&vehicle)
+                                    .expect("new factory vehicle")
+                                    .air
+                                    .weapon = gun;
+                            } else if self.ed7() {
+                                self.ed7_equip(vehicle);
+                            } else if self.ed8() {
+                                self.ed8_equip(vehicle);
+                            } else if self.ed10() {
+                                self.ed10_equip(vehicle);
+                            }
                         }
                     }
                     if let Some(products) = &mut self.placed_products {
-                        products
-                            .orders
-                            .get_mut(&id)
-                            .expect("placed factory")
-                            .launched += 1;
+                        let orders = products.orders.get_mut(&id).expect("placed factory");
+                        if courier {
+                            orders.courier_launched += 1;
+                            self.record_placed_courier(id, vehicle);
+                        } else {
+                            orders.launched += 1;
+                        }
                     } else if courier {
                         self.record_courier_launch(id, vehicle);
                     } else if kind == Building::Harbor {

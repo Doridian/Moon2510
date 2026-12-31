@@ -22,11 +22,15 @@ pub(super) struct FactoryOrders {
     pub owner: Player,
     pub paid: u32,
     pub launched: u32,
+    pub courier: Option<CourierDesign>,
+    pub courier_paid: u32,
+    pub courier_launched: u32,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) struct PlacedProducts {
     pub orders: BTreeMap<UnitId, FactoryOrders>,
+    pub couriers: BTreeMap<UnitId, (UnitId, u64)>,
     pub opening: u32,
     pub by_slot: BTreeMap<u8, PlacedProduct>,
 }
@@ -38,8 +42,8 @@ impl PlacedProducts {
             && self
                 .orders
                 .iter()
-                .map(|(id, o)| (id, o.owner))
-                .eq(other.orders.iter().map(|(id, o)| (id, o.owner)))
+                .map(|(id, o)| (id, o.owner, o.courier))
+                .eq(other.orders.iter().map(|(id, o)| (id, o.owner, o.courier)))
     }
 }
 
@@ -134,6 +138,7 @@ impl World {
         }
         self.placed_products = Some(Box::new(PlacedProducts {
             opening: self.last_id,
+            couriers: BTreeMap::new(),
             orders: self
                 .units()
                 .filter(|u| u.is_factory())
@@ -144,13 +149,16 @@ impl World {
                             owner: u.player,
                             paid: 0,
                             launched: 0,
+                            courier: None,
+                            courier_paid: 0,
+                            courier_launched: 0,
                         },
                     )
                 })
                 .collect(),
             by_slot,
         }));
-        if self.validate_placed_products().is_err() {
+        if self.validate_placed_setup(true).is_err() {
             self.placed_products = None;
             return Err(Error::InvalidProfile);
         }
@@ -161,6 +169,10 @@ impl World {
     }
 
     pub(super) fn validate_placed_products(&self) -> Result<(), Error> {
+        self.validate_placed_setup(false)
+    }
+
+    fn validate_placed_setup(&self, setting_up: bool) -> Result<(), Error> {
         let Some(table) = &self.placed_products else {
             return Ok(());
         };
@@ -212,7 +224,18 @@ impl World {
                 if unit.is_factory() {
                     if !table.orders.contains_key(&unit.id)
                         || !table.by_slot.get(&unit.player.0).is_some_and(|p| {
-                            crate::parameters::valid_factory_shape(p.side, unit.footprint())
+                            let base =
+                                crate::parameters::valid_airfield_shape(p.side, unit.footprint());
+                            if self.is_airfield(unit.id) {
+                                base && unit.combat.max_hp == if p.side == 2 { 3000 } else { 3600 }
+                                    && unit.combat.armor == 0
+                                    && unit.combat.sight == 2
+                                    && matches!(unit.combat.max_temperature, 25000 | 30000)
+                                    && unit.self_repair == 0
+                            } else {
+                                crate::parameters::valid_factory_shape(p.side, unit.footprint())
+                                    || setting_up && base
+                            }
                         })
                     {
                         return Err(Error::InvalidSnapshot);
@@ -220,6 +243,10 @@ impl World {
                 } else {
                     occupied += 1;
                     unaccounted &= !(1 << unit.player.0);
+                }
+            } else if self.placed_courier(unit.id) {
+                if !self.valid_placed_courier(unit) {
+                    return Err(Error::InvalidSnapshot);
                 }
             } else {
                 let design = self

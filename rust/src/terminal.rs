@@ -383,6 +383,9 @@ pub(crate) fn placed_vehicle(world: &World, owner: Player) -> Option<&'static st
 }
 
 fn placed_factory_status(world: &World, viewer: Player, id: UnitId) -> Option<String> {
+    if world.is_airfield(id) {
+        return None;
+    }
     let product = placed_vehicle(world, viewer)?;
     let profile = world.factory_profile(viewer, id)?;
     let targets = if world.placed_aa(viewer)? {
@@ -1325,8 +1328,15 @@ fn read_at(
     let command = tracked.and_then(|id| world.unit(id));
     let mut layer = command.map_or(Layer::Surface, |u| u.layer());
     draw_on(world, player, layer, command.map(|u| u.pos()), &mut out)?;
+    let courier = world
+        .units()
+        .filter(|u| u.player() == player)
+        .find_map(|u| world.courier_terms(u.id()).map(|terms| (u.id(), terms)));
+    let regular_producer = world.units().any(|u| {
+        u.player() == player && world.skirmish_producer(u.id()) && !world.is_airfield(u.id())
+    });
     if (world.ed7() || world.ed10()) && player == Player(1) {
-        if let (Some(cost), Some(ticks)) = (world.courier_cost(), world.courier_ticks()) {
+        if let Some((_, (cost, ticks))) = courier {
             writeln!(
                 out,
                 "courier BASE_ID orders an ammo helicopter at an idle powered base ({cost} credits, {ticks} ticks)."
@@ -1675,6 +1685,11 @@ fn read_at(
             writeln!(out, "Destroy a research center before the last wave ends.")?;
         }
         writeln!(out, "move ID X Y    attack ID TARGET    stop ID")?;
+    } else if !regular_producer && courier.is_some_and(|(id, _)| world.is_airfield(id)) {
+        writeln!(
+            out,
+            "move ID X Y    attack ID TARGET    harvest ID X Y    stop ID"
+        )?;
     } else {
         writeln!(
             out,
@@ -1739,10 +1754,7 @@ fn read_at(
             "Use power UNIT off or power UNIT on to switch a supply center. Each draws {} power while supplied.",
             GridKind::EdSupply.demand()
         )?;
-        writeln!(
-            out,
-            "Supply centers have no couriers and do not refill nearby weapons."
-        )?;
+        writeln!(out, "Supply centers do not refill nearby weapons.")?;
     }
     if world
         .units()
@@ -1753,25 +1765,52 @@ fn read_at(
         }) {
             writeln!(
                 out,
-                "power UNIT off pauses a placed factory and keeps paid orders. Use power UNIT on to reconnect it."
+                "power UNIT off pauses a placed factory or airfield and keeps paid orders. Use power UNIT on to reconnect it."
+            )?;
+        }
+        if let Some((id, (cost, ticks))) = courier {
+            if world.is_airfield(id) {
+                writeln!(
+                    out,
+                    "courier AIRFIELD_ID orders one courier at an idle powered airfield ({cost} credits, {ticks} ticks)."
+                )?;
+                writeln!(
+                    out,
+                    "Airfields accept courier orders only. Build and repeat are unavailable there."
+                )?;
+            } else {
+                writeln!(
+                    out,
+                    "courier FACTORY_ID orders one courier at an idle powered LC factory ({cost} credits, {ticks} ticks)."
+                )?;
+                writeln!(
+                    out,
+                    "Empty the queue and turn repeat off first. A courier occupies the whole queue."
+                )?;
+            }
+            writeln!(
+                out,
+                "Couriers can move. Deliveries are unavailable in skirmishes."
             )?;
         }
         writeln!(
             out,
-            "rally UNIT X Y sends new units from that factory or base to X,Y. Use rally UNIT off to clear."
+            "rally UNIT X Y sends newly produced units to X,Y. Use rally UNIT off to clear."
         )?;
         writeln!(
             out,
-            "cancel UNIT refunds the last vehicle queued at a factory or base, even during production or while waiting for an exit."
+            "cancel UNIT refunds the last queued order, even during production or while waiting for an exit."
         )?;
-        writeln!(
-            out,
-            "repeat UNIT on buys one vehicle on the next powered, unpaused tick when the queue is empty and funds allow."
-        )?;
-        writeln!(
-            out,
-            "repeat UNIT off keeps paid orders. Cancelling the last paid order also turns repeat off."
-        )?;
+        if regular_producer {
+            writeln!(
+                out,
+                "repeat UNIT on buys one vehicle on the next powered, unpaused tick when the queue is empty and funds allow."
+            )?;
+            writeln!(
+                out,
+                "repeat UNIT off keeps paid orders. Cancelling the last paid order also turns repeat off."
+            )?;
+        }
         if let Some((price, ticks)) = world.factory_choice_terms(false)
             && let Some((alt_price, alt_ticks)) = world.factory_choice_terms(true)
             && world
@@ -2138,6 +2177,31 @@ fn commands_on(
             }
         }
         if let Err(e) = preview.push(order) {
+            if let Command::Produce { unit } | Command::RepeatProduction { unit, .. } = order
+                && preview.unit(unit).is_some_and(|u| u.player() == player)
+                && world.is_airfield(unit)
+            {
+                return Err(format!(
+                    "Command {n}, use courier {} at this airfield. Build and repeat are unavailable",
+                    unit.get()
+                ));
+            }
+            if let Command::ProduceCourier { unit } = order
+                && preview.unit(unit).is_some_and(|u| u.player() == player)
+                && world.skirmish_producer(unit)
+                && world.courier_terms(unit).is_some()
+                && matches!(
+                    e,
+                    moon2510::world::Error::Busy | moon2510::world::Error::QueueFull
+                )
+            {
+                let action = if world.is_airfield(unit) {
+                    "empty the airfield queue"
+                } else {
+                    "empty the factory queue and turn repeat off"
+                };
+                return Err(format!("Command {n}, {action} before ordering a courier"));
+            }
             if matches!(order, Command::GuardIdle { .. }) && !world.can_guard_idle(player) {
                 return Err(format!(
                     "Command {n}, idle guard is available only in skirmishes"
@@ -2236,7 +2300,7 @@ fn commands_on(
                     let reason = if matches!(order, Command::Sell { .. }) {
                         "placed buildings cannot be sold"
                     } else {
-                        "use the ID of a placed factory or supply center you own"
+                        "use the ID of a placed factory, airfield or supply center you own"
                     };
                     return Err(format!("Command {n}, {reason}"));
                 }
@@ -2617,12 +2681,17 @@ fn draw_on(
                     "Design {design} ({price} credits, {ticks} powered ticks)  "
                 )?;
             }
-            let repeat = if world.repeat_production(u.id()) {
-                "on"
-            } else {
-                "off"
-            };
-            write!(out, "Repeat {repeat}  ")?;
+            if let Some((price, ticks)) = world.courier_terms(u.id()) {
+                write!(out, "COURIER ({price} credits, {ticks} ticks)  ")?;
+            }
+            if !world.is_airfield(u.id()) && !world.courier_queued(u.id()) {
+                let repeat = if world.repeat_production(u.id()) {
+                    "on"
+                } else {
+                    "off"
+                };
+                write!(out, "Repeat {repeat}  ")?;
+            }
             if let Some(to) = world.rally_point(u.id()) {
                 write!(out, "Rally {},{}  ", to.x, to.y)?;
             } else {
@@ -2784,6 +2853,13 @@ fn draw_on(
             }
             None if u.is_ship() && unarmed(u) => writeln!(out, "Unarmed ship")?,
             None if u.is_ship() => writeln!(out, "Armed ship")?,
+            None if world.placed_courier(u.id()) => {
+                if u.player() == player {
+                    writeln!(out, "Courier, move or stop. Deliveries unavailable")?
+                } else {
+                    writeln!(out, "Courier")?
+                }
+            }
             None if u.is_aircraft() => writeln!(out, "Aircraft")?,
             None if (world.lc2()
                 || world.lc_outposts()
@@ -2843,12 +2919,42 @@ fn draw_on(
                 writeln!(out, "Airfield {status}, {n} bombers queued, {t} ticks left")?;
             }
             Some(_) if world.tutorial_ed3() => writeln!(out, "Landing zone")?,
+            Some(_) if world.is_airfield(u.id()) && u.player() != player => {
+                writeln!(out, "Airfield")?
+            }
             Some(_)
                 if !details
                     || u.player() != player && world.placed_design(u.player()).is_some() =>
             {
                 let label = if u.is_factory() { "Factory" } else { "Base" };
                 writeln!(out, "{label}")?;
+            }
+            Some((n, t))
+                if u.player() == player
+                    && world.skirmish_producer(u.id())
+                    && (world.is_airfield(u.id()) || world.courier_queued(u.id())) =>
+            {
+                let label = if world.is_airfield(u.id()) {
+                    "Airfield"
+                } else {
+                    "Factory"
+                };
+                let status = if !powered() {
+                    "without power"
+                } else if n == 0 {
+                    "idle"
+                } else if production_paused {
+                    "paused"
+                } else if t == 0 {
+                    "waiting for exit"
+                } else {
+                    "building"
+                };
+                if n == 0 {
+                    writeln!(out, "{label} {status}")?;
+                } else {
+                    writeln!(out, "{label} {status}, courier queued, {t} ticks left")?;
+                }
             }
             Some((n, t))
                 if production_paused && u.player() == player && world.skirmish_producer(u.id()) =>
@@ -5127,7 +5233,7 @@ mod tests {
             .units()
             .filter(|u| u.grid_kind() == Some(GridKind::EdHeavy))
             .collect();
-        assert_eq!(world.units().count(), 694);
+        assert_eq!(world.units().count(), 700);
         assert_eq!(towers.len(), 33);
         assert!(towers.iter().all(|u| u.player() == owner));
         assert_eq!(

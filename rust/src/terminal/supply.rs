@@ -72,7 +72,7 @@ fn installed_supply_center_loads_and_switches_are_private_even_without_fog() -> 
     }
 
     for (setting, status, powered, released) in
-        [("off", "offline", 302, 100), ("on", "powered", 308, 0)]
+        [("off", "offline", 308, 100), ("on", "powered", 314, 0)]
     {
         for &(owner, unit) in &centers {
             let line = format!("power {} {setting}", unit.get());
@@ -93,7 +93,7 @@ fn installed_supply_center_loads_and_switches_are_private_even_without_fog() -> 
             let owns = centers.iter().any(|&(p, _)| p == viewer);
             assert_eq!(text.contains("switch a supply center"), owns);
             assert_eq!(
-                text.contains("no couriers and do not refill nearby weapons"),
+                text.contains("Supply centers do not refill nearby weapons"),
                 owns
             );
             assert_eq!(

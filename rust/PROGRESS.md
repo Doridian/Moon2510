@@ -62,7 +62,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 147, world snapshot 147, save format 3 and TCP protocol 10 are in use.
+Rules 148, world snapshot 148, save format 3 and TCP protocol 10 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -74,6 +74,29 @@ Existing campaign regression checks can run with the suite. Leave
 mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
+
+### Public couriers at rules 148
+
+- Aegean Sea now has 700 units occupying 936 tiles. The six airfields
+  come after the 694 previous placements. LC uses its four existing
+  factories. Production uses the existing C command and wire tag 16.
+- The [installed tests](src/deployment/courier_test.rs) cover all four
+  catalogs, every eligible site, cancellations after power loss and
+  flight after restore. The [courierflight](src/world/public_supply/tests.rs)
+  recording covers a paid order at tick 295, a grounded LC launch at
+  300 and another vehicle leaving below the aircraft.
+- The first live handoff exposed a takeover bot cancelling its courier
+  to fund a tank. Bots now keep the order if a depot and fixed defense
+  survive. The repeat run matched all four Mac and Linux ARM64 peers
+  through ticks 290, 300 and 320. The separate five-vehicle production
+  match matched through tick 1,210.
+- Local checks passed 1,328 headless tests, 633 client tests, strict
+  Clippy, 23 Metal readbacks, nine screenshots, 54 installed client
+  tests and six joins. Mac verified 475 comparison files. The bot fix
+  also passed all nine funding tests and another strict Clippy run.
+- Next, load supplies at a powered center and deliver them to an
+  eligible defense. Preserve the weapon's reload and validate its
+  ammunition after a refill. Keep campaign supply logic separate.
 
 ### Per-factory orders at rules 147
 

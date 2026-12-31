@@ -23,10 +23,12 @@ mod defense;
 mod defense_air;
 mod design;
 mod placed;
+mod public_supply;
 #[cfg(test)]
 pub(crate) use design::tests::split_builder_opening;
 pub(crate) use placed::PlacedProduct;
 use placed::PlacedProducts;
+pub(crate) use public_supply::CourierDesign;
 #[cfg(test)]
 mod destruction_tests;
 mod economy;
@@ -2063,7 +2065,7 @@ impl World {
         let occupied: BTreeSet<_> = self.units().flat_map(Unit::reserved_tiles).collect();
         let spare = self.potential_spare_id();
         !self.units().any(|unit| {
-            let Some((queued, _)) = unit.production() else {
+            let Some((queued, _)) = self.combat_production(unit) else {
                 return false;
             };
             if !self.can_power_factory(unit)
@@ -2564,6 +2566,9 @@ impl World {
                 }
                 if let Some(d) = &mut self.supply {
                     d.remove(*id);
+                }
+                if let Some(products) = &mut self.placed_products {
+                    products.couriers.remove(id);
                 }
                 dead.insert(*id);
                 return false;
