@@ -55,6 +55,9 @@ checks. Matching every screen, interaction and layout is still in progress.
   covers a changed seat. Two hidden desktop windows completed a fetch,
   join, turn and return on both macOS and Linux using `menu --check-network`.
   Verify join and retry on separate machines, including Windows.
+- [x] **Identify an exported seat.** Open a numbered recovery export
+  for P3. Check the hint against the local tick and roster, then verify
+  that both Host and Join retain the manually selected seats.
 - [x] **Warn about a rolled-back turn.** Switch hosts with either player's
   export one turn behind. Check that only the player who lost a turn sees
   the warning. Reissue a gift and verify it is debited exactly once.

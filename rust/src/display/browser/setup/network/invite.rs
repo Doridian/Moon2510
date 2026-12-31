@@ -95,6 +95,23 @@ impl Network {
     }
 }
 
+// The filename survives exporting and reopening on another machine.
+// It suggests the original seat, never the current role or assignments.
+fn recovery_label(opts: &Options, tick: u64) -> String {
+    let hint = opts.recover.as_deref().and_then(|path| {
+        let count = opts.players?;
+        if !path.extension()?.eq_ignore_ascii_case("resume") {
+            return None;
+        }
+        crate::display::quicksave::quick_slot(path, tick).filter(|&id| id < count)
+    });
+    let label = format!("LOCAL TICK {tick}");
+    match hint {
+        Some(slot) => format!("{label}   FILENAME SUGGESTS P{slot}"),
+        None => label,
+    }
+}
+
 fn manual_header(c: &mut Canvas, [x, y]: [f32; 2], opts: &Options, tick: u64) {
     let bots = &opts.bots;
     let recovery = opts.recover.is_some();
@@ -107,7 +124,7 @@ fn manual_header(c: &mut Canvas, [x, y]: [f32; 2], opts: &Options, tick: u64) {
     let status = if opts.load.is_some() {
         format!("SAVED TICK {tick}")
     } else if recovery {
-        format!("LOCAL TICK {tick}")
+        recovery_label(opts, tick)
     } else {
         String::new()
     };
@@ -166,6 +183,33 @@ mod tests {
                 .split_whitespace()
                 .map(String::from),
         )
+    }
+
+    #[test]
+    fn recovery_name_suggests_a_seat_without_assigning_it() -> Result<()> {
+        let mut opts = setup()?;
+        opts.recover = Some("moon-p3-t5-2.RESUME".into());
+        let mut form = Network::new(&opts);
+        assert_eq!(
+            recovery_label(&opts, 5),
+            "LOCAL TICK 5   FILENAME SUGGESTS P3"
+        );
+        assert_eq!(form.options(&opts)?.host_slot, Some(0));
+        form.config.toggle_role();
+        assert_eq!(form.options(&opts)?.slot, Some(1));
+        for name in [
+            "moon-p2-t0.resume",
+            "moon-p4-t5.resume",
+            "moon-p3-t5-00.resume",
+            "renamed--p2-t5.resume",
+            "moon-p3--p2-t5.resume",
+            "moon-p0-t5.save",
+            "game.resume",
+        ] {
+            opts.recover = Some(name.into());
+            assert_eq!(recovery_label(&opts, 5), "LOCAL TICK 5");
+        }
+        Ok(())
     }
 
     #[test]

@@ -101,6 +101,17 @@ work, independent of the percentage of tests passing.
    map, camera and selection in each client. Keep visuals local and
    preserve the same simulation outputs with graphics disabled.
 
+### Recovery seat hints at rules 153
+
+The network form can show the player named in an F7 export next to
+the local tick. Reopening a file never silently changes host or guest
+assignments. The [shared parser](src/display/quicksave.rs) checks the
+tick and export suffix. Named saves still support custom labels. A
+renamed recovery file with a custom label gives no hint. The latest
+Mac checks passed 56 file, setup and save tests, 31 networking and
+disconnect tests, three installed interface checks, formatting and
+strict all-feature Clippy. The installed checks use local assets.
+
 ### Resume file details at rules 153
 
 [Resume](src/display/browser/home/files.rs) shows each file's size

@@ -18,7 +18,9 @@ choose H after exporting from Home. The action is unavailable when
 other seats could belong to either bots or connected players. The
 original manual host and slot controls remain available. After connecting,
 the Rust HUD reports a lost turn on the peer that rolled back. Failed
-orders remain discarded until explicitly reissued.
+orders remain discarded until explicitly reissued. A Rust recovery
+filename can suggest a player. Neither the simulation nor the connection
+uses that suggestion to assign a seat.
 
 ## HUD preferences at rules 153
 

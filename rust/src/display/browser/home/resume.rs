@@ -4,7 +4,7 @@ use super::setup::Setup;
 use crate::{
     Land, Map, Mode, Objective, Player, Prepared, Progress, Recovery, Result, Session, Start,
     checkpoint::{self, Input},
-    display::quicksave::{NAMES_PER_TICK, valid_label},
+    display::quicksave::quick_slot,
     options, terrain_id,
 };
 use moon2510::replay::Replay;
@@ -28,32 +28,6 @@ fn terrain(dir: &str, id: u64) -> Result<(Map, Land)> {
     let map = checkpoint::locate(Path::new(dir), id, &Progress::default())?;
     let (land, _) = crate::terrain(map.clone())?;
     Ok((map, land))
-}
-
-// The local controller is absent from the synchronized game. Trust only
-// matching exported names. A label can itself contain "--p" or "moon-p".
-fn quick_slot(path: &Path, tick: u64) -> Option<u8> {
-    let stem = path.file_stem()?.to_str()?.to_ascii_lowercase();
-    let suffix = if let Some((label, suffix)) = stem.rsplit_once("--p") {
-        if !valid_label(label) {
-            return None;
-        }
-        suffix
-    } else {
-        stem.strip_prefix("moon-p")?
-    };
-    let (player, time) = suffix.split_once("-t")?;
-    let slot = player.parse::<u8>().ok()?;
-    let time = if let Some((time, index)) = time.split_once('-') {
-        let n = index.parse::<u8>().ok()?;
-        if !(1..NAMES_PER_TICK).contains(&n) || index != n.to_string() {
-            return None;
-        }
-        time
-    } else {
-        time
-    };
-    (player == slot.to_string() && time == tick.to_string()).then_some(slot)
 }
 
 pub(super) fn from_file(dir: &str, path: &Path, file: std::fs::File) -> Result<Launch> {

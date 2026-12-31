@@ -136,8 +136,11 @@ can suggest the player slot. For Save As, use up to 32 ASCII letters,
 digits, spaces, hyphens or underscores. Repeated saves keep separate
 files such as `Ridge--p2-t48.save` and `Ridge--p2-t48-1.save`. Check the controller before launching.
 Resume uses the checked checkpoint or replay data from the selected file.
-Network recovery opens the connection form. Direct command lines still
-work independently of the menu.
+Network recovery opens the connection form. For an F7 export such as
+`moon-p3-t45.resume`, the form suggests P3 when the filename matches
+the local tick and roster. The name never assigns a seat. Check your
+slot and the host before joining. Direct command lines still work
+independently of the menu.
 
 ### Perspective camera
 

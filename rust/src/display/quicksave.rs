@@ -16,6 +16,33 @@ pub(super) fn valid_label(label: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b' ' | b'-' | b'_'))
 }
 
+// The local controller is absent from the synchronized game. Trust only
+// matching exported names. A label can itself contain "--p" or "moon-p".
+pub(super) fn quick_slot(path: &Path, tick: u64) -> Option<u8> {
+    let stem = path.file_stem()?.to_str()?.to_ascii_lowercase();
+    let suffix = if let Some((label, suffix)) = stem.rsplit_once("--p") {
+        // Only local saves support user-supplied labels.
+        if !path.extension()?.eq_ignore_ascii_case("save") || !valid_label(label) {
+            return None;
+        }
+        suffix
+    } else {
+        stem.strip_prefix("moon-p")?
+    };
+    let (player, time) = suffix.split_once("-t")?;
+    let slot = player.parse::<u8>().ok()?;
+    let time = if let Some((time, index)) = time.split_once('-') {
+        let n = index.parse::<u8>().ok()?;
+        if !(1..NAMES_PER_TICK).contains(&n) || index != n.to_string() {
+            return None;
+        }
+        time
+    } else {
+        time
+    };
+    (player == slot.to_string() && time == tick.to_string()).then_some(slot)
+}
+
 impl App {
     pub(super) fn quicksave(&mut self) -> Result<()> {
         self.quicksave_in(Path::new("."))
