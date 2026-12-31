@@ -79,6 +79,14 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Consistent wheel zoom at rules 153
+
+[Camera navigation](src/display/scene/navigation.rs) converts precise
+scroll deltas to logical points with the current window's display scale.
+Check one wheel line against 40, 60 and 80 physical pixels at 1×, 1.5×
+and 2×. Fractional steps retain the cursor anchor. Cancelled wheel
+gestures leave zoom alone. Pinching still uses the native magnification.
+
 ### Finding a rally point at rules 153
 
 The [rally control](src/display/rally.rs) reads the displayed producer

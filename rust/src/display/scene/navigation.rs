@@ -1,7 +1,8 @@
 //! Camera gestures live entirely on the presentation side. The captured
 //! point is in map tiles so the same math works on a scaled display.
 use super::{Canvas, View};
-use crate::display::{App, Grab, PhysicalSize};
+use crate::display::{App, Grab, MouseScrollDelta, PhysicalSize};
+use winit::event::TouchPhase;
 
 impl super::Camera {
     pub(in crate::display) fn scaled(&self, factor: f32) -> f32 {
@@ -158,6 +159,30 @@ impl App {
         // Winit reports positive angles counterclockwise. Map Y points down.
         self.camera.yaw =
             (self.camera.yaw - degrees.to_radians()).rem_euclid(std::f32::consts::TAU);
+    }
+
+    pub(in crate::display) fn wheel_zoom(
+        &mut self,
+        size: PhysicalSize<u32>,
+        delta: MouseScrollDelta,
+        phase: TouchPhase,
+        scale_factor: f64,
+    ) {
+        if phase == TouchPhase::Cancelled {
+            return;
+        }
+        // Winit reports precise scrolling in physical pixels. Use the
+        // monitor scale so resizing a window never changes sensitivity.
+        let dy = match delta {
+            MouseScrollDelta::LineDelta(_, lines) => lines,
+            MouseScrollDelta::PixelDelta(p) => {
+                if !scale_factor.is_normal() || scale_factor <= 0. {
+                    return;
+                }
+                (p.to_logical::<f64>(scale_factor).y / 40.) as f32
+            }
+        };
+        self.scroll(size, dy);
     }
 
     pub(in crate::display) fn scroll(&mut self, size: PhysicalSize<u32>, dy: f32) {
@@ -526,6 +551,48 @@ mod tests {
         assert_eq!(app.inputs, before);
         assert_eq!(app.selected, selection);
         Ok(())
+    }
+
+    #[test]
+    fn wheel_zoom_matches_one_line_across_display_scales_and_window_sizes() {
+        use MouseScrollDelta::{LineDelta, PixelDelta};
+        use winit::dpi::PhysicalPosition;
+        for (width, height, scale, pixels) in [
+            (1200, 740, 1., 40.),
+            (1800, 1110, 1.5, 60.),
+            (2400, 1480, 2., 80.),
+            (1200, 740, 2., 80.),
+        ] {
+            let size = PhysicalSize::new(width, height);
+            for delta in [
+                PixelDelta(PhysicalPosition::new(0., pixels)),
+                LineDelta(0., 1.),
+            ] {
+                let mut app = open();
+                app.cursor = [width as f32 * 0.63, height as f32 * 0.32];
+                let before = coords(&app, size);
+                app.wheel_zoom(size, delta, TouchPhase::Moved, scale);
+                assert!((app.camera.zoom - 1.14).abs() < 0.00001);
+                close(coords(&app, size), before);
+            }
+        }
+    }
+
+    #[test]
+    fn wheel_zoom_ignores_cancelled_or_invalid_scrolls_and_keeps_fractions() {
+        use winit::dpi::PhysicalPosition;
+        let size = PhysicalSize::new(1200, 740);
+        let mut app = open();
+        app.cursor = [720., 320.];
+        let focus = app.camera.focus;
+        let pixels = |y| MouseScrollDelta::PixelDelta(PhysicalPosition::new(0., y));
+        app.wheel_zoom(size, pixels(80.), TouchPhase::Cancelled, 2.);
+        app.wheel_zoom(size, pixels(f64::NAN), TouchPhase::Moved, 2.);
+        app.wheel_zoom(size, pixels(80.), TouchPhase::Moved, 0.);
+        assert_eq!(app.camera.zoom, 1.);
+        assert_eq!(app.camera.focus, focus);
+        app.wheel_zoom(size, pixels(-40.), TouchPhase::Moved, 2.);
+        assert!((app.camera.zoom - 1.14f32.powf(-0.5)).abs() < 0.00001);
     }
 
     #[test]

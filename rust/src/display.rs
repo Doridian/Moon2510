@@ -2204,12 +2204,8 @@ impl ApplicationHandler for App {
                 self.scroll(size, delta as f32 / 1.14f32.ln());
                 Ok(())
             }
-            WindowEvent::MouseWheel { delta, .. } => {
-                let dy = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(p) => p.y as f32 / 40.,
-                };
-                self.scroll(size, dy);
+            WindowEvent::MouseWheel { delta, phase, .. } => {
+                self.wheel_zoom(size, delta, phase, window.scale_factor());
                 Ok(())
             }
             _ => return,
