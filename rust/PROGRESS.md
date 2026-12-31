@@ -79,6 +79,18 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Balances and queued power changes at rules 153
+
+The [resource tip](src/display/interface/resources.rs) uses the same
+spendable balance as purchases. Power totals remain tied to the displayed
+world. The factory progress bar and purchase button now agree after
+pending switches at other sites. Twenty-three focused tests and strict
+all-feature, all-target Clippy passed on macOS.
+
+Linux hidden menu checks explicitly request X11 because winit 0.30.13
+ignores window visibility on Wayland. Ordinary launches keep the
+platform default. Recheck with both display variables present on Linux.
+
 ### Alternative maps at rules 153
 
 [Skirmish setup](src/display/browser/setup.rs) can find another map

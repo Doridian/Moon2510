@@ -51,6 +51,8 @@ This presents the menu, setup and a local 3D match on one hidden
 window. Simulated clicks change and restore the minimap, cancel Save As
 and confirm leaving the match. Every step checks the opening state. It needs window system
 access and installed game data. It leaves profiles and saves untouched.
+On Linux the hidden checks require X11, Xwayland or `xvfb-run`.
+The regular client still supports Wayland.
 
 For multiplayer use `menu --check-network "$WD"`. Two hidden windows
 open the multiplayer form. The host listens on a temporary loopback
@@ -171,6 +173,11 @@ keys or mouse to switch camera, models, map, selection panel, hints,
 pointer or edge scrolling. With sound support, adjust effects in 10%
 steps. Escape returns to the match menu. Use Settings on Home for
 changes you want to keep in a player profile.
+
+Hover over the credits on the bottom bar to compare the displayed
+balance with the amount available after pending purchases, refunds
+and gifts. Power totals reflect the displayed tick. A factory's **PLAN**
+line previews the effects of unsent switches, including its power supply.
 
 Hover a command or bottom bar control for its shortcut or effect. Disabled purchases show
 the reason and ignore left clicks. Right-click a production button to

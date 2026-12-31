@@ -103,12 +103,14 @@ impl App {
         let paused = self.planned_production_pause(world, owner);
         let repeating = world.repeat_production(id);
         let repeat = plan.repeat.unwrap_or(repeating);
-        let powered = world.powered(id);
+        let supply = self.planned_supply(world, u);
         let toggle = self.pending_power(id);
-        let mut status = match toggle {
-            Some(true) => "POWER ON",
-            Some(false) => "POWER OFF",
-            None => power(world, id, powered),
+        let mut status = match (toggle, supply) {
+            (Some(false), _) => "POWER OFF",
+            (_, None) => "POWER ORDER UNAVAILABLE",
+            (Some(true), Some(false)) => "ON / NO SUPPLY",
+            (Some(true), Some(true)) => "POWER ON",
+            (None, Some(powered)) => power(world, id, powered),
         }
         .to_owned();
         if paused {
@@ -121,7 +123,12 @@ impl App {
         } else if repeating {
             status.push_str("  AUTO OFF");
         }
-        if toggle.is_some() || paused != world.production_paused(owner) || repeat != repeating {
+        let grid_change = !self.inputs.is_empty() && supply != Some(world.powered(id));
+        if toggle.is_some()
+            || grid_change
+            || paused != world.production_paused(owner)
+            || repeat != repeating
+        {
             status.insert_str(0, "PLAN  ");
         }
         let retained = queued > 0 && !plan.lost_head;
@@ -178,7 +185,7 @@ impl App {
             progress: Some(Progress {
                 done,
                 ticks,
-                held: paused || !powered || toggle == Some(false) || (retained && left == 0),
+                held: paused || supply != Some(true) || (retained && left == 0),
             }),
         })
     }
@@ -247,6 +254,86 @@ mod tests {
     fn read(app: &App, id: UnitId) -> Details {
         let state = app.state.as_ref().unwrap();
         app.dock_details(state, app.visible_world(state).unit(id).unwrap())
+    }
+
+    #[test]
+    fn carrier_progress_and_purchase_follow_plant_switches_and_undo() -> crate::Result<()> {
+        let mut state = client().state.unwrap();
+        state.game = skirmish::builders(2, 12)?.with_fog()?;
+        let mut app = App::new(state);
+        app.key(Digit1)?;
+        let unit = app.single().unwrap();
+        for (key, building) in [(KeyP, Building::PowerPlant), (KeyH, Building::Base)] {
+            app.key(key)?;
+            let state = app.state.as_ref().unwrap();
+            let at = app.sites(state)[0];
+            let ticks = state.game.world().construction_ticks(building).unwrap();
+            app.queue(&[Command::Construct { unit, at, building }])?;
+            app.placing = None;
+            for _ in (0..ticks).step_by(TICKS_PER_TURN) {
+                app.submit()?;
+            }
+            app.show_frame(TICKS_PER_TURN);
+        }
+        app.key(Digit2)?;
+        let base = app.single().unwrap();
+        let state = app.state.as_ref().unwrap();
+        let plant = state
+            .game
+            .world()
+            .units()
+            .find(|u| u.player() == state.player && u.is_power_plant())
+            .unwrap()
+            .id();
+        let flip_plant = |app: &mut App| -> crate::Result<()> {
+            app.selected = [plant].into();
+            app.key(KeyO)?;
+            app.selected = [base].into();
+            Ok(())
+        };
+        let check = |app: &App, status: &str, held, done| {
+            let details = read(app, base);
+            assert_eq!(details.lines[2], status);
+            let p = details.progress.unwrap();
+            assert_eq!((p.held, p.done), (held, done));
+            let world = app.visible_world(app.state.as_ref().unwrap());
+            assert_eq!(
+                app.purchase_power(world, world.unit(base).unwrap())
+                    .is_some(),
+                held
+            );
+        };
+        // The world has reached tick five of the order, but frame one
+        // is still displayed. A switch must not reveal later progress.
+        app.key(KeyB)?;
+        app.submit()?;
+        check(&app, "POWERED", false, 1);
+        flip_plant(&mut app)?;
+        check(&app, "PLAN  NO POWER", true, 1);
+        assert!(app.key(KeyB).is_err());
+        app.key(Backspace)?;
+        check(&app, "POWERED", false, 1);
+        app.show_frame(TICKS_PER_TURN);
+        flip_plant(&mut app)?;
+        app.submit()?;
+        app.show_frame(TICKS_PER_TURN);
+        let saved = app.state.as_ref().unwrap().game.save();
+        check(&app, "NO POWER", true, 5);
+        app.key(KeyO)?;
+        check(&app, "PLAN  POWER OFF", true, 5);
+        app.key(KeyO)?;
+        check(&app, "PLAN  ON / NO SUPPLY", true, 5);
+        app.key(Backspace)?;
+        app.key(Backspace)?;
+        flip_plant(&mut app)?;
+        check(&app, "PLAN  POWERED", false, 5);
+        app.key(KeyB)?;
+        app.key(Backspace)?;
+        app.key(Backspace)?;
+        check(&app, "NO POWER", true, 5);
+        assert!(app.inputs.is_empty());
+        assert_eq!(saved, app.state.as_ref().unwrap().game.save());
+        Ok(())
     }
 
     #[test]

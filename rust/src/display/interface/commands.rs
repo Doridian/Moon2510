@@ -90,6 +90,23 @@ impl Choice {
 impl App {
     // A switch on another site can release capacity or disconnect this producer.
     // Only copy the displayed world when we have a grid change to resolve.
+    // None means a pending switch could not be applied to this frame.
+    pub(super) fn planned_supply(&self, world: &World, site: &Unit) -> Option<bool> {
+        let mut switches = self
+            .inputs
+            .iter()
+            .filter(|cmd| matches!(cmd, Command::Power { .. }))
+            .peekable();
+        if switches.peek().is_none() {
+            return Some(world.powered(site.id()));
+        }
+        let mut preview = world.preview_orders(site.player(), world);
+        for &switch in switches {
+            preview.push(switch).ok()?;
+        }
+        Some(preview.powered(site.id()))
+    }
+
     pub(in crate::display) fn purchase_power(
         &self,
         world: &World,
@@ -103,23 +120,11 @@ impl App {
         if world.can_switch_power(id) && !pending.unwrap_or_else(|| world.power_enabled(id)) {
             return Some("Power is off. Press O to turn it on.");
         }
-        let mut switches = self
-            .inputs
-            .iter()
-            .filter(|cmd| matches!(cmd, Command::Power { .. }))
-            .peekable();
-        let powered = if switches.peek().is_some() {
-            let mut preview = world.preview_orders(site.player(), world);
-            for &switch in switches {
-                if preview.push(switch).is_err() {
-                    return Some("Power order unavailable. Undo or advance the turn.");
-                }
-            }
-            preview.powered(id)
-        } else {
-            world.powered(id)
-        };
-        (!powered).then_some("No power supply. Check your grid and other loads.")
+        match self.planned_supply(world, site) {
+            Some(true) => None,
+            Some(false) => Some("No power supply. Check your grid and other loads."),
+            None => Some("Power order unavailable. Undo or advance the turn."),
+        }
     }
 }
 

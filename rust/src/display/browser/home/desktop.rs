@@ -14,7 +14,18 @@ pub(crate) fn check_menu(dir: String, network: bool) -> Result<()> {
         network,
         result: None,
     };
-    EventLoop::new()?.run_app(&mut check)?;
+    let mut builder = EventLoop::builder();
+    #[cfg(target_os = "linux")]
+    {
+        // winit's Wayland backend ignores with_visible(false). Presenting
+        // either test frame would map the window onto the user's desktop.
+        use winit::platform::x11::EventLoopBuilderExtX11;
+        if std::env::var_os("DISPLAY").is_none_or(|value| value.is_empty()) {
+            return Err("Hidden menu checks need X11, Xwayland or xvfb-run on Linux.".into());
+        }
+        builder.with_x11();
+    }
+    builder.build()?.run_app(&mut check)?;
     check.result.ok_or("window did not resume")?
 }
 

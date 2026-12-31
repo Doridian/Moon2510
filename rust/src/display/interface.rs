@@ -19,6 +19,7 @@ mod leave;
 mod menu;
 mod options;
 mod options_action;
+mod resources;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Leave {
@@ -428,18 +429,9 @@ impl App {
         let info = self.notice.as_deref().unwrap_or(&bank);
         let w = c.w - 830.;
         if self.notice.is_none() && (!power.trim().is_empty() || !self.inputs.is_empty()) {
-            let orders = if self.inputs.is_empty() {
-                String::new()
-            } else {
-                format!("   {} ORDERS", self.inputs.len())
-            };
+            let second = self.resource_detail(state, &power);
             label(c, [465., c.h - 31., w, 15.], info, GOLD);
-            label(
-                c,
-                [465., c.h - 16., w, 15.],
-                &format!("{}{orders}", power.trim()),
-                TEXT,
-            );
+            label(c, [465., c.h - 16., w, 15.], &second, TEXT);
         } else {
             label(c, [465., c.h - 30., w, 28.], info, GOLD);
         }
@@ -461,6 +453,8 @@ impl App {
             self.menu(c, cursor);
             self.filter_menu(c, cursor);
             self.roster_menu(c, cursor);
+        } else if self.resource_hover(c, mouse) {
+            self.draw_resources(c, state, mouse, &power);
         } else if let Some(hint) = self.strip_hint(c, state, mouse, strip_hit) {
             strip_hints::draw(c, mouse, hint);
         } else if self.dock.panel

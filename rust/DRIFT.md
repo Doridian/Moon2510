@@ -10,6 +10,14 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Money and power in the skirmish dock at rules 153
+
+Rust combines the [C++ money and energy tips](../src/panels.cpp#L606)
+in one readout. Its power totals and earned ore follow the displayed
+tick. A pending reservation or refund updates the spendable balance.
+A factory previews its local power supply after the player's planned
+switches. Opponent commands and future turn outcomes remain unknown.
+
 ## Finding another skirmish map at rules 153
 
 Rust lets a player explicitly search the local archive after a draw

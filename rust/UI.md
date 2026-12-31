@@ -96,6 +96,8 @@ checks. Matching every screen, interaction and layout is still in progress.
 - [x] **Browse lists by wheel or trackpad.** The [desktop check](src/display/browser/home/desktop.rs)
   scrolls the map list, cancels and compares the launched game to the
   original preview. Resume also supports double-clicking a row.
+- [x] **Preview the budget.** Hover credits to see reservations and a net
+  refund. Test a remote plant shutdown and restart before advancing.
 - [x] **Explain the bottom bar.** [Hover hints](src/display/interface/strip_hints.rs)
   follow the current map, panel, speed and replay controls.
 - [x] **Change view and audio in play.** [Options](src/display/interface/options.rs)

@@ -1,19 +1,13 @@
-//! Use the dock's actual hovered action. The clock is read-only and Space
-//! dispatches separately, so only those two need their own hit checks.
+//! Use the dock's actual hovered action, except for the read-only
+//! clock and resources and the separately dispatched Space control.
 use super::{
     Action, App, Canvas, KeyCode, Leave, Match, Speed, TEXT, frame, inside, label, step_rect,
     timer_rect,
 };
 
 impl App {
-    pub(super) fn strip_hint(
-        &self,
-        c: &Canvas,
-        state: &Match,
-        cursor: [f32; 2],
-        hit: Option<Action>,
-    ) -> Option<&'static str> {
-        if !inside([0., c.h - 32., c.w, 32.], cursor)
+    pub(super) fn strip_tips_hidden(&self, c: &Canvas, cursor: [f32; 2]) -> bool {
+        !inside([0., c.h - 32., c.w, 32.], cursor)
             || c.dock.is_none()
             || c.no_hud
             || self.dock.no_tips
@@ -30,7 +24,16 @@ impl App {
             || self.drag_start.is_some()
             || self.replay_clean()
             || self.viewing_results()
-        {
+    }
+
+    pub(super) fn strip_hint(
+        &self,
+        c: &Canvas,
+        state: &Match,
+        cursor: [f32; 2],
+        hit: Option<Action>,
+    ) -> Option<&'static str> {
+        if self.strip_tips_hidden(c, cursor) {
             return None;
         }
 
@@ -72,7 +75,7 @@ impl App {
     }
 }
 
-fn area(c: &Canvas, cursor: [f32; 2]) -> [f32; 4] {
+pub(super) fn area(c: &Canvas, cursor: [f32; 2]) -> [f32; 4] {
     // A detached minimap stays in the lower left when the panel is hidden.
     let left = if c.dock.is_some_and(|d| d.map && !d.panel) {
         176.
