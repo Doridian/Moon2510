@@ -197,15 +197,12 @@ fn confirm(app: &mut App) -> Result<Vec<u8>> {
     Ok(state.game.save())
 }
 
-#[test]
-#[ignore = "set MOON_WD to local WDFiles"]
-fn installed_network_first_turn_confirms_both_seats_without_windows() -> Result<()> {
-    let dir = std::env::var("MOON_WD")?;
+#[cfg(test)]
+fn first_turn_without_windows(flags: &[&str]) -> Result<Vec<u8>> {
     let setup = || -> Result<Setup> {
-        let flags = ["--browse", &dir, "--placements", &dir];
         let mut menu = Setup::new(crate::options::parse(
             "skirmish".into(),
-            flags.into_iter().map(String::from),
+            flags.iter().copied().map(String::from),
         )?)?;
         assert!(
             menu.apply(crate::display::browser::setup::Action::Network)
@@ -230,11 +227,54 @@ fn installed_network_first_turn_confirms_both_seats_without_windows() -> Result<
     let mut guest = guest.into_waiting().ok_or("missing guest admission")?;
     let mut guest = App::new(until("guest launch", || guest.advance())?.state);
     let mut host = App::new(until("host launch", || host.advance())?.state);
-    for app in [&host, &guest] {
+    for (app, player) in [(&host, Player(0)), (&guest, Player(1))] {
         let state = app.state.as_ref().ok_or("missing opening")?;
+        assert_eq!(state.player, player);
+        assert_eq!(state.game.next_sequences(), [OrderNo(0); 2]);
         assert!(state.peer.is_some() && state.game.save() == opening);
         assert!(state.save.is_none() && state.recording.is_none());
     }
-    first_turn(&mut host, &mut guest, &opening)?;
+    let confirmed = first_turn(&mut host, &mut guest, &opening)?;
+    for app in [&host, &guest] {
+        assert!(app.inputs.is_empty() && app.undo.is_empty() && app.exchange.is_none());
+    }
+    Ok(confirmed)
+}
+
+#[test]
+fn arena_network_first_turn_matches_an_independent_local_turn() -> Result<()> {
+    use moon2510::{
+        land::Land,
+        session::Session,
+        skirmish,
+        turns::{MachineId, OrderSource, Turn, TurnNo},
+    };
+
+    let confirmed = first_turn_without_windows(&["--arena", "--seed", "12", "--fog"])?;
+    // Two matching peers could still agree on the wrong turn. Apply the
+    // expected orders directly, outside the display and TCP code.
+    let mut reference = skirmish::start(Land::arena(), None, 12)?.with_fog()?;
+    let mut host = OrderSource::new(MachineId(0), OrderNo(0))?;
+    let mut guest = OrderSource::new(MachineId(1), OrderNo(0))?;
+    reference.advance(Turn {
+        number: TurnNo(0),
+        orders: vec![
+            host.issue(Command::GuardIdle { enabled: true })?,
+            guest.issue(Command::PauseProduction { paused: true })?,
+        ],
+    })?;
+    assert_eq!(confirmed, reference.save());
+    let restored = Session::restore(Land::arena(), &confirmed)?;
+    assert_eq!(restored.next_turn(), TurnNo(1));
+    assert_eq!(restored.next_sequences(), [OrderNo(1); 2]);
+    assert_eq!(restored.save(), confirmed);
+    Ok(())
+}
+
+#[test]
+#[ignore = "set MOON_WD to local WDFiles"]
+fn installed_network_first_turn_confirms_both_seats_without_windows() -> Result<()> {
+    let dir = std::env::var("MOON_WD")?;
+    first_turn_without_windows(&["--browse", &dir, "--placements", &dir])?;
     Ok(())
 }

@@ -62,6 +62,10 @@ The check verifies both orders and their effects on each seat, compares
 the serialized games at tick 5 and returns to setup. This check uses the local TCP stack and leaves
 the clipboard alone. It does not exercise a LAN connection.
 
+Run `cargo test --locked --features graphics --bin moon2510 arena_network_first_turn`
+from the Rust directory for a headless TCP check without installed assets.
+It compares the two client saves with an independent turn on the Arena map.
+
 Use **S** for local play, **M** for multiplayer, **R** to resume,
 **I** for missions, **O** for settings and **Q** for the quit prompt.
 F11 toggles fullscreen. Settings choose initial rules, interface style,

@@ -79,6 +79,16 @@ mission-specific polish, more factory choices, home-base logistics
 and transfers for the final pass. Keep recording behavior differences
 in [DRIFT.md](DRIFT.md) as shared mechanics change.
 
+### Native TCP opening turn at rules 153
+
+The [two-client test](src/display/browser/home/desktop/network.rs)
+now runs without installed data using a fogged Arena. It launches from
+the setup screens over loopback, confirms distinct orders and compares
+both saves against the same turn submitted directly to the simulation.
+It checks seat assignments, order sequences, cleared queues and save
+restore. Both Arena and installed-map variants passed locally without
+windows. Physical LAN and desktop interaction remain separate checks.
+
 ### Consistent wheel zoom at rules 153
 
 [Camera navigation](src/display/scene/navigation.rs) converts precise
