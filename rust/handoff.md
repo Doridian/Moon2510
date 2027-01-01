@@ -82,9 +82,12 @@ Start in [browser](src/display/browser/), [HUD](src/display/interface/),
 
 ### 3. Close shared gameplay gaps
 
-- [ ] Extend mixed weapon mounts, independent reloads, projectile timing,
-  impact checks and ammunition delivery. Start with a two-gun vehicle.
-  Save after the first shot and compare both magazines after restoring.
+- [ ] Mixed weapon mounts. In the installed missions 192 of 1,766 placed
+  vehicles carry ground guns that stay silent. All but the 30 on map 522
+  are in campaign missions, so do this with the campaigns. Most
+  pair a heavy and a light beam, or a cannon and a rocket launcher. Each
+  mount needs its own reload, magazine and check in the save. Start with
+  two guns, save after the first shot and compare both after restoring.
 - [ ] Check terrain-dependent movement, aircraft altitude and range,
   landing conflicts, supply and production choices. Cover fog and save
   boundaries. Document intentional differences and their test cases.
