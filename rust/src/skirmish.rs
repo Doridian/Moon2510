@@ -441,13 +441,15 @@ fn orders(world: &World, player: Player, objective: Objective) -> Vec<Command> {
     // Reserve takeover orders before a full army can fill the turn.
     // Stop sales in unit order so a retained factory can produce immediately.
     if world.builder_skirmish() {
+        let spent = resume::cash_in(world, player);
         commands.extend(
             world
                 .units()
-                .filter(|u| u.player() == player && u.sale_ticks().is_some())
+                .filter(|u| u.player() == player)
+                .filter(|u| u.sale_ticks().is_some() != (spent == Some(u.id())))
                 .map(|u| Command::Sell {
                     unit: u.id(),
-                    enabled: false,
+                    enabled: spent == Some(u.id()),
                 }),
         );
     }

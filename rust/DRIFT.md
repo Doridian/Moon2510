@@ -10,6 +10,11 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Bots selling spent buildings at rules 155
+
+A Rust builder bot that can neither fight nor earn sells buildings it no
+longer needs to pay for a last vehicle. It keeps the factory and its power.
+
 ## Ion targets at rules 155
 
 [C++ guns on buildings](../src/weapon.cpp#L1028) with ion ammunition skip

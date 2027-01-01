@@ -1,6 +1,7 @@
 //! A Basin bot can inherit a moved builder or a partly spent opening
 //! balance. Leave enough for one launch if mining cannot get started.
 use super::{Building, Command, Player, Unit, World, build_site};
+use crate::world::UnitId;
 use Building::{Base, Factory, Mine, PowerPlant, Refinery};
 
 pub(super) fn basin(w: &World) -> bool {
@@ -100,6 +101,44 @@ pub(super) fn priority(w: &World, player: Player) -> Priority {
         return Ore;
     }
     Normal
+}
+
+/// A building to give up for one more vehicle. Without an armed unit, ore
+/// or the price of a vehicle, a side can only wait, and so can its equal
+/// opponent. The answer stays the same while the sale is under way, so a
+/// replacement host carries it through.
+pub(super) fn cash_in(w: &World, player: Player) -> Option<UnitId> {
+    if !w.builder_skirmish() {
+        return None;
+    }
+    let own = || w.units().filter(|u| u.player() == player);
+    let factory = own().find(|u| {
+        u.is_factory() && u.production().is_some_and(|(queued, _)| queued == 0) && w.powered(u.id())
+    })?;
+    let cash = w.credits(player);
+    let price = w.vehicle_cost(factory.id());
+    if cash >= price
+        || own().any(|u| {
+            u.weapon_damage().is_some()
+                || u.anti_air_damage().is_some()
+                || u.cargo() > 0
+                || u.construction().is_some()
+                || u.building() == Some(Mine) && w.visible_mine_deposit(player, u.pos()).is_some()
+        })
+    {
+        return None;
+    }
+    // The factory and its power have to stay for the vehicle.
+    let spare: Vec<_> = [Mine, Refinery, Base]
+        .into_iter()
+        .flat_map(|kind| own().filter(move |u| u.building() == Some(kind)))
+        .filter(|u| {
+            u.production().is_none_or(|(queued, _)| queued == 0) && !w.repeat_production(u.id())
+        })
+        .filter_map(|u| Some((u.id(), w.sale_price(u.id())?)))
+        .collect();
+    let worth: u32 = spare.iter().map(|&(_, price)| price).sum();
+    (cash + worth >= price).then(|| spare[0].0)
 }
 
 pub(super) fn build(

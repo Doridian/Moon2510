@@ -93,6 +93,35 @@ mod tests {
     use crate::turns::{Host, MachineId, OrderNo, OrderSource};
     use crate::world::Command;
 
+    // Two equal bots trade tank for tank until the ore is gone. Each used to
+    // sit on 120 credits with a spent mine, and the match never ended.
+    #[test]
+    fn broke_bots_sell_spent_sites_and_the_match_ends() {
+        let mut w = builders(2, 12).unwrap().world().clone();
+        let mut sold = 0;
+        while !w.finished() {
+            assert!(
+                w.tick() < 20_000,
+                "stalled with {} units",
+                w.units().count()
+            );
+            for player in [Player(0), Player(1)] {
+                let orders = bot(&w, player);
+                // A new pilot has to come to the same decision.
+                let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+                assert_eq!(bot(&restored, player), orders);
+                for order in orders {
+                    sold += u32::from(matches!(order, Command::Sell { enabled: true, .. }));
+                    w.issue(player, order).unwrap();
+                }
+            }
+            for _ in 0..crate::session::TICKS_PER_TURN {
+                w.step().unwrap();
+            }
+        }
+        assert!(sold > 0);
+    }
+
     #[test]
     fn builder_bots_keep_searching_an_explored_map() {
         let game = builders(2, 12).unwrap().with_fog().unwrap();

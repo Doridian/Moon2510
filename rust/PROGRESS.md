@@ -110,6 +110,15 @@ a window now have no limit without [--turns](src/options.rs). Runs without
 a window keep their defaults, so scripts and tests still end. A host in a
 window advertises no limit to its guests.
 
+### Bots that ran out of money at rules 155
+
+Full bot matches showed that two Basin sides could trade their last tanks,
+run out of ore and wait forever with 120 credits each. A builder bot with
+no armed unit, no income and too little for a vehicle now [sells](src/skirmish/resume.rs)
+its spent mine, then the refinery and the base, if that pays for one. Of
+twelve full matches three never ended before. With more seeds, 18 on Basin
+and three with builders on Mare Nectaris all ended.
+
 ### Ion targets and long pauses at rules 155
 
 Automatic fire from an [ion gun](src/world/electronics.rs) now skips
