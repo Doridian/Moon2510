@@ -101,6 +101,15 @@ work, independent of the percentage of tests passing.
    map, camera and selection in each client. Keep visuals local and
    preserve the same simulation outputs with graphics disabled.
 
+### No default turn limit in a window at rules 155
+
+Every skirmish started from the menu used to stop after 200 turns, which
+is 50 seconds and less than it takes to build two vehicles. Builder games
+and missions had longer limits that could still end them midway. Games in
+a window now have no limit without [--turns](src/options.rs). Runs without
+a window keep their defaults, so scripts and tests still end. A host in a
+window advertises no limit to its guests.
+
 ### Ion targets and long pauses at rules 155
 
 Automatic fire from an [ion gun](src/world/electronics.rs) now skips

@@ -800,8 +800,10 @@ If the match would draw immediately, setup asks you to change the map,
 teams or player count. On a clear map bots can move to opposing banks
 to bring each other into range. With fog enabled they still scout.
 
-The turn limit defaults to 200. A limit or an unresolved blockade
-can leave a match in progress.
+A game in a window goes on until it is decided or you leave. Without a
+window it stops after 200 turns, or 4,000 with builders. `--turns` sets
+another limit in either case. A limit or an unresolved blockade can
+leave a match in progress.
 
 Vehicles carry up to 100 ore. To start harvesting, choose a deposit in
 sight. The route repeats until the vehicle is empty and the team can

@@ -67,6 +67,7 @@ fn installed_main_menu_returns_from_local_skirmish() -> Result<()> {
     let expected = setup.preview_save();
     let ready = press(&mut home, Enter).ok_or("no game launched")?;
     assert_eq!(expected, ready.state.game.save());
+    assert_eq!(ready.state.remaining, crate::options::NO_LIMIT);
     assert_eq!(ready.yaw, Some(30));
     let mut app = with_assets(ready);
     home.configure(&mut app);

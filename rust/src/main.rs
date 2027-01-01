@@ -1502,14 +1502,13 @@ fn prepare_observed(
     let mut remaining = if playback.is_some() {
         u32::MAX
     } else {
-        opts.turns.unwrap_or_else(|| {
-            let default = if default_slot == 1 || world.builder_skirmish() {
-                4000
-            } else {
-                200
-            };
-            surface.map_or(default, Surface::turns)
-        })
+        let default = if default_slot == 1 || world.builder_skirmish() {
+            4000
+        } else {
+            200
+        };
+        let default = surface.map_or(default, Surface::turns);
+        options::turn_limit(opts.turns, opts.window, default)
     };
     let settings = if let Some(map) = advertised
         && game.objective() == Objective::None

@@ -675,7 +675,12 @@ fn summary_with_turns(
     }
     let turns = guest_turns
         .or(opts.turns)
-        .unwrap_or(if opts.builders { 4000 } else { 200 });
+        .unwrap_or(crate::options::NO_LIMIT);
+    let turns = if turns == crate::options::NO_LIMIT {
+        "No limit".into()
+    } else {
+        turns.to_string()
+    };
     let rows = [
         ("Map", map_label(opts)),
         ("Terrain ID", format!("{terrain_id:016x}")),
@@ -688,7 +693,7 @@ fn summary_with_turns(
         } else {
             ("Seed", opts.seed.unwrap_or(2510).to_string())
         },
-        ("Turns", turns.to_string()),
+        ("Turns", turns),
     ];
     for (i, (name, value)) in rows.into_iter().enumerate() {
         let top = y + 50. + 34. * i as f32;

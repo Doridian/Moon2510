@@ -1706,7 +1706,7 @@ mod tests {
                 crate::terrain_id(state.game.world().land())
             );
             assert!(surface.accepts(&state.game));
-            assert_eq!(state.remaining, surface.turns());
+            assert_eq!(state.remaining, crate::options::NO_LIMIT);
             assert_eq!(state.player, crate::Player(1));
             assert!(!state.auto && state.peer.is_none() && prepared.mission.is_some());
         }

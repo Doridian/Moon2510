@@ -159,7 +159,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --seed N                      Initial seed (default 2510)
   --detour                      Have the UCS mission 1 bot scout underground
   --auto                        Have a bot issue local network commands
-  --turns N                     Stop after N more turns (default depends on mission)
+  --turns N                     Stop after N more turns (no limit in a window, else the
+                                default depends on mission)
   --from-tick N                 Replay from this confirmed tick (default recording start)
   --to-tick N                   Replay through this confirmed tick (default recording end)
                                 Both are absolute multiples of 5 within the recording.
@@ -304,6 +305,9 @@ pub(super) enum Map {
     Browse(PathBuf),
 }
 
+/// A game in a window goes on until it is decided or the player leaves.
+pub(super) const NO_LIMIT: u32 = u32::MAX;
+
 #[derive(Clone)]
 pub(super) struct Options {
     pub(super) mode: Mode,
@@ -352,6 +356,12 @@ pub(super) struct Options {
     pub(super) trace: bool,
     pub(super) window: bool,
     pub(super) sound: Option<String>,
+}
+
+/// Command-line runs stop at their default so that scripts end. A window
+/// has a player in front of it and only stops at a limit they asked for.
+pub(super) fn turn_limit(asked: Option<u32>, window: bool, default: u32) -> u32 {
+    asked.unwrap_or(if window { NO_LIMIT } else { default })
 }
 
 #[cfg(feature = "graphics")]

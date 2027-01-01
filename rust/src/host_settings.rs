@@ -58,7 +58,11 @@ pub(super) fn inspect(addr: &str) -> Result<()> {
     } else {
         writeln!(out, "Seed     {}", info.seed)?;
     }
-    writeln!(out, "Turns    {}", info.turns)?;
+    if info.turns == crate::options::NO_LIMIT {
+        writeln!(out, "Turns    no limit")?;
+    } else {
+        writeln!(out, "Turns    {}", info.turns)?;
+    }
     writeln!(out, "Fog      {}", if info.fog { "on" } else { "off" })?;
     if let Some([hull, gun]) = info.design {
         writeln!(out, "Factory  {hull:08x} + {gun:08x}")?;

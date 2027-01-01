@@ -1358,7 +1358,8 @@ mod tests {
         assert_eq!(menu.opts.teams.as_deref(), Some(&[0, 1, 0, 1][..]));
         let match_state = menu.apply(Action::Start).unwrap().state;
         assert_eq!(menu.game.save(), match_state.game.save());
-        assert_eq!(match_state.remaining, 4000);
+        // Nobody playing in a window should be cut off in mid-battle.
+        assert_eq!(match_state.remaining, crate::options::NO_LIMIT);
     }
 
     #[test]
