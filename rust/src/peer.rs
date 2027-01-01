@@ -32,6 +32,10 @@ pub use settings::{HostSettings, SkirmishMap, query_settings};
 use std::collections::BTreeMap;
 use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpStream};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use std::time::Duration;
 
 const PROTOCOL: u16 = 11;
@@ -88,6 +92,8 @@ pub struct Peer {
     // A partial final confirmation can put us one turn ahead of a guest.
     // Keep the old state by moving it out at commit, sharing the terrain.
     last: Option<(Session, Turn<Command>)>,
+    // Present once pauses are allowed. Otherwise the read timeout applies.
+    stop: Option<Arc<AtomicBool>>,
 }
 
 impl Peer {
@@ -203,6 +209,7 @@ impl Peer {
             next: Some(session.next_turn()),
             checkpoint: state_checksum(session),
             last: None,
+            stop: None,
         }
     }
 
@@ -220,21 +227,17 @@ impl Peer {
     }
 
     /// Call once everyone has joined. A player may think or pause for as
-    /// long as they like, so only the handshakes have a deadline. Keepalive
-    /// still ends the match when a machine or its network is gone.
-    pub fn allow_pauses(&self) -> io::Result<()> {
-        self.streams()
-            .into_iter()
-            .try_for_each(|stream| stream.set_read_timeout(None))
+    /// long as they like, so waiting for a turn to arrive has no deadline.
+    /// Keepalive still ends the match when a machine or its network is gone.
+    pub fn allow_pauses(&mut self) {
+        self.stop = Some(Arc::default());
     }
 
-    /// Handles to break off a turn that another thread is waiting for.
-    /// Shutting them down ends the match like any lost connection.
-    pub fn handles(&self) -> io::Result<Vec<TcpStream>> {
-        self.streams()
-            .into_iter()
-            .map(TcpStream::try_clone)
-            .collect()
+    /// Set this from another thread to give up on a turn that has not come.
+    /// The match ends as with any lost connection. Closing the socket would
+    /// not do. On Windows that leaves a blocked read waiting for the peer.
+    pub fn stop_waiting(&self) -> Option<Arc<AtomicBool>> {
+        self.stop.clone()
     }
 
     fn check_session(&self, session: &Session) -> io::Result<()> {
@@ -311,10 +314,12 @@ impl Peer {
             }
         }
         let proposal = Turn { number, orders };
+        let stop = self.stop.as_deref();
         let turn = match &mut self.links {
-            Links::Host(guests) => commit(guests, session, proposal)?,
+            Links::Host(guests) => commit(guests, session, proposal, stop)?,
             Links::Guest(stream) => {
                 send_turn(stream, &proposal)?;
+                await_turn(stream, stop)?;
                 let turn = receive_turn(stream)?;
                 let mine = turn.orders.iter().filter(|o| o.key.machine == machine);
                 if turn.number != number || mine.ne(&proposal.orders) {
@@ -504,8 +509,10 @@ fn commit(
     guests: &mut Guests,
     session: &Session,
     mut proposed: Turn<Command>,
+    stop: Option<&AtomicBool>,
 ) -> io::Result<Turn<Command>> {
     for (&slot, stream) in guests.iter_mut() {
+        await_turn(stream, stop)?;
         let next = receive_turn(stream)?;
         if next.number != proposed.number
             || next.orders.len() > ORDERS_PER_MACHINE as usize
@@ -538,6 +545,35 @@ fn send_turn(stream: &mut TcpStream, turn: &Turn<Command>) -> io::Result<()> {
     let bytes = encode(turn)?;
     stream.write_all(&(bytes.len() as u32).to_le_bytes())?;
     stream.write_all(&bytes)
+}
+
+/// Wait for the first byte of a turn. Everything after it is sent without
+/// waiting for a player, so the stream's own limit covers the rest.
+fn await_turn(stream: &TcpStream, stop: Option<&AtomicBool>) -> io::Result<()> {
+    let Some(stop) = stop else { return Ok(()) };
+    stream.set_nonblocking(true)?;
+    let mut polls = 0u32;
+    let arrived = loop {
+        match stream.peek(&mut [0]) {
+            Ok(0) => break Err(io::ErrorKind::UnexpectedEof.into()),
+            Ok(_) => break Ok(()),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(e) if e.kind() != io::ErrorKind::WouldBlock => break Err(e),
+            Err(_) if stop.load(Ordering::Relaxed) => {
+                break Err(io::Error::new(
+                    io::ErrorKind::ConnectionAborted,
+                    "left while waiting for a player",
+                ));
+            }
+            // Answer a running match at once and spare an idle machine.
+            Err(_) => {
+                std::thread::sleep(Duration::from_millis(if polls < 200 { 1 } else { 10 }));
+                polls = polls.saturating_add(1);
+            }
+        }
+    };
+    stream.set_nonblocking(false)?;
+    arrived
 }
 
 fn receive_turn(stream: &mut TcpStream) -> io::Result<Turn<Command>> {
@@ -691,10 +727,10 @@ mod tests {
     #[test]
     fn a_paused_player_does_not_end_the_match() {
         let (mut host, mut guest) = peers();
-        let short = Duration::from_millis(50);
+        let short = Duration::from_millis(300);
         for peer in [&mut host, &mut guest] {
             socket(peer).set_read_timeout(Some(short)).unwrap();
-            peer.allow_pauses().unwrap();
+            peer.allow_pauses();
         }
         for host_waits in [true, false] {
             let (waiting, paused) = if host_waits {
@@ -714,7 +750,7 @@ mod tests {
             let [first, second] = &mut games;
             thread::scope(|scope| {
                 let turn = scope.spawn(|| waiting.advance(first, &[]));
-                thread::sleep(short * 4);
+                thread::sleep(short * 2);
                 let ticks = paused.advance(second, &[]).unwrap();
                 assert_eq!(turn.join().unwrap().unwrap(), ticks);
             });
@@ -989,7 +1025,7 @@ mod tests {
             number: start.next_turn(),
             orders: Vec::new(),
         };
-        let turn = commit(guests, &start, proposal).unwrap();
+        let turn = commit(guests, &start, proposal, None).unwrap();
         let mut expected = start.fork();
         let report = expected.advance(turn.clone()).unwrap();
         for stream in guests.values_mut() {

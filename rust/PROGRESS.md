@@ -111,6 +111,9 @@ A paused player no longer ends a network match after five minutes. Once
 all have joined there is no read deadline and keepalive finds lost
 machines. [Leaving](src/display/interface/leave.rs) breaks off a turn
 that has not come after ten seconds. Tests cover both over loopback.
+The first version closed the socket to wake the waiting thread. Windows
+CI showed that this does not interrupt a blocked read there, so the wait
+now [polls](src/peer.rs) and checks a flag instead.
 
 An ED4 victory between two carrier landings can now be saved and loaded.
 The [session](src/session.rs) accepts a missed landing only once the

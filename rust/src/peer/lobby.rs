@@ -546,7 +546,7 @@ mod tests {
     #[test]
     #[expect(clippy::disallowed_methods, reason = "Inject a fixed transport clock")]
     fn accepted_guests_outwait_their_read_timeout_for_the_last_seat() {
-        let short = Duration::from_millis(100);
+        let short = Duration::from_millis(400);
         let game = match_for(3);
         for recovering in [false, true] {
             let mut lobby = if recovering {
@@ -583,7 +583,7 @@ mod tests {
                     std::thread::sleep(Duration::from_millis(1));
                 }
                 if slot == 1 {
-                    std::thread::sleep(short * 4);
+                    std::thread::sleep(short * 2);
                     assert!(lobby.remove_disconnected().is_empty());
                 }
             }

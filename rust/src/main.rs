@@ -460,7 +460,7 @@ fn connect(
         }
         .into();
     })?;
-    let (peer, game) = match mode {
+    let (mut peer, game) = match mode {
         Mode::Host(addr) => match start {
             Start::Game(game) => {
                 let lobby = settings.host(Lobby::new(host, &game)?)?;
@@ -516,7 +516,7 @@ fn connect(
             );
         }
     }
-    peer.allow_pauses()?;
+    peer.allow_pauses();
     Ok((game, Some(peer), player))
 }
 

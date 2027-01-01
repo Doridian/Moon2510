@@ -490,12 +490,12 @@ fn leaving_breaks_off_a_turn_that_never_comes() -> Result<()> {
     use super::interface::Leave;
     let (mut app, guest, _remote) = connected()?;
     app.state
-        .as_ref()
+        .as_mut()
         .unwrap()
         .peer
-        .as_ref()
+        .as_mut()
         .unwrap()
-        .allow_pauses()?;
+        .allow_pauses();
     app.dock.leave = Leave::Playing;
     let tick = app.state.as_ref().unwrap().game.world().tick();
     app.submit()?;

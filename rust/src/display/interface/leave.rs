@@ -38,7 +38,7 @@ impl App {
     }
 
     /// Somebody else may be away from the keyboard. Having asked to leave,
-    /// wait a little for their turn, then close our end. The last confirmed
+    /// wait a little for their turn, then give up on it. The last confirmed
     /// turn stays available for export, as after any lost connection.
     pub(in crate::display) fn abandon_stalled_turn(&mut self, now: std::time::Instant) {
         if self
@@ -46,8 +46,8 @@ impl App {
             .is_some_and(|asked| now.saturating_duration_since(asked) >= PATIENCE)
         {
             self.leave_asked = None;
-            for link in self.links.drain(..) {
-                let _ = link.shutdown(std::net::Shutdown::Both);
+            if let Some(stop) = &self.stop_waiting {
+                stop.store(true, std::sync::atomic::Ordering::Relaxed);
             }
         }
     }
