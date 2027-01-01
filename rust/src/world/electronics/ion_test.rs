@@ -427,3 +427,47 @@ fn original_and_updated_ion_travel_survive_midflight_saves() {
         }
     }
 }
+
+// An ion gun only works on electronics. Automatic fire has to leave alone
+// what it cannot shut down, or an advance ends at the first building.
+#[test]
+fn an_advance_passes_targets_an_ion_gun_cannot_shut_down() {
+    let to = Pos { x: 3, y: 12 };
+    for patrol in [false, true] {
+        for victim in [Combat::STOCK, tank(500, false)] {
+            let armed = victim.electronics.is_some();
+            let (mut w, unit) = battery(500);
+            let target = w.spawn_profile(BLUE, TARGET, victim, 100).unwrap();
+            let order = if patrol {
+                Command::Patrol { unit, to }
+            } else {
+                Command::AttackMove { unit, to }
+            };
+            w.issue(RED, order).unwrap();
+            let start = w.unit(unit).unwrap().pos();
+            step(&mut w);
+            // It stops for a working tank, and only until that one is out.
+            assert_eq!(w.unit(unit).unwrap().pos() == start, armed);
+            for _ in 0..60 {
+                step(&mut w);
+            }
+            assert_ne!(w.unit(unit).unwrap().pos(), start, "{order:?}");
+            assert_eq!(w.disabled(w.unit(target).unwrap()), armed);
+            assert_eq!(
+                w.unit(target).unwrap().hp(),
+                w.unit(target).unwrap().max_hp()
+            );
+        }
+    }
+}
+
+#[test]
+fn an_explicit_ion_attack_still_fires_at_anything() {
+    let (mut w, unit, target) = duel(500, Combat::STOCK);
+    step(&mut w);
+    assert_eq!(w.unit(unit).unwrap().ammo(), Some((1, 2)));
+    assert_eq!(
+        w.unit(unit).unwrap().command(),
+        Some(Command::Attack { unit, target })
+    );
+}

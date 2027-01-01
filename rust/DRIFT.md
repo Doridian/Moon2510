@@ -2,13 +2,20 @@
 
 Reviewed 31 December 2026 against [C++ main at 22fd7c3b](https://github.com/Doridian/Moon2510/tree/22fd7c3b)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 154. The Rust branch includes this revision via merge `6407f9e3`.
+simulation rules 155. The Rust branch includes this revision via merge `6407f9e3`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,
 identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
+
+## Ion targets at rules 155
+
+[C++ guns on buildings](../src/weapon.cpp#L1028) with ion ammunition skip
+disabled units when they look for a target. Rust applies this to every
+automatic ion shot and also skips targets without electronics, whose
+shields are all an ion gun could drain. Ordered attacks are unchanged.
 
 ## Empty vehicles and interrupted guards at rules 154
 

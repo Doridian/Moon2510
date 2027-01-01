@@ -333,6 +333,7 @@ impl World {
             target.layer == unit.layer
                 && self.hostile(unit.player, target.player)
                 && unit.can_attack(target)
+                && unit.worth_firing_at(target)
                 && !(target.airborne() && unit.flank_ammo().is_some_and(|(left, _)| left == 0))
                 && unit.reaches_target_from(unit.closest_tile(target.pos), target)
                 && self.visible_unit(unit.player, target)

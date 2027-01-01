@@ -692,7 +692,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 154 and TCP protocol 11 on every peer. Finish older saves
+Use rules 155 and TCP protocol 11 on every peer. Finish older saves
 and view older recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks
@@ -2912,8 +2912,9 @@ IPv6 invites need brackets. Scope identifiers such as `%en0` are local
 to one machine and cannot be shared through the form. The host waits
 for all slots, and so does every guest already accepted. If a waiting
 machine loses power or its network, its slot opens again after a while.
-During play a peer that sends nothing for five minutes stops the match,
-including one left paused.
+During play a paused player holds up the turn for as long as they like.
+If you choose to leave meanwhile, the client waits ten seconds for the
+turn and then closes the connection. F7 still exports the last turn.
 For rotating checkpoints, start the setup screen with
 `skirmish --autosave p0.resume`. Enter then opens Network. Pick a
 fresh filename on each machine. For [installed skirmish maps](#installed-skirmish-maps)

@@ -28,6 +28,16 @@ impl Unit {
             .is_some_and(|gun| matches!(gun.effect, Effect::Ion(_)))
     }
 
+    /// Whether automatic fire should spend a round on this target. C++ guns
+    /// on buildings skip disabled units (Weapon::look_for_target). Rust
+    /// skips everything an ion gun cannot shut down, such as buildings.
+    /// An ordered attack remains the player's choice.
+    pub(crate) fn worth_firing_at(&self, target: &Unit) -> bool {
+        target.airborne()
+            || !self.ion_weapon()
+            || target.electronics().is_some() && !target.electronics_offline()
+    }
+
     pub(super) fn ion_hit(&mut self, damage: u16) {
         let previous = self.electronic_damage;
         self.electric_hit(damage);

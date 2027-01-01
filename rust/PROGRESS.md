@@ -71,7 +71,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 154, world snapshot 154, save format 3 and TCP protocol 11 are in use.
+Rules 155, world snapshot 155, save format 3 and TCP protocol 11 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -100,6 +100,17 @@ work, independent of the percentage of tests passing.
    options and results. Review the perspective renderer with the same
    map, camera and selection in each client. Keep visuals local and
    preserve the same simulation outputs with graphics disabled.
+
+### Ion targets and long pauses at rules 155
+
+Automatic fire from an [ion gun](src/world/electronics.rs) now skips
+buildings, unarmed vehicles and anything already shut down. An advance
+used to end at the first of them. Bots choose targets by the same rule.
+
+A paused player no longer ends a network match after five minutes. Once
+all have joined there is no read deadline and keepalive finds lost
+machines. [Leaving](src/display/interface/leave.rs) breaks off a turn
+that has not come after ten seconds. Tests cover both over loopback.
 
 ### Bug hunt at rules 154
 
@@ -138,10 +149,6 @@ Windows live loopback.
 
 Still open from the same review:
 
-- Ion vehicles hold on attack-move for targets they cannot affect, such as
-  buildings. Compare C++ targeting before changing it.
-- A pause longer than five minutes ends a network match for everyone.
-  Lifting that needs a heartbeat and a new TCP version.
 - An ED4 victory between two carrier landings can refuse its own save.
   Left for the campaign pass.
 - A crash during a profile save leaves `moon2510.profile.part`, which
