@@ -516,6 +516,7 @@ fn connect(
             );
         }
     }
+    peer.allow_pauses()?;
     Ok((game, Some(peer), player))
 }
 

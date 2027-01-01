@@ -484,3 +484,43 @@ fn input_during_an_exchange_waits_for_the_confirmed_turn() -> Result<()> {
     assert_eq!(app.release_input(), None);
     Ok(())
 }
+
+#[test]
+fn leaving_breaks_off_a_turn_that_never_comes() -> Result<()> {
+    use super::interface::Leave;
+    let (mut app, guest, _remote) = connected()?;
+    app.state
+        .as_ref()
+        .unwrap()
+        .peer
+        .as_ref()
+        .unwrap()
+        .allow_pauses()?;
+    app.dock.leave = Leave::Playing;
+    let tick = app.state.as_ref().unwrap().game.world().tick();
+    app.submit()?;
+    let now = super::presentation_time();
+    app.abandon_stalled_turn(now + Duration::from_secs(3600));
+    thread::sleep(Duration::from_millis(50));
+    assert!(!app.exchange.as_ref().unwrap().is_finished());
+
+    app.ask_leave();
+    assert_eq!(app.dock.leave, Leave::AfterExchange);
+    app.abandon_stalled_turn(now + Duration::from_secs(5));
+    thread::sleep(Duration::from_millis(50));
+    assert!(!app.exchange.as_ref().unwrap().is_finished());
+    // Changing one's mind keeps waiting.
+    app.ask_leave();
+    app.abandon_stalled_turn(now + Duration::from_secs(60));
+    thread::sleep(Duration::from_millis(50));
+    assert!(!app.exchange.as_ref().unwrap().is_finished());
+
+    app.ask_leave();
+    app.abandon_stalled_turn(now + Duration::from_secs(60));
+    wait_for_worker(&app);
+    app.finish_exchange()?;
+    assert!(app.rescue.is_some());
+    assert_eq!(tick, 0);
+    drop(guest);
+    Ok(())
+}

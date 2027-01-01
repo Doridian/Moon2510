@@ -6,7 +6,7 @@
 //! compares every tick before proceeding.
 //! A host can reserve specific slots for bots before admission. Their
 //! ordinary inputs are committed in slot order alongside guest proposals.
-//! A transport timeout stops the match. It never inserts an empty turn.
+//! A lost connection stops the match. It never inserts an empty turn.
 //!
 //! All integers are little-endian. The hello carries magic, protocol, slot,
 //! machine count, expected host, rules and initial state checksum. A guest
@@ -212,6 +212,31 @@ impl Peer {
         self.turn_limit
     }
 
+    fn streams(&self) -> Vec<&TcpStream> {
+        match &self.links {
+            Links::Host(guests) => guests.values().collect(),
+            Links::Guest(stream) => vec![stream],
+        }
+    }
+
+    /// Call once everyone has joined. A player may think or pause for as
+    /// long as they like, so only the handshakes have a deadline. Keepalive
+    /// still ends the match when a machine or its network is gone.
+    pub fn allow_pauses(&self) -> io::Result<()> {
+        self.streams()
+            .into_iter()
+            .try_for_each(|stream| stream.set_read_timeout(None))
+    }
+
+    /// Handles to break off a turn that another thread is waiting for.
+    /// Shutting them down ends the match like any lost connection.
+    pub fn handles(&self) -> io::Result<Vec<TcpStream>> {
+        self.streams()
+            .into_iter()
+            .map(TcpStream::try_clone)
+            .collect()
+    }
+
     fn check_session(&self, session: &Session) -> io::Result<()> {
         if state_checksum(session) != self.checkpoint {
             return Err(invalid(
@@ -242,15 +267,8 @@ impl Peer {
                 Ok(ticks)
             }
             Err(error) => {
-                match &self.links {
-                    Links::Host(guests) => {
-                        for stream in guests.values() {
-                            let _ = stream.shutdown(Shutdown::Both);
-                        }
-                    }
-                    Links::Guest(stream) => {
-                        let _ = stream.shutdown(Shutdown::Both);
-                    }
+                for stream in self.streams() {
+                    let _ = stream.shutdown(Shutdown::Both);
                 }
                 Err(error)
             }
@@ -667,6 +685,40 @@ mod tests {
         let handle = thread::spawn(move || Peer::connect(host, Role::Host, &session(1)));
         let follower = Peer::connect(guest, Role::Guest, &session(1)).unwrap();
         (handle.join().unwrap().unwrap(), follower)
+    }
+
+    // Thinking for longer than a handshake may take is not a disconnect.
+    #[test]
+    fn a_paused_player_does_not_end_the_match() {
+        let (mut host, mut guest) = peers();
+        let short = Duration::from_millis(50);
+        for peer in [&mut host, &mut guest] {
+            socket(peer).set_read_timeout(Some(short)).unwrap();
+            peer.allow_pauses().unwrap();
+        }
+        for host_waits in [true, false] {
+            let (waiting, paused) = if host_waits {
+                (&mut host, &mut guest)
+            } else {
+                (&mut guest, &mut host)
+            };
+            let mut games = [session(1), session(1)];
+            if !host_waits {
+                games = [(); 2].map(|()| {
+                    let mut game = session(1);
+                    let mut turns = Host::new(2).unwrap();
+                    game.advance(turns.seal().unwrap()).unwrap();
+                    game
+                });
+            }
+            let [first, second] = &mut games;
+            thread::scope(|scope| {
+                let turn = scope.spawn(|| waiting.advance(first, &[]));
+                thread::sleep(short * 4);
+                let ticks = paused.advance(second, &[]).unwrap();
+                assert_eq!(turn.join().unwrap().unwrap(), ticks);
+            });
+        }
     }
 
     pub(super) fn match_for(count: u8) -> Session {

@@ -2,6 +2,8 @@
 //! Wait for any submitted turn before offering to disconnect.
 use super::{App, Canvas, GOLD, KeyCode, Leave, TEXT, button, frame, label};
 
+const PATIENCE: std::time::Duration = std::time::Duration::from_secs(10);
+
 impl App {
     pub(in crate::display) fn ask_leave(&mut self) {
         if self.exchange.is_some() {
@@ -14,6 +16,8 @@ impl App {
                 _ => return,
             };
             self.dock.leave = next;
+            self.leave_asked =
+                (next == Leave::AfterExchange).then(crate::display::presentation_time);
             if let Some(window) = &self.window {
                 window.set_title(title);
             }
@@ -31,6 +35,21 @@ impl App {
         self.grab = None;
         self.clicks = Default::default();
         self.dock.leave = Leave::Confirm;
+    }
+
+    /// Somebody else may be away from the keyboard. Having asked to leave,
+    /// wait a little for their turn, then close our end. The last confirmed
+    /// turn stays available for export, as after any lost connection.
+    pub(in crate::display) fn abandon_stalled_turn(&mut self, now: std::time::Instant) {
+        if self
+            .leave_asked
+            .is_some_and(|asked| now.saturating_duration_since(asked) >= PATIENCE)
+        {
+            self.leave_asked = None;
+            for link in self.links.drain(..) {
+                let _ = link.shutdown(std::net::Shutdown::Both);
+            }
+        }
     }
 
     pub(in crate::display) fn leave_key(&mut self, key: KeyCode) {

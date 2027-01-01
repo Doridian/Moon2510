@@ -250,6 +250,8 @@ struct App {
     state: Option<Match>,
     exchange: Option<JoinHandle<ExchangeResult>>,
     held: held::Input,
+    links: Vec<std::net::TcpStream>,
+    leave_asked: Option<Instant>,
     exchange_recording: Option<crate::Recording>,
     rescue: Option<rescue::Rescue>,
     next: Instant,
@@ -359,6 +361,8 @@ impl App {
             state: Some(state),
             exchange: None,
             held: held::Input::default(),
+            links: Vec::new(),
+            leave_asked: None,
             exchange_recording: None,
             rescue: None,
             next: presentation_time() + Duration::from_millis(500),
@@ -1543,6 +1547,11 @@ impl App {
                 .take()
                 .expect("the peer belongs to the current match");
             self.exchange_recording = state.recording.clone();
+            self.links = state
+                .peer
+                .as_ref()
+                .and_then(|peer| peer.handles().ok())
+                .unwrap_or_default();
             self.exchange = Some(std::thread::spawn(move || {
                 let result = state.advance(commands).map_err(|e| e.to_string());
                 (state, result)
@@ -1750,6 +1759,8 @@ impl App {
     fn join_exchange(&mut self) -> Result<ExchangeResult> {
         let job = self.exchange.take().ok_or("no pending network turn")?;
         self.exchange_recording = None;
+        self.links.clear();
+        self.leave_asked = None;
         job.join().map_err(|_| "network worker stopped".into())
     }
 
@@ -1811,6 +1822,7 @@ impl App {
 
     fn poll(&mut self, events: &ActiveEventLoop) -> Result<()> {
         self.poll_export();
+        self.abandon_stalled_turn(presentation_time());
         if self.exchange.as_ref().is_some_and(|job| job.is_finished()) {
             self.finish_exchange()?;
         }
