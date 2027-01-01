@@ -324,5 +324,35 @@ fn installed_queue_and_group_panels_draw_in_every_scheme() -> Result<()> {
         }
     }
     assert_eq!(app.state.as_ref().unwrap().game.save(), before);
+
+    // An LC factory builds either vehicles or one courier. Its panel needs
+    // the most room, with both products, repeat and a refund.
+    app.inputs.clear();
+    app.undo.clear();
+    let state = app.state.as_mut().unwrap();
+    state.player = crate::Player(2);
+    let world = state.game.world();
+    let mixed = world
+        .units()
+        .find(|u| {
+            u.player() == state.player && u.is_factory() && world.courier_terms(u.id()).is_some()
+        })
+        .ok_or("missing LC factory")?;
+    app.selected = [mixed.id()].into();
+    app.camera.focus = [f32::from(mixed.pos().x), f32::from(mixed.pos().y)];
+    app.headings = Default::default();
+    app.interface = Some(Arc::new(Interface::load(&data, "LC")?));
+    for (name, key) in [("vehicle", KeyCode::KeyB), ("repeat", KeyCode::KeyV)] {
+        app.key(key)?;
+        let mut c = gpu::board_canvas();
+        app.frame(&mut c, app.state.as_ref().unwrap());
+        let png = gpu::board_png(&app, &c)?;
+        if let Some(dir) = std::env::var_os("MOON_MENU_OUTPUT") {
+            crate::recovery_file::write_new(
+                &std::path::Path::new(&dir).join(format!("LC-mixed-{name}.png")),
+                &png,
+            )?;
+        }
+    }
     Ok(())
 }
