@@ -112,6 +112,10 @@ all have joined there is no read deadline and keepalive finds lost
 machines. [Leaving](src/display/interface/leave.rs) breaks off a turn
 that has not come after ten seconds. Tests cover both over loopback.
 
+An ED4 victory between two carrier landings can now be saved and loaded.
+The [session](src/session.rs) accepts a missed landing only once the
+mission is decided, as it did for the other landing pads.
+
 ### Bug hunt at rules 154
 
 A review of the shared simulation, bots, networking, saves, interface and
@@ -149,8 +153,6 @@ Windows live loopback.
 
 Still open from the same review:
 
-- An ED4 victory between two carrier landings can refuse its own save.
-  Left for the campaign pass.
 - A crash during a profile save leaves `moon2510.profile.part`, which
   blocks later saves until it is deleted.
 - `ucs_campaign_completes` fails before and after this change. The automatic

@@ -1132,7 +1132,8 @@ impl Session {
         }
         let objective = Objective::decode(state, &world)?;
         if world.has_teams() && objective != Objective::None
-            || world.missed_pad_unload() && !objective.finished(&world)
+            || (world.missed_pad_unload() || world.missed_ed4_unload())
+                && !objective.finished(&world)
             || matches!(objective, Objective::TutorialUcs(_)) != world.tutorial_ucs()
             || matches!(objective, Objective::TutorialEd3(_)) != world.tutorial_ed3()
             || objective.is_ed() != world.tutorial_credits()

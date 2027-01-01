@@ -161,6 +161,18 @@ impl World {
         self.finish_ed_setup()
     }
 
+    /// A carrier could have landed and hasn't. The clock runs on to the end
+    /// of the turn after a victory without unloading, so this is only valid
+    /// once the objective is decided. Session::restore checks that.
+    pub(crate) fn missed_ed4_unload(&self) -> bool {
+        self.opening.is_some_and(|s| {
+            self.tick >= TRAVEL
+                && self.tick != s.receipt
+                && (self.ed4_carriers_in_transit() != 0 || self.ed4_in_transit() != 0)
+                && self.unloading_tile(s.sites[0].0, true).is_some()
+        })
+    }
+
     fn validate_manifest(&self, s: Opening, builder: UnitId) -> Result<(), Error> {
         let bad = Error::InvalidSnapshot;
         let pad = s.sites[0].0;
@@ -174,10 +186,6 @@ impl World {
             || s.carriers != 0 && (landed != 0) != (s.receipt != 0)
             || s.carriers == 0 && s.cargo == 0 && s.receipt != 0
             || self.tick == 0 && self.unit(pad).is_none()
-            || self.tick >= TRAVEL
-                && self.tick != s.receipt
-                && (pending != 0 || self.ed4_in_transit() != 0)
-                && self.unloading_tile(pad, true).is_some()
         {
             return Err(bad);
         }

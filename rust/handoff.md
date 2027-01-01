@@ -65,11 +65,10 @@ Equal-tick disagreements must stop the match.
   Compare setup and waiting-room transitions, command buttons, mixed
   production queues and refunds, save and replay browsing, display options
   and final standings. Keep hidden information private during replay review.
-- [ ] **Mixed queues.** Look at couriers beside vehicles and right-click
-  refunds in the installed panel. A single queued vehicle and a selected
-  group are drawn with all three schemes by
-  [an installed test](src/display/interface/tests.rs). Set
-  `MOON_MENU_OUTPUT` to a directory to save its pictures.
+- [ ] **Panel against C++.** [An installed test](src/display/interface/tests.rs)
+  draws a queued vehicle and a group with all three schemes, and an LC
+  factory that also offers couriers. Set `MOON_MENU_OUTPUT` to a directory
+  to save its pictures, then compare them with the C++ client.
 - [ ] **Renderer and audio.** Compare the same map, camera and selection in
   both clients. Start on Aegean Sea with four players, seed 12 and yaw 330.
   Inspect camera movement, lighting, water, effects, clipping, fog and

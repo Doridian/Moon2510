@@ -324,7 +324,35 @@ fn cargo_requires_one_launch_and_one_matching_credit() {
     assert!(restore(&w).is_err());
     w.credits[1] -= 2;
     w.opening.as_mut().unwrap().receipt = 0;
-    assert!(restore(&w).is_err());
+    assert!(restore(&w).unwrap().missed_ed4_unload());
+}
+
+// Only a decided mission can have missed a landing. While it is still being
+// played, such a save has been tampered with.
+#[test]
+fn an_undecided_mission_cannot_have_missed_its_cargo() {
+    let mut game = opening().with_ed4_cargo(1).unwrap();
+    while game.world().tick() <= TRAVEL {
+        let mut turns =
+            crate::turns::Host::resume(game.next_turn(), game.next_sequences()).unwrap();
+        game.advance(turns.seal().unwrap()).unwrap();
+    }
+    assert!(!game.objective().finished(game.world()));
+    let save = game.save();
+    let snapshot = game.world().snapshot();
+    let with = |w: &World| {
+        let mut bytes = save[..save.len() - 8 - snapshot.len()].to_vec();
+        bytes.extend(w.snapshot());
+        bytes.extend(crate::session::checksum(&bytes).to_le_bytes());
+        Session::restore(w.land().clone(), &bytes)
+    };
+    let mut w = game.world().clone();
+    assert!(with(&w).is_ok());
+    w.credits[1] -= 1;
+    w.opening.as_mut().unwrap().receipt = 0;
+    let error = with(&w).err().unwrap().to_string();
+    assert!(World::restore(w.land().clone(), &w.snapshot()).is_ok());
+    assert!(!error.is_empty());
 }
 
 #[test]
@@ -443,6 +471,30 @@ fn manifest_waits_between_unloads_and_tracks_destroyed_carriers() {
     w.units.remove(&second);
     w.refresh_vision();
     assert_eq!(restore(&w).unwrap().ed4_carrier_id(0), Some(second));
+}
+
+// The turn goes on for a few ticks after the winning one, without carriers
+// landing. That used to make the final save, and the victory, unreadable.
+#[test]
+fn a_victory_between_two_landings_can_be_restored() {
+    let g = setup(true).with_ed4_manifest(402, 2).unwrap();
+    let mut w = g.world().clone();
+    for _ in 0..TRAVEL {
+        w.step().unwrap();
+    }
+    let door = w.unit_at(Pos { x: 2, y: 1 }).unwrap().id();
+    w.units.remove(&door);
+    w.step().unwrap();
+    let first = w.ed4_carrier_id(1).unwrap();
+    w.units.remove(&first);
+    w.refresh_vision();
+    assert!(!w.missed_ed4_unload());
+    w.advance_clock().unwrap();
+    assert_eq!(w.ed4_carriers_in_transit(), 1);
+    assert!(w.missed_ed4_unload());
+    let restored = World::restore(w.land().clone(), &w.snapshot()).unwrap();
+    assert!(restored.missed_ed4_unload());
+    assert_eq!(restored.snapshot(), w.snapshot());
 }
 
 #[test]
