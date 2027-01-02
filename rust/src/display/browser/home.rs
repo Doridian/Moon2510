@@ -41,7 +41,7 @@ enum Screen {
     Settings(usize),
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct Preferences {
     builders: bool,
     style: usize,
@@ -60,6 +60,29 @@ struct Preferences {
 }
 
 const STYLES: [&str; 4] = ["Automatic", "EDsolid", "UCSsolid", "LC"];
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            // Most installed maps place one unarmed builder a side. Without
+            // construction they are a draw before the first tick.
+            builders: true,
+            style: 0,
+            yaw: 0,
+            sound: false,
+            overhead: false,
+            symbols: false,
+            hide_map: false,
+            hide_panel: false,
+            hide_compass: false,
+            order_display: Default::default(),
+            health_bars: Default::default(),
+            no_tips: false,
+            system_cursor: false,
+            edge_scroll: false,
+        }
+    }
+}
+
 impl Preferences {
     fn scheme(&self) -> &'static str {
         STYLES[self.style.max(1)]

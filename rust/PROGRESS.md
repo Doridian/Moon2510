@@ -110,6 +110,21 @@ a window now have no limit without [--turns](src/options.rs). Runs without
 a window keep their defaults, so scripts and tests still end. A host in a
 window advertises no limit to its guests.
 
+### Builder games by default at rules 155
+
+New profiles start skirmishes with builders. Most installed maps place a
+single unarmed builder for each side, so the former default, placements,
+was a draw at tick 0 on all but three of them. With builders two bots can
+start on all 31 maps tried, and 26 matches ended with a winner by tick
+57,000. Existing profiles keep their choice. B still switches in setup.
+
+Five maps stall with two bots: Grimaldi, x_amsterdam, x_münchen, x_newyork
+and x_sofia. Both sides run out of ore nearby and sell what they would
+need to mine elsewhere. Keeping the refinery, moving the mine and selling
+the factory for it was tried in four variants and ended no more matches.
+A better plan has to reserve the price of a mine before the last vehicles.
+A human opponent is not affected.
+
 ### Bots that ran out of money at rules 155
 
 Full bot matches showed that two Basin sides could trade their last tanks,

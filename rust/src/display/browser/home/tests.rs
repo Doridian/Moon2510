@@ -112,7 +112,11 @@ fn installed_main_menu_sixteen_builders_keep_their_preview_on_return() -> Result
     use KeyCode::*;
     let dir = std::env::var("MOON_WD")?;
     let mut home = super::Home::new(dir.clone())?;
-    home.prefs = Preferences::default();
+    assert!(Preferences::default().builders);
+    home.prefs = Preferences {
+        builders: false,
+        ..Preferences::default()
+    };
     for key in [KeyO, Enter, Escape, KeyS, Enter, KeyM, KeyCode::Home] {
         assert!(press(&mut home, key).is_none());
     }

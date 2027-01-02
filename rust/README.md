@@ -94,8 +94,8 @@ click chooses the map. Escape leaves the setup unchanged. In a local
 match opened through the game menu, press Escape and confirm to return
 to setup. Press Escape again to return to the main menu.
 
-For a fresh installed skirmish, **B** cycles placements, builders and
-stock rules. Check the map after switching. Browsing can move to an
+New profiles start with builders, which every public map supports. For a
+fresh installed skirmish, **B** cycles placements, builders and stock rules. Check the map after switching. Browsing can move to an
 eligible map and reports skipped rules. A pinned mission stays pinned.
 Reset custom factory choices first. **P** shows the local roster with
 starts, factions, teams and factory choices. Select a seat or press **W**

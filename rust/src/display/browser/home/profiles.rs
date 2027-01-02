@@ -286,7 +286,13 @@ mod tests {
             profiles.entries(),
             &[
                 ("A".to_owned(), first.clone()),
-                ("B".to_owned(), Preferences::default())
+                (
+                    "B".to_owned(),
+                    Preferences {
+                        builders: false,
+                        ..Preferences::default()
+                    }
+                )
             ]
         );
         assert_eq!(fs::read(&path)?, original);
@@ -365,6 +371,7 @@ mod tests {
                     hide_compass: hud & 2 != 0,
                     order_display: orders[usize::from((hud >> 2) & 3)],
                     health_bars: bars[usize::from(hud >> 4)],
+                    builders: false,
                     ..Default::default()
                 };
                 let entries = vec![("P".into(), prefs)];
