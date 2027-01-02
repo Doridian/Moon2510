@@ -69,7 +69,7 @@ const NO_LAND_ROUTE: &str = "No land route. Try changing player count or teams."
 const LABELS: [&str; 6] = ["Map", "Players", "Teams", "Fog of war", "Control", "Seed"];
 const FIND_MAP: [f32; 4] = [472., 552., 218., 36.];
 const RULES_BUTTON: [f32; 4] = [50., 56., 166., 33.];
-const FUNDS_BUTTON: [f32; 4] = [476., 56., 206., 33.];
+const FUNDS_BUTTON: [f32; 4] = [224., 56., 207., 33.];
 const SEATS_BUTTON: [f32; 4] = [53., 411., 174., 48.];
 const START: [f32; 4] = [742., 637., 418., 64.];
 const NETWORK: [f32; 4] = [280., 637., 410., 64.];
@@ -1044,17 +1044,14 @@ impl Picker for Setup {
                 c.rect(x + 40., y + 54., 398., 39., INK);
             }
             interface::button(c, rect, [f32::NAN; 2], &format!("B  {rules}"), false);
-            interface::label(
-                c,
-                [x + 224., y + 56., 207., 33.],
-                "Up/Down   < > Change",
-                PAPER,
-            );
-        }
-        if let Some(credits) = self.funds() {
             let [l, t, w, h] = FUNDS_BUTTON;
-            let text = format!("C  {credits} CREDITS");
-            interface::button(c, [x + l, y + t, w, h], [f32::NAN; 2], &text, false);
+            let rect = [x + l, y + t, w, h];
+            if let Some(credits) = self.funds() {
+                let text = format!("C  {credits} CREDITS");
+                interface::button(c, rect, [f32::NAN; 2], &text, false);
+            } else {
+                interface::label(c, rect, "Up/Down   < > Change", PAPER);
+            }
         }
         self.draw_design(c, x, y);
         let can_cycle = self.catalog.can_cycle(self.opts.players.unwrap_or(2));

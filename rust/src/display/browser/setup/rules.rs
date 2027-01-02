@@ -352,6 +352,13 @@ mod tests {
     fn installed_starting_credits_cycle_and_reach_the_match() -> Result<()> {
         let dir = std::env::var("MOON_WD")?;
         let mut menu = setup(&["--browse", &dir, "--builders"])?;
+        // The factory panel beside the heading once covered this button.
+        let c = crate::display::Canvas::new(1200, 740);
+        for at in [[230., 60.], [327., 72.], [425., 85.]] {
+            assert_eq!(menu.click(&c, at), Some(Action::Funds));
+        }
+        let [left, _, width, _] = super::super::FUNDS_BUTTON;
+        assert!(left + width <= menu.design_button()[0]);
         let mut seen = Vec::new();
         for _ in 0..moon2510::world::BUILDER_FUNDS.len() {
             assert_eq!(menu.key(KeyCode::KeyC), Some(Action::Funds));
