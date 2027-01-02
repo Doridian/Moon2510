@@ -10,6 +10,13 @@ identical C++ tick counts and loading C++ saves are outside that target.
 Keep [C++ bug reports in #266](https://github.com/Doridian/Moon2510/issues/266).
 A difference alone does not establish a defect in either client.
 
+## Haze over unseen ground at rules 155
+
+On installed maps Rust fades into a pale haze as C++ does. Its shape comes
+from the four-tile sight cells the player has seen, never from the terrain
+or units behind it. The colour follows the hour. Built-in maps and tunnels
+keep the dark edge.
+
 ## Bots selling spent buildings at rules 155
 
 A Rust builder bot that can neither fight nor earn sells buildings it no

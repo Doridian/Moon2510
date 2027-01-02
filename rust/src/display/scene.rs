@@ -1148,6 +1148,8 @@ impl View {
             super::light::Light::phase(w.day_phase())
         };
         c.placements.light = light;
+        let haze = (terrain.is_some() && self.layer == Layer::Surface && w.fog_enabled())
+            .then(|| fog::haze(light.ground));
         let mut relief = relief::Relief::new(w, player, light);
         let [first_x, first_y, last_x, last_y] = self.bounds(c, w);
         // Paint each tile and its shoreline together from far to near.
@@ -1166,11 +1168,15 @@ impl View {
             let at = Pos { x, y };
             let visibility = Visibility::on(w, player, self.layer, at);
             if visibility == Visibility::Unseen {
-                c.rect(left, top, s, s, UNSEEN);
+                c.rect(left, top, s, s, haze.unwrap_or(UNSEEN));
                 continue;
             }
             let start = c.vertices.len();
             let fog_edge = |c: &mut Canvas| {
+                if let Some(haze) = haze {
+                    fog::drift(c, w, player, self.layer, at, ([left, top], s), haze);
+                    return;
+                }
                 if visibility == Visibility::Explored {
                     fog::remembered(c, [left, top], s);
                 }
@@ -1194,6 +1200,11 @@ impl View {
             };
             let b = w.land().border();
             let border = x < b || y < b || x >= w.land().width() - b || y >= w.land().height() - b;
+            if let Some(haze) = haze.filter(|_| border) {
+                // The edge of the map looks like more unknown ground.
+                c.rect(left, top, s, s, haze);
+                continue;
+            }
             if border {
                 art::border(c, [left, top], s);
             } else if let Some(deck) = w.land().bridge(x, y) {
@@ -2050,7 +2061,13 @@ impl super::App {
             .filter(|&id| !c.no_hud && world.unit(id).is_some_and(|u| u.player() == player));
         let team = art::team(state.player);
         let view = self.board_view(c, world);
-        c.rect(0., 0., c.w, c.h, INK);
+        let beyond =
+            if self.terrain.is_some() && view.layer == Layer::Surface && world.fog_enabled() {
+                fog::haze(super::light::Light::phase(world.day_phase()).ground)
+            } else {
+                INK
+            };
+        c.rect(0., 0., c.w, c.h, beyond);
         let ground_start = c.vertices.len();
         view.terrain(c, world, player, self.terrain.as_deref());
         view.project_ground(c, ground_start);

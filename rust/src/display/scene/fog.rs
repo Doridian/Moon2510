@@ -118,6 +118,100 @@ pub(super) fn edge(
     }
 }
 
+// How far the haze over unseen ground reaches into known ground, in tiles.
+// Less than a sight cell, so only the cells around a tile matter to it.
+const REACH: f32 = 3.5;
+const RIM: f32 = 2.;
+
+/// The pale haze of installed maps, as bright as the ground at this hour.
+pub(super) fn haze(ground: [f32; 3]) -> u32 {
+    [0x8c, 0x8f, 0x90]
+        .into_iter()
+        .zip(ground)
+        .fold(0, |rgb, (part, light)| {
+            rgb << 8 | (part as f32 * light.clamp(0., 1.)).round() as u32
+        })
+}
+
+/// Let the haze thin out over several tiles. Each corner's strength depends
+/// on its own distance to unseen and remembered cells alone, so neighbouring
+/// tiles agree on it. Like `edge` this only asks what the player has seen.
+pub(super) fn drift(
+    c: &mut Canvas,
+    w: &World,
+    player: Player,
+    layer: Layer,
+    at: Pos,
+    ([x, y], size): ([f32; 2], f32),
+    color: u32,
+) {
+    let here = Visibility::on(w, player, layer, at);
+    if !w.fog_enabled() || here == Visibility::Unseen {
+        return;
+    }
+    let land = w.land();
+    let border = land.border();
+    let cell = World::VISION_CELL_TILES;
+    // The playable part of a cell, or nothing beyond the map.
+    let span = |n: u16, step: i16, size: u16| {
+        let first = (n / cell).checked_add_signed(step)? * cell;
+        let (low, high) = (first.max(border), (first + cell).min(size - border));
+        (low < high).then_some((low, high))
+    };
+    let mut veils = Vec::new();
+    for dy in -1..=1 {
+        for dx in -1..=1 {
+            let (Some(h), Some(v)) = (span(at.x, dx, land.width()), span(at.y, dy, land.height()))
+            else {
+                continue;
+            };
+            let strength = match Visibility::on(w, player, layer, Pos { x: h.0, y: v.0 }) {
+                Visibility::Unseen => 1.,
+                Visibility::Explored => MEMORY,
+                Visibility::Visible => continue,
+            };
+            veils.push((h, v, strength));
+        }
+    }
+    let gap = |p: u16, (low, high): (u16, u16)| {
+        f32::from(low.saturating_sub(p).max(p.saturating_sub(high)))
+    };
+    let thin = |distance: f32, reach: f32| {
+        let near = (1. - distance / reach).clamp(0., 1.);
+        near * near * (3. - 2. * near)
+    };
+    let alpha = |px: u16, py: u16| {
+        // Beyond the playable map there is nothing to see either.
+        let rim = [px - border, land.width() - border - px]
+            .into_iter()
+            .chain([py - border, land.height() - border - py])
+            .min()
+            .unwrap_or(0);
+        veils
+            .iter()
+            .map(|&(h, v, strength)| strength * thin(gap(px, h).hypot(gap(py, v)), REACH))
+            .fold(thin(f32::from(rim), RIM), f32::max)
+    };
+    let fade = [(0, 0), (1, 0), (1, 1), (0, 1)].map(|(dx, dy)| alpha(at.x + dx, at.y + dy));
+    if fade == [0.; 4] {
+        return;
+    }
+    let corners = [[x, y], [x + size, y], [x + size, y + size], [x, y + size]];
+    // Split along the smoother diagonal to keep round corners round.
+    let order = if (fade[0] - fade[2]).abs() <= (fade[1] - fade[3]).abs() {
+        [0, 1, 2, 0, 2, 3]
+    } else {
+        [1, 2, 3, 1, 3, 0]
+    };
+    let start = c.vertices.len();
+    for [a, b, d] in order.as_chunks::<3>().0 {
+        c.tri(corners[*a], corners[*b], corners[*d], color);
+    }
+    for (v, i) in c.vertices[start..].iter_mut().zip(order) {
+        v.color[3] = fade[i];
+    }
+}
+
 fn corner(c: &mut Canvas, at @ [x, y]: [f32; 2], [w, h]: [f32; 2], alpha: f32) {
     let mut last = [x + w, y];
     // Unit circle at 22.5 degree intervals.
@@ -146,6 +240,80 @@ mod tests {
 
     fn pos(x: u16, y: u16) -> Pos {
         Pos { x, y }
+    }
+
+    // Corner strengths by map position, from every tile that touches them.
+    fn strengths(w: &World, tiles: impl Iterator<Item = Pos>) -> Vec<((u16, u16), f32)> {
+        let mut all = Vec::new();
+        for at in tiles {
+            let mut c = Canvas::new(1200, 740);
+            drift(
+                &mut c,
+                w,
+                VIEWER,
+                Layer::Surface,
+                at,
+                ([100., 100.], 40.),
+                0,
+            );
+            for v in &c.vertices {
+                let x = ((v.pos[0] + 1.) * c.w * 0.5 - 100.) / 40.;
+                let y = ((1. - v.pos[1]) * c.h * 0.5 - 100.) / 40.;
+                let corner = (at.x + x.round() as u16, at.y + y.round() as u16);
+                all.push((corner, v.color[3]));
+            }
+        }
+        all
+    }
+
+    #[test]
+    fn haze_thins_out_evenly_and_has_no_seams() {
+        let mut w = World::new(Land::flat(64, 64).unwrap(), 12);
+        w.spawn(VIEWER, pos(28, 28)).unwrap();
+        w.spawn(Player(1), pos(60, 60)).unwrap();
+        w.enable_fog().unwrap();
+        let tiles = || (8..52).flat_map(|y| (8..52).map(move |x| pos(x, y)));
+        let all = strengths(&w, tiles().filter(|&p| w.visible(VIEWER, p)));
+        let mut seen = std::collections::BTreeMap::new();
+        for &(at, alpha) in &all {
+            assert!((0. ..=1.).contains(&alpha));
+            let first = *seen.entry(at).or_insert(alpha);
+            assert!((first - alpha).abs() < 0.0001, "seam at {at:?}");
+        }
+        // Full strength where the unknown starts, then clear within a cell.
+        let edge = (28..64).find(|&x| !w.visible(VIEWER, pos(x, 29))).unwrap();
+        assert_eq!(seen[&(edge, 29)], 1.);
+        let north = (0..28)
+            .rev()
+            .find(|&y| !w.visible(VIEWER, pos(29, y)))
+            .unwrap()
+            + 1;
+        let column: Vec<_> = (0..5)
+            .map(|n| seen.get(&(30, north + n)).copied())
+            .collect();
+        assert_eq!(column[0], Some(1.));
+        assert!(
+            column
+                .windows(2)
+                .all(|p| p[0].unwrap_or(0.) >= p[1].unwrap_or(0.))
+        );
+        // The ground around the unit itself stays clear, and nothing is drawn
+        // where the player has never been.
+        assert!(strengths(&w, [pos(28, 28)].into_iter()).is_empty());
+        assert!(strengths(&w, tiles().filter(|&p| !w.explored(VIEWER, p))).is_empty());
+    }
+
+    #[test]
+    fn haze_follows_the_light_of_the_hour() {
+        assert_eq!(haze([1.; 3]), 0x8c8f90);
+        let night = haze([0.43, 0.57, 0.83]);
+        assert!(
+            night
+                .to_be_bytes()
+                .iter()
+                .zip(0x8c8f90_u32.to_be_bytes())
+                .all(|(a, b)| *a <= b)
+        );
     }
 
     fn draw(w: &World, layer: Layer, at: Pos) -> Canvas {

@@ -88,7 +88,7 @@ pub(super) fn draw(
 mod tests {
     use super::*;
     use crate::display::{
-        scene::{Camera, UNSEEN},
+        scene::{Camera, UNSEEN, fog},
         terrain::Terrain,
     };
 
@@ -118,7 +118,13 @@ mod tests {
                 let mut c = Canvas::new(1200, 740);
                 view.terrain(&mut c, &w, player, atlas);
                 let mut expected = Canvas::new(1200, 740);
-                let deck = if player == p { 0x49535c } else { UNSEEN };
+                let deck = if player == p {
+                    0x49535c
+                } else if atlas.is_some() {
+                    fog::haze(c.placements.light.ground)
+                } else {
+                    UNSEEN
+                };
                 expected.rect(origin[0], origin[1], view.size, view.size, deck);
                 let mut color = expected.vertices[0].color;
                 if player == p {

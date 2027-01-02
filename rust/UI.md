@@ -54,8 +54,13 @@ the ED panel. The C++ frames are from `port_replay.py --fast --pictures`
 at ticks 6200 and 6600. On a Mac that needs a visible window in front.
 The camera distance was not matched, so sizes were not compared.
 
-- [ ] **Unseen ground.** C++ fades it into a light grey haze. Rust
-  stops at a dark blue edge that follows the sight cells.
+- [x] **Unseen ground.** Installed maps fade over three tiles into a
+  [pale haze](src/display/scene/fog.rs) that follows the daylight, also
+  at the edge of the map. Built-in maps keep the sharp dark edge.
+  Night has a test for the colour and still needs a look.
+- [ ] **Minimap under fog.** C++ paints explored ground bright green and
+  the view as a lighter area. In Rust the explored patch is dull and the
+  camera outline covers most of it on a large map.
 - [ ] **Starting view.** C++ looked down steeply, by the camera the
   harness set. Compare each client's own default before changing it.
 - [ ] **Panel tabs.** C++ has Selection, Structures, Platoons and Units
@@ -63,7 +68,8 @@ The camera distance was not matched, so sizes were not compared.
 - [ ] **Time of day.** C++ shows a clock such as 09:30 AM in the corner.
   Rust only says DAY.
 - [ ] **Opening credits.** C++ had 10,000 in this scene and Rust 20,000.
-  Find out whether that is the map, the setup or a difference in rules.
+  C++ takes it from the script of the chosen game type. Rust has one
+  fixed amount, so setup needs a choice of it.
 
 ## 3. Follow through in related screens
 
