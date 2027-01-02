@@ -47,6 +47,24 @@ checks. Matching every screen, interaction and layout is still in progress.
   direct Rust opening. The Aegean Sea path tests leaving and keeping the
   previous setup for a rematch.
 
+## Seen beside C++
+
+The opening of Duel as ED in both clients, with fog, a 1280x768 window and
+the ED panel. The C++ frames are from `port_replay.py --fast --pictures`
+at ticks 6200 and 6600. On a Mac that needs a visible window in front.
+The camera distance was not matched, so sizes were not compared.
+
+- [ ] **Unseen ground.** C++ fades it into a light grey haze. Rust
+  stops at a dark blue edge that follows the sight cells.
+- [ ] **Starting view.** C++ looked down steeply, by the camera the
+  harness set. Compare each client's own default before changing it.
+- [ ] **Panel tabs.** C++ has Selection, Structures, Platoons and Units
+  on the panel. Rust keeps its lists in the match menu.
+- [ ] **Time of day.** C++ shows a clock such as 09:30 AM in the corner.
+  Rust only says DAY.
+- [ ] **Opening credits.** C++ had 10,000 in this scene and Rust 20,000.
+  Find out whether that is the map, the setup or a difference in rules.
+
 ## 3. Follow through in related screens
 
 - [ ] **Multiplayer.** The [C++ port](../port/net/pages.cpp) has copyable
