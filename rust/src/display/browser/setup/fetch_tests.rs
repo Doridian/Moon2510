@@ -174,6 +174,7 @@ fn tick_zero_saves_require_matching_saved_settings_even_for_identical_openings()
         fog: false,
         design: None,
         factory_slots: 0,
+        funds: 0,
         terrain: saved.terrain,
         checksum: u64::from_le_bytes(*save.last_chunk::<8>().unwrap()),
     };

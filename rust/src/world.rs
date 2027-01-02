@@ -937,6 +937,8 @@ pub struct World {
     kit: Option<ConquestKit>,
     landing: Option<Plan>,
     tower: Option<Plan>,
+    // Index into BUILDER_FUNDS. Zero in every other scenario.
+    funds: u8,
     shipment: Option<relay::Shipment>,
     constructor_id: Option<UnitId>,
     recipe: Option<Recipe>,
@@ -968,6 +970,10 @@ pub struct World {
     scout_wave: Option<scout::ScoutWave>,
     gates: BTreeSet<Pos>,
 }
+
+/// What each side can start an installed builder match with. The amounts
+/// are those of the installed game types. The first is the default.
+pub const BUILDER_FUNDS: [u32; 6] = [20_000, 5_000, 10_000, 30_000, 50_000, 100_000];
 
 impl World {
     pub fn new(land: Land, seed: u64) -> Self {
@@ -1016,6 +1022,7 @@ impl World {
             kit: None,
             landing: None,
             tower: None,
+            funds: 0,
             shipment: None,
             constructor_id: None,
             recipe: None,
@@ -1165,7 +1172,7 @@ impl World {
         let base = match (self.scenario, slot) {
             (Scenario::Skirmish, _) if self.placed_products.is_some() => placed::STARTING_FUNDS,
             (Scenario::Builders, _) => 1_500,
-            (Scenario::InstalledBuilders, _) => 20_000,
+            (Scenario::InstalledBuilders, _) => BUILDER_FUNDS[usize::from(self.funds)],
             (Scenario::UcsDefense, 0) => {
                 if self.tick >= 40_000 {
                     200_000

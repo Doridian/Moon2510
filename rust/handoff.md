@@ -23,8 +23,8 @@ Hold the next player-facing demo until the UI is ready.
   Preserve strict Clippy and keep validation at file and network boundaries.
 - Use C++ as a behavioral reference. Intentional departures are welcome.
   Rust peers play each other. C++ save and wire compatibility are out of scope.
-- Current versions are rules **155**, world snapshot **155**, save **3**
-  and TCP **11**. Review the affected versions when changing a contract.
+- Current versions are rules **156**, world snapshot **156**, save **3**
+  and TCP **12**. Review the affected versions when changing a contract.
   Local profiles read versions 1–4 and write v4. Older clients cannot read v4.
 
 ## Remaining work in priority order

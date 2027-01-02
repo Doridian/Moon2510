@@ -7,7 +7,7 @@ use crate::world::{Command, Player, Pos, UnitId, World};
 use std::io::{self, ErrorKind};
 
 pub const TICKS_PER_TURN: usize = 5;
-pub const RULES: u32 = 155;
+pub const RULES: u32 = 156;
 const SAVE: &[u8; 4] = b"M25S";
 const SAVE_VERSION: u16 = 3;
 
@@ -271,6 +271,18 @@ impl Session {
         ids: [u32; 2],
     ) -> io::Result<Self> {
         self.with_builder_design_slots(params, ids, 0)
+    }
+
+    /// Start every side of an installed builder match with this balance, one
+    /// of world::BUILDER_FUNDS.
+    pub fn with_builder_funds(mut self, credits: u32) -> io::Result<Self> {
+        if self.objective != Objective::None {
+            return Err(invalid("expected a builder skirmish"));
+        }
+        self.world
+            .set_builder_funds(credits)
+            .map_err(|_| invalid("starting credits need a new installed builder skirmish"))?;
+        Ok(self)
     }
 
     /// Assign an opening ED vehicle to the indicated player slots. A zero

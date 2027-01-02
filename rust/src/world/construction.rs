@@ -300,6 +300,28 @@ impl World {
         Ok(())
     }
 
+    /// Change the opening balance of a match that has not started.
+    pub(crate) fn set_builder_funds(&mut self, credits: u32) -> Result<(), Error> {
+        let index = BUILDER_FUNDS.iter().position(|&n| n == credits);
+        let (Some(index), 0, Scenario::InstalledBuilders) = (index, self.tick, self.scenario)
+        else {
+            return Err(Error::InvalidProfile);
+        };
+        let before = self.starting_credits(0);
+        let count = self.participants.count_ones() as usize;
+        if self.credits[..count].iter().any(|&n| n != before) {
+            return Err(Error::InvalidProfile);
+        }
+        self.funds = index as u8;
+        self.credits[..count].fill(credits);
+        Ok(())
+    }
+
+    /// The opening balance of an installed builder match.
+    pub fn builder_funds(&self) -> Option<u32> {
+        (self.scenario == Scenario::InstalledBuilders).then(|| self.starting_credits(0))
+    }
+
     pub(crate) fn set_installed_builders(&mut self, recipe: Recipe) -> Result<(), Error> {
         self.start_builders(recipe, Scenario::InstalledBuilders)
     }

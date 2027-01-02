@@ -114,6 +114,8 @@ pub(super) const HELP: &str = "Moon2510 | Rust skirmish
   --factory-slots 0,2           Apply --factory-design to these installed builder
                                 slots (0 to 15, including bots). Other slots start
                                 with the default vehicle. Omit for a shared design.
+  --credits N                   Starting credits with --builders on an installed map:
+                                5000, 10000, 20000 (default), 30000, 50000 or 100000
   --tutorial WDFILES                    ED construction, scouting and combat
   --tutorial-ed1 WDFILES                ED bridge, tunnels and airlift lesson
   --tutorial-ed2 WDFILES                ED recycle and capture lesson
@@ -344,6 +346,7 @@ pub(super) struct Options {
     pub(super) pad_carriers: u8,
     pub(super) factory_design: Option<[String; 2]>,
     pub(super) factory_slots: u16,
+    pub(super) credits: Option<u32>,
     pub(super) builders: bool,
     pub(super) auto: bool,
     pub(super) detour: bool,
@@ -436,6 +439,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         pad_carriers: 0,
         factory_design: None,
         factory_slots: 0,
+        credits: None,
         builders: false,
         auto: false,
         detour: false,
@@ -467,6 +471,13 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             "--builders" if !opts.builders => opts.builders = true,
             "--factory-design" if opts.factory_design.is_none() => {
                 opts.factory_design = Some([value()?, value()?]);
+            }
+            "--credits" if opts.credits.is_none() => {
+                let credits = value()?.parse()?;
+                if !moon2510::world::BUILDER_FUNDS.contains(&credits) {
+                    return Err("--credits takes 5000, 10000, 20000, 30000, 50000 or 100000".into());
+                }
+                opts.credits = Some(credits);
             }
             "--factory-slots" if opts.factory_slots == 0 => {
                 opts.factory_slots = factory_slots(&value()?)?;
@@ -865,6 +876,7 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
             || opts.fog
             || opts.factory_design.is_some()
             || opts.factory_slots != 0
+            || opts.credits.is_some()
             || !opts.bots.is_empty()
             || opts.detour
         {
@@ -953,6 +965,11 @@ pub(super) fn parse(first: String, mut args: impl Iterator<Item = String>) -> Re
         if players < 16 && opts.factory_slots >> players != 0 {
             return Err("--factory-slots includes a slot outside the player roster".into());
         }
+    }
+    if opts.credits.is_some() && !fresh_builders {
+        return Err(
+            "--credits requires a new --builders match with --mission or skirmish --browse".into(),
+        );
     }
     if opts.factory_design.is_some() && !fresh_campaign && !fresh_builders {
         return Err("--factory-design requires a fresh campaign mission or a new --builders match with --mission or skirmish --browse".into());

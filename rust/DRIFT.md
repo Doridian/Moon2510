@@ -2,7 +2,7 @@
 
 Reviewed 31 December 2026 against [C++ main at 22fd7c3b](https://github.com/Doridian/Moon2510/tree/22fd7c3b)
 and [Rust on rust-port](https://github.com/Doridian/Moon2510/tree/rust-port/rust),
-simulation rules 155. The Rust branch includes this revision via merge `6407f9e3`.
+simulation rules 156. The Rust branch includes this revision via merge `6407f9e3`.
 
 The target is deterministic play among Rust machines across operating
 systems. C++ is a reference for behavior. Cross-client connections,

@@ -63,6 +63,9 @@ pub(super) fn inspect(addr: &str) -> Result<()> {
     } else {
         writeln!(out, "Turns    {}", info.turns)?;
     }
+    if info.funds != 0 {
+        writeln!(out, "Credits  {}", info.funds)?;
+    }
     writeln!(out, "Fog      {}", if info.fog { "on" } else { "off" })?;
     if let Some([hull, gun]) = info.design {
         writeln!(out, "Factory  {hull:08x} + {gun:08x}")?;
@@ -201,6 +204,7 @@ pub(super) fn apply(opts: &mut Options, settings: &HostSettings) -> Result<()> {
         _ => return Err("Unexpected factory design from host.".into()),
     };
     opts.factory_slots = settings.factory_slots;
+    opts.credits = (settings.funds != 0).then_some(settings.funds);
 
     Ok(())
 }

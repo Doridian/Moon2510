@@ -443,7 +443,9 @@ builder still have unlimited ammunition.
 
 For a construction game with 2 to 16 players, add `--builders` to
 `--browse` or `--mission`. Each player starts with a builder and 20,000
-credits. The browser skips maps where it cannot place the selected
+credits. In setup **C** cycles through 5,000 to 100,000 credits, the amounts
+of the installed game types. `--credits N` sets one of them directly. All
+players get the same, and guests take it from the host's settings. The browser skips maps where it cannot place the selected
 number of builders on connected dry ground near ore. Start markers
 are preferences. Mare Nectaris has five markers but fits 16 builders.
 Check the preview to see where you will begin.
@@ -692,7 +694,7 @@ fewer steps, then a fixed direction order. The vehicle can change
 course as traffic moves. It plans around known units and checks
 actual occupancy before each step.
 
-Use rules 155 and TCP protocol 11 on every peer. Finish older saves
+Use rules 156 and TCP protocol 12 on every peer. Finish older saves
 and view older recordings with the matching build.
 
 After shooting at a target, installed weapons check again every 11 ticks

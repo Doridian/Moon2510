@@ -231,3 +231,32 @@ fn placed_towers_without_a_lane_do_not_keep_a_match_alive() {
     assert!(w.finished());
     assert_eq!(w.winner(), None);
 }
+
+#[test]
+fn every_opening_balance_survives_a_save_and_cannot_change_later() {
+    for credits in BUILDER_FUNDS {
+        let mut w = World::new(Land::flat(32, 32).unwrap(), 12);
+        for (slot, x) in [(0, 6), (1, 26)] {
+            w.spawn(Player(slot), Pos { x, y: 6 }).unwrap();
+        }
+        assert!(w.set_builder_funds(credits).is_err());
+        w.set_installed_builders(tests::builder_recipe()).unwrap();
+        assert_eq!(w.builder_funds(), Some(20_000));
+        assert!(w.set_builder_funds(credits + 1).is_err());
+        w.set_builder_funds(credits).unwrap();
+        for _ in 0..3 {
+            assert_eq!(w.builder_funds(), Some(credits));
+            assert_eq!([0, 1].map(|p| w.credits(Player(p))), [credits; 2]);
+            let saved = w.snapshot();
+            let restored = World::restore(w.land().clone(), &saved).unwrap();
+            assert_eq!(restored.snapshot(), saved);
+            assert_eq!(restored.builder_funds(), Some(credits));
+            w = restored;
+            w.step().unwrap();
+        }
+        assert!(w.set_builder_funds(5_000).is_err());
+        // Nobody can hold money that was never there at the start.
+        w.credits[0] += 1;
+        assert!(World::restore(w.land().clone(), &w.snapshot()).is_err());
+    }
+}

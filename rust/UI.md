@@ -66,9 +66,9 @@ The camera distance was not matched, so sizes were not compared.
   on the panel. Rust keeps its lists in the match menu.
 - [x] **Time of day.** The corner has the same half-hour clock as C++,
   in the panel's text colour instead of green. There is none in tunnels.
-- [ ] **Opening credits.** C++ had 10,000 in this scene and Rust 20,000.
-  C++ takes it from the script of the chosen game type. Rust has one
-  fixed amount, so setup needs a choice of it.
+- [x] **Opening credits.** C cycles through the amounts of the installed
+  game types in setup. C++ had 10,000 in this scene, from its game type.
+  The Rust default is 20,000.
 
 ## 3. Follow through in related screens
 

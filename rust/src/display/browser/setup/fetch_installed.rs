@@ -84,6 +84,7 @@ fn installed_guest_adopts_only_a_verified_builder_opening() -> Result<()> {
         fog: opts.fog,
         design: host.game.world().factory_design(),
         factory_slots: host.game.world().factory_slots(),
+        funds: 20_000,
         terrain: terrain_id(host.game.world().land()),
         checksum: checksum(body),
     };
@@ -340,6 +341,7 @@ fn installed_placement_setup_counts_usable_owners_and_verifies_mare_nectaris() -
         fog: true,
         design: None,
         factory_slots: 0,
+        funds: 0,
         terrain: host.terrain,
         checksum: u64::from_le_bytes(*expected.last_chunk::<8>().unwrap()),
     };
@@ -464,6 +466,7 @@ fn browse_guest_finds_another_installed_map_and_navigates_from_the_verified_matc
         fog: host.opts.fog,
         design: None,
         factory_slots: 0,
+        funds: 0,
         terrain: host.terrain,
         checksum: u64::from_le_bytes(*expected.last_chunk::<8>().unwrap()),
     };

@@ -71,7 +71,7 @@ Both runs passed the local recovery exercise using the three platforms' files.
 
 ## Current work
 
-Rules 155, world snapshot 155, save format 3 and TCP protocol 11 are in use.
+Rules 156, world snapshot 156, save format 3 and TCP protocol 12 are in use.
 Use a matching build on every peer. Earlier saves and recordings are incompatible.
 
 ### Work order
@@ -100,6 +100,14 @@ work, independent of the percentage of tests passing.
    options and results. Review the perspective renderer with the same
    map, camera and selection in each client. Keep visuals local and
    preserve the same simulation outputs with graphics disabled.
+
+### Starting credits at rules 156
+
+Installed builder matches can start with 5,000, 10,000, 20,000, 30,000,
+50,000 or 100,000 credits. The [world](src/world/construction.rs) keeps the
+choice in its save. The host's preview carries it in four more bytes, so
+TCP moved to 12. 20,000 stays the default. In C++ the amount belongs to
+the chosen game type, which Rust does not have.
 
 ### No default turn limit in a window at rules 155
 

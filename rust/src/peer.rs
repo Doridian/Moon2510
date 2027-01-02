@@ -38,7 +38,7 @@ use std::sync::{
 };
 use std::time::Duration;
 
-const PROTOCOL: u16 = 11;
+const PROTOCOL: u16 = 12;
 const HELLO_BYTES: usize = 21;
 const PREVIEW_JOIN: [u8; 4] = *b"M25K";
 const PREVIEW_BYTES: usize = 6;

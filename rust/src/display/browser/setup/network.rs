@@ -6,8 +6,8 @@ mod roster;
 mod swap;
 
 use super::{
-    ACTIVE, BACK, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Options, PANEL, PAPER, Result, START,
-    map_label, row,
+    ACTIVE, BACK, CYAN, Canvas, GOLD, INK, KeyCode, MUTED, Map, Options, PANEL, PAPER, Result,
+    START, map_label, row,
 };
 use crate::display::interface;
 use config::Config;
@@ -681,10 +681,15 @@ fn summary_with_turns(
     } else {
         turns.to_string()
     };
+    let mut roster = opts.players.unwrap_or(2).to_string();
+    if opts.builders && matches!(opts.map, Map::Mission(..)) && opts.load.is_none() {
+        let credits = opts.credits.unwrap_or(moon2510::world::BUILDER_FUNDS[0]);
+        roster.push_str(&format!(" with {credits} credits"));
+    }
     let rows = [
         ("Map", map_label(opts)),
         ("Terrain ID", format!("{terrain_id:016x}")),
-        ("Players", opts.players.unwrap_or(2).to_string()),
+        ("Players", roster),
         ("Fog", if opts.fog { "On" } else { "Off" }.into()),
         if opts.recover.is_some() {
             ("Recovery", "From file".into())
@@ -941,6 +946,7 @@ mod tests {
             fog: true,
             design: None,
             factory_slots: 0,
+            funds: 0,
             terrain: 42,
             checksum: 71,
         };

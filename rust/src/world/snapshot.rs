@@ -19,7 +19,7 @@ use crate::mesh::Footprint;
 mod placed;
 mod split;
 
-const VERSION: &[u8; 4] = b"M25\x9b";
+const VERSION: &[u8; 4] = b"M25\x9c";
 const REPAIR_RATES: u32 = 1 << 26;
 const LINKED_GUNS: u32 = 1 << 25;
 const KILLS: u32 = 1 << 24;
@@ -430,6 +430,7 @@ impl World {
             Scenario::Ucs if self.scout_wave.is_some() => 13,
             Scenario::Ucs => 2,
             Scenario::Builders => 3,
+            Scenario::InstalledBuilders if self.funds != 0 => 45 + self.funds,
             Scenario::InstalledBuilders => 4,
             Scenario::UcsDefense if self.shaft.is_some() => 14,
             Scenario::UcsDefense => 5,
@@ -1363,10 +1364,11 @@ impl World {
                 self.reinforcements = Some(profiles);
                 Scenario::UcsDefense
             }
-            [tag @ (3 | 4)] if self.recipe.is_some() => {
+            [tag @ (3 | 4 | 46..=50)] if self.recipe.is_some() => {
                 let scenario = if tag == 3 {
                     Scenario::Builders
                 } else {
+                    self.funds = tag.saturating_sub(45);
                     Scenario::InstalledBuilders
                 };
                 if !scenario.accepts_builders(self.participants) {

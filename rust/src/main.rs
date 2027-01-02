@@ -1296,7 +1296,10 @@ fn prepare_observed(
                     s
                 } else {
                     let params = data.parameters()?;
-                    let s = skirmish::installed_builders(land, m, &params, players, seed)?;
+                    let mut s = skirmish::installed_builders(land, m, &params, players, seed)?;
+                    if let Some(credits) = opts.credits {
+                        s = s.with_builder_funds(credits)?;
+                    }
                     if let Some([hull, gun]) = &opts.factory_design {
                         use moon2510::research::{Mode, Queue};
                         let design =

@@ -60,6 +60,7 @@ impl Setup {
     fn opening_for(&self, rules: Rules, dir: &str, name: &str) -> Result<Opening> {
         let mut opts = self.opts.clone();
         opts.builders = rules == Rules::Builders;
+        opts.credits = opts.credits.filter(|_| opts.builders);
         opts.placements = (rules == Rules::Placements).then(|| dir.to_owned());
         if self.catalog.browsing {
             opts.map = Map::Browse(dir.into());
@@ -105,6 +106,25 @@ impl Setup {
             game,
             designs,
         })
+    }
+
+    /// What every side starts with, where that can still be changed.
+    pub(super) fn funds(&self) -> Option<u32> {
+        self.rules_label()
+            .and_then(|_| self.game.world().builder_funds())
+    }
+
+    pub(super) fn cycle_funds(&mut self) -> Result<()> {
+        let now = self.funds().ok_or("Credits require installed builders")?;
+        let mut amounts = moon2510::world::BUILDER_FUNDS;
+        amounts.sort_unstable();
+        let next = amounts.iter().position(|&n| n == now).unwrap_or(0) + 1;
+        let mut opts = self.opts.clone();
+        opts.credits = Some(amounts[next % amounts.len()]);
+        let game = Self::preview(&opts)?;
+        self.opts = opts;
+        self.replace_preview(game);
+        Ok(())
     }
 
     pub(super) fn cycle_rules(&mut self) -> Result<()> {
@@ -324,6 +344,31 @@ mod tests {
             menu.launch_data()?.unwrap().game().save(),
             menu.preview_save()
         );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set MOON_WD to local WDFiles"]
+    fn installed_starting_credits_cycle_and_reach_the_match() -> Result<()> {
+        let dir = std::env::var("MOON_WD")?;
+        let mut menu = setup(&["--browse", &dir, "--builders"])?;
+        let mut seen = Vec::new();
+        for _ in 0..moon2510::world::BUILDER_FUNDS.len() {
+            assert_eq!(menu.key(KeyCode::KeyC), Some(Action::Funds));
+            assert!(menu.apply(Action::Funds).is_none());
+            assert_eq!(menu.error, None);
+            seen.push(menu.funds().unwrap());
+        }
+        assert_eq!(seen, [30_000, 50_000, 100_000, 5_000, 10_000, 20_000]);
+        menu.apply(Action::Funds);
+        let game = menu.apply(Action::Start).unwrap().state.game;
+        assert_eq!(game.world().credits(moon2510::world::Player(1)), 30_000);
+        // Other rules have no such choice and must not inherit it.
+        while menu.opts.builders {
+            menu.apply(Action::Rules);
+        }
+        assert_eq!((menu.funds(), menu.opts.credits), (None, None));
+        assert_eq!(menu.key(KeyCode::KeyC), None);
         Ok(())
     }
 }

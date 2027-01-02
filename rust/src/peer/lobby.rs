@@ -116,6 +116,7 @@ impl<'a> Lobby<'a> {
             fog: world.fog_enabled(),
             design: world.factory_design(),
             factory_slots: world.factory_slots(),
+            funds: world.builder_funds().unwrap_or(0),
             terrain: terrain_id(world.land()),
             checksum,
         };
@@ -847,7 +848,10 @@ mod tests {
             let result = admission(&mut lobby, now);
             if accepted {
                 assert_eq!(result.unwrap(), guest);
-                assert_eq!(&lobby.settings_reply().unwrap()[66..], &[0b101, 0]);
+                assert_eq!(
+                    &lobby.settings_reply().unwrap()[66..],
+                    &[0b101, 0, 0x20, 0x4e, 0, 0]
+                );
             } else {
                 assert!(result.unwrap_err().to_string().contains("starting state"));
                 assert!(lobby.open_slots().eq([guest]));
@@ -908,6 +912,7 @@ mod tests {
                 fog: true,
                 design: None,
                 factory_slots: 0,
+                funds: 0,
                 terrain: terrain_id(game.world().land()),
                 checksum,
             })

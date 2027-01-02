@@ -47,6 +47,7 @@ use moon2510::session::Session;
 pub(super) enum Action {
     Maps(maps::Input),
     Alternative,
+    Funds,
     Seats(seats::Input),
     Rules,
     Products(maps::Input),
@@ -68,6 +69,7 @@ const NO_LAND_ROUTE: &str = "No land route. Try changing player count or teams."
 const LABELS: [&str; 6] = ["Map", "Players", "Teams", "Fog of war", "Control", "Seed"];
 const FIND_MAP: [f32; 4] = [472., 552., 218., 36.];
 const RULES_BUTTON: [f32; 4] = [50., 56., 166., 33.];
+const FUNDS_BUTTON: [f32; 4] = [476., 56., 206., 33.];
 const SEATS_BUTTON: [f32; 4] = [53., 411., 174., 48.];
 const START: [f32; 4] = [742., 637., 418., 64.];
 const NETWORK: [f32; 4] = [280., 637., 410., 64.];
@@ -686,6 +688,7 @@ impl Picker for Setup {
             KeyCode::KeyR if self.can_find_map() => Action::Alternative,
             KeyCode::KeyP if self.local_seats() => Action::Seats(seats::Input::Open),
             KeyCode::KeyB if self.rules_label().is_some() => Action::Rules,
+            KeyCode::KeyC if self.funds().is_some() => Action::Funds,
             KeyCode::KeyM if self.catalog.can_cycle(self.opts.players.unwrap_or(2)) => {
                 Action::Maps(maps::Input::Open)
             }
@@ -765,6 +768,9 @@ impl Picker for Setup {
         if self.rules_label().is_some() && hit(RULES_BUTTON) {
             return Some(Action::Rules);
         }
+        if self.funds().is_some() && hit(FUNDS_BUTTON) {
+            return Some(Action::Funds);
+        }
         if self.local_seats() && hit(SEATS_BUTTON) {
             return Some(Action::Seats(seats::Input::Open));
         }
@@ -808,6 +814,7 @@ impl Picker for Setup {
                 }
                 return None;
             }
+            Action::Funds => self.cycle_funds().map(|()| None),
             Action::Seats(input) => self.edit_seats(input).map(|()| None),
             Action::Edit(network::Input::Copy | network::Input::Paste) => {
                 let copy = action == Action::Edit(network::Input::Copy);
@@ -1043,6 +1050,11 @@ impl Picker for Setup {
                 "Up/Down   < > Change",
                 PAPER,
             );
+        }
+        if let Some(credits) = self.funds() {
+            let [l, t, w, h] = FUNDS_BUTTON;
+            let text = format!("C  {credits} CREDITS");
+            interface::button(c, [x + l, y + t, w, h], [f32::NAN; 2], &text, false);
         }
         self.draw_design(c, x, y);
         let can_cycle = self.catalog.can_cycle(self.opts.players.unwrap_or(2));
