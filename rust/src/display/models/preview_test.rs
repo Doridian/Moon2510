@@ -163,7 +163,11 @@ fn offscreen_triangle_basin_damage_follows_the_displayed_tick() -> Result<()> {
             if slot == 2 && watch.is_some() {
                 continue;
             }
-            for order in skirmish::bot(game.world(), Player(slot as u8)) {
+            // A broke bot would sell the base before it is shot down.
+            let orders = skirmish::bot(game.world(), Player(slot as u8))
+                .into_iter()
+                .filter(|order| !matches!(order, Command::Sell { enabled: true, .. }));
+            for order in orders {
                 host.submit(source.issue(order)?)?;
             }
         }
