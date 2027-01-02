@@ -58,15 +58,14 @@ The camera distance was not matched, so sizes were not compared.
   [pale haze](src/display/scene/fog.rs) that follows the daylight, also
   at the edge of the map. Built-in maps keep the sharp dark edge.
   Night has a test for the colour and still needs a look.
-- [ ] **Minimap under fog.** C++ paints explored ground bright green and
-  the view as a lighter area. In Rust the explored patch is dull and the
-  camera outline covers most of it on a large map.
+- [x] **Minimap under fog.** Ground in sight is lifted towards the green
+  of C++. The view stays an outline instead of a lighter area.
 - [ ] **Starting view.** C++ looked down steeply, by the camera the
   harness set. Compare each client's own default before changing it.
 - [ ] **Panel tabs.** C++ has Selection, Structures, Platoons and Units
   on the panel. Rust keeps its lists in the match menu.
-- [ ] **Time of day.** C++ shows a clock such as 09:30 AM in the corner.
-  Rust only says DAY.
+- [x] **Time of day.** The corner has the same half-hour clock as C++,
+  in the panel's text colour instead of green. There is none in tunnels.
 - [ ] **Opening credits.** C++ had 10,000 in this scene and Rust 20,000.
   C++ takes it from the script of the chosen game type. Rust has one
   fixed amount, so setup needs a choice of it.

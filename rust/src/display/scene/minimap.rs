@@ -45,7 +45,16 @@ impl Paint {
     }
 
     fn dim(self) -> Self {
-        let rgb = (self.color() & 0xfefefe) >> 1;
+        self.with((self.color() & 0xfefefe) >> 1)
+    }
+
+    /// Ground in sight now, leaning to the green C++ paints it with.
+    fn lift(self) -> Self {
+        let part = |shift: u32, add: u32| (((self.color() >> shift) & 255) * 3 / 2 + add).min(255);
+        self.with(part(16, 0) << 16 | part(8, 40) << 8 | part(0, 0))
+    }
+
+    fn with(self, rgb: u32) -> Self {
         match self {
             Self::Ground(_) => Self::Ground(rgb),
             Self::Detail(_) => Self::Detail(rgb),
@@ -265,9 +274,14 @@ impl Minimap {
                 ground_color(land, x, y)
             }
         };
+        // On a large map the first explored patch is a few pixels under the
+        // camera outline. Lift it out of the dark in the small dock map.
+        let bright = self.dock_top.is_some() && world.fog_enabled();
         let shade = |x, y| match Visibility::at(world, player, Pos { x, y }) {
             Visibility::Unseen => Paint::Ground(UNSEEN),
+            Visibility::Explored if bright => ground(x, y),
             Visibility::Explored => ground(x, y).dim(),
+            Visibility::Visible if bright => ground(x, y).lift(),
             Visibility::Visible => ground(x, y),
         };
         self.draw_ground(c, land, layer, shade);

@@ -102,6 +102,16 @@ pub(super) fn resources(world: &World, player: Player) -> String {
     line
 }
 
+/// The hour as the C++ corner clock shows it, in half hours. Games begin
+/// at nine and a day has 16,384 ticks.
+pub(super) fn clock(tick: u64) -> String {
+    let halves = (tick % 16384 + 0x1800) % 16384 * 48 / 16384;
+    let (hour, minute) = (halves / 2, halves % 2 * 30);
+    let half = if hour < 12 { "AM" } else { "PM" };
+    let hour = if hour > 12 { hour - 12 } else { hour };
+    format!("{hour:02}:{minute:02} {half}")
+}
+
 pub(super) fn resource_rows(
     world: &World,
     player: Player,
@@ -175,6 +185,22 @@ impl Canvas {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clock_starts_at_nine_and_wraps_after_a_day() {
+        // The first two are what the C++ game shows at its ticks 6200 and 6600,
+        // which are ticks 55 and 455 of the match.
+        for (tick, text) in [
+            (55, "09:00 AM"),
+            (455, "09:30 AM"),
+            (2048, "12:00 PM"),
+            (2731, "01:00 PM"),
+            (10_240, "00:00 AM"),
+            (16_384, "09:00 AM"),
+        ] {
+            assert_eq!(clock(tick), text, "{tick}");
+        }
+    }
 
     #[test]
     fn heat_glow_is_private_and_uses_the_last_integer_quarter() {

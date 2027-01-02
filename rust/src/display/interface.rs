@@ -473,6 +473,12 @@ impl App {
         } else {
             label(c, [465., c.h - 30., w, 28.], info, GOLD);
         }
+        // No clock underground, as there is no daylight to follow.
+        if self.camera.layer == moon2510::mission::Layer::Surface {
+            let time = light::clock(world.tick());
+            let top = c.board_top();
+            label(c, [4., top + 4., 84., 18.], &time, TEXT);
+        }
         if let Some(ui) = c.compass_interface()
             && let [base, needle, ..] = ui.compass[..]
         {
